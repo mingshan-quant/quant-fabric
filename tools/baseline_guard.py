@@ -193,7 +193,8 @@ def verify_manifest(root, manifest_path=DEFAULT_MANIFEST):
         if not isinstance(aliases, list):
             issues.append(_issue("invalid_aliases"))
             aliases = []
-        sources = set()
+        sources = {e.get("source") for e in entries
+                   if isinstance(e, dict) and isinstance(e.get("source"), str)}
         for index, alias in enumerate(aliases):
             if not isinstance(alias, dict):
                 issues.append(_issue("invalid_alias", entry=index)); continue

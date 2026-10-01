@@ -31,6 +31,9 @@ class ImportMappings(unittest.TestCase):
    self.doc['aliases'][0]['repository_path']=path;self.write();self.assertFalse(G.verify_manifest(self.root)['ok'])
  def test_duplicate_source_fails(self):
   self.doc['aliases']*=2;self.write();self.assertFalse(G.verify_manifest(self.root)['ok'])
+ def test_alias_cannot_conflict_with_primary_source(self):
+  self.doc['aliases'][0]['source']='/original/a.py';self.write()
+  self.assertFalse(G.verify_manifest(self.root)['ok'])
  def test_stale_support_index_fails(self):
   p=self.root/'evidence/support-artifacts.json';p.write_text(json.dumps([{'path':'a.py','sha256':'0'*64,'size_bytes':4}]))
   b=p.read_bytes();self.doc['entries'].append({'path':'evidence/support-artifacts.json','sha256':hashlib.sha256(b).hexdigest(),'size_bytes':len(b)})

@@ -40092,8 +40092,8 @@
     },
     {
       "path": "tests/test_import_mappings.py",
-      "sha256": "4277872a1c02c12935991609db3d2bbd66c5520634024ab9ece5818d030c1a22",
-      "size_bytes": 3253,
+      "sha256": "172b71d42a193af328c93c5567d84ac8988c5590d9272786bc9cec45aafea234",
+      "size_bytes": 3432,
       "source": "baseline-import/tests/test_import_mappings.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
@@ -40452,8 +40452,8 @@
     },
     {
       "path": "tools/baseline_guard.py",
-      "sha256": "9eaa03b2d7496727b02b30646b923ddd302bd7254e2facd743e81a5623f2a3a5",
-      "size_bytes": 23249,
+      "sha256": "1bc8a0c4a83d7a90799718f1720ead1d0653465203ccd79083e5b20b2a7d8e13",
+      "size_bytes": 23357,
       "source": "baseline-import/tools/baseline_guard.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
