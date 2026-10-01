@@ -28,10 +28,14 @@ def run(root):
  prefix=original.rsplit('/closure-r13/',1)[0]
  material=module(root/'tools/materialize_sources.py')
  results=[]
- with tempfile.TemporaryDirectory(prefix='qf-offline-rebuild-') as temp:
+ workspace=root.parent/'.work'
+ if workspace.is_symlink():raise ValueError('workspace symlink not allowed')
+ workspace.mkdir(exist_ok=True)
+ with tempfile.TemporaryDirectory(prefix='qf-offline-rebuild-',dir=workspace) as temp:
   staged=Path(temp)/'candidate'
   restored=material.materialize(root,prefix,staged)
   commands=[([sys.executable,'-B','-m','unittest','discover','-s',str(root/'tests'),'-p','test_baseline_guard.py','-q'],root),
+            ([sys.executable,'-B','-m','unittest','discover','-s',str(root/'tests'),'-p','test_import_mappings.py','-q'],root),
             ([sys.executable,'-B','-m','unittest','test_consumer_record','-q'],staged/'closure-r13'),
             ([sys.executable,'-B','-m','unittest','test_retire_epoch_r13','-q'],staged/'receiver-terminal-r13')]
   for args,cwd in commands:

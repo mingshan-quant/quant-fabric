@@ -186,8 +186,52 @@ def verify_manifest(root, manifest_path=DEFAULT_MANIFEST):
             issues.append(_issue("unreadable_or_nonregular_file", name))
     if not checked and not issues:
         issues.append(_issue("no_source_files_verified"))
+    alias_count = 0
+    if isinstance(document, dict):
+        declared = {e.get("path"): e for e in entries if isinstance(e, dict)}
+        aliases = document.get("aliases", [])
+        if not isinstance(aliases, list):
+            issues.append(_issue("invalid_aliases"))
+            aliases = []
+        sources = {e.get("source") for e in entries
+                   if isinstance(e, dict) and isinstance(e.get("source"), str)}
+        for index, alias in enumerate(aliases):
+            if not isinstance(alias, dict):
+                issues.append(_issue("invalid_alias", entry=index)); continue
+            source = alias.get("source")
+            relative = _relative_path(alias.get("repository_path"))
+            if (not isinstance(source, str) or not source or "\0" in source
+                    or ".." in source.replace("\\", "/").split("/")
+                    or relative is None):
+                issues.append(_issue("unsafe_alias_mapping", entry=index)); continue
+            name = relative.as_posix()
+            if source in sources:
+                issues.append(_issue("duplicate_alias_source", name, entry=index))
+            sources.add(source)
+            target = declared.get(name)
+            if (target is None or alias.get("sha256") != target.get("sha256")
+                    or not isinstance(alias.get("sha256"), str)):
+                issues.append(_issue("alias_target_identity_mismatch", name, entry=index))
+            else:
+                alias_count += 1
+        # Secondary provenance indexes must not silently contradict the manifest.
+        support_relative = _relative_path("evidence/support-artifacts.json")
+        if support_relative.as_posix() in declared:
+            try:
+                support_path, problem = _safe_path(root, support_relative)
+                if problem: raise ValueError(problem)
+                with _open_regular(support_path) as stream: support = json.load(stream)
+                if not isinstance(support, list): raise ValueError("support list")
+                for ref in support:
+                    if not isinstance(ref, dict): raise ValueError("support record")
+                    item = declared.get(ref.get("path"))
+                    if item is None or any(ref.get(k) != item.get(k)
+                                           for k in ("sha256", "size_bytes")):
+                        issues.append(_issue("support_identity_mismatch", ref.get("path")))
+            except (OSError, ValueError, RuntimeError, UnicodeError):
+                issues.append(_issue("support_index_invalid"))
     return {"ok": not issues, "checked_files": checked,
-            "skipped_self": skipped_self, "issues": issues}
+            "checked_aliases": alias_count, "skipped_self": skipped_self, "issues": issues}
 
 
 def _placeholder(value):
