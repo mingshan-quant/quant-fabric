@@ -1,0 +1,84 @@
+{
+  "schema": "quant-fabric/cloud-check/1",
+  "at_utc": "2026-10-01T23:20:06.201493+00:00",
+  "task_id": "cloud-step4-01a0f9a7",
+  "commit": "da0c91c8444853818b76681541fc4ae778ced977",
+  "working_tree_dirty": false,
+  "python": "3.11.16 (main, Sep 24 2026, 17:56:40) [Clang 22.1.3 ]",
+  "checks": [
+    {
+      "command": [
+        "/workspace/.work/stdlib-venv/bin/python",
+        "-I",
+        "-B",
+        "tools/baseline_guard.py",
+        "verify",
+        "/workspace/quant-fabric"
+      ],
+      "exit_code": 0,
+      "tests_executed": null,
+      "ok": true,
+      "stdout": "{\"integrity\": {\"checked_aliases\": 5813, \"checked_files\": 5061, \"issues\": [], \"ok\": true, \"skipped_self\": 0}, \"ok\": true, \"scan\": null, \"scope\": \"import_integrity_and_publication_hygiene_only\"}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/.work/stdlib-venv/bin/python",
+        "-I",
+        "-B",
+        "/workspace/quant-fabric/tests/test_baseline_guard.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests_executed": 44,
+      "ok": true,
+      "stdout": "",
+      "stderr": "test_default_verification_and_combined_scan_json (__main__.CLITests.test_default_verification_and_combined_scan_json) ... ok\ntest_failure_is_json_and_does_not_echo_invalid_manifest_values (__main__.CLITests.test_failure_is_json_and_does_not_echo_invalid_manifest_values) ... ok\ntest_scan_only_and_optional_scan_root (__main__.CLITests.test_scan_only_and_optional_scan_root) ... ok\ntest_verify_and_scan_positional_root_commands (__main__.CLITests.test_verify_and_scan_positional_root_commands) ... ok\ntest_directory_is_not_a_file (__main__.ManifestTests.test_directory_is_not_a_file) ... ok\ntest_duplicate_and_invalid_metadata (__main__.ManifestTests.test_duplicate_and_invalid_metadata) ... ok\ntest_empty_and_self_only_manifests_fail (__main__.ManifestTests.test_empty_and_self_only_manifests_fail) ... ok\ntest_in_root_symlink_is_rejected (__main__.ManifestTests.test_in_root_symlink_is_rejected) ... ok\ntest_invalid_unreadable_manifest_and_schema (__main__.ManifestTests.test_invalid_unreadable_manifest_and_schema) ... ok\ntest_manifest_symlink_and_manifest_traversal (__main__.ManifestTests.test_manifest_symlink_and_manifest_traversal) ... ok\ntest_missing_file (__main__.ManifestTests.test_missing_file) ... ok\ntest_mutated_same_size_hash (__main__.ManifestTests.test_mutated_same_size_hash) ... ok\ntest_mutated_size (__main__.ManifestTests.test_mutated_size) ... ok\ntest_symlink_escape_file_and_parent (__main__.ManifestTests.test_symlink_escape_file_and_parent) ... ok\ntest_traversal_absolute_windows_and_noncanonical_paths (__main__.ManifestTests.test_traversal_absolute_windows_and_noncanonical_paths) ... ok\ntest_valid_formats_and_self_hash_excluded (__main__.ManifestTests.test_valid_formats_and_self_hash_excluded) ... ok\ntest_git_excluded_and_symlinks_not_followed (__main__.ScannerTests.test_git_excluded_and_symlinks_not_followed) ... ok\ntest_guard_and_synthetic_fixture_source_are_publishable (__main__.ScannerTests.test_guard_and_synthetic_fixture_source_are_publishable) ... ok\ntest_high_entropy_assignments_only (__main__.ScannerTests.test_high_entropy_assignments_only) ... ok\ntest_installed_and_credential_directories_pruned (__main__.ScannerTests.test_installed_and_credential_directories_pruned) ... ok\ntest_jev_hex_literal_format_and_redaction (__main__.ScannerTests.test_jev_hex_literal_format_and_redaction) ... ok\ntest_literal_patterns_and_never_value_output (__main__.ScannerTests.test_literal_patterns_and_never_value_output) ... ok\ntest_mixed_case_high_entropy_assignment_without_digits (__main__.ScannerTests.test_mixed_case_high_entropy_assignment_without_digits) ... ok\ntest_obvious_placeholders_and_non_secret_assignments_allowed (__main__.ScannerTests.test_obvious_placeholders_and_non_secret_assignments_allowed) ... ok\ntest_oversized_line_is_quarantined_not_silently_ignored (__main__.ScannerTests.test_oversized_line_is_quarantined_not_silently_ignored) ... ok\ntest_private_key_markers_have_actionable_lines (__main__.ScannerTests.test_private_key_markers_have_actionable_lines) ... ok\ntest_scan_is_read_only (__main__.ScannerTests.test_scan_is_read_only) ... ok\ntest_scan_missing_root_and_fifo_fail_closed (__main__.ScannerTests.test_scan_missing_root_and_fifo_fail_closed) ... ok\ntest_secret_paths_env_database_archive (__main__.ScannerTests.test_secret_paths_env_database_archive) ... ok\ntest_template_filename_does_not_hide_secret_contents (__main__.ScannerTests.test_template_filename_does_not_hide_secret_contents) ... ok\ntest_changed_file_bytes_fail_closed_even_outside_matching_line (__main__.WaiverTests.test_changed_file_bytes_fail_closed_even_outside_matching_line) ... ok\ntest_changed_record_digest_rule_or_line_never_waives (__main__.WaiverTests.test_changed_record_digest_rule_or_line_never_waives) ... ok\ntest_duplicate_record_fails_closed (__main__.WaiverTests.test_duplicate_record_fails_closed) ... ok\ntest_exact_content_waiver_cannot_hide_sensitive_path (__main__.WaiverTests.test_exact_content_waiver_cannot_hide_sensitive_path) ... ok\ntest_exact_waiver_formats_and_safe_report (__main__.WaiverTests.test_exact_waiver_formats_and_safe_report) ... ok\ntest_high_entropy_and_path_hazards_are_nonwaivable (__main__.WaiverTests.test_high_entropy_and_path_hazards_are_nonwaivable) ... ok\ntest_malformed_record_fields_and_generic_paths_never_waive (__main__.WaiverTests.test_malformed_record_fields_and_generic_paths_never_waive) ... ok\ntest_malformed_waiver_document_never_waives (__main__.WaiverTests.test_malformed_waiver_document_never_waives) ... ok\ntest_missing_default_and_explicit_disable_do_not_waive (__main__.WaiverTests.test_missing_default_and_explicit_disable_do_not_waive) ... ok\ntest_missing_target_and_target_symlink_fail_closed (__main__.WaiverTests.test_missing_target_and_target_symlink_fail_closed) ... ok\ntest_one_bad_or_stale_record_disables_all_waivers (__main__.WaiverTests.test_one_bad_or_stale_record_disables_all_waivers) ... ok\ntest_removed_marker_makes_waiver_stale (__main__.WaiverTests.test_removed_marker_makes_waiver_stale) ... ok\ntest_waiver_does_not_apply_to_same_rule_on_other_line (__main__.WaiverTests.test_waiver_does_not_apply_to_same_rule_on_other_line) ... ok\ntest_waiver_file_symlink_and_custom_path_traversal_fail_closed (__main__.WaiverTests.test_waiver_file_symlink_and_custom_path_traversal_fail_closed) ... ok\n\n----------------------------------------------------------------------\nRan 44 tests in 0.074s\n\nOK\n"
+    },
+    {
+      "command": [
+        "/workspace/.work/stdlib-venv/bin/python",
+        "-I",
+        "-B",
+        "/workspace/quant-fabric/tests/test_import_mappings.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests_executed": 11,
+      "ok": true,
+      "stdout": "",
+      "stderr": "test_alias_cannot_conflict_with_primary_source (__main__.ImportMappings.test_alias_cannot_conflict_with_primary_source) ... ok\ntest_correct_aliases_are_verified (__main__.ImportMappings.test_correct_aliases_are_verified) ... ok\ntest_duplicate_source_fails (__main__.ImportMappings.test_duplicate_source_fails) ... ok\ntest_existing_output_refused (__main__.ImportMappings.test_existing_output_refused) ... ok\ntest_materialize_in_workspace_restores_aliases (__main__.ImportMappings.test_materialize_in_workspace_restores_aliases) ... ok\ntest_mutated_alias_hash_fails (__main__.ImportMappings.test_mutated_alias_hash_fails) ... ok\ntest_outside_workspace_refused_before_write (__main__.ImportMappings.test_outside_workspace_refused_before_write) ... ok\ntest_source_alias_escape_refused (__main__.ImportMappings.test_source_alias_escape_refused) ... ok\ntest_stale_support_index_fails (__main__.ImportMappings.test_stale_support_index_fails) ... ok\ntest_symlinked_workspace_refused (__main__.ImportMappings.test_symlinked_workspace_refused) ... ok\ntest_unknown_target_and_traversal_fail (__main__.ImportMappings.test_unknown_target_and_traversal_fail) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.014s\n\nOK\n"
+    },
+    {
+      "command": [
+        "/workspace/.work/stdlib-venv/bin/python",
+        "-I",
+        "-B",
+        "/workspace/quant-fabric/tests/test_cloud_delivery.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "tests_executed": 12,
+      "ok": true,
+      "stdout": "",
+      "stderr": "test_committed_symlink_refused_before_output (__main__.CommittedPacketTests.test_committed_symlink_refused_before_output) ... ok\ntest_existing_output_and_outside_scope_refused_without_write (__main__.CommittedPacketTests.test_existing_output_and_outside_scope_refused_without_write) ... ok\ntest_pack_uses_commit_not_dirty_files_and_is_reproducible (__main__.CommittedPacketTests.test_pack_uses_commit_not_dirty_files_and_is_reproducible) ... ok\ntest_cli_failure_nonzero_and_no_untrusted_content_echo (__main__.PacketTests.test_cli_failure_nonzero_and_no_untrusted_content_echo) ... ok\ntest_manifest_needs_external_pin (__main__.PacketTests.test_manifest_needs_external_pin) ... ok\ntest_missing_and_unexpected_file_rejected (__main__.PacketTests.test_missing_and_unexpected_file_rejected) ... ok\ntest_paths_traversal_absolute_duplicates_and_added_files_rejected (__main__.PacketTests.test_paths_traversal_absolute_duplicates_and_added_files_rejected) ... ok\ntest_same_size_mutation_fails (__main__.PacketTests.test_same_size_mutation_fails) ... ok\ntest_size_bool_and_production_scope_rejected (__main__.PacketTests.test_size_bool_and_production_scope_rejected) ... ok\ntest_symlink_file_and_directory_rejected (__main__.PacketTests.test_symlink_file_and_directory_rejected) ... ok\ntest_valid_packet_is_custody_only (__main__.PacketTests.test_valid_packet_is_custody_only) ... ok\ntest_wrong_task_commit_and_repository_rejected (__main__.PacketTests.test_wrong_task_commit_and_repository_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.155s\n\nOK\n"
+    }
+  ],
+  "compiled_files": [
+    {
+      "path": "tools/cloud_delivery.py",
+      "sha256": "befc93a46ea8b01af915bdb1fc3c53761eea52ecebd8a2223f5c93423775f68e"
+    },
+    {
+      "path": "deploy/cloud/check.py",
+      "sha256": "b7deb220c4cc952259f4097498dafd668e414f69a1ebb2b05df5af096a3f71e2"
+    },
+    {
+      "path": "tests/test_cloud_delivery.py",
+      "sha256": "91b86778410d1dc41416a9a14f42fe36326adc89d9294cfe0d73b94a92894c8c"
+    }
+  ],
+  "ok": true,
+  "hub_connectivity_verified": false,
+  "production_execution": false
+}

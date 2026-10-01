@@ -1,0 +1,87 @@
+{
+  "schema": "quant-fabric/cloud-step4-receipt/1",
+  "at_utc": "2026-10-01T23:28:08.392418+00:00",
+  "task_reference": "cloud-step4-01a0f9a7",
+  "platform_thread_id": "01a0f9a7-6e9c-710b-88c7-798e709b207d",
+  "environment_id": "ccarenv_b64_Y2NhcmVudl9kYjdlZGJiZWMxMTg4MTkxOGFkNDNkZGRmZjc5ZmFlMw",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "engineering_commit": "da0c91c8444853818b76681541fc4ae778ced977",
+  "branch": "codex/cloud-engineering-step4",
+  "status": "PARTIAL",
+  "git_push_verified": true,
+  "fresh_git_clone_readback_verified": true,
+  "tests_passed": 67,
+  "tests_failed": 0,
+  "tests_skipped": 0,
+  "hub_identity_verified": false,
+  "hub_occupancy_verified": false,
+  "hub_staging_roundtrip_verified": false,
+  "production_deployed": false,
+  "google01_content_readback": false,
+  "google02_updated": false,
+  "google03_promoted": false,
+  "obsidian_current_coverage_verified": false,
+  "dots_delegation_verified": false,
+  "pr_created": false,
+  "draft_revision_saved": 2,
+  "environment_republished_by_this_task": false,
+  "model_requested": {
+    "model": "GPT-6.1 Sol",
+    "reasoning": "High",
+    "speed": "Standard"
+  },
+  "model_actual": {
+    "model": "UNVERIFIED",
+    "reasoning": "UNVERIFIED",
+    "speed": "UNVERIFIED"
+  },
+  "references": [
+    {
+      "path": "evidence/cloud-step4/committed-check.json",
+      "sha256": "006ce316ada49dc7472358dc601cb1bbf3857af851113c6af04dea3a61ad5de3",
+      "size_bytes": 10613
+    },
+    {
+      "path": "evidence/cloud-step4/environment-config-draft.json",
+      "sha256": "516d917f9339b0d13dcba5496af3432d65aaca0a94a2a25fcd2a2b68e8aa25bc",
+      "size_bytes": 3938
+    },
+    {
+      "path": "evidence/cloud-step4/final-scan.json",
+      "sha256": "bd041d178f73da588109d9b18e052453f7c170761bde06894069be56f64cb250",
+      "size_bytes": 1314
+    },
+    {
+      "path": "evidence/cloud-step4/generated-cache-quarantine.json",
+      "sha256": "e460096700b25f5df38673146d5fbe4a0e65d9dc5f7161ffb4d95a6dce1c8464",
+      "size_bytes": 2281
+    },
+    {
+      "path": "evidence/cloud-step4/owner-input.md",
+      "sha256": "3b7af7d33b8a3580b5e4c73a17740fe1a5670a4d4352ab9047de6aaaed2e7f88",
+      "size_bytes": 4769
+    },
+    {
+      "path": "evidence/cloud-step4/packet-manifest.json",
+      "sha256": "fc8048c165ee0c7342cabc9500d872f89ac828012adf22f56f960b2e7f9941ff",
+      "size_bytes": 1190
+    },
+    {
+      "path": "evidence/cloud-step4/pr-body.md",
+      "sha256": "d4e7711a1d5abd08f9e765eb77dda04a2d914d788e02c83d9a1e16ec3d384927",
+      "size_bytes": 1264
+    },
+    {
+      "path": "evidence/cloud-step4/remote-readback.json",
+      "sha256": "ea9d1bd41423f1f21ab4baf3a99302685b307f4b9a6b75cb46e49c991bf0b210",
+      "size_bytes": 1026
+    }
+  ],
+  "boundary_scan": {
+    "initial_exit_code": 1,
+    "final_exit_code": 0,
+    "final_scanned_files": 9484,
+    "quarantined_own_generated_pyc": 5,
+    "source_or_waiver_changed": false
+  }
+}

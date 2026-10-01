@@ -1,0 +1,37 @@
+{
+  "schema": "quant-fabric/cloud-draft-evidence/1",
+  "scope": "configuration draft only; not current runtime or publication proof",
+  "draft_id": "0c85eab2-7101-4f99-b052-4f980af50d67~cecfgdraft_6abee3e8447081979a96d17b6b933be6",
+  "revision": 2,
+  "base_version_id": "0c85eab2-7101-4f99-b052-4f980af50d67~cecfgver_6abee329fd9c8197aa59d9f419de9d08",
+  "repositories": [
+    {
+      "repository_id": "github-1400728485",
+      "ref": "main",
+      "mount_path": "",
+      "depth": null
+    }
+  ],
+  "install_script": "#!/usr/bin/env bash\nset -euo pipefail\ncd /workspace/quant-fabric\ntest ! -L /workspace/.work\nmkdir -p /workspace/.work\nexport UV_CACHE_DIR=/workspace/.work/uv-cache\nexport UV_PYTHON_INSTALL_DIR=/workspace/.work/python\nuv python install --no-bin 3.11.16\nif [ ! -e /workspace/.work/stdlib-venv ]; then\n  /workspace/.work/python/cpython-3.11-linux-x86_64-gnu/bin/python3.11 -I -m venv /workspace/.work/stdlib-venv\nfi\n/workspace/.work/stdlib-venv/bin/python -I -c 'import sys; assert sys.version_info[:3] == (3,11,16); print(sys.version)'\n",
+  "start_skill": "使用现有 /workspace/quant-fabric checkout；每个 Cloud task 已隔离，不自动创建 Git worktree。先读 AGENTS.md、docs/REBUILD.md、docs/HANDOFF.md 及最新实际可读接棒。Owner 第四步授权允许隔离 Cloud 工程与获准 Hub 暂存联动；旧“本次不启用Cloud”属于基线导入阶段。生产、资金、模型预算、任务排他与具体受拒目标边界保持。\n保留 clone 外 /workspace/.work/stdlib-venv，解释器 Python 3.11.16；不存在则运行 install_script。不启动后台服务，不假定上次进程存活。安装阶段保持仓库源码/lockfile不变；工程任务按用户授权在独立 Cloud 分支实施，保留他人改动并及时 commit/push。\n工程入口已推送至 origin/codex/cloud-engineering-step4。若 checkout 有 docs/CLOUD_ENGINEERING.md 则读取；否则先只读 git fetch origin codex/cloud-engineering-step4，再 git show FETCH_HEAD:docs/CLOUD_ENGINEERING.md，按任务授权选择分支，勿覆盖当前工作。\n在 /workspace/quant-fabric 使用 /workspace/.work/stdlib-venv/bin/python -I -B deploy/cloud/check.py --task 实际任务ID --output /workspace/.work/全新任务报告.json（仅在对应工程文件已存在的分支执行）。它记录命令退出码与测试数；预期基线44+11及交付12项，不允许零测试代证通过。基线普通 checkout 可先明确运行 tools/baseline_guard.py verify /workspace/quant-fabric 及 tests/test_baseline_guard.py、tests/test_import_mappings.py；禁止全仓库发现/业务批量导入。\ntools/cloud_delivery.py 从固定 commit 产生小型交付包并核任务/commit/文件/hash；本机核验不等于 Hub 接收、生产部署或独验。完整 API/Hermes/Freqtrade 依赖为独立可选层。\nHub 既有记录 cloud-hub-01 / i-j6c5p1lit9c8w4oq4wlr / cn-hongkong / 47.239.19.85 待现场核。SSH443须实际SSH路由、可信主机公钥和Cloud专用原始密钥/秘密文件；HTTPS proxy secret placeholder不能当SSH私钥，勿搬运Mac私钥或绕过拒绝。先核当前任务占用与暂存权限，未取得身份/状态/锁不得写生产或假称往返完成。详见 docs/CLOUD_ENGINEERING.md 凭据字段和前置。\n网络与配置 draft 保存不等于运行时采用或重新发布。仅在有效状态改变后重验相关操作；用户发布后的新任务另验。GitHub源码/回证、Hub/工蜂原件、Google01/02/03读回和Obsidian覆盖分列；Dots委派实测为后续步骤。",
+  "network_policy": {
+    "type": "restricted",
+    "presets": [
+      "package_managers"
+    ],
+    "egress_rules": [
+      {
+        "host": "47.239.19.85"
+      },
+      {
+        "host": "api.github.com"
+      },
+      {
+        "host": "drive.google.com"
+      }
+    ]
+  },
+  "secrets": [],
+  "runtime_requirements": [],
+  "pending_runtime_requirements": []
+}

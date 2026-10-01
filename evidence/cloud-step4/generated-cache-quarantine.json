@@ -1,0 +1,50 @@
+{
+  "schema": "quant-fabric/generated-cache-quarantine/1",
+  "at_utc": "2026-10-01T23:26:09.816424+00:00",
+  "initial_scan_exit_code": 1,
+  "initial_scanned_files": 9484,
+  "records": [
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/continuation-20260913/__pycache__/build_public_bundle.cpython-311.pyc",
+      "sha256": "8810b047df276fb26d206c4a5bcede91af0526bbce67cc19a3a0a57d53c50141",
+      "size_bytes": 4104,
+      "rule": "private_key_material",
+      "action": "MOVE_OWN_GENERATED_CPYTHON311_CACHE_OUTSIDE_CHECKOUT",
+      "source_files_changed": false
+    },
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/knowledge/__pycache__/test_publication.cpython-311.pyc",
+      "sha256": "5e828d6e0f52067158e7c77911b5eb47ff11327b8933628a78dcbfcb069bc036",
+      "size_bytes": 36722,
+      "rule": "private_key_material",
+      "action": "MOVE_OWN_GENERATED_CPYTHON311_CACHE_OUTSIDE_CHECKOUT",
+      "source_files_changed": false
+    },
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/r3/knowledge/__pycache__/test_review_regressions.cpython-311.pyc",
+      "sha256": "8b896627d5e261dc5c54dbbf9cc3b046193d82ac6af3dde8cc497b81a74a4998",
+      "size_bytes": 45631,
+      "rule": "github_pat",
+      "action": "MOVE_OWN_GENERATED_CPYTHON311_CACHE_OUTSIDE_CHECKOUT",
+      "source_files_changed": false
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r8/__pycache__/collect_r8.cpython-311.pyc",
+      "sha256": "df144e1573efb2ed19cbcfcfd3166280921aa2a037e3570a7c2567cc8b2ef78a",
+      "size_bytes": 9287,
+      "rule": "private_key_material",
+      "action": "MOVE_OWN_GENERATED_CPYTHON311_CACHE_OUTSIDE_CHECKOUT",
+      "source_files_changed": false
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/jev-transport/__pycache__/build_publication.cpython-311.pyc",
+      "sha256": "4c8bda6a9aa2b2871b3c3891d5ada197d360895fdebb9a2347a4878d9e15446b",
+      "size_bytes": 26724,
+      "rule": "private_key_material",
+      "action": "MOVE_OWN_GENERATED_CPYTHON311_CACHE_OUTSIDE_CHECKOUT",
+      "source_files_changed": false
+    }
+  ],
+  "secret_values_logged": false,
+  "baseline_waivers_changed": false
+}

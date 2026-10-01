@@ -1,0 +1,33 @@
+{
+  "at_utc": "2026-10-01T23:21:51.126639+00:00",
+  "source": "fresh HTTPS single-branch no-checkout clone",
+  "commit": "da0c91c8444853818b76681541fc4ae778ced977",
+  "files": [
+    {
+      "path": "deploy/cloud/install.sh",
+      "sha256": "1f2021afecb5848d26f88f9d8b67dad830498f232935f576c49e2939cedd4e7b",
+      "size_bytes": 615
+    },
+    {
+      "path": "deploy/cloud/check.py",
+      "sha256": "b7deb220c4cc952259f4097498dafd668e414f69a1ebb2b05df5af096a3f71e2",
+      "size_bytes": 3149
+    },
+    {
+      "path": "tools/cloud_delivery.py",
+      "sha256": "befc93a46ea8b01af915bdb1fc3c53761eea52ecebd8a2223f5c93423775f68e",
+      "size_bytes": 7311
+    },
+    {
+      "path": "tests/test_cloud_delivery.py",
+      "sha256": "91b86778410d1dc41416a9a14f42fe36326adc89d9294cfe0d73b94a92894c8c",
+      "size_bytes": 7797
+    },
+    {
+      "path": "docs/CLOUD_ENGINEERING.md",
+      "sha256": "f110a5a71ec9778ed010cda1164e9d75746817b1f7ddd9f16bd17ca7d7b13e1b",
+      "size_bytes": 8154
+    }
+  ],
+  "hub_receipt": false
+}
