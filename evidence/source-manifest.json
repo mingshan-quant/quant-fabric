@@ -37844,7 +37844,7 @@
     },
     {
       "path": "evidence/support-artifacts.json",
-      "sha256": "149d6a4c0dcb8267469addeb6aa39211e3bb17b2f8becda91fb1f6322ce0f5af",
+      "sha256": "1728b6fc532664da9bb6d3a77e62096c64b54e2184ce02cbc582670ac925b9fd",
       "size_bytes": 2833,
       "source": "baseline-import/evidence/support-artifacts.json",
       "host": "MacBook",
@@ -40091,6 +40091,14 @@
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
     },
     {
+      "path": "tests/test_import_mappings.py",
+      "sha256": "4277872a1c02c12935991609db3d2bbd66c5520634024ab9ece5818d030c1a22",
+      "size_bytes": 3253,
+      "source": "baseline-import/tests/test_import_mappings.py",
+      "host": "MacBook",
+      "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+    },
+    {
       "path": "third_party/freqtrade/LICENSE",
       "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
       "size_bytes": 35141,
@@ -40444,8 +40452,8 @@
     },
     {
       "path": "tools/baseline_guard.py",
-      "sha256": "014649a8d655826027627852dee19d5a0f0d34a7314751cf4aec8bb1eea160d7",
-      "size_bytes": 20751,
+      "sha256": "9eaa03b2d7496727b02b30646b923ddd302bd7254e2facd743e81a5623f2a3a5",
+      "size_bytes": 23249,
       "source": "baseline-import/tools/baseline_guard.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
@@ -40468,16 +40476,16 @@
     },
     {
       "path": "tools/materialize_sources.py",
-      "sha256": "5fee32e66ddfbf3104b6a452bf44fc23873eac734f95ee0d78741f8cdd0b8874",
-      "size_bytes": 1854,
+      "sha256": "5943796d311087d015e0395b5e0f88db98d17fc6cf649a930ac108fcdbc70916",
+      "size_bytes": 2443,
       "source": "baseline-import/tools/materialize_sources.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
     },
     {
       "path": "tools/offline_rebuild.py",
-      "sha256": "a7fbd579e8bdbea994e28cd7db7be8bc7798b742cf73a8e9f25c0492ef71ac24",
-      "size_bytes": 2651,
+      "sha256": "6907f6975a16efbd53d2ae3c675a627c3ae5ce3ff8aa8c84255b4bf97ce21d7d",
+      "size_bytes": 2933,
       "source": "baseline-import/tools/offline_rebuild.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"

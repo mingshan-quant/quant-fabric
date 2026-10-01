@@ -6,7 +6,15 @@ import json
 from pathlib import Path
 
 def materialize(repo, source_prefix, destination):
-    repo=Path(repo).resolve(); destination=Path(destination).resolve()
+    repo=Path(repo).resolve(); raw_destination=Path(destination).absolute()
+    workspace=repo.parent/'.work'
+    if workspace.is_symlink(): raise ValueError('workspace cannot be symlinked')
+    destination=raw_destination.resolve()
+    if not destination.is_relative_to(workspace.resolve()):
+        raise ValueError('destination must be inside clone-external .work')
+    for parent in (raw_destination,*raw_destination.parents):
+        if parent.is_symlink(): raise ValueError('destination cannot traverse symlinks')
+        if parent.resolve()==workspace.resolve(): break
     if destination.exists(): raise ValueError('destination must be new')
     prefix=source_prefix.rstrip('/')+'/'
     m=json.loads((repo/'evidence/source-manifest.json').read_text())
@@ -19,6 +27,7 @@ def materialize(repo, source_prefix, destination):
         resolved=target.resolve()
         if not resolved.is_relative_to(destination): raise ValueError('unsafe output path')
         origin=(repo/path).resolve()
+        if (repo/path).is_symlink(): raise ValueError('source symlink not allowed')
         if not origin.is_relative_to(repo) or not origin.is_file(): raise ValueError('unsafe/missing source')
         body=origin.read_bytes()
         if hashlib.sha256(body).hexdigest()!=expected: raise ValueError('source hash mismatch')
