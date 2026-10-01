@@ -1,0 +1,55 @@
+--- before-source/research_material_projection.py
++++ frozen-candidate/research_material_projection.py
+@@ -379,7 +379,8 @@
+     require(type(binding['target_sequence']) is int
+             and binding['target_sequence'] == sequence == binding['source_sequence'] + 1, 'reopen_sequence')
+     require(SHA.fullmatch(str(binding['prior_decision_sha256'])), 'prior_decision_hash')
+-    require(policy.get('worker_version') == '1.1.23.130', 'reviewed_worker_transport_required')
++    require(policy.get('worker_version') in {'1.1.23.130', '1.1.23.131', '1.1.23.132'},
++            'reviewed_worker_transport_required')
+     require(policy.get('worker_identity', {}).get('version') == policy['worker_version'], 'worker_identity_version')
+     profile = policy.get('research_profile', {}).get('policy', {})
+     require(profile.get('max_requests') == 1 and profile.get('max_tokens') == 8192
+@@ -436,10 +437,42 @@
+                                     projection, pref, 'governed_material')
+ 
+ 
++def build_initial_material_request(policy, sequence, context, observations, grammar_prefix):
++    from research_development_material_reopen import INITIAL_SCHEMA
++    binding = context['material_initial']
++    keys(binding, 'schema_version descriptor_reference projection_reference authority_reference '
++         'material_fingerprint material_role', 'initial_context_binding')
++    require(binding['schema_version'] == INITIAL_SCHEMA
++            and binding['material_role'] == 'REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION', 'initial_contract')
++    reference(binding['descriptor_reference'])
++    integer(sequence, 1, policy['budget']['max_proposals'], 'initial_sequence')
++    require(policy.get('worker_version') in {'1.1.23.130', '1.1.23.131', '1.1.23.132'}
++            and policy['worker_identity']['version'] == policy['worker_version'], 'initial_worker')
++    profile = policy['research_profile']['policy']
++    require(profile.get('max_requests') == 1 and profile.get('max_tokens') == 8192
++            and profile.get('timeout_seconds') == 240 and profile.get('tools') == []
++            and profile.get('retries') == 0, 'initial_model_bounds')
++    pref = reference(binding['projection_reference'])
++    projection = context['material_projection']
++    require(sha(encoded(projection)) == pref['sha256']
++            and projection['authority_reference'] == binding['authority_reference'] == policy['mission_source']
++            and projection['sample_class'] == policy['sample_class'] == SAMPLE
++            and projection['market']['pair'] == policy['asset']
++            and material_fingerprint(projection) == binding['material_fingerprint'], 'initial_projection_binding')
++    return compose_material_request(policy, sequence, context, observations, grammar_prefix,
++                                    projection, pref, 'material_initial')
++
++
+ def compose_material_request(policy, sequence, context, observations, grammar_prefix, projection, pref, control_field):
+     nonce = digest({'policy': digest(policy), 'sequence': sequence, 'context': context})[:32]
+     feedback = copy.deepcopy({k: v for k, v in context.items()
+                               if k not in {'material_projection', control_field}})
++    correction = feedback.get('feedback_correction')
++    if correction is not None:
++        require(correction['original_observations_sha256'] == digest(observations)
++                and correction['independent_economic_evidence'] is False, 'feedback_correction_scope')
++        observations = correction.pop('corrected_observations')
++        correction['semantics'] = 'Explicit source-bound correction of diagnostic lessons; originals preserved, not new economic evidence'
+     feedback['material_feedback_projection'] = {
+         'contract': 'development_full_feedback_v2', 'full_context_sha256': digest(context),
+         'omitted_research_feedback_fields': [],

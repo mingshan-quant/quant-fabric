@@ -1,0 +1,6 @@
+--- generated/test_recovery.py
++++ final/test_recovery.py
+@@
+-                {"VERSION": f"1.1.23.{release.version}"}, True)["capabilities"]
++                {"VERSION": f"1.1.23.{release.version}",
++                 "normalize_worker_version": lambda v: str(v).lstrip("Vv")}, True)["capabilities"]

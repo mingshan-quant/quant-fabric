@@ -1,0 +1,1067 @@
+#!/usr/bin/env python3
+"""Compile typed market inputs into bounded, falsifiable opportunity cards.
+
+The compiler never reads returns after an event and never calls a model.  It
+uses input readiness and event thickness only; profitability remains the job
+of the worker evidence chain.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from statistics import fmean, pstdev
+from typing import Any
+
+from canonical_research_evidence import stable_hash
+from jsonl_safe_reader import read_jsonl_tail
+from worker_dispatch_gate import evaluate_worker_dispatch
+
+
+ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
+LEDGERS = ROOT / "14_ledgers"
+REPORTS = ROOT / "04_reports"
+REGISTRY = Path(os.environ.get(
+    "QF_MECHANISM_REGISTRY",
+    str(ROOT / "09_configs" / "schemas" / "research_mechanism_registry_v1.json"),
+))
+MICROSTRUCTURE = LEDGERS / "usdm_microstructure_1h.jsonl"
+MICROSTRUCTURE_STATE = LEDGERS / "usdm_microstructure_1h_state.json"
+HEARTBEATS = LEDGERS / "heartbeats.jsonl"
+LATEST_NODE_STATE = LEDGERS / "latest_node_state.json"
+MARKET_STATE = LEDGERS / "multi_asset_factory_state_v7.json"
+CANDIDATE_STATE = LEDGERS / "strategy_family_candidate_state.json"
+FAILURE_MEMORY = LEDGERS / "strategy_failure_memory.json"
+STATE = LEDGERS / "research_opportunity_compiler_state.json"
+REPORT = REPORTS / "research_opportunity_compiler_latest.json"
+HOT_ASSET = "BNB/USDT:USDT"
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temporary, path)
+
+
+def safe_float(value: Any) -> float | None:
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
+
+
+_COSMETIC_DAG_KEYS = {
+    "candidate_id", "description", "display_name", "id", "label",
+    "mechanism_id", "name", "title",
+}
+
+
+def _normalize_dag_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            str(key): _normalize_dag_value(item)
+            for key, item in sorted(value.items())
+            if key not in _COSMETIC_DAG_KEYS
+        }
+    if isinstance(value, list):
+        normalized = [_normalize_dag_value(item) for item in value]
+        if all(isinstance(item, dict) for item in normalized):
+            return sorted(normalized, key=stable_hash)
+        return normalized
+    if isinstance(value, float):
+        return round(value, 12)
+    return value
+
+
+def normalize_typed_mechanism_dag(value: Any) -> dict[str, Any]:
+    """Return the economic operator graph, excluding names and parameters."""
+    dag = value if isinstance(value, dict) else {}
+    normalized = _normalize_dag_value(dag)
+    return {
+        "schema_version": "typed_mechanism_dag_v1",
+        "signals": normalized.get("signals") or [],
+        "relation": normalized.get("relation") or {},
+        "direction": normalized.get("direction"),
+        "response": normalized.get("response"),
+        "regime": normalized.get("regime"),
+        "exit": normalized.get("exit"),
+    }
+
+
+def build_typed_identity(
+    typed_dag: dict[str, Any],
+    *,
+    asset: str,
+    thresholds: dict[str, Any],
+    knowledge_cutoff: str | None,
+    cutoff_input_sha256: str | None,
+    failure_condition_sha256: str | None,
+    evidence_gap: str,
+) -> dict[str, str]:
+    """Build four explicit identities; only experiments include parameters."""
+    normalized = normalize_typed_mechanism_dag(typed_dag)
+    dag_sha = stable_hash(normalized)
+    family_sha = stable_hash({
+        "identity_version": "typed_mechanism_identity_v1",
+        "market_type": "binance_usdm_futures_perpetual",
+        "timeframe": "1h",
+        "typed_mechanism_dag_sha256": dag_sha,
+    })
+    asset_sha = stable_hash({
+        "mechanism_family_lineage_sha256": family_sha,
+        "execution_asset": asset,
+    })
+    experiment_sha = stable_hash({
+        "asset_instance_sha256": asset_sha,
+        "thresholds": _normalize_dag_value(thresholds),
+        "knowledge_cutoff": knowledge_cutoff,
+        "cutoff_input_sha256": cutoff_input_sha256,
+        "selection_protocol": "pre_registered_one_shot_no_parameter_search",
+    })
+    opportunity_sha = stable_hash({
+        "mechanism_experiment_sha256": experiment_sha,
+        "failure_condition_sha256": failure_condition_sha256,
+        "evidence_gap": evidence_gap,
+    })
+    return {
+        "typed_mechanism_dag_sha256": dag_sha,
+        "mechanism_family_lineage_sha256": family_sha,
+        "asset_instance_sha256": asset_sha,
+        "mechanism_experiment_sha256": experiment_sha,
+        "opportunity_id": f"opportunity_{opportunity_sha[:20]}",
+    }
+
+
+def latest_worker_state(node_id: str) -> dict[str, Any]:
+    snapshot = read_json(LATEST_NODE_STATE)
+    workers = snapshot.get("workers") if isinstance(snapshot, dict) else None
+    projected: dict[str, Any] = {}
+    if isinstance(workers, dict):
+        worker = workers.get(node_id)
+        if isinstance(worker, dict):
+            projected = worker
+    return projected
+
+
+def worker_version_tuple(value: Any) -> tuple[int, ...]:
+    return tuple(int(number) for number in re.findall(r"\d+", str(value or "")))
+
+
+def worker_capability_gate(alpha: dict[str, Any]) -> dict[str, Any]:
+    required = {
+        str(value) for value in alpha.get("required_worker_capabilities") or []
+    }
+    required_version = str(alpha.get("required_worker_version") or "")
+    evaluations = []
+    for node_id in ("local-01", "local-02"):
+        worker = latest_worker_state(node_id)
+        dispatch_gate = evaluate_worker_dispatch(
+            node_id,
+            required_capabilities=sorted(required),
+            required_version=required_version or None,
+            require_idle=False,
+            heartbeat_fresh_seconds=600,
+            task_risk_class='RESEARCH_EXECUTION',
+        )
+        actual = {str(value) for value in worker.get("capabilities") or []}
+        last_seen = parse_timestamp(worker.get("last_seen") or worker.get("timestamp"))
+        fresh = bool(
+            last_seen
+            and datetime.now(timezone.utc) - last_seen <= timedelta(minutes=10)
+        )
+        actual_version = str(worker.get("worker_version") or "")
+        version_ok = bool(
+            not required_version
+            or worker_version_tuple(actual_version)
+            >= worker_version_tuple(required_version)
+        )
+        missing = sorted(required - actual)
+        current_task = str(worker.get("current_task") or "")
+        evaluations.append({
+            "node_id": node_id,
+            "passed": bool(dispatch_gate.get("dispatch_eligible")),
+            "heartbeat_fresh": fresh,
+            "last_seen": last_seen.isoformat() if last_seen else None,
+            "worker_version": actual_version,
+            "version_ok": version_ok,
+            "package_hash": worker.get("package_hash"),
+            "missing_capabilities": missing,
+            "current_task": current_task,
+            "idle": not current_task,
+            "dispatch_gate": dispatch_gate,
+        })
+    external_blocked = any(
+        (row.get("dispatch_gate") or {}).get("decision") == "DEFER_EXTERNAL_BLOCKER"
+        for row in evaluations
+    )
+    if external_blocked:
+        for row in evaluations:
+            row["passed"] = False
+    eligible = [row for row in evaluations if row["passed"]]
+    eligible.sort(
+        key=lambda row: (
+            bool(row.get("idle")),
+            str(row.get("last_seen") or ""),
+        ),
+        reverse=True,
+    )
+    selected = eligible[0] if eligible else {}
+    return {
+        "passed": bool(eligible) or (
+            not external_blocked and not required and not required_version
+        ),
+        "node_id": selected.get("node_id") or "worker_pool",
+        "selected_node_id": selected.get("node_id"),
+        "eligible_node_ids": [row["node_id"] for row in eligible],
+        "heartbeat_fresh": bool(selected.get("heartbeat_fresh")),
+        "worker_version": selected.get("worker_version") or "",
+        "required_worker_version": required_version,
+        "package_hash": selected.get("package_hash"),
+        "required_capabilities": sorted(required),
+        "missing_capabilities": (
+            []
+            if eligible or (not required and not required_version)
+            else sorted(
+                set.intersection(
+                    *(set(row["missing_capabilities"]) for row in evaluations)
+                ) if evaluations else required
+            )
+        ),
+        "worker_evaluations": evaluations,
+        "external_worker_recovery_required": external_blocked,
+        "routing_policy": "fresh_capable_worker_pool_semver_gte_v1",
+    }
+
+
+def parse_timestamp(value: Any) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def feature_sidecar_spec(
+    alpha: dict[str, Any], knowledge_cutoff: str | None
+) -> list[dict[str, Any]]:
+    base = alpha.get("feature_sidecar")
+    if not isinstance(base, dict):
+        return []
+    if not knowledge_cutoff:
+        return []
+    cutoff = datetime.strptime(knowledge_cutoff, "%Y%m%d").replace(
+        tzinfo=timezone.utc
+    )
+    end = cutoff + timedelta(days=1)
+    start = end - timedelta(days=int(alpha.get("sidecar_history_days") or 0))
+    return [{
+        **base,
+        "start_date": start.strftime("%Y-%m-%d"),
+        "end_date": end.strftime("%Y-%m-%d"),
+        "knowledge_cutoff": knowledge_cutoff,
+    }]
+
+
+def rolling_z_crossings(values: list[tuple[int, float]], window: int = 72) -> int:
+    history: deque[float] = deque(maxlen=window)
+    previous_extreme = False
+    crossings = 0
+    for _, value in values:
+        zscore = None
+        if len(history) >= max(24, window // 2):
+            scale = pstdev(history)
+            if scale > 0:
+                zscore = (value - fmean(history)) / scale
+        extreme = bool(zscore is not None and abs(zscore) >= 1.5)
+        if extreme and not previous_extreme:
+            crossings += 1
+        previous_extreme = extreme
+        history.append(value)
+    return crossings
+
+
+def rolling_z_values(
+    values: list[tuple[int, float]], window: int = 72
+) -> list[tuple[int, float]]:
+    """Return lag-safe rolling z-scores using only prior observations."""
+    history: deque[float] = deque(maxlen=window)
+    rows: list[tuple[int, float]] = []
+    for timestamp, value in values:
+        if len(history) >= max(24, window // 2):
+            scale = pstdev(history)
+            if scale > 0:
+                rows.append((timestamp, (value - fmean(history)) / scale))
+        history.append(value)
+    return rows
+
+
+def episode_count(flags: list[bool]) -> int:
+    episodes = 0
+    previous = False
+    for current in flags:
+        if current and not previous:
+            episodes += 1
+        previous = current
+    return episodes
+
+
+def sealed_knowledge_cutoff(candidate_state: dict[str, Any]) -> str | None:
+    """Return the earliest protected cutoff, including repairable candidates.
+
+    A malformed candidate can be stuck in ``BLOCKED_INVALID_ARTIFACT`` before
+    the normal parked stage is restored.  Losing its seal at that point makes
+    the compiler omit the sidecar cutoff needed to repair the same contract,
+    creating a cross-organ deadlock.  Sealed, non-terminal candidates retain
+    their cutoff while the contract engine repairs the execution metadata.
+    """
+    cutoffs: list[str] = []
+    for row in candidate_state.get("candidates") or []:
+        seal = row.get("oos_seal") if isinstance(row.get("oos_seal"), dict) else {}
+        cutoff = str(seal.get("knowledge_cutoff") or "")
+        stage = str(row.get("stage") or "")
+        if (
+            not stage.startswith("COLD_ARCHIVE_")
+            and seal.get("reuse_for_future_hypotheses_forbidden") is True
+            and str(seal.get("state") or "").startswith("SEALED")
+            and len(cutoff) == 8
+            and cutoff.isdigit()
+        ):
+            cutoffs.append(cutoff)
+    return min(cutoffs) if cutoffs else None
+
+
+def microstructure_event_counts(knowledge_cutoff: str | None) -> dict[str, Any]:
+    source = read_jsonl_tail(
+        MICROSTRUCTURE, limit=50000, max_bytes=64 * 1024 * 1024,
+        include_recovered=True,
+    )
+    cutoff_ms = None
+    if knowledge_cutoff:
+        cutoff_end = datetime.strptime(knowledge_cutoff, "%Y%m%d").replace(
+            tzinfo=timezone.utc
+        ) + timedelta(days=1)
+        cutoff_ms = int(cutoff_end.timestamp() * 1000)
+    latest: dict[tuple[str, int], dict[str, Any]] = {}
+    rows_excluded_after_cutoff = 0
+    for row in source.get("records") or []:
+        if row.get("pair") != HOT_ASSET:
+            continue
+        metric = str(row.get("metric") or "")
+        timestamp = int(row.get("timestamp_ms") or 0)
+        if cutoff_ms is not None and timestamp >= cutoff_ms:
+            rows_excluded_after_cutoff += 1
+            continue
+        if metric and timestamp:
+            latest[(metric, timestamp)] = row
+    by_metric: dict[str, list[tuple[int, float]]] = {}
+    for (metric, timestamp), row in latest.items():
+        values = row.get("values") if isinstance(row.get("values"), dict) else {}
+        raw = None
+        if metric == "basis":
+            raw = values.get("basisRate")
+        elif metric == "taker_buy_sell":
+            ratio = safe_float(values.get("buySellRatio"))
+            raw = math.log(max(ratio, 0.01)) if ratio is not None else None
+        elif metric == "open_interest":
+            raw = values.get("sumOpenInterestValue")
+        number = safe_float(raw)
+        if number is not None:
+            by_metric.setdefault(metric, []).append((timestamp, number))
+    for rows in by_metric.values():
+        rows.sort()
+    oi_raw = by_metric.get("open_interest") or []
+    oi_changes: list[tuple[int, float]] = []
+    for index in range(12, len(oi_raw)):
+        prior = oi_raw[index - 12][1]
+        current = oi_raw[index][1]
+        if prior > 0:
+            oi_changes.append((oi_raw[index][0], current / prior - 1.0))
+    flow_z = dict(rolling_z_values(by_metric.get("taker_buy_sell") or []))
+    oi_z = dict(rolling_z_values(oi_changes, window=120))
+    interaction_events = 0
+    previous_extreme = False
+    deleveraging_flags: list[bool] = []
+    for timestamp in sorted(set(flow_z) & set(oi_z)):
+        extreme = abs(flow_z[timestamp]) >= 1.5 and oi_z[timestamp] >= 1.0
+        if extreme and not previous_extreme:
+            interaction_events += 1
+        previous_extreme = extreme
+        deleveraging_flags.append(
+            abs(flow_z[timestamp]) >= 1.0 and oi_z[timestamp] <= -1.0
+        )
+    timestamps = sorted(
+        timestamp for rows in by_metric.values() for timestamp, _ in rows
+    )
+    span_days = (
+        (timestamps[-1] - timestamps[0]) / 86_400_000 if timestamps else 0.0
+    )
+    return {
+        "span_days": round(span_days, 3),
+        "basis_dislocation": rolling_z_crossings(by_metric.get("basis") or []),
+        "taker_flow_imbalance": rolling_z_crossings(
+            by_metric.get("taker_buy_sell") or []
+        ),
+        "open_interest_impulse": rolling_z_crossings(oi_changes, window=120),
+        "positioning_flow_confirmation": interaction_events,
+        "flow_oi_deleveraging": episode_count(deleveraging_flags),
+        "cutoff_input_sha256": stable_hash([
+            {
+                "metric": metric,
+                "timestamp_ms": timestamp,
+                "value": number,
+            }
+            for metric, rows in sorted(by_metric.items())
+            for timestamp, number in rows
+        ]),
+        "rows_read": len(source.get("records") or []),
+        "parse_errors": len(source.get("errors") or []),
+        "quarantined_records": len(source.get("quarantined") or []),
+        "knowledge_cutoff": knowledge_cutoff,
+        "rows_excluded_after_cutoff": rows_excluded_after_cutoff,
+    }
+
+
+def compatible_rows(
+    registry: dict[str, Any], section: str, alpha: str
+) -> list[tuple[str, dict[str, Any]]]:
+    return [
+        (name, row)
+        for name, row in (registry.get(section) or {}).items()
+        if alpha in set(row.get("compatible_alphas") or [])
+    ]
+
+
+def _candidate_failure_classification(row: dict[str, Any]) -> str:
+    explicit = str(
+        row.get("failure_classification")
+        or row.get("classification")
+        or row.get("verdict")
+        or ""
+    ).upper()
+    if explicit:
+        return explicit
+    evaluation = (row.get("evaluations") or {}).get("discovery") or {}
+    checks = evaluation.get("checks") or {}
+    if (
+        checks.get("data_continuity") is not False
+        and (
+            checks.get("net_after_fee") is False
+            or checks.get("profit_factor") is False
+        )
+    ):
+        return "ECONOMIC_REJECT"
+    stage = str(row.get("stage") or "").upper()
+    return "REJECT" if stage.startswith("COLD_ARCHIVE") else stage
+
+
+def failure_memory_rows(
+    memory: dict[str, Any], candidate_state: dict[str, Any]
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for key in ("terminal_candidates", "failure_clusters", "records", "failures"):
+        value = memory.get(key)
+        if isinstance(value, list):
+            rows.extend(row for row in value if isinstance(row, dict))
+    rows.extend(
+        row for row in candidate_state.get("candidates") or []
+        if isinstance(row, dict)
+        and str(row.get("stage") or "").startswith(
+            ("COLD_ARCHIVE_", "RESEARCH_VALIDATED_")
+        )
+    )
+    unique: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        candidate_id = str(row.get("candidate_id") or row.get("parent_candidate_id") or "")
+        dimensions = row.get("mechanism_dimensions") or row.get("dimensions") or {}
+        key = candidate_id or stable_hash({
+            "dimensions": dimensions,
+            "classification": _candidate_failure_classification(row),
+        })
+        existing = unique.get(key)
+        if existing is None:
+            unique[key] = dict(row)
+            continue
+        # The failure-memory projector deliberately emits both a rich terminal
+        # record and a compact cluster record.  Preserve the rich lineage while
+        # allowing the compact record to add an explicit classification.
+        merged = dict(existing)
+        for field, value in row.items():
+            if value not in (None, "", [], {}):
+                merged[field] = value
+        unique[key] = merged
+    return [unique[key] for key in sorted(unique)]
+
+
+def select_failure_conditioned_parents(
+    alpha: dict[str, Any], rows: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    operator = alpha.get("failure_conditioned_operator")
+    if not isinstance(operator, dict):
+        return [], []
+    selected: list[dict[str, Any]] = []
+    missing: list[str] = []
+    for condition in operator.get("parents") or []:
+        expected_alpha = str(condition.get("alpha") or "")
+        accepted = {
+            str(value).upper()
+            for value in condition.get("failure_classifications") or []
+        }
+        matches = []
+        for row in rows:
+            dimensions = row.get("mechanism_dimensions") or row.get("dimensions") or {}
+            row_alpha = str(dimensions.get("alpha") or row.get("alpha") or "")
+            classification = _candidate_failure_classification(row)
+            if row_alpha == expected_alpha and (not accepted or classification in accepted):
+                matches.append(row)
+        matches.sort(key=lambda row: str(row.get("candidate_id") or ""))
+        if not matches:
+            missing.append(expected_alpha or stable_hash(condition)[:12])
+            continue
+        row = matches[0]
+        evaluation = (row.get("evaluations") or {}).get("discovery") or {}
+        selected.append({
+            "candidate_id": row.get("candidate_id"),
+            "alpha": expected_alpha,
+            "failure_classification": _candidate_failure_classification(row),
+            "stage": row.get("stage"),
+            "canonical_execution_id": evaluation.get("canonical_execution_id"),
+            "evidence_ref": evaluation.get("evidence_ref") or row.get("evidence_ref"),
+        })
+    return selected, missing
+
+
+def candidate_has_economic_observation(row: dict[str, Any]) -> bool:
+    """Return true only after canonical economic evidence exists.
+
+    A validated artifact reserves its identity but is not a trial.  Keeping
+    those states separate prevents a worker-capacity wait from consuming the
+    one-shot family budget while still blocking renamed duplicate artifacts.
+    """
+    evaluations = row.get("evaluations")
+    if not isinstance(evaluations, dict):
+        return False
+    return any(
+        isinstance(evaluation, dict)
+        and bool(
+            evaluation.get("canonical_execution_id")
+            or evaluation.get("evidence_ref")
+        )
+        for evaluation in evaluations.values()
+    )
+
+
+def candidate_family_lineage(
+    row: dict[str, Any], registry: dict[str, Any]
+) -> str:
+    dimensions = row.get("mechanism_dimensions") or row.get("dimensions") or {}
+    alpha = (registry.get("alphas") or {}).get(dimensions.get("alpha")) or {}
+    spec = row.get("mechanism_spec") or {}
+    dag = spec.get("typed_mechanism_dag") or alpha.get("typed_mechanism_dag")
+    family_sha = str(row.get("mechanism_family_lineage_sha256") or "")
+    if dag:
+        family_sha = build_typed_identity(
+            dag,
+            asset=str(row.get("execution_asset") or HOT_ASSET),
+            thresholds={},
+            knowledge_cutoff=None,
+            cutoff_input_sha256=None,
+            failure_condition_sha256=None,
+            evidence_gap="",
+        )["mechanism_family_lineage_sha256"]
+    return family_sha
+
+
+def build_state() -> dict[str, Any]:
+    registry = read_json(REGISTRY)
+    market = read_json(MARKET_STATE)
+    candidate_state = read_json(CANDIDATE_STATE)
+    failure_memory = read_json(FAILURE_MEMORY)
+    micro_state = read_json(MICROSTRUCTURE_STATE)
+    knowledge_cutoff = sealed_knowledge_cutoff(candidate_state)
+    counts = microstructure_event_counts(knowledge_cutoff)
+    microstructure_state_sha = str(
+        micro_state.get("state_sha256")
+        or micro_state.get("state_fingerprint")
+        or ""
+    )
+    failure_rows = failure_memory_rows(failure_memory, candidate_state)
+    failure_memory_fingerprint = str(
+        failure_memory.get("state_fingerprint")
+        or failure_memory.get("memory_fingerprint")
+        or stable_hash([
+            {
+                "candidate_id": row.get("candidate_id"),
+                "dimensions": row.get("mechanism_dimensions")
+                or row.get("dimensions")
+                or {},
+                "classification": _candidate_failure_classification(row),
+            }
+            for row in failure_rows
+        ])
+    )
+    candidate_rows = [
+        row for row in candidate_state.get("candidates") or []
+        if isinstance(row, dict)
+    ]
+    materialized_candidates = {
+        str(row.get("candidate_id") or "")
+        for row in candidate_rows
+    }
+    observed_rows = [
+        row for row in candidate_rows if candidate_has_economic_observation(row)
+    ]
+    observed_candidates = {
+        str(row.get("candidate_id") or "") for row in observed_rows
+    }
+    reserved_family_lineages = {
+        family_sha
+        for row in candidate_rows
+        if (family_sha := candidate_family_lineage(row, registry))
+    }
+    observed_family_lineages: dict[str, int] = {}
+    for row in observed_rows:
+        family_sha = candidate_family_lineage(row, registry)
+        if family_sha:
+            observed_family_lineages[family_sha] = (
+                observed_family_lineages.get(family_sha, 0) + 1
+            )
+    inputs = market.get("research_input_state")
+    inputs = inputs if isinstance(inputs, dict) else {}
+    cards: list[dict[str, Any]] = []
+    for alpha_name, alpha in (registry.get("alphas") or {}).items():
+        worker_gate = worker_capability_gate(alpha)
+        sidecars = feature_sidecar_spec(alpha, knowledge_cutoff)
+        responses = compatible_rows(registry, "responses", alpha_name)
+        regimes = compatible_rows(registry, "regimes", alpha_name)
+        exits = compatible_rows(registry, "exits", alpha_name)
+        for response_name, response in responses:
+            for regime_name, regime in regimes:
+                for exit_name, exit_row in exits:
+                    dimensions = {
+                        "alpha": alpha_name,
+                        "response": response_name,
+                        "regime": regime_name,
+                        "exit": exit_name,
+                    }
+                    grammar_version = str(
+                        alpha.get("grammar_version")
+                        or "typed_opportunity_compiler_v1"
+                    )
+                    mechanism_id = f"{alpha_name}_{response_name}_v1"
+                    class_version = "V1"
+                    if grammar_version == "typed_opportunity_compiler_v2":
+                        mechanism_id = (
+                            f"{alpha_name}_{response_name}_"
+                            f"{stable_hash(dimensions)[:10]}_v2"
+                        )
+                        class_version = "V2"
+                    candidate_id = f"bnb_{mechanism_id}"
+                    required = list(alpha.get("required_market_inputs") or [])
+                    hub_snapshot_missing = [
+                        name for name in required
+                        if not bool((inputs.get(name) or {}).get("ready"))
+                    ]
+                    sidecar_provided = {
+                        str(name)
+                        for name in alpha.get("sidecar_provides_market_inputs") or []
+                    }
+                    missing = [
+                        name for name in hub_snapshot_missing
+                        if name not in sidecar_provided or not sidecars
+                    ]
+                    planned_input_days = int(
+                        alpha.get("sidecar_history_days") or 0
+                    )
+                    effective_input_span = (
+                        float(planned_input_days)
+                        if sidecars else float(counts["span_days"])
+                    )
+                    span_ok = effective_input_span >= float(
+                        alpha.get("minimum_input_days") or 0
+                    )
+                    event_count = int(counts.get(alpha_name) or 0)
+                    event_count_gate = bool(alpha.get("event_count_gate", True))
+                    events_ok = (
+                        event_count >= int(alpha.get("minimum_extreme_events") or 0)
+                        if event_count_gate else True
+                    )
+                    executable = bool(alpha.get("executable"))
+                    observed = candidate_id in observed_candidates
+                    artifact_materialized = candidate_id in materialized_candidates
+                    parent_failure_rows, missing_parent_conditions = (
+                        select_failure_conditioned_parents(alpha, failure_rows)
+                    )
+                    required_parents = sorted(
+                        str(row.get("candidate_id") or "")
+                        for row in parent_failure_rows
+                        if row.get("candidate_id")
+                    )
+                    parent_gate_passed = not missing_parent_conditions
+                    failure_condition_sha = stable_hash({
+                        "operator": alpha.get("failure_conditioned_operator") or {},
+                        "parents": [
+                            {
+                                "candidate_id": row.get("candidate_id"),
+                                "alpha": row.get("alpha"),
+                                "classification": row.get("failure_classification"),
+                            }
+                            for row in parent_failure_rows
+                        ],
+                    }) if alpha.get("failure_conditioned_operator") else ""
+                    typed_dag = normalize_typed_mechanism_dag(
+                        alpha.get("typed_mechanism_dag") or {}
+                    )
+                    identities = build_typed_identity(
+                        typed_dag,
+                        asset=HOT_ASSET,
+                        thresholds=alpha.get("thresholds") or {},
+                        knowledge_cutoff=knowledge_cutoff,
+                        cutoff_input_sha256=counts.get("cutoff_input_sha256"),
+                        failure_condition_sha256=failure_condition_sha,
+                        evidence_gap=str(
+                            (alpha.get("failure_conditioned_operator") or {}).get(
+                                "operator"
+                            )
+                            or alpha_name
+                        ),
+                    )
+                    family_sha = identities["mechanism_family_lineage_sha256"]
+                    family_trial_count = observed_family_lineages.get(family_sha, 0)
+                    family_reserved = family_sha in reserved_family_lineages
+                    family_trial_budget = int(
+                        alpha.get("family_trial_budget")
+                        or (registry.get("policy") or {}).get(
+                            "maximum_trials_per_mechanism_family"
+                        )
+                        or 1
+                    )
+                    family_budget_passed = family_trial_count < family_trial_budget
+                    data_gate_passed = bool(
+                        not missing
+                        and span_ok
+                        and counts["parse_errors"] == 0
+                        and counts.get("cutoff_input_sha256")
+                        and microstructure_state_sha
+                    )
+                    eligible = bool(
+                        executable
+                        and not observed
+                        and not artifact_materialized
+                        and not family_reserved
+                        and data_gate_passed
+                        and events_ok
+                        and parent_gate_passed
+                        and family_budget_passed
+                        and worker_gate["passed"]
+                    )
+                    feature_tags = sorted(
+                        {
+                            "compositional_mechanism_v4",
+                            "dual_direction",
+                            "event_entry",
+                            *[str(tag) for tag in alpha.get("feature_tags") or []],
+                            *[str(tag) for tag in response.get("feature_tags") or []],
+                            *[str(tag) for tag in regime.get("feature_tags") or []],
+                            *[str(tag) for tag in exit_row.get("feature_tags") or []],
+                        }
+                    )
+                    semantic_sha = identities["asset_instance_sha256"]
+                    spec = {
+                        "mechanism_id": mechanism_id,
+                        "grammar_version": grammar_version,
+                        "dimensions": dimensions,
+                        "thresholds": alpha.get("thresholds") or {},
+                        "feature_tags": feature_tags,
+                        "data_pairs": [HOT_ASSET],
+                        "informative_pairs": alpha.get("informative_pairs") or [],
+                        "feature_sidecars": sidecars,
+                        "required_worker_capabilities": worker_gate[
+                            "required_capabilities"
+                        ],
+                        "required_worker_version": worker_gate[
+                            "required_worker_version"
+                        ],
+                        "typed_mechanism_dag": typed_dag,
+                        **identities,
+                        "semantic_lineage_sha256": semantic_sha,
+                    }
+                    if alpha.get("failure_conditioned_operator"):
+                        spec.update({
+                            "parent_candidate_ids": required_parents,
+                            "parent_alphas": alpha.get("parent_alphas") or [],
+                            "failure_conditioned_operator": alpha.get(
+                                "failure_conditioned_operator"
+                            ),
+                            "failure_condition_sha256": failure_condition_sha,
+                            "selection_protocol": alpha.get("selection_protocol"),
+                            "experiment_type": alpha.get("experiment_type")
+                            or "MECHANISM",
+                        })
+                    blocked_reasons = [
+                        *[
+                            f"failure_parent_not_found:{value}"
+                            for value in missing_parent_conditions
+                        ],
+                    ]
+                    blocked_reasons.extend(
+                        f"missing_market_input:{value}" for value in missing
+                    )
+                    if not span_ok:
+                        blocked_reasons.append("insufficient_input_span")
+                    if not microstructure_state_sha:
+                        blocked_reasons.append("microstructure_state_sha256_missing")
+                    if counts["parse_errors"]:
+                        blocked_reasons.append("microstructure_parse_errors")
+                    if not events_ok:
+                        blocked_reasons.append("insufficient_independent_event_episodes")
+                    if observed:
+                        blocked_reasons.append("candidate_economic_trial_observed")
+                    elif artifact_materialized:
+                        blocked_reasons.append(
+                            "candidate_artifact_materialized_pending_lifecycle"
+                        )
+                    if family_reserved and not artifact_materialized:
+                        blocked_reasons.append(
+                            "mechanism_family_reserved_by_materialized_artifact"
+                        )
+                    if not family_budget_passed:
+                        blocked_reasons.append("mechanism_family_trial_budget_exhausted")
+                    if not worker_gate["passed"]:
+                        blocked_reasons.append(
+                            "worker_feature_sidecar_capability_not_active"
+                        )
+                    cards.append(
+                        {
+                            "opportunity_id": identities["opportunity_id"],
+                            "candidate_id": candidate_id,
+                            "blueprint_id": mechanism_id,
+                            "template_id": mechanism_id,
+                            "mechanism_id": mechanism_id,
+                            "strategy_class": "BNB" + "".join(
+                                token.title()
+                                for token in re.sub(r"_v\d+$", "", mechanism_id).split("_")
+                            ) + class_version,
+                            "artifact_file": "BNB" + "".join(
+                                token.title()
+                                for token in re.sub(r"_v\d+$", "", mechanism_id).split("_")
+                            ) + f"{class_version}.py",
+                            "family_axis": mechanism_id.rsplit("_v1", 1)[0],
+                            "declared_novelty": "__".join(dimensions.values()),
+                            "economic_mechanism": alpha.get("economic_mechanism"),
+                            "expected_regime": regime_name,
+                            "hypothesis": alpha.get("hypothesis"),
+                            "feature_tags": feature_tags,
+                            "required_market_inputs": required,
+                            "missing_market_inputs": missing,
+                            "hub_snapshot_missing_market_inputs": hub_snapshot_missing,
+                            "sidecar_provided_market_inputs": sorted(sidecar_provided),
+                            "input_readiness_contract": (
+                                "checksum_pinned_worker_sidecar_proof"
+                                if sidecars and sidecar_provided
+                                else "hub_snapshot_readiness"
+                            ),
+                            "data_pairs": [HOT_ASSET],
+                            "informative_pairs": alpha.get("informative_pairs") or [],
+                            "feature_sidecars": sidecars,
+                            "required_worker_capabilities": worker_gate[
+                                "required_capabilities"
+                            ],
+                            "required_worker_version": worker_gate[
+                                "required_worker_version"
+                            ],
+                            "worker_capability_gate": worker_gate,
+                            "mechanism_spec": spec,
+                            "mechanism_spec_sha256": stable_hash(spec),
+                            "typed_mechanism_dag": typed_dag,
+                            "typed_mechanism_dag_sha256": identities[
+                                "typed_mechanism_dag_sha256"
+                            ],
+                            "semantic_lineage_sha256": semantic_sha,
+                            "mechanism_family_lineage_sha256": family_sha,
+                            "asset_instance_sha256": identities[
+                                "asset_instance_sha256"
+                            ],
+                            "mechanism_experiment_sha256": identities[
+                                "mechanism_experiment_sha256"
+                            ],
+                            "identity_contract": {
+                                "version": "typed_mechanism_identity_v1",
+                                "layer_1_mechanism_family": family_sha,
+                                "layer_2_asset_instance": identities[
+                                    "asset_instance_sha256"
+                                ],
+                                "layer_3_experiment": identities[
+                                    "mechanism_experiment_sha256"
+                                ],
+                                "layer_4_opportunity": identities["opportunity_id"],
+                                "rename_parameter_asset_copy_is_new_family": False,
+                            },
+                            "evidence_independence_class": alpha.get(
+                                "evidence_independence_class"
+                            ) or "ORIGIN_ASSET_MECHANISM",
+                            "experiment_type": alpha.get("experiment_type")
+                            or "MECHANISM",
+                            "parent_candidate_ids": required_parents,
+                            "parent_failure_proof": parent_failure_rows,
+                            "failure_conditioned_operator": alpha.get(
+                                "failure_conditioned_operator"
+                            ),
+                            "failure_condition_sha256": failure_condition_sha,
+                            "failure_memory_fingerprint": failure_memory_fingerprint,
+                            "selection_protocol": alpha.get("selection_protocol")
+                            or "pre_registered_one_shot_no_parameter_search",
+                            "multiplicity_family_id": f"family_{family_sha[:20]}",
+                            "family_trial_count": family_trial_count,
+                            "family_trial_budget": family_trial_budget,
+                            "family_trial_budget_passed": family_budget_passed,
+                            "family_trial_count_source": (
+                                "canonical_candidate_evaluations"
+                            ),
+                            "information_gain_score": int(
+                                alpha.get("information_gain_score")
+                                or (100 if executable else 80)
+                            ),
+                            "event_count": event_count,
+                            "event_count_gate": event_count_gate,
+                            "minimum_extreme_events": int(
+                                alpha.get("minimum_extreme_events") or 0
+                            ),
+                            "event_thickness_gate_passed": events_ok,
+                            "input_span_days": effective_input_span,
+                            "radar_observed_span_days": counts["span_days"],
+                            "input_span_semantics": (
+                                "requested_checksum_verified_sidecar_window_pending_worker_proof"
+                                if sidecars
+                                else "hub_radar_observed_input_span"
+                            ),
+                            "knowledge_cutoff": knowledge_cutoff,
+                            "cutoff_input_sha256": counts.get(
+                                "cutoff_input_sha256"
+                            ),
+                            "microstructure_state_sha256": microstructure_state_sha,
+                            "data_gate_passed": data_gate_passed,
+                            "failure_condition_gate_passed": parent_gate_passed,
+                            "executable": executable,
+                            "blocked_by": (
+                                alpha.get("blocked_by")
+                                or (blocked_reasons[0] if blocked_reasons else None)
+                            ),
+                            "blocked_reasons": blocked_reasons,
+                            "already_observed": observed,
+                            "artifact_materialized": artifact_materialized,
+                            "economic_trial_observed": observed,
+                            "mechanism_family_reserved": family_reserved,
+                            "eligible": eligible,
+                            "renderer": "mechanism_composition_v4",
+                            "generated_by": "research_opportunity_compiler_v1",
+                            "research_semantics": "opportunity_input_not_trading_evidence",
+                            "outcomes_examined": False,
+                            "parent_failure_memory_used": bool(
+                                alpha.get("failure_conditioned_operator")
+                            ),
+                        }
+                    )
+    eligible_cards = [row for row in cards if row.get("eligible")]
+    eligible_cards.sort(
+        key=lambda row: (
+            -int(row.get("information_gain_score") or 0),
+            str(row.get("candidate_id") or ""),
+        )
+    )
+    maximum = int((registry.get("policy") or {}).get("maximum_eligible_cards") or 1)
+    selected_ids = {
+        row["opportunity_id"] for row in eligible_cards[:maximum]
+    }
+    for row in cards:
+        row["selected"] = row.get("opportunity_id") in selected_ids
+    root_pointer = read_json(
+        ROOT / "00_root_seed" / "current_root_package.json"
+    )
+    core = {
+        "event": "research_opportunity_compiler_state",
+        "schema_version": "v3",
+        "active_root_revision": root_pointer.get("review_revision")
+        or root_pointer.get("revision")
+        or root_pointer.get("version"),
+        "hot_asset": HOT_ASSET,
+        "status": "OPPORTUNITY_READY" if selected_ids else "WAIT_WITH_REASON",
+        "reason": (
+            "TYPED_EXECUTABLE_OPPORTUNITY_READY"
+            if selected_ids
+            else "NO_UNOBSERVED_EXECUTABLE_TYPED_OPPORTUNITY"
+        ),
+        "selected_opportunity_ids": sorted(selected_ids),
+        "cards": cards,
+        "input_diagnostics": counts,
+        "microstructure_state_sha256": microstructure_state_sha,
+        "microstructure_state_fingerprint": microstructure_state_sha,
+        "failure_memory_fingerprint": failure_memory_fingerprint,
+        "policy": registry.get("policy") or {},
+        "independence_governance": {
+            "identity_version": "typed_mechanism_identity_v1",
+            "mechanism_identity_layer": "normalized_typed_mechanism_dag",
+            "asset_identity_layer": "asset_instance_sha256",
+            "execution_identity_layer": "mechanism_experiment_sha256",
+            "opportunity_identity_layer": "opportunity_id",
+            "parameter_cost_data_repair_asset_replication_count_as_new_mechanism": False,
+            "family_trial_budget_enforced_pre_emit": True,
+            "artifact_identity_reservation_separate_from_economic_trial": True,
+            "family_trial_count_source": "canonical_candidate_evaluations",
+        },
+        "hard_gate_authority": "none",
+        "sealed_oos_read": False,
+        "sealed_oos_policy": {
+            "knowledge_cutoff": knowledge_cutoff,
+            "post_cutoff_values_excluded_from_compilation": True,
+            "cutoff_input_fingerprint_excludes_post_cutoff_values": True,
+            "event_episode_thickness_required_pre_emit": True,
+        },
+    }
+    core["state_fingerprint"] = stable_hash(core)
+    return {**core, "generated_at": now_iso()}
+
+
+def refresh(*, write: bool = True) -> dict[str, Any]:
+    state = build_state()
+    if write:
+        atomic_json(STATE, state)
+        atomic_json(REPORT, state)
+    return state
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(refresh(write=not args.dry_run), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

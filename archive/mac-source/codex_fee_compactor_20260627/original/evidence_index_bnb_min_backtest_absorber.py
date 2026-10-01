@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Absorb indexed BNB futures min-backtest evidence into canonical Hub ledgers."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path("/opt/quant-fabric")
+LEDGERS = ROOT / "14_ledgers"
+REPORTS = ROOT / "04_reports"
+INBOX = ROOT / "03_evidence" / "inbox"
+EVIDENCE_INDEX = LEDGERS / "evidence_index.jsonl"
+STRUCTURED = LEDGERS / "structured_backtest_results.jsonl"
+EQ = LEDGERS / "execution_quality_ledger.jsonl"
+MANIFEST = LEDGERS / "bnb_min_backtest_absorption_manifest.jsonl"
+SELF_AUDIT = LEDGERS / "self_audit_actions.jsonl"
+FAILURES = LEDGERS / "failure_patterns.jsonl"
+REPORT = REPORTS / "bnb_min_backtest_absorber_latest.json"
+
+PAIR = "BNB/USDT:USDT"
+SOURCE = "evidence_index_bnb_min_backtest_absorber_v1"
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def append_jsonl(path: Path, payload: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+    json.loads(line)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+
+
+def atomic_json(path: Path, payload: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def iter_jsonl(path: Path):
+    if not path.exists():
+        return
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        for line_no, line in enumerate(handle, 1):
+            try:
+                value = json.loads(line)
+            except Exception:
+                continue
+            if isinstance(value, dict):
+                yield line_no, value
+
+
+def absorption_key(index_row: dict, structured: dict):
+    material = {
+        "task_id": index_row.get("task_id"),
+        "content_sha256": index_row.get("content_sha256"),
+        "export_file_hash": structured.get("export_file_hash"),
+        "timeframe": structured.get("timeframe"),
+    }
+    return hashlib.sha256(json.dumps(material, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def existing_keys():
+    keys = set()
+    for _, row in iter_jsonl(MANIFEST) or []:
+        if row.get("status") == "absorbed" and row.get("absorption_key"):
+            keys.add(row["absorption_key"])
+    for _, row in iter_jsonl(EQ) or []:
+        if row.get("bnb_min_backtest_absorption_key"):
+            keys.add(row["bnb_min_backtest_absorption_key"])
+    return keys
+
+
+def verdict(structured: dict):
+    pnl = float(structured.get("profit_total_abs") or 0)
+    fee = float(structured.get("fee_estimate") or 0)
+    trades = int(structured.get("total_trades") or 0)
+    if trades <= 0:
+        return "NO_TRADES", "insufficient_trade_evidence"
+    if pnl > 0 and pnl - fee > 0:
+        return "POSITIVE", "fee_verified_positive"
+    return "NEGATIVE", structured.get("cost_failure_reason") or "net_negative"
+
+
+def latest_index_rows():
+    by_task = {}
+    for line_no, row in iter_jsonl(EVIDENCE_INDEX) or []:
+        if row.get("node_id") != "local-02":
+            continue
+        if row.get("evidence_type") != "freqtrade_min_backtest":
+            continue
+        task_id = str(row.get("task_id") or "")
+        if not task_id:
+            continue
+        candidate = dict(row)
+        candidate["_line_no"] = line_no
+        if task_id not in by_task or str(row.get("timestamp") or "") >= str(by_task[task_id].get("timestamp") or ""):
+            by_task[task_id] = candidate
+    return list(by_task.values())
+
+
+def load_evidence(index_row: dict):
+    stored = index_row.get("stored_as")
+    path = INBOX / str(stored or "")
+    if not stored or not path.exists():
+        raise FileNotFoundError(f"evidence_missing:{stored}")
+    document = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    structured = document.get("structured_backtest_result") or {}
+    pair = structured.get("pair") or document.get("pair")
+    timeframe = structured.get("timeframe") or document.get("timeframe")
+    if pair != PAIR or timeframe not in {"5m", "15m"}:
+        return None
+    if not structured:
+        raise ValueError("structured_backtest_result_missing")
+    return path, document, structured
+
+
+def build_records(index_row: dict, document: dict, structured: dict, key: str):
+    ts = document.get("created_at") or index_row.get("timestamp") or now_iso()
+    status, reason = verdict(structured)
+    pnl = structured.get("profit_total_abs")
+    fee = structured.get("fee_estimate")
+    raw_decision = document.get("promotion_decision")
+    if isinstance(raw_decision, dict):
+        if raw_decision.get("promote_candidate"):
+            promotion_decision = "promote_candidate"
+        elif raw_decision.get("demote_candidate"):
+            promotion_decision = "demote_candidate"
+        elif raw_decision.get("eliminate_candidate"):
+            promotion_decision = "eliminate_candidate"
+        else:
+            promotion_decision = "observe"
+    else:
+        promotion_decision = str(raw_decision or "demote_candidate")
+    evidence_ref = f"03_evidence/inbox/{index_row.get('stored_as')}"
+    common = {
+        "absorbed_at": now_iso(),
+        "absorbed_by": SOURCE,
+        "auto_absorbed": True,
+        "bnb_min_backtest_absorption_key": key,
+        "source_task_id": index_row.get("task_id"),
+        "node_id": index_row.get("node_id"),
+        "evidence_index_line": index_row.get("_line_no"),
+        "evidence_ref": evidence_ref,
+        "content_sha256": index_row.get("content_sha256"),
+        "strategy": structured.get("strategy") or document.get("strategy_class"),
+        "pair": PAIR,
+        "timeframe": structured.get("timeframe") or document.get("timeframe"),
+        "timerange": structured.get("timerange") or document.get("timerange"),
+        "total_trades": structured.get("total_trades"),
+        "closed_trades": structured.get("total_trades"),
+        "wins": structured.get("wins"),
+        "losses": structured.get("losses"),
+        "winrate": structured.get("winrate"),
+        "net_pnl": pnl,
+        "pnl": pnl,
+        "profit_total_abs": pnl,
+        "profit_total_pct": structured.get("profit_total_pct"),
+        "fee_estimate": fee,
+        "fee_ratio": structured.get("fee_ratio"),
+        "fee_to_profit_ratio": structured.get("fee_to_profit_ratio"),
+        "profit_factor": structured.get("profit_factor"),
+        "max_drawdown": structured.get("max_drawdown"),
+        "avg_duration": structured.get("avg_duration") or structured.get("average_duration"),
+        "exit_reason_counts": structured.get("exit_reason_counts") or {},
+        "exit_reason_unknown_ratio": structured.get("exit_reason_unknown_ratio", structured.get("unknown_ratio")),
+        "cost_failure_reason": structured.get("cost_failure_reason") or reason,
+        "parser_version": structured.get("parser_version"),
+        "result_file": structured.get("result_file") or structured.get("backtest_result_file"),
+        "promotion_decision": promotion_decision,
+        "verdict": status,
+        "verified_positive": 1 if status == "POSITIVE" else 0,
+        "forward_candidate": 0,
+        "live_small_readiness": "NOT_READY",
+        "market_type": "futures",
+        "exchange": "binanceusdm",
+        "live_forbidden": True,
+        "deploy_forbidden": True,
+    }
+    structured_record = {
+        "event": "structured_backtest_result_absorbed",
+        "timestamp": ts,
+        "source": SOURCE,
+        **common,
+        "structured_backtest_result": structured,
+    }
+    eq_record = {
+        "event": "execution_quality_snapshot",
+        "timestamp": ts,
+        "source": SOURCE,
+        **common,
+    }
+    return structured_record, eq_record
+
+
+def main():
+    known = existing_keys()
+    absorbed = []
+    skipped = []
+    errors = []
+    selected_timeframes = set()
+    rows = sorted(latest_index_rows(), key=lambda row: str(row.get("timestamp") or ""), reverse=True)
+    for index_row in rows:
+        if selected_timeframes == {"5m", "15m"}:
+            break
+        task_id = str(index_row.get("task_id") or "")
+        hinted_timeframe = "15m" if "-15m-" in task_id else ("5m" if "-5m-" in task_id else "")
+        if hinted_timeframe and hinted_timeframe in selected_timeframes:
+            continue
+        try:
+            loaded = load_evidence(index_row)
+            if not loaded:
+                continue
+            path, document, structured = loaded
+            timeframe = str(structured.get("timeframe") or document.get("timeframe") or "")
+            if timeframe in selected_timeframes:
+                continue
+            selected_timeframes.add(timeframe)
+            key = absorption_key(index_row, structured)
+            if key in known:
+                skipped.append({"task_id": index_row.get("task_id"), "reason": "duplicate", "absorption_key": key})
+                continue
+            structured_record, eq_record = build_records(index_row, document, structured, key)
+            append_jsonl(STRUCTURED, structured_record)
+            append_jsonl(EQ, eq_record)
+            manifest = {
+                "event": "bnb_min_backtest_absorption",
+                "timestamp": now_iso(),
+                "status": "absorbed",
+                "absorption_key": key,
+                "task_id": index_row.get("task_id"),
+                "timeframe": structured.get("timeframe"),
+                "evidence_path": str(path),
+                "structured_ledger": str(STRUCTURED),
+                "execution_quality_ledger": str(EQ),
+            }
+            append_jsonl(MANIFEST, manifest)
+            known.add(key)
+            absorbed.append(manifest)
+        except Exception as exc:
+            error = {"task_id": index_row.get("task_id"), "error": str(exc), "stored_as": index_row.get("stored_as")}
+            errors.append(error)
+
+    report = {
+        "event": "bnb_min_backtest_absorber_run",
+        "timestamp": now_iso(),
+        "source": SOURCE,
+        "absorbed_count": len(absorbed),
+        "absorbed": absorbed,
+        "duplicate_skips": len(skipped),
+        "errors": errors,
+        "status": "ok" if not errors else "partial",
+        "hard_gates": {"verified_positive": 0, "forward_candidate": 0, "live_small_readiness": "NOT_READY"},
+    }
+    atomic_json(REPORT, report)
+    append_jsonl(SELF_AUDIT, {
+        **report,
+        "event": "self_audit_action",
+        "organ": SOURCE,
+        "action": "absorb_bnb_min_backtest_evidence",
+        "silent": not errors,
+    })
+    if errors:
+        append_jsonl(FAILURES, {
+            "event": "failure_pattern_observed",
+            "timestamp": now_iso(),
+            "pattern_id": "bnb_min_backtest_absorption_error",
+            "root_cause": "indexed BNB min_backtest evidence could not be absorbed",
+            "errors": errors,
+            "immunity_rule": "retain evidence, expose parse/path errors, and retry idempotently",
+        })
+    print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

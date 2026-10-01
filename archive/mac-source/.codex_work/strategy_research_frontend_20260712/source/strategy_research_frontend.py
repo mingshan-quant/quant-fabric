@@ -1,0 +1,605 @@
+#!/usr/bin/env python3
+"""Deterministic strategy-family research frontend for the BNB HOT lane.
+
+The frontend turns a bounded recipe catalog into one hash-pinned, research-only
+artifact at a time.  It never generates arbitrary Python from model output and
+never dispatches, deploys, dry-runs, or trades.  Existing real hash drift is
+quarantined; only the explicit legacy placeholder may be bound once after the
+artifact passes static and Freqtrade load checks.
+"""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import strategy_family_candidate_engine as candidate_engine
+
+
+ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
+CANDIDATES = ROOT / "11_packages" / "strategy_family_candidates"
+CATALOG = CANDIDATES / "strategy_family_recipe_catalog.json"
+LEDGERS = ROOT / "14_ledgers"
+REPORTS = ROOT / "04_reports"
+STATE = LEDGERS / "strategy_research_frontend_state.json"
+PROPOSALS = LEDGERS / "strategy_family_proposals.jsonl"
+RECEIPTS = LEDGERS / "strategy_artifact_materialization_receipts.jsonl"
+SELF_AUDIT = LEDGERS / "self_audit_actions.jsonl"
+FAILURES = LEDGERS / "failure_patterns.jsonl"
+REPORT = REPORTS / "strategy_research_frontend_latest.json"
+LOCK = LEDGERS / ".strategy_research_frontend.lock"
+FREQTRADE = ROOT / "06_services" / "freqtrade" / "venv" / "bin" / "freqtrade"
+HOT_ASSET = "BNB/USDT:USDT"
+PLACEHOLDER_HASHES = {"PLACEHOLDER_WILL_BE_REPLACED"}
+TERMINAL_PREFIXES = ("COLD_ARCHIVE_",)
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def stable_hash(value: Any) -> str:
+    return hashlib.sha256(
+        json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+def sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def read_json(path: Path, default: Any = None) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {} if default is None else default
+
+
+def atomic_bytes(path: Path, payload: bytes, mode: int = 0o644) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with tmp.open("wb") as handle:
+        handle.write(payload)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    data = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True).encode() + b"\n"
+    atomic_bytes(path, data)
+
+
+def append_jsonl(path: Path, payload: dict[str, Any]) -> None:
+    candidate_engine.append_jsonl(path, payload)
+
+
+def canonical_source(text: str) -> bytes:
+    return (text.rstrip() + "\n").encode("utf-8")
+
+
+def validation_plan() -> dict[str, Any]:
+    return {
+        "discovery_cannot_promote": True,
+        "oos_window_is_disjoint": True,
+        "oos_cannot_open_forward_gate": True,
+        "lookahead_analysis_required_after_oos_pass": True,
+        "lookahead_minimum_trade_amount": 8,
+        "lookahead_targeted_trade_amount": 20,
+        "recursive_analysis_required_after_oos_pass": True,
+        "recursive_startup_candles": [120, 240, 480, 960],
+        "recursive_max_indicator_variance_pct": 1.0,
+        "walk_forward_required_after_bias_checks": True,
+        "walk_forward_semantics": "frozen_parameter_rolling_oos_diagnostic",
+        "walk_forward_folds": [
+            {"fold_id": "wf_202512", "timerange": "20251201-20260101"},
+            {"fold_id": "wf_202601", "timerange": "20260101-20260201"},
+            {"fold_id": "wf_202602", "timerange": "20260201-20260301"},
+        ],
+        "walk_forward_min_passing_folds": 2,
+        "walk_forward_aggregate_net_positive": True,
+        "walk_forward_cannot_open_forward_gate": True,
+    }
+
+
+def render_trend_pullback_atr_v1() -> str:
+    return '''"""Research-only BNB trend-pullback hypothesis; never live authorized."""
+from pandas import DataFrame
+import talib.abstract as ta
+from freqtrade.strategy import IStrategy, informative
+
+
+class BNBTrendPullbackATRV1(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = False
+    startup_candle_count = 240
+    process_only_new_candles = True
+    minimal_roi = {"0": 0.045, "720": 0.022, "2160": 0.008, "4320": 0.0}
+    stoploss = -0.055
+    trailing_stop = True
+    trailing_stop_positive = 0.015
+    trailing_stop_positive_offset = 0.025
+    trailing_only_offset_is_reached = True
+    use_exit_signal = True
+
+    @informative("4h")
+    def populate_indicators_4h(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        dataframe["ema_50"] = ta.EMA(dataframe, timeperiod=50)
+        dataframe["ema_200"] = ta.EMA(dataframe, timeperiod=200)
+        dataframe["adx"] = ta.ADX(dataframe, timeperiod=14)
+        return dataframe
+
+    def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        dataframe["ema_20"] = ta.EMA(dataframe, timeperiod=20)
+        dataframe["ema_50"] = ta.EMA(dataframe, timeperiod=50)
+        dataframe["ema_200"] = ta.EMA(dataframe, timeperiod=200)
+        dataframe["adx"] = ta.ADX(dataframe, timeperiod=14)
+        dataframe["atr"] = ta.ATR(dataframe, timeperiod=14)
+        dataframe["atr_pct"] = dataframe["atr"] / dataframe["close"].replace(0, float("nan"))
+        dataframe["volume_mean"] = dataframe["volume"].rolling(20).mean().shift(1)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        prior_pullback = (
+            (dataframe["low"].shift(1) <= dataframe["ema_20"].shift(1))
+            & (dataframe["close"].shift(1) >= dataframe["ema_50"].shift(1))
+        )
+        reclaim = (dataframe["close"] > dataframe["ema_20"]) & (dataframe["close"].shift(1) <= dataframe["ema_20"].shift(1))
+        dataframe.loc[
+            prior_pullback & reclaim
+            & (dataframe["ema_20"] > dataframe["ema_50"])
+            & (dataframe["ema_50"] > dataframe["ema_200"])
+            & (dataframe["adx"] > 18)
+            & dataframe["atr_pct"].between(0.004, 0.04)
+            & (dataframe["close_4h"] > dataframe["ema_50_4h"])
+            & (dataframe["ema_50_4h"] > dataframe["ema_200_4h"])
+            & (dataframe["adx_4h"] > 16)
+            & (dataframe["volume"] > dataframe["volume_mean"])
+            & (dataframe["volume"] > 0),
+            ["enter_long", "enter_tag"],
+        ] = (1, "ema_pullback_reclaim_atr_4h")
+        return dataframe
+
+    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        dataframe.loc[
+            (dataframe["close"] < dataframe["ema_50"])
+            & (dataframe["ema_20"] < dataframe["ema_50"])
+            & (dataframe["volume"] > 0),
+            ["exit_long", "exit_tag"],
+        ] = (1, "pullback_trend_failure")
+        return dataframe
+'''
+
+
+def render_range_fade_adx_v1() -> str:
+    return '''"""Research-only BNB low-ADX range-fade hypothesis; never live authorized."""
+from pandas import DataFrame
+import talib.abstract as ta
+from freqtrade.strategy import IStrategy, informative
+
+
+class BNBRangeFadeADXV1(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = False
+    startup_candle_count = 240
+    process_only_new_candles = True
+    minimal_roi = {"0": 0.028, "360": 0.014, "900": 0.0}
+    stoploss = -0.035
+    trailing_stop = False
+    use_exit_signal = True
+
+    @informative("4h")
+    def populate_indicators_4h(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        dataframe["ema_20"] = ta.EMA(dataframe, timeperiod=20)
+        dataframe["ema_50"] = ta.EMA(dataframe, timeperiod=50)
+        dataframe["adx"] = ta.ADX(dataframe, timeperiod=14)
+        return dataframe
+
+    def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        bands = ta.BBANDS(dataframe, timeperiod=20, nbdevup=2.0, nbdevdn=2.0)
+        dataframe["bb_lower"] = bands["lowerband"]
+        dataframe["bb_middle"] = bands["middleband"]
+        dataframe["bb_upper"] = bands["upperband"]
+        dataframe["adx"] = ta.ADX(dataframe, timeperiod=14)
+        dataframe["rsi"] = ta.RSI(dataframe, timeperiod=14)
+        dataframe["volume_mean"] = dataframe["volume"].rolling(20).mean().shift(1)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        boundary_reentry = (dataframe["close"] > dataframe["bb_lower"]) & (dataframe["close"].shift(1) <= dataframe["bb_lower"].shift(1))
+        crash_veto = (dataframe["ema_20_4h"] > dataframe["ema_50_4h"] * 0.96) | (dataframe["adx_4h"] < 24)
+        dataframe.loc[
+            boundary_reentry & (dataframe["adx"] < 22) & (dataframe["rsi"] < 40)
+            & crash_veto & (dataframe["volume"] > dataframe["volume_mean"])
+            & (dataframe["volume"] > 0),
+            ["enter_long", "enter_tag"],
+        ] = (1, "low_adx_range_reentry")
+        return dataframe
+
+    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+        dataframe.loc[
+            ((dataframe["close"] >= dataframe["bb_middle"]) | (dataframe["rsi"] > 62))
+            & (dataframe["volume"] > 0),
+            ["exit_long", "exit_tag"],
+        ] = (1, "range_mean_target")
+        return dataframe
+'''
+
+
+RENDERERS = {
+    "trend_pullback_atr_v1": render_trend_pullback_atr_v1,
+    "range_fade_adx_v1": render_range_fade_adx_v1,
+}
+
+
+def load_check(path: Path, class_name: str) -> dict[str, Any]:
+    source = path.read_text(encoding="utf-8")
+    try:
+        compile(source, str(path), "exec")
+    except (SyntaxError, UnicodeError) as exc:
+        return {"passed": False, "classification": "PYTHON_COMPILE_FAILED", "error": str(exc)}
+    ast_ok, ast_errors = candidate_engine.artifact_ast_checks(path, class_name)
+    result: dict[str, Any] = {
+        "python_compile": True,
+        "ast_safe": ast_ok,
+        "ast_errors": ast_errors,
+        "freqtrade_load_checked": False,
+    }
+    if not ast_ok:
+        result.update({"passed": False, "classification": "AST_SAFETY_FAILED"})
+        return result
+    if not FREQTRADE.is_file():
+        result.update({"passed": False, "classification": "HUB_FREQTRADE_MISSING"})
+        return result
+    with tempfile.TemporaryDirectory(prefix="qf-strategy-load-") as raw_tmp:
+        userdir = Path(raw_tmp) / "user_data"
+        strategies = userdir / "strategies"
+        strategies.mkdir(parents=True)
+        target = strategies / path.name
+        target.write_bytes(path.read_bytes())
+        command = [
+            str(FREQTRADE), "list-strategies", "--no-color",
+            # Freqtrade already scans <userdir>/strategies. Passing that same
+            # directory again through --strategy-path loads the class twice and
+            # reports DUPLICATE NAME while still returning zero.
+            "--userdir", str(userdir),
+        ]
+        completed = subprocess.run(
+            command, text=True, capture_output=True, timeout=90, check=False
+        )
+    combined = (completed.stdout or "") + "\n" + (completed.stderr or "")
+    detected = class_name in combined
+    duplicate = "DUPLICATE NAME" in combined
+    passed = completed.returncode == 0 and detected and not duplicate
+    result.update({
+        "freqtrade_load_checked": True,
+        "freqtrade_returncode": completed.returncode,
+        "freqtrade_class_detected": detected,
+        "freqtrade_duplicate_name": duplicate,
+        "stdout_tail": (completed.stdout or "")[-1200:],
+        "stderr_tail": (completed.stderr or "")[-1200:],
+        "passed": passed,
+        "classification": "LOADABLE" if passed else "FREQTRADE_LOAD_FAILED",
+    })
+    return result
+
+
+def normalize_contract(contract: dict[str, Any], actual_hash: str) -> dict[str, Any]:
+    normalized = dict(contract)
+    plan = validation_plan()
+    plan.update(contract.get("validation_plan") or {})
+    normalized["validation_plan"] = plan
+    normalized["artifact_lifecycle"] = {
+        "state": "VALIDATED",
+        "hash_policy": "immutable_after_materialization",
+        "artifact_sha256": actual_hash,
+        "validated_at": now_iso(),
+        "validator": "strategy_research_frontend_v1",
+    }
+    return normalized
+
+
+def repair_legacy_placeholders(*, dry_run: bool) -> list[dict[str, Any]]:
+    actions: list[dict[str, Any]] = []
+    for contract_path in sorted(CANDIDATES.glob("*.contract.json")):
+        contract = read_json(contract_path, {})
+        artifact = contract_path.parent / str(contract.get("artifact_file") or "")
+        expected = str(contract.get("artifact_sha256") or "")
+        if not artifact.is_file():
+            continue
+        actual = sha256_file(artifact)
+        is_placeholder = expected in PLACEHOLDER_HASHES
+        is_real_hash = bool(re.fullmatch(r"[0-9a-f]{64}", expected))
+        if is_real_hash and expected != actual:
+            actions.append({
+                "action": "QUARANTINE_REAL_HASH_DRIFT",
+                "candidate_id": contract.get("candidate_id"),
+                "expected_sha256": expected,
+                "actual_sha256": actual,
+            })
+            continue
+        needs_normalization = "artifact_lifecycle" not in contract or not (
+            (contract.get("validation_plan") or {}).get("walk_forward_folds")
+        )
+        if not is_placeholder and not needs_normalization:
+            continue
+        validation = load_check(artifact, str(contract.get("strategy_class") or ""))
+        if not validation.get("passed"):
+            actions.append({
+                "action": "PLACEHOLDER_REPAIR_BLOCKED" if is_placeholder else "CONTRACT_NORMALIZATION_BLOCKED",
+                "candidate_id": contract.get("candidate_id"),
+                "validation": validation,
+            })
+            continue
+        updated = normalize_contract(contract, actual)
+        if is_placeholder:
+            updated["artifact_sha256"] = actual
+            updated["artifact_lifecycle"]["migrated_from"] = expected
+        action = {
+            "action": "BIND_LEGACY_PLACEHOLDER" if is_placeholder else "NORMALIZE_VALIDATION_PLAN",
+            "candidate_id": contract.get("candidate_id"),
+            "artifact_sha256": actual,
+            "contract_path": str(contract_path),
+            "validation": validation,
+            "dry_run": dry_run,
+        }
+        if not dry_run:
+            atomic_json(contract_path, updated)
+            action["contract_sha256"] = sha256_file(contract_path)
+            append_jsonl(RECEIPTS, {
+                "event": "strategy_artifact_materialization_receipt",
+                "timestamp": now_iso(),
+                **action,
+                "live_forbidden": True,
+            })
+        actions.append(action)
+    return actions
+
+
+def contract_for(recipe: dict[str, Any], artifact_sha256: str) -> dict[str, Any]:
+    return {
+        "schema_version": "strategy_family_candidate_contract_v2",
+        "candidate_id": recipe["candidate_id"],
+        "strategy_class": recipe["strategy_class"],
+        "artifact_file": recipe["artifact_file"],
+        "artifact_sha256": artifact_sha256,
+        "hot_asset": HOT_ASSET,
+        "market_type": "futures",
+        "timeframe": "1h",
+        "informative_timeframes": ["4h"],
+        "hypothesis": recipe["hypothesis"],
+        "declared_novelty": recipe["declared_novelty"],
+        "family_axis": recipe["family_axis"],
+        "parent_failure_cluster": "AUTONOMOUS_FRONTEND_FROM_TERMINAL_FAILURE_MEMORY",
+        "source_recipe_id": recipe["recipe_id"],
+        "source_failure_clusters": recipe.get("addresses_failure_clusters") or [],
+        "research_only": True,
+        "live_forbidden": True,
+        "deploy_forbidden": True,
+        "dry_run_forbidden": True,
+        "artifact_deploy_scope": "ephemeral_research_only",
+        "stake_amount": 100,
+        "max_open_trades": 1,
+        "fee": 0.0005,
+        "slippage_assumption": 0.0005,
+        "windows": {"discovery": "20250601-20251201", "oos_validation": "20251201-20260301"},
+        "data_requirements": {
+            "historical_ranges": {
+                "1h": {"start_date": "2025-05-15", "end_date": "2026-03-01"},
+                "4h": {"start_date": "2025-04-15", "end_date": "2026-03-01"},
+            },
+            "startup_candle_count_1h": 240,
+            "startup_candle_count_4h": 200,
+            "coverage_must_contain_requested_window": True,
+        },
+        "gates": {
+            "discovery": {
+                "minimum_trades": 20, "minimum_profit_factor": 1.05,
+                "minimum_net_pnl": 0.0, "minimum_slippage_stress_net": 0.0,
+                "maximum_drawdown": 0.15, "maximum_unknown_exit_ratio": 0.05,
+            },
+            "oos_validation": {
+                "minimum_trades": 8, "minimum_profit_factor": 1.05,
+                "minimum_net_pnl": 0.0, "minimum_slippage_stress_net": 0.0,
+                "maximum_drawdown": 0.15, "maximum_unknown_exit_ratio": 0.05,
+            },
+        },
+        "validation_plan": validation_plan(),
+        "artifact_lifecycle": {
+            "state": "VALIDATED", "hash_policy": "immutable_after_materialization",
+            "artifact_sha256": artifact_sha256, "validated_at": now_iso(),
+            "validator": "strategy_research_frontend_v1",
+        },
+    }
+
+
+def choose_recipe(state: dict[str, Any], catalog: dict[str, Any]) -> dict[str, Any] | None:
+    existing_ids = {
+        str(row.get("candidate_id") or "") for row in state.get("candidates") or []
+    }
+    existing_novelty = {
+        str(row.get("declared_novelty") or "") for row in state.get("candidates") or []
+    }
+    recipes = [
+        row for row in catalog.get("recipes") or []
+        if row.get("candidate_id") not in existing_ids
+        and row.get("declared_novelty") not in existing_novelty
+        and row.get("renderer") in RENDERERS
+    ]
+    recipes.sort(key=lambda row: (-int(row.get("information_gain_score") or 0), str(row.get("recipe_id") or "")))
+    return recipes[0] if recipes else None
+
+
+def open_candidate(state: dict[str, Any]) -> dict[str, Any] | None:
+    for row in state.get("candidates") or []:
+        stage = str(row.get("stage") or "")
+        if not row.get("loadable_contract"):
+            continue
+        if stage.startswith(TERMINAL_PREFIXES) or stage == "RESEARCH_VALIDATED_AWAITING_HUB_REVIEW":
+            continue
+        return row
+    return None
+
+
+def materialize(recipe: dict[str, Any], *, dry_run: bool) -> dict[str, Any]:
+    source_text = RENDERERS[str(recipe["renderer"])]()
+    source_bytes = canonical_source(source_text)
+    artifact_sha = sha256_bytes(source_bytes)
+    with tempfile.TemporaryDirectory(prefix="qf-recipe-build-") as raw_tmp:
+        staged = Path(raw_tmp) / str(recipe["artifact_file"])
+        staged.write_bytes(source_bytes)
+        validation = load_check(staged, str(recipe["strategy_class"]))
+    action = {
+        "action": "MATERIALIZE_RECIPE",
+        "recipe_id": recipe["recipe_id"],
+        "candidate_id": recipe["candidate_id"],
+        "artifact_sha256": artifact_sha,
+        "validation": validation,
+        "dry_run": dry_run,
+    }
+    if not validation.get("passed"):
+        action["status"] = "BLOCKED_VALIDATION"
+        return action
+    contract = contract_for(recipe, artifact_sha)
+    artifact_path = CANDIDATES / str(recipe["artifact_file"])
+    contract_path = CANDIDATES / f"{recipe['candidate_id']}.contract.json"
+    action.update({"artifact_path": str(artifact_path), "contract_path": str(contract_path)})
+    if not dry_run:
+        if artifact_path.exists() or contract_path.exists():
+            action["status"] = "BLOCKED_PATH_EXISTS"
+            return action
+        atomic_bytes(artifact_path, source_bytes)
+        atomic_json(contract_path, contract)
+        action["contract_sha256"] = sha256_file(contract_path)
+        action["status"] = "MATERIALIZED"
+        receipt = {
+            "event": "strategy_artifact_materialization_receipt",
+            "timestamp": now_iso(),
+            **action,
+            "live_forbidden": True,
+        }
+        append_jsonl(RECEIPTS, receipt)
+        append_jsonl(PROPOSALS, {
+            "event": "strategy_family_proposal",
+            "timestamp": now_iso(),
+            "proposal_status": "MATERIALIZED",
+            "candidate_id": recipe["candidate_id"],
+            "recipe_id": recipe["recipe_id"],
+            "family_axis": recipe["family_axis"],
+            "declared_novelty": recipe["declared_novelty"],
+            "information_gain_score": recipe.get("information_gain_score"),
+            "artifact_sha256": artifact_sha,
+            "contract_sha256": action["contract_sha256"],
+            "research_only": True,
+            "live_forbidden": True,
+        })
+    else:
+        action["status"] = "DRY_RUN_READY"
+    return action
+
+
+def refresh(*, dry_run: bool = False) -> dict[str, Any]:
+    catalog = read_json(CATALOG, {})
+    previous = read_json(STATE, {})
+    repair_actions = repair_legacy_placeholders(dry_run=dry_run)
+    candidate_state = candidate_engine.refresh_state(write=not dry_run, audit=not dry_run)
+    active = open_candidate(candidate_state)
+    selected = None
+    materialization = None
+    if not active:
+        selected = choose_recipe(candidate_state, catalog)
+        if selected:
+            materialization = materialize(selected, dry_run=dry_run)
+            if not dry_run and materialization.get("status") == "MATERIALIZED":
+                candidate_state = candidate_engine.refresh_state(write=True, audit=True)
+                active = open_candidate(candidate_state)
+    status = (
+        "ACTIVE_CANDIDATE"
+        if active
+        else "NEXT_RECIPE_READY"
+        if selected
+        else "RESEARCH_SPACE_EXHAUSTED"
+    )
+    core = {
+        "event": "strategy_research_frontend_state",
+        "schema_version": "v1",
+        "generated_at": now_iso(),
+        "asset": HOT_ASSET,
+        "status": status,
+        "active_candidate_id": (active or {}).get("candidate_id"),
+        "active_candidate_stage": (active or {}).get("stage"),
+        "next_recipe_id": (selected or {}).get("recipe_id"),
+        "repair_actions": repair_actions,
+        "materialization": materialization,
+        "candidate_contract_count": candidate_state.get("contract_count", 0),
+        "loadable_contract_count": candidate_state.get("loadable_contract_count", 0),
+        "catalog_recipe_count": len(catalog.get("recipes") or []),
+        "policy": catalog.get("policy") or {},
+        "hard_gates": candidate_state.get("hard_gates") or {},
+        "source_paths": [str(CATALOG), str(candidate_engine.STATE), str(candidate_engine.STRUCTURED)],
+    }
+    fingerprint_source = dict(core)
+    fingerprint_source.pop("generated_at", None)
+    core["state_fingerprint"] = stable_hash(fingerprint_source)
+    if not dry_run:
+        atomic_json(STATE, core)
+        atomic_json(REPORT, core)
+        if previous.get("state_fingerprint") != core["state_fingerprint"]:
+            append_jsonl(SELF_AUDIT, {
+                "event": "self_audit_action",
+                "timestamp": core["generated_at"],
+                "action_id": f"strategy-research-frontend-{core['state_fingerprint'][:16]}",
+                "action_type": "strategy_research_frontend_refresh",
+                "status": status,
+                "active_candidate_id": core["active_candidate_id"],
+                "next_recipe_id": core["next_recipe_id"],
+                "output_path": str(STATE),
+                "live_forbidden": True,
+            })
+        for action in repair_actions:
+            if action.get("action") == "QUARANTINE_REAL_HASH_DRIFT":
+                append_jsonl(FAILURES, {
+                    "event": "failure_pattern_observed",
+                    "timestamp": core["generated_at"],
+                    "pattern_id": "strategy_artifact_real_hash_drift_quarantined",
+                    **action,
+                    "immunity_rule": "Only the literal legacy placeholder can be bound automatically; a pinned SHA mismatch is never auto-repaired.",
+                })
+    return core
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK.open("a+") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        state = refresh(dry_run=args.dry_run)
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    print(json.dumps(state, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0 if state["status"] != "RESEARCH_SPACE_EXHAUSTED" else 3
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

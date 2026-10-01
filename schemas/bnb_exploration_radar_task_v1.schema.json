@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bnb_exploration_radar_task_v1",
+  "title": "BNB-only strategy family radar task",
+  "type": "object",
+  "required": [
+    "task_id",
+    "task_type",
+    "target_node",
+    "source_metric",
+    "params"
+  ],
+  "properties": {
+    "task_type": {
+      "const": "freqtrade_parameter_matrix"
+    },
+    "target_node": {
+      "const": "local-02"
+    },
+    "source_metric": {
+      "const": "bnb_strategy_family_radar"
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "pair",
+        "research_axis",
+        "radar_stage",
+        "radar_window_id",
+        "parameter_sets",
+        "research_only",
+        "live_forbidden",
+        "deploy_forbidden",
+        "dry_run_forbidden",
+        "success_gates"
+      ],
+      "properties": {
+        "pair": {
+          "const": "BNB/USDT:USDT"
+        },
+        "research_axis": {
+          "enum": [
+            "strategy_family_radar_discovery_v1",
+            "strategy_family_radar_sample_expansion_v1",
+            "strategy_family_radar_full_coverage_v1",
+            "strategy_family_radar_oos_v1"
+          ]
+        },
+        "radar_stage": {
+          "enum": [
+            "discovery",
+            "sample_expansion",
+            "full_coverage_recheck",
+            "oos_validation"
+          ]
+        },
+        "radar_window_id": {
+          "type": "string",
+          "minLength": 8
+        },
+        "parameter_sets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "parameter_set_id",
+              "strategy_family",
+              "timeframe",
+              "entry_signal_mode",
+              "fee",
+              "slippage_assumption"
+            ]
+          }
+        },
+        "research_only": {
+          "const": true
+        },
+        "live_forbidden": {
+          "const": true
+        },
+        "deploy_forbidden": {
+          "const": true
+        },
+        "dry_run_forbidden": {
+          "const": true
+        }
+      }
+    }
+  }
+}

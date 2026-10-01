@@ -1,0 +1,25 @@
+--- a/observer_candidate_bridge.py
++++ b/observer_candidate_bridge.py
+@@ -1993,6 +1993,9 @@
+ 
+ def bnb_strategy_family_artifact_candidate():
+     """Expose exactly one engine-validated new-family stage to L02."""
++    import autonomous_development as autonomous
++    if autonomous.active(Path('/opt/quant-fabric')):
++        return autonomous.observer_candidate(Path('/opt/quant-fabric'))
+     state = read_json_file(STRATEGY_FAMILY_CANDIDATE_STATE, {}) or {}
+     candidate = state.get('active_candidate') if isinstance(
+         state.get('active_candidate'), dict
+@@ -3559,6 +3562,12 @@
+ # TASK GENERATION
+ # ============================================================
+ def build_task(candidate_key, handler_info, date_tag, market_context=None, candidate=None):
++    if (candidate or {}).get('execution_scope') == 'DEVELOPMENT_ONLY':
++        from autonomous_development import validate_task as validate_development_task
++        task = candidate['planned_task']
++        if validate_development_task(Path('/opt/quant-fabric'), task)['status'] != 'PASS':
++            raise ValueError('autonomous_development_admission_rejected')
++        return task
+     now = datetime.now(timezone.utc)
+     now_iso = now.isoformat()
+     ts_suffix = now.strftime('%H%M%S')

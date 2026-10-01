@@ -1,0 +1,302 @@
+diff --git a/.codex_work/auth_deadlock_root/remote_preflight/main.py b/.codex_work/auth_deadlock_root/staging/main.py
+index 7a14d6c..ef279fb 100644
+--- a/.codex_work/auth_deadlock_root/remote_preflight/main.py
++++ b/.codex_work/auth_deadlock_root/staging/main.py
+@@ -49,6 +49,7 @@ WORKER_STATE_LEDGER = LEDGERS_DIR / "worker_state.jsonl"
+ API_ERRORS_LEDGER = LEDGERS_DIR / "api_errors.jsonl"
+ TASK_GENERATION_LEDGER = LEDGERS_DIR / "task_generation.jsonl"
+ FAILURE_PATTERNS_LEDGER = LEDGERS_DIR / "failure_patterns.jsonl"
++CREDENTIAL_INCIDENTS_LEDGER = LEDGERS_DIR / "credential_incidents.jsonl"
+ LATEST_NODE_STATE = LEDGERS_DIR / "latest_node_state.json"
+ LATEST_NODE_STATE_LOCK = LEDGERS_DIR / "latest_node_state.json.lock"
+ WORKER_UPGRADE_INTERVENTION_STATE = (
+@@ -87,6 +88,7 @@ WORKER_NODE_CREDENTIALS = Path(
+         str(PROJECT_ROOT / "09_configs/cloud-hub-api/worker_node_credentials.json"),
+     )
+ )
++TOPOLOGY_POLICY = PROJECT_ROOT / "09_configs" / "quant_fabric_topology_v1.json"
+ WORKER_DERIVED_NODE_TOKEN_ACCEPT = os.environ.get(
+     "WORKER_DERIVED_NODE_TOKEN_ACCEPT", "1"
+ ).strip().lower() in {"1", "true", "yes"}
+@@ -162,10 +164,10 @@ def worker_credential_registry() -> dict[str, dict]:
+         normalized = {}
+         if isinstance(nodes, dict):
+             for node_id, record in nodes.items():
+-                if node_id not in WORKER_NODE_IDS or not isinstance(record, dict):
++                if node_id not in active_worker_nodes() or not isinstance(record, dict):
+                     continue
+                 token_sha256 = str(record.get("token_sha256") or "").lower()
+-                if len(token_sha256) != 64:
++                if len(token_sha256) != 64 or str(record.get("status") or "") != "active":
+                     continue
+                 normalized[node_id] = {
+                     "token_sha256": token_sha256,
+@@ -179,6 +181,36 @@ def worker_credential_registry() -> dict[str, dict]:
+         _WORKER_CREDENTIAL_CACHE_STAT = None
+     return _WORKER_CREDENTIAL_CACHE
+ 
++
++def active_worker_nodes() -> set[str]:
++    """Read the one active topology instead of inheriting historical node IDs."""
++    try:
++        payload = json.loads(TOPOLOGY_POLICY.read_text(encoding="utf-8"))
++        nodes = payload.get("active_worker_nodes") if isinstance(payload, dict) else []
++        active = {str(node).strip() for node in nodes or [] if str(node).strip()}
++        if active:
++            return active
++    except (OSError, ValueError, TypeError):
++        pass
++    return {node for node in WORKER_NODE_IDS if node == "local-01"}
++
++
++def write_worker_credential_registry(nodes: dict[str, dict]) -> None:
++    """Persist hash-only active node credentials with one atomic authority file."""
++    global _WORKER_CREDENTIAL_CACHE, _WORKER_CREDENTIAL_CACHE_STAT
++    payload = {
++        "schema_version": "worker_node_credentials_v2",
++        "updated_at": now_iso(),
++        "nodes": nodes,
++    }
++    atomic_write_bytes(
++        WORKER_NODE_CREDENTIALS,
++        (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
++    )
++    os.chmod(WORKER_NODE_CREDENTIALS, 0o600)
++    _WORKER_CREDENTIAL_CACHE = {}
++    _WORKER_CREDENTIAL_CACHE_STAT = None
++
+ # ── FastAPI App ─────────────────────────────────────────
+ 
+ app = FastAPI(
+@@ -219,6 +251,10 @@ class NodeRegisterRequest(BaseModel):
+     supported_task_types: list[str] = Field(default_factory=list)
+ 
+ 
++class NodeCredentialActivationRequest(NodeRegisterRequest):
++    """Full runtime proof required before bootstrap credential promotion."""
++
++
+ class HeartbeatRequest(BaseModel):
+     node_id: str = Field(..., min_length=3, max_length=64)
+     hostname: str = Field(default="", max_length=128)
+@@ -345,6 +381,15 @@ def require_node_auth(auth: dict, node_id: str) -> dict:
+     )
+ 
+ 
++def require_secure_bootstrap_transport(request: Request, auth: dict) -> None:
++    """A bootstrap bearer may never traverse the plaintext worker backend."""
++    if auth.get("scope") == "bootstrap_shared" and request.url.scheme.lower() != "https":
++        raise HTTPException(
++            status_code=426,
++            detail="Bootstrap credential requires pinned HTTPS transport",
++        )
++
++
+ def require_admin_auth(auth: dict) -> dict:
+     if auth.get("scope") != "hub_admin":
+         raise HTTPException(status_code=403, detail="Hub admin credential required")
+@@ -373,7 +418,17 @@ def worker_auth_response(auth: dict, node_id: str) -> dict:
+             "ca_filename": WORKER_CA_FILE.name,
+             "ca_sha256": worker_ca_sha256(),
+         },
+-        "random_node_credential_required": scope != "node_bound",
++        "random_node_credential_required": scope == "bootstrap_shared",
++        "node_credential_activation": (
++            {
++                "required": True,
++                "endpoint": "/api/node/credential/activate",
++                "transport": "https_pinned_ca",
++                "lifecycle": "bootstrap_to_random_node_bound_v1",
++            }
++            if scope == "bootstrap_shared"
++            else None
++        ),
+     }
+ 
+ 
+@@ -2595,59 +2650,116 @@ def health():
+ START_TIME = time.time()
+ 
+ 
+-# ── GET /api/node/deliver-credential (ONE-TIME, SELF-DESTRUCT) ──
+-
+-@app.get("/api/node/deliver-credential")
+-def deliver_node_credential(delivery_key: str = ""):
+-    """Serve L01 node credential (one-time). Key self-destructs after use."""
+-    import os as _os, json as _json
+-    key_path = "/tmp/l01_delivery_key.txt"
+-    if not _os.path.exists(key_path):
+-        return {"status": "expired"}
+-    with open(key_path) as f:
+-        if not hmac.compare_digest(delivery_key, f.read().strip()):
+-            return {"status": "denied"}
+-    _os.remove(key_path)
+-    cred_path = "/opt/quant-fabric/09_configs/cloud-hub-api/credentials/l01_secret_v2.json"
+-    with open(cred_path) as f:
+-        return {**_json.loads(f.read()), "status": "delivered"}
++# ── POST /api/node/credential/activate ───────────────────
+ 
++@app.post("/api/node/credential/activate")
++def activate_node_credential(
++    body: NodeCredentialActivationRequest,
++    request: Request,
++    auth: dict = Depends(auth_required),
++):
++    """Atomically promote an HTTPS bootstrap session to one random node secret.
+ 
+-# ── POST /api/node/register ──────────────────────────────
++    Claim-time activation made the worker need a credential before it could
++    claim the credential task. The bootstrap secret is accepted only for the
++    active node, over TLS, after its desired runtime identity is proven.
++    """
++    auth = require_node_auth(auth, body.node_id)
++    require_secure_bootstrap_transport(request, auth)
++    if auth.get("scope") != "bootstrap_shared":
++        raise HTTPException(status_code=409, detail="Bootstrap credential activation is not required")
++    if body.node_id not in active_worker_nodes():
++        raise HTTPException(status_code=403, detail="Node is retired from the active topology")
+ 
++    record = {
++        "node_id": body.node_id,
++        "hostname": body.hostname,
++        "os": body.os,
++        "cpu_cores": body.cpu_cores,
++        "memory_gb": body.memory_gb,
++        "worker_version": body.worker_version,
++        "package_hash": body.package_hash,
++        "source_hash": body.source_hash,
++        "runtime_source_hash": body.runtime_source_hash,
++        "package_identity_status": body.package_identity_status,
++        "manifest_identity_hash": body.manifest_identity_hash,
++        "runtime_instance_id": body.runtime_instance_id,
++        "runtime_pid": body.runtime_pid,
++        "process_started_at": body.process_started_at,
++        "activation_nonce": body.activation_nonce,
++        "startup_owner": body.startup_owner,
++        "capabilities": body.capabilities,
++        "supported_task_types": body.supported_task_types,
++        "timestamp": now_iso(),
++    }
++    authoritative, reason = node_registration_authority(record)
++    if not authoritative:
++        raise HTTPException(status_code=409, detail=f"Runtime identity is not eligible for credential activation: {reason}")
+ 
+-# ── GET /api/node/deliver-credential (ONE-TIME, SELF-DESTRUCT) ──
+-import os as _os
+-
+-@app.get("/api/node/deliver-credential")
+-def deliver_node_credential(delivery_key: str = ""):
+-    """Serve L01 node credential (one-time)."""
+-    key_path = "/tmp/l01_delivery_key.txt"
+-    if not _os.path.exists(key_path):
+-        return {"status": "expired", "error": "Delivery key already consumed"}
+-    with open(key_path) as f:
+-        stored_key = f.read().strip()
+-    if delivery_key != stored_key:
+-        return {"status": "denied"}
+-    cred_path = "/opt/quant-fabric/09_configs/cloud-hub-api/credentials/l01_secret_v2.json"
+-    if not _os.path.exists(cred_path):
+-        return {"status": "not_found"}
+-    _os.remove(key_path)
+-    import json as _json
+-    with open(cred_path) as f:
+-        cred = _json.loads(f.read())
++    try:
++        previous_payload = json.loads(WORKER_NODE_CREDENTIALS.read_text(encoding="utf-8"))
++        nodes = previous_payload.get("nodes", {}) if isinstance(previous_payload, dict) else {}
++    except (OSError, ValueError, TypeError):
++        nodes = {}
++    nodes = dict(nodes) if isinstance(nodes, dict) else {}
++    previous = nodes.get(body.node_id) if isinstance(nodes.get(body.node_id), dict) else {}
++    token = secrets.token_urlsafe(48)
++    token_sha256 = hashlib.sha256(token.encode("utf-8")).hexdigest()
++    identity_hash = hashlib.sha256(
++        json.dumps(
++            {
++                key: record.get(key)
++                for key in (
++                    "node_id", "hostname", "worker_version", "package_hash",
++                    "runtime_source_hash", "manifest_identity_hash", "runtime_instance_id",
++                )
++            },
++            ensure_ascii=False,
++            sort_keys=True,
++            separators=(",", ":"),
++        ).encode("utf-8")
++    ).hexdigest()
++    generation = f"random-node-v1-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:12]}"
++    nodes[body.node_id] = {
++        "status": "active",
++        "generation": generation,
++        "credential_id": token_sha256[:16],
++        "token_sha256": token_sha256,
++        "issued_at": now_iso(),
++        "activation_identity_sha256": identity_hash,
++        "previous_credential_id": str(previous.get("credential_id") or ""),
++        "lifecycle": "bootstrap_to_random_node_bound_v1",
++    }
++    write_worker_credential_registry(nodes)
++    append_jsonl(CREDENTIAL_INCIDENTS_LEDGER, {
++        "event": "worker_random_node_credential_issued",
++        "timestamp": now_iso(),
++        "node_id": body.node_id,
++        "generation": generation,
++        "credential_id": token_sha256[:16],
++        "credential_fingerprint_sha256": token_sha256,
++        "activation_identity_sha256": identity_hash,
++        "previous_credential_id": str(previous.get("credential_id") or ""),
++        "transport": "https_pinned_ca",
++        "token_material_logged": False,
++    })
+     return {
+-        "status": "delivered",
+-        "node_id": cred.get("node_id"),
+-        "token": cred.get("token"),
+-        "token_sha256": cred.get("token_sha256"),
+-        "generation": cred.get("generation")
++        "status": "issued",
++        "node_id": body.node_id,
++        "credential_scope": "node_bound",
++        "credential_id": token_sha256[:16],
++        "credential_generation": generation,
++        "token": token,
+     }
+ 
+ 
++# ── POST /api/node/register ──────────────────────────────
++
++
+ @app.post("/api/node/register")
+-def node_register(body: NodeRegisterRequest, auth: dict = Depends(auth_required)):
++def node_register(body: NodeRegisterRequest, request: Request, auth: dict = Depends(auth_required)):
+     auth = require_node_auth(auth, body.node_id)
++    require_secure_bootstrap_transport(request, auth)
+     record = {
+         "event": "node_register",
+         "node_id": body.node_id,
+@@ -2699,8 +2811,9 @@ def node_register(body: NodeRegisterRequest, auth: dict = Depends(auth_required)
+ # ── POST /api/node/heartbeat ─────────────────────────────
+ 
+ @app.post("/api/node/heartbeat")
+-def node_heartbeat(body: HeartbeatRequest, auth: dict = Depends(auth_required)):
++def node_heartbeat(body: HeartbeatRequest, request: Request, auth: dict = Depends(auth_required)):
+     auth = require_node_auth(auth, body.node_id)
++    require_secure_bootstrap_transport(request, auth)
+     record = {
+         "event": "heartbeat",
+         "node_id": body.node_id,
+@@ -2806,7 +2919,13 @@ def node_heartbeat(body: HeartbeatRequest, auth: dict = Depends(auth_required)):
+ 
+ @app.post("/api/task/claim")
+ def task_claim(body: TaskClaimRequest, auth: dict = Depends(auth_required)):
+-    require_node_auth(auth, body.node_id)
++    auth = require_node_auth(auth, body.node_id)
++    if auth.get("scope") == "bootstrap_shared":
++        return {
++            "status": "no_task",
++            "message": "node_credential_activation_required",
++            "can_claim_task": False,
++        }
+     # Keep the append-only ledgers reconciled before assigning work. This makes
+     # stale claimed/running rows self-healing instead of permanently blocking
+     # newer tasks.

@@ -1,0 +1,473 @@
+--- /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/continuation-20260913/worker/baseline/local_worker_client.py	2026-09-13 00:43:41
++++ /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/continuation-20260913/worker/local_worker_client.py	2026-09-13 00:52:29
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.111"
++VERSION = "1.1.23.112"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -1422,6 +1422,7 @@
+             "deepseek_harness_artifact_lineage_v1123_62",
+             "deepseek_harness_usage_observation_v1123_62",
+             "deepseek_harness_attestation_v1123_63",
++            "dsh_routing_attestation_v1",
+             "deepseek_harness_runtime_path_resolution_v1123_63",
+             "deepseek_harness_nonfixture_research_v1123_63",
+             "deepseek_harness_usage_observation_v1123_63",
+@@ -3157,6 +3158,35 @@
+         return self._run_process(command, cwd=helper.parent, timeout=timeout, capture_full=True)
+ 
+     def _execute_deepseek_harness_attestation(self, task_id, params):
++        scope = params.get("attestation_scope", "legacy")
++        if scope != "legacy":
++            valid = (scope == "effective_routing_v1"
++                     and params.get("expected_worker_version") == VERSION
++                     and all(params.get(k) is True for k in
++                             ("read_only", "no_model_call", "research_only", "trading_forbidden")))
++            if not valid:
++                return self._finalize_light_evidence(task_id, "deepseek_harness_attestation", {
++                    "status_ok": False, "failure_reason": "bounded_routing_contract_required",
++                    "no_model_call": True, "read_only": True,
++                }, "deepseek_harness_attestation")
++            probe = self._deepseek_harness_probe("effective_routing", timeout=40)
++            try:
++                payload = json.loads(probe.get("_stdout_full") or probe.get("stdout") or "{}")
++            except Exception:
++                payload = {}
++            ok = (probe.get("returncode") == 0 and isinstance(payload, dict)
++                  and payload.get("schema_version") == "qf_dsh_effective_routing_v1"
++                  and payload.get("status_ok") is True and payload.get("no_model_call") is True
++                  and payload.get("read_only") is True)
++            return self._finalize_light_evidence(task_id, "deepseek_harness_attestation", {
++                "status_ok": ok, "attestation_scope": scope, "worker_version": VERSION,
++                "attestation": payload if isinstance(payload, dict) else {},
++                "failure_reason": "" if ok else "effective_routing_observation_failed",
++                "no_model_call": True, "read_only": True, "research_only": True,
++                "trading_forbidden": True, "side_effects_forbidden": True,
++                # Do not persist unsanitized stdout/stderr or parser diagnostics.
++                "probe": {"returncode": probe.get("returncode"), "timeout": probe.get("timeout")},
++            }, "deepseek_harness_attestation")
+         probe = self._deepseek_harness_probe("attestation", timeout=45)
+         try:
+             payload = json.loads((probe.get("_stdout_full") or probe.get("stdout") or "").strip().splitlines()[-1])
+--- /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/continuation-20260913/worker/baseline/deepseek_harness_canary.py	2026-09-13 00:43:41
++++ /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/continuation-20260913/worker/deepseek_harness_canary.py	2026-09-13 01:03:56
+@@ -221,6 +221,348 @@
+     }
+ 
+ 
++# This fixed program uses only the installed version's non-booting composition
++# API. In particular, loadProfile/prepareProfile/dump-config are NOT invoked.
++ROUTING_PROGRAM = r'''
++const fs = require('node:fs');
++const path = require('node:path');
++const crypto = require('node:crypto');
++const {createRequire} = require('node:module');
++const {pathToFileURL} = require('node:url');
++const send = process.stdout.write.bind(process.stdout);
++process.stdout.write = process.stderr.write = () => true;
++for (const k of ['log','warn','error','info','debug']) console[k] = () => {};
++const digest = b => crypto.createHash('sha256').update(b).digest('hex');
++let stage = 'PROGRAM_INPUT';
++const fail = code => {throw new Error(code)};
++const map = x => x !== null && typeof x === 'object' && !Array.isArray(x);
++const records = new Map();
++const versions = {};
++let bytes = 0;
++function regular(p, optional=false, config=false) {
++  p = path.resolve(p);
++  if (config) {
++    for (let q=p;;q=path.dirname(q)) {
++      try { if (fs.lstatSync(q).isSymbolicLink()) fail('CONFIG_LINK_REFUSED'); }
++      catch(e) { if(e.code!=='ENOENT') throw e; }
++      if (path.dirname(q)===q) break;
++    }
++  }
++  let st;
++  try {st=fs.lstatSync(p, {bigint:true})}
++  catch(e) {if(optional && e.code==='ENOENT') return {path:p,sha256:null,bytes:0}; throw e}
++  if (!st.isFile() || st.size>4194304n) fail('NOT_BOUNDED_REGULAR_FILE');
++  const raw=fs.readFileSync(p);
++  const post=fs.lstatSync(p, {bigint:true});
++  if (String(st.ino)!==String(post.ino) || String(st.mtimeNs)!==String(post.mtimeNs)
++      || String(st.ctimeNs)!==String(post.ctimeNs) || BigInt(raw.length)!==st.size)
++    fail('SOURCE_CHANGED_DURING_READ');
++  return {path:p,sha256:digest(raw),bytes:raw.length,ino:String(st.ino),mtime:String(st.mtimeNs),
++          ctime:String(st.ctimeNs),realpath:fs.realpathSync(p),raw};
++}
++function read(p, optional=false, config=false) {
++  const r=regular(p,optional,config);
++  if(records.has(r.path)) {
++    if(records.get(r.path).sha256!==r.sha256) fail('SOURCE_CHANGED_DURING_READ');
++  } else {
++    bytes+=r.bytes;
++    if(records.size>=40 || bytes>16777216) fail('READ_SET_LIMIT');
++    records.set(r.path,{...r,optional,config,raw:undefined});
++  }
++  return r.raw;
++}
++function stable() {
++  for (const r of records.values()) {
++    const now=regular(r.path,r.optional,r.config);
++    for (const k of ['sha256','ino','mtime','ctime','realpath'])
++      if(r[k]!==now[k]) fail('SOURCE_CHANGED_DURING_READ');
++  }
++}
++function plainRoute(r) {
++  if(!map(r) || Object.keys(r).some(k=>!['provider','model','reasoningEffort'].includes(k)))
++    fail('ROUTE_SHAPE_UNSUPPORTED');
++  if(r.provider!=='deepseek-official') fail('PROVIDER_NOT_OFFICIAL_ROUTE');
++  if(!['deepseek-flash','deepseek-v4-pro','deepseek-v4-flash','deepseek-chat','deepseek-reasoner'].includes(r.model))
++    fail('MODEL_ID_NOT_REVIEWED');
++  if(r.reasoningEffort!==undefined && !['none','minimal','low','medium','high','xhigh','max','ultra'].includes(r.reasoningEffort))
++    fail('REASONING_ID_NOT_REVIEWED');
++  return {...r};
++}
++async function inspect(input) {
++  const {home,anchor,launcher,cwd}=input;
++  if(!path.isAbsolute(home) || /^[/\\]{2}/.test(home)) fail('EXPLICIT_LOCAL_DSH_HOME_REQUIRED');
++  const profile=path.join(home,'profiles','headless');
++  stage='INSTALLATION_IDENTITY';
++  const app=JSON.parse(read(anchor).toString('utf8'));
++  if(app.name!=='@deepseek-ai/dsh' || app.version!=='0.1.5-rc.1' || app.bin?.dsh!=='lib/bin.js')
++    fail('INSTALLED_DSH_VERSION_OR_ENTRY_UNREVIEWED');
++  read(path.join(path.dirname(anchor),app.bin.dsh));
++  if(launcher) read(launcher);
++  const req=createRequire(anchor);
++  function dep(name, from=req) {
++    const entry=from.resolve(name);
++    read(entry);
++    if(name.startsWith('@deepseek-ai/dsh-')) {
++      let dir=path.dirname(entry), found=false;
++      for(let i=0;i<4;i++,dir=path.dirname(dir)) {
++        const mf=path.join(dir,'package.json');
++        if(!fs.existsSync(mf)) continue;
++        const meta=JSON.parse(read(mf).toString('utf8'));
++        if(meta.name!==name) continue;
++        if(meta.version!=='0.1.5-rc.1') fail('INSTALLED_COMPONENT_VERSION_UNREVIEWED');
++        versions[name]=meta.version; found=true; break;
++      }
++      if(!found) fail('INSTALLED_COMPONENT_MANIFEST_MISSING');
++    }
++    return entry;
++  }
++  const bootFile=dep('@deepseek-ai/dsh-app-boot');
++  const settingsFile=dep('@deepseek-ai/dsh-settings-file');
++  const defaultFile=dep('@deepseek-ai/dsh-agent-default-model');
++  const yamlFile=dep('yaml',createRequire(settingsFile));
++  const yaml=await import(pathToFileURL(yamlFile));
++  const boot=await import(pathToFileURL(bootFile));
++  if(typeof boot.loadProfileDirectory!=='function' || typeof boot.composeEntries!=='function')
++    fail('INSTALLED_COMPOSER_API_UNAVAILABLE');
++  function doc(raw, patches=false) {
++    if(raw===undefined) return undefined;
++    const d=yaml.parseDocument(raw.toString('utf8'),{prettyErrors:false,uniqueKeys:true});
++    if(d.errors.length) fail('CONFIG_PARSE_OR_DUPLICATE_KEY');
++    let count=0;
++    yaml.visit(d,(_key,node)=>{
++      if(++count>15000) fail('YAML_NODE_LIMIT');
++      if(yaml.isAlias(node) || node?.anchor) fail('YAML_ALIAS_REFUSED');
++      if(!patches && node?.tag && !['str','int','float','null','bool','map','seq'].map(t=>'tag:yaml.org,2002:'+t).includes(node.tag))
++        fail('SETTINGS_TAG_REFUSED');
++    });
++    return d;
++  }
++  stage='PROFILE_IDENTITY';
++  const manifestRaw=read(path.join(profile,'package.json'),false,true);
++  const manifest=doc(manifestRaw).toJS({maxAliasCount:0});
++  const bundles=manifest.dsh?.profile?.bundles;
++  if(!Array.isArray(bundles) || bundles.length===0 || bundles.length>8 || new Set(bundles).size!==bundles.length)
++    fail('PROFILE_BUNDLE_LIST_INVALID');
++  if(JSON.stringify(bundles)===JSON.stringify(['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app','@deepseek-ai/dsh-headless']))
++    fail('PROFILE_REQUIRES_OFFICIAL_NORMALIZATION');
++  for(const name of bundles) {
++    if(!/^@deepseek-ai\/dsh-[a-z0-9-]+$/.test(name)) fail('UNREVIEWED_BUNDLE_NAME');
++    const dir=boot.resolveBundleDir('qf-route',name,anchor,profile);
++    const bm=doc(read(path.join(dir,'package.json'))).toJS({maxAliasCount:0});
++    const rel=bm.dsh?.bundle?.patch;
++    if(typeof rel!=='string' || path.isAbsolute(rel) || rel.split(/[/\\]/).includes('..'))
++      fail('BUNDLE_PATCH_PATH_INVALID');
++    doc(read(path.join(dir,rel)),true);
++  }
++  doc(read(path.join(profile,'cordis.patch.yml'),true,true),true);
++  doc(read(path.join(home,'cordis.patch.yml'),true,true),true);
++  // The existing three model handlers launch in a NEW empty workspace. Their
++  // project .env is absent. Resolving with cwd=home applies only the same home
++  // file below the inherited process values, without creating a probe folder
++  // or incorrectly importing the Worker installation directory's .env.
++  read(path.join(home,'.env'),true,true);
++  stage='OFFICIAL_ENVIRONMENT_VALIDATION';
++  let warning=false;
++  boot.loadLayeredEnv('qf-route',home,()=>{warning=true});
++  if(warning) fail('ENV_LAYER_READ_FAILED');
++  stage='OFFICIAL_PROFILE_COMPOSITION';
++  const loaded=boot.loadProfileDirectory('qf-route',profile,anchor);
++  const homePatches=boot.loadOptionalPatches('qf-route',path.join(home,'cordis.patch.yml')) || [];
++  const entries=boot.composeEntries([...loaded.layers.map(l=>l.patches),loaded.patches,homePatches],()=>{warning=true});
++  if(warning) fail('UNRESOLVED_PROFILE_PATCH');
++  // Current official base/headless is flat. Nested scopes/includes need their
++  // own injection-scope proof; do not mistake a name match for the root route.
++  if(!Array.isArray(entries) || entries.length>500 || entries.some(e=>
++     !map(e) || typeof e.name!=='string'
++     || (e.disabled!==true && e.name.startsWith('cordis:'))))
++    fail('COMPOSITION_SCOPE_UNSUPPORTED');
++  const active=entries.filter(e=>e.disabled!==true);
++  function row(name,required=true) {
++    const found=active.filter(e=>e.name===name);
++    if(found.length!==1 && (required || found.length)) fail('ROUTE_OWNER_MISSING_OR_AMBIGUOUS');
++    if(found.some(e=>![undefined,true,false].includes(e.disabled) || e.isolate || e.intercept || e.filter))
++      fail('ROUTING_ROW_RUNTIME_CONDITION_UNSUPPORTED');
++    return found[0];
++  }
++  const defaultRow=row('@deepseek-ai/dsh-agent-default-model');
++  const settingsRow=row('@deepseek-ai/dsh-settings-file',false);
++  if(!map(defaultRow.config) || Object.keys(defaultRow.config).some(k=>!['provider','model'].includes(k)))
++    fail('COMPOSITION_MODEL_SCHEMA_UNSUPPORTED');
++  const composition=plainRoute(defaultRow.config);
++  let selected=composition, settingsDocument, settingsRaw, settingsPath;
++  stage='SETTINGS_RESOLUTION';
++  if(settingsRow) {
++    const cfg=settingsRow.config || {};
++    if(!map(cfg) || Object.keys(cfg).some(k=>!['path','dshHome','watch','debounceMs'].includes(k)))
++      fail('SETTINGS_PROVIDER_CONFIG_UNSUPPORTED');
++    if((cfg.path!==undefined && typeof cfg.path!=='string') || (cfg.dshHome!==undefined && typeof cfg.dshHome!=='string'))
++      fail('DYNAMIC_SETTINGS_LOCATION_REFUSED');
++    if((cfg.watch!==undefined && typeof cfg.watch!=='boolean') ||
++       (cfg.debounceMs!==undefined && (typeof cfg.debounceMs!=='number' || !Number.isFinite(cfg.debounceMs) || cfg.debounceMs<0)))
++      fail('SETTINGS_PROVIDER_CONFIG_UNSUPPORTED');
++    settingsPath=path.resolve(cfg.path ?? path.join(cfg.dshHome ?? home,'settings.yaml'));
++    if(path.resolve(settingsPath)!==path.resolve(path.join(home,'settings.yaml')))
++      fail('CUSTOM_SETTINGS_LOCATION_REQUIRES_REVIEW');
++    settingsRaw=read(settingsPath,true,true);
++    settingsDocument=doc(settingsRaw);
++    const settings=settingsDocument?.toJS({maxAliasCount:0}) ?? {};
++    if(!map(settings)) fail('SETTINGS_ROOT_NOT_MAP');
++    const section=settings['agent-default-model'];
++    if(section!==undefined) {
++      if(!map(section)) fail('MODEL_SETTINGS_NOT_MAP');
++      selected=plainRoute({...composition,...section});
++    }
++  }
++  let migration={decision:'KEEP_FLASH',write_required:false};
++  if(selected.model!=='deepseek-flash') {
++    migration={decision:'MODEL_ONLY_MIGRATION_CANDIDATE',write_required:true,executed:false,
++      expected_model:selected.model,target_model:'deepseek-flash',provider_unchanged:true,
++      activation_gate:'SEPARATE_PINNED_SETTINGS_CAS_AND_NO_ACTIVE_FROZEN_CALLS_REQUIRED'};
++    if(!settingsDocument || !settingsDocument.getIn(['agent-default-model','model'],true)
++       || !yaml.isScalar(settingsDocument.getIn(['agent-default-model','model'],true))) {
++      migration.decision='MODEL_SETTINGS_LEAF_MISSING_REQUIRES_EXPLICIT_PATCH';
++    } else {
++      const scalar=settingsDocument.getIn(['agent-default-model','model'],true);
++      const [start,end]=scalar.range;
++      const text=settingsRaw.toString('utf8');
++      const next=text.slice(0,start)+JSON.stringify('deepseek-flash')+text.slice(end);
++      const oldObject=settingsDocument.toJS(), nextObject=doc(Buffer.from(next)).toJS();
++      nextObject['agent-default-model'].model=oldObject['agent-default-model'].model;
++      if(JSON.stringify(oldObject)!==JSON.stringify(nextObject)) fail('MODEL_ONLY_DIFF_NOT_PROVEN');
++      migration.expected_settings_sha256=digest(settingsRaw);
++      migration.candidate_settings_sha256=digest(Buffer.from(next));
++      migration.edit='one scalar span only; no file written; raw candidate retained nowhere';
++    }
++  }
++  stage='READ_SET_REVALIDATION';
++  stable();
++  const sources=[...records.values()].map(r=>({path_sha256:digest(r.path),sha256:r.sha256,bytes:r.bytes}));
++  return {status_ok:true,schema_version:'qf_dsh_effective_routing_v1',profile:'headless',
++    dsh_version:app.version,home_identity_sha256:digest(home),install_identity_sha256:digest(anchor),
++    component_versions:versions,
++    configured_default_selection:selected,composition_default_selection:composition,
++    selection_basis:settingsRow?'official_composition_then_settings_namespace':'official_composition_no_settings_provider',
++    loaded_model:'NOT_BOOTED',requested_model:'NO_NEW_MODEL_REQUEST',returned_model:'NO_NEW_MODEL_RESPONSE',
++    per_session_selection:'NOT_INSPECTED_NO_SESSION_RESUMED',
++    applicable_consumer:'existing helper fresh headless calls with session-persistence-only overlay',
++    project_environment:'empty new workspace as constructed by the unchanged model handlers; not a resumed or interactive session',
++    endpoint_and_credentials:'NOT_ATTESTED_NOT_MODIFIED',
++    read_set_sha256:digest(JSON.stringify(sources)),sources,migration,
++    no_model_call:true,read_only:true,config_writes:0,read_set_bytes:bytes};
++}
++(async()=>{
++  try {
++    const raw=fs.readFileSync(0,'utf8');
++    if(raw.length>8192) fail('PROGRAM_INPUT_LIMIT');
++    const result=await inspect(JSON.parse(raw));
++    send(JSON.stringify(result)+'\n');
++  } catch(e) {
++    // Parser and OS error messages can contain secrets. Only our finite
++    // error-code grammar and fixed stage leave this process.
++    const reason=/^[A-Z][A-Z0-9_]{3,100}$/.test(e.message||'')?e.message:'INSTALLED_CONFIG_PROBE_FAILED';
++    send(JSON.stringify({status_ok:false,schema_version:'qf_dsh_effective_routing_v1',
++      failure_reason:reason,failure_stage:stage,
++      runtime_error_code:['ENOENT','EACCES','EPERM','ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND'].includes(e.code)?e.code:null,
++      no_model_call:true,read_only:true,
++      loaded_model:'NOT_BOOTED',requested_model:'NO_NEW_MODEL_REQUEST',returned_model:'NO_NEW_MODEL_RESPONSE'})+'\n');
++    process.exitCode=2;
++  }
++})();
++'''
++
++
++def _is_system_process() -> bool:
++    """Check the Windows token SID, not a producer-controlled environment name."""
++    if os.name != "nt":
++        return False
++    import ctypes
++    from ctypes import wintypes
++    advapi = ctypes.WinDLL("advapi32", use_last_error=True)
++    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
++    advapi.OpenProcessToken.argtypes = (wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
++    advapi.GetTokenInformation.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD))
++    advapi.ConvertSidToStringSidW.argtypes = (ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR))
++    kernel.GetCurrentProcess.restype = wintypes.HANDLE
++    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
++    kernel.LocalFree.argtypes = (ctypes.c_void_p,)
++    handle = wintypes.HANDLE()
++    if not advapi.OpenProcessToken(kernel.GetCurrentProcess(), 8, ctypes.byref(handle)):
++        return False
++    sid_text = wintypes.LPWSTR()
++    try:
++        length = wintypes.DWORD()
++        advapi.GetTokenInformation(handle, 1, None, 0, ctypes.byref(length))
++        if not 0 < length.value <= 4096:
++            return False
++        buffer = ctypes.create_string_buffer(length.value)
++        if not advapi.GetTokenInformation(handle, 1, buffer, length, ctypes.byref(length)):
++            return False
++        sid = ctypes.cast(buffer, ctypes.POINTER(ctypes.c_void_p))[0]
++        if not advapi.ConvertSidToStringSidW(sid, ctypes.byref(sid_text)):
++            return False
++        return sid_text.value == "S-1-5-18"
++    finally:
++        if sid_text:
++            kernel.LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
++        kernel.CloseHandle(handle)
++
++
++def effective_routing_attestation() -> dict:
++    """SYSTEM's current official default selection, NOT a paid request probe."""
++    base = {"schema_version": "qf_dsh_effective_routing_v1", "status_ok": False,
++            "no_model_call": True, "read_only": True, "loaded_model": "NOT_BOOTED",
++            "requested_model": "NO_NEW_MODEL_REQUEST", "returned_model": "NO_NEW_MODEL_RESPONSE"}
++    try:
++        if os.name != "nt":
++            return dict(base, failure_reason="WINDOWS_SYSTEM_RECEIVER_REQUIRED")
++        if not _is_system_process():
++            return dict(base, failure_reason="SYSTEM_PROCESS_IDENTITY_REQUIRED")
++        if any(os.environ.get(k) for k in ("NODE_OPTIONS", "NODE_PATH")):
++            return dict(base, failure_reason="NODE_INJECTION_ENVIRONMENT_REQUIRES_REVIEW")
++        home = os.environ.get("DSH_HOME", "").strip()
++        if not home or not Path(home).is_absolute() or home.startswith(("\\\\", "//")):
++            return dict(base, failure_reason="EXPLICIT_LOCAL_DSH_HOME_REQUIRED")
++        # Only PATH and standard system Node locations; no user-profile walk.
++        candidates = [Path(p) for p in [shutil.which("dsh")] if p]
++        for key in ("ProgramFiles", "ProgramFiles(x86)"):
++            if os.environ.get(key):
++                candidates.append(Path(os.environ[key]) / "nodejs" / "dsh.cmd")
++        launcher = next((p for p in candidates if p.is_file()), None)
++        if launcher is None or launcher.suffix.lower() != ".cmd":
++            return dict(base, failure_reason="STANDARD_NPM_CMD_LAUNCHER_REQUIRED")
++        anchor = launcher.parent / "node_modules" / "@deepseek-ai" / "dsh" / "package.json"
++        node = launcher.parent / "node.exe"
++        if not node.is_file() or not anchor.is_file():
++            return dict(base, failure_reason="MATCHING_NODE_AND_DSH_PACKAGE_REQUIRED")
++        shim = launcher.read_bytes()
++        normalized_shim = shim.decode("utf-8", "strict").replace("/", "\\").lower()
++        expected_bin = r'%dp0%\node_modules\@deepseek-ai\dsh\lib\bin.js'
++        if (len(shim) > 8192 or normalized_shim.count(expected_bin) != 1
++                or normalized_shim.count("bin.js") != 1
++                or r'%dp0%\node.exe' not in normalized_shim):
++            return dict(base, failure_reason="NPM_SHIM_IDENTITY_NOT_PROVEN")
++        request = {"home": str(Path(home).resolve()), "anchor": str(anchor),
++                   "launcher": str(launcher), "cwd": str(Path.cwd())}
++        proc = subprocess.run([str(node), "-e", ROUTING_PROGRAM], input=json.dumps(request),
++                              capture_output=True, text=True, encoding="utf-8", errors="replace",
++                              timeout=30, env=os.environ.copy(), cwd=str(Path.cwd()))
++        if len(proc.stdout or "") > 32768:
++            return dict(base, failure_reason="PROBE_OUTPUT_LIMIT")
++        payload = json.loads(proc.stdout or "{}")
++        if not isinstance(payload, dict) or payload.get("schema_version") != base["schema_version"]:
++            return dict(base, failure_reason="PROBE_OUTPUT_CONTRACT_FAILED")
++        if proc.returncode != 0 and payload.get("status_ok"):
++            return dict(base, failure_reason="PROBE_EXIT_CONTRACT_FAILED")
++        payload["helper_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
++        payload["process_identity"] = {"account": "SYSTEM", "token_sid": "S-1-5-18",
++                                       "node_binary_sha256": hashlib.sha256(node.read_bytes()).hexdigest()}
++        return payload
++    except subprocess.TimeoutExpired:
++        return dict(base, failure_reason="ROUTING_PROBE_TIMEOUT")
++    except Exception:
++        return dict(base, failure_reason="ROUTING_PROBE_INPUT_OR_RUNTIME_ERROR")
++
++
+ def fixed_prompt() -> str:
+     fixture = {"fixture_id": FIXTURE_ID, "rows": [
+         {"asset": "BNB/USDT:USDT", "t": 1, "ret_1": 0.002, "funding_bps": 1.2, "oi_delta": 0.008, "taker_imbalance": 0.21},
+@@ -577,6 +919,32 @@
+         nonfixture_ok = parsed.get("non_fixture_guard") is True
+         ok = run.get("returncode") == 0 and not run.get("timeout") and not run.get("stderr_tail") and schema_ok and nonce_ok and nonfixture_ok
+         return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "real_research_contract_failed", "non_fixture_guard": nonfixture_ok, "execution_mode": "dsh --profile headless --patch <session-overlay>", "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "observed_at_utc": artifact.get("observed_at_utc"), "asset": artifact.get("asset"), "observation_count": len(observations), "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "challenge_nonce_match": nonce_ok, "usage": usage, "model_usage_observable": usage.get("usage_records", 0) > 0, "no_trade_guard": True, "research_only": True}
++
++
++def blind_response_schema_errors(parsed, required):
++    """Reject malformed model output before the existing consumer sees it."""
++    if not isinstance(parsed, dict):
++        return ["response_not_object"]
++    errors = ["missing:" + key for key in sorted(required - set(parsed))]
++    if type(parsed.get("abstain")) is not bool:
++        errors.append("abstain_not_boolean")
++    abstain = parsed.get("abstain") is True
++    for key in ("horizon_hours", "minimum_events"):
++        value = parsed.get(key)
++        if type(value) is not int or value < (0 if abstain else 1):
++            errors.append(key + "_not_bounded_integer")
++    direction = parsed.get("direction")
++    if type(direction) is not int or direction not in ((-1, 0, 1) if abstain else (-1, 1)):
++        errors.append("direction_invalid")
++    for key in ("falsifiers", "independent_test_requirements", "data_requirements", "evidence_used"):
++        value = parsed.get(key)
++        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
++            errors.append(key + "_not_string_list")
++    for key in ("mechanism_class", "economic_rationale", "operator_id", "response",
++                "hypothesis", "uncertainty", "challenge_nonce"):
++        if not isinstance(parsed.get(key), str):
++            errors.append(key + "_not_string")
++    return errors
+ 
+ 
+ def blind_hypothesis(input_path: str) -> dict:
+@@ -653,7 +1021,8 @@
+         usage["session_compression"] = "none"
+ 
+     required = {"mechanism_class", "economic_rationale", "operator_id", "response", "horizon_hours", "direction", "hypothesis", "falsifiers", "independent_test_requirements", "data_requirements", "minimum_events", "abstain", "evidence_used", "uncertainty", "challenge_nonce", "non_fixture_guard", "outcome_blind_guard"}
+-    schema_ok = required.issubset(parsed)
++    schema_errors = blind_response_schema_errors(parsed, required)
++    schema_ok = not schema_errors
+     nonce_ok = parsed.get("challenge_nonce") == nonce
+     operator_ok = parsed.get("operator_id") in operator_ids or parsed.get("abstain") is True
+     response_ok = parsed.get("response") in allowed_responses or parsed.get("abstain") is True
+@@ -667,7 +1036,7 @@
+     ok = run_ok and schema_ok and nonce_ok and operator_ok and response_ok and horizon_ok and guards_ok and usage_ok
+     contract_fields = {key: parsed.get(key) for key in sorted(required - {"challenge_nonce", "non_fixture_guard", "outcome_blind_guard"})}
+     contract_sha = hashlib.sha256(json.dumps(contract_fields, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+-    return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "blind_hypothesis_contract_failed", "protocol": BLIND_PROTOCOL, "non_fixture_guard": parsed.get("non_fixture_guard") is True, "outcome_blind_guard": guards_ok, "outcome_leakage_paths": [], "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "validation_escrow_sha256": escrow_sha, "hypothesis_contract_sha256": contract_sha, "prompt_transport_contract": transport_contract, "model_output_capture_contract": "full_stdout_structured_decode_hash_and_tail_evidence_v1", "execution_mode": "dsh --profile headless --patch <session-overlay>", "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "challenge_nonce_match": nonce_ok, "bounded_operator_valid": operator_ok, "bounded_response_valid": response_ok, "bounded_horizon_valid": horizon_ok, "usage": usage, "model_usage_observable": usage_ok, "no_trade_guard": True, "research_only": True}
++    return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "blind_hypothesis_contract_failed", "protocol": BLIND_PROTOCOL, "non_fixture_guard": parsed.get("non_fixture_guard") is True, "outcome_blind_guard": guards_ok, "outcome_leakage_paths": [], "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "validation_escrow_sha256": escrow_sha, "hypothesis_contract_sha256": contract_sha, "prompt_transport_contract": transport_contract, "model_output_capture_contract": "full_stdout_structured_decode_hash_and_tail_evidence_v1", "execution_mode": "dsh --profile headless --patch <session-overlay>", "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "response_schema_errors": schema_errors, "challenge_nonce_match": nonce_ok, "bounded_operator_valid": operator_ok, "bounded_response_valid": response_ok, "bounded_horizon_valid": horizon_ok, "usage": usage, "model_usage_observable": usage_ok, "no_trade_guard": True, "research_only": True}
+ 
+ 
+ def repair_profile() -> dict:
+@@ -783,12 +1152,12 @@
+ 
+ 
+ def main() -> None:
+-    parser = argparse.ArgumentParser(); parser.add_argument("--mode", choices=("attestation", "headless_canary", "real_research", "blind_hypothesis", "repair_profile"), required=True); parser.add_argument("--input-json")
++    parser = argparse.ArgumentParser(); parser.add_argument("--mode", choices=("attestation", "effective_routing", "headless_canary", "real_research", "blind_hypothesis", "repair_profile"), required=True); parser.add_argument("--input-json")
+     args = parser.parse_args()
+     # Windows SYSTEM may expose a legacy GBK stdout; ASCII JSON escapes keep the
+     # machine-readable envelope lossless instead of failing on model Unicode.
+     payload = json.dumps(
+-        attestation() if args.mode == "attestation" else headless_canary() if args.mode == "headless_canary" else blind_hypothesis(args.input_json or "") if args.mode == "blind_hypothesis" else repair_profile() if args.mode == "repair_profile" else real_research(args.input_json or ""),
++        attestation() if args.mode == "attestation" else effective_routing_attestation() if args.mode == "effective_routing" else headless_canary() if args.mode == "headless_canary" else blind_hypothesis(args.input_json or "") if args.mode == "blind_hypothesis" else repair_profile() if args.mode == "repair_profile" else real_research(args.input_json or ""),
+         ensure_ascii=True,
+         sort_keys=True,
+     )

@@ -1,0 +1,191 @@
+--- .codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/resource-revision-r9/native_resource_extension.py	2026-09-30 01:39:28
++++ .codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/resource-revision-r10/native_resource_extension.py	2026-09-30 02:09:39
+@@ -11,19 +11,20 @@
+ 
+ ROOT = Path('/opt/quant-fabric')
+ BASE = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1'
+-HERE = BASE / 'resource-revision-r9'
++HERE = BASE / 'resource-revision-r10'
+ STATE = ROOT / '09_configs/research_settlement_receiver_state'
+ EVENT = STATE / '65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d'
+-REVISION = STATE / 'resource-revisions/r9-20260930/revision.json'
+-PREVIOUS = STATE / 'resource-revisions/r8-20260930/revision.json'
+-PREVIOUS_PIN = '5db59f4d7f551d4496cf058b3a27920d3171f212a4a10ea15167820181dde052'
+-MANIFEST = BASE / 'finite-migration-r9/review-r9/manifest.json'
+-MANIFEST_PIN = '82f1959b266c96d60cf0445f19fd9d2eb0b92f44b6f1646ac941fb04d1064974'
++REVISION = STATE / 'resource-revisions/r10-20260930/revision.json'
++PREVIOUS = STATE / 'resource-revisions/r9-20260930/revision.json'
++PREVIOUS_PIN = '84273c7bc8c9af33ed3768021855562c713497cf89fa0538ad13f7d1859408e4'
++MANIFEST = BASE / 'finite-migration-r10/review-r10/manifest.json'
++MANIFEST_PIN = '343eba8a119a2a6f15170cf684834171716f157c2f04956ba69305e1899dd66e'
++SCOPE_PIN = 'd25cf0536174bd23b6ddbba8bb7b7ef7488c89e63767af31468b991ef9b1c212'
+ SOURCE_PIN = '388c3ca7ac1189917b81c828cb880c849a91296f8c3d83c0a3fcdc9d6858a1b8'
+ CONFIG_PIN = 'ac41a2b743b23b5d1936ea9411754da7789ef7380517a613278ef7511e4ebd6f'
+ RUNNER_PIN = '6265922e0a330e04c1641d9a47dd61368a531436a41c45dfbcbea68286e34d6f'
+-RUNS = {'eligibility': 'consumer-migration-r9-qual',
+-        'runtime': 'consumer-migration-r9-runtime-qual'}
++RUNS = {'eligibility': 'consumer-migration-r10-qual',
++        'runtime': 'consumer-migration-r10-runtime-qual'}
+ INPUT_NAMES = ('native_resource_extension.py', 'provider_preflight.py',
+                'native-invocation.json', 'OPERATING_PROFILE_SOP-2.15.md',
+                'baseline-config.json', 'qualification_mechanics.py',
+@@ -76,6 +77,8 @@
+ 
+ 
+ def validate_revision(root, revision, now, allow_expired=False):
++    if len(MANIFEST_PIN) != 64 or any(c not in '0123456789abcdef' for c in MANIFEST_PIN):
++        raise ValueError('r10_manifest_pin_pending_main_freeze')
+     if revision.get('schema_version') != 'native_resource_extension_v2':
+         raise ValueError('resource_revision_schema')
+     if revision.get('source') != {'path': str((HERE / 'RECEIVED.txt').relative_to(ROOT)), 'sha256': SOURCE_PIN}:
+@@ -87,33 +90,33 @@
+     if config['authorization']['native_max_calls'] != 6:
+         raise ValueError('baseline_native_budget')
+     limits = revision.get('limits')
+-    if limits != {'historical_debits': 7, 'additional_calls': 2, 'global_total': 9,
+-                  'parallel': 1, 'paid_retries': 0, 'max_turns': 32, 'per_native_seconds': 600}:
++    if limits != {'historical_debits': 8, 'additional_calls': 2, 'global_total': 10,
++                  'parallel': 1, 'paid_retries': 0, 'max_turns': 24, 'per_native_seconds': 450}:
+         raise ValueError('bounded_resource_limits')
+     if revision.get('supersedes_unused_purpose') != {
+-            'revision': reference(PREVIOUS), 'purpose': 'consumer-migration-r8-runtime-qual',
++            'revision': reference(PREVIOUS), 'purpose': 'consumer-migration-r9-runtime-qual',
+             'debit_status': 'NEVER_RESERVED_NOT_REFUNDED'}:
+         raise ValueError('resource_revision_predecessor_binding')
+     checked(PREVIOUS, PREVIOUS_PIN)
+-    old_runtime = EVENT / 'repairs/consumer-migration-r8-runtime/native-attempts/acceptor/launch-intent.json'
++    old_runtime = EVENT / 'repairs/consumer-migration-r9-runtime/native-attempts/acceptor/launch-intent.json'
+     if old_runtime.exists():
+         raise ValueError('superseded_runtime_has_debit')
+     expiry = datetime.fromisoformat(revision['expires_at'])
+     created = datetime.fromisoformat(revision['at'])
+     if created.tzinfo is None or created > now or expiry.tzinfo is None or expiry > created + timedelta(hours=6) or expiry > datetime.fromisoformat(config['expires_at']) or (now >= expiry and not allow_expired):
+         raise ValueError('resource_revision_expired_or_extended')
+-    if revision.get('purposes') != RUNS or revision.get('manifest', {}).get('sha256') != MANIFEST_PIN:
++    if revision.get('purposes') != RUNS or revision.get('manifest') != {'path': str(MANIFEST.relative_to(ROOT)), 'sha256': MANIFEST_PIN}:
+         raise ValueError('resource_revision_purpose')
+     checked(root / revision['manifest']['path'], MANIFEST_PIN)
+     expected_inputs = {str((HERE / name).relative_to(ROOT)) for name in INPUT_NAMES}
+-    expected_inputs.add(str((BASE / 'finite-migration-r9/deploy_accepted.py').relative_to(ROOT)))
++    expected_inputs.add(str((BASE / 'finite-migration-r10/deploy_accepted.py').relative_to(ROOT)))
+     supplied_inputs = [ref['path'] for ref in revision['runtime_inputs']]
+     if len(supplied_inputs) != len(expected_inputs) or set(supplied_inputs) != expected_inputs:
+         raise ValueError('resource_runtime_input_closure')
+     for ref in revision['runtime_inputs']:
+         checked(root / ref['path'], ref['sha256'])
+     historical = revision['historical_debits']
+-    if len(historical) != 7 or len({row['intent']['path'] for row in historical}) != 7:
++    if len(historical) != 8 or len({row['intent']['path'] for row in historical}) != 8:
+         raise ValueError('historical_debit_count')
+     for row in historical:
+         intent_value = json.loads(checked(root / row['intent']['path'], row['intent']['sha256']))
+@@ -133,7 +136,7 @@
+     allowed = {str((EVENT / 'repairs' / run.removesuffix('-qual') /
+                     'native-attempts/acceptor/launch-intent.json').relative_to(ROOT))
+                for run in RUNS.values()}
+-    if not original <= set(inventory) or not extras <= allowed or len(inventory) > 9:
++    if not original <= set(inventory) or not extras <= allowed or len(inventory) > 10:
+         raise ValueError('global_native_inventory_conflict')
+     for rel in extras:
+         value = json.loads(checked(root / rel))
+@@ -149,7 +152,7 @@
+     text = subprocess.run(['systemctl', 'list-units', 'qf-native-*', 'qf-settlement-*',
+         '--state=active,activating,deactivating', '--no-legend', '--plain', '--no-pager'],
+         check=True, capture_output=True, text=True, timeout=5).stdout
+-    own_wrapper = 'qf-settlement-r9-resource-' + phase + '.service'
++    own_wrapper = 'qf-settlement-r10-resource-' + phase + '.service'
+     own_native = 'qf-native-' + RUNS[phase] + '.service'
+     allowed = {own_wrapper} | ({own_native} if observe else set())
+     if any(line.split()[0] not in allowed for line in text.splitlines() if line.split()):
+@@ -187,37 +190,37 @@
+     history = json.loads(manifest_checked(history_path))['attempts']
+     template = json.loads(checked(ROOT / config['acceptor_invocation']['path'], config['acceptor_invocation']['sha256']))
+     args = template['args']
+-    args[args.index('--run-budget') + 1] = '600'
+-    args[args.index('--max-turns') + 1] = '32'
+-    args[args.index('--timeout') + 1] = '630'
++    args[args.index('--run-budget') + 1] = '450'
++    args[args.index('--max-turns') + 1] = '24'
++    args[args.index('--timeout') + 1] = '480'
+     index = next(i for i, value in enumerate(args) if value.startswith('--property=RuntimeMaxSec='))
+-    args[index] = '--property=RuntimeMaxSec=660'
++    args[index] = '--property=RuntimeMaxSec=510'
+     runner.R.freeze(HERE / 'native-invocation.json', {'args': args,
+         'original_template': config['acceptor_invocation'], 'permission_changes': False,
+-        'purpose': 'R9 scoped repair qualification and separately gated postdeployment review'})
++        'purpose': 'R10 scoped repair qualification and separately gated postdeployment review'})
+     runner.R.freeze(HERE / 'provider-availability.json', initial)
+-    manifest_checked(BASE / 'finite-migration-r9/deploy_accepted.py')
++    manifest_checked(BASE / 'finite-migration-r10/deploy_accepted.py')
+     expiry = min(datetime.fromisoformat(config['expires_at']), datetime.now(timezone.utc) + timedelta(hours=6))
+     revision = {'schema_version': 'native_resource_extension_v2',
+         'at': runner.R.now(), 'expires_at': expiry.isoformat(),
+         'source': reference(HERE / 'RECEIVED.txt'),
+         'baseline_config': reference(HERE / 'baseline-config.json'),
+         'manifest': reference(MANIFEST), 'historical_debits': history,
+-        'limits': {'historical_debits': 7, 'additional_calls': 2, 'global_total': 9,
+-                   'parallel': 1, 'paid_retries': 0, 'max_turns': 32, 'per_native_seconds': 600},
++        'limits': {'historical_debits': 8, 'additional_calls': 2, 'global_total': 10,
++                   'parallel': 1, 'paid_retries': 0, 'max_turns': 24, 'per_native_seconds': 450},
+         'supersedes_unused_purpose': {'revision': reference(PREVIOUS),
+-            'purpose': 'consumer-migration-r8-runtime-qual', 'debit_status': 'NEVER_RESERVED_NOT_REFUNDED'},
++            'purpose': 'consumer-migration-r9-runtime-qual', 'debit_status': 'NEVER_RESERVED_NOT_REFUNDED'},
+         'purposes': RUNS, 'research_allocation': False, 'authority_or_criteria_changed': False,
+         'runtime_inputs': [reference(HERE / name) for name in INPUT_NAMES] +
+-            [reference(BASE / 'finite-migration-r9/deploy_accepted.py')],
++            [reference(BASE / 'finite-migration-r10/deploy_accepted.py')],
+         'provider_availability': reference(HERE / 'provider-availability.json'),
+-        'original_config_and_r8_modified': False}
++        'original_config_and_predecessors_modified': False}
+     with runner.R.locked(STATE / '.lock'):
+         validate_revision(ROOT, revision, datetime.now(timezone.utc))
+         REVISION.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+         runner.R.freeze(REVISION, revision)
+     runner.R.freeze(HERE / 'resource-revision-receipt.json', {'revision': reference(REVISION),
+-        'source': revision['source'], 'debits_kept': 7, 'no_refund_or_reset': True,
++        'source': revision['source'], 'debits_kept': 8, 'no_refund_or_reset': True,
+         'deployed_for_new_native_entry': True, 'qualification_acceptance': False})
+     print(json.dumps({'status': 'BOUNDED_REVISION_PREPARED', 'revision': reference(REVISION)}))
+ 
+@@ -228,7 +231,7 @@
+     config, _ = validate_revision(ROOT, revision, datetime.now(timezone.utc), allow_expired=observe)
+     run_id = RUNS[phase]
+     control = EVENT / 'repairs' / run_id.removesuffix('-qual')
+-    report = BASE / ('independent-consumer-review-r9' if phase == 'eligibility' else 'independent-runtime-review-r9')
++    report = BASE / ('independent-consumer-review-r10' if phase == 'eligibility' else 'independent-runtime-review-r10')
+     request_file = HERE / ('request-' + phase + '.txt')
+     request = checked(request_file).decode()
+     if len(request.encode()) > 24000:
+@@ -246,10 +249,12 @@
+             raise ValueError('runtime_review_before_successful_deployment')
+         migration = json.loads(checked(ROOT / deployed['migration']['path'], deployed['migration']['sha256']))
+         phase_pins.append(deployed['migration'])
+-        spec = importlib.util.spec_from_file_location('frozen_r9_acceptance_reader', BASE / 'finite-migration-r9/deploy_accepted.py')
++        spec = importlib.util.spec_from_file_location('frozen_r10_acceptance_reader', BASE / 'finite-migration-r10/deploy_accepted.py')
+         verifier = importlib.util.module_from_spec(spec)
+         exec(compile(manifest_checked(Path(spec.origin)), spec.origin, 'exec'), verifier.__dict__)
+-        scope = json.loads(checked(MANIFEST.parent / 'consumer_migration_scope.json'))
++        scope_path = MANIFEST.parent / 'consumer_migration_scope.json'
++        scope = json.loads(checked(scope_path, SCOPE_PIN))
++        phase_pins.append({'path': str(scope_path.relative_to(ROOT)), 'sha256': SCOPE_PIN})
+         accepted = migration['acceptance']
+         verifier.trusted_acceptance(ROOT / accepted['path'], accepted['sha256'], scope)
+         envelope = json.loads(checked(ROOT / accepted['path'], accepted['sha256']))
+@@ -303,7 +308,7 @@
+                         raise ValueError('existing_native_intent_identity')
+                 return False
+             require_quiet(phase)
+-            if len(inventory) >= 9:
++            if len(inventory) >= 10:
+                 raise ValueError('revised_native_total_exhausted')
+             snapshot = availability()
+             runner.R.freeze(control / 'provider-availability-before-call.json', snapshot)
+@@ -326,7 +331,7 @@
+         runner.R.freeze(report / 'resource-binding.json', json.loads(checked(control / 'received.json')))
+         try:
+             receipt, final = runner.native(ROOT, report, template_ref, request,
+-                'manifest-sha256:' + MANIFEST_PIN, run_id, max_turns=32, control_dir=control)
++                'manifest-sha256:' + MANIFEST_PIN, run_id, max_turns=24, control_dir=control)
+             result = {'status': 'NATIVE_EXIT0_CAPTURED_NOT_ACCEPTANCE', 'receipt': reference(receipt),
+                       'native_final': final, 'resource_revision': reference(REVISION)}
+         except Exception as exc:

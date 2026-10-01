@@ -1,0 +1,26 @@
+--- a/10_scripts/research_development_governance.py
++++ b/10_scripts/research_development_governance.py
+@@ -93,6 +93,9 @@
+ 
+ def parent_limits(native):
+     """Normalize total model seconds separately from the per-call ceiling."""
++    require(native.get('schema_version') != 'qf_operational_governance_decision_v1'
++            or 'parent_limits' in native,
++            'operational_successor_requires_standalone_registration')
+     p = native['parent_limits']; child = native['per_child_caps']
+     require(type(p['max_model_seconds']) is int
+             and type(child['max_model_seconds_per_call']) is int
+@@ -552,3 +555,13 @@
+         frozen(directory / 'publication.json', encoded({'status': 'PUBLISHED',
+             'transaction': str(transaction.relative_to(directory)), **intent}))
+         publish_state(root, policy, 'DELEGATED_CHILD_REGISTERED', allocation_reference=str(transaction / 'allocation.json'))
++
++
++def verify_operational_policy(root, policy, registry, *, for_admission=True):
++    from research_development_operational_allocation import verify_operational_policy as verify
++    return verify(root, policy, registry, for_admission=for_admission)
++
++
++def register_successor06(root, bindings, *, now=None):
++    from research_development_operational_allocation import register_successor06 as register
++    return register(root, bindings, now=now)

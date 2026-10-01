@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quant-fabric://schemas/bnb_fee_efficiency_matrix_task_v1",
+  "title": "BNB fee-efficiency research-only parameter matrix",
+  "type": "object",
+  "required": [
+    "task_id",
+    "task_type",
+    "target_node",
+    "status",
+    "params",
+    "live_forbidden"
+  ],
+  "properties": {
+    "task_type": {
+      "const": "freqtrade_parameter_matrix"
+    },
+    "target_node": {
+      "const": "local-02"
+    },
+    "live_forbidden": {
+      "const": true
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "pair",
+        "timeframe",
+        "research_only",
+        "live_forbidden",
+        "deploy_forbidden",
+        "dry_run_forbidden",
+        "research_axis",
+        "parameter_sets",
+        "evidence_gate",
+        "success_gates"
+      ],
+      "properties": {
+        "pair": {
+          "const": "BNB/USDT:USDT"
+        },
+        "timeframe": {
+          "const": "5m"
+        },
+        "market_type": {
+          "const": "futures"
+        },
+        "trading_mode": {
+          "const": "futures"
+        },
+        "research_only": {
+          "const": true
+        },
+        "live_forbidden": {
+          "const": true
+        },
+        "deploy_forbidden": {
+          "const": true
+        },
+        "dry_run_forbidden": {
+          "const": true
+        },
+        "research_axis": {
+          "const": "fee_efficiency_frequency_roi_duration_v1"
+        },
+        "parameter_sets": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6
+        },
+        "evidence_gate": {
+          "type": "object",
+          "required": [
+            "pnl_semantics",
+            "net_pnl_after_fees",
+            "estimated_fee",
+            "fee_to_estimated_gross_ratio",
+            "profit_factor",
+            "trade_count"
+          ]
+        },
+        "success_gates": {
+          "type": "object",
+          "required": [
+            "near_positive",
+            "verified_positive",
+            "forward_candidate",
+            "forward_dry_run_gate",
+            "live_small_readiness"
+          ]
+        }
+      }
+    }
+  }
+}

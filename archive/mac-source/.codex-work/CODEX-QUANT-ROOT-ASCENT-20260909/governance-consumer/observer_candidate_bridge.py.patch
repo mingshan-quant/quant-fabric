@@ -1,0 +1,23 @@
+--- a/10_scripts/observer_candidate_bridge.py
++++ b/10_scripts/observer_candidate_bridge.py
+@@ -5538,6 +5538,20 @@
+         try:
+             from research_program_controller import observer_candidate
+             program_candidate = observer_candidate()
++            try:
++                from governance_observer_receiver import receive_for_observer
++                governance_intake = receive_for_observer(
++                    Path('/opt/quant-fabric'), program_candidate=program_candidate)
++                if governance_intake.get('changed'):
++                    record_bridge_event(
++                        'governance_review_received',
++                        'Existing observer consumed a hash-bound review; proposals remain nonadmitted.',
++                        governance_intake=governance_intake)
++            except Exception as review_exc:
++                record_bridge_event(
++                    'governance_review_receive_failed_closed',
++                    'No proposal changes task authority; frozen program selection and admission stay unchanged.',
++                    error_type=type(review_exc).__name__)
+             if program_candidate:
+                 candidates = [program_candidate] + candidates
+         except Exception as exc:

@@ -1,0 +1,90 @@
+--- worker-v108/qf_research_artifact_transport.py
++++ worker-v109/qf_research_artifact_transport.py
+@@ -1,4 +1,5 @@
+ """Bounded, pinned research input GETs. No generic Worker HTTP changes."""
++import errno
+ import hashlib
+ import http.client
+ import json
+@@ -28,7 +29,30 @@
+     return dict(family=family, code=code, phase=phase, transient=transient)
+ 
+ 
++def classify_local_oserror(exc, phase):
++    """Finite local codes plus bounded numeric OS evidence, never exception text."""
++    number = getattr(exc, 'errno', None)
++    native = getattr(exc, 'winerror', None)
++    number = number if type(number) is int and 0 <= number <= 4095 else None
++    native = native if type(native) is int and 0 <= native <= 65535 else None
++    native_codes = {2: 'path_not_found', 3: 'path_not_found', 5: 'permission_denied',
++                    32: 'sharing_violation', 33: 'sharing_violation',
++                    80: 'path_exists', 183: 'path_exists', 112: 'no_space',
++                    123: 'path_invalid', 206: 'path_too_long', 267: 'not_directory'}
++    posix_codes = {errno.ENAMETOOLONG: 'path_too_long', errno.ENOENT: 'path_not_found',
++                   errno.EACCES: 'permission_denied', errno.EPERM: 'permission_denied',
++                   errno.EEXIST: 'path_exists', errno.ENOSPC: 'no_space',
++                   errno.ENOTDIR: 'not_directory', errno.EISDIR: 'is_directory',
++                   errno.EROFS: 'read_only', errno.EIO: 'device_error',
++                   errno.EINVAL: 'invalid_argument'}
++    reason = native_codes.get(native, posix_codes.get(number, 'failed'))
++    return dict(failure('local_io', 'local_io_' + reason, phase),
++                os_error=reason, errno=number, winerror=native)
++
++
+ def classify(exc, phase):
++    if isinstance(exc, OSError) and phase in {'write', 'activate', 'cleanup', 'hash', 'spawn'}:
++        return classify_local_oserror(exc, phase)
+     if isinstance(exc, HTTPError):
+         return failure('transport' if exc.code in RETRY_HTTP else 'policy',
+                        'http_' + str(exc.code), phase, exc.code in RETRY_HTTP)
+@@ -135,12 +159,15 @@
+         job = dict(url=url, temporary=str(temporary), sha256=sha256,
+                    ca_file=ca_file, user_agent=user_agent, max_bytes=max_bytes,
+                    attempt_seconds=attempt_seconds)
++        local_phase = 'spawn'
++        verified_bytes = 0
+         try:
+             proc = run([sys.executable, str(Path(__file__).resolve()), '--fetch'],
+                        input=json.dumps(job), capture_output=True, text=True,
+                        timeout=attempt_seconds)
+             last = json.loads(proc.stdout) if proc.returncode == 0 else failure(
+                 'policy', 'download_child_failed', 'open')
++            local_phase = 'hash'
+             if last.get('ok'):
+                 if clock() >= deadline:
+                     last = failure('transport', 'total_deadline_exceeded', 'read', True)
+@@ -156,18 +183,21 @@
+                     elif clock() >= deadline:
+                         last = failure('transport', 'total_deadline_exceeded', 'hash', True)
+                     else:
++                        verified_bytes = temporary.stat().st_size
++                        local_phase = 'activate'
+                         os.replace(temporary, dest)
+         except subprocess.TimeoutExpired:
+             last = failure('transport', 'attempt_deadline_exceeded', 'open_or_read', True)
+         except (ValueError, TypeError):
+             last = failure('policy', 'download_child_result_invalid', 'open')
+-        except OSError:
+-            last = failure('local_io', 'local_io_failed', 'activate')
++        except OSError as exc:
++            last = classify_local_oserror(exc, local_phase)
+         finally:
+             try:
+                 temporary.unlink(missing_ok=True)
+-            except OSError:
+-                last = failure('local_io', 'partial_cleanup_failed', 'cleanup')
++            except OSError as exc:
++                last = classify_local_oserror(exc, 'cleanup')
++                last['code'] = 'partial_cleanup_failed'
+         event.update(last)
+         event['elapsed_seconds'] = round(clock() - started, 3)
+         events.append(event)
+@@ -175,7 +205,7 @@
+             observe(dict(event))
+         if last.get('ok'):
+             return dict(stage=stage, attempts=attempt, events=events,
+-                        sha256=sha256, bytes=dest.stat().st_size,
++                        sha256=sha256, bytes=verified_bytes,
+                         total_budget_seconds=total_seconds)
+         if not last.get('transient'):
+             break

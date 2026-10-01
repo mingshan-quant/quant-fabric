@@ -1,0 +1,593 @@
+--- preimage/strategy_family_proposer.py	2026-07-15 09:14:17
++++ staging/strategy_family_proposer.py	2026-07-15 08:57:34
+@@ -116,10 +116,139 @@
+         "informative_pairs": [],
+         "information_gain_score": 84,
+         "template_id": "candle_pressure_reversal_v1",
++    },
++)
++
++
++# V3 composes reviewed economic primitives instead of adding one Python
++# renderer per hypothesis.  Only combinations listed here are executable; the
++# proposer never turns model text into code or expands a parameter grid.
++MECHANISM_PRIMITIVES_V3: dict[str, dict[str, dict[str, Any]]] = {
++    "alpha": {
++        "cross_asset_residual": {
++            "feature_tags": ["cross_asset_beta", "btc_eth_context", "residual_return"],
++            "required_market_inputs": ["cross_asset_ohlcv_1h"],
++            "data_pairs": [HOT_ASSET, "BTC/USDT:USDT", "ETH/USDT:USDT"],
++        },
++        "cross_asset_lead_lag": {
++            "feature_tags": ["cross_asset_lead_lag", "btc_eth_context", "relative_timing"],
++            "required_market_inputs": ["cross_asset_ohlcv_1h"],
++            "data_pairs": [HOT_ASSET, "BTC/USDT:USDT", "ETH/USDT:USDT"],
++        },
++        "semivariance_imbalance": {
++            "feature_tags": ["semivariance", "volatility_asymmetry", "tail_pressure"],
++            "required_market_inputs": ["bnb_ohlcv_1h"],
++            "data_pairs": [HOT_ASSET],
++        },
++    },
++    "response": {
++        "mean_reversion": {"feature_tags": ["mean_reversion", "response_inversion"]},
++        "catch_up": {"feature_tags": ["catch_up", "lead_lag_response"]},
++        "shock_reversal": {"feature_tags": ["shock_reversal", "tail_reversal"]},
++    },
++    "regime": {
++        "residual_extreme_market_neutral": {
++            "feature_tags": ["residual_extreme", "market_beta_veto"]
++        },
++        "btc_eth_directional_alignment": {
++            "feature_tags": ["cross_asset_alignment", "market_direction"]
++        },
++        "volatility_expansion": {
++            "feature_tags": ["volatility_expansion", "state_transition"]
++        },
++    },
++    "exit": {
++        "alpha_zero_cross": {"feature_tags": ["alpha_decay_exit"]},
++        "relative_gap_decay": {"feature_tags": ["relative_gap_exit"]},
++        "volatility_normalization": {"feature_tags": ["volatility_state_exit"]},
++    },
++}
++
++
++MECHANISM_COMPOSITIONS_V3: tuple[dict[str, Any], ...] = (
++    {
++        "composition_id": "cross_asset_residual_reversal_v1",
++        "strategy_class": "BNBCrossAssetResidualReversalV1",
++        "alpha": "cross_asset_residual",
++        "response": "mean_reversion",
++        "regime": "residual_extreme_market_neutral",
++        "exit": "alpha_zero_cross",
++        "economic_mechanism": (
++            "BNB-specific residual overshoot mean reversion after removing aligned BTC/ETH beta"
++        ),
++        "expected_regime": "large_asset_specific_residual_with_bounded_common_market_move",
++        "hypothesis": (
++            "The near-positive residual-momentum result may be exposing a residual factor rather than "
++            "a continuation response.  A one-shot response inversion tests whether large BNB residual "
++            "overshoots mean-revert after common BTC/ETH beta is removed."
++        ),
++        "information_gain_score": 99,
++        "requires_terminal_candidates": ["bnb_cross_asset_residual_momentum_v1"],
++        "thresholds": {"residual_z": 1.6, "market_return_cap": 0.06},
++    },
++    {
++        "composition_id": "cross_asset_lead_lag_catchup_v1",
++        "strategy_class": "BNBCrossAssetLeadLagCatchupV1",
++        "alpha": "cross_asset_lead_lag",
++        "response": "catch_up",
++        "regime": "btc_eth_directional_alignment",
++        "exit": "relative_gap_decay",
++        "economic_mechanism": (
++            "BNB catch-up response to a jointly aligned BTC/ETH move that BNB has not yet matched"
++        ),
++        "expected_regime": "aligned_btc_eth_direction_with_temporary_bnb_response_lag",
++        "hypothesis": (
++            "When BTC and ETH move together but BNB lags the common move, the relative timing gap may "
++            "close before the market impulse decays; this is distinct from residual momentum."
++        ),
++        "information_gain_score": 95,
++        "requires_terminal_candidates": ["bnb_cross_asset_residual_momentum_v1"],
++        "thresholds": {"lead_gap_z": 1.5, "minimum_market_return": 0.006},
++    },
++    {
++        "composition_id": "semivariance_shock_reversal_v1",
++        "strategy_class": "BNBSemivarianceShockReversalV1",
++        "alpha": "semivariance_imbalance",
++        "response": "shock_reversal",
++        "regime": "volatility_expansion",
++        "exit": "volatility_normalization",
++        "economic_mechanism": (
++            "directional reversal after one-sided realized semivariance becomes extreme and normalizes"
++        ),
++        "expected_regime": "one_sided_tail_pressure_during_realized_volatility_expansion",
++        "hypothesis": (
++            "The rejected realized-volatility continuation response does not falsify an asymmetric "
++            "tail-pressure reversal.  Separating upside and downside semivariance tests that response."
++        ),
++        "information_gain_score": 91,
++        "requires_terminal_candidates": ["bnb_realized_volatility_persistence_v1"],
++        "thresholds": {"semivariance_ratio": 1.9, "rv_ratio": 1.2},
+     },
+ )
+ 
+ 
++LEGACY_MECHANISM_DIMENSIONS: dict[str, dict[str, str]] = {
++    "cross_asset_residual_momentum_v1": {
++        "alpha": "cross_asset_residual",
++        "response": "continuation",
++        "regime": "market_direction",
++        "exit": "alpha_zero_cross",
++    },
++    "realized_volatility_persistence_v1": {
++        "alpha": "realized_volatility",
++        "response": "continuation",
++        "regime": "volatility_expansion",
++        "exit": "persistence_failure",
++    },
++    "candle_pressure_reversal_v1": {
++        "alpha": "candle_pressure",
++        "response": "reversal",
++        "regime": "volume_shock",
++        "exit": "mean_target",
++    },
++}
++
++
+ def now_iso() -> str:
+     return datetime.now(timezone.utc).isoformat()
+ 
+@@ -161,6 +290,22 @@
+         fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+ 
+ 
++def append_failure_once(payload: dict[str, Any]) -> bool:
++    """Append one failure state transition, not one copy per daemon tick."""
++    pattern_id = str(payload.get("pattern_id") or "")
++    memory_fingerprint = str(payload.get("memory_fingerprint") or "")
++    recent = read_jsonl_tail(FAILURES, limit=5000, max_bytes=16 * 1024 * 1024)
++    duplicate = any(
++        str(row.get("pattern_id") or "") == pattern_id
++        and str(row.get("memory_fingerprint") or "") == memory_fingerprint
++        for row in recent.get("records") or []
++    )
++    if duplicate:
++        return False
++    append_jsonl(FAILURES, payload)
++    return True
++
++
+ def safe_float(value: Any) -> float:
+     try:
+         return float(value)
+@@ -321,6 +466,11 @@
+ 
+ 
+ def inferred_feature_tags(row: dict[str, Any]) -> set[str]:
++    declared = row.get("feature_tags")
++    declared_tags = {
++        str(tag) for tag in (declared if isinstance(declared, list) else [])
++        if isinstance(tag, str) and tag
++    }
+     haystack = " ".join(
+         str(row.get(key) or "")
+         for key in ("candidate_id", "family_axis", "declared_novelty", "hypothesis")
+@@ -343,12 +493,36 @@
+         "money_flow": "money_flow",
+         "obv": "obv_slope",
+     }
+-    tags = {tag for token, tag in mapping.items() if token in haystack}
+-    if "dual_direction" not in tags:
++    tags = declared_tags | {tag for token, tag in mapping.items() if token in haystack}
++    if "dual_direction" not in tags and "long_only" not in tags:
+         tags.add("long_only")
+     return tags
+ 
+ 
++def mechanism_dimensions(row: dict[str, Any]) -> dict[str, str]:
++    spec = row.get("mechanism_spec")
++    spec = spec if isinstance(spec, dict) else {}
++    dimensions = spec.get("dimensions")
++    if isinstance(dimensions, dict):
++        normalized = {
++            key: str(dimensions.get(key) or "")
++            for key in ("alpha", "response", "regime", "exit")
++        }
++        if all(normalized.values()):
++            return normalized
++    mechanism_id = str(spec.get("mechanism_id") or "")
++    return dict(LEGACY_MECHANISM_DIMENSIONS.get(mechanism_id) or {})
++
++
++def semantic_lineage_sha256(dimensions: dict[str, str], data_pairs: list[str]) -> str:
++    return stable_hash({
++        "asset": HOT_ASSET,
++        "timeframe": "1h",
++        "dimensions": dimensions,
++        "data_pairs": sorted(data_pairs),
++    })
++
++
+ def mechanism_candidate_id(mechanism: dict[str, Any]) -> str:
+     return f"bnb_{str(mechanism['mechanism_id'])}"
+ 
+@@ -376,17 +550,105 @@
+             "data_pairs": mechanism.get("data_pairs") or [HOT_ASSET],
+             "informative_pairs": mechanism.get("informative_pairs") or [],
+         }
++        dimensions = dict(LEGACY_MECHANISM_DIMENSIONS.get(mechanism["mechanism_id"]) or {})
++        semantic_sha = semantic_lineage_sha256(
++            dimensions, list(spec_core["data_pairs"])
++        ) if dimensions else ""
+         rows.append({
+             **mechanism,
+             "blueprint_id": mechanism["mechanism_id"],
+             "candidate_id": candidate_id,
+             "artifact_file": f"{mechanism['strategy_class']}.py",
+             "renderer": "mechanism_spec_v2",
++            "generated_by": "strategy_family_proposer_v2",
+             "mechanism_spec": spec_core,
+             "mechanism_spec_sha256": stable_hash(spec_core),
++            "mechanism_dimensions": dimensions,
++            "semantic_lineage_sha256": semantic_sha,
+             "data_gate_passed": not missing_inputs,
+             "missing_market_inputs": missing_inputs,
++            "missing_prerequisites": [],
+         })
++    terminal_ids = {
++        str(row.get("candidate_id") or "")
++        for row in (read_json(ROOT / "14_ledgers" / "strategy_family_candidate_state.json", {}).get("candidates") or [])
++        if str(row.get("stage") or "").startswith(TERMINAL_PREFIXES)
++    }
++    for composition in MECHANISM_COMPOSITIONS_V3:
++        dimensions = {
++            key: str(composition[key])
++            for key in ("alpha", "response", "regime", "exit")
++        }
++        primitive_rows = [
++            MECHANISM_PRIMITIVES_V3[key][value]
++            for key, value in dimensions.items()
++        ]
++        required_inputs = sorted({
++            str(name)
++            for primitive in primitive_rows
++            for name in primitive.get("required_market_inputs") or []
++        })
++        data_pairs = list(dict.fromkeys(
++            pair
++            for primitive in primitive_rows
++            for pair in primitive.get("data_pairs") or []
++        )) or [HOT_ASSET]
++        informative_pairs = [
++            {"pair": pair, "timeframe": "1h"}
++            for pair in data_pairs if pair != HOT_ASSET
++        ]
++        feature_tags = sorted({
++            "dual_direction", "event_entry", "compositional_mechanism_v3",
++            *(
++                str(tag)
++                for primitive in primitive_rows
++                for tag in primitive.get("feature_tags") or []
++            ),
++        })
++        missing_inputs = [
++            name for name in required_inputs
++            if not bool((inputs.get(name) or {}).get("ready"))
++        ]
++        missing_prerequisites = [
++            candidate_id
++            for candidate_id in composition.get("requires_terminal_candidates") or []
++            if candidate_id not in terminal_ids
++        ]
++        semantic_sha = semantic_lineage_sha256(dimensions, data_pairs)
++        mechanism_id = str(composition["composition_id"])
++        spec_core = {
++            "mechanism_id": mechanism_id,
++            "grammar_version": "bounded_compositional_mechanism_v3",
++            "dimensions": dimensions,
++            "thresholds": composition.get("thresholds") or {},
++            "feature_tags": feature_tags,
++            "data_pairs": data_pairs,
++            "informative_pairs": informative_pairs,
++            "semantic_lineage_sha256": semantic_sha,
++        }
++        rows.append({
++            **composition,
++            "mechanism_id": mechanism_id,
++            "family_axis": mechanism_id.rsplit("_v1", 1)[0],
++            "declared_novelty": "__".join(dimensions.values()),
++            "feature_tags": feature_tags,
++            "required_market_inputs": required_inputs,
++            "data_pairs": data_pairs,
++            "informative_pairs": informative_pairs,
++            "template_id": mechanism_id,
++            "blueprint_id": mechanism_id,
++            "candidate_id": mechanism_candidate_id({"mechanism_id": mechanism_id}),
++            "artifact_file": f"{composition['strategy_class']}.py",
++            "renderer": "mechanism_composition_v3",
++            "generated_by": "strategy_family_proposer_v3",
++            "mechanism_spec": spec_core,
++            "mechanism_spec_sha256": stable_hash(spec_core),
++            "mechanism_dimensions": dimensions,
++            "semantic_lineage_sha256": semantic_sha,
++            "data_gate_passed": not missing_inputs and not missing_prerequisites,
++            "missing_market_inputs": missing_inputs,
++            "missing_prerequisites": missing_prerequisites,
++        })
+     return rows
+ 
+ 
+@@ -413,12 +675,21 @@
+         "artifact_sha256": row.get("artifact_sha256_actual") or row.get("artifact_sha256"),
+         "evaluation": evaluation,
+     })
++    dimensions = mechanism_dimensions(row)
++    requirements = row.get("data_requirements")
++    requirements = requirements if isinstance(requirements, dict) else {}
++    data_pairs = list(requirements.get("data_pairs") or [HOT_ASSET])
++    semantic_sha = str(row.get("semantic_lineage_sha256") or "")
++    if not semantic_sha and dimensions:
++        semantic_sha = semantic_lineage_sha256(dimensions, data_pairs)
+     return {
+         "candidate_id": row.get("candidate_id"),
+         "stage": row.get("stage"),
+         "family_axis": row.get("family_axis"),
+         "declared_novelty": row.get("declared_novelty"),
+         "feature_tags": sorted(inferred_feature_tags(row)),
++        "mechanism_dimensions": dimensions,
++        "semantic_lineage_sha256": semantic_sha,
+         "failed_checks": reasons,
+         "failure_classification": classification,
+         "evidence_seal_sha256": evidence_seal,
+@@ -457,14 +728,20 @@
+     observed_candidate_ids = {
+         str(row.get("candidate_id") or "") for row in candidates
+     }
++    market_state = read_json(MARKET_OPPORTUNITY_PATH, {})
++    reviewed_blueprints = mechanism_blueprints(market_state)
+     mechanism_coverage = [
+         {
+             "mechanism_id": row["mechanism_id"],
+-            "candidate_id": mechanism_candidate_id(row),
+-            "observed": mechanism_candidate_id(row) in observed_candidate_ids,
++            "candidate_id": row["candidate_id"],
++            "observed": row["candidate_id"] in observed_candidate_ids,
+             "feature_tags": row["feature_tags"],
++            "grammar_version": (
++                "v3" if row.get("generated_by") == "strategy_family_proposer_v3" else "v2"
++            ),
++            "semantic_lineage_sha256": row.get("semantic_lineage_sha256"),
+         }
+-        for row in MECHANISM_GRAMMAR
++        for row in reviewed_blueprints
+     ]
+     gaps = [
+         f"MECHANISM_NOT_PROBED:{row['mechanism_id']}"
+@@ -520,11 +797,15 @@
+         "disproved_candidate_ids": sorted(str(row.get("candidate_id")) for row in disproved),
+         "inconclusive_candidate_ids": sorted(str(row.get("candidate_id")) for row in inconclusive),
+         "evidence_seals": sorted(str(row.get("evidence_seal_sha256")) for row in terminal),
++        "observed_semantic_lineages": sorted({
++            str(row.get("semantic_lineage_sha256")) for row in terminal
++            if row.get("semantic_lineage_sha256")
++        }),
+         "failure_clusters": failure_clusters,
+         "used_feature_tags": used_tags,
+         "uncovered_axes": gaps,
+         "mechanism_coverage": mechanism_coverage,
+-        "mechanism_grammar_version": "bounded_mechanism_grammar_v2",
++        "mechanism_grammar_version": "bounded_compositional_mechanism_v3",
+         "temporal_failure_cluster": temporal,
+         "radar_summary": {
+             "discovery_rows": int(radar.get("discovery_rows") or 0),
+@@ -545,8 +826,34 @@
+ def jaccard(left: set[str], right: set[str]) -> float:
+     union = left | right
+     return len(left & right) / len(union) if union else 0.0
++
++
++def semantic_orthogonality(
++    blueprint: dict[str, Any], prior: dict[str, Any]
++) -> float:
++    """Measure economic dimensions first and flat tags only as fallback.
+ 
++    An opposite response to the same alpha is a real falsifiable mechanism,
++    while a renamed strategy with identical dimensions has distance zero.
++    """
++    tags = set(blueprint.get("feature_tags") or [])
++    prior_tags = set(prior.get("feature_tags") or [])
++    tag_distance = 1.0 - jaccard(tags, prior_tags)
++    dimensions = blueprint.get("mechanism_dimensions") or {}
++    prior_dimensions = prior.get("mechanism_dimensions") or {}
++    if not dimensions or not prior_dimensions:
++        return round(tag_distance, 6)
++    keys = ("alpha", "response", "regime", "exit")
++    if all(dimensions.get(key) == prior_dimensions.get(key) for key in keys):
++        return 0.0
++    weights = {"alpha": 0.30, "response": 0.45, "regime": 0.15, "exit": 0.10}
++    dimension_distance = sum(
++        weights[key]
++        for key in keys if dimensions.get(key) != prior_dimensions.get(key)
++    )
++    return round(max(tag_distance, dimension_distance), 6)
+ 
++
+ def parse_timestamp(value: Any) -> datetime | None:
+     try:
+         parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+@@ -588,18 +895,28 @@
+     candidates = candidate_state.get("candidates") or []
+     existing_ids = {str(row.get("candidate_id") or "") for row in candidates}
+     existing_ids.update(str(row.get("candidate_id") or "") for row in catalog.get("recipes") or [])
+-    prior_tag_sets = [set(row.get("feature_tags") or []) for row in failure_memory.get("terminal_candidates") or []]
++    prior_rows = list(failure_memory.get("terminal_candidates") or [])
++    observed_semantic = {
++        str(row.get("semantic_lineage_sha256") or "")
++        for row in prior_rows if row.get("semantic_lineage_sha256")
++    }
+     market_state = market_state if isinstance(market_state, dict) else read_json(
+         MARKET_OPPORTUNITY_PATH, {}
+     )
+     scored: list[dict[str, Any]] = []
+     for blueprint in mechanism_blueprints(market_state):
+-        tags = set(blueprint["feature_tags"])
+-        max_overlap = max((jaccard(tags, prior) for prior in prior_tag_sets), default=0.0)
+-        orthogonality = round(1.0 - max_overlap, 6)
++        distances = [
++            semantic_orthogonality(blueprint, prior) for prior in prior_rows
++        ]
++        orthogonality = min(distances, default=1.0)
+         covered = [f"MECHANISM_NOT_PROBED:{blueprint['mechanism_id']}"]
++        semantic_seen = bool(
++            blueprint.get("semantic_lineage_sha256")
++            and blueprint.get("semantic_lineage_sha256") in observed_semantic
++        )
++        already_observed = blueprint["candidate_id"] in existing_ids or semantic_seen
+         eligible = (
+-            blueprint["candidate_id"] not in existing_ids
++            not already_observed
+             and blueprint["data_gate_passed"]
+             and orthogonality >= MIN_ORTHOGONALITY
+         )
+@@ -608,7 +925,8 @@
+             "orthogonality_score": orthogonality,
+             "covered_gaps": covered,
+             "eligible": eligible,
+-            "already_observed": blueprint["candidate_id"] in existing_ids,
++            "already_observed": already_observed,
++            "semantic_lineage_seen": semantic_seen,
+             "selection_score": int(blueprint["information_gain_score"]),
+         })
+     eligible_rows = [row for row in scored if row["eligible"]]
+@@ -633,6 +951,18 @@
+     fingerprint = str(memory["memory_fingerprint"])
+     hypothesis_id = f"hyp-{blueprint['blueprint_id']}-{fingerprint[:12]}"
+     windows = sealed_windows(str(memory["knowledge_cutoff"]))
++    cost_model = {
++        "fee_rate": 0.0005,
++        "slippage_rate": 0.0005,
++        "funding_and_mark_history": "required_before_verified_gate",
++    }
++    semantic_sha = str(blueprint.get("semantic_lineage_sha256") or "")
++    experiment_sha = stable_hash({
++        "semantic_lineage_sha256": semantic_sha,
++        "mechanism_spec_sha256": blueprint.get("mechanism_spec_sha256"),
++        "development_window": windows["development"],
++        "cost_model": cost_model,
++    })
+     return {
+         "recipe_id": blueprint["candidate_id"],
+         "renderer": blueprint.get("renderer") or "mechanism_spec_v2",
+@@ -653,13 +983,21 @@
+             if row.get("cluster_id")
+         ),
+         "information_gain_score": blueprint["information_gain_score"],
+-        "generated_by": "strategy_family_proposer_v2",
++        "generated_by": blueprint.get("generated_by") or "strategy_family_proposer_v2",
++        "mechanism_grammar_version": (
++            "bounded_compositional_mechanism_v3"
++            if blueprint.get("generated_by") == "strategy_family_proposer_v3"
++            else "bounded_mechanism_grammar_v2"
++        ),
+         "hypothesis_id": hypothesis_id,
+         "feature_tags": blueprint["feature_tags"],
+         "orthogonality_score": blueprint["orthogonality_score"],
+         "source_gaps": blueprint["covered_gaps"],
+         "mechanism_spec": blueprint.get("mechanism_spec") or {},
+         "mechanism_spec_sha256": blueprint.get("mechanism_spec_sha256"),
++        "semantic_lineage_sha256": semantic_sha,
++        "mechanism_lineage_id": f"mechanism_{semantic_sha[:20]}" if semantic_sha else "",
++        "mechanism_experiment_sha256": experiment_sha,
+         "data_pairs": blueprint.get("data_pairs") or [HOT_ASSET],
+         "informative_pairs": blueprint.get("informative_pairs") or [],
+         "required_market_inputs": blueprint.get("required_market_inputs") or [],
+@@ -674,11 +1012,7 @@
+         "oos_not_before": windows["oos_not_before"],
+         "oos_gap_days": windows["gap_days"],
+         "sealed_oos_id": f"sealed-oos-{stable_hash(windows)[:16]}",
+-        "cost_model": {
+-            "fee_rate": 0.0005,
+-            "slippage_rate": 0.0005,
+-            "funding_and_mark_history": "required_before_verified_gate",
+-        },
++        "cost_model": cost_model,
+         "explicit_falsifier": (
+             "Reject at discovery when fee-after net, profit factor, sample thickness, drawdown, "
+             "exit completeness, or slippage-stress gate fails; never tune against sealed OOS."
+@@ -695,11 +1029,12 @@
+         rows.append(recipe)
+     updated["recipes"] = rows
+     updated["auto_supply"] = {
+-        "version": "strategy_family_proposer_v2",
++        "version": "strategy_family_proposer_v3",
+         "daily_proposal_limit": DAILY_PROPOSAL_LIMIT,
+         "minimum_orthogonality": MIN_ORTHOGONALITY,
+         "arbitrary_runtime_code_generation": False,
+         "last_hypothesis_id": recipe["hypothesis_id"],
++        "last_semantic_lineage_sha256": recipe.get("semantic_lineage_sha256"),
+         "last_failure_memory_fingerprint": recipe["parent_failure_memory_fingerprint"],
+     }
+     return updated
+@@ -747,13 +1082,13 @@
+         if pending_data:
+             reason = "MARKET_INPUT_GATE_WAIT"
+         elif scored and all(row["already_observed"] for row in scored):
+-            reason = "MECHANISM_GRAMMAR_EXHAUSTED"
++            reason = "REVIEWED_PRIMITIVE_SPACE_EXHAUSTED"
+         else:
+             reason = "ORTHOGONALITY_GATE_WAIT"
+     recipe = recipe_from_blueprint(selected, memory) if selected else None
+     state = {
+         "event": "strategy_hypothesis_supply_state",
+-        "schema_version": "v2",
++        "schema_version": "v3",
+         "generated_at": now_iso(),
+         "asset": HOT_ASSET,
+         "status": "PROPOSAL_READY" if recipe else "WAIT_WITH_REASON",
+@@ -775,6 +1110,8 @@
+                 "blueprint_id", "candidate_id", "eligible", "orthogonality_score",
+                 "covered_gaps", "selection_score", "data_gate_passed",
+                 "missing_market_inputs", "mechanism_spec_sha256", "already_observed",
++                "missing_prerequisites", "semantic_lineage_sha256",
++                "semantic_lineage_seen", "generated_by", "renderer",
+             )}
+             for row in scored
+         ],
+@@ -782,7 +1119,9 @@
+             "one_open_candidate": True,
+             "one_innovation_per_candidate": True,
+             "bounded_mechanism_grammar_only": True,
+-            "mechanism_grammar_version": "v2",
++            "mechanism_grammar_version": "v3",
++            "semantic_lineage_separate_from_experiment": True,
++            "reviewed_primitives_only": True,
+             "arbitrary_runtime_code_generation": False,
+             "discovery_cannot_promote": True,
+             "hard_gates_untouched": True,
+@@ -825,15 +1164,19 @@
+             "orthogonality_score": recipe["orthogonality_score"],
+             "live_forbidden": True,
+         })
+-    elif reason == "MECHANISM_GRAMMAR_EXHAUSTED":
++    elif reason == "REVIEWED_PRIMITIVE_SPACE_EXHAUSTED":
+         signature = stable_hash({"reason": reason, "memory": memory["memory_fingerprint"]})[:16]
+-        append_jsonl(FAILURES, {
++        append_failure_once({
+             "event": "failure_pattern_observed",
+             "timestamp": state["generated_at"],
+-            "pattern_id": f"orthogonal_strategy_blueprint_supply_exhausted_{signature}",
++            "pattern_id": f"reviewed_mechanism_primitive_space_exhausted_{signature}",
+             "classification": reason,
+             "memory_fingerprint": memory["memory_fingerprint"],
+-            "immunity_rule": "Do not recycle terminal families; add a reviewed economic mechanism to the bounded grammar before further research dispatch.",
++            "immunity_rule": (
++                "Do not claim market-space exhaustion or recycle terminal families.  "
++                "Extend only the reviewed primitive registry with a new economic response, "
++                "data source, or regime that has an explicit falsifier."
++            ),
+             "live_forbidden": True,
+         })
+     return state

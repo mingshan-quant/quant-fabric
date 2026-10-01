@@ -1,0 +1,11 @@
+--- followup-v5/enable_v7.py
++++ followup-v6/enable_v7.py
+@@ -312,7 +312,7 @@
+         worker_check(api, task, root)
+     else:
+         allowed = {'desired_worker_version_mismatch', 'desired_package_hash_mismatch',
+-                   'desired_runtime_source_hash_mismatch', 'canonical_runtime_stale', 'worker_busy',
++                   'desired_runtime_source_hash_mismatch', 'canonical_runtime_stale', 'heartbeat_stale', 'worker_busy',
+                    'required_worker_version_below_minimum', 'canonical_capabilities_missing'}
+         blockers = gate.get('blockers') or []
+         require(gate.get('dispatch_eligible') is False and blockers and all(

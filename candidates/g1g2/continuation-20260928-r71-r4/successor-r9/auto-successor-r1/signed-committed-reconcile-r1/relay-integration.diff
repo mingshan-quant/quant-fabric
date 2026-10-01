@@ -1,0 +1,51 @@
+--- a/10_scripts/research_settlement_relay.py
++++ b/10_scripts/research_settlement_relay.py
+@@ -138,8 +138,33 @@
+             '--event', str(directory / 'event.json'), '--config', str(directory / 'config.json')]
+ 
+ 
++def committed_completion(root, directory, config):
++    ref = config.get('committed_reconcile')
++    if ref is None or not (directory / 'committed-reconciliation-request.json').exists():
++        return None
++    require(ref in config['pinned_inputs']
++            and config['qualification_adapter'] in config['pinned_inputs'], 'reviewed_committed_reconcile')
++    import sys
++    import types
++    def load(ref, name):
++        value = types.ModuleType(name)
++        value.__file__ = str(physical(root, ref['path']))
++        exec(compile(checked(root, ref), value.__file__, 'exec'), value.__dict__)
++        return value
++    helper = load(ref, 'committed_signed_side_effect')
++    adapter = load(config['qualification_adapter'], 'original_qualification_adapter')
++    receipt = helper.append(sys.modules[__name__], adapter, root, directory, config['qualification_adapter'])
++    return dict(status=receipt['status'], event_id=receipt['event_id'], launched=False,
++                duplicate_suppressed=True, native_retry=False,
++                native_status=receipt['native_status'], native_provenance_repaired=False,
++                reconciliation_path=str(directory / 'committed-reconciliation.json'))
++
++
+ def recover_wrapper(root, directory, runner):
+     """Resume custody/registration only; native launch intents prohibit paid replay."""
++    committed = committed_completion(root, directory, decode(raw(directory / 'config.json')))
++    if committed is not None:
++        return committed
+     if (directory / 'completion.json').exists():
+         return {'status': decode(raw(directory / 'completion.json'))['status'], 'launched': False,
+                 'duplicate_suppressed': True}
+@@ -248,6 +273,14 @@
+     state.mkdir(mode=0o700, parents=True, exist_ok=True)
+     require(state.stat().st_mode & 0o077 == 0, 'control_custody_permissions')
+     with locked(state / '.lock'):
++        # An explicit protected request appends a successor, never rewrites completion.
++        pending = [p.parent for p in state.glob('*/committed-reconciliation-request.json')
++                   if not (p.parent / 'committed-reconciliation.json').exists()]
++        require(len(pending) <= 1, 'multiple_pending_committed_reconciliations')
++        if pending:
++            committed = committed_completion(root, pending[0], config)
++            if committed is not None:
++                return committed
+         unfinished = [p.parent for p in state.glob('*/launch-intent.json')
+                       if not (p.parent / 'completion.json').exists()]
+         require(len(unfinished) <= 1, 'multiple_unfinished_receivers')

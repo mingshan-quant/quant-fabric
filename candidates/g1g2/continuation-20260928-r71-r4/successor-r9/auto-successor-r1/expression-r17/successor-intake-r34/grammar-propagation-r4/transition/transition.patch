@@ -1,0 +1,824 @@
+diff --git a/10_scripts/research_supply_migration.py b/10_scripts/research_supply_migration.py
+index 9484df4..6d0320a 100644
+--- a/10_scripts/research_supply_migration.py
++++ b/10_scripts/research_supply_migration.py
+@@ -12,6 +12,19 @@ from research_development_supply_contract import sha, encoded
+ 
+ SCHEMA = "research_supply_consumer_migration_v1"
+ EXPRESSION_SCHEMA = "research_supply_consumer_migration_v2_expression"
++PROMPT_CAPABILITY_SCHEMA = "research_supply_consumer_migration_v3_prompt_capability"
++EXISTING_V3_RENDERER_SHA = "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
++PROMPT_CHANGED = frozenset({"research_supply_migration.py",
++    "research_development_material_reopen.py", "research_proposal_interface.py",
++    "research_material_contract.py", "research_development_supply.py"})
++REQUEST_GRAMMAR = {
++    "schema_version": "research_request_grammar_projection_v1",
++    "capability_source": "authenticated_validator_inputs_renderer_behavior",
++    "v3_operators": ["add", "subtract", "divide"],
++    "historical_renderer": "retain_exact_v2_grammar",
++    "prospective_context_field": "request_grammar_projection",
++    "changes_old_requests": False,
++}
+ EXPRESSION_CAPABILITY = {
+     "schema_version": "research_expression_capability_v1",
+     "execution_schema": "deterministic_hypothesis_dsl_v3",
+@@ -56,6 +69,14 @@ def require(ok, message):
+         raise ValueError("consumer_migration:" + message)
+ 
+ 
++def scope_effects(scope):
++    effects = dict(EFFECTS)
++    if (scope.get('schema_version') == PROMPT_CAPABILITY_SCHEMA
++            and 'negative_interpretation_reference' in scope.get('reopen_basis', {})):
++        effects['historical_negative_interpretation'] = 'verified_format_rejected_semantic_abstention_v2'
++    return effects
++
++
+ def reference(root, ref):
+     from research_supply_versions import reference as checked
+     return checked(root, ref)
+@@ -123,13 +144,16 @@ def resolve(root, policy):
+     require(reference(root, policy_ref) == policy, "current_policy_identity")
+     value = reference(root, ref)
+     require(set(value) == {"schema_version", "scope", "acceptance"}
+-            and value["schema_version"] in {SCHEMA, EXPRESSION_SCHEMA}, "migration_shape")
++            and value["schema_version"] in {SCHEMA, EXPRESSION_SCHEMA, PROMPT_CAPABILITY_SCHEMA}, "migration_shape")
+     expression = value["schema_version"] == EXPRESSION_SCHEMA
++    prompt_projection = value["schema_version"] == PROMPT_CAPABILITY_SCHEMA
+     scope = value["scope"]
+     fields = {"schema_version", "policy", "policy_id", "original_descriptors",
+               "replacement_descriptors", "original_source_pins", "replacement_source_pins", "effects"}
+     if expression:
+         fields |= {"expression_capability", "renderer_revision"}
++    if prompt_projection:
++        fields |= {"expression_capability", "renderer_projection", "reopen_basis"}
+     layout = 'proposal_layout_resume' in scope
+     reviewed_terminal = 'reviewed_terminal_transition' in scope
+     if reviewed_terminal:
+@@ -140,7 +164,7 @@ def resolve(root, policy):
+         fields |= {'proposal_layout_resume','historical_expression_migration'}
+     require(set(scope) == fields
+             and scope["schema_version"] == value["schema_version"] and scope["policy"] == policy_ref
+-            and scope["policy_id"] == policy["policy_id"] and scope["effects"] == EFFECTS,
++            and scope["policy_id"] == policy["policy_id"] and scope["effects"] == scope_effects(scope),
+             "policy_and_effects")
+     require(scope["original_descriptors"] == {k: policy[k] for k in DESCRIPTORS}
+             and set(scope["replacement_descriptors"]) == set(DESCRIPTORS), "descriptor_binding")
+@@ -149,13 +173,20 @@ def resolve(root, policy):
+             and set(original) <= set(replacement)
+             and (set(replacement)-set(original) == {'research_proposal_layout_resume.py',
+                 'research_proposal_layout_derivation.py','fresh_behavior_identity.py'} if layout else
+-                set(replacement) == set(original) if expression else
++                 set(replacement) == set(original) if expression or prompt_projection else
+                  set(replacement) - set(original) == {"research_supply_migration.py",
+                 "research_proposal_abstention.py", "research_proposal_rejection.py",
+                 "research_consumer_bootstrap.py"}), "source_set")
+     changed = {k for k, v in replacement.items() if original.get(k) != v}
+     allowed = CHANGED | ({"deterministic_hypothesis_dsl.py", "research_development_materializer.py",
+                            "research_development_publication.py"} if expression else set())
++    if prompt_projection:
++        allowed = PROMPT_CHANGED
++        if "negative_interpretation_reference" in scope["reopen_basis"]:
++            allowed |= {"research_development_supply.py", "research_proposal_abstention.py"}
++        require({"research_supply_migration.py", "research_development_material_reopen.py"} <= changed,
++                "prompt_projection_sources")
++        verify_prompt_projection(root, policy, scope)
+     if layout:
+         allowed |= {'research_proposal_layout_resume.py','research_proposal_layout_derivation.py',
+                     'fresh_behavior_identity.py'}
+@@ -207,10 +238,20 @@ def resolve(root, policy):
+             require(old_semantics["schema_version"] == "research_proposal_interface_v1", "original_interface_schema")
+             old_semantics["schema_version"] = "research_proposal_interface_v2"
+             old_semantics["rules"]["lookback"]["v3_arithmetic_feature"] = "add/subtract/divide: age = max(age, prior feature age); no fill"
++        elif prompt_projection and key in {"proposal_interface", "material_contract"}:
++            require(old_semantics["schema_version"] == ("research_proposal_interface_v2"
++                    if key == "proposal_interface" else "research_material_contract_v2"),
++                    "prompt_baseline_v2:" + key)
++            require("request_grammar" not in old_semantics, "prompt_original_projection_absent")
++            old_semantics["request_grammar"] = REQUEST_GRAMMAR
+         require(old_semantics == {k: v for k, v in new.items() if k not in excluded},
+                 "descriptor_semantics:" + key)
+         for desc, pins in ((old, original), (new, replacement)):
+             require(isinstance(desc.get("sources"), list), "descriptor_sources")
++            if prompt_projection:
++                paths = [source.get("path") for source in desc["sources"]]
++                require(len(paths) == len(set(paths)) and set(paths) ==
++                        {source["path"] for source in old["sources"]}, "prompt_descriptor_source_set")
+             for source in desc["sources"]:
+                 require(source["path"] == "10_scripts/" + Path(source["path"]).name
+                         and pins.get(Path(source["path"]).name) == source["sha256"],
+@@ -242,6 +283,11 @@ def descriptor(root, policy, key):
+ def renderer_reference(root, policy, context=None):
+     """Old requests use retained exact bytes; only explicit new context opts in."""
+     scope = resolve(root, policy)
++    if scope is not None and scope["schema_version"] == PROMPT_CAPABILITY_SCHEMA:
++        if context is not None and "expression_capability" in context:
++            require(context["expression_capability"] == expression_context(scope), "expression_context_identity")
++        # The old request and the new capability packet use identical renderer bytes.
++        return scope["renderer_projection"]["renderer"]
+     if scope is None or scope["schema_version"] != EXPRESSION_SCHEMA:
+         require(not (context or {}).get("expression_capability"), "unqualified_expression")
+         return reference(root, policy["template"])["materializer"]["dsl_source"]
+@@ -267,8 +313,88 @@ def retained_expression_scope(root, policy, ref):
+ 
+ 
+ def expression_context(scope):
+-    require(scope["schema_version"] == EXPRESSION_SCHEMA, "expression_scope")
++    require(scope["schema_version"] in {EXPRESSION_SCHEMA, PROMPT_CAPABILITY_SCHEMA}, "expression_scope")
++    if scope["schema_version"] == PROMPT_CAPABILITY_SCHEMA:
++        value = {"schema_version": "research_expression_context_v1",
++            "capability": scope["expression_capability"],
++            "renderer": scope["renderer_projection"]["renderer"],
++            "migration_scope_sha256": sha(encoded(scope))}
++        value["prompt_capability_sha256"] = prompt_capability_fingerprint(value)
++        return value
+     return {"schema_version": "research_expression_context_v1",
+             "capability": scope["expression_capability"],
+             "renderer": scope["renderer_revision"]["current_renderer"],
+             "migration_scope_sha256": sha(encoded(scope))}
++
++
++def prompt_capability_fingerprint(context=None):
++    """Semantic identity only; caller must first authenticate the context/scope."""
++    renderer = {"path": "10_scripts/deterministic_hypothesis_dsl.py", "sha256": EXISTING_V3_RENDERER_SHA}
++    if context is None:
++        return sha(encoded({"schema_version": "research_prompt_capability_identity_v1",
++            "renderer": renderer, "model_visible_execution_schema": "deterministic_hypothesis_dsl_v2",
++            "capability": None}))
++    require(isinstance(context, dict) and context.get("schema_version") == "research_expression_context_v1"
++            and context.get("capability") == EXPRESSION_CAPABILITY and context.get("renderer") == renderer,
++            "prompt_capability_identity")
++    result = sha(encoded({"schema_version": "research_prompt_capability_identity_v1",
++        "renderer": renderer, "model_visible_execution_schema": "deterministic_hypothesis_dsl_v3",
++        "capability": EXPRESSION_CAPABILITY}))
++    require("prompt_capability_sha256" not in context or context["prompt_capability_sha256"] == result,
++            "prompt_capability_fingerprint")
++    return result
++
++
++def verify_prompt_projection(root, policy, scope):
++    """Baseline-v2 projection of existing math, never a v1->v2 renderer upgrade."""
++    from research_development_supply_contract import digest
++    template = reference(root, policy["template"])
++    renderer = {"path": "10_scripts/deterministic_hypothesis_dsl.py", "sha256": EXISTING_V3_RENDERER_SHA}
++    require(scope["expression_capability"] == EXPRESSION_CAPABILITY
++            and scope["renderer_projection"] == {"template": policy["template"], "renderer": renderer,
++                "baseline_interface": "research_proposal_interface_v2",
++                "baseline_material": "research_material_contract_v2", "renderer_math_changed": False}
++            and template["materializer"]["dsl_source"] == renderer
++            and scope["original_source_pins"].get("deterministic_hypothesis_dsl.py") == EXISTING_V3_RENDERER_SHA
++            and scope["replacement_source_pins"].get("deterministic_hypothesis_dsl.py") == EXISTING_V3_RENDERER_SHA,
++            "existing_renderer_projection")
++    basis = scope["reopen_basis"]
++    basis_fields = {"prior_request", "prior_decision", "prior_evidence", "addressed_limitation_sha256"}
++    if isinstance(basis, dict) and "negative_interpretation_reference" in basis:
++        basis_fields.add("negative_interpretation_reference")
++    require(isinstance(basis, dict) and set(basis) == basis_fields, "prompt_reopen_basis")
++    request = reference(root, basis["prior_request"])
++    decision = reference(root, basis["prior_decision"])
++    require(reference(root, scope['policy']) == policy, 'prompt_exact_policy_identity')
++    from research_supply_versions import raw_file
++    evidence = basis["prior_evidence"]
++    require(set(evidence) == {"path", "sha256"}
++            and evidence["path"] == str(Path(decision['source_reference']['path']).relative_to(root))
++            and evidence['sha256'] == decision['source_reference']['sha256']
++            and sha(raw_file(Path(root) / evidence['path'], 524288)) == evidence['sha256'],
++            "prompt_exact_original_evidence")
++    seq = request.get("sequence")
++    require(type(seq) is int and 1 <= seq < policy["budget"]["max_proposals"], "prompt_reopen_sequence")
++    directory = "11_packages/research_supply/" + policy["policy_id"] + "/requests/" + str(seq).zfill(3)
++    task_id = policy["policy_id"] + "-idea-" + str(seq).zfill(2)
++    require(basis["prior_request"]["path"] == directory + "/request.json"
++            and basis["prior_decision"]["path"] == directory + "/decision.json"
++            and request.get("policy_sha256") == digest(policy)
++            and request.get("context_sha256") == digest(request.get("context"))
++            and 'request_grammar_projection' not in request.get('context', {})
++            and request.get("task", {}).get("task_id") == task_id
++            and decision.get("status") in {"EXECUTION_FAILURE", "HONEST_ABSTAIN"}
++            and decision.get("source_reference", {}).get("task_id") == task_id
++            and decision.get("source_reference", {}).get("economic_evidence") is False,
++            "prompt_original_consumption")
++    if "negative_interpretation_reference" in basis:
++        negative = reference(root, basis["negative_interpretation_reference"])
++        require(decision["status"] == "EXECUTION_FAILURE"
++                and negative.get("schema_version") == "research_original_format_negative_interpretation_v2"
++                and negative.get("status") == "ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION"
++                and negative.get("authority_scope") == "GOVERNANCE_ONLY"
++                and negative.get("prior_request") == basis["prior_request"]
++                and negative.get("prior_decision") == basis["prior_decision"], "prompt_negative_binding")
++    limitation = basis["addressed_limitation_sha256"]
++    require(isinstance(limitation, str) and len(limitation) == 64
++            and all(c in "0123456789abcdef" for c in limitation), "prompt_limitation_hash")
+diff --git a/10_scripts/research_development_material_reopen.py b/10_scripts/research_development_material_reopen.py
+index 006c597..1318c2a 100644
+--- a/10_scripts/research_development_material_reopen.py
++++ b/10_scripts/research_development_material_reopen.py
+@@ -198,6 +198,64 @@ def observed_execution_context(root, prior, ref):
+     return value
+ 
+ 
++def capability_material_fingerprint(material, context=None):
++    """Keep market identity intact; describe only a changed visible capability."""
++    from research_supply_migration import prompt_capability_fingerprint
++    require(isinstance(material, str) and re.fullmatch('[0-9a-f]{64}', material),
++            'capability_material_identity')
++    return digest({'schema_version': 'material_prompt_capability_fingerprint_v1',
++        'material_fingerprint': material,
++        'prompt_capability_sha256': prompt_capability_fingerprint(context)})
++
++
++def same_prompt_capability(previous, current):
++    if current is None:
++        return previous is None
++    if 'prompt_capability_sha256' not in current:
++        return previous == current
++    from research_supply_migration import prompt_capability_fingerprint
++    return prompt_capability_fingerprint(previous) == prompt_capability_fingerprint(current)
++
++
++def governance_format_negative(root, policy, descriptor, prior, decision):
++    """Consume a prospective parent verifier, never reclassify a raw model here."""
++    from research_supply_migration import resolve as migration_scope, PROMPT_CAPABILITY_SCHEMA
++    scope = migration_scope(root, policy)  # Signed scope + current pointer + loader pins first.
++    ref = descriptor['prior_governance_negative_interpretation']
++    require(scope is not None and scope['schema_version'] == PROMPT_CAPABILITY_SCHEMA
++            and scope['reopen_basis'].get('negative_interpretation_reference') == ref,
++            'negative_independent_scope')
++    # Reauthenticate original custody; a saved negative proof alone is not enough.
++    from research_development_supply import verify_governance_format_negative
++    proof = verify_governance_format_negative(root, policy, prior, decision)
++    saved = json_reference(root, ref)
++    fields = {'schema_version', 'status', 'authority_scope', 'prior_request', 'prior_decision',
++        'original_evidence_sha256', 'original_model_sha256', 'source_reference', 'limitations',
++        'original_status', 'original_format_valid', 'transport_marker', 'history_unchanged',
++        'charge_retained', 'refund', 'refill', 'positive_admission', 'economic_promotion',
++        'automatic_retry'}
++    require(isinstance(proof, dict) and set(proof) == fields and saved == proof
++            and proof['schema_version'] == 'research_original_format_negative_interpretation_v2'
++            and proof['status'] == 'ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION'
++            and proof['authority_scope'] == 'GOVERNANCE_ONLY'
++            and proof['prior_request'] == descriptor['prior_request']
++            and proof['prior_decision'] == descriptor['prior_decision']
++            and proof['original_status'] == decision['status'] == 'EXECUTION_FAILURE'
++            and proof['original_format_valid'] is False
++            and proof['source_reference'] == decision['source_reference']
++            and proof['original_evidence_sha256'] == decision['source_reference']['sha256']
++            and re.fullmatch('[0-9a-f]{64}', str(proof['original_model_sha256']))
++            and proof['transport_marker'] == {'type': 'json_object'}
++            and proof['history_unchanged'] is True and proof['charge_retained'] is True
++            and all(proof[k] is False for k in ('refund', 'refill', 'positive_admission',
++                                               'economic_promotion', 'automatic_retry')),
++            'governance_negative_identity')
++    require(isinstance(proof['limitations'], list) and bool(proof['limitations'])
++            and all(isinstance(x, str) and x.strip() for x in proof['limitations']),
++            'governance_negative_limitations')
++    return proof
++
++
+ def resolve(root, policy, descriptor_reference):
+     """Rebuild source-bound material; safe for both initial use and reconstruction."""
+     root = Path(root).resolve()
+@@ -207,10 +265,13 @@ def resolve(root, policy, descriptor_reference):
+     require(descriptor.get('schema_version') in {SCHEMA, CORRECTED_SCHEMA, METADATA_SCHEMA, CONTEXT_DELTA_SCHEMA, EXPRESSION_SCHEMA}, 'descriptor_schema')
+     expression = descriptor['schema_version'] == EXPRESSION_SCHEMA
+     require(expression == ('expression_migration_reference' in descriptor), 'explicit_expression_schema')
+-    corrected = descriptor['schema_version'] in {CORRECTED_SCHEMA,CONTEXT_DELTA_SCHEMA}
++    corrected = (descriptor['schema_version'] in {CORRECTED_SCHEMA,CONTEXT_DELTA_SCHEMA}
++                 or (expression and 'prior_abstention_disposition' in descriptor))
+     context_delta = descriptor['schema_version']==CONTEXT_DELTA_SCHEMA
+     require(context_delta==('observed_execution_context_reference' in descriptor), 'explicit_context_delta_schema')
+     require(corrected == ('prior_abstention_disposition' in descriptor), 'explicit_successor_schema')
++    governance_negative = 'prior_governance_negative_interpretation' in descriptor
++    require(not governance_negative or (expression and not corrected), 'explicit_negative_expression_only')
+     require(descriptor.get('policy_sha256') == digest(policy), 'immutable_policy_binding')
+     policy_ref = descriptor.get('policy_reference')
+     require(policy_ref and policy_ref['path'] == f"11_packages/research_supply/{policy['policy_id']}/policy.json",
+@@ -250,11 +311,14 @@ def resolve(root, policy, descriptor_reference):
+                 and saved['planning_disposition']['original_decision_sha256'] == decision_ref['sha256'],
+                 'successor_binding')
+         decision = effective
++    negative = (governance_format_negative(root, policy, descriptor, prior, decision)
++                if governance_negative else None)
+     reference = decision.get('source_reference') or {}
+-    require(decision.get('status') == 'HONEST_ABSTAIN' and reference.get('task_id') == task_id
++    require((decision.get('status') == 'HONEST_ABSTAIN' or negative is not None)
++            and reference.get('task_id') == task_id
+             and reference.get('sha256') == descriptor.get('prior_evidence_sha256')
+             and reference.get('economic_evidence') is False, 'durable_abstain_required')
+-    limitations = decision.get('reopen_if')
++    limitations = negative['limitations'] if negative is not None else decision.get('reopen_if')
+     require(isinstance(limitations, list) and bool(limitations), 'stored_limitations')
+     relevant = descriptor.get('addressed_limitation_sha256')
+     require(relevant in [limitation_digest(x) for x in limitations], 'stored_limitation_binding')
+@@ -287,8 +351,10 @@ def resolve(root, policy, descriptor_reference):
+                  if context_delta else None)
+     expression_value = None
+     expression_feedback = None
++    prompt_projection = False
+     if expression:
+-        from research_supply_migration import resolve as migration_scope, expression_context, EXPRESSION_SCHEMA as MIGRATION_SCHEMA
++        from research_supply_migration import (resolve as migration_scope, expression_context,
++            EXPRESSION_SCHEMA as MIGRATION_SCHEMA, PROMPT_CAPABILITY_SCHEMA)
+         pointer = json_reference(root, {'path': '09_configs/research_programs_v1.json',
+             'sha256': sha((root/'09_configs/research_programs_v1.json').read_bytes())})['development_supply']
+         if pointer.get('consumer_migration') == descriptor['expression_migration_reference']:
+@@ -296,15 +362,51 @@ def resolve(root, policy, descriptor_reference):
+         else:
+             from research_supply_migration import retained_expression_scope
+             accepted = retained_expression_scope(root,policy,descriptor['expression_migration_reference'])
+-        require(accepted is not None and accepted['schema_version'] == MIGRATION_SCHEMA, 'expression_independent_acceptance')
++        require(accepted is not None and accepted['schema_version'] in {MIGRATION_SCHEMA, PROMPT_CAPABILITY_SCHEMA},
++                'expression_independent_acceptance')
++        prompt_projection = accepted['schema_version'] == PROMPT_CAPABILITY_SCHEMA
++        require(not corrected or prompt_projection, 'expression_corrected_baseline_v2_only')
++        if prompt_projection:
++            require('request_grammar_projection' not in prior.get('context', {}), 'prompt_already_visible')
++            require(pointer.get('consumer_migration') == descriptor['expression_migration_reference'],
++                    'prompt_projection_current_pointer')
++            expected_basis = {'prior_request': prior_ref, 'prior_decision': decision_ref,
++                'prior_evidence': {'path': str(Path(original_decision['source_reference']['path']).relative_to(root)),
++                                   'sha256': descriptor['prior_evidence_sha256']},
++                'addressed_limitation_sha256': relevant}
++            if negative is not None:
++                expected_basis['negative_interpretation_reference'] = descriptor['prior_governance_negative_interpretation']
++            require(accepted['reopen_basis'] == expected_basis, 'prompt_projection_signed_relevance')
++            require(previous_projection is not None and material_fingerprint(previous_projection) == fingerprint
++                    and descriptor.get('feedback_correction_reference') is None,
++                    'capability_only_material_unchanged')
++            if corrected:
++                require(decision['planning_disposition'].get('history_unchanged') is True
++                        and decision['planning_disposition'].get('reservation_refunded') is False,
++                        'prompt_projection_original_charge_retained')
+         expression_value = expression_context(accepted)
+-        require(prior.get('context', {}).get('expression_capability') != expression_value,
++        require(not same_prompt_capability(prior.get('context', {}).get('expression_capability'), expression_value),
+                 'expression_already_visible')
+         expression_feedback = {'schema_version':'expression_previous_abstention_v1',
+             'task_id':task_id,'prior_decision_sha256':decision_ref['sha256'],
+             'source_evidence_sha256':descriptor['prior_evidence_sha256'],
+             'limitations':copy.deepcopy(limitations),'addressed_limitation_sha256':relevant,
+             'role':'HISTORICAL_PLANNING_LIMITATIONS_NOT_ECONOMIC_REJECTION'}
++        if prompt_projection:
++            previous_capability = capability_material_fingerprint(fingerprint,
++                prior.get('context', {}).get('expression_capability'))
++            current_capability = capability_material_fingerprint(fingerprint, expression_value)
++            require(previous_capability == descriptor.get('previous_capability_fingerprint')
++                    and current_capability == descriptor.get('capability_fingerprint')
++                    and previous_capability != current_capability, 'capability_only_fingerprint_delta')
++            expression_feedback.update(previous_capability_fingerprint=previous_capability,
++                capability_fingerprint=current_capability,
++                addressed_role='SIGNED_PROMPT_CAPABILITY_LIMITATION_ONLY_OTHER_LIMITATIONS_RETAINED',
++                renderer_math_changed=False, new_market_information=False)
++            if negative is not None:
++                expression_feedback.update(original_status='EXECUTION_FAILURE', original_format_valid=False,
++                    negative_interpretation='ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION',
++                    authority_scope='GOVERNANCE_ONLY', original_model_sha256=negative['original_model_sha256'])
+     if previous_projection is not None:
+         previous = material_fingerprint(previous_projection)
+         require(previous != fingerprint or delta_value is not None or expression_value is not None, 'material_unchanged')
+@@ -336,13 +438,27 @@ def resolve(root, policy, descriptor_reference):
+         context['observed_execution_context_reference']=copy.deepcopy(descriptor['observed_execution_context_reference'])
+     if expression:
+         context['expression_migration_reference'] = copy.deepcopy(descriptor['expression_migration_reference'])
+-    return {'descriptor': descriptor, 'context': context, 'projection': verified,
++    result = {'descriptor': descriptor, 'context': context, 'projection': verified,
+             'observed_execution_context':delta_value,
+             'expression_capability': expression_value,
+             'expression_previous_abstention': expression_feedback,
+             'feedback_correction': feedback_correction(root, policy, descriptor),
+             'prior_request': prior, 'prior_decision': original_decision,
+             'planning_decision':decision}
++    if prompt_projection:
++        # Existing supply verifies this effective view against original canonical
++        # custody; raw failure/usage stay available and their bytes stay frozen.
++        result['original_prior_decision'] = original_decision
++        result['prior_decision'] = decision
++        result['capability_fingerprint'] = current_capability
++        result['previous_capability_fingerprint'] = previous_capability
++        if negative is not None:
++            result['governance_negative'] = negative
++        grammar_context = {'material_projection': verified, 'material_reopen': context,
++                           'expression_capability': expression_value}
++        result['request_grammar_projection'] = prospective_request_grammar(root, policy, grammar_context, result)
++        require(result['request_grammar_projection'] is not None, 'prompt_projection_metadata_required')
++    return result
+ 
+ 
+ def initial_material(root, policy, descriptor_reference):
+@@ -382,13 +498,50 @@ def initial_material(root, policy, descriptor_reference):
+     return {'descriptor': d, 'context': binding, 'projection': verified}
+ 
+ 
+-def verify_initial_context(root, policy, context):
++def prospective_request_grammar(root, policy, context, material_proof):
++    """Derive only at a new-context boundary, never augment a frozen context."""
++    if 'proposal_interface' not in policy:
++        return None
++    from research_supply_migration import descriptor, renderer_reference, REQUEST_GRAMMAR
++    spec = descriptor(root, policy, 'proposal_interface')
++    if 'request_grammar' not in spec:
++        return None
++    require(spec['request_grammar'] == REQUEST_GRAMMAR, 'request_grammar_metadata')
++    from research_supply_versions import verify_current
++    verify_current(root, policy)
++    from research_proposal_interface import verify_interface, request_expression_v3
++    require(verify_interface(root, policy) == spec, 'request_grammar_descriptor')
++    renderer = renderer_reference(root, policy, context)
++    read_reference(root, renderer)
++    # Use the already reconstructed material proof. Calling validator_inputs here
++    # would recurse through verify_material_context and this marker verifier.
++    binding = context.get('material_initial') if 'material_initial' in context else context.get('material_reopen')
++    require(binding == material_proof['context'] and context.get('material_projection') == material_proof['projection'],
++            'request_grammar_material_binding')
++    refs = material_proof['descriptor']['source_inputs']
++    task = json_reference(root, refs['task'])
++    manifest = json_reference(root, refs['manifest'])
++    from research_development_materializer import _dsl_module
++    renderer_module = _dsl_module({**renderer, 'path': str(Path(root)/renderer['path'])})
++    inputs = (renderer_module, task['params'], manifest, policy['risk_limits'])
++    require(request_expression_v3(context['material_projection']['feature_scope'], inputs),
++            'request_grammar_renderer_behavior')
++    return {'schema_version': REQUEST_GRAMMAR['schema_version'],
++            'execution_schema': 'deterministic_hypothesis_dsl_v3', 'renderer': copy.deepcopy(renderer)}
++
++
++def verify_initial_context(root, policy, context, *, for_admission=False):
+     require(context.get('feedback_correction') is None, 'initial_correction_requires_explicit_contract')
+     binding = context.get('material_initial')
+     require(isinstance(binding, dict), 'initial_context_missing')
+     proof = initial_material(root, policy, binding['descriptor_reference'])
+     require(binding == proof['context'] and context.get('material_projection') == proof['projection'],
+             'initial_context_changed')
++    if 'request_grammar_projection' in context or for_admission:
++        expected = prospective_request_grammar(root, policy, context, proof)
++        require(('request_grammar_projection' not in context and expected is None)
++                or (expected is not None and context.get('request_grammar_projection') == expected),
++                'initial_request_grammar_binding')
+     return proof
+ 
+ 
+@@ -413,7 +566,6 @@ def eligible(root, policy, registry, rounds, choose, now):
+         return None
+     require(timestamp(policy['not_before']) <= now < timestamp(policy['expires_at']), 'expired')
+     require(rounds and all(row.get('decision') for row in rounds), 'pending_request')
+-    require(rounds[-1]['decision'].get('status') == 'HONEST_ABSTAIN', 'latest_not_abstain')
+     # Budget gates normally precede this edge, and remain defensively enforced.
+     economic_cap = policy['budget']['max_economic_executions']
+     published = sum(row['decision'].get('status') == 'PROGRAM_PUBLISHED' for row in rounds)
+@@ -426,6 +578,9 @@ def eligible(root, policy, registry, rounds, choose, now):
+     require(len(rounds) < policy['budget']['max_proposals']
+             and (finite_zero or published < economic_cap), 'budget_consumed')
+     proof = resolve(root, policy, ref)
++    require(rounds[-1]['decision'].get('status') == 'HONEST_ABSTAIN'
++            or (proof.get('governance_negative') is not None
++                and rounds[-1]['decision'].get('status') == 'EXECUTION_FAILURE'), 'latest_not_abstain')
+     admission_authority(registry, proof['context'])
+     descriptor = proof['descriptor']
+     if descriptor['source_sequence'] != len(rounds) or descriptor['target_sequence'] != len(rounds)+1:
+@@ -446,7 +601,8 @@ def eligible(root, policy, registry, rounds, choose, now):
+     expression = proof.get('expression_capability')
+     require(not any(row['request'].get('context', {}).get('material_reopen',{}).get('material_fingerprint')==fingerprint
+                     and (knowledge is None or row['request'].get('context',{}).get('observed_execution_context',{}).get('semantic_execution_sha256')==knowledge)
+-                    and (expression is None or row['request'].get('context',{}).get('expression_capability')==expression)
++                    and (expression is None or same_prompt_capability(
++                        row['request'].get('context',{}).get('expression_capability'), expression))
+                     for row in rounds), 'material_already_reserved')
+     return proof
+ 
+@@ -464,4 +620,6 @@ def reconstruct(root, policy, request):
+     require(context.get('expression_capability')==proof.get('expression_capability'), 'expression_capability_binding')
+     require(context.get('expression_previous_abstention')==proof.get('expression_previous_abstention'),
+             'expression_abstention_feedback_binding')
++    require(context.get('request_grammar_projection') == proof.get('request_grammar_projection'),
++            'request_grammar_reopen_binding')
+     return proof
+diff --git a/10_scripts/research_proposal_abstention.py b/10_scripts/research_proposal_abstention.py
+index fb03f87..ab0da41 100644
+--- a/10_scripts/research_proposal_abstention.py
++++ b/10_scripts/research_proposal_abstention.py
+@@ -153,3 +153,165 @@ def verified_null_execution_abstention(ev, expectedparams):
+         return _classify(ev, expectedparams)
+     except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
+         return False
++
++
++def _classify_format_negative_v2(ev, expected):
++    from research_development_supply import completion_requirement, verify_completion_proof
++    from research_development_supply_contract import normalize_proposal
++
++    profile, worker = expected['require_research_profile'], expected['require_research_worker_identity']
++    _require(worker['version'] == '1.1.23.132')
++    for key in ('source_hash', 'package_hash', 'manifest_identity_hash'):
++        _hash(worker[key])
++    _same(completion_requirement(profile, worker['version']), COMPLETION)
++    _same(profile['policy'], POLICY)
++    _require(profile['contract'] == PROFILE)
++    _require(ev['node_id'] == 'local-01' and ev['task_type'] == 'deepseek_harness_real_research')
++    _require(ev['task_id'] == expected['dedup_key'] and bool(ev['task_id']))
++    _require(ev['official_repository'] == 'deepseek-ai/deepseek-harness')
++    _require(ev['declared_release_tag'] == expected['expected_release_tag'])
++    for flag in ('research_only', 'live_forbidden', 'trading_forbidden', 'no_exchange_data', 'no_trade_guard'):
++        _require(expected[flag] is True and ev[flag] is True)
++    _same(ev['input_artifact'], expected['input_artifact'])
++    a, model, probe = ev['research_artifact'], ev['model_response'], ev['probe']
++    run = a['run']
++    proof, pre = run['profile_proof'], run['profile_preflight']
++    _require(ev['helper_execution_valid'] is False)
++    for flag in ('input_binding_valid', 'research_profile_guard_valid'):
++        _require(ev[flag] is True)
++    for obj in (ev, a):
++        _require(obj['status_ok'] is False and obj['response_schema_valid'] is False)
++        _same(obj['response_schema_errors'], ERRORS)
++        _require(obj['failure_reason'] == 'real_research_contract_failed')
++        for flag in ('challenge_nonce_match', 'non_fixture_guard', 'model_usage_observable', 'research_only', 'no_trade_guard'):
++            _require(obj[flag] is True)
++        _require(obj['stderr_present'] is False)
++    _require(a['capability_proven'] is False and a['result_status'] == 'failed')
++    for obj in (probe, run):
++        _int(obj['returncode'], 0, 0)
++        _require(obj['timeout'] is False)
++    _require(probe['stderr'] == '' and run['stderr_tail'] == '')
++    _int(run['stderr_chars'], 0, 0)
++    _require(run['stderr_sha256'] == _sha(b''))
++    for flag in ('model_input_binding_valid', 'profile_guard_valid', 'structured_output_complete', 'usage_guard_session_match'):
++        _require(run[flag] is True)
++    _require(run['structured_decode_error'] == '')
++    _require(proof['completed'] is True and proof['structured_output_valid'] is True)
++    for obj in (pre, proof):
++        _require(obj['contract'] == PROFILE)
++        _same(obj['policy'], POLICY)
++        _same(obj['completion_policy'], COMPLETION)
++        _require(obj['completion_policy_sha256'] == profile['completion_policy_sha256'])
++        for key in ('failure', 'failure_code', 'error', 'errors', 'security_failure'):
++            _require(not obj.get(key))
++    _require(pre['status_ok'] is True and pre['actual_execution'] == 'MODEL_FREE_SOURCE_CHECK')
++    _require(pre['target_behavior'] == 'NOT_RUN' and pre['credentials_read_or_copied'] is False)
++    _require(pre['provider_config_changed'] is False)
++    _int(pre['model_calls'], 0, 0)
++    _require(proof['identity']['actual_execution'] == 'MODEL_FREE_SOURCE_CHECK')
++    for key in ('guard_sha256', 'pins_sha256'):
++        _require(pre[key] == proof['identity'][key] == _hash(profile[key]))
++    _same(pre['reviewed_packages'], proof['identity']['reviewed_packages'])
++    _require(bool(pre['reviewed_packages']))
++    for key in ('model_requests', 'request_attempts', 'wire_requests', 'wire_effort_fields'):
++        _int(proof[key], 1, 1)
++    _int(proof['tool_schemas'], 0, 0)
++    _int(proof['request_max_tokens'], 8192, 8192)
++    _require(proof['adapter_reasoning_effort'] == 'off')
++    _int(proof['output_tokens'], 1, 8192)
++    size = _int(proof['output_bytes'], 1, POLICY['max_output_bytes'])
++    _require(proof['response_text_bytes'] == proof['text_bytes'] == size)
++    _require(proof['response_sha256'] == _hash(run['stdout_sha256']))
++
++    # Revalidate the complete response shape independently, not just its error label.
++    strings = ('mechanism_class', 'hypothesis', 'directional_bias', 'uncertainty', 'challenge_nonce', 'input_request_sha256')
++    lists = ('evidence_used', 'falsifiers', 'data_limitations')
++    _require(isinstance(model, dict) and set(model) == set(strings + lists + ('abstain', 'non_fixture_guard', 'freqtrade_followup', 'type')))
++    _require(type(model['type']) is str and model['type'] == 'json_object')
++    _require(model['abstain'] is True and model['non_fixture_guard'] is True)
++    for key in strings:
++        _require(isinstance(model[key], str) and bool(model[key].strip()) and len(model[key]) <= 8000)
++    for key in lists:
++        _require(isinstance(model[key], list) and len(model[key]) <= 32)
++        _require(all(isinstance(v, str) and bool(v.strip()) and len(v) <= 8000 for v in model[key]))
++    _require(1 <= len(model['data_limitations']) <= 8)
++    follow = model['freqtrade_followup']
++    allowed = {'execution_contract', 'experiment_kind', 'fresh_reason', 'parent_lineage', 'information_source', 'mechanism_relation'}
++    _require(isinstance(follow, dict) and set(follow) <= allowed and 'execution_contract' in follow)
++    _require(follow['execution_contract'] is None)
++    _require(all(
++        isinstance(v, str) or (
++            k == 'parent_lineage' and v is None
++            and follow.get('experiment_kind') == 'MECHANISM'
++        )
++        for k, v in follow.items() if k != 'execution_contract'
++    ))
++    _same(a['parsed_response'], model)
++    _require(ev['model_output_sha256'] == _sha(_json(model, sort_keys=True)))
++    _require(ev['output_envelope_sha256'] == _sha(_json(a, sort_keys=True)))
++    request_sha, prompt_sha, nonce_sha = _bound_input(expected, ev['task_id'])
++    _require(ev['input_request_sha256'] == a['input_request_sha256'] == model['input_request_sha256'] == proof['input_sha256'] == request_sha)
++    _require(model['challenge_nonce'] == expected['challenge_nonce'] and proof['nonce_sha256'] == nonce_sha)
++    _require(a['prompt_sha256'] == a['transport_prompt_sha256'] == proof['prompt_sha256'] == prompt_sha)
++    artifact_sha = _sha(_json(expected['input_artifact'], sort_keys=True, separators=(',', ':')))
++    _require(ev['received_artifact_sha256'] == a['received_artifact_sha256'] == artifact_sha)
++    _require(a['source_artifact_sha256'] == _hash(expected['input_artifact']['source_artifact_sha256']))
++    _require(a['prompt_transport_contract'] == a['prompt_transport']['contract'] == 'reviewed_node_entry_direct_argv_no_shell_v1')
++    _require(a['prompt_transport']['shell'] is False)
++    _same(ev['usage'], a['usage'])
++    usage = ev['usage']
++    _require(usage['session_overlay_sha256'] == _hash(pre['overlay_sha256']))
++    refs, artifacts = usage['usage_record_refs'], usage['session_artifacts']
++    _require(isinstance(refs, list) and len(refs) == 1 and isinstance(artifacts, list) and len(artifacts) == 1)
++    ref, artifact = refs[0], artifacts[0]
++    _int(proof['assistant_event_seq'], 1, 10**9)
++    _require(ref['type'] == 'assistant/message' and ref['seq'] == proof['assistant_event_seq'])
++    _require(ref['relative_path'] == artifact['relative_path'])
++    _require(ref['relative_path'].split('/')[-2:] == [proof['session_id'], 'session.jsonl'])
++    _require(ref['file_sha256'] == _hash(artifact['sha256']) and artifact['decoder'] == 'raw-jsonl')
++
++    # Call the existing completion verifier with the ORIGINAL failed evidence.
++    # Never set helper_execution_valid/status_ok/schema_valid to fool its caller.
++    completion = verify_completion_proof(ev, profile, proof)
++    # No normalization or removal of type: the original 13-key response stays invalid.
++    def no_dsl(_):
++        raise ValueError('abstention_must_not_validate_executable')
++    # Replay the existing negative-only semantic checks against the FULL model.
++    negative = normalize_proposal(model, prior_keys=set(), validate_dsl=no_dsl)
++    _require(negative['abstain'] is True)
++    return {'contract': 'verified_format_rejected_semantic_abstention_v2',
++            'status': 'ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION',
++            'original_format_valid': False, 'original_status': 'EXECUTION_FAILURE',
++            'transport_marker': {'type': 'json_object'},
++            'original_model_sha256': ev['model_output_sha256'],
++            'reopen_if': copy.deepcopy(negative['reopen_if']), 'task_id': ev['task_id'],
++            'completion_verification': completion, 'input_request_sha256': request_sha,
++            'prompt_sha256': prompt_sha, 'model_output_sha256': ev['model_output_sha256'],
++            'pinned_worker_identity': copy.deepcopy(worker),
++            'scope': 'GOVERNANCE_ONLY;ORIGINAL_WORKER_FAILURE_RETAINED',
++            'reason_authority': 'UNVERIFIED_MODEL_PRIOR_NOT_SOURCE_AVAILABILITY_FACT',
++            'economic_evidence': False, 'positive_admission': False,
++            'retry_authorized': False, 'refund_authorized': False}
++
++def verified_format_rejected_semantic_abstention_v2(ev, expectedparams, scope, *, binding):
++    """Caller supplies independently authenticated exact byte references.
++
++    Binding is not producer authority: the supply caller must first resolve the
++    signed current scope and authenticate canonical request/evidence custody.
++    """
++    try:
++        _require(scope['schema_version'] == 'research_supply_consumer_migration_v3_prompt_capability')
++        basis = scope['reopen_basis']
++        from pathlib import PurePosixPath
++        for key in ('policy', 'prior_request', 'prior_decision', 'prior_evidence'):
++            ref = scope['policy'] if key == 'policy' else basis[key]
++            _require(isinstance(ref, dict) and set(ref) == {'path', 'sha256'})
++            path = PurePosixPath(ref['path'])
++            _require(not path.is_absolute() and '..' not in path.parts and bool(path.parts))
++            _hash(ref['sha256'])
++            _same(ref, binding[key])
++        _require(binding['task_id'] == ev['task_id'] == expectedparams['dedup_key'])
++        _require(binding['params_sha256'] == _sha(_json(expectedparams, sort_keys=True)))
++        return _classify_format_negative_v2(ev, expectedparams)
++    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OverflowError):
++        return False
+diff --git a/10_scripts/research_development_supply.py b/10_scripts/research_development_supply.py
+index 3388dcf..ecd294d 100644
+--- a/10_scripts/research_development_supply.py
++++ b/10_scripts/research_development_supply.py
+@@ -549,8 +549,83 @@ def is_supply_task(task):
+             'supply_policy_sha256' in params or 'supply_sequence' in params)
+ 
+ 
++def bind_prospective_request_grammar(root,policy,context,material_proof):
++    """Only the observer's new initial-context branch calls this constructor."""
++    if 'request_grammar_projection' in context:
++        raise ValueError('supply_new_context_preexisting_grammar')
++    from research_development_material_reopen import prospective_request_grammar
++    marker=prospective_request_grammar(root,policy,context,material_proof)
++    if marker is not None:
++        context['request_grammar_projection']=copy.deepcopy(marker)
++
++
++def verify_governance_format_negative(root,policy,request,original_decision):
++    """Read-only v2 proof after signed-scope and original canonical authentication."""
++    from research_supply_migration import resolve, PROMPT_CAPABILITY_SCHEMA
++    scope=resolve(root,policy)
++    if scope is None or scope['schema_version']!=PROMPT_CAPABILITY_SCHEMA:
++        return None
++    basis=scope['reopen_basis']
++    if 'negative_interpretation_reference' not in basis:
++        return None
++    directory=round_root(root,policy)/str(request['sequence']).zfill(3)
++    request_ref={'path':str((directory/'request.json').relative_to(root)),
++                 'sha256':sha((directory/'request.json').read_bytes())}
++    decision_ref={'path':str((directory/'decision.json').relative_to(root)),
++                  'sha256':sha((directory/'decision.json').read_bytes())}
++    if (request_ref!=basis['prior_request'] or decision_ref!=basis['prior_decision']):
++        return None
++    if (load(checked(root,request_ref))!=request or load(checked(root,decision_ref))!=original_decision or
++        original_decision.get('status')!='EXECUTION_FAILURE' or
++        request.get('policy_sha256')!=digest(policy) or
++        request.get('context_sha256')!=digest(request.get('context'))):
++        raise ValueError('supply_negative_original_binding')
++    history=canonical_request(root,request['task']['task_id'],policy['canonical_floor'])
++    authenticate_archival_request(policy,request,history)
++    observed=received_proposal(root,request,history)
++    if (observed['status']!='EXECUTION_FAILURE' or
++        observed.get('reference')!=original_decision.get('source_reference')):
++        raise ValueError('supply_negative_original_custody')
++    reference=observed['reference']
++    evidence_ref={'path':str(Path(reference['path']).relative_to(root)), 'sha256':reference['sha256']}
++    if evidence_ref!=basis['prior_evidence']:
++        raise ValueError('supply_negative_evidence_identity')
++    # received_proposal retains failures for mismatched Workers. V2 must reject them.
++    indexes=[e for e in history['evidence_index'] if e.get('evidence_type')=='deepseek_harness_real_research']
++    runtime=(indexes[-1].get('producer_attestation') or {}).get('runtime_identity') or {}
++    pinned=request['task']['params']['require_research_worker_identity']
++    if (runtime.get('worker_version','').lstrip('Vv')!=pinned['version'] or
++        any(runtime.get(k)!=pinned[k] for k in ('source_hash','package_hash','manifest_identity_hash'))):
++        raise ValueError('supply_negative_runtime_identity')
++    envelope=load(checked(root,evidence_ref));ev=envelope.get('evidence',envelope)
++    expected=request['task']['params']
++    from research_proposal_abstention import verified_format_rejected_semantic_abstention_v2
++    binding={'policy':scope['policy'], 'prior_request':request_ref, 'prior_decision':decision_ref,
++             'prior_evidence':evidence_ref, 'task_id':request['task']['task_id'],
++             'params_sha256':sha(json.dumps(expected,ensure_ascii=False,allow_nan=False,sort_keys=True).encode())}
++    negative=verified_format_rejected_semantic_abstention_v2(ev,expected,scope,binding=binding)
++    if not negative:
++        raise ValueError('supply_negative_strict_guards')
++    proof={'schema_version':'research_original_format_negative_interpretation_v2',
++        'status':'ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION', 'authority_scope':'GOVERNANCE_ONLY',
++        'prior_request':request_ref, 'prior_decision':decision_ref,
++        'original_evidence_sha256':evidence_ref['sha256'], 'original_model_sha256':negative['original_model_sha256'],
++        'source_reference':copy.deepcopy(reference), 'limitations':copy.deepcopy(negative['reopen_if']),
++        'original_status':'EXECUTION_FAILURE', 'original_format_valid':False,
++        'transport_marker':{'type':'json_object'}, 'history_unchanged':True, 'charge_retained':True,
++        'refund':False, 'refill':False, 'positive_admission':False, 'economic_promotion':False, 'automatic_retry':False}
++    if load(checked(root,basis['negative_interpretation_reference']))!=proof:
++        raise ValueError('supply_negative_signed_proof_changed')
++    return proof
++
++
+ def verify_material_predecessor(root,policy,proof):
+     request=proof['prior_request'];decision_row=proof['prior_decision']
++    if proof.get('governance_negative') is not None:
++        if (proof['descriptor'].get('schema_version')!='research_supply_material_reopen_v5_expression_capability' or
++            verify_governance_format_negative(root,policy,request,proof['original_prior_decision'])!=proof['governance_negative']):
++            raise ValueError('supply_material_negative_binding')
++        return
+     if proof['descriptor'].get('schema_version') in {'research_supply_material_reopen_v2_abstention_successor',
+                                                   'research_supply_material_reopen_v4_observed_execution_context'}:
+         directory=round_root(root,policy)/str(request['sequence']).zfill(3)
+@@ -619,7 +694,7 @@ def validate_request(task,root=ROOT,*,for_admission=True,allow_resolved=False):
+         validate_context(root,policy,request,registry,for_admission)
+     if 'material_initial' in context:
+         from research_development_material_reopen import verify_initial_context
+-        verify_initial_context(root,policy,context)
++        verify_initial_context(root,policy,context,for_admission=for_admission)
+         if for_admission and (registry.get('development_supply') or {}).get('initial_material') != context['material_initial']['descriptor_reference']:
+             raise ValueError('supply_initial_material_revoked')
+     elif 'material_reopen' in context or ('material_projection' in context and 'delegated_allocation' not in policy):
+@@ -694,6 +769,19 @@ def planning_rounds(root,policy,rounds):
+     raw=(row['directory']/'decision.json').read_bytes()
+     if json.loads(raw)!=row['decision']:
+         raise ValueError('supply_original_decision_changed')
++    if finite:
++        negative=verify_governance_format_negative(root,policy,request,row['decision'])
++        if negative is not None:
++            result=copy.deepcopy(rounds)
++            result[-1]['decision']={**row['decision'], 'status':negative['status'],
++                'reason':'governance_only_original_format_rejected; original execution failure and charge retained',
++                'reopen_if':copy.deepcopy(negative['limitations']),
++                'planning_disposition':{'version':'verified_format_rejected_semantic_abstention_v2',
++                    'scope':'ORIGINAL_FORMAT_REJECTED', 'authority_scope':'GOVERNANCE_ONLY',
++                    'original_decision_sha256':sha(raw), 'original_status':'EXECUTION_FAILURE',
++                    'source_reference':negative['source_reference'], 'history_unchanged':True,
++                    'reservation_refunded':False}}
++            return result
+     history=canonical_request(root,request['task']['task_id'],policy['canonical_floor'])
+     if finite:
+         authenticate_archival_request(policy,request,history)
+@@ -820,7 +908,15 @@ def observer_candidate(root=ROOT):
+         selection,evidence=program_runtime(program,root)
+         rounds=rounds_at(root,policy)
+         planning=planning_rounds(root,policy,rounds)
+-        choose=decision(policy,planning,selection['status'],now)
++        format_negative=(bool(planning) and planning[-1]['decision'].get('status')==
++                         'ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION')
++        # Original allocator gates (expiry, quiescence, caps) run on raw history.
++        choose=decision(policy,rounds if format_negative else planning,selection['status'],now)
++        if format_negative and choose['status']=='WAIT_SAME_CONTRACT_REPAIR':
++            choose={'status':'WAIT_MATERIAL_INPUT_OR_GOVERNANCE',
++                    'next_consumer':policy['review_consumer'],
++                    'reopen_if':planning[-1]['decision']['reopen_if'],
++                    'original_status':'EXECUTION_FAILURE', 'authority_scope':'GOVERNANCE_ONLY'}
+         projected_abstention=(planning[-1]['decision'] if planning and
+             planning[-1].get('decision',{}).get('status')=='HONEST_ABSTAIN' and
+             planning[-1]['decision'].get('planning_disposition') else None)
+@@ -835,7 +931,7 @@ def observer_candidate(root=ROOT):
+         material=None
+         if choose['status']=='WAIT_MATERIAL_INPUT_OR_GOVERNANCE':
+             from research_development_material_reopen import eligible
+-            material=eligible(root,policy,registry,planning,choose,now)
++            material=eligible(root,policy,registry,rounds if format_negative else planning,choose,now)
+             if material is not None:
+                 verify_material_predecessor(root,policy,material)
+                 choose={'status':'PREPARE_REQUEST','sequence':material['descriptor']['target_sequence']}
+@@ -860,6 +956,7 @@ def observer_candidate(root=ROOT):
+                 proof=initial_material(root,policy,initial)
+                 context['material_initial']=proof['context']
+                 context['material_projection']=proof['projection']
++                bind_prospective_request_grammar(root,policy,context,proof)
+                 if previous_rejection:
+                     context['material_reuse_basis']={'previous_sequence':rounds[-1]['sequence'],
+                         'previous_status':rounds[-1]['decision']['status'],
+@@ -867,6 +964,8 @@ def observer_candidate(root=ROOT):
+             if material is not None:
+                 context['material_reopen']=material['context']
+                 context['material_projection']=material['projection']
++                if material.get('request_grammar_projection') is not None:
++                    context['request_grammar_projection']=copy.deepcopy(material['request_grammar_projection'])
+                 if material.get('observed_execution_context') is not None:
+                     context['observed_execution_context']=material['observed_execution_context']
+                 if material.get('expression_capability') is not None:

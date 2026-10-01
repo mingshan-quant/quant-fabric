@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://quant-fabric.local/schemas/bnb_regime_adx_mtf_task_v1.schema.json",
+  "title": "BNB regime ADX multi-timeframe research task",
+  "type": "object",
+  "required": [
+    "task_id",
+    "task_type",
+    "target_node",
+    "status",
+    "params",
+    "live_forbidden"
+  ],
+  "properties": {
+    "task_id": {"type": "string", "minLength": 8},
+    "task_type": {"const": "freqtrade_parameter_matrix"},
+    "target_node": {"const": "local-02"},
+    "status": {"const": "pending"},
+    "live_forbidden": {"const": true},
+    "params": {
+      "type": "object",
+      "required": [
+        "pair",
+        "timeframe",
+        "research_axis",
+        "parameter_sets",
+        "research_only",
+        "live_forbidden",
+        "deploy_forbidden",
+        "dry_run_forbidden"
+      ],
+      "properties": {
+        "pair": {"const": "BNB/USDT:USDT"},
+        "timeframe": {"const": "15m"},
+        "research_axis": {"const": "entry_regime_adx_mtf_v1"},
+        "research_only": {"const": true},
+        "live_forbidden": {"const": true},
+        "deploy_forbidden": {"const": true},
+        "dry_run_forbidden": {"const": true},
+        "parameter_sets": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "parameter_set_id",
+              "timeframe",
+              "entry_signal_mode",
+              "exit_signal_mode",
+              "informative_timeframes"
+            ],
+            "properties": {
+              "timeframe": {"const": "15m"},
+              "entry_signal_mode": {
+                "enum": [
+                  "ema_and_rsi",
+                  "ema_rsi_adx",
+                  "ema_rsi_adx_1h",
+                  "ema_rsi_adx_1h_4h"
+                ]
+              },
+              "exit_signal_mode": {"const": "rsi_only"},
+              "informative_timeframes": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {"enum": ["1h", "4h"]}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

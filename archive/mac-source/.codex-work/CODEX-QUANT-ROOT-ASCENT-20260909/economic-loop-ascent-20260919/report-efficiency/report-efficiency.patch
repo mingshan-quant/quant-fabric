@@ -1,0 +1,33 @@
+--- a/10_scripts/reporting_snapshot.py
++++ b/10_scripts/reporting_snapshot.py
+@@ -3,6 +3,7 @@
+ 
+ import hashlib
+ import json
++import os
+ import sqlite3
+ import time
+ from datetime import datetime, timedelta, timezone
+@@ -185,6 +186,10 @@
+     source = {"path": str(path), "source_observed_at": iso(observed), "status": UNKNOWN}
+     try:
+         with path.open("rb") as stream:
++            # Check the opened inode, not a possibly replaced path. Retain the
++            # bounded read below for files that grow after this check.
++            if os.fstat(stream.fileno()).st_size > 4*1024*1024:
++                raise ValueError("SIZE_LIMIT")
+             raw = stream.read(4*1024*1024+1)
+         if len(raw) > 4*1024*1024:
+             raise ValueError("SIZE_LIMIT")
+@@ -779,10 +784,7 @@
+                                 "workers": worker_rows,
+                                 "owner_delivery_failures": delivery_health,
+                                 "programs": [{k: p.get(k, UNKNOWN) for k in ['program_id', 'status', 'next_consumer']}
+-                                             for p in program_rows if isinstance(p, dict) and p.get('program_id') in {
+-                                                 'carry-cashflow-development-20260909-v7',
+-                                                 'carry-cashflow-development-20260909-v8',
+-                                                 'carry-cashflow-development-20260909-v9'}],
++                                             for p in program_rows if isinstance(p, dict)],
+                                 "programs_source_at": program_source.get('source_generated_at', UNKNOWN),
+                                 "next_consumer_execution": "UNKNOWN_NAME_IS_NOT_RECEIPT",
+                                 "next_plan_admission": UNKNOWN,

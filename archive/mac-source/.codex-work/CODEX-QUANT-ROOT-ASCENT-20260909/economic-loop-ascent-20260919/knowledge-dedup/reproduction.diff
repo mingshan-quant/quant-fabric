@@ -1,0 +1,19 @@
+--- actual-revision569
++++ unpatched-live-refresh-after-full-provenance-restore
+@@ -29,12 +29,12 @@
+ - The historic development result allowlist above is not coverage of all current results. Unlisted metrics are NOT zero, invalidated, or independently accepted.
+ - Current coordination: HASH_BOUND_ATTRIBUTED_CLAIMS; source time 2026-09-14T02:27:19.268571+00:00; STALE.
+ - These are attributed, hash-bound source statements, not independently recomputed cashflow, execution authority, or an acceptance receipt. Original R2 acceptance above has a separate identity and does not decide successor engineering acceptance.
++- state: "ECONOMIC_PIPELINE_BUILDER_FROZEN_PENDING_QUALIFIED_REVIEW_NO_NEW_RESEARCH_GRANT".
+ - corrected_reconciliation: "86 orchestration rows / 36 candidate IDs are not 86 economic falsifications. Filled gross was already negative; no demonstrated duplicate fee debit. QQ rev2 exact payload acknowledged; human read unknown.".
++- withdrawn_inferences: ["Local compat equality proves full report arrival", "Current three reviewed operators exhausted proves no market opportunity", "Old unexpired but consumed W118 grant can fund a new experiment"].
++- preferred_successor: "R2 fourteen nonoverlapping exposed events: 4h then conditional12h; prepared and quality-checked, not executed. Owner finite approval needed: <=2 executions,120s each,240s total,24h,concurrency1,no retries/models/paid/real funds. Exact manifest 6ec2e6afefca02eb32d63d66c072437fc452eb27f82e279daa0e321e6dbed80e.".
++- unselected_route: "Old placebo proposal is not mandatory; 69-event overlap-invalid input remains audit-only. No new source pipeline, old grant revival or protected-outcome reuse.".
+ - existing_candidate_pool: "Current three reviewed definitions have all been attempted. Existing observer now publishes scoped frontier identities naturally; no new independent admission or economic result in this round.".
+-- preferred_successor: "R2 fourteen nonoverlapping exposed events: 4h then conditional12h; prepared and quality-checked, not executed. Owner finite approval needed: <=2 executions,120s each,240s total,24h,concurrency1,no retries/models/paid/real funds. Exact manifest 6ec2e6afefca02eb32d63d66c072437fc452eb27f82e279daa0e321e6dbed80e.".
+-- state: "ECONOMIC_PIPELINE_BUILDER_FROZEN_PENDING_QUALIFIED_REVIEW_NO_NEW_RESEARCH_GRANT".
+-- unselected_route: "Old placebo proposal is not mandatory; 69-event overlap-invalid input remains audit-only. No new source pipeline, old grant revival or protected-outcome reuse.".
+-- withdrawn_inferences: ["Local compat equality proves full report arrival", "Current three reviewed operators exhausted proves no market opportunity", "Old unexpired but consumed W118 grant can fund a new experiment"].
+ - Current successor acceptance and unlisted result metrics require their own exact evidence references; this summary does not fill that coverage gap with a status label.
+ 
+ ## 下一消费者与边界

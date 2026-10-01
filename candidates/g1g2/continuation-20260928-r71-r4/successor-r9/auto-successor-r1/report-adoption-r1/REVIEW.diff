@@ -1,0 +1,22 @@
+--- a/09_configs/hermes/skills/devops/quant-fabric/SKILL.md
++++ b/09_configs/hermes/skills/devops/quant-fabric/SKILL.md
+@@ -156,7 +156,7 @@
+ - Hermes Gateway: systemd service `hermes-gateway-cloud-hub.service`
+ - OS: Alibaba Cloud Linux 3, Python 3.11.15 (via UV)
+ - Docker: installed but inactive
+-- **Hermes approval gate**: `approvals.mode=manual` + `timeout=60`. A terminal command that trips a protected action (script exec via `-e`/`-c`, config/env overwrite, root-path delete, heredoc, service stop) emits an approval prompt to the QQ chat; the user must reply `yes`/`approve` within 60s. `BLOCKED: Command timed out without user response` means the prompt went unanswered — NOT a broken channel, NOT a cue to retry or bypass (never set `approvals.mode=off`/`--yolo`). To run a gated action, tell the user a prompt is coming and to reply `yes` — then execute once.
++- **Hermes approval gate (configuration-controlled)**: Read the effective `09_configs/hermes/config.yaml` approvals and the installed Hermes context gate before claiming a mode or timeout. Read-only snapshot 2026-09-29T21:43:23Z: Hermes 0.21.5, `mode=smart`, `timeout=120`, `cron_mode=deny`, `single_query_mode=approve`; the earlier manual/60s description is stale. Persistent config, current session adoption and successful execution are separate evidence. A material `feature_scope` approval is not a blanket terminal approval or new research allocation. Preserve native protected-action refusals and Owner stop rights; do not set `mode=off`/`--yolo`, forge consent or retry around a refusal. If an actual interactive approval is required, expose that exact operation once through the existing supported approval surface; an unanswered timeout is not channel failure.
+ 
+ ## Support Files
+ 
+--- a/09_configs/hermes/memories/USER.md
++++ b/09_configs/hermes/memories/USER.md
+@@ -8,7 +8,7 @@
+ §
+ 禁为让双机看起来高速而制造机器忙碌；但WAIT正确也不得永远WAIT——研究供给枯竭时系统应自主扩大认知面，而不是等明山提醒“怎么四天没动”。
+ §
+-明山最小介入治理:能自动执行的普通步骤直接执行不先问"要不要",不发"要不要/是否迁移"选择题;审批只在protected action真触发时一次性task-scoped上浮。QQ审批=approvals.mode=manual,审批提示发到聊天,回yes/y/approve/ok/go即批,60s超时;terminal命令超时=审批60s无回复≠通道坏(QF-P-0018根因),不放宽mode=off/yolo。
++明山最小介入治理:能自动执行的普通步骤直接执行不先问"要不要",不发"要不要/是否迁移"选择题;审批只在当前有效配置和执行身份确实要求时一次性task-scoped上浮。原QQ manual/60s描述已陈旧:2026-09-29T21:43:23Z只读配置为Hermes0.21.5 approvals.mode=smart、timeout=120、cron_mode=deny、single_query_mode=approve;后续以实际配置/上下文门为准，不凭记忆宣称所有命令获批。材料feature_scope批准不代终端审批或新增研究分配;未响应≠人工批准，审批超时≠通道坏，不放宽mode=off/yolo、不伪造同意或绕过拒绝。
+ §
+ 回报口径:每轮只交一份结构化回证(接受范围+消费凭据/经济结果/下一接收者与确切阻塞/Owner动作分入口转发·追加审批·救援三类分别计数);禁"二选一"菜单,须给一个有理由的首选;唯一授权验收入口=Owner的QQ原生消息(无Codex可调用入站);外部等待(Google授权/平台支持)不得包装成经济或策略阻塞。
+ §

@@ -1,0 +1,139 @@
+--- deployed-r3/research_development_supply.py
++++ candidate-r4/research_development_supply.py
+@@ -91,6 +91,8 @@
+     if not ref or ref.get('enabled') is not True:return None,registry
+     policy=load(checked(root,ref))
+     validate_policy(policy,now)
++    completion_requirement(policy.get('research_profile',{}),policy.get('worker_version'))
++    completion_requirement(policy.get('research_profile',{}),(policy.get('worker_identity') or {}).get('version'))
+     checked(root,policy['mission_source'])
+     checked(root,policy['sop_source'])
+     checked(root,policy['template'])
+@@ -165,14 +167,18 @@
+     reference={'path':str(root/'03_evidence/inbox'/name),'sha256':sha(raw),
+       'task_id':task['task_id'],'claim_id':lineage['claim_id'],'commit_seq':index['_v8_commit_seq'],
+       'usage':ev.get('usage',{}),'economic_evidence':False}
++    pinned=expected.get('require_research_worker_identity')
++    completion=completion_requirement(expected.get('require_research_profile',{}),task.get('require_worker_version'))
++    completion_requirement(expected.get('require_research_profile',{}),(pinned or {}).get('version'))
++    if completion and not pinned:raise ValueError('proposal_completion_worker_identity_required')
+     if ev.get('status_ok') is not True:return {'status':'EXECUTION_FAILURE','reference':reference,'reason':ev.get('failure_reason')}
+-    pinned=expected.get('require_research_worker_identity')
+     if pinned:
+         runtime=a.get('runtime_identity') or {}
+         if (runtime.get('worker_version','').lstrip('Vv')!=pinned['version'] or
+             any(runtime.get(k)!=pinned[k] for k in ('source_hash','package_hash','manifest_identity_hash'))):
+             raise ValueError('proposal_worker_runtime_identity')
+-        verify_profile_proof(ev,expected)
++        verified=verify_profile_proof(ev,expected)
++        if verified:reference['completion_verification']=verified
+     model=ev.get('model_response')
+     if not isinstance(model,dict) or model.get('challenge_nonce')!=expected['challenge_nonce']:
+         raise ValueError('proposal_response_nonce')
+@@ -183,6 +189,7 @@
+ 
+ def verify_profile_proof(ev,expected):
+     profile=expected['require_research_profile']
++    completion_requirement(profile,(expected.get('require_research_worker_identity') or {}).get('version'))
+     artifact=ev.get('research_artifact') or {}
+     run=artifact.get('run') or {};proof=run.get('profile_proof') or {}
+     guards=('input_binding_valid','helper_execution_valid','research_profile_guard_valid')
+@@ -201,6 +208,98 @@
+         any(proof.get('identity',{}).get(k)!=profile[k] for k in ('guard_sha256','pins_sha256')) or
+         ev.get('model_response',{}).get('input_request_sha256')!=ev.get('input_request_sha256')):
+         raise ValueError('proposal_enforced_profile_proof')
++    if completion_requirement(profile):
++        return verify_completion_proof(ev,profile,proof)
++
++
++def completion_requirement(profile,worker_version=None):
++    """Opt in by frozen policy, never by producer proof or installed version."""
++    fields={'completion_policy','completion_policy_sha256','route_selection_basis','approved_route'}
++    if not isinstance(profile,dict):raise ValueError('proposal_completion_profile_type')
++    version=re.fullmatch(r'[Vv]?(\d+)\.(\d+)\.(\d+)\.(\d+)',str(worker_version or ''))
++    requires=version and tuple(map(int,version.groups()))>=(1,1,23,129)
++    if not fields.intersection(profile):
++        if requires:raise ValueError('proposal_completion_binding_required_for_worker129')
++        return None
++    completion={'contract':'qf_structured_completion_v129','reasoning_effort':'low','response_format':'json_object'}
++    expected_sha=sha(json.dumps(completion,separators=(',',':')).encode())
++    safety={'contract':'qf_research_only_profile_v122','max_requests':1,'max_tokens':8192,
++            'max_output_bytes':131072,'timeout_seconds':240,'tools':[],'retries':0}
++    if (profile.get('completion_policy')!=completion or
++        profile.get('completion_policy_sha256')!=expected_sha or
++        encoded(profile.get('policy'))!=encoded(safety) or
++        profile.get('route_selection_basis')!='CURRENT_REGISTERED_DEFAULT_FROZEN_PER_RUN'):
++        raise ValueError('proposal_completion_policy')
++    if 'approved_route' in profile:
++        route=profile['approved_route']
++        if (not isinstance(route,dict) or set(route)!={'provider','model'} or
++            route.get('provider')!='deepseek-official' or not valid_model_identity(route.get('model'))):
++            raise ValueError('proposal_completion_approved_route')
++    return completion
++
++
++def valid_model_identity(value):
++    return isinstance(value,str) and 0<len(value)<=256 and value==value.strip() and all(32<ord(c)<127 for c in value)
++
++
++def completion_usage(record,guard=False):
++    """Official guard input excludes cache; session prompt includes it once."""
++    if not isinstance(record,dict):raise ValueError('proposal_completion_usage_type')
++    required=('inputTokens','outputTokens') if guard else (
++        'prompt_tokens','completion_tokens','cache_read_tokens','reasoning_tokens','total_tokens')
++    keys=('inputTokens','outputTokens','cacheReadTokens','reasoningTokens','totalTokens') if guard else required
++    if (any(k not in record for k in required) or
++        any(type(record[k]) is not int or record[k]<0 for k in keys if k in record)):
++        raise ValueError('proposal_completion_usage_count')
++    if guard:
++        cache=record.get('cacheReadTokens',0);prompt=record['inputTokens']+cache
++        output=record['outputTokens'];reasoning=record.get('reasoningTokens',0)
++        # Missing total is derivable; an explicitly inconsistent zero is not.
++        total=record.get('totalTokens',prompt+output)
++    else:
++        prompt=record['prompt_tokens'];output=record['completion_tokens']
++        cache=record['cache_read_tokens'];reasoning=record['reasoning_tokens'];total=record['total_tokens']
++    if total!=prompt+output or cache>prompt or reasoning>output or output>8192:
++        raise ValueError('proposal_completion_usage_conservation')
++    return dict(prompt_tokens=prompt,completion_tokens=output,cache_read_tokens=cache,
++                reasoning_tokens=reasoning,total_tokens=total)
++
++
++def verify_completion_proof(ev,profile,proof):
++    completion=completion_requirement(profile)
++    artifact=ev.get('research_artifact') or {};run=artifact.get('run') or {}
++    route={'provider':proof.get('selected_provider'),'model':proof.get('selected_model')}
++    wire={'model':route['model'],'max_tokens':8192,'thinking':'enabled',
++          'reasoning_effort':'low','response_format':'json_object'}
++    if (proof.get('completion_policy')!=completion or
++        proof.get('completion_policy_sha256')!=profile['completion_policy_sha256'] or
++        proof.get('request_reasoning_effort')!='low' or type(proof.get('wire_requests')) is not int or
++        proof['wire_requests']!=1 or encoded(proof.get('wire_policy'))!=encoded(wire) or
++        proof.get('finish_kind')!='stop' or proof.get('turn_end_kind')!='completed' or
++        proof.get('structured_output_valid') is not True or
++        not isinstance(ev.get('model_response'),dict) or
++        not re.fullmatch(r'session-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',str(proof.get('session_id','')))):
++        raise ValueError('proposal_completion_wire_or_terminal')
++    if (route['provider']!='deepseek-official' or not valid_model_identity(route['model']) or
++        ('approved_route' in profile and route!=profile['approved_route'])):
++        raise ValueError('proposal_completion_route')
++    if run.get('usage_guard_session_match') is not True:
++        raise ValueError('proposal_completion_usage_match_flag')
++    expected_usage=completion_usage(proof.get('usage'),guard=True)
++    if expected_usage['completion_tokens']!=proof['output_tokens']:
++        raise ValueError('proposal_completion_output_count')
++    for observed in (artifact.get('usage'),ev.get('usage')):
++        if (not isinstance(observed,dict) or type(observed.get('usage_records')) is not int or
++            observed['usage_records']!=1 or observed.get('usage_decode_errors')!=[] or
++            observed.get('usage_attribution_errors')!=[] or
++            observed.get('usage_accounting_contract')!='official_session_attempt_accounting_v129' or
++            completion_usage(observed)!=expected_usage):
++            raise ValueError('proposal_completion_session_usage')
++    return {'contract':completion['contract'],'completion_policy_sha256':profile['completion_policy_sha256'],
++            'wire_policy':wire,'selected_route':route,'route_selection_basis':profile['route_selection_basis'],
++            'route_approval':'EXACT_FROZEN_ROUTE' if 'approved_route' in profile else 'SUPPORTED_ADAPTER_PER_RUN_SELECTION',
++            'provider_served_identity':'UNVERIFIED','proof_scope':'CLIENT_GUARD_AND_OFFICIAL_ADAPTER_REQUEST',
++            'usage':expected_usage,'model_requests':1,'wire_requests':1,'economic_evidence':False}
+ 
+ 
+ def compact_context(program,selection,evidence,rounds,root=ROOT):

@@ -1,0 +1,22 @@
+# /etc/systemd/system/quant-fabric-self-operating-daemon.service
+[Unit]
+Description=Quant Fabric self-operating daemon
+After=network-online.target cloud-hub-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/quant-fabric
+ExecStart=/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python /opt/quant-fabric/10_scripts/self_operating_daemon.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/opt/quant-fabric/05_logs/self_operating_daemon/daemon.stdout.log
+StandardError=append:/opt/quant-fabric/05_logs/self_operating_daemon/daemon.stderr.log
+
+[Install]
+WantedBy=multi-user.target
+
+# /etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf
+[Service]
+ExecStart=
+ExecStart=/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/10_scripts/research_consumer_bootstrap.py --root /opt/quant-fabric --scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_migration_scope.json --scope-sha256 ef292da24d19e2d0189f2522a67529493fc4373fb74062fbec471623a971ffa7 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/consumer_owner_scope.json --owner-scope-sha256 d808d11bd1f1c68dca788a9b4624669701c7dcddcad8bb58ec936e96f355a5cb --entry /opt/quant-fabric/10_scripts/self_operating_daemon.py

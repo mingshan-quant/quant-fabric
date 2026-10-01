@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "drawdown": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "duration_avg_minutes": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "event": {
+      "const": "bnb_trade_summary_evidence"
+    },
+    "evidence_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "exit_reason_counts": {
+      "type": "object"
+    },
+    "fee_ratio": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "net_after_fee": {
+      "type": "number"
+    },
+    "pair": {
+      "enum": [
+        "BNB/USDT:USDT",
+        "BNB/USDT"
+      ]
+    },
+    "profit_factor": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "risk_snapshot_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "strategy": {
+      "type": "string"
+    },
+    "timeframe": {
+      "type": "string"
+    },
+    "trade_count": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "event",
+    "strategy",
+    "pair",
+    "timeframe",
+    "trade_count",
+    "net_after_fee",
+    "exit_reason_counts"
+  ],
+  "title": "BNB trade summary evidence v1",
+  "type": "object"
+}

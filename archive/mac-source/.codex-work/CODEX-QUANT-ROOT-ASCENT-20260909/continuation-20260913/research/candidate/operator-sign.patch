@@ -1,0 +1,109 @@
+--- a/10_scripts/v81_information_gain_controller.py
++++ b/10_scripts/v81_information_gain_controller.py
+@@ -28,7 +28,7 @@
+ ESCROW_DIR = LEDGERS / "v81_validation_escrow"
+ LATEST_REPORT = REPORTS / "v81_information_gain_latest.json"
+ PROTOCOL = "v81_blind_hypothesis_v1"
+-CONTROLLER_VERSION = "v81_information_gain_controller_v9_integrity_r2"
++CONTROLLER_VERSION = "v81_information_gain_controller_v10_operator_sign_candidate"
+ DATA_TIME_POLICY = "complete_aligned_utc_hours_no_fill_v1"
+ HOUR_MS = 3600000
+ PAIRS = ("BNB/USDT:USDT", "BTC/USDT:USDT", "ETH/USDT:USDT")
+@@ -39,7 +39,8 @@
+ FAMILYWISE_ALPHA = 0.10
+ MIN_ORTHOGONAL_EVENTS = 60
+ VISIBLE_EVENT_LIMIT = 96
+-EVENT_IDENTITY_SCHEMA = "v81_pre_registered_operator_event_v1"
++EVENT_IDENTITY_SCHEMA = "v81_pre_registered_operator_event_v2"
++OPERATOR_SIGN_CONTRACT = "v81_per_operator_event_sign_v1"
+ COUNT_BASIS_SCHEMA = "v81_historical_valid_event_count_basis_v1"
+ DATASET_READ_DIAGNOSTICS = {}
+ 
+@@ -123,11 +124,24 @@
+     })
+ 
+ 
++def operator_event_sign(operator_id, event):
++    fields = {
++        "cross_asset_basis_crowding": "relative_basis_z",
++        "cross_asset_flow_crowding": "relative_taker_flow_z",
++        "cross_asset_deleveraging": "lagged_relative_return_z",
++    }
++    value = as_float(event.get(fields.get(operator_id, "")))
++    if value is None or value == 0:
++        raise ValueError("operator_event_sign_feature_missing_or_zero")
++    return 1 if value > 0 else -1
++
++
+ def _operator_event_identity(operator_id, event):
+     return sha({
+         "schema": EVENT_IDENTITY_SCHEMA,
+         "operator_id": str(operator_id),
+         "row_identity": _event_row_identity(event),
++        "operator_event_sign": operator_event_sign(operator_id, event),
+     })
+ 
+ 
+@@ -443,8 +457,8 @@
+             }
+         operators[operator_id] = {
+             "event_count": len(selected),
+-            "positive_sign_count": sum(row["event_sign"] > 0 for row in selected),
+-            "negative_sign_count": sum(row["event_sign"] < 0 for row in selected),
++            "positive_sign_count": sum(operator_event_sign(operator_id, row) > 0 for row in selected),
++            "negative_sign_count": sum(operator_event_sign(operator_id, row) < 0 for row in selected),
+             "first_timestamp_ms": selected[0]["timestamp_ms"],
+             "last_timestamp_ms": selected[-1]["timestamp_ms"],
+             "feature_summary": feature_summary,
+@@ -523,6 +537,7 @@
+             "relative_oi_change_z": round(residual["oi_change"], 6),
+             "lagged_relative_return_z": round(residual["price_return"], 6),
+         }
++        visible["operator_event_signs"] = {op: operator_event_sign(op, visible) for op in operators}
+         outcomes = {}
+         for horizon in HORIZONS:
+             future = panel[index + horizon]
+@@ -533,7 +548,7 @@
+             ])
+             outcomes[str(horizon)] = round(bnb_return - market_return, 10)
+         events.append(visible)
+-        hidden.append({"timestamp_ms": row["timestamp_ms"], "operator_candidates": operators, "event_sign": event_sign, "relative_returns": outcomes})
++        hidden.append({"timestamp_ms": row["timestamp_ms"], "operator_candidates": operators, "event_sign": event_sign, "operator_event_signs": visible["operator_event_signs"], "relative_returns": outcomes})
+ 
+     if not events:
+         raise RuntimeError("no_pre_registered_events")
+@@ -570,6 +585,7 @@
+         "old_candidate_seals_unchanged": True,
+         "discovery_only_not_trading_evidence": True,
+         "worker_schema_contract": "v81_full_probe_envelope_decode_visible_summary_v2",
++        "event_sign_contract": OPERATOR_SIGN_CONTRACT,
+         "data_time_policy": DATA_TIME_POLICY,
+         "data_quality_provenance_sha256": sha({
+             "source_sha256": dataset_sha256,
+@@ -579,7 +595,8 @@
+     }
+     visible_artifact["source_artifact_sha256"] = sha(visible_artifact)
+     escrow = {
+-        "schema_version": "v81_hidden_validation_escrow_v1",
++        "schema_version": "v81_hidden_validation_escrow_v2",
++        "event_sign_contract": OPERATOR_SIGN_CONTRACT,
+         "source_artifact_sha256": visible_artifact["source_artifact_sha256"],
+         "validation_cutoff_timestamp_ms": cutoff_timestamp,
+         "horizons_hours": list(HORIZONS),
+@@ -660,7 +677,15 @@
+     net = []
+     stress = []
+     for row in selected:
+-        direction = int(row.get("event_sign") or 0)
++        if escrow.get("schema_version") == "v81_hidden_validation_escrow_v2":
++            if escrow.get("event_sign_contract") != OPERATOR_SIGN_CONTRACT:
++                raise ValueError("operator_event_sign_contract_mismatch")
++            direction = (row.get("operator_event_signs") or {}).get(operator)
++            if type(direction) is not int or direction not in (-1, 1):
++                raise ValueError("operator_event_sign_missing_or_invalid")
++        else:
++            # Legacy sealed escrows retain their original measurement semantics.
++            direction = int(row.get("event_sign") or 0)
+         if response == "reversal":
+             direction *= -1
+         value = as_float((row.get("relative_returns") or {}).get(str(horizon)))

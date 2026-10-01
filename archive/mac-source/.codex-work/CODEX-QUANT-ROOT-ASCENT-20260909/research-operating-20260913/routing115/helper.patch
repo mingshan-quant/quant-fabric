@@ -1,0 +1,128 @@
+--- a/deepseek_harness_canary.py
++++ b/deepseek_harness_canary.py
+@@ -632,6 +632,78 @@
+             or 'node_modules' not in [p.lower() for p in parts]):
+         raise RoutingIdentityError("NPM_SHIM_TARGET_UNREVIEWED")
+     return target
++
++
++def _routing_launcher_structure(raw: bytes) -> dict:
++    """Fixed vocabulary only: never return wrapper text, tokens or literal paths."""
++    physical = raw.split(b"\n")
++    if physical and physical[-1] == b"":
++        physical.pop()
++    kinds = []
++    for line in physical[:64]:
++        line = line.removesuffix(b"\r").strip(b" \t")
++        lower = line.lower()
++        if not line:
++            kind = "BLANK"
++        elif any(c < 32 and c != 9 or c > 126 for c in line):
++            kind = "NON_ASCII_OR_CONTROL"
++        elif lower == b"@echo off":
++            kind = "ECHO_OFF"
++        elif lower == b"setlocal":
++            kind = "SETLOCAL"
++        elif lower == b"exit /b":
++            kind = "EXIT_BARE"
++        elif lower.startswith((b"set ", b"set\t")):
++            kind = "ENV_ASSIGNMENT_OR_SET_COMMAND"
++        elif re.fullmatch(rb'"[^"\r\n]+"[ \t]+"[^"\r\n]+"[ \t]+%\*', line):
++            kind = "QUOTED_PAIR_FORWARD_ARGS"
++        elif lower.startswith(b":"):
++            kind = "LABEL"
++        else:
++            kind = "OTHER_UNREVIEWED"
++        kinds.append(kind)
++    return {"schema_version": "qf_cmd_structure_v1", "sha256": hashlib.sha256(raw).hexdigest(),
++            "bytes": len(raw), "line_count": len(physical), "line_kinds": kinds,
++            "omitted_line_count": max(0, len(physical) - len(kinds))}
++
++
++def _routing_launcher_spec(raw: bytes) -> dict:
++    """Two whole-file templates, not a CMD interpreter; never execute the wrapper."""
++    try:
++        target = _routing_shim_target(raw)
++    except RoutingIdentityError:
++        pass
++    else:
++        return {"grammar": "NPM_CMD_V1", "entry_relative": target}
++    if not raw or len(raw) > 8192:
++        raise RoutingIdentityError("CMD_LAUNCHER_SIZE_UNREVIEWED")
++    # Literal paths must not depend on CMD codepage, expansion or continuation.
++    if any(c < 32 and c not in (9, 10, 13) or c > 126 for c in raw):
++        raise RoutingIdentityError("CMD_LITERAL_ENCODING_UNREVIEWED")
++    text = raw.decode("ascii").replace("\r\n", "\n")
++    if "\r" in text:
++        raise RoutingIdentityError("CMD_LITERAL_LINE_ENDING_UNREVIEWED")
++    lines = [line.strip(" \t") for line in text.split("\n") if line.strip(" \t")]
++    if not lines or lines.pop(0).lower() != "@echo off":
++        raise RoutingIdentityError("CMD_LAUNCHER_GRAMMAR_UNREVIEWED")
++    if lines and lines[0].lower() == "setlocal":
++        lines.pop(0)
++    # Bare EXIT /B preserves status; explicit codes / %ERRORLEVEL% are not this template.
++    if lines and lines[-1].lower() == "exit /b":
++        lines.pop()
++    if len(lines) != 1:
++        raise RoutingIdentityError("CMD_LAUNCHER_GRAMMAR_UNREVIEWED")
++    call = re.fullmatch(r'"([^"\r\n]+)"[ \t]+"([^"\r\n]+)"[ \t]+%\*', lines[0])
++    if not call:
++        raise RoutingIdentityError("CMD_LAUNCHER_GRAMMAR_UNREVIEWED")
++    paths = call.groups()
++    if any(any(c in path for c in "\t&^") for path in paths):
++        raise RoutingIdentityError("CMD_LITERAL_PATH_UNREVIEWED")
++    node, entry = (_routing_local_path(path) for path in paths)
++    if (ntpath.basename(node).lower() != "node.exe" or
++            [p.lower() for p in entry.split("\\")[-4:]] != ["@deepseek-ai", "dsh", "lib", "bin.js"]):
++        raise RoutingIdentityError("CMD_LITERAL_TARGET_UNREVIEWED")
++    return {"grammar": "LITERAL_NODE_DSH_CMD_V1", "node_absolute": node, "entry_absolute": entry}
+ 
+ 
+ def _routing_json(raw: bytes) -> dict:
+@@ -724,19 +796,24 @@
+         raise RoutingIdentityError("SELECTED_LAUNCHER_MISSING") from None
+     remember("launcher", shim)
+     observed["launcher_basis"] = basis
+-    target = _routing_shim_target(shim["raw"])
+-    entry = _routing_local_path(ntpath.normpath(ntpath.join(ntpath.dirname(launcher), target)))
++    observed["launcher_structure"] = _routing_launcher_structure(shim["raw"])
++    spec = _routing_launcher_spec(shim["raw"])
++    if spec["grammar"] == "LITERAL_NODE_DSH_CMD_V1":
++        entry = spec["entry_absolute"]
++        node = spec["node_absolute"]
++        node_basis = "LITERAL_ABSOLUTE_NODE_NO_FALLBACK"
++    else:
++        entry = _routing_local_path(ntpath.normpath(ntpath.join(ntpath.dirname(launcher), spec["entry_relative"])))
++        node = ntpath.join(ntpath.dirname(launcher), "node.exe")
++        node_basis = "SHIM_ADJACENT_NODE"
++        if not exists(node):
++            node_basis = "SHIM_FALLBACK_PROCESS_COMMAND_SEARCH"
++            # Keep cmd's CWD/PATHEXT precedence and the selected npm template's JS removal.
++            strip_js = b"set pathext=" in shim["raw"].lower()
++            node = node_lookup(strip_js) if node_lookup else which("node")
++            if not node:
++                raise RoutingIdentityError("NODE_NOT_FOUND_IN_SHIM_FALLBACK_SEARCH")
+     anchor = ntpath.join(ntpath.dirname(ntpath.dirname(entry)), "package.json")
+-    node = ntpath.join(ntpath.dirname(launcher), "node.exe")
+-    node_basis = "SHIM_ADJACENT_NODE"
+-    if not exists(node):
+-        node_basis = "SHIM_FALLBACK_PROCESS_COMMAND_SEARCH"
+-        # Do not substitute `npm prefix` (which can name a different SYSTEM
+-        # prefix) or ignore cmd's CWD/PATHEXT precedence and JS removal.
+-        strip_js = b"set pathext=" in shim["raw"].lower()
+-        node = node_lookup(strip_js) if node_lookup else which("node")
+-        if not node:
+-            raise RoutingIdentityError("NODE_NOT_FOUND_IN_SHIM_FALLBACK_SEARCH")
+     node = _routing_local_path(node)
+     if ntpath.basename(node).lower() != "node.exe":
+         raise RoutingIdentityError("NODE_FALLBACK_SHADOW_REQUIRES_REVIEW")
+@@ -767,7 +844,8 @@
+              zip(("launcher", "package", "entry", "node"), (shim, package, script, executable))]
+     for r in files:
+         r.pop("raw", None)
+-    return {"contract": "qf_dsh_launcher_resolution_v2", "files": files,
++    return {"contract": "qf_dsh_launcher_resolution_v3", "files": files,
++            "launcher_grammar": spec["grammar"],
+             "launcher_basis": basis, "node_basis": node_basis,
+             "node": node, "anchor": anchor, "launcher": launcher,
+             "dsh_version": app["version"], "user_profile_search": False,

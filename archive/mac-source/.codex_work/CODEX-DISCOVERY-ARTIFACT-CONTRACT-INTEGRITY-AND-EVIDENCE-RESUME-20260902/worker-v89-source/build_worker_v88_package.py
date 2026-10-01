@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Build the V1.1.23.89 immutable Worker release from the v88 preimage.
+
+This is a staging-only release builder.  It intentionally packages only the
+files declared by the prior manifest, uses a fixed ZIP timestamp, and writes
+the resulting package, manifest, and task-pinning identity together.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+HERE = Path(__file__).resolve().parent
+BASE_MANIFEST = HERE / "base_manifest.json"
+OUT_DIR = HERE / "release_v112389"
+VERSION = "V1.1.23.89"
+OBSERVABILITY_CAPABILITY = "freqtrade_offline_market_metadata_failure_observability_v1123_88"
+PROJECTION_CAPABILITY = "worker_release_manifest_runtime_capability_projection_v1123_89"
+TASK_ID = "CODEX-DISCOVERY-ARTIFACT-CONTRACT-INTEGRITY-AND-EVIDENCE-RESUME-20260902"
+
+
+def sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+def canonical_json(value: object) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+
+
+def write_json(path: Path, value: object) -> None:
+    path.write_text(
+        json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+
+def extend_capabilities(manifest: dict, key: str, additions: list[str]) -> None:
+    existing = manifest.get(key)
+    values = [str(value) for value in existing] if isinstance(existing, list) else []
+    for capability in additions:
+        if capability not in values:
+            values.append(capability)
+    manifest[key] = values
+
+
+def main() -> int:
+    manifest = json.loads(BASE_MANIFEST.read_text(encoding="utf-8"))
+    files = manifest.get("files")
+    if not isinstance(files, list) or not files:
+        raise RuntimeError("base_manifest_files_missing")
+    source = HERE / "local_worker_client.py"
+    if 'VERSION = "1.1.23.89"' not in source.read_text(encoding="utf-8"):
+        raise RuntimeError("source_version_not_v112389")
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    zip_path = OUT_DIR / "local-worker-client_windows_v1.zip"
+    updated_files = []
+    for item in files:
+        relative = str(item.get("path") or "").replace("\\", "/")
+        path = HERE / relative
+        if not relative or relative.startswith("/") or ".." in Path(relative).parts:
+            raise RuntimeError(f"invalid_manifest_path:{relative}")
+        if not path.is_file():
+            raise RuntimeError(f"declared_source_missing:{relative}")
+        updated_files.append({"path": relative, "sha256": sha256_bytes(path.read_bytes())})
+
+    with zipfile.ZipFile(
+        zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9
+    ) as archive:
+        for item in sorted(updated_files, key=lambda row: row["path"]):
+            source_path = HERE / item["path"]
+            info = zipfile.ZipInfo(item["path"], date_time=(2026, 9, 2, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, source_path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+    package_hash = sha256_bytes(zip_path.read_bytes())
+    source_hash = sha256_bytes(source.read_bytes())
+    release_capabilities = [OBSERVABILITY_CAPABILITY, PROJECTION_CAPABILITY]
+    for key in (
+        "capabilities",
+        "runtime_capabilities",
+        "routing_capabilities",
+        "required_capabilities",
+    ):
+        extend_capabilities(manifest, key, release_capabilities)
+    manifest.update(
+        {
+            "worker_version": VERSION,
+            "current_worker_version": VERSION,
+            "manifest_id": f"local-worker-client_windows_v1_{VERSION}",
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "files": updated_files,
+            "package_hash": package_hash,
+            "zip_sha256": package_hash,
+            "source_hash": source_hash,
+            "metadata_preflight_failure_observability_patch": {
+                "id": TASK_ID,
+                "capability": OBSERVABILITY_CAPABILITY,
+                "schema_version": "deterministic_validator_metadata_failure_observation_v1",
+                "summary": (
+                    "Worker preserves fail-closed metadata materialization while returning "
+                    "only safe error category and namespaced SHA-256 fingerprint; raw "
+                    "transport and node-local exception text remains local."
+                ),
+                "trading_boundary": (
+                    "research-only observability; no trading, capital, credential, "
+                    "forward, live, or economic-promotion authorization change."
+                ),
+            },
+        }
+    )
+    manifest["release_manifest_runtime_capability_projection_patch"] = {
+        "id": TASK_ID,
+        "capability": PROJECTION_CAPABILITY,
+        "summary": (
+            "Heartbeat capabilities are the union of code-native capabilities and "
+            "runtime_capabilities declared by the adjacent immutable release manifest "
+            "only after version, source hash, and package-file verification succeeds."
+        ),
+        "fail_closed": (
+            "A missing, malformed, or mismatched release manifest contributes no "
+            "manifest-derived runtime capability."
+        ),
+        "trading_boundary": (
+            "worker package/runtime contract repair only; no trading, capital, "
+            "credential, forward, live, or economic-promotion authorization change."
+        ),
+    }
+    notes = str(manifest.get("notes") or "")
+    manifest["notes"] = (
+        notes
+        + "\nV1.1.23.89: runtime capability advertisement is projected from the "
+        "verified immutable release manifest so Hub routing cannot confuse a generic "
+        "manifest declaration with a live Worker capability. Metadata-preflight "
+        "failure observability remains redacted and fail-closed."
+    )
+    manifest_path = OUT_DIR / "local-worker-client_windows_v1_manifest.json"
+    write_json(manifest_path, manifest)
+    manifest_identity_hash = sha256_bytes(canonical_json(manifest))
+    write_json(
+        OUT_DIR / "release_identity.json",
+        {
+            "task_id": TASK_ID,
+            "worker_version": VERSION,
+            "package_hash": package_hash,
+            "source_hash": source_hash,
+            "manifest_identity_hash": manifest_identity_hash,
+            "capabilities": release_capabilities,
+            "manifest_path": manifest_path.name,
+            "zip_path": zip_path.name,
+        },
+    )
+    print(json.dumps(json.loads((OUT_DIR / "release_identity.json").read_text()), sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

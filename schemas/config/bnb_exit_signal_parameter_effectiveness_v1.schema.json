@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quant-fabric://schemas/bnb_exit_signal_parameter_effectiveness_v1",
+  "title": "BNB exit-signal parameter effectiveness research task",
+  "type": "object",
+  "required": [
+    "task_id",
+    "task_type",
+    "target_node",
+    "params",
+    "live_forbidden"
+  ],
+  "properties": {
+    "task_type": {
+      "const": "freqtrade_parameter_matrix"
+    },
+    "target_node": {
+      "const": "local-02"
+    },
+    "live_forbidden": {
+      "const": true
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "pair",
+        "timeframe",
+        "research_only",
+        "live_forbidden",
+        "deploy_forbidden",
+        "dry_run_forbidden",
+        "parameter_effectiveness_probe",
+        "parameter_sets",
+        "evidence_gate",
+        "success_gates"
+      ],
+      "properties": {
+        "pair": {
+          "const": "BNB/USDT:USDT"
+        },
+        "timeframe": {
+          "const": "5m"
+        },
+        "research_only": {
+          "const": true
+        },
+        "live_forbidden": {
+          "const": true
+        },
+        "deploy_forbidden": {
+          "const": true
+        },
+        "dry_run_forbidden": {
+          "const": true
+        },
+        "parameter_effectiveness_probe": {
+          "const": true
+        },
+        "parameter_sets": {
+          "type": "array",
+          "minItems": 4,
+          "items": {
+            "type": "object",
+            "required": [
+              "parameter_set_id",
+              "sell_rsi",
+              "buy_rsi",
+              "exit_signal_mode",
+              "roi",
+              "stoploss"
+            ],
+            "properties": {
+              "exit_signal_mode": {
+                "enum": [
+                  "rsi_only",
+                  "ema_only",
+                  "ema_or_rsi",
+                  "ema_and_rsi"
+                ]
+              }
+            }
+          }
+        },
+        "success_gates": {
+          "type": "object",
+          "required": [
+            "parameter_effective",
+            "signal_exit_variance_min_exclusive",
+            "strategy_parameter_consumption_proof_required"
+          ]
+        }
+      }
+    }
+  }
+}

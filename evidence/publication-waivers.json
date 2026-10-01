@@ -1,0 +1,46 @@
+{
+  "waivers": [
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/continuation-20260913/build_public_bundle.py",
+      "sha256": "efeed6e09b76a4d5aa30cf56118ba7547939bc66d7677e64b310ceedbb7d75a2",
+      "rule": "private_key_material",
+      "line": 29,
+      "reason": "defensive forbidden-marker string in source/test; no private-key payload"
+    },
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/knowledge/test_publication.py",
+      "sha256": "6081a69df333e9674fa15dd93ad6803f59ab31a7aec5363361b10746a7c099a4",
+      "rule": "private_key_material",
+      "line": 105,
+      "reason": "defensive forbidden-marker string in source/test; no private-key payload"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r8/collect_r8.py",
+      "sha256": "5c54f4ba158eab05c36d98f35a3c3099e6a8cafb532104e2e8d73feea16f9891",
+      "rule": "private_key_material",
+      "line": 32,
+      "reason": "defensive forbidden-marker string in source/test; no private-key payload"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/jev-transport/build_publication.py",
+      "sha256": "a0b33a3d8b852a37b46beca55f3d1dabc87c5b8f0364901a1db330a0ccd39439",
+      "rule": "private_key_material",
+      "line": 88,
+      "reason": "defensive forbidden-marker string in source/test; no private-key payload"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/jev-transport/build_publication.py",
+      "sha256": "a0b33a3d8b852a37b46beca55f3d1dabc87c5b8f0364901a1db330a0ccd39439",
+      "rule": "private_key_material",
+      "line": 89,
+      "reason": "defensive forbidden-marker string in source/test; no private-key payload"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/jev-transport/build_publication.py",
+      "sha256": "a0b33a3d8b852a37b46beca55f3d1dabc87c5b8f0364901a1db330a0ccd39439",
+      "rule": "private_key_material",
+      "line": 90,
+      "reason": "defensive forbidden-marker string in source/test; no private-key payload"
+    }
+  ]
+}

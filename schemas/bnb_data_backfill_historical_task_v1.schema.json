@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bnb_data_backfill_historical_task_v1",
+  "title": "BNB historical data backfill task",
+  "type": "object",
+  "required": [
+    "task_type",
+    "target_node",
+    "params"
+  ],
+  "properties": {
+    "task_type": {
+      "const": "freqtrade_download_sample_data"
+    },
+    "target_node": {
+      "const": "local-02"
+    },
+    "params": {
+      "type": "object",
+      "required": [
+        "priority",
+        "pair",
+        "market_type",
+        "timeframes",
+        "historical_ranges",
+        "backfill_mode",
+        "check_only",
+        "research_only",
+        "live_forbidden",
+        "deploy_forbidden",
+        "dry_run_forbidden",
+        "dedup_key",
+        "coverage_fingerprint"
+      ],
+      "properties": {
+        "priority": {
+          "type": "integer",
+          "minimum": 90,
+          "maximum": 100
+        },
+        "pair": {
+          "const": "BNB/USDT:USDT"
+        },
+        "market_type": {
+          "const": "futures"
+        },
+        "timeframes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "contains": {
+            "const": "1h"
+          },
+          "allOf": [
+            {
+              "contains": {
+                "const": "4h"
+              }
+            }
+          ]
+        },
+        "historical_ranges": {
+          "type": "object",
+          "required": [
+            "1h",
+            "4h"
+          ],
+          "properties": {
+            "1h": {
+              "$ref": "#/$defs/range1h"
+            },
+            "4h": {
+              "$ref": "#/$defs/range4h"
+            }
+          },
+          "additionalProperties": false
+        },
+        "backfill_mode": {
+          "const": "historical_prepend"
+        },
+        "check_only": {
+          "const": false
+        },
+        "research_only": {
+          "const": true
+        },
+        "live_forbidden": {
+          "const": true
+        },
+        "deploy_forbidden": {
+          "const": true
+        },
+        "dry_run_forbidden": {
+          "const": true
+        },
+        "dedup_key": {
+          "type": "string",
+          "minLength": 24
+        },
+        "coverage_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "range1h": {
+      "type": "object",
+      "required": [
+        "start_date",
+        "end_date"
+      ],
+      "properties": {
+        "start_date": {
+          "const": "2025-06-01"
+        },
+        "end_date": {
+          "const": "2025-12-22"
+        }
+      },
+      "additionalProperties": false
+    },
+    "range4h": {
+      "type": "object",
+      "required": [
+        "start_date",
+        "end_date"
+      ],
+      "properties": {
+        "start_date": {
+          "const": "2025-05-15"
+        },
+        "end_date": {
+          "const": "2026-04-21"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": true
+}

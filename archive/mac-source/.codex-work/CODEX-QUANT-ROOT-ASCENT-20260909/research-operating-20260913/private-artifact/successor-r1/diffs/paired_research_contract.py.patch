@@ -1,0 +1,36 @@
+--- a/10_scripts/paired_research_contract.py
++++ b/10_scripts/paired_research_contract.py
+@@ -132,7 +132,7 @@
+     url = urlsplit(inp["url"])
+     require(url.scheme == "https" and url.hostname and not url.username and not url.password
+             and not url.query and not url.fragment and
+-            re.fullmatch(r"/api/research-artifact/qf_research_artifact_[A-Za-z0-9][A-Za-z0-9_.-]{1,180}\.json", url.path), "formal_artifact_route")
++            re.fullmatch(r"/api/research-artifact/(?:private/[0-9a-f]{64}/)?qf_research_artifact_[A-Za-z0-9][A-Za-z0-9_.-]{1,180}\.json", url.path), "formal_artifact_route")
+     identity = p.get("require_cashflow_worker_identity")
+     require(type(identity) is dict and set(identity) == {"version", "source_hash", "package_hash", "manifest_identity_hash"}, "worker_identity_required")
+     require(type(identity["version"]) is str and re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", identity["version"]), "worker_version")
+@@ -147,8 +147,22 @@
+ def input_bundle(task, root, *, quality=True):
+     p, c = contract(task)
+     inp = p["paired_input"]
+-    path = Path(root) / "11_packages/research_artifacts" / Path(urlsplit(inp["url"]).path).name
+-    raw = read_file(path, root, MAX_INPUT)
++    url_path = urlsplit(inp["url"]).path
++    artifact_root = Path(root) / "11_packages/research_artifacts"
++    if url_path.startswith("/api/research-artifact/private/"):
++        from private_paired_artifact import PRIVATE_PATH, PrivateArtifactError, read_private
++        matched = PRIVATE_PATH.fullmatch(url_path)
++        require(matched is not None, "private_input_path")
++        try:
++            raw = read_private(artifact_root, *matched.groups(), task["target_node"], expected=inp)
++        except PrivateArtifactError as exc:
++            raise ValueError("paired_" + str(exc)) from None
++    else:
++        from private_paired_artifact import PrivateArtifactError, read_public
++        try:
++            raw = read_public(artifact_root, Path(url_path).name, limit=MAX_INPUT)
++        except PrivateArtifactError as exc:
++            raise ValueError("paired_" + str(exc)) from None
+     require(len(raw) == inp["bytes"] and sha(raw) == inp["sha256"], "published_input_hash_or_size")
+     b = parse(raw)
+     research = b.get("research") or {}

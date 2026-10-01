@@ -1,0 +1,348 @@
+--- a/deepseek_harness_canary.py
++++ b/deepseek_harness_canary.py
+@@ -10,10 +10,12 @@
+ import importlib.util
+ import io
+ import json
++import ntpath
+ import os
+ import platform
+ import re
+ import shutil
++import stat
+ import subprocess
+ import tempfile
+ import time
+@@ -291,8 +293,22 @@
+   return {...r};
+ }
+ async function inspect(input) {
+-  const {anchor,launcher}=input;
++  const {anchor,launcher,installation}=input;
+   stage='INSTALLATION_IDENTITY';
++  if(installation) {
++    if(!Array.isArray(installation.files) || installation.files.length!==4)
++      fail('INSTALLATION_INPUT_CONTRACT_FAILED');
++    for(const item of installation.files) {
++      if(!map(item) || !['launcher','package','entry','node'].includes(item.role)
++         || !/^[a-f0-9]{64}$/.test(item.sha256)) fail('INSTALLATION_INPUT_CONTRACT_FAILED');
++      // Node is streamed and revalidated by the parent, outside the config read budget.
++      if(item.role!=='node' && digest(read(item.path))!==item.sha256)
++        fail('INSTALLATION_CHANGED_BEFORE_COMPOSITION');
++    }
++    const selected=installation.files.find(f=>f.role==='node');
++    if(!selected || fs.realpathSync(process.execPath)!==fs.realpathSync(selected.path))
++      fail('NODE_EXECUTION_IDENTITY_MISMATCH');
++  }
+   const app=JSON.parse(read(anchor).toString('utf8'));
+   if(app.name!=='@deepseek-ai/dsh' || app.version!=='0.1.5-rc.1' || app.bin?.dsh!=='lib/bin.js')
+     fail('INSTALLED_DSH_VERSION_OR_ENTRY_UNREVIEWED');
+@@ -462,6 +478,7 @@
+   return {status_ok:true,schema_version:'qf_dsh_effective_routing_v1',profile:'headless',
+     dsh_version:app.version,home_identity_sha256:digest(home),install_identity_sha256:digest(anchor),
+     component_versions:versions,home_resolution:homeResolution,
++    node_execution:{version:process.version,exec_path_sha256:digest(process.execPath)},
+     configured_default_selection:selected,composition_default_selection:composition,
+     selection_basis:settingsRow?'official_composition_then_settings_namespace':'official_composition_no_settings_provider',
+     loaded_model:'NOT_BOOTED',requested_model:'NO_NEW_MODEL_REQUEST',returned_model:'NO_NEW_MODEL_RESPONSE',
+@@ -535,6 +552,229 @@
+         kernel.CloseHandle(handle)
+ 
+ 
++class RoutingIdentityError(ValueError):
++    pass
++
++
++def _routing_local_path(value: str) -> str:
++    """Only bounded local Windows paths, never UNC/devices/ADS or shell input."""
++    if not isinstance(value, str) or len(value) > 1024 or len(re.split(r"[/\\]", value)) > 32:
++        raise RoutingIdentityError("LOCAL_ABSOLUTE_PATH_REQUIRED")
++    drive, tail = ntpath.splitdrive(value)
++    if (not re.fullmatch(r"[A-Za-z]:", drive) or not tail.startswith(("\\", "/"))
++            or any(c in value for c in '\x00\r\n"%!*?<>|')
++            or ":" in tail or any(x in (".", "..") or x.endswith((" ", "."))
++                                  for x in re.split(r"[/\\]", tail) if x)):
++        raise RoutingIdentityError("LOCAL_ABSOLUTE_PATH_REQUIRED")
++    return ntpath.normpath(value)
++
++
++def _routing_file(path: str, limit: int, keep: bool = False) -> dict:
++    """No link traversal; bounded streaming identity and before/after checks."""
++    p = Path(_routing_local_path(path))
++    for parent in (p, *p.parents):
++        st = parent.lstat()
++        if stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & 0x400:
++            raise RoutingIdentityError("INSTALLATION_REPARSE_POINT_REQUIRES_REVIEW")
++    before = p.stat()
++    if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:
++        raise RoutingIdentityError("INSTALLATION_FILE_SIZE_OR_TYPE_INVALID")
++    signature = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
++    total, hasher, parts = 0, hashlib.sha256(), []
++    with p.open("rb") as stream:
++        if signature(os.fstat(stream.fileno())) != signature(before):
++            raise RoutingIdentityError("INSTALLATION_CHANGED_DURING_READ")
++        while chunk := stream.read(min(1024 * 1024, limit + 1 - total)):
++            total += len(chunk)
++            if total > limit:
++                raise RoutingIdentityError("INSTALLATION_FILE_SIZE_OR_TYPE_INVALID")
++            hasher.update(chunk)
++            if keep:
++                parts.append(chunk)
++        after = os.fstat(stream.fileno())
++    if signature(before) != signature(after) or signature(before) != signature(p.stat()):
++        raise RoutingIdentityError("INSTALLATION_CHANGED_DURING_READ")
++    result = {"path": str(p), "sha256": hasher.hexdigest(), "bytes": total,
++              "signature": signature(before), "limit": limit}
++    if keep:
++        result["raw"] = b"".join(parts)
++    return result
++
++
++def _routing_shim_target(raw: bytes) -> str:
++    """Recognize the whole npm Node CMD grammar, never execute the shim."""
++    if len(raw) > 8192:
++        raise RoutingIdentityError("NPM_SHIM_SIZE_LIMIT")
++    try:
++        lines = [line.strip() for line in raw.decode("utf-8-sig").splitlines() if line.strip()]
++    except UnicodeError:
++        raise RoutingIdentityError("NPM_SHIM_ENCODING_UNREVIEWED") from None
++    head = ['@echo off', 'goto start', ':find_dp0', 'set dp0=%~dp0', 'exit /b',
++            ':start', 'setlocal', 'call :find_dp0', 'if exist "%dp0%\\node.exe" (',
++            'set "_prog=%dp0%\\node.exe"', ') else (', 'set "_prog=node"', ')']
++    if [line.lower() for line in lines[:13]] != head or len(lines) != 14:
++        raise RoutingIdentityError("NPM_SHIM_GRAMMAR_UNREVIEWED")
++    match = re.fullmatch(r'endlocal & goto #_undefined_# 2>nul \|\| title %comspec% & '
++                         r'(?:set pathext=%pathext:;.js;=;% & )?"%_prog%" +"%dp0%\\([^"]+)" %\*', lines[-1], re.IGNORECASE)
++    if not match:
++        raise RoutingIdentityError("NPM_SHIM_GRAMMAR_UNREVIEWED")
++    target = match.group(1).replace("/", "\\")
++    parts = target.split("\\")
++    # npm permits a relative target outside a bin directory. Bound that traversal
++    # to two explicit ancestors and require a reviewed package/entry below it.
++    up = 0
++    while parts and parts[0] == "..":
++        up += 1
++        parts.pop(0)
++    if (up > 2 or not parts or len(parts) > 16
++            or any(not re.fullmatch(r"[a-zA-Z0-9_@.+-]+", p) or p in (".", "..") for p in parts)
++            or [p.lower() for p in parts[-4:]] != ['@deepseek-ai', 'dsh', 'lib', 'bin.js']
++            or 'node_modules' not in [p.lower() for p in parts]):
++        raise RoutingIdentityError("NPM_SHIM_TARGET_UNREVIEWED")
++    return target
++
++
++def _routing_json(raw: bytes) -> dict:
++    def unique(pairs):
++        result = {}
++        for key, value in pairs:
++            if key in result:
++                raise RoutingIdentityError("PACKAGE_DUPLICATE_KEY")
++            result[key] = value
++        return result
++    try:
++        result = json.loads(raw, object_pairs_hook=unique)
++    except (UnicodeError, json.JSONDecodeError):
++        raise RoutingIdentityError("PACKAGE_JSON_INVALID") from None
++    if not isinstance(result, dict):
++        raise RoutingIdentityError("PACKAGE_JSON_INVALID")
++    return result
++
++
++def _routing_cmd_node(environ: dict, cwd: str, need_current: bool, exists, strip_js: bool) -> str | None:
++    """The fixed npm `node` fallback: cmd current-directory and PATHEXT order."""
++    raw_path = environ.get("PATH", "")
++    raw_ext = environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD")
++    if len(raw_path) > 32768 or len(raw_path.split(";")) > 64 or len(raw_ext) > 256:
++        raise RoutingIdentityError("PROCESS_SEARCH_LIMIT")
++    # Use the exact cmd-shim textual substitution, not a different extension policy.
++    if strip_js:
++        raw_ext = re.sub(r";\.JS;", ";", raw_ext, flags=re.IGNORECASE)
++    extensions = raw_ext.split(";")
++    if len(extensions) > 16 or any(not re.fullmatch(r"\.[a-zA-Z0-9]{1,8}", x) for x in extensions):
++        raise RoutingIdentityError("PATHEXT_GRAMMAR_UNREVIEWED")
++    directories = ([cwd] if need_current else []) + [p for p in raw_path.split(";") if p]
++    for directory in directories:
++        if directory.startswith('"') and directory.endswith('"'):
++            directory = directory[1:-1]
++        directory = _routing_local_path(directory)
++        for extension in extensions:
++            candidate = ntpath.join(directory, "node" + extension)
++            if exists(candidate):
++                return candidate
++    return None
++
++
++def _routing_node_lookup(strip_js: bool) -> str | None:
++    import ctypes
++    from ctypes import wintypes
++    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
++    need = kernel.NeedCurrentDirectoryForExePathW
++    need.argtypes, need.restype = (wintypes.LPCWSTR,), wintypes.BOOL
++    return _routing_cmd_node(os.environ, str(Path.cwd()), bool(need("node")),
++                             lambda p: _routing_exists(p, regular_only=True), strip_js)
++
++
++def _routing_exists(path: str, regular_only: bool = False) -> bool:
++    try:
++        st = Path(_routing_local_path(path)).stat()
++    except FileNotFoundError:
++        return False
++    return stat.S_ISREG(st.st_mode) if regular_only else True
++
++
++def _routing_installation(environ: dict, which, read_file, exists, observed=None, node_lookup=None) -> dict:
++    """Read-only resolution with injectable filesystem boundaries for fixtures."""
++    observed = observed if observed is not None else {}
++    for key in ("PATH", "PATHEXT"):
++        raw = environ.get(key, "")
++        if len(raw) > 32768 or len(raw.split(";")) > 64:
++            raise RoutingIdentityError("PROCESS_SEARCH_LIMIT")
++    def remember(role, record):
++        observed[role] = {"path_sha256": hashlib.sha256(record["path"].encode()).hexdigest(),
++                          "sha256": record["sha256"], "bytes": record["bytes"]}
++    selected = which("dsh")
++    basis = "PROCESS_PATH"
++    if not selected:
++        basis = "STANDARD_SYSTEM_LOCATION_NOT_PATH"
++        for key in ("ProgramFiles", "ProgramFiles(x86)"):
++            if environ.get(key):
++                candidate = _routing_local_path(ntpath.join(environ[key], "nodejs", "dsh.cmd"))
++                if exists(candidate):
++                    selected = candidate
++                    break
++    if not selected:
++        raise RoutingIdentityError("NO_LAUNCHER_IN_BOUNDED_DISCOVERY")
++    launcher = _routing_local_path(selected)
++    if ntpath.splitext(launcher)[1].lower() != ".cmd":
++        raise RoutingIdentityError("SELECTED_LAUNCHER_TYPE_UNREVIEWED")
++    try:
++        shim = read_file(launcher, 8192, True)
++    except FileNotFoundError:
++        raise RoutingIdentityError("SELECTED_LAUNCHER_MISSING") from None
++    remember("launcher", shim)
++    observed["launcher_basis"] = basis
++    target = _routing_shim_target(shim["raw"])
++    entry = _routing_local_path(ntpath.normpath(ntpath.join(ntpath.dirname(launcher), target)))
++    anchor = ntpath.join(ntpath.dirname(ntpath.dirname(entry)), "package.json")
++    node = ntpath.join(ntpath.dirname(launcher), "node.exe")
++    node_basis = "SHIM_ADJACENT_NODE"
++    if not exists(node):
++        node_basis = "SHIM_FALLBACK_PROCESS_COMMAND_SEARCH"
++        # Do not substitute `npm prefix` (which can name a different SYSTEM
++        # prefix) or ignore cmd's CWD/PATHEXT precedence and JS removal.
++        strip_js = b"set pathext=" in shim["raw"].lower()
++        node = node_lookup(strip_js) if node_lookup else which("node")
++        if not node:
++            raise RoutingIdentityError("NODE_NOT_FOUND_IN_SHIM_FALLBACK_SEARCH")
++    node = _routing_local_path(node)
++    if ntpath.basename(node).lower() != "node.exe":
++        raise RoutingIdentityError("NODE_FALLBACK_SHADOW_REQUIRES_REVIEW")
++    observed["node_basis"] = node_basis
++    observed["node_selected_path_sha256"] = hashlib.sha256(node.encode()).hexdigest()
++    try:
++        package = read_file(anchor, 262144, True)
++    except FileNotFoundError:
++        raise RoutingIdentityError("SHIM_DECLARED_PACKAGE_MISSING") from None
++    remember("package", package)
++    app = _routing_json(package["raw"])
++    if (app.get("name") != "@deepseek-ai/dsh" or app.get("version") != "0.1.5-rc.1"
++            or app.get("bin") != {"dsh": "lib/bin.js"}):
++        raise RoutingIdentityError("INSTALLED_DSH_VERSION_OR_ENTRY_UNREVIEWED")
++    try:
++        script = read_file(entry, 4194304, True)
++    except FileNotFoundError:
++        raise RoutingIdentityError("SHIM_DECLARED_ENTRY_MISSING") from None
++    remember("entry", script)
++    if script["raw"].splitlines()[0].rstrip() != b"#!/usr/bin/env node":
++        raise RoutingIdentityError("DSH_ENTRY_SHEBANG_UNREVIEWED")
++    try:
++        executable = read_file(node, 134217728, False)
++    except FileNotFoundError:
++        raise RoutingIdentityError("SELECTED_NODE_MISSING") from None
++    remember("node", executable)
++    files = [dict(r, role=role) for role, r in
++             zip(("launcher", "package", "entry", "node"), (shim, package, script, executable))]
++    for r in files:
++        r.pop("raw", None)
++    return {"contract": "qf_dsh_launcher_resolution_v2", "files": files,
++            "launcher_basis": basis, "node_basis": node_basis,
++            "node": node, "anchor": anchor, "launcher": launcher,
++            "dsh_version": app["version"], "user_profile_search": False,
++            "npm_prefix_query": "NOT_NEEDED_SHIM_DECLARED_TARGET_IS_AUTHORITATIVE",
++            "package_authenticity": "OBSERVED_HASH_AND_REVIEWED_METADATA_NOT_SIGNATURE_VERIFICATION"}
++
++
+ def effective_routing_attestation() -> dict:
+     """SYSTEM's current official default selection, NOT a paid request probe."""
+     base = {"schema_version": "qf_dsh_effective_routing_v1", "status_ok": False,
+@@ -548,28 +788,17 @@
+         base["process_identity"] = {"account": "SYSTEM", "token_sid": "S-1-5-18"}
+         if any(os.environ.get(k) for k in ("NODE_OPTIONS", "NODE_PATH")):
+             return dict(base, failure_reason="NODE_INJECTION_ENVIRONMENT_REQUIRES_REVIEW")
+-        # Only PATH and standard system Node locations; no user-profile walk.
+-        candidates = [Path(p) for p in [shutil.which("dsh")] if p]
+-        for key in ("ProgramFiles", "ProgramFiles(x86)"):
+-            if os.environ.get(key):
+-                candidates.append(Path(os.environ[key]) / "nodejs" / "dsh.cmd")
+-        launcher = next((p for p in candidates if p.is_file()), None)
+-        if launcher is None or launcher.suffix.lower() != ".cmd":
+-            return dict(base, failure_reason="STANDARD_NPM_CMD_LAUNCHER_REQUIRED")
+-        anchor = launcher.parent / "node_modules" / "@deepseek-ai" / "dsh" / "package.json"
+-        node = launcher.parent / "node.exe"
+-        if not node.is_file() or not anchor.is_file():
+-            return dict(base, failure_reason="MATCHING_NODE_AND_DSH_PACKAGE_REQUIRED")
+-        shim = launcher.read_bytes()
+-        normalized_shim = shim.decode("utf-8", "strict").replace("/", "\\").lower()
+-        expected_bin = r'%dp0%\node_modules\@deepseek-ai\dsh\lib\bin.js'
+-        if (len(shim) > 8192 or normalized_shim.count(expected_bin) != 1
+-                or normalized_shim.count("bin.js") != 1
+-                or r'%dp0%\node.exe' not in normalized_shim):
+-            return dict(base, failure_reason="NPM_SHIM_IDENTITY_NOT_PROVEN")
+-        request = {"anchor": str(anchor),
+-                   "launcher": str(launcher), "cwd": str(Path.cwd())}
+-        proc = subprocess.run([str(node), "-e", ROUTING_PROGRAM], input=json.dumps(request),
++        # Preserve process lookup; no user-profile walk, npm invocation or boot.
++        base["installation_observations"] = {}
++        install = _routing_installation(os.environ, shutil.which, _routing_file, _routing_exists,
++                                        base["installation_observations"], _routing_node_lookup)
++        public = {k: v for k, v in install.items() if k not in ("node", "anchor", "launcher", "files")}
++        public["files"] = [{"role": r["role"], "path_sha256": hashlib.sha256(r["path"].encode()).hexdigest(),
++                            "sha256": r["sha256"], "bytes": r["bytes"]} for r in install["files"]]
++        base["installation_identity"] = public
++        request = {"anchor": install["anchor"], "launcher": install["launcher"],
++                   "installation": {"files": install["files"]}, "cwd": str(Path.cwd())}
++        proc = subprocess.run([install["node"], "-e", ROUTING_PROGRAM], input=json.dumps(request),
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=30, env=os.environ.copy(), cwd=str(Path.cwd()))
+         if len(proc.stdout or "") > 32768:
+@@ -579,12 +808,29 @@
+             return dict(base, failure_reason="PROBE_OUTPUT_CONTRACT_FAILED")
+         if proc.returncode != 0 and payload.get("status_ok"):
+             return dict(base, failure_reason="PROBE_EXIT_CONTRACT_FAILED")
++        for old in install["files"]:
++            new = _routing_file(old["path"], old["limit"])
++            if any(new[k] != old[k] for k in ("sha256", "bytes", "signature")):
++                return dict(base, failure_reason="INSTALLATION_CHANGED_DURING_PROBE")
++        fresh = _routing_installation(os.environ, shutil.which, _routing_file, _routing_exists,
++                                      node_lookup=_routing_node_lookup)
++        if fresh != install:
++            return dict(base, failure_reason="LAUNCHER_RESOLUTION_CHANGED_DURING_PROBE")
++        payload["installation_identity"] = public
++        payload["installation_observations"] = base["installation_observations"]
+         payload["helper_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+         payload["process_identity"] = {"account": "SYSTEM", "token_sid": "S-1-5-18",
+-                                       "node_binary_sha256": hashlib.sha256(node.read_bytes()).hexdigest()}
++                                       "node_binary_sha256": install["files"][-1]["sha256"]}
+         return payload
+     except subprocess.TimeoutExpired:
+         return dict(base, failure_reason="ROUTING_PROBE_TIMEOUT")
++    except RoutingIdentityError as exc:
++        return dict(base, failure_reason=str(exc), failure_stage="INSTALLATION_IDENTITY",
++                    next_action="REVIEW_SELECTED_INSTALLATION_FACTS_NO_AUTOMATIC_REPAIR")
++    except PermissionError:
++        return dict(base, failure_reason="INSTALLATION_READ_ACCESS_DENIED_NOT_ABSENCE")
++    except FileNotFoundError:
++        return dict(base, failure_reason="INSTALLATION_PATH_DISAPPEARED_DURING_PROBE")
+     except Exception:
+         return dict(base, failure_reason="ROUTING_PROBE_INPUT_OR_RUNTIME_ERROR")
+ 

@@ -1,0 +1,11 @@
+--- a/future-inputs-r8/assemble_main_inputs_r8.py
++++ b/future-inputs-r8/assemble_main_inputs_r8.py
+@@ -311,7 +311,7 @@
+                 template_update=update, installation={'relay': dict(source=config['relay'],
+                     destination='10_scripts/research_settlement_relay.py', preimage=relay_preimage,
+                     sha256=config['relay']['sha256'])},
+-                additional_files=[self_ref, request_ref, registry_ref, guard.NATIVE_TEMPLATE,
++                additional_files=[self_ref, request_ref, guard.NATIVE_TEMPLATE,
+                                   *owner_refs,
+                                   save('source-proof.readback.json', auth['source']),
+                                   save('original-registry.preimage.json', registry_bytes)],

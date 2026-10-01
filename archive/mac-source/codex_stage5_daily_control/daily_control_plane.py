@@ -1,0 +1,405 @@
+#!/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python
+"""Render the canonical, evidence-backed control table for the daily report."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path("/opt/quant-fabric")
+LEDGER = ROOT / "14_ledgers"
+REPORTS = ROOT / "04_reports"
+NOW = datetime.now(timezone.utc)
+SINCE = NOW - timedelta(hours=24)
+DIMENSIONS = ("profit", "efficiency", "stability", "evidence", "evolution")
+CN = {
+    "profit": "赚钱",
+    "efficiency": "效率",
+    "stability": "稳定",
+    "evidence": "证据",
+    "evolution": "进化",
+}
+
+
+def parse_ts(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).astimezone(
+            timezone.utc
+        )
+    except Exception:
+        return None
+
+
+def load_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def iter_jsonl(path: Path):
+    try:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                try:
+                    row = json.loads(line)
+                except Exception:
+                    continue
+                if isinstance(row, dict):
+                    yield row
+    except OSError:
+        return
+
+
+def row_ts(row: dict):
+    for key in (
+        "timestamp",
+        "generated_at",
+        "created_at",
+        "completed_at",
+        "updated_at",
+        "absorbed_at",
+        "observed_at",
+    ):
+        value = parse_ts(row.get(key))
+        if value:
+            return value
+    return None
+
+
+def count_since(path: Path, predicate=lambda row: True):
+    count = 0
+    for row in iter_jsonl(path):
+        stamp = row_ts(row)
+        if stamp and stamp >= SINCE and predicate(row):
+            count += 1
+    return count
+
+
+def canonical_history():
+    rows = []
+    for row in iter_jsonl(LEDGER / "five_dimension_metrics_v2.jsonl"):
+        if row.get("source") != "bnb_factory_stage3":
+            continue
+        stamp = row_ts(row)
+        scores = row.get("scores_0_10")
+        if stamp and isinstance(scores, dict):
+            rows.append((stamp, row))
+    rows.sort(key=lambda item: item[0])
+    current = rows[-1][1] if rows else {}
+    current_day = rows[-1][0].date() if rows else None
+    previous = {}
+    for stamp, row in reversed(rows):
+        if current_day and stamp.date() < current_day:
+            previous = row
+            break
+    if not previous:
+        previous_report = REPORTS / (
+            "daily_report_" + (NOW.date() - timedelta(days=1)).strftime("%Y%m%d") + ".md"
+        )
+        try:
+            text = previous_report.read_text(encoding="utf-8", errors="replace")
+            section = text.split("### Five Dimension v2 Stage3", 1)[1].split(
+                "\n### ", 1
+            )[0]
+            scores = {}
+            for key in DIMENSIONS:
+                match = re.search(rf"^\| {key} \| ([0-9.]+) \|", section, re.MULTILINE)
+                if match:
+                    scores[key] = float(match.group(1))
+            if len(scores) == len(DIMENSIONS):
+                previous = {
+                    "source": "previous_daily_report#Five Dimension v2 Stage3",
+                    "scores_0_10": scores,
+                }
+        except Exception:
+            previous = {}
+    return current, previous
+
+
+def service_state(unit: str):
+    try:
+        result = subprocess.run(
+            ["systemctl", "is-active", unit],
+            text=True,
+            capture_output=True,
+            timeout=3,
+            check=False,
+        )
+        return result.stdout.strip() or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def latest_multitf():
+    latest = {}
+    for row in iter_jsonl(LEDGER / "execution_quality_ledger.jsonl"):
+        if row.get("absorbed_by") != "evidence_index_bnb_min_backtest_absorber_v1":
+            continue
+        tf = str(row.get("timeframe") or "")
+        if tf not in {"5m", "15m"}:
+            continue
+        stamp = row_ts(row) or datetime.min.replace(tzinfo=timezone.utc)
+        if tf not in latest or stamp > latest[tf][0]:
+            latest[tf] = (stamp, row)
+    return {key: value[1] for key, value in latest.items()}
+
+
+def canonical_snapshot(current: dict, previous: dict):
+    path = LEDGER / "daily_five_dimension_canonical.jsonl"
+    current_scores = current.get("scores_0_10", {})
+    previous_scores = previous.get("scores_0_10", {})
+    entry = {
+        "event": "daily_five_dimension_canonical",
+        "date": NOW.date().isoformat(),
+        "timestamp": NOW.isoformat(),
+        "source": "five_dimension_metrics_v2.jsonl#bnb_factory_stage3",
+        "scores_0_10": current_scores,
+        "delta_1d": {
+            key: round(
+                float(current_scores.get(key, 0))
+                - float(previous_scores.get(key, current_scores.get(key, 0))),
+                2,
+            )
+            for key in DIMENSIONS
+        },
+    }
+    previous_tail = None
+    try:
+        previous_tail = list(iter_jsonl(path))[-1]
+    except Exception:
+        previous_tail = None
+    fingerprint = (entry["date"], entry["scores_0_10"], entry["delta_1d"])
+    old_fingerprint = None
+    if previous_tail:
+        old_fingerprint = (
+            previous_tail.get("date"),
+            previous_tail.get("scores_0_10"),
+            previous_tail.get("delta_1d"),
+        )
+    if fingerprint != old_fingerprint:
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return entry
+
+
+def main() -> int:
+    current, previous = canonical_history()
+    if not current:
+        print("## 明山数控总表\n\n_CANONICAL_FIVE_DIMENSION_UNAVAILABLE_")
+        return 2
+    canonical = canonical_snapshot(current, previous)
+    scores = canonical["scores_0_10"]
+    deltas = canonical["delta_1d"]
+    subs = current.get("subdimensions", {})
+
+    task_rows = [row for row in iter_jsonl(LEDGER / "tasks.jsonl") if (row_ts(row) or datetime.min.replace(tzinfo=timezone.utc)) >= SINCE]
+    completed_ids = {
+        str(row.get("task_id"))
+        for row in task_rows
+        if str(row.get("status") or row.get("lifecycle") or row.get("event")).lower()
+        in {"completed", "success", "task_completed", "result_submitted"}
+    }
+    generated = {
+        str(row.get("task_id"))
+        for row in task_rows
+        if row.get("generated_by")
+        or row.get("source") in {"self_operating_daemon", "observer"}
+        or str(row.get("task_id") or "").startswith("auto-")
+    }
+    manual = {
+        str(row.get("task_id"))
+        for row in task_rows
+        if any(
+            token in str(row.get("generated_by") or row.get("source") or "").lower()
+            for token in ("manual", "inject", "ming", "gpt")
+        )
+    }
+    duplicate_state = load_json(LEDGER / "bnb_dedup_cooldown_state.json", {})
+    duplicate_rate = duplicate_state.get("duplicate_rate_estimate")
+
+    cron = load_json(REPORTS / "cron_operational_audit_latest.json", {})
+    cron_stderr = load_json(REPORTS / "cron_stderr_audit_latest.json", {})
+    compactor = load_json(REPORTS / "ledger_compactor_guard_latest.json", {})
+    factory = load_json(LEDGER / "bnb_factory_state.json", {})
+    hot = load_json(LEDGER / "asset_hot_lane_state.json", {})
+    nodes = load_json(LEDGER / "latest_node_state.json", {}).get("workers", {})
+    multitf = latest_multitf()
+
+    evidence_delta = count_since(LEDGER / "evidence_index.jsonl")
+    structured_delta = count_since(LEDGER / "structured_backtest_results.jsonl")
+    eq_delta = count_since(LEDGER / "execution_quality_ledger.jsonl")
+    self_audit_delta = count_since(LEDGER / "self_audit_actions.jsonl")
+    failure_delta = count_since(LEDGER / "failure_patterns.jsonl")
+
+    disk = shutil.disk_usage("/")
+    disk_percent = round(disk.used / disk.total * 100, 1)
+    daemon = service_state("quant-fabric-self-operating-daemon.service")
+    gateway = service_state("hermes-gateway-cloud-hub.service")
+    api = service_state("cloud-hub-api.service")
+
+    evidence_summary = (
+        f"evidence +{evidence_delta}; structured +{structured_delta}; "
+        f"EQ +{eq_delta}; factory={(factory.get('level_gate') or {}).get('current_level', 'UNKNOWN')}"
+    )
+    auto_summary = (
+        f"完成 {len(completed_ids)}; 自动生成 {len(generated)}; "
+        f"人工注入 {len(manual)}; 重复率 {duplicate_rate if duplicate_rate is not None else 'unknown'}"
+    )
+    stability_summary = (
+        f"cron high_risk={cron_stderr.get('high_risk', 'unknown')}; "
+        f"daemon={daemon}; gateway={gateway}; api={api}; disk={disk_percent}%"
+    )
+    evolution_summary = (
+        f"self_audit +{self_audit_delta}; failure_patterns +{failure_delta}; "
+        f"cron_open={cron.get('still_open_count', 'unknown')}"
+    )
+    proof = {
+        "profit": "5m/15m 均为 observe_negative；verified_positive=0",
+        "efficiency": auto_summary,
+        "stability": stability_summary,
+        "evidence": evidence_summary,
+        "evolution": evolution_summary,
+    }
+
+    print("## 明山数控总表")
+    print()
+    print("**唯一主口径**: `five_dimension_metrics_v2.jsonl#bnb_factory_stage3`（0-10）；旧原始口径仅作 COLD 审计，不参与日报裁决。")
+    print()
+    print("| 维度 | Score | Δ1d | 今日核心证据 | 当前阻断项 | 下一档提升条件 |")
+    print("|---|---:|---:|---|---|---|")
+    for key in DIMENSIONS:
+        sub = subs.get(key, {})
+        blocker = sub.get("down_condition") or "无新增阻断"
+        next_condition = sub.get("up_condition")
+        if not next_condition:
+            next_condition = {
+                "profit": "形成 fee-verified positive，并补 forward evidence",
+                "efficiency": "降低重复率且保持自动任务闭环",
+                "stability": "cron high_risk 与 lineage conflict 继续下降",
+                "evidence": "多周期证据持续进入 EQ/factory/report",
+                "evolution": "待自修项无需人工追问即可闭合",
+            }[key]
+        print(
+            f"| {CN[key]} | {float(scores.get(key, 0)):.1f} | "
+            f"{float(deltas.get(key, 0)):+.1f} | {proof[key]} | "
+            f"{blocker} | {next_condition} |"
+        )
+
+    print()
+    print("### 今日硬门与主控拍板")
+    print(
+        f"- verified_positive=`{factory.get('verified_positive', 0)}`; "
+        f"forward_candidate=`{factory.get('forward_candidate', 0)}`; "
+        f"live_small=`{factory.get('live_small_readiness', 'NOT_READY')}`。"
+    )
+    print("- 明山拍板：当前无需资源、API、资金或实盘授权；证据未过门，不生成激活请求。")
+    print()
+    print("### HOT 运行语义")
+    print("- HOT asset: **ACTIVE** — `BNB/USDT:USDT futures` 是唯一生产主线。")
+    print(
+        f"- task pool: `{('IDLE' if all(not (nodes.get(n) or {}).get('current_task') for n in ('local-01','local-02')) else 'BUSY')}`; "
+        f"throttle: `{'ACTIVE' if hot.get('active') else 'CLEARED'}`; gate: `{'HELD' if hot.get('active') else 'CLEARED'}`。"
+    )
+    freshness = {}
+    for node in ("local-01", "local-02"):
+        seen = (nodes.get(node) or {}).get("last_seen") or (nodes.get(node) or {}).get(
+            "timestamp"
+        )
+        stamp = parse_ts(seen)
+        freshness[node] = bool(stamp and (NOW - stamp).total_seconds() <= 300)
+    print(
+        f"- daemon={daemon}; local-01 heartbeat={freshness['local-01']}; "
+        f"local-02 heartbeat={freshness['local-02']}。"
+    )
+
+    print()
+    print("### BNB 赚钱证据控制线")
+    for tf in ("5m", "15m"):
+        row = multitf.get(tf, {})
+        exits = row.get("exit_reason_counts") or row.get("exit_reasons") or {}
+        print(
+            f"- {tf}: trades={row.get('total_trades', row.get('closed_trades', 0))}, "
+            f"PnL={row.get('net_profit_abs', row.get('net_pnl'))}, "
+            f"fee={row.get('fee_total', row.get('fee_estimate', row.get('fee')))}, "
+            f"fee/PnL={row.get('fee_to_profit_ratio')}, exits={json.dumps(exits, ensure_ascii=False)}, "
+            f"decision={row.get('promotion_decision', row.get('verdict', 'unknown'))}。"
+        )
+    print("- 当前亏损主因：`signal_exit` 亏损簇；5m 另叠加明显 fee drag。")
+    print("- 下一组 research-only 矩阵：signal_exit threshold、ROI/stoploss、交易频率与 fee/slippage、15m 30-day full-range。")
+    print("- observe_negative → near_positive：净亏损收敛且 PF 接近 1；verified_positive：fee 后净正、样本与多切片通过；随后才进入 forward dry-run gate。")
+
+    print()
+    print("### Compactor 数控")
+    for target in compactor.get("targets", []):
+        print(
+            f"- `{Path(target.get('path', '')).name}`: {target.get('size_bytes', 0)} bytes; "
+            f"state={target.get('status')}; apply_allowed={target.get('apply_allowed')}; sha256={target.get('sha256')}."
+        )
+    print("- 当前状态: `check_only`; results/evidence apply 被 reader/rollback 审计门阻断；风险=medium；不做破坏性压缩。")
+
+    print()
+    print("### Cron 运行态数控")
+    print("| Job | Recorded error time | Owner | HOT | Risk | Effective status |")
+    print("|---|---|---|---|---|---|")
+    for row in cron.get("jobs", []):
+        print(
+            f"| {row.get('name')} | {row.get('last_error_time') or '-'} | "
+            f"{row.get('owner')} | {str(row.get('affects_hot_lane')).lower()} | "
+            f"{row.get('risk_level')} | {row.get('status')} |"
+        )
+    print(
+        f"- stderr high_risk=`{cron_stderr.get('high_risk', 'unknown')}`; "
+        f"仍开放 cron job=`{cron.get('still_open_count', 'unknown')}`。"
+    )
+
+    print()
+    print("### Level 全称状态")
+    print("- L5 合约风险 / fee / slippage / liquidation 透明层：PARTIAL；fee/exit 已透明，slippage/liquidation 仍缺真实源。")
+    print("- L6 受影响切片 / 增量更新 / 去重控制层：PARTIAL；5m/15m 已同口径，30-day full-range 待补。")
+    print("- L7 自修复 / 自审计 / 自免疫层：PARTIAL；数控日报与 cron 分类已器官化，stderr debt 尚未清零。")
+    print("- L8 forward dry-run gate readiness 层：BLOCKED，`forward_candidate=0`。")
+    print("- L9 live_small readiness package 层：BLOCKED，`live_small=NOT_READY`。")
+
+    state = {
+        "event": "daily_control_plane",
+        "timestamp": NOW.isoformat(),
+        "canonical_source": "five_dimension_metrics_v2.jsonl#bnb_factory_stage3",
+        "canonical": canonical,
+        "tasks_24h": {
+            "completed": len(completed_ids),
+            "auto_generated": len(generated),
+            "manual_injected": len(manual),
+            "duplicate_rate": duplicate_rate,
+        },
+        "evidence_24h": {
+            "evidence_index": evidence_delta,
+            "structured_backtest": structured_delta,
+            "execution_quality": eq_delta,
+        },
+        "self_audit_24h": self_audit_delta,
+        "failure_patterns_24h": failure_delta,
+        "services": {"daemon": daemon, "gateway": gateway, "api": api},
+        "disk_percent": disk_percent,
+        "hard_gates": {
+            "verified_positive": factory.get("verified_positive", 0),
+            "forward_candidate": factory.get("forward_candidate", 0),
+            "live_small": factory.get("live_small_readiness", "NOT_READY"),
+        },
+    }
+    (REPORTS / "daily_control_plane_latest.json").write_text(
+        json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

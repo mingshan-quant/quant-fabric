@@ -1,0 +1,31 @@
+--- a/10_scripts/research_settlement_runner.py
++++ b/10_scripts/research_settlement_runner.py
+@@ -335,6 +335,17 @@
+     return finish_registration(root, report, config, event, directory)
+ 
+ 
++def committed_completion(root, directory, config):
++    ref = config.get('committed_reconcile')
++    if ref is None or not (directory / 'committed-reconciliation-request.json').exists():
++        return None
++    R.require(ref in config['pinned_inputs']
++              and config['qualification_adapter'] in config['pinned_inputs'], 'reviewed_committed_reconcile')
++    helper = module(root, ref, 'committed_signed_side_effect')
++    adapter = module(root, config['qualification_adapter'], 'original_qualification_adapter')
++    return helper.append(R, adapter, root, directory, config['qualification_adapter'])
++
++
+ def main():
+     p = argparse.ArgumentParser()
+     p.add_argument('--event', type=Path, required=True)
+@@ -345,6 +356,10 @@
+               and args.event.parent.parent == root / R.STATE, 'runner_scope')
+     directory = protected(root, args.event.parent)
+     with R.locked(directory / '.runner.lock'):
++        committed = committed_completion(root, directory, R.decode(R.raw(args.config)))
++        if committed is not None:
++            print(json.dumps(committed), flush=True)
++            return
+         if (directory / 'completion.json').exists():
+             print(R.raw(directory / 'completion.json').decode())
+             return

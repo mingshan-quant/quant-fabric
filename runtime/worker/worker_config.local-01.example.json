@@ -1,0 +1,18 @@
+{
+  "node_id": "local-01",
+  "display_name": "本地一号机",
+  "hub_api_url": "https://47.239.19.85:18080",
+  "hub_ca_file": "C:\\quant-fabric\\workers\\local-01\\cloud_hub_worker_ca.pem",
+  "worker_api_token": "REQUIRED_LOCAL_SECRET_NOT_DISTRIBUTED_IN_PACKAGE",
+  "work_dir": "C:\\quant-fabric\\workers\\local-01\\work",
+  "evidence_dir": "C:\\quant-fabric\\workers\\local-01\\evidence",
+  "log_dir": "C:\\quant-fabric\\workers\\local-01\\logs",
+  "heartbeat_interval_sec": 60,
+  "task_poll_interval_sec": 30,
+  "log_max_bytes": 16777216,
+  "log_backup_count": 5,
+  "log_disk_floor_gib": 2.0,
+  "network_mode": "active_client",
+  "model_call_policy": "task_driven",
+  "hub_push_policy": "evidence_first"
+}

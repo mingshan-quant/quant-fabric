@@ -1,0 +1,12 @@
+--- a/candidate/10_scripts/research_development_supply.py
++++ b/supplement-v5/candidate/research_development_supply.py
+@@ -564,7 +564,8 @@
+             raise ValueError('supply_material_verified_abstention_required')
+     history=canonical_request(root,request['task']['task_id'],policy['canonical_floor'])
+     if proof['descriptor'].get('schema_version') in {'research_supply_material_reopen_v2_abstention_successor',
+-                                                  'research_supply_material_reopen_v4_observed_execution_context'}:
++                                                  'research_supply_material_reopen_v4_observed_execution_context',
++                                                  'research_supply_material_reopen_v5_expression_capability'}:
+         authenticate_archival_request(policy,request,history)
+     received=received_proposal(root,request,history)
+     genuine=((received.get('status')=='RECEIVED' and received.get('model',{}).get('abstain') is True and

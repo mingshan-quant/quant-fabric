@@ -1,0 +1,281 @@
+"""Finite delegated child allocation, consumed by the existing supply observer.
+
+No scheduler, model calls, task writer or economic interpretation. Immutable
+children reserve their full caps, including on crashes; old charges never refund.
+"""
+import copy
+import json
+import re
+from pathlib import Path
+
+from research_development_supply_contract import (
+    QUIESCENT, encoded, sha, digest, timestamp, validate_policy, decision,
+)
+
+SCHEMA = 'research_development_delegation_v1'
+CONTEXT = 'governed_material_feedback_v1'
+PROMPT = 'typed_governed_material_v4'
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError('development_governance:' + reason)
+
+
+def read(root, ref):
+    from research_development_material_reopen import json_reference
+    return json_reference(root, ref)
+
+
+def ref_at(root, path):
+    return {'path': str(path.relative_to(root)), 'sha256': sha(path.read_bytes())}
+
+
+def envelope(root, ref, now=None):
+    value = read(root, ref)
+    require(value.get('schema_version') == SCHEMA, 'schema')
+    require(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{1,64}', value.get('delegation_id', '')), 'identity')
+    owner = value['owner_source']
+    from research_development_material_reopen import read_reference
+    read_reference(root, owner)
+    native = read(root, value['governance_decision'])
+    require(native.get('role') == 'OPERATIONAL_GOVERNANCE_NOT_ACCEPTOR'
+            and native.get('owner_source_hash') == owner['sha256']
+            and native.get('decision', {}).get('verdict') in {'KEEP', 'REVISE'}, 'actual_governance_decision')
+    successor = native['decision']['successor']
+    caps = value['caps']; child = value['child_caps']
+    expected = {'max_proposals': 'max_new_proposals', 'max_economic_runs': 'max_new_economic_runs',
+                'max_worker_seconds': 'total_cap_worker_seconds'}
+    for key, nk in expected.items():
+        require(type(caps.get(key)) is int and 0 < caps[key] <= successor[nk], 'cap:' + key)
+    require(type(value['max_children']) is int and 1 <= value['max_children'] <= 6, 'children')
+    for key, nk in (('max_proposals', 'max_proposals_per_child'),
+                    ('max_economic_runs', 'max_economic_runs_per_child')):
+        require(type(child.get(key)) is int and 0 < child[key] <= successor['child_allocations'][nk], 'child:' + key)
+    base = read(root, value['base_policy'])
+    require(timestamp(value['expires_at']) == timestamp(successor['expires_at'].split(' (')[0])
+            == timestamp(base['expires_at']), 'no_expiry_extension')
+    require(base['budget']['max_model_seconds'] == successor['max_model_seconds_per_proposal']
+            and base['budget']['max_task_seconds'] == successor['max_task_seconds_per_economic_run']
+            and base['budget']['max_concurrent_executions'] == successor['concurrency'] == 1,
+            'per_request_caps')
+    if now is not None:
+        require(timestamp(base['not_before']) <= now < timestamp(value['expires_at']), 'expired')
+    require(value['max_children'] * child['max_proposals'] <= caps['max_proposals']
+            and value['max_children'] * child['max_economic_runs'] <= caps['max_economic_runs']
+            and value['max_children'] * (child['max_proposals'] * base['budget']['max_model_seconds']
+                + child['max_economic_runs'] * base['budget']['max_task_seconds']) <= caps['max_worker_seconds'],
+            'aggregate_reservations')
+    require(value['no_refund'] is True and value['no_refill'] is True, 'boundary')
+    require(isinstance(value['history_policies'], list) and 1 <= len(value['history_policies']) <= 12
+            and value['history_policies'][-1] == value['base_policy'], 'history')
+    for old in value['history_policies']:
+        read(root, old)
+    from research_development_supply import rounds_at
+    old_rounds = [r for old in value['history_policies'] for r in rounds_at(root, read(root, old))]
+    require(all(r.get('decision') for r in old_rounds), 'unresolved_old_reservation')
+    require(len(old_rounds) == value['old_charges']['proposals']
+            and sum(r['decision']['status'] == 'PROGRAM_PUBLISHED' for r in old_rounds)
+            == value['old_charges']['economic_runs'], 'old_charge_binding')
+    original = read(root, value['history_policies'][0])
+    charged = (value['old_charges']['proposals'] * original['budget']['max_model_seconds']
+               + value['old_charges']['economic_runs'] * original['budget']['max_task_seconds'])
+    require(charged == value['old_charges']['worker_seconds']
+            and charged + caps['max_worker_seconds'] <= original['resource_bound']['maximum_reserved_worker_seconds'],
+            'original_resource_ceiling')
+    return value, base
+
+
+def child_path(root, value, index):
+    return root / '11_packages/research_supply' / (value['delegation_id'] + '-child-' + str(index).zfill(2)) / 'policy.json'
+
+
+def make_child(value, base, ref, index, history):
+    require(type(index) is int and 1 <= index <= value['max_children'], 'child_index')
+    child = copy.deepcopy(base)
+    child.pop('same_contract_repair', None)
+    child['policy_id'] = value['delegation_id'] + '-child-' + str(index).zfill(2)
+    child['prompt_contract'] = PROMPT
+    child['budget']['max_proposals'] = value['child_caps']['max_proposals']
+    child['budget']['max_economic_executions'] = value['child_caps']['max_economic_runs']
+    child['resource_bound']['maximum_reserved_worker_seconds'] = (
+        child['budget']['max_proposals'] * child['budget']['max_model_seconds']
+        + child['budget']['max_economic_executions'] * child['budget']['max_task_seconds'])
+    child['delegated_allocation'] = {'envelope': ref, 'child_index': index, 'prior_policies': history}
+    child['allocation_basis'] = 'FINITE_HERMES_DECIDED_SUCCESSOR; full child reservation; no refund or self-refill'
+    return child
+
+
+def verify_child(root, policy):
+    binding = policy['delegated_allocation']; ref = binding['envelope']
+    value, base = envelope(root, ref)
+    i = binding['child_index']; history = list(value['history_policies'])
+    require(type(i) is int and 1 <= i <= value['max_children'], 'child_index')
+    for j in range(1, i):
+        p = child_path(root, value, j)
+        prior = json.loads(p.read_bytes())
+        require(prior == make_child(value, base, ref, j, history), 'prior_child_changed')
+        history.append(ref_at(root, p))
+    require(policy == make_child(value, base, ref, i, history), 'child_policy_changed')
+    return value, base
+
+
+def inherited_feedback(root, policy):
+    from research_development_supply import rounds_at
+    verify_child(root, policy)
+    result = []
+    for ref in policy['delegated_allocation']['prior_policies']:
+        prior = read(root, ref)
+        for row in rounds_at(root, prior):
+            require(row.get('decision'), 'unresolved_predecessor')
+            d = row['decision']; directory = row['directory']
+            result.append({'task_id': row['request']['task']['task_id'], 'status': d['status'],
+                'reason': d.get('reason'), 'reopen_if': d.get('reopen_if'),
+                'hypothesis': d.get('hypothesis'), 'execution_key': d.get('execution_key'),
+                'decision_reference': ref_at(root, directory / 'decision.json'),
+                'request_reference': ref_at(root, directory / 'request.json'),
+                'classification_scope': 'proposal_or_engineering_not_economic_reject'})
+    require(len(result) <= 18, 'history_bound')
+    return result
+
+
+def material_context(root, policy):
+    value, base = verify_child(root, policy)
+    # Reuse the accepted projection verifier and exact original source custody;
+    # this is explicit retained material, NOT a fabricated material-change event.
+    from research_development_material_reopen import resolve
+    proof = resolve(root, base, value['material_descriptor'])
+    b = proof['context']
+    binding = {'schema_version': CONTEXT, 'request_contract': PROMPT,
+        'envelope_reference': policy['delegated_allocation']['envelope'],
+        'projection_reference': b['projection_reference'], 'authority_reference': b['authority_reference'],
+        'material_fingerprint': b['material_fingerprint'],
+        'material_role': 'REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION'}
+    return binding, proof['projection']
+
+
+def bind_context(root, policy, context):
+    context = copy.deepcopy(context)
+    inherited = inherited_feedback(root, policy)
+    context['previous_proposals'] = inherited + context['previous_proposals']
+    context['governed_material'], context['material_projection'] = material_context(root, policy)
+    context['feedback_projection_version'] = 'cross_allocation_feedback_v2'
+    return context
+
+
+def validate_context(root, policy, request, registry, for_admission=True):
+    selected, projection = material_context(root, policy)
+    context = request['context']
+    require(context.get('governed_material') == selected and context.get('material_projection') == projection,
+            'material_context_changed')
+    inherited = inherited_feedback(root, policy)
+    require(context.get('previous_proposals', [])[:len(inherited)] == inherited, 'feedback_not_carried')
+    if for_admission:
+        gate = registry.get('development_governance') or {}
+        ref = policy['delegated_allocation']['envelope']
+        require(gate.get('enabled') is True and {k: gate.get(k) for k in ('path', 'sha256')} == ref,
+                'delegation_revoked')
+
+
+def recover_child_receipt(root, value, current, registry_bytes):
+    from research_development_supply import frozen
+    directory = child_path(root, value, current['delegated_allocation']['child_index']).parent
+    receipt = directory / 'publication.json'
+    if receipt.exists():
+        saved = json.loads(receipt.read_bytes())
+        transaction = directory / saved.get('transaction', '.')
+        require(transaction.resolve().is_relative_to(directory.resolve()), 'transaction_path')
+    else:
+        transactions = [directory] + list((directory / 'transactions').glob('*'))
+        require(len(transactions) <= 8, 'transaction_retry_bound')
+        matches = [p for p in transactions if (p / 'registry-after.json').is_file()
+                   and (p / 'registry-after.json').read_bytes() == registry_bytes]
+        require(len(matches) == 1, 'child_receipt_recovery_foreign_registry')
+        transaction = matches[0]
+    require((transaction / 'allocation.json').is_file(), 'child_publication_intent_missing')
+    intent = json.loads((transaction / 'allocation.json').read_bytes())
+    before = (transaction / 'registry-before.json').read_bytes()
+    after = (transaction / 'registry-after.json').read_bytes()
+    selected = json.loads(after)['development_supply']
+    require(intent['registry_before_sha256'] == sha(before) and intent['registry_after_sha256'] == sha(after)
+            and intent['policy'] == ref_at(root, directory / 'policy.json')
+            and intent['envelope'] == current['delegated_allocation']['envelope']
+            and intent['child_index'] == current['delegated_allocation']['child_index']
+            and {k: selected[k] for k in ('path', 'sha256')} == intent['policy'], 'child_publication_binding')
+    expected = encoded({'status': 'PUBLISHED', 'transaction': str(transaction.relative_to(directory)), **intent})
+    if receipt.exists():
+        require(receipt.read_bytes() == expected, 'child_publication_receipt_changed')
+    else:
+        require(registry_bytes == after, 'child_receipt_recovery_foreign_registry')
+        frozen(receipt, expected)
+
+
+def maybe_advance(root, now):
+    """Called under supply lock; reuse admission lock for one registry CAS."""
+    from research_development_supply import load, lock, checked, rounds_at, frozen, replace_checked, REGISTRY, publish_state
+    from research_program_controller import program_runtime
+    registry = load(root / REGISTRY)
+    gate = registry.get('development_governance') or {}
+    if gate.get('enabled') is not True:
+        return
+    ref = {k: gate[k] for k in ('path', 'sha256')}
+    value, base = envelope(root, ref, now)
+    with lock(root / '14_ledgers/.research_program_admission.lock'):
+        before = (root / REGISTRY).read_bytes(); registry = json.loads(before)
+        require(registry.get('development_governance') == gate, 'governance_cas')
+        current_ref = registry['development_supply']
+        require(current_ref.get('enabled') is True, 'current_disabled')
+        current = load(checked(root, current_ref))
+        if current.get('delegated_allocation'):
+            verify_child(root, current)
+            recover_child_receipt(root, value, current, before)
+        active = [x for x in registry['programs'] if x.get('enabled')]
+        require(len(active) == 1, 'program_owner_ambiguous')
+        selection, evidence = program_runtime(load(checked(root, active[0])), root)
+        rounds = rounds_at(root, current)
+        choose = decision(current, rounds, selection['status'], now)
+        if choose['status'] != 'WAIT_BOUNDED_ALLOCATION_REVIEW':
+            return
+        # A completed failed economic execution must be repaired, never silently retried.
+        if selection['status'] not in QUIESCENT:
+            return
+        if current.get('delegated_allocation'):
+            verify_child(root, current)
+            require(current['delegated_allocation']['envelope'] == ref, 'different_envelope')
+            index = current['delegated_allocation']['child_index'] + 1
+            history = current['delegated_allocation']['prior_policies'] + [ref_at(root, checked(root, current_ref))]
+        else:
+            require(current == base and {k: current_ref[k] for k in ('path', 'sha256')} == value['base_policy'],
+                    'wrong_predecessor')
+            index = 1; history = list(value['history_policies'])
+        if index > value['max_children']:
+            return
+        policy = make_child(value, base, ref, index, history)
+        validate_policy(policy, now)
+        inherited_feedback(root, policy)
+        material_context(root, policy)
+        path = child_path(root, value, index)
+        directory = path.parent
+        frozen(path, encoded(policy))
+        selected = {'enabled': True, **ref_at(root, path)}
+        after = copy.deepcopy(registry); after['development_supply'] = selected
+        intent = {'schema_version': 'delegated_child_publication_v1', 'envelope': ref,
+            'child_index': index, 'policy': ref_at(root, path), 'predecessor': current_ref,
+            'predecessor_terminal': choose, 'program_state': selection['status'],
+            'registry_before_sha256': sha(before), 'registry_after_sha256': sha(encoded(after)),
+            'reserved_worker_seconds': policy['resource_bound']['maximum_reserved_worker_seconds'],
+            'economic_evidence': False, 'owner': 'existing_observer_candidate_bridge'}
+        transaction = directory
+        if (directory / 'registry-before.json').exists() and (directory / 'registry-before.json').read_bytes() != before:
+            # A crash before CAS reserved the SAME child. Retain that intent and
+            # rebase only while the exact predecessor still owns the pointer.
+            transaction = directory / 'transactions' / sha(before)
+            require(len(list((directory / 'transactions').glob('*'))) < 7 or transaction.exists(),
+                    'transaction_retry_bound')
+        frozen(transaction / 'registry-before.json', before)
+        frozen(transaction / 'registry-after.json', encoded(after))
+        frozen(transaction / 'allocation.json', encoded(intent))
+        replace_checked(root / REGISTRY, before, encoded(after))
+        frozen(directory / 'publication.json', encoded({'status': 'PUBLISHED',
+            'transaction': str(transaction.relative_to(directory)), **intent}))
+        publish_state(root, policy, 'DELEGATED_CHILD_REGISTERED', allocation_reference=str(transaction / 'allocation.json'))

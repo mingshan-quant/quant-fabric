@@ -1,0 +1,91 @@
+--- preimage/v81_information_gain_controller.py
++++ candidate/v81_information_gain_controller.py
+@@ -911,6 +911,67 @@
+     return [operator_id for operator_id in operator_ids() if operator_id not in attempted]
+ 
+ 
++def exhausted_frontier_observation(state):
++    """Observe the reviewed scope only; a changed vocabulary is not admission."""
++    fields = {"operator_id", "economic_axis", "trigger", "event_sign"}
++    if not isinstance(ALLOWED_OPERATORS, (tuple, list)) or not 1 <= len(ALLOWED_OPERATORS) <= 128:
++        raise ValueError("reviewed_operator_count_invalid")
++    definitions = []
++    seen = set()
++    for item in ALLOWED_OPERATORS:
++        if not isinstance(item, dict) or set(item) != fields:
++            raise ValueError("reviewed_operator_fields_invalid")
++        if any(not isinstance(item[key], str) or not item[key].strip()
++               or len(item[key]) > 4096 for key in fields):
++            raise ValueError("reviewed_operator_value_invalid")
++        identity = item["operator_id"]
++        if identity != identity.strip() or identity in seen:
++            raise ValueError("reviewed_operator_identity_invalid")
++        seen.add(identity)
++        definitions.append(dict(item))
++    if not isinstance(PROTOCOL, str) or not PROTOCOL.strip() or len(PROTOCOL) > 4096:
++        raise ValueError("reviewed_protocol_invalid")
++    if (not isinstance(HORIZONS, (tuple, list)) or not 1 <= len(HORIZONS) <= 128
++            or any(type(value) is not int or value <= 0 for value in HORIZONS)
++            or len(set(HORIZONS)) != len(HORIZONS)):
++        raise ValueError("reviewed_horizons_invalid")
++    trials = state.get("family_trials")
++    if not isinstance(trials, list) or len(trials) > 10000:
++        raise ValueError("frontier_trial_history_invalid")
++    attempted = set()
++    for trial in trials:
++        identity = trial.get("operator_id") if isinstance(trial, dict) else None
++        if (not isinstance(identity, str) or not identity.strip()
++                or identity != identity.strip() or len(identity) > 4096):
++            raise ValueError("frontier_trial_identity_invalid")
++        attempted.add(identity)
++    scope = {
++        "operators": sorted(definitions, key=lambda item: item["operator_id"]),
++        "protocol": PROTOCOL,
++        "horizons_hours": sorted(HORIZONS),
++    }
++    remaining = sorted(seen - attempted)
++    observation = {
++        "schema_version": "v81_exhausted_frontier_observation_v1",
++        "reviewed_scope": scope,
++        "reviewed_scope_sha256": sha(scope),
++        "attempted_operator_ids": sorted(attempted),
++        "remaining_operator_ids": remaining,
++        "status": ("REVIEWED_FRONTIER_CHANGE_REQUIRES_GOVERNANCE" if remaining
++                   else "ORTHOGONAL_FRONTIER_EXHAUSTED"),
++        "scope_semantics": "current reviewed definitions only; not global market exhaustion",
++        "remaining_semantics": "unattempted IDs, not proven independent or executable mechanisms",
++        "governance_consumer": "cloud-hub-01 / Hermes Agent",
++        "publication_surface": str(LATEST_REPORT),
++        "admission_authorized": False,
++        "independent_information_gain_increment": 0,
++        "automatic_reopen": False,
++    }
++    # Exclude wall-clock/report timestamps so replay and observation churn are stable.
++    observation["observation_sha256"] = sha(observation)
++    return observation
++
++
+ def sample_wait_snapshot(state, metadata=None):
+     metadata = metadata if isinstance(metadata, dict) else state.get("metadata") or {}
+     basis = metadata.get("sample_count_basis") if isinstance(metadata.get("sample_count_basis"), dict) else {}
+@@ -1318,6 +1379,20 @@
+     terminal = {"HYPOTHESIS_FAILED", "ABSTAIN_DATA_REQUIREMENT", "FAST_SCREEN_REJECT", "FAST_SCREEN_ELIGIBLE_FOR_FREQTRADE", "ESCROW_INTEGRITY_FAILURE", "ORTHOGONAL_FRONTIER_EXHAUSTED"}
+     if state.get("phase") in terminal:
+         report = {"controller": CONTROLLER_VERSION, "status": state.get("phase"), "candidate": None, "state": state, "updated_at": now_iso()}
++        if state.get("phase") == "ORTHOGONAL_FRONTIER_EXHAUSTED":
++            try:
++                observation = exhausted_frontier_observation(state)
++            except ValueError as exc:
++                observation = {
++                    "schema_version": "v81_exhausted_frontier_observation_v1",
++                    "status": "ERROR_REVIEWED_FRONTIER_CONTRACT",
++                    "reason": str(exc),
++                    "governance_consumer": "cloud-hub-01 / Hermes Agent",
++                    "admission_authorized": False,
++                    "automatic_reopen": False,
++                }
++            report["frontier_observation"] = observation
++            report["status"] = observation["status"]
+         write_json(LATEST_REPORT, report)
+         return report
+ 

@@ -1,0 +1,20 @@
+--- before-source/research_program_controller.py
++++ frozen-candidate/research_program_controller.py
+@@ -698,8 +698,16 @@
+                 }, evidence_refs)
+             branch_class(cash)
+             outcomes[trial_id] = cash
++    registered = {trial['trial_id'] for trial in program['trials']}
++    for task in tasks:
++        params = task.get('params') or {}
++        if params.get('research_program_id') == program['program_id']:
++            if params.get('research_program_sha256') != digest(program):
++                raise ValueError('program_mutation_after_execution')
++            if params.get('research_program_trial_id') not in registered:
++                raise ValueError('unregistered_program_trial')
+     from research_program_review import reviewed_termination
+-    reviewed = reviewed_termination(root, program, tasks, outcomes)
++    reviewed = reviewed_termination(root, program, tasks, outcomes, received_evidence=received_evidence)
+     if reviewed is not None:
+         value, reference = reviewed
+         selection = {"status": "BUDGET_COMPLETE", "review_disposition": reference,

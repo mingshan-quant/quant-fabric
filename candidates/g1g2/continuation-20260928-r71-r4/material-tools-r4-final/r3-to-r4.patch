@@ -1,0 +1,68 @@
+--- r3/material-deployment/deploy_material.py
++++ r4/material-deployment/deploy_material.py
+@@ -167,15 +167,18 @@
+ 
+ def freeze_json(path, value):
+     raw = encoded(value)
+-    if path.exists():
++    if os.path.lexists(path):
+         read(path, sha(raw))
++        fsync_dir(path.parent)
+         return
+     tmp = path.with_name("." + path.name + "." + secrets.token_hex(8))
+-    write_new(tmp, raw)
+-    try:
+-        os.link(tmp, path, follow_symlinks=False)
+-    finally:
+-        tmp.unlink()
++    meta = write_new(tmp, raw)
++    matches(tmp, meta)
++    # No-overwrite is protected by the original lock and external writer fence,
++    # as in switch(); this is NOT a kernel no-replace CAS. Include dangling links.
++    require(not os.path.lexists(path), "frozen_path_appeared:" + str(path))
++    # One name survives a process exit; failed/unpublished temporaries are kept.
++    os.rename(tmp, path)
+     fsync_dir(path.parent)
+ 
+ 
+@@ -387,6 +390,9 @@
+         else:
+             plan = prepare(args, txn, gate)
+         classify(args.root, plan)
++        # Recovery may have stopped after publishing the intent but before fsync.
++        fsync_dir(txn)
++        fsync_dir(txn.parent)
+         gate("before-switch")
+         for name in NAMES:
+             states = classify(args.root, plan)
+@@ -400,6 +406,9 @@
+         require(all(states[n] == "after" for n in NAMES), "incomplete_deployment")
+         proof = gate("installed-fence-retained")
+         classify(args.root, plan)
++        # Already-owned postimages can still have unfinished rename barriers.
++        fsync_dir(args.root / "10_scripts")
++        fsync_dir(txn / "stage")
+         freeze_json(txn / "installed.json", {"intent_sha256": sha(read(txn / "deploy-intent.json")[0]),
+                     "status": "INSTALLED_NOT_ACCEPTED", "governance_registration": False, "live_research_proven": False})
+         return {"status": "INSTALLED_NOT_ACCEPTED", "transaction_dir": str(txn),
+--- r3/material-deployment/rollback_material.py
++++ r4/material-deployment/rollback_material.py
+@@ -65,6 +65,8 @@
+                   "rollback_stage_path")
+         stage = D.physical(txn / stage_name)
+         D.classify(args.root, plan, recovery)
++        # Persist an intent rename interrupted before its directory barrier.
++        D.fsync_dir(txn)
+         gate("before-rollback")
+         for name, row in recovery["files"].items():
+             states = D.classify(args.root, plan, recovery)
+@@ -78,6 +80,9 @@
+         D.require(all(states[n] in ("before", "restored") for n in D.NAMES), "rollback_incomplete")
+         proof = gate("rolled-back-fence-retained")
+         D.classify(args.root, plan, recovery)
++        # Required even when every restore rename happened in an earlier process.
++        D.fsync_dir(args.root / "10_scripts")
++        D.fsync_dir(stage)
+         D.freeze_json(txn / "rolled-back.json", {"deploy_intent_sha256": intent_sha,
+                       "status": "CODE_ROLLED_BACK_ONLY", "business_state_rewound": False})
+         return {"status": "CODE_ROLLED_BACK_ONLY", "source_hashes": D.BASE, "final_drain": proof,

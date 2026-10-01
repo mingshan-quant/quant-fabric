@@ -1,0 +1,126 @@
+--- preimage/deploy_hub_delta.py
++++ deploy_hub_delta.py
+@@ -1,7 +1,7 @@
+ """Small compare-and-swap deployment over existing report/attention locks.
+ 
+-Plan lists exact paths and preimages. No task/ledger writes, service restarts,
+-report generation, notifications or acceptance actions occur here.
++Successor: receipt publication participates in the guarded rollback transaction.
++No task/ledger writes, service restarts, report generation or acceptance actions.
+ """
+ import argparse
+ from contextlib import ExitStack
+@@ -13,6 +13,7 @@
+ from pathlib import Path
+ import stat
+ import tempfile
++from uuid import uuid4
+ 
+ 
+ def sha(raw):
+@@ -37,6 +38,51 @@
+         assert not parent.is_symlink(), str(parent)
+     assert stat.S_ISREG(path.stat().st_mode), str(path)
+     return path.read_bytes()
++
++
++def remove_owned(path, identity, expected=None):
++    try:
++        current = path.lstat()
++    except FileNotFoundError:
++        return
++    if (current.st_dev, current.st_ino) != identity or (
++            expected is not None and read(path) != expected):
++        raise RuntimeError("receipt cleanup CAS conflict: " + str(path))
++    path.unlink()
++
++
++def publish_receipt(path, result):
++    raw = json.dumps(result, ensure_ascii=False, indent=2).encode("utf-8")
++    temporary = path.with_name(".scoped-receipt-" + uuid4().hex)
++    handle = temporary.open("xb")
++    identity = None
++    published = False
++    try:
++        with handle:
++            inode = os.fstat(handle.fileno())
++            identity = (inode.st_dev, inode.st_ino)
++            if handle.write(raw) != len(raw):
++                raise OSError("short receipt write")
++            handle.flush()
++            os.fsync(handle.fileno())
++        current = temporary.lstat()
++        if (current.st_dev, current.st_ino) != identity or read(temporary) != raw:
++            raise RuntimeError("receipt staging CAS conflict")
++        # Same-filesystem hard link publishes complete bytes with exclusive creation.
++        os.link(temporary, path)
++        published = True
++        remove_owned(temporary, identity, raw)
++    except BaseException as error:
++        cleanup_errors = []
++        owned = ([(path, raw)] if published else []) + ([(temporary, None)] if identity else [])
++        for candidate, expected in owned:
++            try:
++                remove_owned(candidate, identity, expected)
++            except Exception as cleanup_error:
++                cleanup_errors.append(str(cleanup_error))
++        if cleanup_errors:
++            raise RuntimeError("receipt cleanup incomplete: " + "; ".join(cleanup_errors)) from error
++        raise
+ 
+ 
+ def apply(root, stage, plan, mode):
+@@ -91,9 +137,9 @@
+                             os.fsync(handle.fileno())
+             materials.append((row, target, old, desired,
+                               stat.S_IMODE(target.stat().st_mode) if old is not None else row.get("mode", 0o644)))
+-        if mode != "dry-run":
+-            changed = []
+-            try:
++        changed = []
++        try:
++            if mode != "dry-run":
+                 for row, target, old, desired, permissions in materials:
+                     assert sha(read(pointer)) == plan["root_pointer_sha256"]
+                     assert (read(target) if target.exists() else None) == old, "concurrent target mutation"
+@@ -104,22 +150,28 @@
+                     changed.append((target, old, desired, permissions))
+                 for _, target, _, desired, _ in materials:
+                     assert (read(target) if target.exists() else None) == desired
+-            except Exception:
+-                # Keep independently changed files rather than overwriting them.
+-                for target, old, desired, permissions in reversed(changed):
+-                    assert (read(target) if target.exists() else None) == desired, "rollback CAS conflict"
++            result = {"at": datetime.now(timezone.utc).isoformat(), "mode": mode,
++                      "files": plan["files"], "root_pointer_sha256": plan["root_pointer_sha256"],
++                      "plan_sha256": sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()),
++                      "independent_acceptance": False, "task_dispatched": False,
++                      "report_generated": False, "notification_sent": False}
++            publish_receipt(receipt_path, result)
++        except BaseException as error:
++            rollback_errors = []
++            # Preserve conflicting external writes; still restore other owned targets.
++            for target, old, desired, permissions in reversed(changed):
++                try:
++                    assert (read(target) if target.exists() else None) == desired, "rollback CAS conflict: " + str(target)
+                     if old is None:
+                         target.unlink()
+                     else:
+                         atomic(target, old, permissions)
+-                raise
+-        result = {"at": datetime.now(timezone.utc).isoformat(), "mode": mode,
+-                  "files": plan["files"], "root_pointer_sha256": plan["root_pointer_sha256"],
+-                  "plan_sha256": sha(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()),
+-                  "independent_acceptance": False, "task_dispatched": False,
+-                  "report_generated": False, "notification_sent": False}
+-        with receipt_path.open("x") as handle:
+-            json.dump(result, handle, ensure_ascii=False, indent=2)
++                    assert (read(target) if target.exists() else None) == old, "rollback readback: " + str(target)
++                except Exception as rollback_error:
++                    rollback_errors.append(str(rollback_error))
++            if rollback_errors:
++                raise RuntimeError("deployment failed; rollback incomplete: " + "; ".join(rollback_errors)) from error
++            raise
+         return result
+ 
+ 

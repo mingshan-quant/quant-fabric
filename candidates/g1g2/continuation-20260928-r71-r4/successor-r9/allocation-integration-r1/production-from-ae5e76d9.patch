@@ -1,0 +1,112 @@
+--- a/10_scripts/research_development_finite_allocation.py
++++ b/10_scripts/research_development_finite_allocation.py
+@@ -97,8 +97,15 @@
+             "standalone_policy_scope")
+     require(all(k in policy for k in ("proposal_interface", "material_contract", "consumer_version")),
+             "version_bindings_required")
+-    require(native["predecessor_policy"] == {"path": versions.POLICY_PATH, "sha256": versions.POLICY_SHA},
+-            "only_qualified07_predecessor_supported")
++    predecessor = native["predecessor_policy"]
++    require(isinstance(predecessor, dict) and set(predecessor) == {"path", "sha256"}
++            and isinstance(predecessor["sha256"], str)
++            and re.fullmatch("[0-9a-f]{64}", predecessor["sha256"]), "predecessor_reference")
++    if predecessor != {"path": versions.POLICY_PATH, "sha256": versions.POLICY_SHA}:
++        prior = object_ref(root, predecessor)
++        require(predecessor["path"] == str(directory(prior) / "policy.json")
++                and prior.get("finite_allocation", {}).get("schema_version") == SCHEMA
++                and prior["policy_id"] != policy["policy_id"], "finite_predecessor_identity")
+     require(type(policy.get("canonical_floor")) is int and policy["canonical_floor"] >= 0,
+             "canonical_floor")
+     require(timestamp(native["at_utc"]) <= timestamp(policy["not_before"])
+@@ -222,11 +229,61 @@
+     require(state["status"] in QUIESCENT, "program_not_quiescent")
+ 
+ 
++def settled_predecessor(root, ref, registry):
++    """Exact current registered predecessor; no recursive lineage/history scan."""
++    pointer = registry.get("development_supply") or {}
++    require(pointer.get("enabled") is True
++            and {k: pointer.get(k) for k in ("path", "sha256")} == ref, "current_predecessor")
++    if ref == old07(root):
++        return
++    policy = object_ref(root, ref)
++    base = directory(policy)
++    require(ref["path"] == str(base / "policy.json"), "finite_predecessor_identity")
++    # Historical authentication intentionally survives expiry and code upgrades.
++    # It validates this registration and spent claims, not a new admission.
++    verify_policy(root, policy, registry, for_admission=False)
++    plan = legacy.decode(versions.raw_file(physical(root, base / "registration-intent.json"), limit=16777216))
++    require(pointer.get("initial_material") == plan["initial_material_reference"], "predecessor_material_pointer")
++    from research_development_supply import rounds_at, validate_request, canonical_request, received_proposal, visible_publication_for_recovery
++    rows = rounds_at(root, policy)
++    require(len(rows) <= policy["budget"]["max_proposals"], "predecessor_proposal_cap")
++    published = 0
++    for i, row in enumerate(rows, 1):
++        folder, request, decision = row["directory"], row["request"], row.get("decision") or {}
++        require(folder == physical(root, base / "requests" / str(i).zfill(3))
++                and row["sequence"] == i and decision.get("status") in TERMINALS,
++                "predecessor_unsettled_request")
++        validate_request(request["task"], root, for_admission=False, allow_resolved=True)
++        received = received_proposal(root, request,
++            canonical_request(root, request["task"]["task_id"], policy["canonical_floor"]))
++        require(received["status"] in {"RECEIVED", "HONEST_ABSTAIN", "PROPOSAL_REJECTED", "EXECUTION_FAILURE"}
++                and decision.get("source_reference") == received.get("reference")
++                and received.get("reference"), "predecessor_unsettled_custody")
++        if decision["status"] == "PROGRAM_PUBLISHED":
++            require((folder / "publication.json").is_file()
++                    and visible_publication_for_recovery(root, folder, request), "predecessor_unsettled_publication")
++            publication = legacy.decode(versions.raw_file(folder / "publication.json"))
++            require(decision.get("program") == publication, "predecessor_publication_identity")
++            from research_program_controller import program_runtime
++            state, _ = program_runtime(object_ref(root, publication["program"]), root)
++            require(state["status"] in QUIESCENT, "predecessor_program_not_quiescent")
++            published += 1
++        else:
++            require(not any((folder / name).exists() for name in
++                    ("publication.json", "publication-intent.json", "allocation.json")),
++                    "predecessor_unsettled_publication")
++    cap = policy["budget"]["max_economic_executions"]
++    require(published <= cap, "predecessor_economic_cap")
++    require(datetime.now(timezone.utc) >= timestamp(policy["expires_at"])
++            or len(rows) == policy["budget"]["max_proposals"] or (cap > 0 and published == cap),
++            "predecessor_not_exhausted_or_expired")
++
++
+ def make_plan(root, bindings, before_raw, registered_at, *, live):
+     native = read_decision(root, bindings)
+     limits = resource(root, native)
+     qualification(root, bindings, native, live=live)
+-    require(old07(root) == native["predecessor_policy"], "predecessor_custody")
++    old07(root)
+     require(sha(before_raw) == native["registry_before_sha256"], "signed_registry_preimage")
+     before = legacy.decode(before_raw)
+     pointer = before.get("development_supply") or {}
+@@ -243,6 +300,7 @@
+         # canonical_request selects exact task identities on both sides of it.
+         require(legacy.canonical_floor(root) >= policy["canonical_floor"], "canonical_floor_rollback")
+         quiescent(root, before)
++        settled_predecessor(root, native["predecessor_policy"], before)
+     descriptor = material(root, native) if live else None
+     return native, limits, before, descriptor
+ 
+--- a/10_scripts/research_development_supply.py
++++ b/10_scripts/research_development_supply.py
+@@ -525,7 +525,8 @@
+         raise ValueError('supply_material_reopen_authenticated_abstain')
+ 
+ 
+-def validate_request(task,root=ROOT,*,for_admission=True):
++def validate_request(task,root=ROOT,*,for_admission=True,allow_resolved=False):
++    if allow_resolved and for_admission:raise ValueError('supply_resolved_custody_only')
+     params=task.get('params') or {}
+     if for_admission:
+         from research_supply_versions import reject_retired_task
+@@ -588,7 +589,7 @@
+         if k=='params':
+             if any(params.get(pk)!=pv for pk,pv in v.items()):raise ValueError('supply_admission_params')
+         elif task.get(k)!=v:raise ValueError('supply_admission_envelope:'+k)
+-    if (path.parent/'decision.json').exists():raise ValueError('supply_request_already_resolved')
++    if (path.parent/'decision.json').exists() and not allow_resolved:raise ValueError('supply_request_already_resolved')
+ 
+ 
+ def observed_execution_keys(root,registry,identity=semantic_dsl):

@@ -1,0 +1,282 @@
+--- worker-v108/local_worker_client.py
++++ worker-v109/local_worker_client.py
+@@ -20,6 +20,7 @@
+ import hashlib
+ import hmac
+ import math
++import ntpath
+ import os
+ import platform
+ import re
+@@ -38,14 +39,14 @@
+ from datetime import datetime, timezone, timedelta
+ from enum import Enum
+ from email.utils import parsedate_to_datetime
+-from pathlib import Path
++from pathlib import Path, PureWindowsPath
+ from typing import Dict, List, Optional, Tuple
+ from urllib.request import Request, urlopen
+ from urllib.error import URLError, HTTPError
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.108"
++VERSION = "1.1.23.109"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -1294,6 +1295,7 @@
+             "native_stake_rounding_interval_v1123_105",
+             "freqtrade_original_export_recovery_v1123_105",
+             "freqtrade_native_execution_conformance_v1123_108",
++            "research_artifact_compact_workspace_v1",
+             "worker_host_observability_v1",
+             "heartbeat_version_report", "capability_report", "worker_self_update",
+             "worker_self_update_idempotent",
+@@ -1625,9 +1627,54 @@
+             or raw.startswith("/")
+             or any(part in {"", ".", ".."} for part in parts)
+             or any("\x00" in part for part in parts)
++            or any(re.search(r'[<>:"|?*\x00-\x1f]', part) or part.endswith((".", " "))
++                   or (ntpath.isreserved(part) if hasattr(ntpath, "isreserved")
++                       else PureWindowsPath(part).is_reserved()) for part in parts)
+         ):
+             return ""
+         return "/".join(parts)
++
++    @staticmethod
++    def _research_artifact_path_budget(path):
++        # Budget absolute UTF-16 code units, including the transport partial
++        # suffix at its call site. Do not depend on target long-path policy.
++        if len(os.path.abspath(str(path)).encode("utf-16-le")) // 2 > 240:
++            raise RuntimeError("artifact_workspace_path_budget_exceeded")
++
++    @classmethod
++    def _research_artifact_local_path(cls, root, relative):
++        name = cls._research_artifact_member_name(relative)
++        if not name:
++            raise RuntimeError("artifact_local_path_invalid")
++        target = root / name
++        cls._research_artifact_path_budget(target)
++        for candidate in (root, *(root / path for path in target.relative_to(root).parents)):
++            if candidate.is_symlink() or getattr(candidate, "is_junction", lambda: False)():
++                raise RuntimeError("artifact_local_path_link")
++        if target.is_symlink() or getattr(target, "is_junction", lambda: False)():
++            raise RuntimeError("artifact_local_path_link")
++        if root.resolve() not in target.resolve().parents:
++            raise RuntimeError("artifact_local_path_escape")
++        if target.is_file() and target.stat().st_nlink != 1:
++            raise RuntimeError("artifact_local_path_link")
++        return target
++
++    def _research_artifact_compact_workspace(self, identity):
++        """Full immutable identity selects a cache; attempts never name task IDs."""
++        workspace_id = hashlib.sha256(self._research_artifact_canonical_json(identity)).hexdigest()
++        root = self.work_dir / ".qf_ra"
++        final = root / workspace_id
++        stage = root / ("." + uuid.uuid4().hex + ".part")
++        for path in (self.work_dir, root, final, stage):
++            if path.is_symlink() or getattr(path, "is_junction", lambda: False)():
++                raise RuntimeError("artifact_local_path_link")
++        for parent in (final, stage):
++            for name in ("manifest.json", ".materialization.json", "transport.zip",
++                         "manifest.sidecar.json"):
++                self._research_artifact_path_budget(parent / name)
++        for name in ("transport.zip", "manifest.sidecar.json"):
++            self._research_artifact_path_budget(stage / ("." + name + "." + "0" * 32 + ".partial"))
++        return root, final, stage
+ 
+     def _research_artifact_identity_from_params(self, params):
+         spec = params.get("research_input_artifact")
+@@ -1791,34 +1838,18 @@
+         if not required:
+             return {"ok": False, "requested": True, "errors": ["artifact_required_components_missing"]}
+ 
+-        safe_task = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(task_id)).strip("._")[:160] or "task"
+-        root_parent = self.work_dir / "research_input_artifacts" / safe_task
+-        final_root = root_parent / f"{artifact_id}-{artifact_version}"
+-        marker = final_root / ".materialization.json"
+-        if final_root.is_dir() and marker.is_file():
+-            try:
+-                marker_data = json.loads(marker.read_text(encoding="utf-8"))
+-                cached_manifest = json.loads((final_root / "manifest.json").read_text(encoding="utf-8"))
+-                if (
+-                    marker_data.get("bundle_sha256") == bundle_sha
+-                    and marker_data.get("manifest_sha256") == manifest_sha
+-                ):
+-                    cached = self._research_artifact_prepared_result(
+-                        final_root, cached_manifest, bundle_sha, manifest_sha
+-                    )
+-                    if cached.get("ok"):
+-                        cached["cache_hit"] = True
+-                        return cached
+-                    return cached
+-            except Exception:
+-                return {"ok": False, "requested": True, "errors": ["cached_artifact_manifest_unreadable"]}
+-
+-        stage_root = root_parent / f".{artifact_id}-{artifact_version}.{uuid.uuid4().hex}.part"
+-        bundle_path = stage_root / "transport.zip"
+-        manifest_path = stage_root / "manifest.sidecar.json"
++        workspace_identity = {
++            "schema_version": "research_input_artifact_materialization_v2",
++            "task_id": str(task_id), "consumer_node": self.node_id,
++            "artifact_id": artifact_id, "artifact_version": artifact_version,
++            "bundle_sha256": bundle_sha, "manifest_sha256": manifest_sha,
++            "research_identity_sha256": expected_identity_hash,
++        }
+         from qf_research_artifact_transport import ArtifactDownloadError, download_atomic
+         transport_events = []
+-        artifact_stage = "manifest_download"
++        artifact_stage = "workspace_preflight"
++        stage_root = None
++        stage_created = False
+ 
+         def observe_transport(event):
+             transport_events.append(event)
+@@ -1827,12 +1858,31 @@
+                 logger.info("research_artifact_transport %s", json.dumps(event, sort_keys=True))
+ 
+         try:
+-            stage_root.mkdir(parents=True, exist_ok=False)
+-            download_atomic(
+-                manifest_url, manifest_path, manifest_sha, stage="manifest",
+-                ca_file=self.client.ca_file, user_agent=f"quant-fabric-worker/{VERSION}",
+-                max_bytes=1024 * 1024, total_seconds=120, observe=observe_transport,
+-            )
++            root_parent, final_root, stage_root = self._research_artifact_compact_workspace(workspace_identity)
++            cache_hit = final_root.exists()
++            material_root = final_root if cache_hit else stage_root
++            bundle_path = self._research_artifact_local_path(material_root, "transport.zip")
++            manifest_path = self._research_artifact_local_path(
++                material_root, "manifest.json" if cache_hit else "manifest.sidecar.json")
++            if cache_hit:
++                artifact_stage = "cache_validation"
++                marker = self._research_artifact_local_path(final_root, ".materialization.json")
++                marker_data = json.loads(marker.read_bytes())
++                if not isinstance(marker_data, dict) or any(
++                    marker_data.get(key) != value for key, value in workspace_identity.items()
++                ):
++                    raise RuntimeError("artifact_cached_identity_mismatch")
++                if file_hash(str(bundle_path)) != bundle_sha:
++                    raise RuntimeError("artifact_cached_bundle_hash_mismatch")
++            else:
++                stage_root.mkdir(parents=True, exist_ok=False)
++                stage_created = True
++                artifact_stage = "manifest_download"
++                download_atomic(
++                    manifest_url, manifest_path, manifest_sha, stage="manifest",
++                    ca_file=self.client.ca_file, user_agent=f"quant-fabric-worker/{VERSION}",
++                    max_bytes=1024 * 1024, total_seconds=120, observe=observe_transport,
++                )
+             artifact_stage = "manifest_validation"
+             if file_hash(str(manifest_path)) != manifest_sha:
+                 raise RuntimeError("artifact_manifest_hash_mismatch")
+@@ -1907,6 +1957,7 @@
+                 raise RuntimeError("artifact_components_missing")
+             component_names = set()
+             declared_paths = set()
++            windows_paths = set()
+             expected_pairs = params.get("data_pairs") or params.get("pairs") or [params.get("pair")]
+             if isinstance(expected_pairs, str):
+                 expected_pairs = [expected_pairs]
+@@ -1919,8 +1970,10 @@
+                 relative = self._research_artifact_member_name(item.get("artifact_path"))
+                 if not component or component in component_names:
+                     raise RuntimeError("artifact_component_duplicate_or_missing")
+-                if not relative or not relative.startswith("data/") or relative in declared_paths:
++                if not relative or not relative.startswith("data/") or relative.casefold() in windows_paths:
+                     raise RuntimeError("artifact_component_path_duplicate_or_invalid")
++                self._research_artifact_local_path(material_root, relative)
++                self._research_artifact_local_path(final_root, relative)
+                 if item.get("artifact_type") != "freqtrade_json_rows_v1":
+                     raise RuntimeError(f"artifact_component_type_invalid:{component}")
+                 if not self._research_artifact_sha256(item.get("sha256")):
+@@ -1936,16 +1989,18 @@
+                     raise RuntimeError(f"artifact_component_timeframe_mismatch:{component}")
+                 component_names.add(component)
+                 declared_paths.add(relative)
++                windows_paths.add(relative.casefold())
+             if not required.issubset(component_names):
+                 raise RuntimeError(
+                     "artifact_required_components_missing:" + ",".join(sorted(required - component_names))
+                 )
+-            artifact_stage = "bundle_download"
+-            download_atomic(
+-                bundle_url, bundle_path, bundle_sha, stage="bundle",
+-                ca_file=self.client.ca_file, user_agent=f"quant-fabric-worker/{VERSION}",
+-                max_bytes=128 * 1024 * 1024, total_seconds=300, observe=observe_transport,
+-            )
++            if not cache_hit:
++                artifact_stage = "bundle_download"
++                download_atomic(
++                    bundle_url, bundle_path, bundle_sha, stage="bundle",
++                    ca_file=self.client.ca_file, user_agent=f"quant-fabric-worker/{VERSION}",
++                    max_bytes=128 * 1024 * 1024, total_seconds=300, observe=observe_transport,
++                )
+             artifact_stage = "bundle_validation"
+             if file_hash(str(bundle_path)) != bundle_sha:
+                 raise RuntimeError("artifact_bundle_hash_mismatch")
+@@ -1969,22 +2024,22 @@
+                         raise RuntimeError("artifact_member_outside_data_root")
+                     if name not in declared_paths:
+                         raise RuntimeError("artifact_member_not_declared_in_manifest")
+-                    target = stage_root / name
+-                    target.parent.mkdir(parents=True, exist_ok=True)
+-                    with archive.open(info, "r") as source, target.open("wb") as dest:
+-                        shutil.copyfileobj(source, dest, length=1024 * 1024)
++                    target = self._research_artifact_local_path(material_root, name)
++                    if not cache_hit:
++                        target.parent.mkdir(parents=True, exist_ok=True)
++                        with archive.open(info, "r") as source, target.open("xb") as dest:
++                            shutil.copyfileobj(source, dest, length=1024 * 1024)
+                 bundle_manifest = archive.read("manifest.json")
+             if declared_paths - member_names:
+                 raise RuntimeError("artifact_declared_component_missing_from_bundle")
+             if hashlib.sha256(bundle_manifest).hexdigest() != manifest_sha or bundle_manifest != manifest_bytes:
+                 raise RuntimeError("artifact_bundle_manifest_mismatch")
+-            stage_data_root = stage_root / "data"
+             for item in components:
+                 component = str(item.get("component") or item.get("kind") or "").lower()
+                 relative = self._research_artifact_member_name(item.get("artifact_path"))
+                 if not relative or not relative.startswith("data/"):
+                     raise RuntimeError(f"artifact_component_path_invalid:{component}")
+-                path = stage_root / relative
++                path = self._research_artifact_local_path(material_root, relative)
+                 if not path.is_file():
+                     raise RuntimeError(f"artifact_component_file_missing:{component}")
+                 actual = file_hash(str(path))
+@@ -2010,18 +2065,14 @@
+                         raise RuntimeError(f"artifact_component_future_data:{component}")
+                 if item.get("data_completeness") not in {"complete", "partial", "excluded_buckets_declared"}:
+                     raise RuntimeError(f"artifact_component_completeness_semantics_invalid:{component}")
++            if cache_hit:
++                prepared = self._research_artifact_prepared_result(
++                    final_root, manifest, bundle_sha, manifest_sha)
++                prepared["cache_hit"] = True
++                return prepared
+             stage_manifest = stage_root / "manifest.json"
+             stage_manifest.write_bytes(manifest_bytes)
+-            marker_data = {
+-                "schema_version": "research_input_artifact_materialization_v1",
+-                "artifact_id": artifact_id,
+-                "artifact_version": artifact_version,
+-                "bundle_sha256": bundle_sha,
+-                "manifest_sha256": manifest_sha,
+-                "task_id": task_id,
+-                "consumer_node": self.node_id,
+-                "materialized_at": now_iso(),
+-            }
++            marker_data = dict(workspace_identity, materialized_at=now_iso())
+             (stage_root / ".materialization.json").write_text(
+                 json.dumps(marker_data, ensure_ascii=True, sort_keys=True, indent=2) + "\n",
+                 encoding="utf-8",
+@@ -2037,7 +2088,8 @@
+             return prepared
+         except Exception as exc:
+             try:
+-                shutil.rmtree(stage_root, ignore_errors=True)
++                if stage_created:
++                    shutil.rmtree(stage_root, ignore_errors=True)
+             except Exception:
+                 pass
+             detail = exc.detail if isinstance(exc, ArtifactDownloadError) else {}

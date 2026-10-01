@@ -1,0 +1,200 @@
+--- a/10_scripts/research_proposal_interface.py
++++ b/10_scripts/research_proposal_interface.py
+@@ -14,6 +14,14 @@
+ 
+ SCHEMA = "research_proposal_interface_v2"
+ LEGACY_SCHEMA = "research_proposal_interface_v1"
++REQUEST_GRAMMAR = {
++    "schema_version": "research_request_grammar_projection_v1",
++    "capability_source": "authenticated_validator_inputs_renderer_behavior",
++    "v3_operators": ["add", "subtract", "divide"],
++    "historical_renderer": "retain_exact_v2_grammar",
++    "prospective_context_field": "request_grammar_projection",
++    "changes_old_requests": False,
++}
+ SOURCES = (
+     "research_proposal_interface.py", "research_development_supply.py",
+     "research_development_supply_contract.py", "research_development_materializer.py",
+@@ -59,7 +67,8 @@
+                 "source_path:" + name)
+         refs.append({"path": str(path.relative_to(root)), "sha256": sha(path.read_bytes())})
+     return {"schema_version": SCHEMA, "rules": copy.deepcopy(RULES), "sources": refs,
+-            "does_not_guarantee_valid_model_output": True, "changes_old_requests": False}
++            "does_not_guarantee_valid_model_output": True, "changes_old_requests": False,
++            "request_grammar": copy.deepcopy(REQUEST_GRAMMAR)}
+ 
+ 
+ def _verify_interface(root, policy):
+@@ -216,7 +225,7 @@
+         raise InterfaceDrift(str(exc)) from exc
+ 
+ 
+-def grammar(scope, expression_v3=False):
++def grammar(scope, expression_v3=False, *, prospective=False):
+     from research_development_supply_contract import typed_dsl_guidance_v2
+     base = typed_dsl_guidance_v2(scope)
+     if expression_v3:
+@@ -246,11 +255,15 @@
+            "directly or transitively to a signal; an unused mark feature does not implement a mark relation. "
+            "Temporal difference is NOT close-minus-mark. Match the described mechanism to actual math; "
+            "unsupported relation => abstain, never replace it with a different calculation. ")
+-    return pin + base
+-
+-
+-def fixture(scope):
+-    return {"schema_version": "deterministic_hypothesis_dsl_v2", "research_only": True,
++    projection = ("Request grammar projection " + REQUEST_GRAMMAR["schema_version"] + ". "
++        "Response envelope keys ONLY: mechanism_class,hypothesis,directional_bias,abstain,evidence_used,"
++        "uncertainty,falsifiers,data_limitations,freqtrade_followup,challenge_nonce,input_request_sha256,"
++        "non_fixture_guard. No extra keys; in particular do not emit a type field. ")
++    return (projection if prospective else "") + pin + base
++
++
++def fixture(scope, expression_v3=False):
++    value = {"schema_version": "deterministic_hypothesis_dsl_v2", "research_only": True,
+             "live_forbidden": True, "deploy_forbidden": True, "dry_run_forbidden": True,
+             "timeframe": "1h", "startup_candle_count": 240, "can_short": True,
+             "runtime_inputs": {"informative_pairs": copy.deepcopy(scope["informative_pairs"]),
+@@ -264,6 +277,46 @@
+                 "enter_short": None, "exit_long": {"op": "lt", "feature": "shape_only", "value": 0},
+                 "exit_short": None}, "risk": {"stoploss": -0.05, "minimal_roi": {"0": 0.05}}}
+ 
++    if expression_v3:
++        value["schema_version"] = "deterministic_hypothesis_dsl_v3"
++        value["features"] = [
++            {"name": "left", "source": {"kind": "candle", "column": "close", "lag_buckets": 1},
++             "transforms": []},
++            {"name": "right", "source": {"kind": "candle", "column": "open", "lag_buckets": 1},
++             "transforms": []},
++            {"name": "shape_only", "source": {"kind": "feature", "feature": "left"},
++             "transforms": [{"op": "add", "feature": "right"},
++                {"op": "subtract", "feature": "right"},
++                {"op": "divide", "feature": "right", "zero_denominator_policy": "propagate_missing_no_fill"},
++                {"op": "add", "value": 1}, {"op": "subtract", "value": 1},
++                {"op": "divide", "value": 2, "zero_denominator_policy": "propagate_missing_no_fill"}]}]
++    return value
++
++
++def request_expression_v3(scope, inputs):
++    """Probe only the renderer already authenticated by validator_inputs."""
++    dsl = inputs[0]
++    probe = fixture(scope)
++    probe["schema_version"] = "deterministic_hypothesis_dsl_v3"
++    try:
++        dsl.validate_execution_contract(probe)
++    except dsl.ContractError as exc:
++        if str(exc) == "execution_contract_schema_invalid":
++            return False
++        raise InterfaceDrift("request_grammar_capability:" + str(exc)) from exc
++    except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
++        raise InterfaceDrift("request_grammar_capability:" + str(exc)) from exc
++    try:
++        value = fixture(scope, expression_v3=True)
++        checked = strict_validate(value, *inputs)
++        require(checked == value, "request_grammar_probe_normalized")
++        source = dsl.render_strategy_source("RequestGrammarCapabilityProbe", checked)
++        require(isinstance(source, str) and bool(source.strip()), "request_grammar_renderer_empty")
++        compile(source, "<request-grammar-capability-probe>", "exec")
++    except (ValueError, KeyError, TypeError, OSError, SyntaxError, AttributeError) as exc:
++        raise InterfaceDrift("request_grammar_capability:" + str(exc)) from exc
++    return True
++
+ 
+ def build_request(root, policy, sequence, context, observations):
+     if "proposal_interface" not in policy:
+@@ -271,12 +324,34 @@
+         return model_request(policy, sequence, context, observations)
+     verify_interface(root, policy)
+     scope = context["material_projection"]["feature_scope"]
+-    strict_validate(fixture(scope), *validator_inputs(root, policy, context))
++    inputs = validator_inputs(root, policy, context)
++    expression_v3 = projected_request_expression_v3(root, policy, context, scope, inputs)
++    strict_validate(fixture(scope), *inputs)
+     from research_material_projection import build_initial_material_request, build_material_request, request_transport_proof
+     builder = build_material_request if "material_reopen" in context else build_initial_material_request
+-    task = builder(policy, sequence, context, observations, grammar(scope))
++    task = builder(policy, sequence, context, observations,
++                   grammar(scope, expression_v3=expression_v3,
++                           prospective="request_grammar_projection" in context))
+     request_transport_proof(task)
+     return task
++
++
++def projected_request_expression_v3(root, policy, context, scope, inputs, historical_v3=False):
++    # Existing contexts retain their original route even with a v3 template.
++    if "request_grammar_projection" not in context:
++        return historical_v3
++    try:
++        from research_supply_migration import renderer_reference
++        renderer = renderer_reference(root, policy, context)
++        read_reference(root, renderer)
++        expected = {"schema_version": REQUEST_GRAMMAR["schema_version"],
++                    "execution_schema": "deterministic_hypothesis_dsl_v3",
++                    "renderer": renderer}
++        require(context["request_grammar_projection"] == expected, "request_grammar_projection_identity")
++        require(request_expression_v3(scope, inputs), "request_grammar_v3_unavailable")
++    except (ValueError, KeyError, TypeError, OSError) as exc:
++        raise InterfaceDrift("request_grammar_projection:" + str(exc)) from exc
++    return True
+ 
+ 
+ def validate_received(root, policy, request, model):
+--- a/10_scripts/research_material_contract.py
++++ b/10_scripts/research_material_contract.py
+@@ -56,7 +56,8 @@
+         require(path.is_file() and path.resolve() == path
+                 and path.stat().st_size < 524288, "source_path:" + name)
+         sources.append({"path": "10_scripts/" + name, "sha256": sha(path.read_bytes())})
+-    return {"schema_version": SCHEMA, "sources": sources}
++    return {"schema_version": SCHEMA, "sources": sources,
++            "request_grammar": copy.deepcopy(legacy.REQUEST_GRAMMAR)}
+ 
+ 
+ def verify_binding(root, policy):
+@@ -165,7 +166,7 @@
+         raise legacy.InterfaceDrift(str(exc)) from exc
+ 
+ 
+-def grammar(scope, material, custody_view=False, expression_v3=False):
++def grammar(scope, material, custody_view=False, expression_v3=False, *, prospective=False):
+     model_material = copy.deepcopy(material)
+     if custody_view:
+         coverage = model_material['verified_archive_coverage']
+@@ -189,7 +190,7 @@
+             'max composed lookback240 uses verified executor history, not preview length. '
+             'Preview cannot estimate unseen-window statistics; historical as-of revisions remain unproven. '
+             'Parent code is context, not extra permission; funding stays cost events. '
+-            'Material summary: '+render(model_material)+'. '+legacy.grammar(scope,True))
++            'Material summary: '+render(model_material)+'. '+legacy.grammar(scope,True,prospective=prospective))
+     description = (
+         "Material contract " + (SCHEMA if expression_v3 else LEGACY_SCHEMA) + ". Permitted transform math (x is current series): "
+         + render(TRANSFORMS | EXPRESSION_TRANSFORMS if expression_v3 else TRANSFORMS) + ". "
+@@ -208,7 +209,7 @@
+         "construction. Full windows/no fill/lag>=1 remain required; transformed NaNs can still occur. "
+         "Verified material summary: " + render(model_material) + ". "
+     )
+-    return description + legacy.grammar(scope, expression_v3)
++    return description + legacy.grammar(scope, expression_v3, prospective=prospective)
+ 
+ 
+ def build_request(root, policy, sequence, context, observations):
+@@ -216,13 +217,17 @@
+         return legacy.build_request(root, policy, sequence, context, observations)
+     material = verified_material(root, policy, context)
+     scope = context["material_projection"]["feature_scope"]
+-    legacy.strict_validate(legacy.fixture(scope), *legacy.validator_inputs(root, policy, context))
++    inputs = legacy.validator_inputs(root, policy, context)
++    expression_v3 = legacy.projected_request_expression_v3(
++        root, policy, context, scope, inputs, historical_v3="expression_capability" in context)
++    legacy.strict_validate(legacy.fixture(scope), *inputs)
+     builder = (projection.build_material_request if "material_reopen" in context
+                else projection.build_initial_material_request)
+     task = builder(
+         policy, sequence, context, observations,
+         grammar(scope, material, projection.lossless_v2_enabled(policy, context)
+-                or projection.expression_lossless_enabled(policy, context), "expression_capability" in context))
++                or projection.expression_lossless_enabled(policy, context), expression_v3,
++                prospective="request_grammar_projection" in context))
+     projection.request_transport_proof(task)
+     return task
+ 

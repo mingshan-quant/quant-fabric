@@ -1,0 +1,20 @@
+--- observed-live/local_worker_client.py
++++ pinned-package120/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.118"
++VERSION = "1.1.23.120"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -1454,7 +1454,7 @@
+             "deepseek_harness_headless_profile_repair_v1123_101",
+             "deepseek_harness_structured_stderr_semantics_v1123_102",
+         ]
+-        if normalize_worker_version(VERSION) == "1.1.23.118":
++        if normalize_worker_version(VERSION) == "1.1.23.120":
+             static_capabilities.append("paired_live_preflight_v1")
+         return list(
+             dict.fromkeys(

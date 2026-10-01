@@ -1,0 +1,57 @@
+--- preimage/hypothesis_execution_gate.py	2026-07-15 09:14:16
++++ staging/hypothesis_execution_gate.py	2026-07-15 09:02:22
+@@ -24,7 +24,7 @@
+ from research_identity_v7 import attach_research_identity
+ 
+ 
+-ROOT = Path("/opt/quant-fabric")
++ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
+ LEDGERS = ROOT / "14_ledgers"
+ REPORTS = ROOT / "04_reports"
+ WORKER_SOURCE = (
+@@ -205,6 +205,10 @@
+             "oos_seal": contract.get("oos_seal") or {},
+             "sealed_oos_id": contract.get("sealed_oos_id"),
+             "mechanism_spec_sha256": contract.get("mechanism_spec_sha256"),
++            "mechanism_grammar_version": contract.get("mechanism_grammar_version"),
++            "semantic_lineage_sha256": contract.get("semantic_lineage_sha256"),
++            "mechanism_lineage_id": contract.get("mechanism_lineage_id"),
++            "mechanism_experiment_sha256": contract.get("mechanism_experiment_sha256"),
+             "data_requirements": contract.get("data_requirements") or {},
+             "artifact_type": "hub_inline_research_strategy",
+             "target_nodes": ["local-02"],
+@@ -503,7 +507,8 @@
+         if params.get("artifact_deploy_scope") != "ephemeral_research_only":
+             errors.append("artifact_deploy_scope_invalid")
+         if params.get("generated_by") in {
+-            "strategy_family_proposer_v1", "strategy_family_proposer_v2"
++            "strategy_family_proposer_v1", "strategy_family_proposer_v2",
++            "strategy_family_proposer_v3",
+         }:
+             if str(params.get("strategy_contract_sha256") or "") != str(
+                 (artifact or {}).get("contract_sha256") or ""
+@@ -515,7 +520,9 @@
+                 errors.append("knowledge_cutoff_mismatch")
+             if params.get("oos_seal") != (artifact or {}).get("oos_seal"):
+                 errors.append("oos_seal_mismatch")
+-            if params.get("generated_by") == "strategy_family_proposer_v2":
++            if params.get("generated_by") in {
++                "strategy_family_proposer_v2", "strategy_family_proposer_v3"
++            }:
+                 data_pairs = params.get("data_pairs") or []
+                 execution_pairs = params.get("pairs") or []
+                 checks["data_pairs"] = data_pairs
+@@ -533,6 +540,13 @@
+                     (artifact or {}).get("mechanism_spec_sha256")
+                 ):
+                     errors.append("mechanism_spec_sha256_mismatch")
++            if params.get("generated_by") == "strategy_family_proposer_v3":
++                for key in (
++                    "mechanism_grammar_version", "semantic_lineage_sha256",
++                    "mechanism_lineage_id", "mechanism_experiment_sha256",
++                ):
++                    if params.get(key) != (artifact or {}).get(key):
++                        errors.append(f"{key}_mismatch")
+         allowed_stages = (
+             {"discovery", "oos_validation"}
+             if params.get("task_family") == "bnb_strategy_family_artifact_v1"

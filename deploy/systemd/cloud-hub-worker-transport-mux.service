@@ -1,0 +1,23 @@
+# /etc/systemd/system/cloud-hub-worker-transport-mux.service
+[Unit]
+Description=Quant Fabric single-port worker transport multiplexer
+After=network-online.target cloud-hub-api.service cloud-hub-api-tls.service
+Wants=network-online.target cloud-hub-api.service cloud-hub-api-tls.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python /opt/quant-fabric/06_services/cloud-hub-api/worker_transport_mux.py
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/quant-fabric/05_logs
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=cloud-hub-worker-transport-mux
+
+[Install]
+WantedBy=multi-user.target

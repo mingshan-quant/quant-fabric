@@ -1,0 +1,55 @@
+--- R3/operating_report.py
++++ R4/operating_report.py
+@@ -365,7 +365,7 @@
+     lines = [f'# 截至{end:%Y年%m月%d日}06:00的过去24小时',
+         f'北京时间 [{start:%m-%d %H:%M}, {end:%m-%d %H:%M})。',
+         f"报告 `{text(report['report_id'],60)}`／修订{text(report['revision'],10)}／来源{text(report['source_identity'],16)}",
+-        '经营摘要；长展示字段以省略号标记，完整事件、原因、条件、分母与哈希见同源JSON；不改变统计口径。']
++        '经营摘要；暂停/阻塞详情截短标记…，完整事件、原因、条件、分母与哈希见同源JSON；统计口径不变。']
+     lines += _owner_first_screen(report)
+     lines += ['## 七维经营简表（本期／基线／变化）']
+     from reporting_dimensions import groups
+@@ -386,21 +386,23 @@
+         lines.append(f"- {text(dimension.get('name'),12)}：{text(coverage.get('known'),4)}/{text(coverage.get('total'),4)}已知，{text(dimension.get('direction'),8)}；{fact}")
+     if not ext.get('dimensions'):
+         lines.append('- 七维 UNKNOWN：SEVEN_DIMENSION_SOURCE_NOT_BOUND。')
+-    lines += ['- 方向仅适用已知可比分项，非总评分；负证据增加不等于赚钱退步。',
++    lines += ['- 方向仅适用已知可比分项，非总评分。',
+         '## 当前阻塞与接续',
+-        f"- 当前观测{text(state.get('observed_at'),32)}，与封口累计分开。",
+-        '- 首阻塞与实际接收证据见同源首屏；程序包时间不代证字段事实更新。']
++        f"- 当前观测{text(state.get('observed_at'),32)}，非封口累计。"]
+     supply=s.get('research_supply') or {}; recheck=supply.get('standing_recheck') or {}
+     lines.append(f"- 供给 {text(supply.get('status'),50)}／{text(supply.get('freshness'),12)}；重查 {text(recheck.get('status'),45)}，{text(recheck.get('schedule'),40)}。")
+     if supply.get('reopen_if'):
+         lines.append('- 重开条件：'+text('; '.join(map(str,supply['reopen_if'])),120)+'；全量见JSON。')
+     # These are display excerpts only; the sealed JSON and control rules remain intact.
+-    detail = lambda value, limit=90: text(value, min(limit, 64))
++    def detail(value, limit=90):
++        limit = min(limit, 64)
++        excerpt = text(value, limit + 1)
++        return excerpt[:limit - 1] + '…' if len(excerpt) > limit else excerpt
+     lines += _pause_lines(supply, detail)
+     lines += _blocker_lines(supply, detail)
+     active=state.get('active_tasks')
+     lines.append('- 当前绑定任务：'+('UNKNOWN，缺源。' if active is None else
+-        f'{len(active)}项；不据此推断其他范围或全局无机会。'))
++        f'{len(active)}项；非全局机会数。'))
+     lines += ['## 执行与证据']
+     sep=report.get('separations') or {}
+     if sep.get('status')=='READ':
+@@ -418,13 +420,12 @@
+             and batch['shortfall_bytes']==max(0,batch['target_bytes']-batch['net_reduction_bytes']))
+         if valid:
+             status='目标未达' if batch['shortfall_bytes'] else '仅算术达标，非验收'
+-            lines.append(f"- 冻结批次 BATCH_NET {text(batch.get('batch_id'),40)}：U0={batch['u0']}B，U1={batch['u1']}B；净减少{batch['net_reduction_bytes']}B／目标{batch['target_bytes']}B，短差{batch['shortfall_bytes']}B，{status}。哈希绑定来源；非当前整盘样本、非本窗累计、不代证资产保全或验收。")
++            lines.append(f"- 冻结批次 BATCH_NET {text(batch.get('batch_id'),40)}：U0={batch['u0']}B，U1={batch['u1']}B；净减少{batch['net_reduction_bytes']}B／目标{batch['target_bytes']}B，短差{batch['shortfall_bytes']}B，{status}。非当前盘样本或本窗累计；不代证保全/验收。")
+         else:
+             lines.append('- 冻结批次 BATCH_NET UNKNOWN：容量类型或算术不符；不推断达标。')
+     elif batch_source.get('status')=='UNKNOWN':
+         lines.append('- 冻结批次 BATCH_NET UNKNOWN：'+text(batch_source.get('reason'),90)+'；不推断达标。')
+     lines += [f"- 覆盖完整={text(report.get('coverage_complete'),8)}；缺值保留UNKNOWN。计划源{text(state.get('programs_source_at'),32)}，不以报告时间刷新旧证据。",
+-        '- 资源、费用、Owner动作、知识和接受按首屏同源事实分列；无人发布及Mac读回不互相代证。',
+         f"- 完整入口：`04_reports/operating_daily/{text(report['report_id'],60)}/current.json`。Root {text(report['identities']['root']['version'],12)}；{text(report['schema_version'],30)}。"]
+     result='\n'.join(lines)+'\n'
+     if len(result)>3900:

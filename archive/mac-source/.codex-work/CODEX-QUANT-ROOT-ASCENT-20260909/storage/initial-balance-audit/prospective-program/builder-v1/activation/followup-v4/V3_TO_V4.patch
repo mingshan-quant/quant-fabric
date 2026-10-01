@@ -1,0 +1,234 @@
+--- .codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/storage/initial-balance-audit/prospective-program/builder-v1/activation/followup-v3/enable_v7.py	2026-09-09 22:00:23
++++ .codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/storage/initial-balance-audit/prospective-program/builder-v1/activation/followup-v4/enable_v7.py	2026-09-09 22:31:46
+@@ -33,6 +33,7 @@
+ ORIGINALS = {'root-ascent-20260909-carry-001', 'root-ascent-20260909-carry-001-r1',
+              'root-ascent-20260909-carry-001-r1-compat1'}
+ CAP = 'freqtrade_native_execution_conformance_v1123_108'
++WORKER_MANIFEST = '11_packages/local-worker-client_windows_v1_manifest.json'
+ 
+ 
+ def require(condition, code):
+@@ -286,6 +287,40 @@
+     return {'old_v6_active': True, 'v7_admission_refused': 'program_admission_identity'}
+ 
+ 
++def desired_binding(task, root):
++    expected = task['params']['require_cashflow_worker_identity']
++    require(expected['version'] == '1.1.23.108' and task['require_worker_version'] == 'V1.1.23.108'
++            and CAP in task['required_capabilities'] and task['params'].get('require_native_execution_contract_v1') is True,
++            'exact_native108_task_required')
++    raw = read(root/WORKER_MANIFEST)
++    manifest = json.loads(raw)
++    canonical = json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
++    require(sha(canonical) == expected['manifest_identity_hash'], 'desired_manifest_not_frozen_program_identity')
++    for key in ['package_hash', 'source_hash']:
++        require(manifest.get(key) == expected[key], 'desired_program_identity:'+key)
++    require(str(manifest.get('worker_version') or manifest.get('current_worker_version')).lstrip('Vv') == expected['version'],
++            'desired_program_version')
++    return sha(raw)
++
++
++def wait_worker_check(api, task, root):
++    manifest_sha = desired_binding(task, root)
++    gate = api.worker_gate(task, root)
++    if gate.get('decision') == 'ALLOW':
++        worker_check(api, task, root)
++    else:
++        allowed = {'desired_worker_version_mismatch', 'desired_package_hash_mismatch',
++                   'desired_runtime_source_hash_mismatch', 'canonical_runtime_stale', 'worker_busy',
++                   'required_worker_version_below_minimum', 'canonical_capabilities_missing'}
++        blockers = gate.get('blockers') or []
++        require(gate.get('dispatch_eligible') is False and blockers and all(
++            b in allowed or b.startswith('missing_capabilities:') for b in blockers),
++            'registration_wait_requires_worker_only_blockers')
++    return {'desired_manifest_sha256': manifest_sha, 'observed_decision': gate['decision'],
++            'observed_blockers': gate.get('blockers') or [], 'canonical_identity': gate.get('canonical_identity'),
++            'registration_is_not_readiness': True}
++
++
+ def ensure_no_v7_task(root, task):
+     require(not any(r['id'] == task['task_id'] or r.get('program') == NEW or
+                     r.get('semantic') == task['params'].get('research_semantic_sha256')
+@@ -325,8 +360,12 @@
+             api.validate_registered_task(report['task'], root)
+             api.check_modules()
+             policy(root, report['lifecycle_policy']['sha256'])
++            if report.get('registration_only'):
++                require(desired_binding(report['task'], root) == report['worker_identity']['desired_manifest_sha256'],
++                        'desired_manifest_changed_during_registration')
+         require(read(root/REGISTRY) == target, 'registry_changed_during_validation')
+-        report.update(status='RESTORED' if restoring else 'ENABLED_NO_ENQUEUE', mutation_outcome='VERIFIED')
++        status = 'RESTORED' if restoring else 'REGISTERED_NATIVE_OBSERVER_NO_ADMISSION' if report.get('registration_only') else 'ENABLED_NO_ENQUEUE'
++        report.update(status=status, mutation_outcome='VERIFIED')
+         io.atomic(directory/'receipt.json', encoded(report), label='receipt_final')
+         return public(report)
+     except Exception as primary:
+@@ -361,7 +400,7 @@
+         raise ActivationFailure(public(report)) from primary
+ 
+ 
+-def run(root, old_registry_sha, new_sha, api, directory, observer, *, enable=False, old_sha=OLD_SHA, io=None):
++def run(root, old_registry_sha, new_sha, api, directory, observer, *, enable=False, old_sha=OLD_SHA, io=None, register_wait=False):
+     root, directory = Path(root).resolve(), Path(directory).absolute()
+     io = io or FileIO()
+     with file_lock(observer):
+@@ -375,12 +414,16 @@
+         require(trial['trial_id'] == 'baseline' and not trial.get('depends_on') and not trial.get('when'), 'root_baseline_required')
+         semantic = api.digest(trial['research_identity'])
+         task = api.build_task(program, {'trial': trial, 'research_semantic_sha256': semantic}, root)
++        claim_guard = api.verify_claim_pin_guard(root, task) if enable or register_wait else None
+         candidate = candidate_registry(original, new_sha, old_sha)
+         before = recount(canonical_rows(root), semantic, api.classify, native, api.now())
+-        identity = worker_check(api, task, root)
+-        api.preview(task, root, candidate)
++        identity = wait_worker_check(api, task, root) if register_wait else worker_check(api, task, root)
++        if register_wait:
++            api.preview(task, root, candidate, waiting=True)
++        else:
++            api.preview(task, root, candidate)
+         restored = rollback_behavior(api, task, root, original, old_sha)
+-        report = {'schema_version': 'v7_registry_activation_v3', 'mission': MISSION, 'status': 'PREVIEW_PASS_NOT_ENABLED',
++        report = {'schema_version': 'v7_registry_activation_v4', 'mission': MISSION, 'status': 'PREVIEW_PASS_NOT_ENABLED',
+                   'mutation_outcome': 'NO_MUTATION_IN_THIS_PREVIEW', 'before_registry_sha256': sha(original),
+                   'after_registry_sha256': sha(encoded(candidate)), 'old_registry_base64': base64.b64encode(original).decode(),
+                   'registry_mode': (root/REGISTRY).stat().st_mode & 0o777, 'new_program_sha256': new_sha,
+@@ -389,11 +432,17 @@
+                   'enqueue': False, 'lifecycle_policy': {'path': POLICY, 'sha256': api.policy_sha256,
+                       'terminal': sorted(native['TERMINAL']), 'active': sorted(native['ACTIVE'])},
+                   'source_freeze_required': True, 'arbitrary_foreign_file_writers_serialized': False}
++        report.update(registration_only=register_wait, admission=False, claim=False,
++                      claim_pin_guard_proof=claim_guard,
++                      preemit_and_ingest_dry_run=getattr(api, 'last_preview', 'FINITE_TEST_API_ONLY'),
++                      readiness_consumer='research_program_controller.observer_candidate -> observer_candidate_bridge -> safe_task_ingestion -> /api/task/claim',
++                      fixed_desired_manifest_scope=register_wait,
++                      preview_scope='native_source_derived_v7_baseline_artifact_no_outcome_lineages')
+         require(directory.parent == directory.parent.resolve(), 'plain_report_parent_required')
+         directory.mkdir(mode=0o700, exist_ok=False)
+         io.confirm_directory(directory, label='report_directory')
+         io.atomic(directory/'preview.json', encoded(report), label='preview', exclusive=True)
+-        if not enable:
++        if not enable and not register_wait:
+             io.atomic(directory/'receipt.json', encoded(report), label='preview_receipt', exclusive=True)
+             return public(report)
+         # No preview receipt.json is ever created for an enabling invocation.
+@@ -401,7 +450,8 @@
+             api.check_modules()
+             read(root/REGISTRY, old_registry_sha)
+             require(recount(canonical_rows(root), semantic, api.classify, native, api.now()) == before, 'canonical_task_state_changed')
+-            require(worker_check(api, task, root) == identity, 'worker_generation_changed')
++            current_worker = wait_worker_check(api, task, root) if register_wait else worker_check(api, task, root)
++            require(current_worker == identity, 'worker_generation_changed')
+             read(root/NEW_PATH, new_sha)
+             read(root/OLD_PATH, old_sha)
+             api.check_modules()
+@@ -413,7 +463,7 @@
+     root, intent_path = Path(root).resolve(), Path(intent_path).absolute()
+     io = io or FileIO()
+     report = json.loads(read(intent_path, expected_intent_sha))
+-    require(report.get('schema_version') == 'v7_registry_activation_v3' and report.get('mission') == MISSION, 'intent_identity_required')
++    require(report.get('schema_version') == 'v7_registry_activation_v4' and report.get('mission') == MISSION, 'intent_identity_required')
+     require(report['before_registry_sha256'] == expected_before_sha, 'rollback_operator_preimage_pin')
+     original = base64.b64decode(report['old_registry_base64'], validate=True)
+     require(sha(original) == expected_before_sha, 'rollback_preimage_hash')
+@@ -456,6 +506,11 @@
+         for name, expected in self.pins.items():
+             read(self.root/'10_scripts'/name, expected)
+ 
++    def verify_claim_pin_guard(self, root, task):
++        # Main/Anscombe owns this existing API fix and its independent release
++        # proof. No operator boolean or old API hash can substitute for it.
++        raise ValueError('CLAIM_TASK_PIN_GUARD_UNDEPLOYED_UNVERIFIED')
++
+     def now(self):
+         return datetime.now(timezone.utc)
+ 
+@@ -479,17 +534,34 @@
+     def validate_registered_task(self, task, root):
+         return self.controller.validate_registered_task(task, root)
+ 
+-    def preview(self, task, root, candidate):
++    def preview(self, task, root, candidate, *, waiting=False):
+         require(__name__ == '__main__' and threading.current_thread() is threading.main_thread()
+                 and threading.active_count() == 1, 'single_use_cli_required')
+         require(not self.preview_active, 'overlapping_native_preview_refused')
+         self.preview_active = True
+         original = self.controller.load
++        gate = self.modules['hypothesis_execution_gate.py']
++        original_refresh, original_candidates = gate.load_or_refresh, gate.CANDIDATE_DIR
++        class EmptyCandidateView:
++            def glob(self, pattern):
++                return ()
++        def baseline_artifacts():
++            p = task['params']
++            require(task['task_type'] == 'freqtrade_min_backtest' and p.get('research_program_id') == NEW
++                    and p.get('research_program_trial_id') == 'baseline' and p.get('experiment_kind') == 'BASELINE'
++                    and not p.get('baseline_lineage_id'), 'private_preview_only_root_baseline')
++            read(root/'11_packages/local-worker-client_windows_v1/local_worker_client.py', p['require_cashflow_worker_identity']['source_hash'])
++            rows = [row for row in gate.artifact_rows() if row.get('candidate_id') == p['candidate_id']
++                    and row.get('contract_sha256') == p['strategy_contract_sha256']]
++            require(len(rows) == 1, 'exact_baseline_artifact_required')
++            return {'artifacts': rows}, {'lineages': []}
+         def load_view(path):
+             return copy.deepcopy(candidate) if Path(path) == root/REGISTRY else original(path)
+         # Native admission has no registry-view parameter. This one-process scope
+         # is entered only under the observer lock and is always unwound.
+         self.controller.load = load_view
++        gate.CANDIDATE_DIR = EmptyCandidateView()
++        gate.load_or_refresh = baseline_artifacts
+         try:
+             annotated = copy.deepcopy(task)
+             require(self.modules['hypothesis_execution_gate.py'].annotate_task(annotated).get('status') == 'PASS', 'pre_emit_not_pass')
+@@ -497,10 +569,26 @@
+                 protect_hot=True, dry_run=True, write_evidence=False, payload_label='v7_activation_preview',
+                 capacity_budget=self.modules['observer_candidate_bridge.py'].trusted_program_capacity_budget([annotated]))
+             manifest = result.get('manifest') or {}
+-            require(not manifest.get('errors') and not manifest.get('skipped') and not manifest.get('canonical_transaction') and
+-                    [r['task_id'] for r in manifest.get('ingested', [])] == [task['task_id']], 'ingestion_dry_run_not_exact_pass')
++            require(not manifest.get('skipped') and not manifest.get('canonical_transaction'), 'ingestion_preview_side_effect_or_skip')
++            if waiting and manifest.get('errors'):
++                errors = manifest['errors']
++                require(len(errors) == 1 and not manifest.get('ingested') and str(errors[0].get('error', '')).startswith(
++                    ('worker_pool_dispatch_deferred:', 'worker_dispatch_blocked:')), 'not_worker_only_ingestion_denial')
++                self.modules['safe_task_ingestion.py'].validate_task_semantics(annotated)
++                budget = self.modules['observer_candidate_bridge.py'].trusted_program_capacity_budget([annotated])
++                capacity = self.modules['capacity_guard.py'].current_policy(root, **budget)
++                require(capacity.get('admission_allowed') is True, 'native_capacity_preflight_denied')
++                self.last_preview = {'pre_emit': 'PASS', 'ingestion': 'WORKER_ONLY_DENY',
++                                     'nonworker_semantics': 'PASS', 'capacity': 'PASS',
++                                     'shared_cache_writes': False, 'outcome_lineages_read': False}
++            else:
++                require(not manifest.get('errors') and [r['task_id'] for r in manifest.get('ingested', [])] == [task['task_id']],
++                        'ingestion_dry_run_not_exact_pass')
++                self.last_preview = {'pre_emit': 'PASS', 'ingestion': 'DRY_RUN_PASS',
++                                     'shared_cache_writes': False, 'outcome_lineages_read': False}
+         finally:
+             self.controller.load = original
++            gate.load_or_refresh, gate.CANDIDATE_DIR = original_refresh, original_candidates
+             self.preview_active = False
+ 
+ 
+@@ -516,6 +604,7 @@
+     parser.add_argument('--report-dir', type=Path, required=True)
+     modes = parser.add_mutually_exclusive_group()
+     modes.add_argument('--enable', action='store_true')
++    modes.add_argument('--register-wait', action='store_true', help='Register the frozen plan only; keep native observer/ingestion/claim gates unchanged')
+     modes.add_argument('--restore', type=Path)
+     parser.add_argument('--intent-sha256')
+     args = parser.parse_args()
+@@ -528,13 +617,13 @@
+                 'restore_operator_program_pin')
+     pins = json.loads(read(args.module_pins, args.module_pins_sha256))
+     mandatory = {'research_program_controller.py', 'native_execution_result_custody.py', 'qf_native_execution_contract.py',
+-                 'safe_task_ingestion.py', 'hypothesis_execution_gate.py', 'worker_dispatch_gate.py', 'observer_candidate_bridge.py', 'v8_canonical_kernel.py'}
++                 'safe_task_ingestion.py', 'hypothesis_execution_gate.py', 'worker_dispatch_gate.py', 'observer_candidate_bridge.py', 'v8_canonical_kernel.py', 'capacity_guard.py'}
+     require(set(pins) == mandatory, 'complete_main_reviewed_module_pins_required')
+     api = NativeAPI(args.root, pins, args.lifecycle_policy_sha256)
+     observer = Path('/run/lock/quant-fabric-research-observer.lock')
+     try:
+         result = restore(args.root, args.restore, args.intent_sha256, args.old_registry_sha256, api, observer) if args.restore else run(
+-            args.root, args.old_registry_sha256, args.new_program_sha256, api, args.report_dir, observer, enable=args.enable)
++            args.root, args.old_registry_sha256, args.new_program_sha256, api, args.report_dir, observer, enable=args.enable, register_wait=args.register_wait)
+         print(json.dumps(result, sort_keys=True))
+     except ActivationFailure as error:
+         print(json.dumps(error.result, sort_keys=True), file=sys.stderr)
+

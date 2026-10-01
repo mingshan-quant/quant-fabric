@@ -1,0 +1,45 @@
+--- recovery115/post_activation_rollback.py
++++ post-activation-recovery/post_activation_rollback.py
+@@ -1,4 +1,4 @@
+-"""Pinned post-activation 115->114 rollback; never dispatches a Worker task."""
++"""Candidate post-activation 116->115 rollback; never dispatches a Worker task."""
+ import argparse
+ import hashlib
+ import json
+@@ -10,10 +10,10 @@
+ 
+ 
+ PUBLISHERS = {
+-    115: ("publication115/publish_worker_v115.py",
+-          "16fafff27153f1654b436c34142324497536d5f3834516e049be1ec723f733b7"),
++    116: ("publication116/publish_worker_v116.py",
++          "e587f5a81f0b5c50fd65a9163fecde42bd1d2ee32dd70d79a6577b0446a193b7"),
+ }
+-GATE_SHA256 = "07994ae469f4f63b703dc712bf8224afab8c23e6fce535ec0f109628afc9a742"
++GATE_SHA256 = "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+ NODE = "local-01"
+ 
+ 
+@@ -53,7 +53,7 @@
+ def publisher(version, path=None):
+     require(version in PUBLISHERS, "unsupported_reverse_pair")
+     relative, expected = PUBLISHERS[version]
+-    path = Path(path) if path else Path(__file__).resolve().parent.parent / relative
++    path = Path(path) if path else Path(__file__).resolve().parents[2] / relative
+     return pinned_module(path, expected, "recovery_publisher_" + str(version))
+ 
+ 
+@@ -172,7 +172,12 @@
+             and task.get("target_node") == NODE, "official_task_route_CAS")
+     target = handoff["target_identity"]
+     params = task.get("params") or {}
+-    require(params.get("target_version") == target["worker_version"], "task_version_CAS")
++    # Existing monitor and API emit different version keys. Accept only their
++    # exact equivalent identities, never a conflicting second declaration.
++    versions = [params[k] for k in ("target_version", "target_worker_version") if k in params]
++    expected = target["worker_version"].removeprefix("V")
++    require(bool(versions) and all(isinstance(v, str) and
++            re.fullmatch(r"[Vv]?" + re.escape(expected), v) for v in versions), "task_version_CAS")
+     for key in ("package_hash", "source_hash", "manifest_identity_hash"):
+         require(params.get(key) == target[key], "task_" + key + "_CAS")
+     require(params.get("package_sha256", target["package_hash"]) == target["package_hash"],

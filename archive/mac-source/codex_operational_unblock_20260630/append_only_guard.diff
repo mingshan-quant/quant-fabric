@@ -1,0 +1,110 @@
+--- pre_patch/append_only_guard.py	2026-07-01 00:06:31
++++ append_only_guard.py	2026-07-01 00:07:42
+@@ -106,6 +106,31 @@
+             h.update(chunk)
+     return h.hexdigest()
+ 
++
++def sha256_prefix(path, size):
++    """Hash exactly the bytes covered by the previous snapshot."""
++    remaining = max(0, int(size or 0))
++    h = hashlib.sha256()
++    with open(path, 'rb') as f:
++        while remaining:
++            chunk = f.read(min(65536, remaining))
++            if not chunk:
++                break
++            h.update(chunk)
++            remaining -= len(chunk)
++    if remaining:
++        return None
++    return h.hexdigest()
++
++
++def save_snapshot(snapshot):
++    os.makedirs(SNAPSHOT_DIR, exist_ok=True)
++    tmp = SNAPSHOT_FILE + '.tmp'
++    with open(tmp, 'w') as f:
++        json.dump(snapshot, f, indent=2, ensure_ascii=False)
++        f.write('\n')
++    os.replace(tmp, SNAPSHOT_FILE)
++
+ def count_lines(path):
+     """Count lines in a file."""
+     count = 0
+@@ -169,32 +194,36 @@
+         if not cur_info.get('exists', True):
+             continue
+         
+-        # Line count DECREASED = truncation/overwrite
++        # Line count or byte size decrease means truncation/overwrite.
+         prev_lines = prev_info.get('lines', 0)
+         cur_lines = cur_info.get('lines', 0)
+-        if cur_lines < prev_lines:
++        prev_size = int(prev_info.get('size_bytes') or 0)
++        cur_size = int(cur_info.get('size_bytes') or 0)
++        if cur_lines < prev_lines or cur_size < prev_size:
+             violations.append({
+                 'ledger': name,
+-                'violation': 'LINE_COUNT_DECREASED',
++                'violation': 'LEDGER_TRUNCATED',
+                 'previous_lines': prev_lines,
+                 'current_lines': cur_lines,
+                 'delta': cur_lines - prev_lines,
++                'previous_size_bytes': prev_size,
++                'current_size_bytes': cur_size,
+                 'severity': 'CRITICAL' if cur_lines < prev_lines * 0.5 else 'HIGH',
+             })
+-        
+-        # SHA256 changed but lines didn't decrease significantly — content modification
+-        elif prev_info.get('sha256') != cur_info.get('sha256'):
+-            # Acceptable if lines increased (append-only growth)
+-            if cur_lines <= prev_lines:
+-                violations.append({
+-                    'ledger': name,
+-                    'violation': 'CONTENT_MODIFIED_WITHOUT_GROWTH',
+-                    'previous_lines': prev_lines,
+-                    'current_lines': cur_lines,
+-                    'previous_sha256': prev_info.get('sha256'),
+-                    'current_sha256': cur_info.get('sha256'),
+-                    'severity': 'MEDIUM',
+-                })
++
++        # Appends change the full hash. The old byte prefix must remain exact.
++        elif prev_size and sha256_prefix(
++            os.path.join(LEDGER_DIR, name), prev_size
++        ) != prev_info.get('sha256'):
++            violations.append({
++                'ledger': name,
++                'violation': 'APPEND_ONLY_PREFIX_MODIFIED',
++                'previous_lines': prev_lines,
++                'current_lines': cur_lines,
++                'previous_size_bytes': prev_size,
++                'current_size_bytes': cur_size,
++                'severity': 'CRITICAL',
++            })
+     
+     return violations
+ 
+@@ -227,10 +256,8 @@
+     cmd = sys.argv[1] if len(sys.argv) > 1 else 'check'
+     
+     if cmd == 'snapshot':
+-        os.makedirs(SNAPSHOT_DIR, exist_ok=True)
+         snapshot = get_integrity_snapshot()
+-        with open(SNAPSHOT_FILE, 'w') as f:
+-            json.dump(snapshot, f, indent=2, ensure_ascii=False)
++        save_snapshot(snapshot)
+         count = len([v for v in snapshot['ledgers'].values() if v.get('exists')])
+         print(f"Snapshot saved: {count} ledgers → {SNAPSHOT_FILE}")
+         
+@@ -242,7 +269,8 @@
+                 print(f"  - {v['ledger']}: {v['violation']} (prev={v.get('previous_lines',0)} now={v.get('current_lines',0)})")
+                 log_violation(v)
+         else:
+-            print("✓ All append-only ledgers pass integrity check")
++            save_snapshot(get_integrity_snapshot())
++            print("✓ All append-only ledgers pass integrity check; rolling snapshot advanced")
+             
+     elif cmd == 'list':
+         existing = 0

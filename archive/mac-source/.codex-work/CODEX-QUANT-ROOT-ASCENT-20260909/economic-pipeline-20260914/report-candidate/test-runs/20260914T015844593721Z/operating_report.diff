@@ -1,0 +1,575 @@
+--- preimage/10_scripts/operating_report.py
++++ candidate/10_scripts/operating_report.py
+@@ -273,7 +273,18 @@
+         if pointer.get('source_identity') != report['source_identity']:
+             return None
+         if contents['md'].decode() != render_markdown(report):
+-            return None
++            # Historical renderers may change. Only an already-bound original
++            # delivery pair may replace today's renderer as historical custody.
++            delivered = json.loads((folder/'delivery.json').read_bytes())
++            artifact = delivered.get('artifact') or {}
++            if (delivered.get('report_id') != report_id(end) or delivered.get('revision') != report['revision']
++                    or delivered.get('job_id') != JOB_ID
++                    or artifact.get('json_sha256') != _sha(contents['json'])
++                    or artifact.get('md_sha256') != _sha(contents['md'])
++                    or artifact.get('seal_sha256') != _sha((folder/'seal.json').read_bytes())
++                    or delivered.get('message_sha256') != _sha(contents['md'])
++                    or (folder/'delivery_message.md').read_bytes() != contents['md']):
++                return None
+         return report, contents['md'], pointer
+     except (OSError, ValueError, KeyError, TypeError):
+         return None
+@@ -336,6 +347,12 @@
+             relative = f'revisions/{revision:04d}.{kind}'
+             atomic_write(folder/relative, content)
+             pointer[kind] = {'path': relative, 'sha256': hashlib.sha256(content).hexdigest()}
++        # Queue before moving the pointer: a publication crash cannot hide a
++        # completed material revision from the existing delivery owner.
++        if ready and closed_fact_identity(report) != closed_fact_identity(ready[0]):
++            with locked(folder/'delivery.lock'):
++                _queue_correction(folder, end, report, markdown, raw, ready[0],
++                                  trigger='MATERIAL_FACT_CORRECTION', now=generated_at)
+         atomic_write(folder/'current.json', json_bytes(pointer))
+         legacy = Path(output) if output else Path(root)/'04_reports'/f'daily_report_{end.astimezone(BJT):%Y%m%d}.md'
+         if publish_compat and end >= stamp(FIRST_ACTIVE_END):
+@@ -366,6 +383,423 @@
+     except OSError:
+         print('Previous-window revision check receipt unavailable; current report remains published.', file=sys.stderr)
+     return receipt
++
++
++CORRECTION_SCHEMA = 'operating_report_revision_delivery_v1'
++CORRECTION_ENTRY_LIMIT = 64
++CORRECTION_BYTE_LIMIT = 2*1024*1024
++
++
++def _sha(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++
++def _hash_value(value):
++    return isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
++
++
++def _safe_file(path):
++    path = Path(path)
++    if any(p.is_symlink() for p in (path, *path.parents)):
++        raise ValueError('CORRECTION_SYMLINK')
++    with path.open('rb') as handle:
++        raw = handle.read(CORRECTION_BYTE_LIMIT+1)
++    if len(raw) > CORRECTION_BYTE_LIMIT:
++        raise ValueError('CORRECTION_BYTE_LIMIT')
++    return raw
++
++
++def _immutable(path, raw):
++    """Publish complete bytes exclusively; both content and directory are durable."""
++    path = Path(path)
++    if len(raw) > CORRECTION_BYTE_LIMIT or any(p.is_symlink() for p in (path, *path.parents)):
++        raise ValueError('CORRECTION_PATH_OR_SIZE')
++    path.parent.mkdir(parents=True, exist_ok=True)
++    if path.exists():
++        if _safe_file(path) != raw:
++            raise ValueError('CORRECTION_IMMUTABLE_CONFLICT')
++        return
++    temp = path.with_name('.'+path.name+'.'+uuid.uuid4().hex)
++    try:
++        with temp.open('xb') as handle:
++            handle.write(raw); handle.flush(); os.fsync(handle.fileno())
++        try:
++            os.link(temp, path)
++        except FileExistsError:
++            if _safe_file(path) != raw:
++                raise ValueError('CORRECTION_IMMUTABLE_CONFLICT')
++        fd = os.open(str(path.parent), os.O_RDONLY)
++        try:
++            os.fsync(fd)
++        finally:
++            os.close(fd)
++    finally:
++        temp.unlink(missing_ok=True)
++
++
++def _revision(folder, end, revision):
++    if type(revision) is not int or not 2 <= revision <= 9999:
++        raise ValueError('CORRECTION_REVISION_REQUIRED')
++    raw = _safe_file(folder/'revisions'/f'{revision:04d}.json')
++    body = _safe_file(folder/'revisions'/f'{revision:04d}.md')
++    report = json.loads(raw)
++    sealed_raw = _safe_file(folder/'seal.json')
++    sealed = json.loads(sealed_raw)
++    if (report['report_id'] != report_id(end) or report['revision'] != revision
++            or report['schema_version'] != SCHEMA or report['window'] != window_for(end)
++            or report.get('seal') != sealed or sealed.get('report_id') != report_id(end)):
++        raise ValueError('CORRECTION_REVISION_BINDING')
++    return report, body, raw, sealed_raw
++
++
++def _request_binding(request):
++    return {k: request[k] for k in ('schema', 'report_id', 'revision', 'job_id',
++        'json_sha256', 'message_sha256', 'seal_sha256', 'source_identity',
++        'closed_fact_sha256', 'baseline_revision', 'baseline_closed_fact_sha256', 'baseline_json_sha256', 'trigger',
++        'destination_identity', 'initial_delivery_sha256')}
++
++
++def _correction_folder(folder, revision):
++    if type(revision) is not int or not 2 <= revision <= 9999:
++        raise ValueError('CORRECTION_REVISION_REQUIRED')
++    return folder/'revision_delivery'/f'{revision:04d}'
++
++
++def _validate_request(folder, end, request):
++    revision = request['revision']
++    report, body, raw, sealed_raw = _revision(folder, end, revision)
++    baseline_revision = request['baseline_revision']
++    if type(baseline_revision) is not int or not 1 <= baseline_revision < revision:
++        raise ValueError('CORRECTION_BASELINE_REQUIRED')
++    baseline_raw = _safe_file(folder/'revisions'/f'{baseline_revision:04d}.json')
++    baseline = json.loads(baseline_raw)
++    if (baseline.get('report_id') != report_id(end) or baseline.get('revision') != baseline_revision
++            or request.get('baseline_json_sha256') != _sha(baseline_raw)
++            or request.get('baseline_closed_fact_sha256') != closed_fact_identity(baseline)):
++        raise ValueError('CORRECTION_BASELINE_BINDING')
++    if (request.get('schema') != CORRECTION_SCHEMA or request.get('report_id') != report_id(end)
++            or request.get('job_id') != JOB_ID or request.get('request_id') != digest(_request_binding(request))
++            or request.get('json_sha256') != _sha(raw) or request.get('message_sha256') != _sha(body)
++            or request.get('seal_sha256') != _sha(sealed_raw)
++            or request.get('source_identity') != report['source_identity']
++            or request.get('closed_fact_sha256') != closed_fact_identity(report)
++            or request.get('trigger') not in ('MATERIAL_FACT_CORRECTION','EXPLICIT_READABILITY_CORRECTION')
++            or request.get('destination_identity') is not None and not _hash_value(request['destination_identity'])):
++        raise ValueError('CORRECTION_REQUEST_TAMPER_OR_BINDING')
++    if request['trigger'] == 'MATERIAL_FACT_CORRECTION' and request['closed_fact_sha256'] == request['baseline_closed_fact_sha256']:
++        raise ValueError('NON_MATERIAL_CORRECTION')
++    if _safe_file(_correction_folder(folder,revision)/'message.md') != body:
++        raise ValueError('CORRECTION_BODY_TAMPER')
++    return report, body
++
++
++def _queue_correction(folder, end, report, body, raw, baseline, *, trigger, now):
++    revision = report['revision']
++    target = _correction_folder(folder,revision)
++    if (target/'request.json').exists():
++        request = json.loads(_safe_file(target/'request.json'))
++        _validate_request(folder,end,request)
++        if request['message_sha256'] != _sha(body) or request['json_sha256'] != _sha(raw):
++            raise ValueError('CORRECTION_REVISION_CONFLICT')
++        return request
++    main_raw = _safe_file(folder/'delivery.json') if (folder/'delivery.json').exists() else None
++    main = json.loads(main_raw) if main_raw else {}
++    destination = main.get('destination_identity') if main.get('status') == 'SENT' else None
++    if destination is not None and not _hash_value(destination):
++        raise ValueError('INITIAL_DESTINATION_UNBOUND')
++    request = {'schema':CORRECTION_SCHEMA, 'report_id':report_id(end), 'revision':revision,
++        'job_id':JOB_ID, 'json_sha256':_sha(raw), 'message_sha256':_sha(body),
++        'seal_sha256':_sha(_safe_file(folder/'seal.json')), 'source_identity':report['source_identity'],
++        'closed_fact_sha256':closed_fact_identity(report), 'baseline_revision':baseline['revision'],
++        'baseline_json_sha256':_sha(_safe_file(folder/'revisions'/f"{baseline['revision']:04d}.json")),
++        'baseline_closed_fact_sha256':closed_fact_identity(baseline), 'destination_identity':destination,
++        'initial_delivery_sha256':_sha(main_raw) if destination else None,
++        'trigger':trigger, 'requested_at':iso(now),
++        'destination_policy':'SAME_RESERVED_JOB_AND_CONFIRMED_INITIAL_DESTINATION',
++        'authority':'CORRECTION_REQUEST_NOT_SEND_OR_CHANNEL_RECEIPT'}
++    request['request_id'] = digest(_request_binding(request))
++    _immutable(target/'message.md',body)
++    _immutable(target/'request.json',json_bytes(request))
++    return request
++
++
++def request_correction(root, *, end, revision, expected_md_sha256, now=None):
++    """Explicit readability request for the current exact revision; never sends."""
++    end = stamp(end); folder = directory(root,end)
++    if not _hash_value(expected_md_sha256):
++        raise ValueError('EXACT_CURRENT_MARKDOWN_SHA256_REQUIRED')
++    with locked(folder/'generation.lock'), locked(folder/'delivery.lock'):
++        ready = read_ready(folder,end)
++        if ready is None or ready[0]['revision'] != revision or ready[2]['md']['sha256'] != expected_md_sha256:
++            raise ValueError('CURRENT_REVISION_OR_HASH_MISMATCH')
++        report,body,_ = ready
++        baseline_revision = report.get('supersedes_revision',revision-1)
++        if type(baseline_revision) is not int or not 1 <= baseline_revision < revision:
++            raise ValueError('CORRECTION_BASELINE_REQUIRED')
++        baseline = json.loads(_safe_file(folder/'revisions'/f'{baseline_revision:04d}.json'))
++        if baseline['report_id'] != report_id(end):
++            raise ValueError('CORRECTION_BASELINE_BINDING')
++        return _queue_correction(folder,end,report,body,_safe_file(folder/'revisions'/f'{revision:04d}.json'),
++            baseline,trigger='EXPLICIT_READABILITY_CORRECTION',now=now or datetime.now(timezone.utc))
++
++
++def _confirmed(outcome):
++    return (isinstance(outcome,dict) and outcome.get('success') is True and not outcome.get('skipped')
++        and not outcome.get('error') and outcome.get('delivered') in (None,True)
++        and outcome.get('verified') in (None,True) and not outcome.get('unverified')
++        and str(outcome.get('status','')).upper() not in ('UNVERIFIED','PARTIAL','FAILED','UNKNOWN')
++        and str(outcome.get('verification_status','')).upper() != 'UNVERIFIED'
++        and isinstance(outcome.get('message_id'),str) and bool(outcome['message_id'].strip()))
++
++
++def _provider_bound(outcome, intent):
++    return (_confirmed(outcome) and all(outcome.get(k) == intent[k]
++            for k in ('job_id','destination_identity','message_sha256')))
++
++
++def _single_body_guard(raw, cleaned, registry_max):
++    source = raw.decode('utf-8')
++    if registry_max is not None and (type(registry_max) is not int or registry_max <= 0):
++        raise ValueError('NATIVE_REGISTRY_LIMIT_INVALID')
++    cap = min(4000, registry_max or 4000)
++    if cleaned not in (source, source.strip()) or not cleaned.strip():
++        raise ValueError('NATIVE_BODY_TRANSFORMATION_UNSUPPORTED')
++    if len(cleaned) > cap:
++        raise ValueError('FULL_BODY_EXCEEDS_NATIVE_CAP_NOT_TRUNCATED')
++    return {'schema':'report_native_single_body_v1','source_sha256':_sha(raw),
++        'source_bytes':len(raw),'source_characters':len(source),
++        'payload_sha256':_sha(cleaned.encode()),'payload_bytes':len(cleaned.encode()),
++        'payload_characters':len(cleaned),'registry_max_characters':registry_max,
++        'effective_character_cap':cap,'normalization':'EXACT' if source == cleaned else 'OUTER_WHITESPACE_ONLY',
++        'native_chunks':1,'http_request_count':'NOT_OBSERVED_NATIVE_ENDPOINT_FALLBACK',
++        'recipient_read':UNKNOWN}
++
++
++def _verify_single_body(message_path, intent, outcome):
++    """A single native payload, never the last ID of an unobserved multipart send."""
++    proof = outcome.get('full_content_proof') or {}
++    raw = _safe_file(message_path)
++    text = raw.decode() if proof.get('normalization') == 'EXACT' else raw.decode().strip()
++    expected = _single_body_guard(raw,text,proof.get('registry_max_characters'))
++    if (any(proof.get(k) != v for k,v in expected.items())
++            or proof.get('native_payload_calls') != 1 or proof.get('provider_message_id') != outcome.get('message_id')
++            or proof.get('destination_identity') != intent['destination_identity']
++            or proof.get('source_sha256') != intent['message_sha256']):
++        raise ValueError('NATIVE_SINGLE_BODY_RECEIPT_BINDING')
++    return proof
++
++
++def _native_report_child(root, message_path, target):
++    """Observe the installed CLI's one native payload; no replacement chunk loop."""
++    import argparse as argument_parser
++    import io
++    root=Path(root); message_path=Path(message_path)
++    raw=_safe_file(message_path); source=raw.decode('utf-8')
++    intent_path=message_path.parent/('intent.json' if message_path.name == 'message.md' else 'delivery.json')
++    owner=json.loads(_safe_file(intent_path))
++    destination=digest({'platform':'qqbot','target':target})
++    if owner.get('job_id') != JOB_ID or owner.get('message_sha256') != _sha(raw) or owner.get('destination_identity') != destination:
++        raise ValueError('NATIVE_OWNER_INTENT_BINDING')
++    sys.path.insert(0,str(root/'06_services/hermes/hermes-agent'))
++    import tools.send_message_tool as tool
++    from hermes_cli.send_cmd import cmd_send
++    original_route=tool._send_to_platform; original_chunks=tool._send_chunks
++    captured={}; calls=[]
++    async def route(platform,pconfig,chat_id,message,*args,**kwargs):
++        name=platform.value if hasattr(platform,'value') else str(platform)
++        if name != 'qqbot' or digest({'platform':'qqbot','target':'qqbot:'+str(chat_id)}) != destination or kwargs.get('media_files'):
++            raise ValueError('NATIVE_DESTINATION_OR_MEDIA_DRIFT')
++        captured.update(proof=_single_body_guard(raw,message,tool._platform_max_length(platform)),payload=message)
++        return await original_route(platform,pconfig,chat_id,message,*args,**kwargs)
++    async def observe_chunks(chunks,send_one):
++        if not captured or chunks != [captured['payload']]:
++            raise ValueError('NATIVE_MULTIPART_OR_CONTENT_DRIFT_NOT_SENT')
++        async def observed_send(chunk,is_last):
++            if calls or not is_last or chunk != captured['payload']:
++                raise ValueError('NATIVE_SINGLE_CALL_REQUIRED')
++            calls.append(True)
++            return await send_one(chunk,is_last)
++        return await original_chunks(chunks,observed_send)
++    tool._send_to_platform=route; tool._send_chunks=observe_chunks
++    output=io.StringIO(); exit_code=0
++    try:
++        with contextlib.redirect_stdout(output):
++            cmd_send(argument_parser.Namespace(to=target,message=None,file=str(message_path),
++                     subject=None,json=True,quiet=False,list_targets=False))
++    except SystemExit as exc:
++        exit_code=exc.code
++    except Exception:
++        exit_code=1
++    result={'success':False,'job_id':JOB_ID,'destination_identity':destination,'message_sha256':_sha(raw),
++            'status':'UNKNOWN' if calls else 'BLOCKED_PRE_SEND','native_send_attempted':bool(calls)}
++    try:
++        payload=json.loads(output.getvalue())
++        if exit_code == 0 and _confirmed(payload) and len(calls)==1 and captured:
++            result.update({k:payload.get(k) for k in ('success','message_id','delivered','verified','status','skipped',
++                'unverified','verification_status')})
++            result['full_content_proof']=dict(captured['proof'],native_payload_calls=1,
++                provider_message_id=payload['message_id'],destination_identity=destination)
++            _verify_single_body(message_path,owner,result)
++            if _safe_file(message_path) != raw:
++                raise ValueError('NATIVE_SOURCE_CHANGED')
++    except Exception:
++        result.update(success=False,status='UNKNOWN' if calls else 'BLOCKED_PRE_SEND')
++    print(json.dumps(result))
++
++
++def _correction_state(target, request):
++    request_sha = _sha(_safe_file(target/'request.json'))
++    if not (target/'intent.json').exists():
++        if (target/'terminal.json').exists() or (target/'provider-response.json').exists():
++            raise ValueError('CORRECTION_ORPHAN_TERMINAL')
++        return None, None
++    intent_raw = _safe_file(target/'intent.json'); intent = json.loads(intent_raw)
++    if (intent.get('request_id') != request['request_id'] or intent.get('request_sha256') != request_sha
++            or intent.get('message_sha256') != request['message_sha256'] or intent.get('job_id') != JOB_ID
++            or not _hash_value(intent.get('destination_identity'))):
++        raise ValueError('CORRECTION_INTENT_TAMPER')
++    if not (target/'terminal.json').exists():
++        return intent, None
++    terminal = json.loads(_safe_file(target/'terminal.json'))
++    if (terminal.get('intent_sha256') != _sha(intent_raw) or terminal.get('request_id') != request['request_id']
++            or terminal.get('status') not in ('SENT','UNKNOWN','ALREADY_DELIVERED_BY_MAIN')):
++        raise ValueError('CORRECTION_TERMINAL_TAMPER')
++    if terminal['status'] == 'SENT':
++        provider_raw = _safe_file(target/'provider-response.json'); provider = json.loads(provider_raw)
++        if terminal.get('provider_receipt_sha256') != _sha(provider_raw) or not _provider_bound(provider,intent):
++            raise ValueError('CORRECTION_PROVIDER_RECEIPT_BINDING')
++        _verify_single_body(target/'message.md',intent,provider)
++    return intent,terminal
++
++
++def _terminal(target, request, intent, status, now, **fields):
++    value = {'schema':CORRECTION_SCHEMA,'request_id':request['request_id'],
++        'report_id':request['report_id'],'revision':request['revision'],'status':status,
++        'recorded_at':iso(now()),'intent_sha256':_sha(_safe_file(target/'intent.json')),
++        'destination_identity':intent['destination_identity'],'message_sha256':request['message_sha256'],
++        'automatic_retry_allowed':False,'recipient_read':UNKNOWN, **fields}
++    _immutable(target/'terminal.json',json_bytes(value))
++    return value
++
++
++def _deliver_correction(folder, end, request, sender, now):
++    """Caller owns the existing delivery.lock; every send uses its immutable body."""
++    _,body = _validate_request(folder,end,request)
++    target = _correction_folder(folder,request['revision'])
++    intent,terminal = _correction_state(target,request)
++    if terminal:
++        return terminal
++    if intent:
++        return _terminal(target,request,intent,'UNKNOWN',now,
++            reason='RESTART_AFTER_DURABLE_CORRECTION_INTENT_NO_BLIND_RETRY')
++    main_raw = _safe_file(folder/'delivery.json') if (folder/'delivery.json').exists() else None
++    main = json.loads(main_raw) if main_raw else {}
++    if main.get('status') != 'SENT':
++        return {'status':'BLOCKED_PRE_SEND','reason':'INITIAL_SEND_NOT_CONFIRMED','request_id':request['request_id']}
++    try:
++        sender.preflight(body)
++    except Exception:
++        return {'status':'BLOCKED_PRE_SEND','reason':'FULL_BODY_GUARD_NOT_SENT_OR_TRUNCATED','request_id':request['request_id']}
++    destination = getattr(sender,'destination_identity',None)
++    if (main.get('report_id') != report_id(end) or main.get('job_id') != JOB_ID
++            or not _hash_value(destination) or main.get('destination_identity') != destination
++            or request['destination_identity'] not in (None,destination)
++            or request['initial_delivery_sha256'] not in (None,_sha(main_raw))
++            or not _confirmed(main.get('transport_receipt'))
++            or main.get('transport_receipt_sha256') != digest(main['transport_receipt'])
++            or main.get('message_sha256') != _sha(_safe_file(folder/'delivery_message.md'))):
++        raise ValueError('CORRECTION_INITIAL_RECEIPT_OR_DESTINATION_BINDING')
++    intent = {'schema':CORRECTION_SCHEMA,'request_id':request['request_id'],
++        'request_sha256':_sha(_safe_file(target/'request.json')), 'job_id':JOB_ID,
++        'report_id':request['report_id'],'revision':request['revision'],
++        'message_sha256':request['message_sha256'],'destination_identity':destination,
++        'initial_delivery_sha256':_sha(main_raw),'attempted_at':iso(now()),
++        'transport_deadline_seconds':30,'idempotency_key':digest({'request_id':request['request_id'],
++            'destination_identity':destination,'job_id':JOB_ID}), 'status':'ATTEMPTING',
++        'provider_idempotency_support':'UNKNOWN_LOCAL_INTENT_PREVENTS_REPLAY'}
++    _immutable(target/'intent.json',json_bytes(intent))
++    if main.get('message_sha256') == request['message_sha256']:
++        return _terminal(target,request,intent,'ALREADY_DELIVERED_BY_MAIN',now,
++            initial_delivery_sha256=_sha(main_raw),new_channel_send=False)
++    try:
++        outcome = sender(target/'message.md',30)
++        _validate_request(folder,end,request)
++        if _provider_bound(outcome,intent):
++            _verify_single_body(target/'message.md',intent,outcome)
++            provider = {k:outcome.get(k) for k in ('success','message_id','delivered','verified','status',
++                'skipped','unverified','verification_status','job_id','destination_identity','message_sha256','full_content_proof')}
++            provider_raw = json_bytes(provider)
++            _immutable(target/'provider-response.json',provider_raw)
++            return _terminal(target,request,intent,'SENT',now,sent_at=iso(now()),
++                provider_receipt_sha256=_sha(provider_raw),
++                evidence_level='BOUND_NATIVE_PROVIDER_SEND_RESPONSE_NOT_RECIPIENT_READ')
++        reason = 'NO_BOUND_CONFIRMED_PROVIDER_RECEIPT'
++    except Exception:
++        reason = 'TRANSPORT_OR_POST_SEND_CUSTODY_UNCERTAIN_NO_BLIND_RETRY'
++    return _terminal(target,request,intent,'UNKNOWN',now,reason=reason)
++
++
++def deliver_corrections(root, *, sender, now=lambda:datetime.now(timezone.utc), requested=None):
++    """At most one pending revision in each of current and immediately previous ID."""
++    current_end = stamp(window_for(now())['end'])
++    outputs = []
++    for end in (current_end,current_end-timedelta(days=1)):
++        if end < stamp(FIRST_ACTIVE_END):
++            continue
++        folder = directory(root,end)
++        queue = folder/'revision_delivery'
++        if not queue.exists():
++            continue
++        try:
++            with locked(folder/'delivery.lock'):
++                revisions = []
++                with os.scandir(queue) as entries:
++                    for index,entry in enumerate(entries):
++                        if index >= CORRECTION_ENTRY_LIMIT:
++                            raise ValueError('CORRECTION_QUEUE_BOUND')
++                        if entry.is_symlink() or not entry.is_dir(follow_symlinks=False) or not entry.name.isdigit() or len(entry.name) != 4:
++                            raise ValueError('CORRECTION_QUEUE_ENTRY')
++                        revisions.append(int(entry.name))
++                for revision in sorted(revisions):
++                    target = _correction_folder(folder,revision)
++                    # A crash before request publication has no send authority.
++                    if not (target/'request.json').exists():
++                        continue
++                    request = json.loads(_safe_file(target/'request.json'))
++                    if request['revision'] != revision:
++                        raise ValueError('CORRECTION_QUEUE_REVISION_BINDING')
++                    if requested and request.get('request_id') != requested:
++                        continue
++                    _validate_request(folder,end,request)
++                    _,terminal = _correction_state(target,request)
++                    if terminal:
++                        if requested:
++                            outputs.append(terminal)
++                        continue
++                    outputs.append(_deliver_correction(folder,end,request,sender,now))
++                    break
++        except BlockingIOError:
++            outputs.append({'status':'ALREADY_OWNED','report_id':report_id(end)})
++    return outputs
++
++
++def reconcile_correction(root, *, end, revision, sender):
++    """No arbitrary receipt-file import and no SENT edit. Native lookup is required.
++
++    The current native_sender has no provider lookup API, so it cannot reconcile
++    unknown outcomes. Keep that real capability gap explicit instead of replaying.
++    """
++    folder=directory(root,stamp(end))
++    with locked(folder/'delivery.lock'):
++        target=_correction_folder(folder,revision)
++        request=json.loads(_safe_file(target/'request.json'))
++        _validate_request(folder,stamp(end),request)
++        intent,terminal=_correction_state(target,request)
++        return {'status':'BLOCKED_RECONCILIATION','request_id':request['request_id'],
++            'existing_status':terminal['status'] if terminal else 'ATTEMPTING' if intent else 'QUEUED',
++            'reason':'NO_SUPPORTED_NATIVE_PROVIDER_RECEIPT_LOOKUP',
++            'required_binding':['job_id','destination_identity','message_sha256','provider_message_id'],
++            'local_file_is_channel_receipt':False,'automatic_retry_allowed':False}
+ 
+ 
+ def deliver(root, *, sender, now=lambda: datetime.now(timezone.utc), sleep=time.sleep, monotonic=time.monotonic,
+@@ -412,6 +846,11 @@
+                            f"{(end-timedelta(days=1)).astimezone(BJT):%m-%d %H:%M} 至 {end.astimezone(BJT):%m-%d %H:%M}（不含终点）。\n"
+                            '本期完整 JSON/Markdown 或校验尚未就绪，源数据覆盖 UNKNOWN；没有发送昨日成功报。\n'
+                            '不重新算账；补齐后保留同一报告编号的修订，重要更正另经原通知入口处理。\n').encode()
++            if hasattr(sender,'preflight'):
++                try:
++                    sender.preflight(message)
++                except Exception:
++                    return {'status':'BLOCKED_PRE_SEND','reason':'FULL_BODY_GUARD_NOT_SENT_OR_TRUNCATED'}
+             message_path = folder/'delivery_message.md'
+             atomic_write(message_path, message)
+             receipt = {'report_id': report_id(end), 'window': window_for(end), 'scheduled_at': iso(end+timedelta(minutes=5)),
+@@ -465,23 +904,38 @@
+         raise ValueError('SINGLE_QQ_ORIGIN_REQUIRED')
+     target = 'qqbot:'+targets[0]['chat_id']
+ 
++    def preflight(raw):
++        from gateway.config import Platform
++        from gateway.platforms.base import BasePlatformAdapter
++        from tools.send_message_tool import _platform_max_length
++        media,cleaned=BasePlatformAdapter.extract_media(raw.decode('utf-8'))
++        if media:
++            raise ValueError('REPORT_TEXT_ONLY_REQUIRED')
++        return _single_body_guard(raw,cleaned,_platform_max_length(Platform.QQBOT))
++
+     def send(path, timeout):
+         env = dict(os.environ, HERMES_HOME=str(root/'09_configs/hermes'))
+-        run = subprocess.run([str(hermes_root/'venv/bin/hermes'), 'send', '--to', target,
+-                              '--file', str(path), '--json'], capture_output=True, text=True,
+-                             timeout=timeout, env=env)
++        code = ('import sys; sys.path.insert(0,sys.argv[1]+"/10_scripts"); '
++                'from operating_report import _native_report_child; '
++                '_native_report_child(sys.argv[1],sys.argv[2],sys.argv[3])')
++        run = subprocess.run([str(hermes_root/'venv/bin/python'),'-B','-c',code,str(root),str(path),target],
++                             capture_output=True,text=True,timeout=timeout,env=env)
+         payload = json.loads(run.stdout)
+         if run.returncode != 0 or not isinstance(payload, dict):
+             return {'success': False}
+         # Do not retain raw response, recipient, tokens, env or config in the derived report.
+-        return {k: payload.get(k) for k in ['success', 'skipped', 'error', 'message_id', 'delivered',
+-                                           'verified', 'status', 'unverified', 'verification_status']}
++        safe = {k: payload.get(k) for k in ['success', 'skipped', 'error', 'message_id', 'delivered',
++            'verified','status','unverified','verification_status','job_id','destination_identity',
++            'message_sha256','full_content_proof']}
++        return safe
+     send.destination_identity = digest({'platform': 'qqbot', 'target': target})
++    send.preflight = preflight
+     return send
+ 
+ 
+ def run_delivery(root, *, sender_factory=native_sender, now=lambda: datetime.now(timezone.utc),
+-                 sleep=time.sleep, monotonic=time.monotonic, first_active_end=FIRST_ACTIVE_END):
++                 sleep=time.sleep, monotonic=time.monotonic, first_active_end=FIRST_ACTIVE_END,
++                 requested_correction=None):
+     """Bounded pre-send retries; failures remain visible to the existing Hermes incident lane."""
+     end = stamp(window_for(now())['end'])
+     if end < stamp(first_active_end) or stamp(now()) < end+timedelta(minutes=5):
+@@ -502,30 +956,55 @@
+         print(f'日报 {report_id(end)} 投递入口未就绪，3次有界预检失败；尚未尝试发送。')
+         return 3
+     try:
+-        receipt = deliver(root, sender=sender, now=now, sleep=sleep, monotonic=monotonic,
+-                          first_active_end=first_active_end)
++        receipt = (deliver(root, sender=sender, now=now, sleep=sleep, monotonic=monotonic,
++                           first_active_end=first_active_end) if not requested_correction else {'status':'NOT_DUE'})
++        corrections = deliver_corrections(root,sender=sender,now=now,requested=requested_correction)
+     except Exception:
+         print(f'日报 {report_id(end)} 投递状态写入或校验失败；可能已尝试发送，禁止盲目重发。')
+         return 4
+     if receipt['status'] == 'UNKNOWN':
+         print(f'日报 {report_id(end)} 发送结果未知；请核对平台回执，未标记送达且不会盲目重发。')
+         return 2
++    if any(row['status'] in ('UNKNOWN','BLOCKED_PRE_SEND') for row in corrections):
++        print('日报修订未获绑定渠道回执或仍在发送前阻断；未盲目重发。')
++        return 2
++    if requested_correction and not corrections:
++        print('指定修订不在当前或紧邻上一窗口的有界待投递范围。')
++        return 4
+     return 0 if receipt['status'] in ['SENT', 'SHADOW_LEGACY_WINDOW', 'NOT_DUE', 'ALREADY_OWNED'] else 4
+ 
+ 
+ def main(argv=None):
+     parser = argparse.ArgumentParser()
+-    parser.add_argument('action', choices=['generate', 'deliver'], nargs='?', default='generate')
++    parser.add_argument('action', choices=['generate', 'deliver', 'request-correction', 'reconcile-correction'], nargs='?', default='generate')
+     parser.add_argument('--root', default='/opt/quant-fabric')
+     parser.add_argument('--window-end')
+     parser.add_argument('--revise', action='store_true')
+     parser.add_argument('--output')
+     parser.add_argument('--drilldown')  # Retired compatibility argument, never read or run.
++    parser.add_argument('--revision',type=int)
++    parser.add_argument('--expected-md-sha256')
++    parser.add_argument('--deliver-requested',action='store_true')
+     args = parser.parse_args(argv)
+     if args.action == 'generate':
+         current = generate(args.root, end=args.window_end, revise=args.revise, output=args.output)
+         if not args.revise and not args.window_end:
+             revise_previous_window(args.root, current_end=current['window']['end'])
++    elif args.action == 'request-correction':
++        if not args.window_end or not args.revision or not args.expected_md_sha256:
++            parser.error('request-correction requires --window-end --revision --expected-md-sha256')
++        request=request_correction(args.root,end=args.window_end,revision=args.revision,
++                                   expected_md_sha256=args.expected_md_sha256)
++        print(json.dumps({'request_id':request['request_id'],'report_id':request['report_id'],
++                          'revision':request['revision'],'status':'REQUEST_RECORDED_NOT_SENT'}))
++        if args.deliver_requested:
++            return run_delivery(args.root,requested_correction=request['request_id'])
++    elif args.action == 'reconcile-correction':
++        if not args.window_end or not args.revision:
++            parser.error('reconcile-correction requires --window-end --revision')
++        print(json.dumps(reconcile_correction(args.root,end=args.window_end,revision=args.revision,
++                                             sender=native_sender(args.root))))
++        return 2
+     else:
+         return run_delivery(args.root)
+     return 0

@@ -1,0 +1,148 @@
+--- pre_patch/evidence_index_parameter_matrix_absorber.py.before	2026-07-01 20:37:16
++++ evidence_index_parameter_matrix_absorber.py	2026-07-01 20:35:42
+@@ -499,6 +499,17 @@
+                 else "TEMPORAL_EXIT_CANDIDATE"
+                 if radar_candidate_eligible
+                 else "TEMPORAL_EXIT_REJECT"
++            )
++        elif (
++            research_axis
++            == "strategy_family_temporal_regime_selector_v1"
++        ):
++            verdict = (
++                "TEMPORAL_REGIME_SELECTOR_INSUFFICIENT_EVIDENCE"
++                if radar_trades < radar_minimum_trades
++                else "TEMPORAL_REGIME_SELECTOR_PASS_FOLD_REPLAY_REQUIRED"
++                if radar_candidate_eligible
++                else "TEMPORAL_REGIME_SELECTOR_REJECT"
+             )
+         pnl = safe_number(structured.get("profit_total_abs"))
+         fee_estimate = safe_number(structured.get("fee_estimate"))
+@@ -807,8 +818,65 @@
+     radar_candidates = int(summary.get("radar_candidate_count") or 0)
+     oos_insufficient = int(summary.get("oos_insufficient_count") or 0)
+     temporal = summary.get("temporal_robustness") or {}
++    radar_stage = str(radar.get("stage") or "")
++    next_experiment = None
++    if (
++        temporal.get("classification")
++        == "REGIME_CONCENTRATED_OR_UNSTABLE"
++        and radar_stage == "temporal_exit_attribution"
++        and radar_candidates == 0
++    ):
++        next_experiment = {
++            "state": "READY",
++            "type": "temporal_regime_selector",
++            "research_axis": "strategy_family_temporal_regime_selector_v1",
++            "reason": (
++                "static exit families all failed with both stop-loss and "
++                "exit-signal loss clusters; test a bounded stronger-ADX "
++                "no-trade selector before any new exit family"
++            ),
++            "source_stage": radar_stage,
++            "source_window_id": radar.get("window_id"),
++            "variants": [
++                "failed_slice_regime_adx20",
++                "failed_slice_regime_adx25",
++                "failed_slice_regime_adx30",
++            ],
++            "pass_fold_replay_required": True,
++            "historical_diagnostic_only": True,
++            "verified_positive": 0,
++            "forward_candidate": 0,
++            "live_small_readiness": "NOT_READY",
++        }
++    elif radar_stage == "temporal_regime_selector":
++        next_experiment = {
++            "state": (
++                "PASS_FOLD_REPLAY_READY"
++                if radar_candidates
++                else "PARENT_COLD_ARCHIVE_READY"
++            ),
++            "type": "temporal_regime_selector",
++            "research_axis": "strategy_family_temporal_regime_selector_v1",
++            "source_window_id": radar.get("window_id"),
++            "candidate_count": radar_candidates,
++            "pass_fold_replay_required": bool(radar_candidates),
++            "historical_diagnostic_only": True,
++            "verified_positive": 0,
++            "forward_candidate": 0,
++            "live_small_readiness": "NOT_READY",
++        }
+     bnb.update({
+         "parameter_matrix_state": (
++            (
++                "TEMPORAL_REGIME_SELECTOR_PASS_FOLD_REPLAY_REQUIRED"
++                if radar_candidates
++                else "TEMPORAL_REGIME_SELECTOR_REJECTED"
++            )
++            if radar_stage == "temporal_regime_selector"
++            else "TEMPORAL_EXIT_ATTRIBUTION_ALL_REJECTED"
++            if radar_stage == "temporal_exit_attribution"
++            and radar_candidates == 0
++            else
+             "TEMPORAL_ROBUSTNESS_"
+             + str(temporal.get("classification") or "IN_PROGRESS")
+             if temporal.get("completed_folds")
+@@ -840,7 +908,17 @@
+         "live_small_readiness": "NOT_READY",
+         "strategy_family_radar": radar,
+         "temporal_robustness": temporal,
++        "next_experiment": next_experiment,
+         "next_direction": (
++            "Replay the only cost-adjusted selector candidate on the prior pass folds; never promote from this failed slice."
++            if radar_stage == "temporal_regime_selector"
++            and radar_candidates
++            else "The bounded ADX selector also failed; cold-archive this parent and require a genuinely new family hypothesis."
++            if radar_stage == "temporal_regime_selector"
++            else "Run one frozen-parent ADX20/25/30 no-trade selector on the combined failed folds; do not add another static exit family."
++            if radar_stage == "temporal_exit_attribution"
++            and radar_candidates == 0
++            else
+             "Complete frozen-parent temporal diagnostics; these folds cannot open verified/forward gates."
+             if temporal.get("completed_folds")
+             and temporal.get("completed_folds") < temporal.get(
+@@ -877,6 +955,13 @@
+     action = f"Evidence-index BNB parameter matrix absorbed: {summary['new_entries']} new / {summary['seen_results']} seen; verified_positive=0"
+     if action not in actions:
+         actions.append(action)
++    if next_experiment and next_experiment.get("state") == "READY":
++        next_action = (
++            "NEXT_EXPERIMENT_READY: temporal_regime_selector "
++            "ADX20/25/30 on failed temporal slice"
++        )
++        if next_action not in actions:
++            actions.append(next_action)
+     scheduler["auto_actions_taken"] = actions[-25:]
+     scheduler["timestamp"] = summary["timestamp"]
+     scheduler["ranking_refresh_needed"] = True
+@@ -902,6 +987,15 @@
+     if temporal.get("completed_folds") and (
+         bnb.get("temporal_robustness") or {}
+     ).get("timestamp") != temporal.get("timestamp"):
++        return True
++    radar = summary.get("radar_effectiveness") or {}
++    if (
++        temporal.get("classification")
++        == "REGIME_CONCENTRATED_OR_UNSTABLE"
++        and radar.get("stage") == "temporal_exit_attribution"
++        and (bnb.get("next_experiment") or {}).get("type")
++        != "temporal_regime_selector"
++    ):
+         return True
+     return False
+ 
+@@ -1414,6 +1508,13 @@
+                 "HISTORICAL_TEMPORAL_DIAGNOSTIC"
+                 if latest_radar_effectiveness.get("stage")
+                 == "temporal_robustness"
++                else "PASS_FOLD_REPLAY_REQUIRED"
++                if latest_radar_effectiveness.get("stage")
++                == "temporal_regime_selector"
++                and latest_radar_effectiveness.get("candidate_count")
++                else "COLD_ARCHIVE_PARENT"
++                if latest_radar_effectiveness.get("stage")
++                == "temporal_regime_selector"
+                 else
+                 "OOS_VALIDATE"
+                 if latest_radar_effectiveness.get("candidate_count")

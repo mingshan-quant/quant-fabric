@@ -1,0 +1,95 @@
+--- a/10_scripts/operating_report.py
++++ b/10_scripts/operating_report.py
+@@ -226,7 +226,15 @@
+         return None
+ 
+ 
+-def generate(root, *, end=None, now=None, revise=False, collector=collect_snapshot, output=None):
++def closed_fact_identity(report):
++    """Exclude observation/current-state churn from automatic historical revisions."""
++    return digest({'window': report['window'], **{
++        key: sorted(report[key], key=lambda event: event['event_id'])
++        for key in ['changes', 'corrections']}})
++
++
++def generate(root, *, end=None, now=None, revise=False, collector=collect_snapshot, output=None,
++             if_changed=False, existing_only=False, publish_compat=True):
+     real_clock = now is None
+     now = stamp(now or datetime.now(timezone.utc))
+     end = stamp(end or window_for(now)['end'])
+@@ -234,16 +242,27 @@
+         raise ValueError('CANNOT_SEAL_FUTURE')
+     folder = directory(root, end)
+     with locked(folder/'generation.lock'):
++        ready = read_ready(folder, end)
++        if existing_only and ready is None:
++            raise ValueError('PREVIOUS_REPORT_NOT_READY')
+         sealed = seal(folder, end, now)
+-        ready = read_ready(folder, end)
+         if ready and not revise:
+             return ready[0]
+         snapshot = collector(root, window_end=end, observed_at=now)
++        if if_changed and snapshot.get('source_watermarks', {}).get('canonical', {}).get('status') != 'READ':
++            raise ValueError('PREVIOUS_WINDOW_SOURCE_UNKNOWN')
++        if if_changed and ready and snapshot['source_watermarks']['canonical'].get('authorized_task_ids') != ready[0].get(
++                'source_watermarks', {}).get('canonical', {}).get('authorized_task_ids'):
++            raise ValueError('PREVIOUS_WINDOW_SCOPE_CHANGED')
+         # A delayed initial run reconstructs facts known at the logical seal, not at its new mtime.
+         as_of = now if revise else end
+         revision = max([int(p.stem) for p in (folder/'revisions').glob('*.json') if p.stem.isdigit()] or [0])+1
+         generated_at = datetime.now(timezone.utc) if real_clock else now
+         report = project_report(snapshot, as_of=as_of, generated_at=generated_at, revision=revision)
++        if if_changed and ready and closed_fact_identity(report) == closed_fact_identity(ready[0]):
++            return ready[0]
++        if if_changed:
++            report['revision_trigger'] = 'EXISTING_NEXT_0600_GENERATOR'
+         report['seal'] = sealed
+         report['delivery_migration'] = {'first_active_window_end': iso(FIRST_ACTIVE_END),
+                                         'mode': 'SHADOW_LEGACY_WINDOW' if end < stamp(FIRST_ACTIVE_END) else 'ACTIVE_WINDOW',
+@@ -259,9 +278,34 @@
+             pointer[kind] = {'path': relative, 'sha256': hashlib.sha256(content).hexdigest()}
+         atomic_write(folder/'current.json', json_bytes(pointer))
+         legacy = Path(output) if output else Path(root)/'04_reports'/f'daily_report_{end.astimezone(BJT):%Y%m%d}.md'
+-        if end >= stamp(FIRST_ACTIVE_END):
++        if publish_compat and end >= stamp(FIRST_ACTIVE_END):
+             atomic_write(legacy, markdown)
+         return report
++
++
++def revise_previous_window(root, *, current_end, now=None, collector=collect_snapshot):
++    """One existing previous report, one bounded read, no send and no recursive catch-up."""
++    previous_end = stamp(current_end)-timedelta(days=1)
++    receipt = {'registry_role': 'HISTORICAL_ATTACHMENT', 'consumer': 'EXISTING_DAILY_GENERATOR_ENTRYPOINT',
++               'current_report_id': report_id(current_end), 'target_report_id': report_id(previous_end),
++               'observed_at': iso(now or datetime.now(timezone.utc)), 'status': UNKNOWN,
++               'scope': 'IMMEDIATELY_PREVIOUS_EXISTING_WINDOW_EVENT_FACTS_ONLY', 'qq_sent': False,
++               'older_windows': 'EXPLICIT_REVISE_ONLY', 'natural_schedule_proven': False}
++    try:
++        if read_ready(directory(root, previous_end), previous_end) is None:
++            receipt.update(status='NOT_READY', reason='NO_COMPLETE_PREVIOUS_PAIR_NO_NEW_REPORT_CREATED')
++        else:
++            revised = generate(root, end=previous_end, now=now, revise=True, collector=collector,
++                               if_changed=True, existing_only=True, publish_compat=False)
++            receipt.update(status='CHECKED', revision=revised['revision'],
++                           closed_fact_sha256=closed_fact_identity(revised), source_identity=revised['source_identity'])
++    except Exception:
++        receipt.update(status=UNKNOWN, reason='PREVIOUS_WINDOW_LOCK_SOURCE_OR_PUBLICATION_UNAVAILABLE')
++    try:
++        atomic_write(directory(root, current_end)/'previous_window_revision.json', json_bytes(receipt))
++    except OSError:
++        print('Previous-window revision check receipt unavailable; current report remains published.', file=sys.stderr)
++    return receipt
+ 
+ 
+ def deliver(root, *, sender, now=lambda: datetime.now(timezone.utc), sleep=time.sleep, monotonic=time.monotonic,
+@@ -419,7 +463,9 @@
+     parser.add_argument('--drilldown')  # Retired compatibility argument, never read or run.
+     args = parser.parse_args(argv)
+     if args.action == 'generate':
+-        generate(args.root, end=args.window_end, revise=args.revise, output=args.output)
++        current = generate(args.root, end=args.window_end, revise=args.revise, output=args.output)
++        if not args.revise and not args.window_end:
++            revise_previous_window(args.root, current_end=current['window']['end'])
+     else:
+         return run_delivery(args.root)
+     return 0

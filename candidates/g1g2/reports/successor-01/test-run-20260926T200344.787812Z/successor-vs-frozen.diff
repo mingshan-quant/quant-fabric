@@ -1,0 +1,64 @@
+--- reports/candidate/operating_report.py
++++ reports/successor-01/candidate/operating_report.py
+@@ -596,12 +596,18 @@
+ 
+ def _correction_delivery_bound(folder, report, contents, end):
+     """A bound correction-delivery record for this exact revision may serve as
+-    historical renderer custody. Same guarantees: the delivered message bytes
+-    equal the stored md (terminal + intent + message.md), and the revision's
+-    provider receipt (if present) references those exact bytes."""
++    historical renderer custody, not proof of provider delivery or recipient read.
++    Reuse the request/content validator and the intent/terminal chain validator."""
+     try:
+-        record_dir = folder/'revision_delivery'/f"{int(report['revision']):04d}"
+-        terminal = json.loads((record_dir/'terminal.json').read_bytes())
++        record_dir = _correction_folder(folder, report['revision'])
++        request = json.loads(_safe_file(record_dir/'request.json'))
++        bound_report, bound_body = _validate_request(folder, end, request)
++        if (request['revision'] != report['revision'] or request['json_sha256'] != _sha(contents['json'])
++                or bound_report != report or bound_body != contents['md']):
++            return False
++        intent, terminal = _correction_state(record_dir, request)
++        if intent is None or terminal is None:
++            return False
+         if terminal.get('report_id') != report_id(end):
+             return False
+         if int(terminal.get('revision', -1)) != int(report['revision']):
+@@ -610,8 +616,8 @@
+             return False
+         if (record_dir/'message.md').read_bytes() != contents['md']:
+             return False
+-        intent = json.loads((record_dir/'intent.json').read_bytes())
+-        if intent.get('report_id') != report_id(end) or intent.get('message_sha256') != _sha(contents['md']):
++        if (intent.get('report_id') != report_id(end) or intent.get('revision') != report['revision']
++                or intent.get('message_sha256') != _sha(contents['md'])):
+             return False
+         try:
+             provider = json.loads((record_dir/'provider-response.json').read_bytes())
+@@ -619,9 +625,9 @@
+             if proof.get('payload_sha256') not in (None, '', _sha(contents['md'])):
+                 return False
+         except (OSError, ValueError, KeyError, TypeError):
+-            pass  # optional; terminal+intent+message binding is the gate
++            pass  # optional for non-SENT custody; _correction_state validates SENT proof
+         return True
+-    except (OSError, ValueError, KeyError, TypeError):
++    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+         return False
+ 
+ 
+@@ -651,6 +657,14 @@
+         ready = read_ready(folder, end)
+         if existing_only and ready is None:
+             raise ValueError('PREVIOUS_REPORT_NOT_READY')
++        if ready is None:
++            # An unresolved pointer is not an absent baseline, even if it is a broken link.
++            try:
++                (folder/'current.json').lstat()
++            except FileNotFoundError:
++                pass
++            else:
++                raise ValueError('CURRENT_REPORT_NOT_READY_EXPLICIT_RESOLUTION_REQUIRED')
+         sealed = seal(folder, end, now)
+         if ready and not revise:
+             return ready[0]

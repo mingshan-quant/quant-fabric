@@ -1,0 +1,253 @@
+--- retained-r55/research_development_supply_contract.py
++++ candidate/research_development_supply_contract.py
+@@ -103,6 +103,12 @@
+     return {**clean(value),'features':sorted(features,key=digest)}
+ 
+ 
++FOLLOWUP_FIELDS = {'execution_contract', 'experiment_kind', 'fresh_reason', 'parent_lineage', 'information_source', 'mechanism_relation'}
++_ANNOTATION_KEY = re.compile(r'[a-z][a-z0-9_]{0,63}')
++MAX_TOLERATED_ANNOTATIONS = 4
++MAX_ANNOTATION_CHARS = 4000
++
++
+ def normalize_proposal(model, *, prior_keys, validate_dsl, entry_feasibility=True):
+     if not isinstance(model,dict) or type(model.get('abstain')) is not bool:
+         raise ValueError('proposal_abstain_boolean_required')
+@@ -119,8 +125,13 @@
+         raise ValueError('proposal_falsifiers_required')
+     follow=model.get('freqtrade_followup')
+     if not isinstance(follow,dict):raise ValueError('proposal_executable_followup_required')
+-    allowed={'execution_contract','experiment_kind','fresh_reason','parent_lineage','information_source','mechanism_relation'}
+-    if set(follow)-allowed:raise ValueError('proposal_unknown_followup_field')
++    extras=set(follow)-FOLLOWUP_FIELDS
++    tolerated={k for k in extras if isinstance(k,str) and _ANNOTATION_KEY.fullmatch(k)
++               and isinstance(follow[k],str) and len(follow[k])<=MAX_ANNOTATION_CHARS and k not in FOLLOWUP_FIELDS}
++    if extras-tolerated:
++        raise ValueError('proposal_unknown_followup_field:'+','.join(sorted(str(k) for k in extras-tolerated))[:200])
++    if len(tolerated)>MAX_TOLERATED_ANNOTATIONS:
++        raise ValueError('proposal_unknown_followup_field:too_many_annotations:'+','.join(sorted(tolerated))[:160])
+     kind=follow.get('experiment_kind')
+     if kind not in {'MECHANISM','MECHANISM_IMPROVEMENT','REPLICATION'}:
+         raise ValueError('proposal_experiment_kind')
+@@ -136,7 +147,8 @@
+     execution_key=digest(semantic_dsl(contract))
+     if execution_key in prior_keys:
+         raise ValueError('duplicate_executable_semantics_requires_separate_governed_replication')
+-    return dict(follow,execution_contract=contract,execution_key=execution_key,
++    core={k:follow[k] for k in FOLLOWUP_FIELDS if k in follow}
++    return dict(core,execution_contract=contract,execution_key=execution_key,
+                 mechanism=model['mechanism_class'],hypothesis=model['hypothesis'],
+                 falsifiers=model['falsifiers'],uncertainty=model['uncertainty'],abstain=False,
+                 independent_mechanism_increment=False,sample_class=SAMPLE)
+@@ -173,7 +185,7 @@
+     raise ValueError('worker_prompt_transport_budget_nonprose')
+ 
+ 
+-def typed_dsl_guidance_v2():
++def typed_dsl_guidance_v2(feature_scope=None):
+     """Prompt-only grammar of the existing strict OHLCV materializer lane."""
+     skeleton={
+       'schema_version':'deterministic_hypothesis_dsl_v2','research_only':True,
+@@ -187,10 +199,29 @@
+       'signals':{'enter_long':{'op':'gt','feature':'x','value':0},'enter_short':None,
+                  'exit_long':{'op':'lt','feature':'x','value':0},'exit_short':None},
+       'risk':{'stoploss':-0.05,'minimal_roi':{'0':0.05}}}
++    if feature_scope is not None:
++        from research_material_projection import require
++        require(isinstance(feature_scope, dict)
++                and feature_scope.get('native_mark_and_funding') ==
++                'mark_explicitly_declared_closed_bar_features_funding_retained_cost_events_only'
++                and feature_scope.get('sidecars') == [], 'guidance_feature_scope_contract')
++        skeleton['runtime_inputs']['informative_pairs'] = copy.deepcopy(feature_scope['informative_pairs'])
++        skeleton['runtime_inputs']['informative_columns'] = list(feature_scope['informative'])
++    availability = (
++      'Only observation-declared OHLCV; none declared: abstain. No network/tools/code/fill. Omitted context is UNKNOWN, not absent/invalid parent data. Native mark/funding serve costs, not proposal features; infer no parent defect. '
++      if feature_scope is None else
++      'Only observation-declared OHLCV and the explicitly bound mark informative columns in the skeleton. '
++      'Mark is not spot price and is not a new independent venue. Funding remains settlement-cost input, not a forward-filled feature. '
++      'No network/tools/code/fill. Omitted context is UNKNOWN, not invalid parent data. An empty lineage is not evidence of a defect. '
++    )
++    informative_grammar = '' if feature_scope is None else (
++      'Also allowed: {kind:informative,column:C,lag_buckets:N}, C from the exact skeleton informative_columns; '
++      'copy the bound informative_pairs unchanged. Both OHLCV and mark are available only after candle close; N>=1. '
++    )
+     return (
+       'ONE falsifiable experiment or abstain; exposed development, not blind OOS/independent evidence. Choose your own mechanism/math; skeleton is syntax, not recommended research. '
+       'Fresh improvement/replication allowed; no repeated rules or renamed/parameter variants as new mechanisms. '
+-      'Only observation-declared OHLCV; none declared: abstain. No network/tools/code/fill. Omitted context is UNKNOWN, not absent/invalid parent data. Native mark/funding serve costs, not proposal features; infer no parent defect. '
++      + availability +
+       'Keep fee0.0005+slippage0.0005 EACH per side+actual funding; stress slippage0.001; stake100 leverage1. '
+       'JSON<=4200 chars; required receiver envelope, exact nonce/input hash, non_fixture_guard=true. '
+       'freqtrade_followup OBJECT keys only: execution_contract,experiment_kind (MECHANISM|MECHANISM_IMPROVEMENT|REPLICATION),fresh_reason,parent_lineage,information_source,mechanism_relation. '
+@@ -198,7 +229,7 @@
+       'Typed skeleton: '+json.dumps(skeleton,sort_keys=True,separators=(',',':'))+
+       '. Grammar: N=int1..240,W=int2..240,L=int0..240,V=finite number,F=earlier feature name. '
+       'Features1..32, unique nonreserved [A-Za-z_][A-Za-z0-9_]* names. Source={kind:candle,column:open|high|low|close|volume,lag_buckets:N} or {kind:feature,feature:F}. '
+-      'Ordered transforms: {op:abs}; {op:log,floor:positive V}; {op:clip,lower:V,upper:V} (at least one bound); '
++      + informative_grammar + 'Ordered transforms: {op:abs}; {op:log,floor:positive V}; {op:clip,lower:V,upper:V} (at least one bound); '
+       '{op:difference|pct_change,periods:N}; {op:multiply,value:V} OR {op:multiply,feature:F}; '
+       '{op:rolling_mean|rolling_std|rolling_z,window:W,min_periods:W,baseline_lag:L}, rolling_z L>=1. Composed lookback<=240 including source lag/prior features; full windows. '
+       'Signals: four keys shown, null or JSON expression OBJECT; >=1 entry. Expressions: '
+@@ -212,17 +243,21 @@
+ 
+ def model_request(policy, sequence, context, observations):
+     """The existing no-tools Worker research receiver consumes this typed request."""
++    projection = context.get('material_projection') or {}
++    feature_scope = (projection.get('feature_scope')
++                     if projection.get('contract') == 'development_material_projection_v2' else None)
++    grammar = typed_dsl_guidance_v2(feature_scope)
+     if 'material_initial' in context:
+         from research_material_projection import build_initial_material_request
+-        return build_initial_material_request(policy, sequence, context, observations, typed_dsl_guidance_v2())
++        return build_initial_material_request(policy, sequence, context, observations, grammar)
+     if 'governed_material' in context or 'delegated_allocation' in policy:
+         from research_material_projection import build_governed_material_request
+         from research_proposal_guidance import typed_dsl_guidance_v4
+         return build_governed_material_request(policy, sequence, context, observations,
+-                                               typed_dsl_guidance_v4(typed_dsl_guidance_v2()))
++                                               typed_dsl_guidance_v4(grammar))
+     if "material_reopen" in context or "material_projection" in context:
+         from research_material_projection import build_material_request
+-        return build_material_request(policy, sequence, context, observations, typed_dsl_guidance_v2())
++        return build_material_request(policy, sequence, context, observations, grammar)
+     nonce=digest({'policy':digest(policy),'sequence':sequence,'context':context})[:32]
+     # Small JSON DSL, not arbitrary model-authored Python or a fixed recipe menu.
+     grammar={
+--- retained-r55/research_material_projection.py
++++ candidate/research_material_projection.py
+@@ -12,6 +12,7 @@
+ from pathlib import PurePosixPath
+ 
+ CONTRACT = 'development_material_projection_v1'
++FEATURE_CONTRACT = 'development_material_projection_v2'
+ PROMPT_CONTRACT = 'typed_material_guidance_v3'
+ SAMPLE = 'DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS'
+ SHA = re.compile(r'[0-9a-f]{64}')
+@@ -182,6 +183,11 @@
+ 
+ def material_fingerprint(projection):
+     """Semantic only. Caller must verify frozen-source custody before reopening."""
++    if projection.get('contract') == FEATURE_CONTRACT:
++        base = copy.deepcopy(projection)
++        base['contract'] = CONTRACT
++        return digest({'contract': FEATURE_CONTRACT, 'base': material_fingerprint(base),
++                       'feature_materials': normalized_numbers(projection['feature_materials'])})
+     require(projection.get('contract') == CONTRACT, 'projection_contract')
+     p = projection
+     core = {
+@@ -199,6 +205,8 @@
+ 
+ def build_material_projection(bundle_bytes, manifest_bytes, task_bytes, specification):
+     """Validate exact frozen data and select an explicit, outcome-independent grid."""
++    if specification.get('contract') == FEATURE_CONTRACT:
++        return build_feature_material_projection(bundle_bytes, manifest_bytes, task_bytes, specification)
+     keys(specification, 'contract authority_reference expected_inputs selector parent_selectors', 'specification_keys')
+     require(specification['contract'] == CONTRACT, 'specification_contract')
+     authority = reference(specification['authority_reference'])
+@@ -321,6 +329,83 @@
+     return projection
+ 
+ 
++def build_feature_material_projection(bundle_bytes, manifest_bytes, task_bytes, specification):
++    """Opt-in extension of the existing consumer's declared mark capability.
++
++    A bundle member is not permission. The exact template declaration, renderer
++    naming, provenance and closed-bar semantics must all agree before exposure.
++    Funding remains a cost event stream, not an implicitly filled candle feature.
++    """
++    keys(specification, 'contract authority_reference expected_inputs selector parent_selectors feature_bindings',
++         'feature_specification_keys')
++    base_spec = copy.deepcopy(specification)
++    bindings = base_spec.pop('feature_bindings')
++    base_spec['contract'] = CONTRACT
++    base = build_material_projection(bundle_bytes, manifest_bytes, task_bytes, base_spec)
++    require(isinstance(bindings, list) and len(bindings) == 1, 'reviewed_feature_binding_count')
++    binding = bindings[0]
++    keys(binding, 'kind component pair timeframe candle_type fmt method_name columns', 'feature_binding_keys')
++    require(binding['kind'] == 'informative' and binding['component'] == binding['candle_type'] == 'mark',
++            'feature_consumer_not_reviewed')
++    params = load(task_bytes)['params']
++    require(binding['pair'] == params['pair'] and binding['timeframe'] == params['timeframe'] == '1h',
++            'feature_market_binding')
++    identity = {k: binding[k] for k in ('pair', 'timeframe', 'candle_type')}
++    require(identity in params.get('informative_pairs', []), 'feature_not_declared_by_executor')
++    formats = set()
++    for node in ast.walk(ast.parse(params['strategy_file_content'])):
++        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'informative':
++            try:
++                kw = {item.arg: ast.literal_eval(item.value) for item in node.keywords}
++                tf = ast.literal_eval(node.args[0]) if node.args else None
++            except (ValueError, TypeError):
++                continue
++            if kw.get('candle_type') == 'mark' and tf == binding['timeframe']:
++                formats.add(kw.get('fmt'))
++    fmt = binding['fmt']
++    require(isinstance(fmt, str) and fmt in formats and fmt.count('{column}') == 1
++            and '{' not in fmt.replace('{column}', ''), 'feature_renderer_format')
++    method = binding['method_name']
++    require(isinstance(method, str) and re.fullmatch(r'populate_informative_[A-Za-z0-9_]+', method),
++            'feature_renderer_method')
++    columns = binding['columns']
++    available = ['open', 'high', 'low', 'close', 'volume']
++    require(isinstance(columns, list) and columns
++            and all(isinstance(c, str) and c in available for c in columns)
++            and len(columns) == len(set(columns)), 'feature_columns')
++    manifest = load(manifest_bytes)
++    component = next(c for c in manifest['components'] if c['component'] == 'mark')
++    require(component['expected_cadence_ms'] == 3600000 and component['timestamp_alignment'] == 'exact',
++            'feature_cadence_alignment')
++    require(isinstance(component.get('source'), dict) and component['source'], 'feature_provenance_missing')
++    with zipfile.ZipFile(io.BytesIO(bundle_bytes)) as archive:
++        rows = load(archive.read(component['artifact_path']))[-base['selector']['bars']:]
++    require([r[0] for r in rows] == [r[0] for r in base['ohlcv']['rows']], 'feature_timestamp_parity')
++    for row in rows:
++        o, h, low, close, volume = row[1:]
++        require(0 < low <= min(o, close) <= max(o, close) <= h and volume >= 0, 'mark_geometry')
++    projected = [[row[0]] + [row[available.index(c) + 1] for c in columns] for row in rows]
++    informative_columns = [fmt.replace('{column}', c) for c in columns]
++    require(all(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', c) for c in informative_columns), 'feature_column_identifier')
++    runtime_pair = {k: binding[k] for k in ('pair', 'timeframe', 'candle_type', 'fmt', 'method_name')}
++    base['contract'] = FEATURE_CONTRACT
++    base['feature_scope'] = {'candle': available, 'informative': informative_columns, 'sidecars': [],
++        'informative_pairs': [runtime_pair], 'native_mark_and_funding':
++        'mark_explicitly_declared_closed_bar_features_funding_retained_cost_events_only'}
++    base['feature_materials'] = [{
++        'binding': copy.deepcopy(binding), 'member_path': component['artifact_path'],
++        'member_sha256': component['sha256'], 'source': copy.deepcopy(component['source']),
++        'columns': ['timestamp_ms'] + informative_columns, 'rows': projected,
++        'rows_sha256': digest(normalized_numbers(projected)),
++        'time_semantics': {'event_time': 'candle_open_ms', 'availability': 'after_candle_close',
++            'cadence_ms': 3600000, 'signal_lag_min_bars': 1, 'fill': 'forbidden'},
++        'sample_class': SAMPLE, 'not_new_independent_source': True,
++    }]
++    base['material_fingerprint'] = material_fingerprint(base)
++    require(len(canonical(base)) <= MAX_PACKET_BYTES, 'projection_resource_bound')
++    return base
++
++
+ def verify_material_projection(projection, bundle_bytes, manifest_bytes, task_bytes, specification):
+     expected = build_material_projection(bundle_bytes, manifest_bytes, task_bytes, specification)
+     require(encoded(projection) == encoded(expected), 'projection_recompute_mismatch')
+@@ -494,6 +579,22 @@
+     if correction is not None and control_field != 'governed_material':
+         # Lossless grid encoding retains every bar and value while avoiding a
+         # repeated 13-digit timestamp. No sample selection or numeric rounding.
++        bars = visible['ohlcv']['rows']
++        cadence = 3600000
++        start = bars[0][0]
++        require(all(row[0] == start + i * cadence for i, row in enumerate(bars)), 'lossless_grid_alignment')
++        visible['source_projection_contract'] = visible['contract']
++        visible['contract'] = 'development_model_material_lossless_grid_v1'
++        visible['transport_view'] = {'mode': 'lossless_uniform_timestamp_grid_v1',
++            'source_projection_reference': pref, 'source_rows': len(bars), 'shown_rows': len(bars),
++            'omitted_rows': 0, 'omitted_values': 0, 'executor_unchanged': True,
++            'timestamp_ms': {'formula': 'start_ms + zero_based_row_index * cadence_ms',
++                             'start_ms': start, 'cadence_ms': cadence}}
++        visible['ohlcv']['columns'] = visible['ohlcv']['columns'][1:]
++        visible['ohlcv']['rows'] = [row[1:] for row in bars]
++    if (control_field == 'material_initial' and feedback.get('previous_proposals')
++            and visible.get('contract') != 'development_model_material_lossless_grid_v1'):
++        # R58: later bounded rounds retain all rows in the accepted lossless view.
+         bars = visible['ohlcv']['rows']
+         cadence = 3600000
+         start = bars[0][0]

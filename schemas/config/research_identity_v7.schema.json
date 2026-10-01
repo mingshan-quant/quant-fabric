@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "quant-fabric/research_identity_v7",
+  "title": "V7 research mechanism, artifact, experiment, window, and evidence identity",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "identity_version",
+    "status",
+    "missing_fields",
+    "edge_evidence_eligible",
+    "asset",
+    "edge_class",
+    "mechanism_lineage_id",
+    "artifact_instance_id",
+    "experiment_id",
+    "validation_window_id",
+    "evidence_instance_id"
+  ],
+  "properties": {
+    "identity_version": {
+      "const": "research_identity_v7"
+    },
+    "status": {
+      "enum": [
+        "COMPLETE",
+        "PARTIAL_IDENTITY_WITH_REASON"
+      ]
+    },
+    "missing_fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "edge_evidence_eligible": {
+      "type": "boolean"
+    },
+    "asset": {
+      "type": "string"
+    },
+    "edge_class": {
+      "enum": [
+        "market_timing_beta",
+        "asset_specific_alpha",
+        "relative_value",
+        "carry_funding",
+        "diversification",
+        "cross_asset_regime"
+      ]
+    },
+    "mechanism_lineage_id": {
+      "type": "string",
+      "pattern": "^mechanism_[0-9a-f]{24}$"
+    },
+    "artifact_instance_id": {
+      "type": "string",
+      "pattern": "^artifact_[0-9a-f]{24}$"
+    },
+    "experiment_id": {
+      "type": "string",
+      "pattern": "^experiment_[0-9a-f]{24}$"
+    },
+    "validation_window_id": {
+      "type": "string",
+      "pattern": "^window_[0-9a-f]{24}$"
+    },
+    "evidence_instance_id": {
+      "type": "string",
+      "pattern": "^evidence_[0-9a-f]{24}$"
+    },
+    "baseline_lineage_compatibility_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "COMPLETE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "missing_fields": {
+            "maxItems": 0
+          },
+          "edge_evidence_eligible": {
+            "const": true
+          }
+        }
+      }
+    }
+  ]
+}

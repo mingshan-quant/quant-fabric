@@ -1,0 +1,54 @@
+--- a/11_packages/local-worker-client_windows_v1/deepseek_harness_canary.py
++++ b/11_packages/local-worker-client_windows_v1/deepseek_harness_canary.py
+@@ -579,6 +579,32 @@
+         return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "real_research_contract_failed", "non_fixture_guard": nonfixture_ok, "execution_mode": "dsh --profile headless --patch <session-overlay>", "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "observed_at_utc": artifact.get("observed_at_utc"), "asset": artifact.get("asset"), "observation_count": len(observations), "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "challenge_nonce_match": nonce_ok, "usage": usage, "model_usage_observable": usage.get("usage_records", 0) > 0, "no_trade_guard": True, "research_only": True}
+ 
+ 
++def blind_response_schema_errors(parsed, required):
++    """Reject malformed model output before the existing consumer sees it."""
++    if not isinstance(parsed, dict):
++        return ["response_not_object"]
++    errors = ["missing:" + key for key in sorted(required - set(parsed))]
++    if type(parsed.get("abstain")) is not bool:
++        errors.append("abstain_not_boolean")
++    abstain = parsed.get("abstain") is True
++    for key in ("horizon_hours", "minimum_events"):
++        value = parsed.get(key)
++        if type(value) is not int or value < (0 if abstain else 1):
++            errors.append(key + "_not_bounded_integer")
++    direction = parsed.get("direction")
++    if type(direction) is not int or direction not in ((-1, 0, 1) if abstain else (-1, 1)):
++        errors.append("direction_invalid")
++    for key in ("falsifiers", "independent_test_requirements", "data_requirements", "evidence_used"):
++        value = parsed.get(key)
++        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
++            errors.append(key + "_not_string_list")
++    for key in ("mechanism_class", "economic_rationale", "operator_id", "response",
++                "hypothesis", "uncertainty", "challenge_nonce"):
++        if not isinstance(parsed.get(key), str):
++            errors.append(key + "_not_string")
++    return errors
++
++
+ def blind_hypothesis(input_path: str) -> dict:
+     """Run one outcome-blind, pre-committed economic hypothesis task."""
+     try:
+@@ -653,7 +679,8 @@
+         usage["session_compression"] = "none"
+ 
+     required = {"mechanism_class", "economic_rationale", "operator_id", "response", "horizon_hours", "direction", "hypothesis", "falsifiers", "independent_test_requirements", "data_requirements", "minimum_events", "abstain", "evidence_used", "uncertainty", "challenge_nonce", "non_fixture_guard", "outcome_blind_guard"}
+-    schema_ok = required.issubset(parsed)
++    schema_errors = blind_response_schema_errors(parsed, required)
++    schema_ok = not schema_errors
+     nonce_ok = parsed.get("challenge_nonce") == nonce
+     operator_ok = parsed.get("operator_id") in operator_ids or parsed.get("abstain") is True
+     response_ok = parsed.get("response") in allowed_responses or parsed.get("abstain") is True
+@@ -667,7 +694,7 @@
+     ok = run_ok and schema_ok and nonce_ok and operator_ok and response_ok and horizon_ok and guards_ok and usage_ok
+     contract_fields = {key: parsed.get(key) for key in sorted(required - {"challenge_nonce", "non_fixture_guard", "outcome_blind_guard"})}
+     contract_sha = hashlib.sha256(json.dumps(contract_fields, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+-    return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "blind_hypothesis_contract_failed", "protocol": BLIND_PROTOCOL, "non_fixture_guard": parsed.get("non_fixture_guard") is True, "outcome_blind_guard": guards_ok, "outcome_leakage_paths": [], "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "validation_escrow_sha256": escrow_sha, "hypothesis_contract_sha256": contract_sha, "prompt_transport_contract": transport_contract, "model_output_capture_contract": "full_stdout_structured_decode_hash_and_tail_evidence_v1", "execution_mode": "dsh --profile headless --patch <session-overlay>", "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "challenge_nonce_match": nonce_ok, "bounded_operator_valid": operator_ok, "bounded_response_valid": response_ok, "bounded_horizon_valid": horizon_ok, "usage": usage, "model_usage_observable": usage_ok, "no_trade_guard": True, "research_only": True}
++    return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "blind_hypothesis_contract_failed", "protocol": BLIND_PROTOCOL, "non_fixture_guard": parsed.get("non_fixture_guard") is True, "outcome_blind_guard": guards_ok, "outcome_leakage_paths": [], "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "validation_escrow_sha256": escrow_sha, "hypothesis_contract_sha256": contract_sha, "prompt_transport_contract": transport_contract, "model_output_capture_contract": "full_stdout_structured_decode_hash_and_tail_evidence_v1", "execution_mode": "dsh --profile headless --patch <session-overlay>", "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "response_schema_errors": schema_errors, "challenge_nonce_match": nonce_ok, "bounded_operator_valid": operator_ok, "bounded_response_valid": response_ok, "bounded_horizon_valid": horizon_ok, "usage": usage, "model_usage_observable": usage_ok, "no_trade_guard": True, "research_only": True}
+ 
+ 
+ def repair_profile() -> dict:

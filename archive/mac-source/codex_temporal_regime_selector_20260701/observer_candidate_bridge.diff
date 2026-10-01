@@ -1,0 +1,231 @@
+--- pre_patch/observer_candidate_bridge.py.before	2026-07-01 20:37:17
++++ observer_candidate_bridge.py	2026-07-01 20:34:41
+@@ -1857,8 +1857,159 @@
+                 fold.get('fold_id') for fold in failed_folds
+             ],
+             'frozen_entry': True,
++            'single_affected_slice': True,
++            'historical_diagnostic_only': True,
++        },
++    }
++
++
++def bnb_temporal_regime_selector_candidate():
++    """Test one bounded no-trade selector after static exits all fail."""
++    temporal_path = f'{LEDGER}/bnb_temporal_robustness_state.json'
++    temporal = read_json_file(temporal_path, {}) or {}
++    if (
++        temporal.get('classification')
++        != 'REGIME_CONCENTRATED_OR_UNSTABLE'
++        or int(temporal.get('completed_folds') or 0) < 4
++    ):
++        return None
++
++    resource_ok, resource_state = l02_resource_gate(
++        required_capability='regime_adx_mtf_entry_filter_v1123_20'
++    )
++    if not resource_ok:
++        return None
++    eq_rows = recent_jsonl_records(
++        f'{LEDGER}/execution_quality_ledger.jsonl', limit=8000
++    )
++    source_task_id, exit_rows = _latest_matrix_group(
++        eq_rows, 'strategy_family_radar_temporal_exit_attribution_v1'
++    )
++    exit_rows_by_variant = {
++        str(row.get('parameter_set_id') or row.get('variant') or ''): row
++        for row in exit_rows
++        if row.get('net_pnl') is not None
++    }
++    if len(exit_rows_by_variant) < 4 or any(
++        float(row.get('net_pnl') or 0) >= 0
++        for row in exit_rows_by_variant.values()
++    ):
++        return None
++    loss_clusters = {
++        str(row.get('cost_failure_reason') or '')
++        for row in exit_rows_by_variant.values()
++    }
++    required_clusters = {
++        'stop_loss_dominant',
++        'exit_signal_loss_dominant',
++    }
++    if not required_clusters.issubset(loss_clusters):
++        return None
++
++    _, prior_rows = _latest_matrix_group(
++        eq_rows, 'strategy_family_temporal_regime_selector_v1'
++    )
++    if len({
++        str(row.get('parameter_set_id') or row.get('variant') or '')
++        for row in prior_rows
++    }) >= 3:
++        return None
++
++    failed_folds = [
++        fold for fold in (temporal.get('folds') or [])
++        if fold.get('verdict') == 'TEMPORAL_WINDOW_FAIL'
++    ]
++    if len(failed_folds) < 2:
++        return None
++    timerange = (
++        str(failed_folds[0].get('timerange') or '').split('-', 1)[0]
++        + '-'
++        + str(failed_folds[-1].get('timerange') or '').split('-', 1)[-1]
++    )
++    source_fingerprint = hashlib.sha256(
++        json.dumps(
++            {
++                'source_task_id': source_task_id,
++                'timerange': timerange,
++                'loss_clusters': sorted(loss_clusters),
++            },
++            sort_keys=True,
++        ).encode('utf-8')
++    ).hexdigest()[:16]
++    window_id = (
++        'temporal_regime_selector_' + timerange + '_' + source_fingerprint
++    )
++    if _radar_task_active('temporal_regime_selector', window_id):
++        return None
++
++    base = {
++        'strategy_family': 'trend_regime_parent',
++        'timeframe': '1h',
++        'roi': {'0': 0.025},
++        'stoploss': -0.06,
++        'buy_rsi': 58,
++        'sell_rsi': 76,
++        'entry_signal_mode': 'ema_rsi_adx_4h',
++        'exit_signal_mode': 'rsi_only',
++        'informative_timeframes': ['4h'],
++        'fee': 0.0005,
++        'slippage_assumption': 0.0005,
++    }
++    parameter_sets = [
++        {
++            **base,
++            'parameter_set_id': f'failed_slice_regime_adx{threshold}',
++            'adx_threshold': threshold,
++            'regime_consensus': f'local_and_4h_adx_ge_{threshold}',
++        }
++        for threshold in (20, 25, 30)
++    ]
++    control = exit_rows_by_variant.get('failed_slice_exit_rsi_only') or {}
++    return {
++        'candidate': 'bnb_strategy_family_radar',
++        'reason': (
++            'all four static exit families failed on the two newest folds; '
++            'freeze ROI/stop/RSI exit and test whether stronger local+4h ADX '
++            'can reject the losing regime before adding a dynamic exit family'
++        ),
++        'target_pair': DEFAULT_HOT_ASSET,
++        'timeframe': '1h',
++        'radar_stage': 'temporal_regime_selector',
++        'timerange': timerange,
++        'radar_window_id': window_id,
++        'parameter_sets': parameter_sets,
++        'source_discovery_task_id': source_task_id,
++        'resource_state': resource_state,
++        'evidence_gate': {
++            'source': (
++                'execution_quality_ledger'
++                '#strategy_family_radar_temporal_exit_attribution_v1'
++            ),
++            'source_task_id': source_task_id,
++            'source_variants': sorted(exit_rows_by_variant),
++            'source_loss_clusters': sorted(loss_clusters),
++            'source_control_net_pnl': control.get('net_pnl'),
++            'source_control_profit_factor': control.get('profit_factor'),
++            'source_control_stop_loss': (
++                (control.get('exit_reason_stdout_tag_stats') or {})
++                .get('stop_loss', {})
++                .get('profit_abs')
++            ),
++            'frozen_exit': True,
+             'single_affected_slice': True,
+             'historical_diagnostic_only': True,
++            'selector_semantics': (
++                'stronger_local_and_4h_adx_is_a_no_trade_filter'
++            ),
++        },
++        'success_gates': {
++            'all_three_variants_required': True,
++            'minimum_trades_per_variant': 8,
++            'must_improve_over_control_pf': control.get('profit_factor'),
++            'must_improve_cost_adjusted_net': True,
++            'must_reduce_stop_loss_cluster': True,
++            'pass_fold_replay_required_before_candidate': True,
++            'verified_positive_unchanged_until_multi_window_gate': True,
+         },
+     }
+ 
+@@ -3046,6 +3197,7 @@
+                     'oos_validation',
+                     'temporal_robustness',
+                     'temporal_exit_attribution',
++                    'temporal_regime_selector',
+                 }
+                 else discovery_parameter_sets
+             )
+@@ -3063,6 +3215,9 @@
+                 ),
+                 'temporal_exit_attribution': (
+                     'strategy_family_radar_temporal_exit_attribution_v1'
++                ),
++                'temporal_regime_selector': (
++                    'strategy_family_temporal_regime_selector_v1'
+                 ),
+             }.get(radar_stage, 'strategy_family_radar_discovery_v1')
+             stage_days = {
+@@ -3072,6 +3227,7 @@
+                 'oos_validation': 30,
+                 'temporal_robustness': 92,
+                 'temporal_exit_attribution': 182,
++                'temporal_regime_selector': 182,
+             }.get(radar_stage, 92)
+             base_params.update({
+                 'timeframe': str(candidate.get('timeframe') or '15m'),
+@@ -3102,6 +3258,7 @@
+                             'oos_validation',
+                             'temporal_robustness',
+                             'temporal_exit_attribution',
++                            'temporal_regime_selector',
+                         }
+                         else 20
+                     ),
+@@ -3125,6 +3282,8 @@
+                     if radar_stage == 'temporal_robustness'
+                     else 'one frozen-entry exit-family attribution on the combined failed temporal slice'
+                     if radar_stage == 'temporal_exit_attribution'
++                    else 'one frozen-parent ADX selector on the combined failed temporal slice'
++                    if radar_stage == 'temporal_regime_selector'
+                     else 'only discovery-eligible variants on a disjoint OOS window'
+                 ),
+                 'parameter_sets': parameter_sets,
+@@ -3344,6 +3503,9 @@
+             'temporal_exit_attribution': (
+                 'strategy_family_radar_temporal_exit_attribution_v1'
+             ),
++            'temporal_regime_selector': (
++                'strategy_family_temporal_regime_selector_v1'
++            ),
+         }.get(params.get('radar_stage'))
+     else:
+         expected_axis = 'entry_regime_adx_mtf_v1'
+@@ -3362,6 +3524,7 @@
+             'oos_validation',
+             'temporal_robustness',
+             'temporal_exit_attribution',
++            'temporal_regime_selector',
+         }
+         else 6
+         if task.get('source_metric') == 'bnb_strategy_family_radar'
+@@ -3505,6 +3668,7 @@
+     historical_backfill_bnb = bnb_historical_backfill_candidate()
+     strategy_family_radar_bnb = (
+         bnb_temporal_exit_attribution_candidate()
++        or bnb_temporal_regime_selector_candidate()
+         or bnb_strategy_family_radar_candidate()
+     )
+     fee_efficiency_bnb = bnb_fee_efficiency_research_candidate()

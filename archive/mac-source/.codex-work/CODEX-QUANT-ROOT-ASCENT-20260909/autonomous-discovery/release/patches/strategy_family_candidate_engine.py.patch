@@ -1,0 +1,23 @@
+--- a/strategy_family_candidate_engine.py
++++ b/strategy_family_candidate_engine.py
+@@ -1296,6 +1296,10 @@
+ 
+ def validate_contract(path: Path) -> dict[str, Any]:
+     contract = read_json(path)
++    if contract.get("schema_version") == "strategy_family_candidate_contract_development_v1" or contract.get("execution_scope") == "DEVELOPMENT_ONLY":
++        from autonomous_development import validate_candidate
++        checked = validate_candidate(path)
++        return {**checked, "loadable_contract": True, "contract_path": str(path)}
+     errors: list[str] = []
+     required = (
+         "candidate_id", "strategy_class", "artifact_file", "artifact_sha256",
+@@ -3240,6 +3244,9 @@
+ 
+ 
+ def build_state() -> dict[str, Any]:
++    import autonomous_development as autonomous
++    if autonomous.active(ROOT):
++        return autonomous.lifecycle(ROOT)
+     contracts = annotate_asset_transfer_identity(load_contracts())
+     tasks = latest_task_rows()
+     evidence_projection = canonical_evidence_projection()

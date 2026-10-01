@@ -1,0 +1,87 @@
+[
+  {
+    "path": "third_party/hermes/pyproject.toml",
+    "sha256": "6f969b9fdff95e7269ec808361e3ae8be5357036e6257e53a3306878cf8c41dd",
+    "size_bytes": 36641
+  },
+  {
+    "path": "third_party/hermes/uv.lock",
+    "sha256": "5b3798f326209475abca8ef7cbf7c9406f12e687c28c0b540dfe597466f48590",
+    "size_bytes": 735544
+  },
+  {
+    "path": "third_party/hermes/LICENSE",
+    "sha256": "821556e6336796450ab852d375117b48a4887e71d255794fd6318d99982a5ab6",
+    "size_bytes": 1070
+  },
+  {
+    "path": "evidence/hermes-upstream.json",
+    "sha256": "041177b1cdd4c6b1622a21ceabf9feeb13ef35daca76cd41cc29579289b141d9",
+    "size_bytes": 278
+  },
+  {
+    "path": "third_party/freqtrade/pyproject.toml",
+    "sha256": "245340b1a686f1b96530249e6444b7d0c12222171c33b00ed8f219a42febddb6",
+    "size_bytes": 8476
+  },
+  {
+    "path": "third_party/freqtrade/LICENSE",
+    "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+    "size_bytes": 35141
+  },
+  {
+    "path": "third_party/freqtrade/requirements.txt",
+    "sha256": "8c846dc72afa55ae62cf708fbea2456f2c12d29435a67a9a8184a3c5e950730d",
+    "size_bytes": 1068
+  },
+  {
+    "path": "third_party/freqtrade/project.patch",
+    "sha256": "f1d662dfa7286926fe921a9696d39078e2e6f0848327fc10a4318370e83297d5",
+    "size_bytes": 6738
+  },
+  {
+    "path": "evidence/freqtrade-upstream.json",
+    "sha256": "d52de0faf318ef66ea66c87ec78286f9a09a5aeea6ce319158506467b887f7f4",
+    "size_bytes": 298
+  },
+  {
+    "path": "deploy/requirements-api-snapshot.txt",
+    "sha256": "1e233923f03adae5edc993f1019974a7c458a9f34e6c29abba0bc4dfa1ddd55f",
+    "size_bytes": 906
+  },
+  {
+    "path": "deploy/requirements-hermes-snapshot.txt",
+    "sha256": "1d8193ab159f3af23dc7c54ace31f824a061556c3f5db13c4650d0cba7eee5cc",
+    "size_bytes": 1735
+  },
+  {
+    "path": "deploy/systemd/cloud-hub-api.service",
+    "sha256": "418e0dcc4fdcfec5abba591cfcbb9148e3c92157abde9b138b84b74b817330ab",
+    "size_bytes": 478
+  },
+  {
+    "path": "deploy/systemd/cloud-hub-api-tls.service",
+    "sha256": "20f15710d794fed57783343c47e201ce8d2539856b0162795e3b39e0e95b0a07",
+    "size_bytes": 520
+  },
+  {
+    "path": "deploy/systemd/cloud-hub-worker-transport-mux.service",
+    "sha256": "c255839383fbd06c8c4a87cec451d17281a3f86fd738f1a622eb33d9d253c148",
+    "size_bytes": 737
+  },
+  {
+    "path": "deploy/systemd/hermes-gateway-cloud-hub.service",
+    "sha256": "4934f1430b4d2126974b7c4e02d30fea95a34ada3791e5af5472ddd4a912d195",
+    "size_bytes": 963
+  },
+  {
+    "path": "deploy/systemd/quant-fabric-self-operating-daemon.service",
+    "sha256": "dd8910c367b18795de38c59b655325aa24fe600b1cf14d902ae5ae95fbd3b45f",
+    "size_bytes": 1606
+  },
+  {
+    "path": "evidence/topology-snapshot.json",
+    "sha256": "b502b1b3236082baa89ea32c9d588e17fc78422a3e5df6da03467edcc882f4c1",
+    "size_bytes": 1977
+  }
+]

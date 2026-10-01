@@ -1,0 +1,9 @@
+{
+  "source": "native session exact user message; not full history",
+  "received_at_utc": "2026-10-01T21:38:13.612Z",
+  "sha256": "bc61b891d63f1cf011d7862621b6b8e15f5f6847fb66ad005192b300ec8b8380",
+  "size_bytes": 7448,
+  "model_requested": "gpt-6.1-sol/high",
+  "speed_requested": "Standard",
+  "repository_id": 1400728485
+}

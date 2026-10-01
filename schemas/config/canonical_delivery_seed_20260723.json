@@ -1,0 +1,48 @@
+{
+  "schema_version": "canonical_delivery_seed_v1",
+  "semantics": "Legacy Hub prompt assertions are migrated for duplicate suppression only; they are not newly fabricated canonical acceptance evidence.",
+  "legacy_deliveries": [
+    {
+      "manifest_path": "/opt/quant-fabric/04_reports/codex_mechanism_grammar_v3_system_leap_manifest_20260715.json",
+      "aliases": [
+        "codex_mechanism_grammar_v3_system_leap_20260715",
+        "codex-mechanism-grammar-v3-system-leap-20260715"
+      ],
+      "legacy_accepted_at": "2026-07-15",
+      "restore_contract": {
+        "classification": "SUPERSEDING_MIGRATION_ONLY",
+        "full_preimage_restore": false,
+        "canonical_evidence_retained": true,
+        "path": "/opt/quant-fabric/08_backups/codex_mechanism_supply_v3_20260715T010410Z/rollback_mechanism_grammar_v3.sh"
+      }
+    },
+    {
+      "manifest_path": "/opt/quant-fabric/04_reports/codex_v7_research_supply_leap_manifest_20260719.json",
+      "aliases": [
+        "codex_v7_research_supply_leap_20260719",
+        "codex-v7-research-supply-leap-20260719"
+      ],
+      "legacy_accepted_at": "2026-07-19T09:00:00+08:00",
+      "restore_contract": {
+        "classification": "CODE_AND_SERVICE_PREIMAGE_WITH_APPEND_ONLY_RETENTION",
+        "full_preimage_restore": false,
+        "canonical_evidence_retained": true,
+        "path": "/opt/quant-fabric/08_backups/codex_v7_research_supply_leap_20260719_preimage/rollback.sh"
+      }
+    },
+    {
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-V7-MICROSTRUCTURE-MEMORY-LEAP-20260719/manifest.json",
+      "aliases": [
+        "codex-v7-microstructure-memory-leap-20260719",
+        "codex_v7_microstructure_memory_leap_20260719"
+      ],
+      "legacy_accepted_at": "2026-07-19T11:44:00+08:00",
+      "restore_contract": {
+        "classification": "CODE_PREIMAGE_WITH_APPEND_ONLY_MICROSTRUCTURE_RETENTION",
+        "full_preimage_restore": false,
+        "canonical_evidence_retained": true,
+        "path": "/opt/quant-fabric/08_backups/codex_v7_microstructure_memory_leap_20260719_preimage/rollback.sh"
+      }
+    }
+  ]
+}

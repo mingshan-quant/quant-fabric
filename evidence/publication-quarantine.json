@@ -1,0 +1,25 @@
+{
+  "originals_untouched": true,
+  "files": [
+    {
+      "path": "archive/mac-source/.codex_work/v10_ed2_full_autonomy_20260825/install_ed2.py",
+      "sha256": "2294daed55b8a0cef25313950727429edf0907053c767d57b01b55e519de06a7",
+      "size_bytes": 7632,
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex_work/v10_ed2_full_autonomy_20260825/install_ed2.py",
+      "host": "MacBook",
+      "status": "UNDEPLOYED_OR_HISTORICAL_SELF_SOURCE_NOT_ACCEPTANCE",
+      "reason": "credential_literal_review_required_original_retained_not_published"
+    },
+    {
+      "path": "archive/mac-source/dashboard_cockpit_v1/server.js",
+      "sha256": "45534295d97e67ad43ad61dec31714b118f6bd98970026487e62c5735663b9d8",
+      "size_bytes": 8071,
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/dashboard_cockpit_v1/server.js",
+      "host": "MacBook",
+      "status": "UNDEPLOYED_OR_HISTORICAL_SELF_SOURCE_NOT_ACCEPTANCE",
+      "reason": "credential_literal_review_required_original_retained_not_published"
+    }
+  ],
+  "aliases": [],
+  "secret_values_recorded": false
+}

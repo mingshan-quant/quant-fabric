@@ -1,0 +1,54 @@
+--- worker-v115/local_worker_client.py
++++ worker-v116/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.115"
++VERSION = "1.1.23.116"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -902,6 +902,7 @@
+             "manifest_source_hash": "",
+             "manifest_identity_hash": "",
+             "package_identity_status": "unproven",
++            "identity_proven": False,
+             "package_file_mismatches": [],
+         }
+         manifest_candidates = []
+@@ -932,7 +933,7 @@
+ 
+         for status, manifest in manifest_candidates:
+             candidate = self._identity_from_manifest(manifest, status=status)
+-            if not candidate.pop("identity_proven", False):
++            if not candidate.get("identity_proven", False):
+                 continue
+             candidate["verified_at"] = now_iso()
+             identity.update(candidate)
+@@ -1235,6 +1236,7 @@
+             "freqtrade_fee_sensitivity", "fee_sensitivity", "freqtrade_fee_matrix",
+             "freqtrade_bias_analysis", "freqtrade_walk_forward_validation",
+             "freqtrade_original_export_recovery", "research_paired_calibration", "research_paired_result_recovery",
++            "worker_paired_readiness",
+             "freqai_capability_check", "freqai_capability", "freqai_check",
+             "freqtrade_dry_run_lifecycle",
+             "worker_self_update", "self_update", "worker_update", "upgrade_worker",
+@@ -1290,6 +1292,7 @@
+ 
+     def capabilities(self):
+         static_capabilities = [
++            "worker_paired_readiness_v1",
+             "research_paired_calibration_v1",
+             "freqtrade_trade_cashflow_evidence_v1",
+             "native_profit_decimal_serialization_v1123_105",
+@@ -2930,6 +2933,9 @@
+                 return self._execute_freqtrade_futures_data_continuity(task_id, params)
+             elif normalized_type in {"freqtrade_min_backtest", "freqtrade_structured_backtest", "structured_backtest"}:
+                 return self._execute_freqtrade_min_backtest(task_id, params)
++            elif normalized_type == "worker_paired_readiness":
++                from qf_paired_readiness import execute
++                return execute(self, task)
+             elif normalized_type == "research_paired_calibration":
+                 from qf_paired_worker import execute
+                 return execute(self, task)

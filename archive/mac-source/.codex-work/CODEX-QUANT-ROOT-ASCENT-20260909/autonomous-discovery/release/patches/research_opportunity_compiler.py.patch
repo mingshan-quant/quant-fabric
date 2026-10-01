@@ -1,0 +1,12 @@
+--- a/research_opportunity_compiler.py
++++ b/research_opportunity_compiler.py
+@@ -1198,6 +1198,9 @@
+ 
+ 
+ def build_state() -> dict[str, Any]:
++    import autonomous_development as autonomous
++    if autonomous.active(ROOT):
++        return autonomous.compiler_state(ROOT)
+     registry = read_json(REGISTRY)
+     market = read_json(MARKET_STATE)
+     candidate_state = read_json(CANDIDATE_STATE)

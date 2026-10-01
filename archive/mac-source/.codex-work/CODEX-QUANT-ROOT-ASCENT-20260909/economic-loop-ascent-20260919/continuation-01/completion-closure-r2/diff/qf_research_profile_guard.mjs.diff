@@ -1,0 +1,109 @@
+--- 129/qf_research_profile_guard.mjs
++++ 130/qf_research_profile_guard.mjs
+@@ -8,8 +8,10 @@
+ 
+ export const POLICY = Object.freeze({contract:'qf_research_only_profile_v122', max_requests:1,
+   max_tokens:8192, max_output_bytes:131072, timeout_seconds:240, tools:[], retries:0});
+-export const COMPLETION = Object.freeze({contract:'qf_structured_completion_v129',
+-  reasoning_effort:'low', response_format:'json_object'});
++export const COMPLETION = Object.freeze({contract:'qf_structured_completion_v130',
++  reasoning_effort:'none', response_format:'json_object', thinking:'disabled'});
++// The pinned official SDK uses off; the additive API field uses none.
++export const ADAPTER_EFFORT = 'off';
+ const SELF = fileURLToPath(import.meta.url);
+ const hash = value => createHash('sha256').update(value).digest('hex');
+ const fail = code => {throw new Error(code);};
+@@ -142,18 +144,20 @@
+     const reject = code => {state.boundary_failure=code; fail(code);};
+     if (++state.request_attempts > POLICY.max_requests) reject('QF_REQUEST_LIMIT');
+     if (options.sessionId !== sessionId || options.maxTokens !== POLICY.max_tokens ||
+-        (options.tools ?? []).length !== 0 || options.reasoningEffort !== COMPLETION.reasoning_effort ||
++        (options.tools ?? []).length !== 0 || options.reasoningEffort !== ADAPTER_EFFORT ||
+         options.provider !== state.selected_provider || options.model !== state.selected_model)
+       reject('QF_REQUEST_POLICY_MISMATCH');
+     state.model_requests++;
+     state.request_max_tokens = options.maxTokens;
+-    state.request_reasoning_effort = options.reasoningEffort;
++    state.adapter_reasoning_effort = options.reasoningEffort;
++    state.request_reasoning_effort = COMPLETION.reasoning_effort;
+     let bytes = 0;
+     for await (const chunk of next()) {
+       if (chunk.type === 'tool-call-delta' ||
+           (chunk.type === 'block-start' && chunk.blockType === 'tool-call') ||
+           (chunk.type === 'block-end' && chunk.block?.type === 'tool-call')) reject('QF_TOOL_CALL_FORBIDDEN');
+       if (chunk.type === 'text-delta' || chunk.type === 'reasoning-delta') {
++        if (chunk.type === 'reasoning-delta' && Buffer.byteLength(chunk.text)) reject('QF_NONTHINKING_REASONING_CONTENT');
+         bytes += Buffer.byteLength(chunk.text);
+         const field = chunk.type === 'text-delta' ? 'text_bytes' : 'reasoning_bytes';
+         state[field] = (state[field] ?? 0) + Buffer.byteLength(chunk.text);
+@@ -171,6 +175,7 @@
+         }
+         if (!Number.isSafeInteger(usage.inputTokens) || (usage.reasoningTokens ?? 0) > output)
+           reject('QF_USAGE_INVALID');
++        if ((usage.reasoningTokens ?? 0) !== 0) reject('QF_NONTHINKING_REASONING_USAGE');
+         state.usage = usage;
+         state.output_tokens = output;
+       }
+@@ -199,7 +204,7 @@
+   const {createUserMessage} = await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-llm')));
+   const {installModelSelection} = await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-agent')));
+   const previousSelection = ctx.agentDefaultModel.currentSelection();
+-  const selection = {...previousSelection, reasoningEffort:COMPLETION.reasoning_effort};
++  const selection = {...previousSelection, reasoningEffort:ADAPTER_EFFORT};
+   const sessionId = `session-${randomUUID()}`;
+   const state = {contract:POLICY.contract, input_sha256:config.input_sha256,
+     prompt_sha256:config.prompt_sha256, nonce_sha256:config.nonce_sha256, identity,
+@@ -207,23 +212,30 @@
+   Object.assign(state,{completion_policy:COMPLETION, selected_provider:selection.provider,
+     completion_policy_sha256:hash(JSON.stringify(COMPLETION)),
+     selected_model:selection.model, inherited_reasoning_effort:previousSelection.reasoningEffort ?? 'ADAPTER_DEFAULT',
+-    session_id:sessionId, wire_requests:0});
++    session_id:sessionId, wire_requests:0, wire_effort_fields:0});
+   // Global call guard covers auxiliary calls too. No title/compaction/retry plugins mount.
+   const stop = ctx.on('llm/stream',streamBoundary(state,sessionId));
+-  let stopFormat;
++  let stopFormat, stopEffort;
+   try {
++    stopEffort = ctx.deepseekLlmApiExtensions.register('reasoning_effort',{prepare(request) {
++      const body = request.body;
++      if (request.sessionId !== sessionId || body.model !== selection.model || body.max_tokens !== 8192 ||
++          Object.hasOwn(body,'reasoning_effort') || body.thinking?.type !== COMPLETION.thinking ||
++          (body.tools ?? []).length !== 0 || ++state.wire_effort_fields !== 1) fail('QF_WIRE_EFFORT_POLICY_MISMATCH');
++      return {value:COMPLETION.reasoning_effort};
++    }});
+     stopFormat = ctx.deepseekLlmApiExtensions.register('response_format',{prepare(request) {
+       const body = request.body;
+       if (request.sessionId !== sessionId || body.model !== selection.model || body.max_tokens !== 8192 ||
+-          body.reasoning_effort !== COMPLETION.reasoning_effort || body.thinking?.type !== 'enabled' ||
++          Object.hasOwn(body,'reasoning_effort') || body.thinking?.type !== COMPLETION.thinking ||
+           (body.tools ?? []).length !== 0 || ++state.wire_requests !== 1) fail('QF_WIRE_POLICY_MISMATCH');
+       state.wire_policy = {model:body.model,max_tokens:body.max_tokens,thinking:body.thinking.type,
+-        reasoning_effort:body.reasoning_effort,response_format:COMPLETION.response_format};
++        reasoning_effort:COMPLETION.reasoning_effort,response_format:COMPLETION.response_format};
+       return {value:{type:COMPLETION.response_format}};
+     }});
+     const {agent} = await ctx.agents.create({sessionId, meta:{cwd:process.cwd()},
+       agentOptions:{provider:selection.provider,model:selection.model,maxTokens:POLICY.max_tokens,
+-        reasoningEffort:COMPLETION.reasoning_effort},
++        reasoningEffort:ADAPTER_EFFORT},
+       setup(agentCtx) {
+         installModelSelection(agentCtx,{current:selection,assembled:undefined});
+         agentCtx.tools.presentAs('native');
+@@ -253,7 +265,8 @@
+     if (state.boundary_failure) fail(state.boundary_failure);
+     if (state.finish_kind === 'max-tokens' || reason?.kind === 'max-tokens') fail('QF_TOKEN_LIMIT_REACHED');
+     if (reason?.kind !== 'completed' || state.model_requests !== 1 || state.request_attempts !== 1 ||
+-        !Number.isSafeInteger(state.output_tokens) || state.finish_kind !== 'stop' || state.wire_requests !== 1)
++        !Number.isSafeInteger(state.output_tokens) || state.finish_kind !== 'stop' || state.wire_requests !== 1 ||
++        state.wire_effort_fields !== 1 || (state.usage?.reasoningTokens ?? 0) !== 0)
+       fail('QF_TURN_NOT_COMPLETED');
+     let parsed;
+     try { parsed = JSON.parse(text); } catch { fail('QF_STRUCTURED_OUTPUT_INVALID'); }
+@@ -268,6 +281,7 @@
+     throw e;
+   } finally {
+     stopFormat?.();
++    stopEffort?.();
+     stop();
+     fs.writeFileSync(path.join(config.root,'profile-proof.json'),JSON.stringify(state),{flag:'wx',mode:0o600});
+   }

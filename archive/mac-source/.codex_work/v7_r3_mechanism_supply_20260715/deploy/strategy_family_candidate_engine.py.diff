@@ -1,0 +1,80 @@
+--- preimage/strategy_family_candidate_engine.py	2026-07-15 09:14:17
++++ staging/strategy_family_candidate_engine.py	2026-07-15 08:56:16
+@@ -188,7 +188,8 @@
+         if lifecycle.get("state") != "VALIDATED" or lifecycle.get("artifact_sha256") != artifact_hash:
+             errors.append("artifact_lifecycle_invalid")
+     if contract.get("generated_by") in {
+-        "strategy_family_proposer_v1", "strategy_family_proposer_v2"
++        "strategy_family_proposer_v1", "strategy_family_proposer_v2",
++        "strategy_family_proposer_v3",
+     }:
+         for key in (
+             "hypothesis_id", "single_innovation", "economic_mechanism", "expected_regime",
+@@ -221,7 +222,9 @@
+             errors.append("oos_not_after_knowledge_cutoff")
+         if oos and str(seal.get("not_before") or "") != oos[1]:
+             errors.append("oos_not_before_mismatch")
+-        if contract.get("generated_by") == "strategy_family_proposer_v2":
++        if contract.get("generated_by") in {
++            "strategy_family_proposer_v2", "strategy_family_proposer_v3"
++        }:
+             mechanism_spec = contract.get("mechanism_spec")
+             if not isinstance(mechanism_spec, dict) or not mechanism_spec:
+                 errors.append("mechanism_spec_missing")
+@@ -237,6 +240,36 @@
+                 errors.append("execution_pairs_must_equal_hot_asset")
+             if HOT_ASSET not in data_pairs:
+                 errors.append("hot_asset_missing_from_data_pairs")
++        if contract.get("generated_by") == "strategy_family_proposer_v3":
++            mechanism_spec = contract.get("mechanism_spec") or {}
++            dimensions = mechanism_spec.get("dimensions") or {}
++            if mechanism_spec.get("grammar_version") != "bounded_compositional_mechanism_v3":
++                errors.append("mechanism_grammar_version_mismatch")
++            if sorted(contract.get("feature_tags") or []) != sorted(
++                mechanism_spec.get("feature_tags") or []
++            ):
++                errors.append("mechanism_feature_tags_mismatch")
++            data_pairs = (contract.get("data_requirements") or {}).get("data_pairs") or []
++            semantic_sha = stable_hash({
++                "asset": HOT_ASSET,
++                "timeframe": "1h",
++                "dimensions": dimensions,
++                "data_pairs": sorted(data_pairs),
++            })
++            if semantic_sha != str(contract.get("semantic_lineage_sha256") or ""):
++                errors.append("semantic_lineage_sha256_mismatch")
++            if semantic_sha != str(mechanism_spec.get("semantic_lineage_sha256") or ""):
++                errors.append("mechanism_spec_semantic_lineage_mismatch")
++            if str(contract.get("mechanism_lineage_id") or "") != f"mechanism_{semantic_sha[:20]}":
++                errors.append("mechanism_lineage_id_mismatch")
++            experiment_sha = stable_hash({
++                "semantic_lineage_sha256": semantic_sha,
++                "mechanism_spec_sha256": contract.get("mechanism_spec_sha256"),
++                "development_window": windows.get("discovery"),
++                "cost_model": contract.get("cost_model") or {},
++            })
++            if experiment_sha != str(contract.get("mechanism_experiment_sha256") or ""):
++                errors.append("mechanism_experiment_sha256_mismatch")
+     if artifact.is_file() and contract.get("strategy_class"):
+         _, ast_errors = artifact_ast_checks(artifact, str(contract["strategy_class"]))
+         errors.extend(ast_errors)
+@@ -376,7 +409,8 @@
+         params = task.get("params") if isinstance(task.get("params"), dict) else {}
+         task_sha = str(params.get("strategy_file_sha256") or params.get("strategy_artifact_sha256") or "")
+         strict = contract.get("generated_by") in {
+-            "strategy_family_proposer_v1", "strategy_family_proposer_v2"
++            "strategy_family_proposer_v1", "strategy_family_proposer_v2",
++            "strategy_family_proposer_v3",
+         }
+         if (strict and task_sha != artifact_sha) or (task_sha and task_sha != artifact_sha):
+             return {}
+@@ -403,7 +437,8 @@
+         row = evidence.get((candidate_id, stage)) or {}
+         row_sha = str(row.get("strategy_artifact_sha256") or "")
+         strict = contract.get("generated_by") in {
+-            "strategy_family_proposer_v1", "strategy_family_proposer_v2"
++            "strategy_family_proposer_v1", "strategy_family_proposer_v2",
++            "strategy_family_proposer_v3",
+         }
+         if (strict and row_sha != artifact_sha) or (row_sha and row_sha != artifact_sha):
+             return {}

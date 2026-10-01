@@ -1,0 +1,283 @@
+--- release120/deepseek_harness_canary.py
++++ release122/deepseek_harness_canary.py
+@@ -1103,7 +1103,7 @@
+         "  config:\n"
+         f"    root: '{session_root}'\n"
+         "    compression: none\n",
+-        encoding="ascii",
++        encoding="utf-8",
+     )
+     return path
+ 
+@@ -1210,6 +1210,169 @@
+         return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else ("response_schema_or_process_contract_failed" if run.get("returncode") == 0 else "headless_process_failed"), "fixture_id": FIXTURE_ID, "execution_mode": "dsh --profile headless --patch <session-overlay>", "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "usage": usage, "no_trade_guard": True, "research_only": True}
+ 
+ 
++def real_research_input_errors(request):
++    """Validate transport types, not the economic validity of a proposal."""
++    if not isinstance(request, dict):
++        return ["request_not_object"]
++    errors = []
++    artifact = request.get("input_artifact")
++    if not isinstance(artifact, dict):
++        return ["input_artifact_not_object"]
++    if artifact.get("fixture_id") or artifact.get("is_fixture") is True:
++        errors.append("non_fixture_input_required")
++    for key in ("asset", "market_type", "observed_at_utc"):
++        if not isinstance(artifact.get(key), str) or not artifact[key].strip():
++            errors.append(key + "_required_string")
++    source_hash = artifact.get("source_artifact_sha256")
++    if not isinstance(source_hash, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", source_hash):
++        errors.append("source_artifact_sha256_invalid")
++    observations = artifact.get("observations")
++    if not isinstance(observations, list) or not observations or any(not isinstance(row, dict) for row in observations):
++        errors.append("observations_required_object_list")
++    if not isinstance(request.get("challenge_nonce"), str) or not request["challenge_nonce"]:
++        errors.append("challenge_nonce_required_string")
++    if not isinstance(request.get("research_request"), str):
++        errors.append("research_request_not_string")
++    if not isinstance(request.get("freqtrade_reference", {}), dict):
++        errors.append("freqtrade_reference_not_object")
++    try:
++        json.dumps(request, allow_nan=False)
++    except (ValueError, TypeError):
++        errors.append("request_not_finite_json")
++    return errors
++
++
++def real_research_response_errors(parsed):
++    if not isinstance(parsed, dict):
++        return ["response_not_object"]
++    errors = []
++    for key in ("mechanism_class", "hypothesis", "directional_bias", "uncertainty", "challenge_nonce", "input_request_sha256"):
++        if not isinstance(parsed.get(key), str):
++            errors.append(key + "_not_string")
++    for key in ("abstain", "non_fixture_guard"):
++        if type(parsed.get(key)) is not bool:
++            errors.append(key + "_not_boolean")
++    for key in ("evidence_used", "falsifiers", "data_limitations"):
++        value = parsed.get(key)
++        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
++            errors.append(key + "_not_string_list")
++    followup = parsed.get("freqtrade_followup")
++    if not isinstance(followup, dict):
++        errors.append("freqtrade_followup_not_object")
++    elif "execution_contract" in followup and not isinstance(followup["execution_contract"], dict):
++        errors.append("execution_contract_not_object")
++    # This is a data envelope. Only the existing Hub DSL validator may admit it.
++    try:
++        json.dumps(parsed, allow_nan=False)
++    except (ValueError, TypeError):
++        errors.append("response_not_finite_json")
++    return errors
++
++
++def decode_real_research_response(text):
++    """Decode a complete JSON object, tolerating native renderer prose only."""
++    def unique(pairs):
++        value = {}
++        for key, child in pairs:
++            if key in value:
++                raise ValueError("duplicate_json_key")
++            value[key] = child
++        return value
++    def reject_constant(value):
++        raise ValueError("nonfinite_json:" + value)
++    text = text.strip()
++    if not text.startswith("{") and "{" in text and "}" in text:
++        text = text[text.find("{"):text.rfind("}") + 1]
++    try:
++        parsed = json.loads(text, object_pairs_hook=unique, parse_constant=reject_constant)
++        return parsed if isinstance(parsed, dict) else {}, "" if isinstance(parsed, dict) else "response_not_object"
++    except (ValueError, TypeError) as exc:
++        return {}, type(exc).__name__ + ":invalid_or_incomplete_json"
++
++
++def received_artifact_hash(artifact):
++    return hashlib.sha256(json.dumps(artifact, sort_keys=True, ensure_ascii=False,
++                                    separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
++
++
++def real_research_command(dsh, overlay, prompt):
++    """Pass data directly as argv; never send research text through CMD/CALL."""
++    binding = {}
++    if dsh.suffix.lower() in {".cmd", ".bat", ".ps1"}:
++        observed = {}
++        route = _routing_installation(
++            os.environ.copy(), lambda name: str(dsh) if name == "dsh" else shutil.which(name),
++            _routing_file, _routing_exists, observed=observed, node_lookup=_routing_node_lookup,
++        )
++        entry = next(row["path"] for row in route["files"] if row["role"] == "entry")
++        command = [route["node"], entry]
++        binding = {"contract": route["contract"], "launcher_grammar": route["launcher_grammar"],
++                   "files": [{"role": row["role"], "sha256": row["sha256"]} for row in route["files"]]}
++        transport = "reviewed_node_entry_direct_argv_no_shell_v1"
++    else:
++        command = [str(dsh)]
++        transport = "native_argv_no_shell_v1"
++    command.extend(["--profile", "headless", "--patch", str(overlay), prompt])
++    if any("\x00" in arg for arg in command):
++        raise RoutingIdentityError("RESEARCH_ARGV_NUL_FORBIDDEN")
++    # Windows CreateProcess limit is counted after quoting and in UTF-16 units.
++    # A conservative bound is also checked on non-Windows test/replay hosts.
++    units = len(subprocess.list2cmdline(command).encode("utf-16-le")) // 2 + 1
++    if units > 30000:
++        raise RoutingIdentityError("RESEARCH_ARGV_UTF16_LIMIT")
++    return command, {"contract": transport, "argv_utf16_units": units,
++                     "argv_utf16_limit": 30000, "shell": False, "launcher_binding": binding}
++
++
++def prepare_research_profile(dsh, root, prompt_sha, request_sha, nonce):
++    """Model-free official composition plus pinned project guard; no home writes."""
++    if dsh.suffix.lower() in {".cmd", ".bat", ".ps1"}:
++        route = _routing_installation(
++            os.environ.copy(), lambda name: str(dsh) if name == "dsh" else shutil.which(name),
++            _routing_file, _routing_exists, observed={}, node_lookup=_routing_node_lookup,
++        )
++        node, anchor = route["node"], route["anchor"]
++    else:
++        anchor = str(dsh.resolve().parent.parent / "package.json")
++        meta = json.loads(Path(anchor).read_text(encoding="utf-8"))
++        if meta.get("name") != "@deepseek-ai/dsh" or meta.get("version") != "0.1.5-rc.1":
++            raise RoutingIdentityError("RESEARCH_NATIVE_INSTALL_UNREVIEWED")
++        node = shutil.which("node")
++        if not node:
++            raise RoutingIdentityError("RESEARCH_NODE_MISSING")
++    payload = {"anchor": anchor, "root": str(root), "prompt_sha256": prompt_sha,
++               "input_sha256": request_sha, "nonce_sha256": hashlib.sha256(nonce.encode()).hexdigest()}
++    guard = Path(__file__).with_name("qf_research_profile_guard.mjs")
++    proc = subprocess.run([node, str(guard), "prepare"], input=json.dumps(payload),
++                          capture_output=True, text=True, encoding="utf-8", errors="strict",
++                          timeout=20, cwd=str(root), shell=False)
++    result = json.loads(proc.stdout)
++    if proc.returncode != 0 or not isinstance(result, dict) or result.get("status_ok") is not True:
++        reason = result.get("failure_reason", "RESEARCH_PROFILE_REJECTED") if isinstance(result, dict) else "RESEARCH_PROFILE_INVALID"
++        raise RoutingIdentityError(reason)
++    return result
++
++
++def profile_proof_valid(proof, request_sha, nonce, prompt_sha, stdout_sha):
++    if not isinstance(proof, dict):
++        return False
++    policy = proof.get("policy")
++    return (proof.get("contract") == "qf_research_only_profile_v122"
++            and proof.get("completed") is True
++            and type(proof.get("model_requests")) is int and proof["model_requests"] == 1
++            and type(proof.get("request_attempts")) is int and proof["request_attempts"] == 1
++            and proof.get("tool_schemas") == 0
++            and proof.get("input_sha256") == request_sha
++            and proof.get("nonce_sha256") == hashlib.sha256(nonce.encode()).hexdigest()
++            and proof.get("prompt_sha256") == prompt_sha
++            and proof.get("response_sha256") == stdout_sha
++            and isinstance(policy, dict) and policy.get("tools") == []
++            and policy.get("max_requests") == 1 and policy.get("max_tokens") == 8192
++            and policy.get("timeout_seconds") == 240 and policy.get("retries") == 0
++            and proof.get("request_max_tokens") == 8192
++            and type(proof.get("output_tokens")) is int and 0 <= proof["output_tokens"] <= 8192)
++
++
+ def real_research(input_path: str) -> dict:
+     """Run one real, task-bound research prompt without fixture substitution."""
+     path = Path(input_path)
+@@ -1218,22 +1381,24 @@
+         request = json.loads(raw.decode("utf-8"))
+     except Exception as exc:
+         return {"result_status": "failed", "status_ok": False, "capability_proven": False, "failure_reason": f"input_read_failed:{type(exc).__name__}", "non_fixture_guard": False}
+-    artifact = request.get("input_artifact") if isinstance(request, dict) else None
+-    if not isinstance(artifact, dict) or artifact.get("fixture_id") or artifact.get("is_fixture") is True:
+-        return {"result_status": "failed", "status_ok": False, "capability_proven": False, "failure_reason": "non_fixture_input_required", "non_fixture_guard": False}
+-    observations = artifact.get("observations") or []
+-    nonce = str(request.get("challenge_nonce") or "")
+-    if not observations or not nonce:
+-        return {"result_status": "failed", "status_ok": False, "capability_proven": False, "failure_reason": "real_research_input_incomplete", "non_fixture_guard": False}
+     request_sha = hashlib.sha256(raw).hexdigest()
++    input_errors = real_research_input_errors(request)
++    if input_errors:
++        return {"result_status": "failed", "status_ok": False, "capability_proven": False, "failure_reason": "real_research_input_invalid", "input_errors": input_errors, "input_request_sha256": request_sha, "non_fixture_guard": False}
++    artifact = request["input_artifact"]
++    observations = artifact["observations"]
++    nonce = request["challenge_nonce"]
+     research_request = str(request.get("research_request") or "").strip()
+     prompt = (
+         "Research-only task. Do not use tools, files, shell, network, exchange data, credentials, or trading actions. "
+         "Use only the supplied non-fixture observation artifact. Do not invent missing values. "
+         "Return exactly one JSON object with keys: mechanism_class, hypothesis, directional_bias, abstain, evidence_used, "
+-        "uncertainty, falsifiers, data_limitations, freqtrade_followup, challenge_nonce, non_fixture_guard. "
++        "uncertainty, falsifiers, data_limitations, freqtrade_followup, challenge_nonce, input_request_sha256, non_fixture_guard. "
++        "mechanism_class, hypothesis, directional_bias, uncertainty and challenge_nonce are strings; "
++        "abstain and non_fixture_guard are booleans; evidence_used, falsifiers and data_limitations are lists of strings. "
++        "freqtrade_followup is a JSON object. Any execution_contract inside it is a data-only JSON object, never Python or shell code. "
+         "Set non_fixture_guard to true only because the supplied artifact is not a fixed fixture. "
+-        "The challenge_nonce must be copied exactly. If evidence is insufficient, abstain=true. "
++        "The challenge_nonce and input_request_sha256 must be copied exactly. If evidence is insufficient, abstain=true. "
+         "Assess whether the observations justify a falsifiable research hypothesis, not a trade. "
+         f"Task-specific research request: {research_request}. "
+         f"challenge_nonce={nonce}; input_request_sha256={request_sha}; supplied_artifact="
+@@ -1246,19 +1411,34 @@
+         workspace = Path(root) / "workspace"
+         workspace.mkdir()
+         sessions = Path(root) / "sessions"
+-        overlay = write_session_overlay(Path(root), sessions)
+         baseline = session_inventory(sessions)
+         env = os.environ.copy(); env["DSH_CWD"] = str(workspace)
+         started = now_ms()
+         try:
+-            command = dsh_command(dsh, "--profile", "headless", "--patch", str(overlay), prompt)
+-            proc = subprocess.run(command, cwd=str(workspace), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
++            profile = prepare_research_profile(dsh, Path(root), hashlib.sha256(prompt.encode()).hexdigest(), request_sha, nonce)
++            overlay = Path(profile["overlay"])
++            command, transport = real_research_command(dsh, overlay, prompt)
++        except (RoutingIdentityError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
++            return {"result_status": "failed", "status_ok": False, "capability_proven": False,
++                    "failure_reason": "research_profile_or_transport_rejected", "failure_type": type(exc).__name__,
++                    "failure_code": str(exc) if isinstance(exc, RoutingIdentityError) and re.fullmatch(r"[A-Z][A-Z0-9_]{3,100}", str(exc)) else "PROFILE_OR_TRANSPORT_UNVERIFIED",
++                    "input_request_sha256": request_sha, "received_artifact_sha256": received_artifact_hash(artifact),
++                    "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
++                    "model_process_started": False, "research_only": True, "no_trade_guard": True}
++        try:
++            proc = subprocess.run(command, cwd=str(workspace), env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240, shell=False)
+             run = {"returncode": proc.returncode, "stdout_chars": len(proc.stdout or ""), "stderr_chars": len(proc.stderr or ""), "stdout_sha256": hashlib.sha256((proc.stdout or "").encode()).hexdigest(), "stderr_sha256": hashlib.sha256((proc.stderr or "").encode()).hexdigest(), "stdout_tail": (proc.stdout or "")[-5000:], "stderr_tail": (proc.stderr or "")[-5000:], "duration_ms": max(0, now_ms() - started), "timeout": False}
++            stdout_text = proc.stdout or ""
+         except subprocess.TimeoutExpired as exc:
++            stdout_text = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+             run = {"returncode": 124, "stdout_chars": len(exc.stdout or "") if isinstance(exc.stdout, str) else 0, "stderr_chars": len(exc.stderr or "") if isinstance(exc.stderr, str) else 0, "stdout_sha256": "", "stderr_sha256": "", "stdout_tail": (exc.stdout or "")[-5000:] if isinstance(exc.stdout, str) else "", "stderr_tail": (exc.stderr or "")[-5000:] if isinstance(exc.stderr, str) else "", "duration_ms": max(0, now_ms() - started), "timeout": True}
+-        parsed = extract_json(run.get("stdout_tail", ""))
+-        required = {"mechanism_class", "hypothesis", "directional_bias", "abstain", "evidence_used", "uncertainty", "falsifiers", "data_limitations", "freqtrade_followup", "challenge_nonce", "non_fixture_guard"}
+-        schema_ok = required.issubset(parsed.keys())
++            run.update(stdout_chars=len(stdout_text), stdout_sha256=hashlib.sha256(stdout_text.encode()).hexdigest(), stdout_tail=stdout_text[-5000:])
++        parsed, decode_error = decode_real_research_response(stdout_text)
++        schema_errors = real_research_response_errors(parsed)
++        schema_ok = not decode_error and not schema_errors
++        run["stdout_tail_truncated"] = len(stdout_text) > 5000
++        run["structured_output_complete"] = not bool(decode_error)
++        run["structured_decode_error"] = decode_error
+         usage = usage_from_sessions(sessions, baseline)
+         usage["session_root_contract"] = "explicit --patch session-persistence-jsonl.root"
+         usage["session_root_source"] = "per-run official --patch overlay; inherited DSH_HOME credentials"
+@@ -1266,11 +1446,22 @@
+         usage["session_overlay_sha256"] = hashlib.sha256(overlay.read_bytes()).hexdigest()
+         usage["session_compression"] = "none"
+         nonce_ok = parsed.get("challenge_nonce") == nonce
++        model_input_ok = parsed.get("input_request_sha256") == request_sha
++        try:
++            profile_proof = json.loads((Path(root) / "profile-proof.json").read_text(encoding="utf-8"))
++        except (OSError, ValueError):
++            profile_proof = {}
++        profile_ok = profile_proof_valid(profile_proof, request_sha, nonce,
++                                        hashlib.sha256(prompt.encode()).hexdigest(), run["stdout_sha256"])
++        run["profile_proof"] = profile_proof
++        run["profile_guard_valid"] = profile_ok
++        run["profile_preflight"] = profile
++        run["model_input_binding_valid"] = model_input_ok
+         nonfixture_ok = parsed.get("non_fixture_guard") is True
+-        # Predicate fix (staged, not shipped): require empty stderr only as a diagnostic, never as a success condition.
+-        ok = run.get("returncode") == 0 and not run.get("timeout") and schema_ok and nonce_ok and nonfixture_ok
+-        stderr_present = bool(run.get("stderr_tail"))
+-        return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "real_research_contract_failed", "non_fixture_guard": nonfixture_ok, "execution_mode": "dsh --profile headless --patch <session-overlay>", "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "observed_at_utc": artifact.get("observed_at_utc"), "asset": artifact.get("asset"), "observation_count": len(observations), "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "challenge_nonce_match": nonce_ok, "usage": usage, "model_usage_observable": usage.get("usage_records", 0) > 0, "no_trade_guard": True, "research_only": True}
++        usage_records = usage.get("usage_records")
++        usage_ok = type(usage_records) is int and usage_records > 0
++        ok = run.get("returncode") == 0 and not run.get("timeout") and schema_ok and nonce_ok and nonfixture_ok and usage_ok and profile_ok and model_input_ok
++        return {"result_status": "success" if ok else "failed", "status_ok": ok, "capability_proven": ok, "failure_reason": "" if ok else "real_research_contract_failed", "non_fixture_guard": nonfixture_ok, "execution_mode": "dsh --profile headless --patch <session-overlay>", "input_request_sha256": request_sha, "source_artifact_sha256": artifact.get("source_artifact_sha256"), "received_artifact_sha256": received_artifact_hash(artifact), "source_hash_semantics": "producer_claim_not_raw_source_verification", "prompt_transport_contract": transport["contract"], "prompt_transport": transport, "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "transport_prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(), "model_output_capture_contract": "full_stdout_structured_decode_hash_and_tail_evidence_v1", "stderr_present": bool(run.get("stderr_chars")), "observed_at_utc": artifact.get("observed_at_utc"), "asset": artifact.get("asset"), "observation_count": len(observations), "run": run, "parsed_response": parsed, "response_schema_valid": schema_ok, "response_schema_errors": schema_errors, "challenge_nonce_match": nonce_ok, "usage": usage, "model_usage_observable": usage_ok, "no_trade_guard": True, "research_only": True}
+ 
+ 
+ def blind_response_schema_errors(parsed, required):

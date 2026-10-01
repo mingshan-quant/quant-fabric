@@ -1,0 +1,210 @@
+--- before-source/research_development_material_reopen.py
++++ frozen-candidate/research_development_material_reopen.py
+@@ -4,14 +4,19 @@
+ request is the sole attempt reservation. Main controls the registry opt-in.
+ """
+ import copy
++from decimal import Decimal
++import io
+ import json
+ from pathlib import Path
+ import re
++import zipfile
+ 
+ from research_development_supply_contract import SAMPLE, digest, sha, timestamp
+ 
+ SCHEMA = 'research_supply_material_reopen_v1'
+ CORRECTED_SCHEMA = 'research_supply_material_reopen_v2_abstention_successor'
++METADATA_SCHEMA = 'research_supply_material_reopen_v3_metadata_predecessor'
++INITIAL_SCHEMA = 'research_supply_initial_material_v1'
+ CONTEXT = 'supply_material_reopen_context_v1'
+ REQUEST_CONTRACT = 'typed_material_guidance_v3'
+ 
+@@ -54,11 +59,108 @@
+             'current_material_admission_revoked')
+ 
+ 
++def feedback_correction(root, policy, descriptor):
++    ref = descriptor.get('feedback_correction_reference')
++    if ref is None:
++        return None
++    correction = json_reference(root, ref)
++    template = json_reference(root, policy['template'])
++    require(correction.get('schema_version') == 'development_feedback_correction_v1'
++            and correction.get('template_reference') == policy['template']
++            and correction.get('original_observations_sha256') == digest(template['model_observations'])
++            and correction.get('sample_class') == SAMPLE
++            and correction.get('independent_economic_evidence') is False,
++            'feedback_correction_identity')
++    sources = correction.get('source_references')
++    require(isinstance(sources, list) and bool(sources), 'feedback_correction_sources')
++    for source in sources:
++        read_reference(root, source)
++    require(isinstance(correction.get('reason'), str) and bool(correction['reason'])
++            and isinstance(correction.get('recomputation'), dict), 'feedback_correction_basis')
++    observations = correction.get('corrected_observations')
++    require(isinstance(observations, list) and len(observations) == len(template['model_observations'])
++            and all(isinstance(x, dict) and x.get('kind') == old.get('kind')
++                    for x, old in zip(observations, template['model_observations'])), 'feedback_correction_shape')
++    for old, new in zip(template['model_observations'], observations):
++        if old['kind'] == 'frozen_development_market_coverage':
++            require(old == new, 'feedback_correction_cannot_change_market')
++    # A correction hash proves bytes, not arithmetic or source identity.
++    from research_development_supply import canonical_request
++    identity = correction.get('canonical_source')
++    require(isinstance(identity, dict) and all(isinstance(identity.get(k), str) and identity[k]
++            for k in ('task_id', 'claim_id', 'evidence_id')) and type(identity.get('commit_seq')) is int,
++            'feedback_correction_canonical_identity')
++    history = canonical_request(root, identity['task_id'], 0)
++    rows = [r for r in history['evidence_index']
++            if r.get('evidence_type') == 'freqtrade_native_execution_sources'
++            and r.get('evidence_id') == identity['evidence_id']
++            and r.get('kernel_commit_seq', r.get('_v8_commit_seq')) == identity['commit_seq']]
++    require(len(rows) == 1, 'feedback_correction_canonical_source')
++    row = rows[0]; attestation = row.get('producer_attestation') or {}
++    require(attestation.get('attestation_status') == 'VERIFIED'
++            and attestation.get('runtime_identity_match') is True
++            and attestation.get('authenticated_scope') == 'node_bound'
++            and not attestation.get('conflicts')
++            and (attestation.get('lineage') or {}).get('task_id') == identity['task_id']
++            and (attestation.get('lineage') or {}).get('claim_id') == identity['claim_id']
++            and any(t.get('claim_id') == identity['claim_id'] for t in history['tasks']),
++            'feedback_correction_authentication')
++    capsule = {'path': '03_evidence/inbox/'+row['stored_as'], 'sha256': row['content_sha256']}
++    require(capsule in sources, 'feedback_correction_capsule')
++    with zipfile.ZipFile(io.BytesIO(read_reference(root, capsule))) as archive:
++        require(archive.getinfo('stats.json').file_size <= 16777216, 'feedback_stats_resource_bound')
++        raw = archive.read('stats.json')
++    stats = json.loads(raw, parse_float=Decimal)
++    require(len(stats['strategy']) == 1, 'feedback_stats_strategy')
++    strategy = next(iter(stats['strategy'].values())); trades = strategy['trades']
++    require(0 < len(trades) <= 20000, 'feedback_stats_trade_bound')
++    zero = Decimal(0)
++    native = sum((t['profit_abs'] for t in trades), zero)
++    funding = sum((t['funding_fees'] for t in trades), zero)
++    fees = sum((t['amount']*(t['open_rate']*t['fee_open']+t['close_rate']*t['fee_close']) for t in trades), zero)
++    notional = sum((t['amount']*(t['open_rate']+t['close_rate']) for t in trades), zero)
++    require(native == strategy['profit_total_abs'], 'feedback_native_summary')
++    params = history['tasks'][-1]['params']; cost = params['cashflow_evidence_contract']
++    require(all(t['fee_open'] == t['fee_close'] == Decimal(cost['fee_rate_per_leg']) for t in trades), 'feedback_fee_identity')
++    slip = cost['slippage']; stress_cost = cost['preregistered_stress']
++    require(slip['open_rate'] == slip['close_rate'] and stress_cost['open_slippage_rate'] == stress_cost['close_slippage_rate']
++            and Decimal(stress_cost['additional_fee_rate']) == Decimal(stress_cost['adverse_funding_rate_once']) == 0,
++            'feedback_cost_shape')
++    baseline = native-notional*Decimal(slip['open_rate'])
++    stress = native-notional*Decimal(stress_cost['open_slippage_rate'])
++    price = native+fees-funding
++    recomputed = {k: str(v) for k, v in dict(native=native, fees=fees, funding=funding,
++        pure_price_pnl=price, leg_notional=notional, net=baseline, stress=stress).items()}
++    calc = correction['recomputation']
++    require(calc['totals'] == recomputed and calc['stats_sha256'] == sha(raw) and calc['trades'] == len(trades)
++            and calc['formal_consumption'] is False and calc['native_includes_fees_and_signed_funding'] is True
++            and Decimal(calc['slippage_per_leg']) == Decimal(slip['open_rate'])
++            and Decimal(calc['alternative_stress_per_leg']) == Decimal(stress_cost['open_slippage_rate']),
++            'feedback_arithmetic')
++    expected = copy.deepcopy(template['model_observations'])
++    records = next(x['records'] for x in expected if x['kind'] == 'frozen_development_trial_outcome_records_v1')
++    targets = [x for x in records if x.get('id') == correction['target_record_id']]
++    require(len(targets) == 1 and targets[0]['trades'] == len(trades), 'feedback_target_record')
++    targets[0].update(native=str(native), fees=str(fees), funding=str(funding), net=str(baseline),
++                     stress=str(stress), pure_price_pnl=str(price), source_sha256=row['content_sha256'], consumed=False)
++    findings = next(x['findings'] for x in expected if x['kind'] == 'frozen_development_cost_and_gate_findings_v1')
++    findings[0] = (correction['target_record_id']+' raw only: price '+str(price)+' + funding '+str(funding)+
++        ' - fees '+str(fees)+' = native '+str(native)+'; subtract '+str(Decimal(slip['open_rate'])*10000)+
++        'bp/side slippage for '+str(baseline)+', or '+str(Decimal(stress_cost['open_slippage_rate'])*10000)+
++        'bp/side alternative stress for '+str(stress)+'. Not evidence that all mechanisms fail.')
++    require(observations == expected, 'feedback_corrected_observations_recompute')
++    return {'reference': copy.deepcopy(ref), 'original_observations_sha256': digest(template['model_observations']),
++            'reason': correction['reason'], 'corrected_observations': copy.deepcopy(observations),
++            'independent_economic_evidence': False}
++
++
+ def resolve(root, policy, descriptor_reference):
+     """Rebuild source-bound material; safe for both initial use and reconstruction."""
+     root = Path(root).resolve()
+     descriptor = json_reference(root, descriptor_reference)
+-    require(descriptor.get('schema_version') in {SCHEMA, CORRECTED_SCHEMA}, 'descriptor_schema')
++    if descriptor.get('schema_version') == INITIAL_SCHEMA:
++        return initial_material(root, policy, descriptor_reference)
++    require(descriptor.get('schema_version') in {SCHEMA, CORRECTED_SCHEMA, METADATA_SCHEMA}, 'descriptor_schema')
+     corrected = descriptor['schema_version'] == CORRECTED_SCHEMA
+     require(corrected == ('prior_abstention_disposition' in descriptor), 'explicit_successor_schema')
+     require(descriptor.get('policy_sha256') == digest(policy), 'immutable_policy_binding')
+@@ -136,8 +238,14 @@
+     else:
+         # Legacy packets supplied coverage/stats, not a per-bar material view.
+         observations = prior['task']['params']['input_artifact']['observations']
++        allowed = ({'frozen_development_market_coverage',
++                    'frozen_development_trial_outcome_records_v1',
++                    'frozen_development_cost_and_gate_findings_v1'}
++                   if descriptor['schema_version'] == METADATA_SCHEMA
++                   else {'frozen_development_market_coverage'})
+         require(isinstance(observations, list) and observations
+-                and all(isinstance(x, dict) and x.get('kind') == 'frozen_development_market_coverage'
++                and all(isinstance(x, dict) and x.get('kind') in allowed for x in observations)
++                and any(x.get('kind') == 'frozen_development_market_coverage'
+                         and type(x.get('ohlcv_rows')) is int for x in observations), 'legacy_visibility_unreviewed')
+         previous = digest({'schema_version': 'legacy_model_visible_observations_v1', 'observations': observations})
+     require(previous == descriptor.get('previous_material_fingerprint') and previous != fingerprint,
+@@ -151,7 +259,55 @@
+     if corrected:
+         context['prior_abstention_disposition_reference'] = copy.deepcopy(descriptor['prior_abstention_disposition'])
+     return {'descriptor': descriptor, 'context': context, 'projection': verified,
++            'feedback_correction': feedback_correction(root, policy, descriptor),
+             'prior_request': prior, 'prior_decision': decision}
++
++
++def initial_material(root, policy, descriptor_reference):
++    """Frozen material is an input, not a privilege earned by a paid abstention."""
++    d = json_reference(root, descriptor_reference)
++    require(d.get('schema_version') == INITIAL_SCHEMA, 'initial_schema')
++    require(d.get('feedback_correction_reference') is None, 'initial_correction_requires_explicit_contract')
++    require(d.get('policy_sha256') == digest(policy)
++            and json_reference(root, d['policy_reference']) == policy, 'initial_policy_binding')
++    require(d['policy_reference']['path'] ==
++            f"11_packages/research_supply/{policy['policy_id']}/policy.json", 'initial_policy_path')
++    require(d.get('authority_reference') == policy['mission_source']
++            and d.get('expires_at') == policy['expires_at'], 'initial_authority')
++    read_reference(root, d['authority_reference'])
++    require(d.get('material_role') == 'REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION',
++            'initial_material_role')
++    refs = d['source_inputs']
++    require(set(refs) == {'bundle', 'manifest', 'task'}, 'initial_source_set')
++    template = json_reference(root, policy['template'])
++    require(refs['bundle'] == template['market_input'] and template['sample_class'] == SAMPLE,
++            'initial_template_source')
++    spec = json_reference(root, d['specification_reference'])
++    projection = json_reference(root, d['projection_reference'])
++    require(spec.get('authority_reference') == d['authority_reference'], 'initial_spec_authority')
++    from research_material_projection import verify_material_projection, material_fingerprint
++    verified = verify_material_projection(projection,
++        *(read_reference(root, refs[k]) for k in ('bundle', 'manifest', 'task')), spec)
++    require(verified['market']['pair'] == policy['asset'] and verified['sample_class'] == SAMPLE
++            and verified['ohlcv']['rows'], 'initial_scope')
++    require(material_fingerprint(verified) == d.get('material_fingerprint'), 'initial_fingerprint')
++    binding = {'schema_version': INITIAL_SCHEMA,
++        'descriptor_reference': copy.deepcopy(descriptor_reference),
++        'projection_reference': copy.deepcopy(d['projection_reference']),
++        'authority_reference': copy.deepcopy(d['authority_reference']),
++        'material_fingerprint': d['material_fingerprint'],
++        'material_role': d['material_role']}
++    return {'descriptor': d, 'context': binding, 'projection': verified}
++
++
++def verify_initial_context(root, policy, context):
++    require(context.get('feedback_correction') is None, 'initial_correction_requires_explicit_contract')
++    binding = context.get('material_initial')
++    require(isinstance(binding, dict), 'initial_context_missing')
++    proof = initial_material(root, policy, binding['descriptor_reference'])
++    require(binding == proof['context'] and context.get('material_projection') == proof['projection'],
++            'initial_context_changed')
++    return proof
+ 
+ 
+ def eligible(root, policy, registry, rounds, choose, now):
+@@ -188,4 +344,5 @@
+     proof = resolve(root, policy, selected['descriptor_reference'])
+     require(selected == proof['context'] and context.get('material_projection') == proof['projection']
+             and request['sequence'] == proof['descriptor']['target_sequence'], 'frozen_request_context_changed')
++    require(context.get('feedback_correction') == proof.get('feedback_correction'), 'feedback_correction_binding')
+     return proof

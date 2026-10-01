@@ -1,0 +1,208 @@
+diff --git r5/../future-receiver-r5/candidate/bounded_receiver_resource34_r2.py r6/candidate/bounded_receiver_resource34_r2.py
+index 39bfe55..148b5a4 100644
+--- r5/../future-receiver-r5/candidate/bounded_receiver_resource34_r2.py
++++ r6/candidate/bounded_receiver_resource34_r2.py
+@@ -8,10 +8,12 @@ from contextlib import contextmanager
+ from datetime import datetime, timezone
+ import fcntl
+ import hashlib
++import importlib
+ import json
+ import os
+ from pathlib import Path
+ import subprocess
++import sys
+ import types
+ 
+ ROOT = Path('/opt/quant-fabric')
+@@ -706,14 +708,43 @@ def epoch_limits(limits):
+ 
+ 
+ def epoch_source(root, source_ref):
+-    # Reuse the accepted source-only factory. Never resolve source identity via
+-    # a historical policy migration pointer or synthesize a VerifiedFinder.
++    # Rebuild provenance from the original verifier, not a caller cache. The
++    # bootstrap is one-shot: existing closures must use the original recheck.
+     factory = module(root, FACTORY_REF)
+-    F, proof = factory.installed(root, physical(root, source_ref['path']), source_ref['sha256'])
+-    guard = module(root, dict(path=str(ORIGINAL_GUARD), sha256=ORIGINAL_GUARD_SHA))
+-    identity = guard.module(root, guard.IDENTITY, guard.IDENTITY_PIN)
++    require(root == factory.ROOT and root.resolve() == root
++            and set(source_ref) == {'path', 'sha256'}
++            and physical(root, source_ref['path']).is_relative_to(root / '04_reports'),
++            'epoch_source_actual_scope')
++    source_bytes = factory.bounded(root, source_ref['path'], source_ref['sha256'])
++    identity = factory.checked_module(root, factory.ORIGINAL_IDENTITY,
++                                     factory.ORIGINAL_IDENTITY_SHA, '_epoch_original_identity')
+     h, verifier = identity.original(root)
+-    registry = identity.authority_registry(root, {'original_source_pins': AUTHORITY})
++    registry = identity.authority_registry(root, {'original_source_pins': factory.ORIGINAL_AUTHORITY})
++    ledger = root / '14_ledgers/canonical_delivery_registry.jsonl'
++    require(ledger.resolve() == ledger and ledger.is_file()
++            and ledger.stat().st_size <= 16777216, 'epoch_source_ledger_bound')
++    signature, event_raw = verifier._accepted(h, registry, root, root / source_ref['path'])
++    require(h.decode(h.checked_ref(root, signature))['active_root_sha256'] == registry.root_sha256(),
++            'epoch_source_active_root')
++    pins, owners = factory.source_scope(h.decode(source_bytes), source_bytes, source_ref['sha256'])
++    loaded = any(name[:-3] in sys.modules for name in pins)
++    finders = [f for f in sys.meta_path if f.__class__.__name__ == 'VerifiedFinder'
++               and getattr(f, 'root', None) == root]
++    if loaded or finders:
++        require(len(finders) == 1 and finders[0].pins == pins
++                and finders[0].owners == owners['import_modules']
++                and getattr(getattr(finders[0].find_spec, '__code__', None), 'co_filename', None)
++                    == str(root / '10_scripts/research_consumer_bootstrap.py'),
++                'epoch_original_existing_finder')
++        if loaded:
++            identity.install_loader(root, pins)
++        F = importlib.import_module('research_development_finite_allocation')
++        proof = factory.provenance(source_ref['path'], source_ref['sha256'], signature,
++                                   event_raw, registry, h, pins)
++        require(factory.recheck(root, proof) == proof, 'epoch_original_source_recheck')
++    else:
++        F, proof = factory.installed(root, root / source_ref['path'], source_ref['sha256'])
++    guard = module(root, dict(path=str(ORIGINAL_GUARD), sha256=ORIGINAL_GUARD_SHA))
+     require(proof['source_manifest'] == source_ref and proof['source_pins'] == F._LOADED_SOURCE_SHA,
+             'epoch_exact_loaded_source')
+     return dict(factory=factory, F=F, source=proof, guard=guard, h=h,
+@@ -959,7 +990,7 @@ def epoch_window(root, directory, config, proof, *, observe=False):
+             'epoch_effective_decisions')
+     if not observe:
+         relay = module(root, config['relay'])
+-        require(relay.legacy_event(root) == context['event']
++        require(relay.epoch_current_event(root, context['event']['policy']) == context['event']
+                 and relay.settled_evidence(root, context['event'], context) == settled,
+                 'epoch_live_original_settlement')
+     receipts = sorted((root / STATE).glob('*/received.json'))
+diff --git r5/../future-receiver-r5/candidate/freeze_receiver34_r2.py r6/candidate/freeze_receiver34_r2.py
+index a7d5fb8..366b7f5 100644
+--- r5/../future-receiver-r5/candidate/freeze_receiver34_r2.py
++++ r6/candidate/freeze_receiver34_r2.py
+@@ -292,7 +292,7 @@ def prepare_epoch(input_ref):
+         files=list(rows.values()))
+     # No live event is created here. Check the original real settlement first.
+     relay = guard.module(ROOT, config['relay'])
+-    require(relay.legacy_event(ROOT) == event, 'epoch_freeze_real_settlement')
++    require(relay.epoch_current_event(ROOT, event['policy']) == event, 'epoch_freeze_real_settlement')
+     relay.settled_evidence(ROOT, event, original)
+     guard.epoch_roles(inputs['epoch'], event, inputs['purposes'],
+                       json.loads(guard.checked(ROOT, inputs['upper_config'])))
+diff --git r5/../future-receiver-r5/candidate/research_settlement_relay_r37.py r6/candidate/research_settlement_relay_r37.py
+index 9dc569a..492bad2 100644
+--- r5/../future-receiver-r5/candidate/research_settlement_relay_r37.py
++++ r6/candidate/research_settlement_relay_r37.py
+@@ -813,8 +813,59 @@ def legacy_reconcile(root=ROOT, runner=subprocess.run):
+ 
+ 
+ EPOCH_SCHEMA = 'settlement_receiving_epoch_r5_v1'
+-EPOCH_GUARD_PATH = R34 + 'grammar-propagation-r4/future-receiver-r5/candidate/bounded_receiver_resource34_r2.py'
+-EPOCH_GUARD_SHA = 'b3ddbb9dcc4d9a459f3fc56607829368598180df83b7247c4b55ae7b1ebed800'
++EPOCH_GUARD_PATH = R34 + 'grammar-propagation-r4/future-receiver-r6/candidate/bounded_receiver_resource34_r2.py'
++EPOCH_GUARD_SHA = 'c8c217264f6ac5b81c29c32657bd5df17767afad3d0265b3314b2da5731c8236'
++
++
++def epoch_current_event(root, expected_policy):
++    """Original finite settlement selector, without old receiver-config dispatch."""
++    require(type(expected_policy) is dict and set(expected_policy) == {'path', 'sha256'},
++            'epoch_current_policy_reference')
++    registry = decode(raw(root / '09_configs/research_programs_v1.json'))
++    pointer = registry.get('development_supply') or {}
++    if pointer.get('enabled') is not True:
++        return None
++    ref = {k: pointer[k] for k in ('path', 'sha256')}
++    require(ref == expected_policy, 'epoch_current_policy_changed')
++    policy = decode(checked(root, ref))
++    if policy.get('finite_allocation', {}).get('schema_version') != 'research_finite_allocation_v1':
++        return None
++    projected = decode(raw(root / '14_ledgers/research_development_supply_state.json'))
++    if projected.get('policy_id') != policy['policy_id'] or projected.get('status') != 'WAIT_BOUNDED_ALLOCATION_REVIEW':
++        return None
++    base = physical(root, ref['path']).parent
++    require(ref['path'] == '11_packages/research_supply/' + policy['policy_id'] + '/policy.json', 'policy_path')
++    decisions = []
++    for directory in sorted((base / 'requests').glob('[0-9][0-9][0-9]')):
++        decision_path = directory / 'decision.json'
++        if not decision_path.exists():
++            return None
++        content = raw(decision_path)
++        value = decode(content)
++        require(value.get('status') in {'PROGRAM_PUBLISHED', 'HONEST_ABSTAIN', 'PROPOSAL_REJECTED',
++                'EXECUTION_FAILURE', 'PROPOSAL_VALIDATED_NO_EXECUTION'}, 'nonterminal_proposal')
++        decisions.append({'path': str(decision_path.relative_to(root)), 'sha256': sha(content)})
++    expired = datetime.now(timezone.utc) >= datetime.fromisoformat(policy['expires_at'])
++    require((decisions or expired) and len(decisions) <= policy['budget']['max_proposals'], 'round_bound')
++    programs = decode(raw(root / '14_ledgers/research_program_state.json')).get('programs', [])
++    require(isinstance(programs, list) and len(programs) <= 64, 'program_projection_bound')
++    if any(p.get('status') not in TERMINAL for p in programs):
++        return None
++    published = 0
++    for decision_ref in decisions:
++        decision = decode(checked(root, decision_ref))
++        if decision['status'] == 'PROGRAM_PUBLISHED':
++            program_ref = decision['program']['program']
++            # Current projection intentionally omits earlier disabled programs.
++            # Resolve each exact publication through the original runtime reader.
++            require(program_status(root, program_ref) in TERMINAL, 'published_program_terminal_binding')
++            published += 1
++    cap = policy['budget']['max_economic_executions']
++    require(expired or len(decisions) == policy['budget']['max_proposals'] or (cap > 0 and published == cap), 'not_settled')
++    identity = {'schema_version': 'research_settlement_event_v1', 'policy': ref, 'decisions': decisions,
++                'allocation': policy['finite_allocation'], 'kind': 'FINITE_ALLOCATION_SETTLED'}
++    stable = {k: identity[k] for k in ('schema_version', 'policy', 'allocation', 'kind')}
++    return dict(identity, event_id=sha(encoded(stable)))
+ 
+ 
+ def epoch_guard(root, config):
+@@ -847,7 +898,8 @@ def epoch_context(root, config, directory, *, for_admission=True, require_intent
+     guard = epoch_guard(root, config)
+     guard.epoch_window(root, directory, config, proof, observe=not for_admission)
+     if for_admission:
+-        require(legacy_event(root) == context['event'], 'epoch_live_settlement_changed')
++        require(epoch_current_event(root, context['event']['policy']) == context['event'],
++                'epoch_live_settlement_changed')
+         require(settled_evidence(root, context['event'], context) == proof['settled_predecessor'],
+                 'epoch_effective_settlement_changed')
+     if require_intent:
+@@ -860,17 +912,18 @@ def epoch_context(root, config, directory, *, for_admission=True, require_intent
+ 
+ 
+ def event(root):
+-    current = legacy_event(root)
+     config_path = physical(root, CONFIG)
+     if config_path.exists():
+         config = decode(raw(config_path))
+         if 'receiving_epoch' in config:
+             context = epoch_authority(root, config)
++            current = epoch_current_event(root, context['event']['policy'])
+             if current is None:
+                 return None
+             require(current == context['event'], 'epoch_exact_natural_event')
+             settled_evidence(root, current, context)
+-    return current
++            return current
++    return legacy_event(root)
+ 
+ 
+ def epoch_pending(root, config, runner):
+@@ -890,7 +943,7 @@ def epoch_pending(root, config, runner):
+             epoch_context(root, config, directory, for_admission=False, require_intent=True)
+             return recover_wrapper(root, directory, runner)
+         context = epoch_authority(root, config)
+-        natural = legacy_event(root)
++        natural = epoch_current_event(root, frozen['policy'])
+         if natural is None:
+             return dict(status='NO_SETTLEMENT_EVENT', launched=False)
+         require(natural == frozen, 'epoch_exact_natural_event')
+diff --git r5/../future-receiver-r5/candidate/research_settlement_runner_r36.py r6/candidate/research_settlement_runner_r36.py
+index 3f65372..8b4d4a3 100644
+--- r5/../future-receiver-r5/candidate/research_settlement_runner_r36.py
++++ r6/candidate/research_settlement_runner_r36.py
+@@ -23,7 +23,7 @@ PHASE_MAX_ATTEMPTS = 3
+ BASE_RUNNER_SHA256 = '6265922e0a330e04c1641d9a47dd61368a531436a41c45dfbcbea68286e34d6f'
+ SOURCE_CONTINUATION_DIRECTORY = 'receiver-source-r34'
+ 
+-R37_SHA256 = '34f7839d290c48b92fc83bc349594430a61fe9e740b6ead727da2f3b2c120cb0'
++R37_SHA256 = '161249bd654a0bca661a0085b67a1dd6f9167c2dce00ead333845d09f6a24299'
+ R = None
+ 
+ C = None

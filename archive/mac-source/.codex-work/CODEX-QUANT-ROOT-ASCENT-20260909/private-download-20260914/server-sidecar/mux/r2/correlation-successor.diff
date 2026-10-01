@@ -1,0 +1,71 @@
+--- candidate/worker_transport_mux.py
++++ r2/candidate/worker_transport_mux.py
+@@ -4,6 +4,7 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import ipaddress
+ import logging
+ import os
+ import time
+@@ -71,6 +72,17 @@
+     return code, number if type(number) is int and 0 <= number <= 4095 else None
+ 
+ 
++def bounded_address(value):
++    if (type(value) is not tuple or not 2 <= len(value) <= 4
++            or type(value[0]) is not str or len(value[0]) > 64
++            or type(value[1]) is not int or not 0 <= value[1] <= 65535):
++        return None
++    try:
++        return str(ipaddress.ip_address(value[0])), value[1]
++    except ValueError:
++        return None
++
++
+ async def close_writer(writer, connection_id, side):
+     if writer is None:
+         return 'absent'
+@@ -100,7 +112,8 @@
+                           'drained_bytes': 0, 'last_progress': started}
+                   for name in ('client_to_backend', 'backend_to_client')}
+     tasks = []
+-    peer = client_writer.get_extra_info('peername')
++    peer = bounded_address(client_writer.get_extra_info('peername'))
++    backend_sockname = None
+     try:
+         first_byte = await asyncio.wait_for(
+             client_reader.readexactly(1), timeout=PROBE_TIMEOUT_SECONDS
+@@ -110,6 +123,7 @@
+         phase = 'connect'
+         backend_reader, backend_writer = await asyncio.wait_for(
+             asyncio.open_connection(backend_host, backend_port), CONNECT_TIMEOUT_SECONDS)
++        backend_sockname = bounded_address(backend_writer.get_extra_info('sockname'))
+         phase = 'first_byte_drain'
+         directions['client_to_backend']['read_bytes'] = 1
+         backend_writer.write(first_byte)
+@@ -142,8 +156,8 @@
+     except Exception as exc:
+         outcome = 'failed'
+         code, number = safe_error(exc)
+-        LOGGER.warning('connection_failed id=%s peer=%s route=%s phase=%s code=%s errno=%s',
+-                       connection_id, peer, route, phase, code, number)
++        LOGGER.warning('connection_failed id=%s peer=%s backend_sockname=%s route=%s phase=%s code=%s errno=%s',
++                       connection_id, peer, backend_sockname, route, phase, code, number)
+     finally:
+         for task in tasks:
+             if not task.done():
+@@ -154,11 +168,11 @@
+                                       close_writer(client_writer, connection_id, 'client'))
+         if 'aborted' in closed and outcome == 'completed':
+             outcome = 'relay_completed_cleanup_failed'
+-        LOGGER.info('connection_end id=%s peer=%s route=%s outcome=%s elapsed=%.3f '
++        LOGGER.info('connection_end id=%s peer=%s backend_sockname=%s route=%s outcome=%s elapsed=%.3f '
+                     'close=%s '
+                     'client_to_backend=%s backend_to_client=%s '
+                     'byte_scope=opaque_transport_not_artifact_or_peer_ack',
+-                    connection_id, peer, route, outcome, time.monotonic() - started, closed,
++                    connection_id, peer, backend_sockname, route, outcome, time.monotonic() - started, closed,
+                     directions['client_to_backend'], directions['backend_to_client'])
+ 
+ 

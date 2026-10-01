@@ -1,0 +1,17 @@
+#!/bin/bash
+# cloud-hub-api 启动脚本
+set -e
+
+cd /opt/quant-fabric/06_services/cloud-hub-api
+source venv/bin/activate
+set -a
+source /opt/quant-fabric/09_configs/cloud-hub-api/.env
+if [[ -r /opt/quant-fabric/09_configs/cloud-hub-api/worker_transport_security.env ]]; then
+    source /opt/quant-fabric/09_configs/cloud-hub-api/worker_transport_security.env
+fi
+set +a
+export CLOUD_HUB_API_HOST=127.0.0.1
+export CLOUD_HUB_API_PORT=18081
+export WORKER_HTTPS_BASE_URL=https://47.239.19.85:18080
+
+exec /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/10_scripts/research_consumer_bootstrap.py --root /opt/quant-fabric --scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/review/consumer_migration_scope.json --scope-sha256 11a84738ca50d959b47731e38b21ebb71a28f3666a0f6b20ecdb22f4ff939fb5 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/finite-migration-r13/review-r13/consumer_owner_scope.json --owner-scope-sha256 12ab2b611dcd8ed7da95d93ce4784b3b7ba4ab7f7c9bad09cb8e8ff85cdfc7c8 --entry /opt/quant-fabric/06_services/cloud-hub-api/main.py

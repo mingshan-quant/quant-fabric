@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "canonical_delivery_acceptance_v3",
+  "title": "Quant Fabric independently signed canonical delivery acceptance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "decision",
+    "delivery_id",
+    "delivery_identity",
+    "manifest_path",
+    "manifest_sha256",
+    "active_root_sha256",
+    "p0_snapshot_path",
+    "p0_snapshot_sha256",
+    "p1_snapshot_path",
+    "p1_snapshot_sha256",
+    "p2_snapshot_path",
+    "p2_snapshot_sha256",
+    "reviewed_at",
+    "reviewed_by",
+    "signature_algorithm",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {"const": "canonical_delivery_acceptance_v3"},
+    "decision": {"enum": ["ACCEPTED", "ACCEPTED_WITH_NOTES"]},
+    "delivery_id": {"type": "string", "minLength": 1},
+    "delivery_identity": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "manifest_path": {
+      "type": "string",
+      "pattern": "^/opt/quant-fabric/04_reports/.+\\.json$"
+    },
+    "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "active_root_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "p0_snapshot_path": {
+      "type": "string",
+      "pattern": "^/opt/quant-fabric/15_hub_acceptance/review_snapshots/.+\\.json$"
+    },
+    "p0_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "p1_snapshot_path": {
+      "type": "string",
+      "pattern": "^/opt/quant-fabric/15_hub_acceptance/review_snapshots/.+\\.json$"
+    },
+    "p1_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "p2_snapshot_path": {
+      "type": "string",
+      "pattern": "^/opt/quant-fabric/15_hub_acceptance/review_snapshots/.+\\.json$"
+    },
+    "p2_snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "reviewed_at": {"type": "string", "format": "date-time"},
+    "reviewed_by": {"enum": ["cloud-hub-01 / Hermes", "cloud-hub-01/Hermes"]},
+    "signature_algorithm": {"const": "HMAC-SHA256"},
+    "signature": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "engineering_value_assessment_path": {"type": "string"},
+    "engineering_value_assessment_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "criteria_path": {"type": "string"},
+    "criteria_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "judge_runtime_attestation_path": {"type": "string"},
+    "judge_runtime_attestation_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "judge_runtime_mutated_after_criteria_freeze": {"type": "boolean"},
+    "review_independence_state": {"type": "string"},
+    "notes": {
+      "oneOf": [
+        {"type": "string"},
+        {"type": "array", "items": {"type": "string"}}
+      ]
+    },
+    "review_id": {"type": "string"}
+  }
+}

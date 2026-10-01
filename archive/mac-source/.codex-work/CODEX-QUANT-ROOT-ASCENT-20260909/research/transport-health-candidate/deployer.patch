@@ -1,0 +1,113 @@
+--- a/deploy_api_pin_guard.py
++++ b/deploy_http_health.py
+@@ -1,4 +1,4 @@
+-"""Task-pin guard transition using the tested source-bound API deployer."""
++"""Main-owned HTTP diagnostic transition; exact 269d API rollback, no task writer."""
+ import argparse
+ from contextlib import contextmanager
+ from datetime import datetime, timezone
+@@ -15,11 +15,14 @@
+ import tempfile
+ import time
+ import urllib.request
++from urllib.error import HTTPError
+ 
+ ROOT = Path('/opt/quant-fabric')
+-D = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/research'
++D = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/research/transport-health-candidate'
+ LIVE = ROOT / '06_services/cloud-hub-api/main.py'
+-BASE = 'ee31e46c8af33d40897c57b0c15ffb640fc6c71971f22f88c5ee4ed74bbbd780'
++BASE = '269d37a5c7ea8e32a9f486b01cdea817ee494e7698c20c867540e1d10abd5b92'
++CANDIDATE = 'f91c7403442b8e071b1723b77cde010ee6dbd94d276f917d37710c179ed07e53'
++PROOF = '440acd99ea35810fa7e19e785b0f212f434c3d723b5e5061255a21e7588d8d2c'
+ POINTER = 'ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d'
+ UNITS = ('cloud-hub-api.service', 'cloud-hub-api-tls.service')
+ 
+@@ -132,17 +135,43 @@
+     subprocess.run(['systemctl', 'restart', *UNITS], capture_output=True, timeout=120, check=True)
+ 
+ 
++class HealthBudgetExpired(TimeoutError):
++    """A health phase exhausted its wall-clock budget, including body reads."""
++
++
++@contextmanager
++def hard_health_budget(seconds):
++    require(0 < seconds <= 30, 'invalid_health_budget')
++    require(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0), 'existing_alarm_timer')
++    previous = signal.getsignal(signal.SIGALRM)
++
++    def expired(signum, frame):
++        raise HealthBudgetExpired('health_wall_clock_budget_exhausted')
++
++    signal.signal(signal.SIGALRM, expired)
++    try:
++        signal.setitimer(signal.ITIMER_REAL, seconds)
++        yield
++    finally:
++        signal.setitimer(signal.ITIMER_REAL, 0)
++        signal.signal(signal.SIGALRM, previous)
++
++
+ def ready_health():
+-    # Socket timeouts bound I/O waits, not arbitrary slowly streaming responses.
+     deadline = time.monotonic() + 30
+-    while True:
+-        try:
+-            return health(deadline=deadline)
+-        except Exception:
+-            remaining = deadline - time.monotonic()
+-            if remaining <= 0:
+-                raise
+-            time.sleep(min(1, remaining))
++    with hard_health_budget(30):
++        while True:
++            try:
++                return health(deadline=deadline)
++            except Exception as exc:
++                if isinstance(exc, HealthBudgetExpired):
++                    raise
++                if isinstance(exc, HTTPError) and 400 <= exc.code < 500:
++                    raise  # A denied request is not a startup-readiness retry.
++                remaining = deadline - time.monotonic()
++                if remaining <= 0:
++                    raise
++                time.sleep(min(1, remaining))
+ 
+ 
+ def interrupted(signum, frame):
+@@ -175,6 +204,7 @@
+     parser.add_argument('--proof-sha256', required=True)
+     parser.add_argument('--apply', action='store_true')
+     args = parser.parse_args()
++    require(args.candidate_sha256 == CANDIDATE and args.proof_sha256 == PROOF, 'frozen_delivery_CAS')
+     require(args.candidate.resolve().is_relative_to(D) and args.proof.resolve().is_relative_to(D), 'stage_scope')
+     require(not LIVE.is_symlink() and not args.candidate.is_symlink(), 'unexpected_symlink')
+     identity = host_identity()
+@@ -184,7 +214,7 @@
+     require(sha(proof_bytes) == args.proof_sha256, 'proof_CAS')
+     compile(old, str(LIVE), 'exec')
+     compile(new, str(args.candidate), 'exec')
+-    before, smoke = services(), health()
++    before, smoke = services(), ready_health()
+     if not args.apply:
+         print(json.dumps(dict(status='PREVIEW_ONLY', target=identity, before=before, health=smoke,
+                               old_sha256=BASE, candidate_sha256=sha(new))))
+@@ -222,6 +252,8 @@
+         require(sha(LIVE.read_bytes()) == sha(new), 'post_switch_source_CAS')
+         receipt.update(status='DEPLOYED_BUILDER_SMOKE_ONLY', after=after, health=ready_health(),
+                        finished_at=datetime.now(timezone.utc).isoformat())
++        require(sha((ROOT / '00_root_seed/current_root_package.json').read_bytes()) == POINTER, 'root_pointer_changed')
++        receipt['root_pointer_unchanged'] = True
+         digest = record(operation / 'RECEIPT.json', receipt)
+         print(json.dumps(dict(receipt=receipt, receipt_sha256=digest)))
+     except BaseException as exc:
+@@ -242,6 +274,8 @@
+                         'restored_loaded_identity_unchanged')
+                 receipt.update(status='ROLLED_BACK', restored_services=restored_services, restored_health=ready_health())
+                 require(sha(LIVE.read_bytes()) == BASE and metadata(LIVE) == info, 'restore_identity')
++                require(sha((ROOT / '00_root_seed/current_root_package.json').read_bytes()) == POINTER, 'root_pointer_changed')
++                receipt['root_pointer_unchanged'] = True
+             except BaseException as restore_error:
+                 receipt.update(status='ROLLBACK_INCOMPLETE', restore_error_type=type(restore_error).__name__)
+         record(operation / 'FAILURE.json', receipt)

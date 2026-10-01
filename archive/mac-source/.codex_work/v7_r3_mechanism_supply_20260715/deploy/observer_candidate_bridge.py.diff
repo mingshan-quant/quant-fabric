@@ -1,0 +1,142 @@
+--- preimage/observer_candidate_bridge.py	2026-07-15 09:14:16
++++ staging/observer_candidate_bridge.py	2026-07-15 09:11:04
+@@ -1851,7 +1851,46 @@
+         'sealed_oos_id': candidate.get('sealed_oos_id'),
+         'cost_model': candidate.get('cost_model') or {},
+         'mechanism_spec_sha256': candidate.get('mechanism_spec_sha256'),
++        'mechanism_grammar_version': candidate.get('mechanism_grammar_version'),
++        'semantic_lineage_sha256': candidate.get('semantic_lineage_sha256'),
++        'mechanism_lineage_id': candidate.get('mechanism_lineage_id'),
++        'mechanism_experiment_sha256': candidate.get('mechanism_experiment_sha256'),
+         'required_market_inputs': candidate.get('required_market_inputs') or [],
++    }
++
++
++def bnb_strategy_family_dispatch_wait_state():
++    """Explain why a ready research artifact was intentionally not emitted."""
++    state = read_json_file(STRATEGY_FAMILY_CANDIDATE_STATE, {}) or {}
++    candidate = state.get('active_candidate') if isinstance(
++        state.get('active_candidate'), dict
++    ) else {}
++    if state.get('status') != 'CANDIDATE_READY' or not candidate.get(
++        'dispatch_ready'
++    ):
++        return None
++    requirements = candidate.get('data_requirements') or {}
++    data_pairs = requirements.get('data_pairs') or [DEFAULT_HOT_ASSET]
++    informative_pairs = requirements.get('informative_pairs') or []
++    needs_informative_pair_bridge = bool(
++        informative_pairs or set(data_pairs) - {DEFAULT_HOT_ASSET}
++    )
++    required_capability = (
++        'informative_pair_data_bridge_v1123_34'
++        if needs_informative_pair_bridge
++        else 'min_backtest_custom_strategy_payload_v1123_3'
++    )
++    resource_ok, resource_state = l02_resource_gate(
++        required_capability=required_capability
++    )
++    if resource_ok:
++        return None
++    return {
++        'reason': 'l02_resource_gate_wait',
++        'candidate_id': candidate.get('candidate_id'),
++        'candidate_stage': candidate.get('candidate_stage'),
++        'required_capability': required_capability,
++        'resource_gate': resource_state,
+     }
+ 
+ 
+@@ -3836,6 +3875,10 @@
+             'sealed_oos_id': candidate.get('sealed_oos_id'),
+             'cost_model': candidate.get('cost_model') or {},
+             'mechanism_spec_sha256': candidate.get('mechanism_spec_sha256'),
++            'mechanism_grammar_version': candidate.get('mechanism_grammar_version'),
++            'semantic_lineage_sha256': candidate.get('semantic_lineage_sha256'),
++            'mechanism_lineage_id': candidate.get('mechanism_lineage_id'),
++            'mechanism_experiment_sha256': candidate.get('mechanism_experiment_sha256'),
+             'required_market_inputs': candidate.get('required_market_inputs') or [],
+             'dependency_readiness_fingerprint': candidate.get('dependency_readiness_fingerprint'),
+             'dependency_attempt_count': int(candidate.get('dependency_attempt_count') or 0),
+@@ -4391,6 +4434,11 @@
+         or bnb_temporal_exit_attribution_candidate()
+         or bnb_temporal_regime_selector_candidate()
+         or bnb_strategy_family_radar_candidate()
++    )
++    strategy_family_dispatch_wait = (
++        None
++        if strategy_family_radar_bnb
++        else bnb_strategy_family_dispatch_wait_state()
+     )
+     fee_sensitivity_bnb = bnb_fee_sensitivity_candidate()
+     fee_efficiency_bnb = bnb_fee_efficiency_research_candidate()
+@@ -4544,7 +4592,18 @@
+         )
+     
+     if not candidates:
+-        return {'status': 'no_candidates', 'tasks': 0, 'strategy_research_frontend': frontend_refresh}
++        if strategy_family_dispatch_wait:
++            return {
++                'status': 'WAIT_WITH_REASON',
++                'tasks': 0,
++                'wait_reason': strategy_family_dispatch_wait,
++                'strategy_research_frontend': frontend_refresh,
++            }
++        return {
++            'status': 'no_candidates',
++            'tasks': 0,
++            'strategy_research_frontend': frontend_refresh,
++        }
+     
+     # 2. Dedup
+     bridged, dedup_errors = get_bridged_today()
+@@ -4639,6 +4698,49 @@
+     # 4. Sort + Limit to MAX.  live_activated FreqAI research-only tasks must
+     # not be starved by standard observer candidates when MAX_TASKS_PER_CYCLE=3.
+     tasks_to_create = sorted(tasks_to_create, key=task_sort_key, reverse=True)[:MAX_TASKS_PER_CYCLE]
++
++    # Recheck the L02 dispatch gate immediately before ingestion.  Candidate
++    # construction already checks it, but this closes the small TOCTOU window
++    # between artifact validation and the append-only task write.
++    strategy_family_tasks = [
++        task for task in tasks_to_create
++        if str(((task.get('params') or {}).get('task_family') or '')).startswith(
++            'bnb_strategy_family_'
++        )
++    ]
++    if strategy_family_tasks:
++        needs_bridge = any(
++            bool(
++                ((task.get('params') or {}).get('informative_pairs') or [])
++                or set((task.get('params') or {}).get('data_pairs') or [])
++                - {DEFAULT_HOT_ASSET}
++            )
++            for task in strategy_family_tasks
++        )
++        required_capability = (
++            'informative_pair_data_bridge_v1123_34'
++            if needs_bridge else 'min_backtest_custom_strategy_payload_v1123_3'
++        )
++        resource_ok, final_resource_state = l02_resource_gate(
++            required_capability=required_capability
++        )
++        if not resource_ok:
++            blocked_ids = {str(task.get('task_id') or '') for task in strategy_family_tasks}
++            tasks_to_create = [
++                task for task in tasks_to_create
++                if str(task.get('task_id') or '') not in blocked_ids
++            ]
++            skipped.extend(
++                f"{task.get('source_metric')}: final_l02_resource_gate_wait"
++                for task in strategy_family_tasks
++            )
++            record_bridge_event(
++                'strategy_family_final_resource_gate_wait',
++                'observer withheld strategy-family tasks before append because L02 changed state',
++                task_ids=sorted(blocked_ids),
++                required_capability=required_capability,
++                resource_state=final_resource_state,
++            )
+     
+     if not tasks_to_create:
+         if skipped:

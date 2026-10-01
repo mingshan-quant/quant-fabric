@@ -1,0 +1,324 @@
+--- a/evidence_index_bnb_min_backtest_absorber.py
++++ b/evidence_index_bnb_min_backtest_absorber.py
+@@ -9,13 +9,15 @@
+ import os
+ import fcntl
+ import re
++import stat
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ 
+ from research_identity_v7 import research_identity
+ from development_economic_interpretation import (
+     VERSION as DEVELOPMENT_INTERPRETATION_VERSION,
+-    development_scope, interpretation, needs_successor,
++    development_scope, interpretation, needs_successor, received_body_custody,
++    actual_notional_projection,
+ )
+ 
+ ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
+@@ -670,16 +672,31 @@
+             merged.update(row)
+             if not isinstance(row.get("params"), dict) and isinstance(previous.get("params"), dict):
+                 merged["params"] = previous["params"]
++            claims = dict(previous.get("_absorber_claims") or {})
++            claim_id = row.get("claim_id")
++            if claim_id and claim_id not in claims:
++                claims[claim_id] = {"commit_seq": row.get("_v8_commit_seq", row.get("kernel_commit_seq")),
++                    "runtime_identity": (merged.get("params") or {}).get("require_cashflow_worker_identity")}
++            merged["_absorber_claims"] = claims
+             latest[task_id] = merged
+     return latest
+ 
+ 
+ def load_evidence(index_row: dict, task_row: dict):
+     stored = index_row.get("stored_as")
+-    path = INBOX / str(stored or "")
+-    if not stored or not path.exists():
+-        raise FileNotFoundError(f"evidence_missing:{stored}")
+-    document = json.loads(path.read_text(encoding="utf-8", errors="replace"))
++    if not isinstance(stored, str) or not stored or stored in {".", ".."} or Path(stored).name != stored or "/" in stored or "\\" in stored:
++        raise ValueError("evidence_path_scope")
++    path = INBOX.resolve() / stored
++    if path.is_symlink():
++        raise ValueError("evidence_symlink_forbidden")
++    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
++    with os.fdopen(os.open(path, flags), "rb") as stream:
++        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
++            raise ValueError("evidence_regular_file_required")
++        raw = stream.read()
++    document, custody = received_body_custody(raw, index_row, task_row)
++    document = dict(document)
++    document["_absorber_received_custody"] = custody
+     structured = document.get("structured_backtest_result") or {}
+     pair = structured.get("pair") or document.get("pair")
+     timeframe = structured.get("timeframe") or document.get("timeframe")
+@@ -750,6 +767,24 @@
+         data_continuity,
+         document.get("feature_sidecar_consumption_proof"),
+     )
++    legacy_candidate_gate = candidate_gate
++    legacy_projected_verdict = status
++    if candidate_gate and not candidate_gate["passed"]:
++        legacy_projected_verdict = ("INCONCLUSIVE_DATA_CONTINUITY"
++            if candidate_gate["checks"].get("data_continuity") is False else "NEGATIVE")
++    cost_projection = actual_notional_projection(structured, params, legacy_candidate_gate)
++    legacy_cost_diagnostics = None
++    if cost_projection is not None:
++        legacy_cost_diagnostics = {"basis": "stake_proxy_historical_not_actual_notional",
++            "fee_estimate": fee, "fee_ratio": structured.get("fee_ratio"),
++            "fee_to_profit_ratio": structured.get("fee_to_profit_ratio"),
++            "estimated_gross_before_fee": estimated_gross_before_fee,
++            "fee_to_estimated_gross_ratio": fee_to_estimated_gross,
++            "slippage_stress_net": slippage_stress_net, "candidate_gate": legacy_candidate_gate}
++        slippage_stress_net = cost_projection["slippage_stress_net"]
++        candidate_gate = cost_projection["candidate_gate"]
++        estimated_gross_before_fee = cost_projection.get("gross_before_trading_fees_including_funding")
++        fee_to_estimated_gross = cost_projection.get("fee_to_gross_ratio")
+     if candidate_gate and not candidate_gate["passed"]:
+         if candidate_gate["checks"].get("data_continuity") is False:
+             status = "INCONCLUSIVE_DATA_CONTINUITY"
+@@ -759,7 +794,6 @@
+             reason = "candidate_discovery_gate_failed:" + ",".join(
+                 candidate_gate["failed_checks"]
+             )
+-    legacy_projected_verdict = status
+     if development_scope(params) and status != "INCONCLUSIVE_DATA_CONTINUITY":
+         direct_status, direct_reason = verdict(structured, minimum_trades)
+         if direct_status in {"NO_TRADES", "INCONCLUSIVE_THIN_SAMPLE"}:
+@@ -919,7 +953,16 @@
+         "worker_reported_result_status": document.get("result_status") or document.get("status"),
+         "worker_reported_status_ok": document.get("status_ok"),
+     }
+-    development = interpretation(structured, params, status, candidate_gate,
++    if document.get("_absorber_received_custody"):
++        common["received_evidence_custody"] = document["_absorber_received_custody"]
++    if cost_projection is not None:
++        common.update(cost_projection_semantics_version=cost_projection["semantics_version"],
++            actual_notional_costs=cost_projection, actual_fee_total=cost_projection.get("fees"),
++            baseline_net_after_slippage=cost_projection.get("baseline_net_after_slippage"),
++            preregistered_stress_net=cost_projection.get("preregistered_stress_net"),
++            legacy_cost_diagnostics=legacy_cost_diagnostics,
++            worker_fee_fields_basis="legacy_diagnostics_only_use_actual_fee_total")
++    development = interpretation(structured, params, status, legacy_candidate_gate,
+                                 data_continuity, index_row, document)
+     if development:
+         common.update({
+@@ -980,15 +1023,6 @@
+         if not candidate_artifact and hinted_timeframe and hinted_timeframe in selected_timeframes:
+             continue
+         stored_as = str(index_row.get("stored_as") or "")
+-        if not stored_as or not (INBOX / stored_as).exists():
+-            skip_reason = missing_evidence_skip_reason(index_row, task_row)
+-            if skip_reason:
+-                cold_missing_skips.append({
+-                    "task_id": task_id,
+-                    "stored_as": stored_as,
+-                    "reason": skip_reason,
+-                })
+-                continue
+         try:
+             loaded = load_evidence(index_row, task_row)
+             if not loaded:
+@@ -1114,6 +1148,9 @@
+                     )
+                 if development_interpretation_repair:
+                     correction_reasons.append("development_sample_unit_cashflow_successor_interpretation")
++                    cost_projection_version = structured_record.get("cost_projection_semantics_version")
++                    if cost_projection_version and (latest_record or {}).get("cost_projection_semantics_version") != cost_projection_version:
++                        correction_reasons.append("legacy_stake_cost_gate_replaced_by_actual_notional_task_slippage")
+                 structured_record["correction_reason"] = "+".join(correction_reasons)
+                 eq_record["correction_reason"] = "+".join(correction_reasons)
+             append_jsonl(STRUCTURED, structured_record)
+@@ -1136,6 +1173,12 @@
+             continuity_fixed.add(write_key)
+             latest_eq[task_id] = eq_record
+             absorbed.append(manifest)
++        except FileNotFoundError as exc:
++            skip_reason = missing_evidence_skip_reason(index_row, task_row)
++            if skip_reason:
++                cold_missing_skips.append({"task_id": task_id, "stored_as": stored_as, "reason": skip_reason})
++            else:
++                errors.append({"task_id": task_id, "error": str(exc), "stored_as": stored_as})
+         except Exception as exc:
+             error = {"task_id": index_row.get("task_id"), "error": str(exc), "stored_as": index_row.get("stored_as")}
+             errors.append(error)
+--- a/development_economic_interpretation.py
++++ b/development_economic_interpretation.py
+@@ -9,6 +9,8 @@
+ PERCENT_VERSION = "native_pct_or_ratio_times_100_v1"
+ NATIVE_TOLERANCE = Decimal("0.0000001")  # Existing cashflow_evidence_v1 contract.
+ SAMPLE_CLASS = "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS"
++COST_PROJECTION_VERSION = "actual_notional_task_slippage_gate_v1"
++CUSTODY_VERSION = "indexed_received_bytes_lineage_v1"
+ 
+ 
+ def digest(value):
+@@ -43,6 +45,93 @@
+         and not params.get("oos_timerange") and not params.get("forward_timerange")
+         and params.get("evidence_authority_class", SAMPLE_CLASS) == SAMPLE_CLASS
+     )
++
++
++def received_body_custody(raw, index_row, task_row):
++    """Validate the bytes actually parsed; upstream attestation is not reissued."""
++    expected_hash = index_row.get("content_sha256")
++    if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
++        raise ValueError("received_evidence_hash_missing")
++    if hashlib.sha256(raw).hexdigest() != expected_hash:
++        raise ValueError("received_evidence_hash_mismatch")
++
++    def unique_object(pairs):
++        result = {}
++        for key, value in pairs:
++            if key in result:
++                raise ValueError("received_evidence_duplicate_json_key")
++            result[key] = value
++        return result
++
++    def invalid_constant(value):
++        raise ValueError("received_evidence_nonfinite_json")
++
++    outer = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object, parse_constant=invalid_constant)
++    if not isinstance(outer, dict):
++        raise ValueError("received_evidence_object_required")
++    document = outer.get("evidence", outer)
++    if not isinstance(document, dict):
++        raise ValueError("received_evidence_object_required")
++    for key in ("task_id", "node_id"):
++        expected = index_row.get(key)
++        if not isinstance(expected, str) or not expected or document.get(key) != expected:
++            raise ValueError("received_evidence_lineage_mismatch:" + key)
++        if outer is not document and key in outer and outer[key] != expected:
++            raise ValueError("received_evidence_wrapper_lineage_mismatch:" + key)
++    if index_row.get("evidence_type") != "freqtrade_min_backtest":
++        raise ValueError("received_evidence_type_mismatch")
++    if task_row.get("task_id") and task_row["task_id"] != index_row["task_id"]:
++        raise ValueError("received_evidence_task_row_mismatch")
++    if task_row.get("target_node") and task_row["target_node"] != index_row["node_id"]:
++        raise ValueError("received_evidence_target_node_mismatch")
++    params = task_row.get("params") or {}
++    attestation = index_row.get("producer_attestation")
++    required = bool(params.get("require_trade_cashflows") is True or
++                    params.get("require_cashflow_worker_identity") or params.get("research_program_id"))
++    receipt = {"version": CUSTODY_VERSION, "content_sha256": expected_hash,
++        "task_id": index_row["task_id"], "node_id": index_row["node_id"],
++        "evidence_id": index_row.get("evidence_id"), "attestation": "LEGACY_NOT_PRESENT",
++        "formal_acceptance": False}
++    if required or attestation is not None:
++        if not isinstance(attestation, dict):
++            raise ValueError("received_evidence_attestation_required")
++        lineage = attestation.get("lineage") or {}
++        claim_id = lineage.get("claim_id")
++        if (attestation.get("attestation_status") != "VERIFIED" or
++                attestation.get("runtime_identity_match") is not True or
++                attestation.get("authenticated_scope") != "node_bound" or attestation.get("conflicts") or
++                lineage.get("task_id") != index_row["task_id"] or not claim_id):
++            raise ValueError("received_evidence_attestation_binding")
++        # ED1 lineage also carries evidence_id; compare fields, not whole dicts.
++        for key in ("evidence_id", "node_id"):
++            if key in lineage and lineage[key] != index_row.get(key):
++                raise ValueError("received_evidence_attestation_lineage:" + key)
++        if document.get("claim_id") is not None and document["claim_id"] != claim_id:
++            raise ValueError("received_evidence_document_claim_mismatch")
++        claims = task_row.get("_absorber_claims") or {}
++        claim = claims.get(claim_id)
++        if claim is None and task_row.get("claim_id") == claim_id:
++            claim = {"commit_seq": task_row.get("_v8_commit_seq"),
++                     "runtime_identity": params.get("require_cashflow_worker_identity")}
++        if task_row.get("task_id") != index_row["task_id"] or claim is None:
++            raise ValueError("received_evidence_claim_not_in_task_history")
++        claimed_at, received_at = claim.get("commit_seq"), index_row.get("kernel_commit_seq")
++        if claimed_at is not None and received_at is not None:
++            if type(claimed_at) is not int or type(received_at) is not int or not 0 < claimed_at < received_at:
++                raise ValueError("received_evidence_precedes_claim")
++        expected_runtime = params.get("require_cashflow_worker_identity")
++        if expected_runtime:
++            runtime = attestation.get("runtime_identity") or {}
++            if claim.get("runtime_identity") and claim["runtime_identity"] != expected_runtime:
++                raise ValueError("received_evidence_claim_runtime_changed")
++            if (runtime.get("worker_version", "").lstrip("Vv") != expected_runtime.get("version") or
++                    any(not expected_runtime.get(k) or runtime.get(k) != expected_runtime[k]
++                        for k in ("package_hash", "source_hash", "manifest_identity_hash"))):
++                raise ValueError("received_evidence_runtime_identity_mismatch")
++        receipt.update(attestation="VERIFIED_UPSTREAM_BINDING", claim_id=claim_id,
++            commit_order="VERIFIED" if claimed_at is not None and received_at is not None
++                         else "NOT_AVAILABLE_IN_JSONL_PROJECTION")
++    return document, receipt
+ 
+ 
+ def interpreted_percentage(structured):
+@@ -172,6 +261,44 @@
+         return "PRICE_RISK_DOMINATES" if price > carry + costs else "COST_OR_CARRY_DOMINATES"
+ 
+ 
++def actual_notional_projection(structured, params, legacy_gate):
++    """Correct cost operands only, retaining every existing threshold/operator."""
++    if not development_scope(params) or params.get("require_trade_cashflows") is not True:
++        return None
++    result = {"semantics_version": COST_PROJECTION_VERSION, "status": "INVALID",
++        "cost_basis": "validated_exported_leg_notional_at_unchanged_task_slippage_assumption",
++        "slippage_stress_net": None, "candidate_gate": deepcopy(legacy_gate)}
++    try:
++        cash = validated_cashflow(structured, params)
++    except (ValueError, TypeError, KeyError) as exc:
++        result["reason"] = str(exc)
++    else:
++        totals = cash["totals"]
++        result.update(status="VALID", cashflow_sha256=cash["canonical_sha256"],
++            fees=totals["fees"], baseline_net_after_slippage=totals["net_after_slippage"],
++            slippage_stress_net=totals["net_after_slippage"],
++            preregistered_stress_net=totals["stress_net"], totals=deepcopy(totals))
++        # The legacy-named gate used task.slippage_assumption, not the separate
++        # preregistered stress schedule. Correct notionals without switching it.
++        with localcontext() as ctx:
++            ctx.prec = 128
++            gross = number(totals["native_profit_abs"]) + number(totals["fees"])
++            result["gross_before_trading_fees_including_funding"] = decimal_text(gross)
++            result["fee_to_gross_ratio"] = decimal_text(number(totals["fees"]) / gross) if gross > 0 else None
++    gate = result["candidate_gate"]
++    if gate:
++        minimum = number(gate["gates"].get("minimum_slippage_stress_net") or 0)
++        gate["checks"]["slippage_stress_net"] = (result["status"] == "VALID" and
++            number(result["slippage_stress_net"]) > minimum)
++        gate["passed"] = all(gate["checks"].values())
++        gate["failed_checks"] = sorted(k for k, passed in gate["checks"].items() if not passed)
++        gate["cost_projection_semantics_version"] = COST_PROJECTION_VERSION
++        gate["cost_evidence_status"] = result["status"]
++        if result["status"] != "VALID":
++            gate["unavailable_checks"] = ["slippage_stress_net"]
++    return result
++
++
+ def interpretation(structured, params, status, gate, continuity, index_row, document):
+     if not development_scope(params):
+         return {}
+@@ -207,6 +334,12 @@
+         "independent_economic_evidence": False, "formal_acceptance": False,
+         "oos_promotion_eligible": False, "live_trading_authorized": False,
+     }
++    projection = actual_notional_projection(structured, params, gate)
++    if projection is not None:
++        result["legacy_criteria_checks"] = result.pop("criteria_checks_unchanged")
++        result["legacy_criteria_basis"] = "stake_proxy_historical_not_actual_notional"
++        result["actual_notional_costs"] = projection
++        result["criteria_thresholds_unchanged"] = True
+     result["interpretation_id"] = digest(result)
+     return result
+ 
+@@ -214,9 +347,14 @@
+ def needs_successor(previous, proposed, index_row):
+     """Same source evidence, changed interpretation, never a new execution."""
+     current = proposed.get("development_economic_interpretation")
+-    if not previous or not current or previous.get("development_interpretation_version") == VERSION:
++    if not previous or not current:
+         return False
+     if previous.get("source_task_id") != index_row.get("task_id") or previous.get("content_sha256") != index_row.get("content_sha256"):
++        return False
++    projection = current.get("actual_notional_costs")
++    if projection and previous.get("cost_projection_semantics_version") != COST_PROJECTION_VERSION:
++        return True
++    if previous.get("development_interpretation_version") == VERSION:
+         return False
+     changed_verdict = previous.get("verdict") != proposed.get("verdict")
+     pct = current["percentage"]

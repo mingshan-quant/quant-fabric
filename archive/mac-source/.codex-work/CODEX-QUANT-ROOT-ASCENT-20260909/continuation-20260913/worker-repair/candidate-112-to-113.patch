@@ -1,0 +1,125 @@
+--- a/deepseek_harness_canary.py
++++ b/deepseek_harness_canary.py
+@@ -234,7 +234,9 @@
+ for (const k of ['log','warn','error','info','debug']) console[k] = () => {};
+ const digest = b => crypto.createHash('sha256').update(b).digest('hex');
+ let stage = 'PROGRAM_INPUT';
+-const fail = code => {throw new Error(code)};
++let homeResolution;
++const probeFailures = new WeakSet();
++const fail = code => {const error=new Error(code);probeFailures.add(error);throw error};
+ const map = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+ const records = new Map();
+ const versions = {};
+@@ -289,9 +291,7 @@
+   return {...r};
+ }
+ async function inspect(input) {
+-  const {home,anchor,launcher,cwd}=input;
+-  if(!path.isAbsolute(home) || /^[/\\]{2}/.test(home)) fail('EXPLICIT_LOCAL_DSH_HOME_REQUIRED');
+-  const profile=path.join(home,'profiles','headless');
++  const {anchor,launcher}=input;
+   stage='INSTALLATION_IDENTITY';
+   const app=JSON.parse(read(anchor).toString('utf8'));
+   if(app.name!=='@deepseek-ai/dsh' || app.version!=='0.1.5-rc.1' || app.bin?.dsh!=='lib/bin.js')
+@@ -309,7 +309,9 @@
+         if(!fs.existsSync(mf)) continue;
+         const meta=JSON.parse(read(mf).toString('utf8'));
+         if(meta.name!==name) continue;
+-        if(meta.version!=='0.1.5-rc.1') fail('INSTALLED_COMPONENT_VERSION_UNREVIEWED');
++        const reviewed=name==='@deepseek-ai/dsh-home-paths'
++          ?['0.1.5-rc.1','0.1.5-rc.2']:['0.1.5-rc.1'];
++        if(!reviewed.includes(meta.version)) fail('INSTALLED_COMPONENT_VERSION_UNREVIEWED');
+         versions[name]=meta.version; found=true; break;
+       }
+       if(!found) fail('INSTALLED_COMPONENT_MANIFEST_MISSING');
+@@ -317,6 +319,25 @@
+     return entry;
+   }
+   const bootFile=dep('@deepseek-ai/dsh-app-boot');
++  const homeFile=dep('@deepseek-ai/dsh-home-paths',createRequire(bootFile));
++  stage='OFFICIAL_HOME_RESOLUTION';
++  const homePaths=await import(pathToFileURL(homeFile));
++  if(typeof homePaths.resolveDshHome!=='function' || typeof homePaths.defaultDshHome!=='function')
++    fail('INSTALLED_HOME_RESOLVER_API_UNAVAILABLE');
++  const override=process.env.DSH_HOME;
++  const explicit=typeof override==='string' && override.trim().length>0;
++  // Preserve the existing local-absolute override gate. Only an unset/blank
++  // override gains the official OS-home default, never a directory search.
++  if(explicit && (!path.isAbsolute(override) || /^[/\\]{2}/.test(override)))
++    fail('EXPLICIT_LOCAL_DSH_HOME_REQUIRED');
++  const home=homePaths.resolveDshHome();
++  if(typeof home!=='string' || !path.isAbsolute(home) || /^[/\\]{2}/.test(home))
++    fail('RESOLVED_LOCAL_DSH_HOME_REQUIRED');
++  homeResolution={contract:'official_single_home_resolution_v113',
++    basis:explicit?'OFFICIAL_ENV_DSH_HOME':'OFFICIAL_NODE_HOMEDIR_DEFAULT',
++    home_identity_sha256:digest(home),resolver_sha256:records.get(path.resolve(homeFile)).sha256,
++    override_present:explicit,profile_search:false,home_created:false};
++  const profile=path.join(home,'profiles','headless');
+   const settingsFile=dep('@deepseek-ai/dsh-settings-file');
+   const defaultFile=dep('@deepseek-ai/dsh-agent-default-model');
+   const yamlFile=dep('yaml',createRequire(settingsFile));
+@@ -435,11 +456,12 @@
+     }
+   }
+   stage='READ_SET_REVALIDATION';
++  if(homePaths.resolveDshHome()!==home) fail('HOME_IDENTITY_CHANGED_DURING_PROBE');
+   stable();
+   const sources=[...records.values()].map(r=>({path_sha256:digest(r.path),sha256:r.sha256,bytes:r.bytes}));
+   return {status_ok:true,schema_version:'qf_dsh_effective_routing_v1',profile:'headless',
+     dsh_version:app.version,home_identity_sha256:digest(home),install_identity_sha256:digest(anchor),
+-    component_versions:versions,
++    component_versions:versions,home_resolution:homeResolution,
+     configured_default_selection:selected,composition_default_selection:composition,
+     selection_basis:settingsRow?'official_composition_then_settings_namespace':'official_composition_no_settings_provider',
+     loaded_model:'NOT_BOOTED',requested_model:'NO_NEW_MODEL_REQUEST',returned_model:'NO_NEW_MODEL_RESPONSE',
+@@ -459,9 +481,15 @@
+   } catch(e) {
+     // Parser and OS error messages can contain secrets. Only our finite
+     // error-code grammar and fixed stage leave this process.
+-    const reason=/^[A-Z][A-Z0-9_]{3,100}$/.test(e.message||'')?e.message:'INSTALLED_CONFIG_PROBE_FAILED';
++    const reason=probeFailures.has(e) && /^[A-Z][A-Z0-9_]{3,100}$/.test(e.message||'')
++      ?e.message:'INSTALLED_CONFIG_PROBE_FAILED';
+     send(JSON.stringify({status_ok:false,schema_version:'qf_dsh_effective_routing_v1',
+       failure_reason:reason,failure_stage:stage,
++      home_resolution:homeResolution || null,
++      next_action:stage==='PROFILE_IDENTITY' && e.code==='ENOENT'
++        ?'VERIFY_EXISTING_SYSTEM_HEADLESS_PROFILE_AT_RESOLVED_HOME_NO_SEARCH_OR_CREATION'
++        :['EACCES','EPERM'].includes(e.code)?'VERIFY_SYSTEM_READ_ACCESS_TO_RESOLVED_PROBE_INPUT'
++        :'REVIEW_PINNED_INPUT_AT_FAILURE_STAGE_NO_AUTOMATIC_MUTATION',
+       runtime_error_code:['ENOENT','EACCES','EPERM','ERR_MODULE_NOT_FOUND','MODULE_NOT_FOUND'].includes(e.code)?e.code:null,
+       no_model_call:true,read_only:true,
+       loaded_model:'NOT_BOOTED',requested_model:'NO_NEW_MODEL_REQUEST',returned_model:'NO_NEW_MODEL_RESPONSE'})+'\n');
+@@ -517,11 +545,9 @@
+             return dict(base, failure_reason="WINDOWS_SYSTEM_RECEIVER_REQUIRED")
+         if not _is_system_process():
+             return dict(base, failure_reason="SYSTEM_PROCESS_IDENTITY_REQUIRED")
++        base["process_identity"] = {"account": "SYSTEM", "token_sid": "S-1-5-18"}
+         if any(os.environ.get(k) for k in ("NODE_OPTIONS", "NODE_PATH")):
+             return dict(base, failure_reason="NODE_INJECTION_ENVIRONMENT_REQUIRES_REVIEW")
+-        home = os.environ.get("DSH_HOME", "").strip()
+-        if not home or not Path(home).is_absolute() or home.startswith(("\\\\", "//")):
+-            return dict(base, failure_reason="EXPLICIT_LOCAL_DSH_HOME_REQUIRED")
+         # Only PATH and standard system Node locations; no user-profile walk.
+         candidates = [Path(p) for p in [shutil.which("dsh")] if p]
+         for key in ("ProgramFiles", "ProgramFiles(x86)"):
+@@ -541,7 +567,7 @@
+                 or normalized_shim.count("bin.js") != 1
+                 or r'%dp0%\node.exe' not in normalized_shim):
+             return dict(base, failure_reason="NPM_SHIM_IDENTITY_NOT_PROVEN")
+-        request = {"home": str(Path(home).resolve()), "anchor": str(anchor),
++        request = {"anchor": str(anchor),
+                    "launcher": str(launcher), "cwd": str(Path.cwd())}
+         proc = subprocess.run([str(node), "-e", ROUTING_PROGRAM], input=json.dumps(request),
+                               capture_output=True, text=True, encoding="utf-8", errors="replace",
+--- a/local_worker_client.py
++++ b/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.112"
++VERSION = "1.1.23.113"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120

@@ -1,0 +1,75 @@
+--- a/10_scripts/paired_program_runtime.py
++++ b/10_scripts/paired_program_runtime.py
+@@ -149,7 +149,22 @@
+         return {"status": "ALLOCATION_ALREADY_USED", "automatic_retry": False, "next_consumer": program["review_consumer"]}, {}
+     ours = [t for t in tasks if t.get("params", {}).get("research_program_id") == program["program_id"]]
+     if not ours:
+-        return select_trial(program, tasks, {}, datetime.now(timezone.utc)), {}
++        selection = select_trial(program, tasks, {}, datetime.now(timezone.utc))
++        if selection["status"] == "OBSERVED_IDENTITY_REQUIRES_SUCCESSOR":
++            semantic = payload["params"]["research_semantic_sha256"]
++            latest_observed = {}
++            for task in tasks:
++                if task.get("params", {}).get("research_semantic_sha256") == semantic:
++                    latest_observed[task["task_id"]] = task
++            if any(task.get("status") not in gate.TERMINAL for task in latest_observed.values()):
++                return {"status": "WAIT_PRIOR_SEMANTIC_IN_FLIGHT",
++                        "next_consumer": program["review_consumer"], "automatic_retry": False}, {}
++            # Exposed calibration may reuse semantics only under a new exact
++            # allocation and legal REOPEN. Never erase or ignore prior rows.
++            gate.authorize(payload, program, trial, root)
++            selection = {"status": "READY", "trial": trial,
++                         "research_semantic_sha256": semantic}
++        return selection, {}
+     latest = ours[-1]
+     if not any(t.get("claim_id") for t in ours):
+         gate.require(not any(row.get("task_id") == latest["task_id"] and
+--- a/10_scripts/research_program_controller.py
++++ b/10_scripts/research_program_controller.py
+@@ -271,8 +271,11 @@
+     return task
+ 
+ 
+-def validate_registered_task(task, root=ROOT):
++def validate_registered_task(task, root=ROOT, *, pending_claim=False):
+     """Admission checks a hash-bound program, not an unchecked new task family."""
++    if pending_claim and (task.get("task_type") != "research_paired_calibration" or
++                          task.get("status") != "pending" or task.get("claim_id")):
++        raise ValueError("paired_pending_claim_required")
+     if task.get("task_type") == "research_paired_result_recovery":
+         from paired_program_runtime import validate_recovery
+         return validate_recovery(task, root)
+@@ -296,6 +299,17 @@
+     if trial is None:
+         raise ValueError("program_trial_unknown")
+     selection, _ = program_runtime(program, root)
++    if pending_claim:
++        # The pending task already spent its admission slot. Recheck its exact
++        # frozen contract and current grants, without treating this as a retry.
++        if selection.get("status") != "WAIT_IN_FLIGHT" or selection.get("task_ids") != [task["task_id"]]:
++            raise ValueError("paired_pending_claim_not_current")
++        rows, _ = canonical_program_rows(program, root)
++        history = [row for row in rows if row["task_id"] == task["task_id"]]
++        if not history or history[-1].get("status") != "pending" or any(row.get("claim_id") for row in history):
++            raise ValueError("paired_pending_claim_history")
++        selection = {"status": "READY", "trial": trial,
++                     "research_semantic_sha256": digest(trial["research_identity"])}
+     if selection.get("status") != "READY" or selection["trial"]["trial_id"] != trial["trial_id"]:
+         raise ValueError("program_trial_not_currently_admissible:" + selection["status"])
+     expected = build_task(program, selection, root)
+--- a/06_services/cloud-hub-api/main.py
++++ b/06_services/cloud-hub-api/main.py
+@@ -2073,6 +2073,13 @@
+         if current.get("status") != "pending" or not task_matches_worker(current, node_id):
+             fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+             return {}
++        if current.get("task_type") == "research_paired_calibration":
++            from research_program_controller import validate_registered_task
++            try:
++                validate_registered_task(current, PROJECT_ROOT, pending_claim=True)
++            except (ValueError, OSError, KeyError, TypeError) as exc:
++                return {"status": "no_task", "message": "paired_claim_authority_blocked",
++                        "task_id": task_id, "blockers": [str(exc)[:200]]}
+         claim_time = now_iso()
+         claim_id = uuid.uuid4().hex
+         lease_token = secrets.token_hex(32)

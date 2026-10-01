@@ -1,0 +1,821 @@
+--- before/strategy_family_proposer.py
++++ after/strategy_family_proposer.py
+@@ -18,6 +18,7 @@
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ from typing import Any
++from zoneinfo import ZoneInfo
+ 
+ from jsonl_safe_reader import read_jsonl_tail
+ 
+@@ -42,6 +43,10 @@
+ MIN_ORTHOGONALITY = 0.60
+ TRIAL_READ_LIMIT = 50000
+ TRIAL_READ_BYTES = 256 * 1024 * 1024
++PROPOSAL_READ_LIMIT = 2000
++PROPOSAL_READ_BYTES = 16 * 1024 * 1024
++FACTORY_TIMEZONE_NAME = "Asia/Shanghai"
++FACTORY_TIMEZONE = ZoneInfo(FACTORY_TIMEZONE_NAME)
+ 
+ 
+ BLUEPRINTS: tuple[dict[str, Any], ...] = (
+@@ -487,21 +492,36 @@
+     return len(left & right) / len(union) if union else 0.0
+ 
+ 
+-def proposal_count_today() -> int:
++def parse_timestamp(value: Any) -> datetime | None:
+     try:
+-        lines = PROPOSALS.read_text(encoding="utf-8", errors="replace").splitlines()[-2000:]
+-    except OSError:
+-        return 0
+-    today = datetime.now(timezone.utc).date().isoformat()
++        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
++    except (TypeError, ValueError):
++        return None
++    if parsed.tzinfo is None:
++        parsed = parsed.replace(tzinfo=timezone.utc)
++    return parsed.astimezone(timezone.utc)
++
++
++def factory_day(reference: datetime | None = None) -> str:
++    current = reference or datetime.now(timezone.utc)
++    if current.tzinfo is None:
++        current = current.replace(tzinfo=timezone.utc)
++    return current.astimezone(FACTORY_TIMEZONE).date().isoformat()
++
++
++def proposal_count_today(reference: datetime | None = None) -> int:
++    result = read_jsonl_tail(
++        PROPOSALS,
++        limit=PROPOSAL_READ_LIMIT,
++        max_bytes=PROPOSAL_READ_BYTES,
++    )
++    today = factory_day(reference)
+     count = 0
+-    for line in lines:
+-        try:
+-            row = json.loads(line)
+-        except json.JSONDecodeError:
+-            continue
++    for row in result["records"]:
+         if row.get("event") != "strategy_hypothesis_proposal":
+             continue
+-        if str(row.get("timestamp") or "")[:10] == today:
++        timestamp = parse_timestamp(row.get("timestamp"))
++        if timestamp and timestamp.astimezone(FACTORY_TIMEZONE).date().isoformat() == today:
+             count += 1
+     return count
+ 
+@@ -661,6 +681,8 @@
+         "reason": reason,
+         "proposal_count_today": count_today,
+         "daily_proposal_limit": DAILY_PROPOSAL_LIMIT,
++        "budget_day": factory_day(),
++        "budget_timezone": FACTORY_TIMEZONE_NAME,
+         "memory_fingerprint": memory["memory_fingerprint"],
+         "trial_ledger_fingerprint": trial_state.get("state_fingerprint"),
+         "global_trial_count": trial_state.get("source_record_count", 0),
+--- before/bnb_factory_state_v2.py
++++ after/bnb_factory_state_v2.py
+@@ -25,15 +25,15 @@
+ SOURCE = "bnb_factory_state_v2"
+ 
+ LEVEL_FULL_NAME_CN = {
+-    "L1": "数据与环境层",
+-    "L2": "工蜂可执行层",
+-    "L3": "证据流水线层",
+-    "L4": "EQ/Ranking/Scheduler/Report透明层",
+-    "L5": "合约风险/fee/slippage/liquidation透明层",
+-    "L6": "受影响切片/增量更新/去重控制层",
+-    "L7": "自修复/自审计/自免疫层",
+-    "L8": "forward dry-run gate readiness层",
+-    "L9": "live_small readiness package层",
++    "L1": "数据可用",
++    "L2": "策略可运行",
++    "L3": "回测证据可计量",
++    "L4": "成本、退出与风险可解释",
++    "L5": "多窗口、affected-slice 与同口径比较稳定",
++    "L6": "独立 OOS / walk-forward 证据形成",
++    "L7": "verified_positive 通过预定义独立证据门",
++    "L8": "forward_candidate 完整",
++    "L9": "live_small readiness package 完整",
+ }
+ 
+ 
+@@ -632,89 +632,98 @@
+     return entry
+ 
+ 
+-def level_gate(scores, graph, risk, cron):
++def independent_oos_rows(candidate_state):
++    rows = []
++    for candidate in candidate_state.get("candidates") or []:
++        evaluation = (candidate.get("evaluations") or {}).get("oos_validation") or {}
++        metrics = evaluation.get("metrics") or {}
++        if not evaluation.get("evidence_ref") or not metrics:
++            continue
++        plan = candidate.get("validation_plan") or {}
++        if plan and not plan.get("oos_window_is_disjoint", True):
++            continue
++        rows.append({
++            "candidate_id": candidate.get("candidate_id"),
++            "evidence_ref": evaluation.get("evidence_ref"),
++            "passed": bool(evaluation.get("passed")),
++            "total_trades": metrics.get("total_trades"),
++            "profit_factor": metrics.get("profit_factor"),
++            "net_after_fee": metrics.get("net_after_fee"),
++        })
++    return rows
++
++
++def level_gate(graph, risk, data_coverage, temporal, candidate_state):
+     sched = graph["scheduler_state"]
++    verified = int(sched.get("verified_positive") or 0)
++    forward = int(sched.get("forward_candidate") or 0)
++    live_ready = sched.get("live_small_readiness") == "READY"
+     risk_status = str(risk.get("risk_source_status") or "")
+-    risk_has_public_snapshot = (
+-        risk_status == "BINANCE_USDT_M_PUBLIC_SNAPSHOT"
+-        and risk.get("mark_price") not in (None, "", "RISK_SOURCE_UNAVAILABLE")
+-        and risk.get("open_interest") not in (None, "", "RISK_SOURCE_UNAVAILABLE")
+-    )
+-    risk_has_public_orderbook = (
+-        risk.get("slippage_source_status")
+-        == "BINANCE_USDT_M_PUBLIC_ORDERBOOK_SNAPSHOT"
+-        and isinstance(risk.get("slippage_estimate_bps"), (int, float))
+-    )
+-    risk_visible = risk.get("risk_source_status") != "RISK_SOURCE_UNAVAILABLE"
+-    regime_slice_proven = int(graph.get("regime_effective_count") or 0) > 0
+-    fee_aware_slice_complete = int(graph.get("fee_aware_matrix_count") or 0) >= 4
++    risk_visible = risk_status != "RISK_SOURCE_UNAVAILABLE"
++    explainable_rows = [
++        row for row in graph.get("eq_bnb_rows") or []
++        if int(row.get("total_trades") or 0) > 0
++        and bool(row.get("exit_reason_counts"))
++        and row.get("profit_factor") is not None
++        and row.get("max_drawdown") is not None
++        and (row.get("fee_estimate") is not None or row.get("fee_ratio") is not None)
++    ]
++    expected_folds = int(temporal.get("expected_folds") or 0)
++    completed_folds = int(temporal.get("completed_folds") or 0)
++    historical_multi_window_complete = (
++        expected_folds > 0
++        and completed_folds >= expected_folds
++        and temporal.get("validation_semantics")
++        == "HISTORICAL_TEMPORAL_DIAGNOSTIC_NOT_OOS"
++    )
++    oos_rows = independent_oos_rows(candidate_state)
++    future_oos_pending = any(
++        candidate.get("stage") == "OOS_SEALED_WAIT_FOR_WINDOW"
++        for candidate in candidate_state.get("candidates") or []
++    )
++    oos_eligible_candidate = any(
++        str(candidate.get("candidate_stage") or "") == "oos_validation"
++        and not str(candidate.get("stage") or "").startswith("COLD_ARCHIVE")
++        for candidate in candidate_state.get("candidates") or []
++    )
++    l1 = bool(data_coverage.get("coverage_gate_passed"))
++    l2 = l1 and (
++        any(candidate.get("loadable_contract") for candidate in candidate_state.get("candidates") or [])
++        or graph.get("eq_bnb_count", 0) > 0
++    )
++    l3 = l2 and graph.get("eq_bnb_count", 0) > 0
++    l4 = l3 and risk_visible and bool(explainable_rows)
++    l5 = l4 and historical_multi_window_complete
++    l6 = l5 and bool(oos_rows)
++    l7 = l6 and verified > 0
++    l8 = l7 and forward > 0
++    l9 = l8 and live_ready
+     levels = [
+-        ("L1", "data/environment", True, 1.0, "root package active and ledgers readable"),
+-        ("L2", "workers executable", True, 1.0, "latest_node_state has L01/L02"),
+-        ("L3", "evidence pipeline", graph["eq_bnb_count"] > 0, min(1.0, graph["eq_bnb_count"] / 20.0), "inbox/index/absorber/EQ visible"),
+-        ("L4", "EQ/ranking/scheduler/report transparent", graph["eq_l02_matrix_count"] > 0, 0.65 if not graph["conflicts"] else 0.52, "canonical graph exists but lineage residue may remain"),
++        ("L1", "data available", l1, 1.0 if l1 else 0.0, "coverage_gate_passed with auditable source data", "ACHIEVED" if l1 else "DATA_COVERAGE_MISSING"),
++        ("L2", "strategy runnable", l2, 1.0 if l2 else 0.0, "loadable strategy contract or measured executable baseline", "ACHIEVED" if l2 else "STRATEGY_NOT_RUNNABLE"),
++        ("L3", "backtest evidence measurable", l3, 1.0 if l3 else 0.0, "structured/EQ BNB backtest evidence exists", "ACHIEVED" if l3 else "BACKTEST_EVIDENCE_MISSING"),
++        ("L4", "cost, exit and risk explainable", l4, 1.0 if l4 else 0.0, "fee/exit/drawdown plus explicit futures risk source semantics", "ACHIEVED" if l4 else "COST_EXIT_RISK_GAP"),
++        ("L5", "multi-window affected-slice comparison stable", l5, 1.0 if l5 else 0.0, "complete historical multi-window same-semantics diagnostic; not OOS", "ACHIEVED" if l5 else "MULTI_WINDOW_EVIDENCE_INCOMPLETE"),
+         (
+-            "L5",
+-            "futures risk/fee/slippage/liquidation transparent",
+-            risk_visible,
+-            0.70 if risk_has_public_snapshot and risk_has_public_orderbook else (0.62 if risk_has_public_snapshot else 0.35),
+-            (
+-                "public mark/open-interest/orderbook snapshot present; liquidation remains unavailable without position entry/leverage"
+-                if risk_has_public_snapshot and risk_has_public_orderbook
+-                else (
+-                    "public mark/open-interest snapshot present"
+-                    if risk_has_public_snapshot
+-                    else "risk estimates exist; native source incomplete"
+-                )
+-            ),
+-        ),
+-        (
+             "L6",
+-            "affected slice/duplicate control",
+-            bool(sched.get("parameter_matrix_negative_results")),
+-            0.70
+-            if fee_aware_slice_complete
+-            else 0.65
+-            if regime_slice_proven
+-            else 0.55
+-            if any(
+-                row.get("entry_parameter_effective")
+-                for row in graph["eq_bnb_rows"]
+-            )
+-            else 0.45,
+-            (
+-                "1h regime fee-aware trigger slice is complete with fee-after PF/net/trade evidence"
+-                if fee_aware_slice_complete
+-                else "buy_rsi, ADX and 1h/4h affected slices have data readiness and strategy-consumption proof"
+-                if regime_slice_proven
+-                else "duplicate classes and parameter-effectiveness guards exist"
+-            ),
++            "independent OOS / walk-forward evidence formed",
++            l6,
++            1.0 if l6 else 0.0,
++            "disjoint sealed OOS or walk-forward evidence with metrics and evidence_ref",
++            "ACHIEVED"
++            if l6
++            else "PENDING_FUTURE_OOS"
++            if future_oos_pending
++            else "OOS_EVIDENCE_MISSING"
++            if oos_eligible_candidate
++            else "NO_OOS_ELIGIBLE_CANDIDATE",
+         ),
+-        (
+-            "L7",
+-            "self repair/self audit/immunity",
+-            int(cron.get("high_risk") or 0) < 500,
+-            0.56
+-            if (
+-                regime_slice_proven
+-                and (REPORTS / "hub_deep_slim_post_manifest_20260628.json").exists()
+-            )
+-            else 0.50
+-            if (
+-                REPORTS / "hub_deep_slim_post_manifest_20260628.json"
+-            ).exists()
+-            else 0.35,
+-            (
+-                "bounded repair, evidence-truth correction and reversible slimming are active"
+-                if regime_slice_proven
+-                else "guards and reversible slimming exist; stderr debt remains"
+-            ),
+-        ),
+-        ("L8", "forward dry-run gate readiness", int(sched.get("forward_candidate") or 0) > 0, 0.0, "blocked by forward_candidate=0"),
+-        ("L9", "live_small readiness package", sched.get("live_small_readiness") == "READY", 0.0, "blocked by live_small NOT_READY"),
++        ("L7", "verified_positive independent gate", l7, 1.0 if l7 else 0.0, "verified_positive after predefined independent evidence gate", "ACHIEVED" if l7 else ("PENDING_VERIFIED_POSITIVE" if l6 else "BLOCKED_BY_L6")),
++        ("L8", "forward_candidate complete", l8, 1.0 if l8 else 0.0, "forward_candidate after L7; MingShan approval still required", "ACHIEVED" if l8 else "BLOCKED_BY_L7_OR_FORWARD_CANDIDATE"),
++        ("L9", "live_small readiness package complete", l9, 1.0 if l9 else 0.0, "live_small readiness plus authorization_scope and MingShan approval", "ACHIEVED" if l9 else "BLOCKED_BY_L8_OR_LIVE_READINESS"),
+     ]
+     out_levels = []
+-    for name, title, passed, completion, note in levels:
++    for name, title, passed, completion, note, gate_state in levels:
+         out_levels.append({
+             "level": name,
+             "title": title,
+@@ -723,31 +732,44 @@
+             "completion": round(float(completion), 2),
+             "required_evidence": note,
+             "gap": "" if passed else note,
++            "gate_state": gate_state,
++            "axis": "trading_evidence",
+             "owner": "Hub/Codex/L01/L02 by evidence path",
+-            "ming_shan_decision_required": name == "L9",
++            "ming_shan_decision_required": name in {"L8", "L9"},
+         })
+-    current = "L4_PARTIAL"
+-    if sched.get("live_small_readiness") == "READY":
+-        current = "L9_CANDIDATE"
+-    elif int(sched.get("forward_candidate") or 0) > 0:
+-        current = "L8_CANDIDATE"
+-    elif risk_has_public_snapshot:
+-        current = "L5_STABLE_L6_PARTIAL_L7_PARTIAL"
+-    elif risk_visible:
+-        current = "L4_TO_L5_PARTIAL"
++    current = "L0"
++    for item in out_levels:
++        if not item["passed"]:
++            break
++        current = item["level"]
++    next_level_number = min(9, int(current[1:]) + 1) if current != "L0" else 1
++    next_gate = next(
++        (item for item in out_levels if item["level"] == "L%s" % next_level_number),
++        out_levels[-1],
++    )
+     doc = {
+         "event": "level_gate_v2",
+         "timestamp": now_iso(),
+         "source": SOURCE,
+         "asset": PAIR_FUTURES,
+         "current_level": current,
+-        "current_level_full_name_cn": "L5稳定_L6部分_L7部分",
++        "current_level_full_name_cn": LEVEL_FULL_NAME_CN.get(current, current),
++        "axis": "trading_evidence",
++        "definition_source": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v6.txt#L108-L133",
++        "next_gate": {
++            "level": next_gate["level"],
++            "state": next_gate["gate_state"],
++            "required_evidence": next_gate["required_evidence"],
++        },
++        "independent_oos_evidence": oos_rows,
++        "historical_diagnostic_is_not_oos": True,
+         "levels": out_levels,
+-        "verified_positive": sched.get("verified_positive", 0),
+-        "forward_candidate": sched.get("forward_candidate", 0),
++        "verified_positive": verified,
++        "forward_candidate": forward,
+         "live_small_readiness": sched.get("live_small_readiness", "NOT_READY"),
+         "factory_autonomy_maturity": {
+             "name": "engineering_factory_autonomy",
++            "axis": "engineering_autonomy",
+             "grade": "F7_PARTIAL",
+             "completion": 0.68,
+             "dimensions": {
+@@ -1097,22 +1119,28 @@
+     risk = latest_risk_state()
+     model = model_state()
+     cron = cron_state()
+-    scores = build_scores(graph, risk, model, cron)
+-    level = level_gate(scores, graph, risk, cron)
+-    schema = write_trade_summary_schema()
+-    resources = resource_manifest()
+     data_coverage = read_json(
+         LEDGERS / "bnb_data_coverage_state.json", {}
+     )
+     temporal_robustness = read_json(
+         LEDGERS / "bnb_temporal_robustness_state.json", {}
+     )
+-    fee_sensitivity_research = read_json(
+-        LEDGERS / "fee_sensitivity_research_state.json", {}
+-    )
+     strategy_family_candidates = read_json(
+         LEDGERS / "strategy_family_candidate_state.json", {}
+     )
++    scores = build_scores(graph, risk, model, cron)
++    level = level_gate(
++        graph,
++        risk,
++        data_coverage,
++        temporal_robustness,
++        strategy_family_candidates,
++    )
++    schema = write_trade_summary_schema()
++    resources = resource_manifest()
++    fee_sensitivity_research = read_json(
++        LEDGERS / "fee_sensitivity_research_state.json", {}
++    )
+     strategy_research_frontend = read_json(
+         LEDGERS / "strategy_research_frontend_state.json", {}
+     )
+--- before/bnb_factory_stage3.py
++++ after/bnb_factory_stage3.py
+@@ -3,12 +3,14 @@
+ 
+ Cloud-hub only.  No live order, no API key, no authorization change.
+ 
+-Stage3 turns the BNB factory from static reporting into low-cost, machine
+-readable gates:
+-  - L5 futures risk source refresh for BNB/USDT:USDT using public Binance
+-    USDT-M endpoints when reachable.
+-  - L6 duplicate/cooldown/affected-slice state from scheduler and EQ facts.
+-  - L7 continuous evidence gates and stderr/model/risk guard surface.
++Stage3 keeps low-cost engineering support state for the canonical BNB factory:
++  - futures risk source refresh for BNB/USDT:USDT using public Binance
++    USDT-M endpoints when reachable;
++  - duplicate/cooldown/affected-slice engineering state from scheduler and EQ;
++  - continuous evidence, stderr, model, and risk guard surfaces.
++
++Trading L1-L9 is owned only by bnb_factory_state_v2.py.  Stage3 projects that
++canonical axis without deriving a second set of level semantics.
+ 
+ The script is intentionally idempotent and cheap.  Market refresh is rate
+ limited to one attempt per two hours by default.
+@@ -373,7 +375,9 @@
+         "timestamp": now_iso(),
+         "source": SOURCE,
+         "asset": PAIR_FUTURES,
+-        "status": "L6_PARTIAL" if (duplicate_summary or seen) else "L6_CANDIDATE",
++        "status": "ACTIVE" if (duplicate_summary or seen) else "EMPTY",
++        "legacy_status_retired": "L6_PARTIAL/L6_CANDIDATE",
++        "axis": "engineering_support",
+         "observer_consumption": "MUST_CONSUME_BEFORE_HEAVY_SWEEP",
+         "cooldown_active": cooldown_active,
+         "blocked_duplicate_reason": blocked_reason,
+@@ -504,51 +508,27 @@
+ 
+ def update_level_gate(market_snapshot, dedup_state, gates_doc):
+     doc = read_json(LEDGERS / "level_gate_v2.json", {})
+-    levels = doc.get("levels", [])
+-    risk_ok = market_snapshot.get("status") == "OK"
+-    l6_ok = dedup_state.get("status") == "L6_PARTIAL"
+     cron = cron_state()
+     high_risk = int(cron.get("high_risk") or 0)
+-    for item in levels:
+-        if item.get("level") == "L5":
+-            item["passed"] = bool(risk_ok)
+-            item["completion"] = 0.62 if risk_ok else max(float(item.get("completion") or 0), 0.35)
+-            item["required_evidence"] = "Binance USDT-M public mark/open interest snapshot or explicit unavailable reason"
+-            item["gap"] = "" if risk_ok else market_snapshot.get("failure_reason", "mark_or_open_interest_unavailable")
+-            item["evidence_path"] = str(LEDGERS / "futures_risk_ledger.jsonl")
+-        elif item.get("level") == "L6":
+-            item["passed"] = bool(l6_ok)
+-            item["completion"] = 0.55 if l6_ok else float(item.get("completion") or 0)
+-            item["required_evidence"] = "dedup cooldown and affected-slice policy machine state"
+-            item["gap"] = "" if l6_ok else "dedup_state_not_materialized"
+-            item["evidence_path"] = str(LEDGERS / "bnb_dedup_cooldown_state.json")
+-        elif item.get("level") == "L7":
+-            item["passed"] = high_risk < 499
+-            item["completion"] = 0.42 if high_risk < 499 else float(item.get("completion") or 0)
+-            item["required_evidence"] = "cron stderr high-risk count shrinking and HOT blockers surfaced"
+-            item["gap"] = "" if high_risk < 499 else "cron_stderr_high_risk_not_reduced"
+-            item["evidence_path"] = str(REPORTS / "cron_stderr_audit_latest.json")
+-    current = doc.get("current_level", "L4_TO_L5_PARTIAL")
+-    if risk_ok and l6_ok and high_risk < 499:
+-        current = "L5_STABLE_L6_PARTIAL_L7_PARTIAL"
+-    elif risk_ok and l6_ok:
+-        current = "L5_STABLE_L6_PARTIAL"
+-    elif risk_ok:
+-        current = "L5_STABLE_PARTIAL"
+-    doc.update({
+-        "event": "level_gate_stage3_projection",
++    if not doc:
++        doc = {
++            "event": "level_gate_stage3_projection",
++            "asset": PAIR_FUTURES,
++            "current_level": "UNKNOWN",
++            "levels": [],
++        }
++    doc["stage3_engineering_projection"] = {
+         "timestamp": now_iso(),
+         "source": SOURCE,
+-        "asset": PAIR_FUTURES,
+-        "current_level": current,
+-        "levels": levels,
++        "risk_source_status": market_snapshot.get("risk_source_status"),
++        "dedup_cooldown_status": dedup_state.get("status"),
++        "continuous_gate_count": len(gates_doc.get("gates") or []),
++        "cron_stderr_high_risk": high_risk,
++        "axis_mutation_forbidden": True,
+         "continuous_gates_ref": str(LEDGERS / "bnb_continuous_evidence_gates.json"),
+-        "verified_positive": 0,
+-        "forward_candidate": 0,
+-        "live_small_readiness": "NOT_READY",
+         "canonical_writer": "/opt/quant-fabric/10_scripts/bnb_factory_state_v2.py",
+-        "write_policy": "projection_only_do_not_overwrite_level_gate_v2",
+-    })
++        "write_policy": "read_only_projection_do_not_rederive_trading_axis",
++    }
+     return doc
+ 
+ 
+@@ -647,14 +627,14 @@
+     }, ensure_ascii=False, sort_keys=True))
+     lines.append("```")
+     lines.append("")
+-    lines.append("### L5 Risk Transparency")
++    lines.append("### Futures Risk Source")
+     lines.append("- Source: `%s`; status=`%s`; mark=`%s`; open_interest=`%s`; funding=`%s`." % (
+         risk.get("risk_source_status"), risk.get("status"), risk.get("mark_price", "RISK_SOURCE_UNAVAILABLE"),
+         risk.get("open_interest", "RISK_SOURCE_UNAVAILABLE"), risk.get("funding_rate", "RISK_SOURCE_UNAVAILABLE")))
+     if risk.get("failure_reason"):
+         lines.append("- Failure reason: `%s`." % risk.get("failure_reason"))
+     lines.append("")
+-    lines.append("### L6 Dedup / Affected Slice")
++    lines.append("### Dedup / Affected Slice Engineering")
+     lines.append("- Status: `%s`; cooldown=%s; duplicate_rate=%s; reason=`%s`." % (
+         dedup.get("status"), dedup.get("cooldown_active"), dedup.get("duplicate_rate_estimate"), dedup.get("blocked_duplicate_reason")))
+     lines.append("- Affected slice: `%s`." % dedup.get("affected_slice_policy", {}).get("state"))
+--- before/daily_report_v6.py
++++ after/daily_report_v6.py
+@@ -89,6 +89,7 @@
+     now = datetime.now(timezone.utc)
+     local_now = now.astimezone(BJT)
+     level = factory.get("level_gate") or {}
++    next_trading_gate = level.get("next_gate") or {}
+     autonomy = level.get("factory_autonomy_maturity") or {}
+     scheduler = factory.get("scheduler") or {}
+     temporal = factory.get("temporal_robustness") or {}
+@@ -150,7 +151,12 @@
+     elif candidate_stage == "COLD_ARCHIVE_DISCOVERY_REJECT":
+         next_direction_display = "新策略族未通过 fee 后 discovery gate；已经济证伪并进入 COLD，不复活同语义父系。"
+     if governor_state.get("reason") == "DAILY_INFORMATION_BUDGET_EXHAUSTED":
+-        next_direction_display += " 今日正交假说预算 2/2 已用尽，等待下一 UTC 日而非继续烧算力。"
++        budget_day = governor_state.get("budget_day") or "LEGACY_STATE_PENDING_REFRESH"
++        budget_timezone = governor_state.get("budget_timezone") or "Asia/Shanghai"
++        next_direction_display += (
++            f" 工厂日 {budget_day} 正交假说预算已用尽，"
++            f"等待下一 {budget_timezone} 工厂日而非继续烧算力。"
++        )
+     factory_ts = parse_ts(factory.get("timestamp"))
+     latency_min = round((now - factory_ts).total_seconds() / 60, 1) if factory_ts else None
+ 
+@@ -179,6 +185,7 @@
+         "|---|---|",
+         f"| Root | {root.get('current_root_package_version') or root.get('version') or 'UNKNOWN'} |",
+         f"| 交易证据等级 | {level.get('current_level') or 'UNKNOWN'} |",
++        f"| 交易下一门 | {next_trading_gate.get('level') or 'UNKNOWN'} / {next_trading_gate.get('state') or 'UNKNOWN'} |",
+         f"| 工程自治等级 | {autonomy.get('grade') or 'UNKNOWN'} ({fmt(autonomy.get('completion'))}) |",
+         f"| HOT | {factory.get('asset') or 'BNB/USDT:USDT'} / Binance USDT-M Futures |",
+         f"| verified_positive | {verified} |",
+--- before/self_operating_daemon.py
++++ after/self_operating_daemon.py
+@@ -2512,6 +2512,39 @@
+         "active_incidents_count": active_incidents,
+         "learned_failure_patterns_count": learned,
+     }
++
++
++def canonical_factory_next_direction(factory_state: dict[str, Any]) -> str:
++    governor = factory_state.get("strategy_hypothesis_governor") or {}
++    candidate_state = factory_state.get("strategy_family_candidates") or {}
++    scheduler = factory_state.get("scheduler") or {}
++    eligible = [
++        row for row in governor.get("blueprint_evaluations") or []
++        if row.get("eligible")
++    ]
++    next_candidate = (eligible[0] if eligible else {}).get("candidate_id")
++    if governor.get("status") == "PROPOSAL_READY":
++        candidate_id = governor.get("selected_candidate_id") or next_candidate or "UNKNOWN"
++        return "Governor 已形成可证伪正交假说 %s；等待 observer 通过标准链物化与派发。" % candidate_id
++    reason = str(governor.get("reason") or "")
++    if reason == "DAILY_INFORMATION_BUDGET_EXHAUSTED":
++        budget_day = governor.get("budget_day") or "UNKNOWN"
++        budget_timezone = governor.get("budget_timezone") or "Asia/Shanghai"
++        suffix = "；待测正交蓝图=%s" % next_candidate if next_candidate else ""
++        return "工厂日 %s 假说预算已用尽，等待下一 %s 工厂日%s。" % (
++            budget_day,
++            budget_timezone,
++            suffix,
++        )
++    if reason == "ORTHOGONAL_BLUEPRINT_SPACE_EXHAUSTED":
++        return "已审阅正交蓝图空间耗尽；WAIT_WITH_REASON，不复活 COLD 父系。"
++    if candidate_state.get("active_candidate"):
++        candidate_id = (candidate_state.get("active_candidate") or {}).get("candidate_id") or "UNKNOWN"
++        return "候选 %s 已进入标准研究链；等待当前阶段证据。" % candidate_id
++    direction = scheduler.get("next_direction") or "WAIT_WITH_REASON"
++    if direction.startswith("The bounded ADX selector also failed"):
++        return "bounded ADX selector 已证伪；冷归档当前父系，等待真正的新策略族假说。"
++    return direction
+ 
+ 
+ def update_dashboard_snapshot(status: dict[str, Any], pools: dict[str, Any], created_tasks: list[str], utilization: list[dict[str, Any]]) -> None:
+@@ -2523,15 +2556,7 @@
+     v6_shadow = read_json(LEDGERS / "v6_evolution_shadow_state.json", {}) or {}
+     model_cost_state = read_json(REPORTS / "v6_model_cost_routing_state.json", {}) or {}
+     level_gate = factory_state.get("level_gate") or {}
+-    factory_scheduler = factory_state.get("scheduler") or {}
+-    factory_next_direction = (
+-        factory_scheduler.get("next_direction")
+-        or "WAIT_WITH_REASON: no canonical next direction"
+-    )
+-    if factory_next_direction.startswith("The bounded ADX selector also failed"):
+-        factory_next_direction = (
+-            "bounded ADX selector 已证伪；冷归档当前父系，等待真正的新策略族假说。"
+-        )
++    factory_next_direction = canonical_factory_next_direction(factory_state)
+     next_cycle = now() + timedelta(seconds=CONFIG["status_interval_seconds"])
+     workers = status["workers"]
+     task_summary_data = status["task_summary"]
+@@ -2671,16 +2696,13 @@
+     factory_state = read_json(LEDGERS / "bnb_factory_state.json", {}) or {}
+     v6_shadow = read_json(LEDGERS / "v6_evolution_shadow_state.json", {}) or {}
+     level_gate = factory_state.get("level_gate") or {}
+-    scheduler = factory_state.get("scheduler") or {}
+     trading_level = level_gate.get("current_level") or "UNKNOWN"
+     autonomy = (level_gate.get("factory_autonomy_maturity") or {}).get("grade") or "UNKNOWN"
+     verified = factory_state.get("verified_positive", 0)
+     forward = factory_state.get("forward_candidate", 0)
+     live_ready = factory_state.get("live_small_readiness", "NOT_READY")
+     hot_asset = factory_state.get("asset") or "BNB/USDT:USDT"
+-    next_direction = scheduler.get("next_direction") or "WAIT_WITH_REASON"
+-    if next_direction.startswith("The bounded ADX selector also failed"):
+-        next_direction = "bounded ADX selector 已证伪；冷归档当前父系，等待真正的新策略族假说。"
++    next_direction = canonical_factory_next_direction(factory_state)
+     evolution = v6_shadow.get("decision_to_evolution_loop") or {}
+     ts = now_iso()
+     continuity = f"""# 分布式量化协作组连续上下文包 V1
+--- before/daemon_runtime_hash_audit.py
++++ after/daemon_runtime_hash_audit.py
+@@ -86,11 +86,36 @@
+ def parse_lstart(text):
+     # ps lstart format: Fri Jun 26 17:10:03 2026
+     try:
+-        return datetime.strptime(text.strip(), "%a %b %d %H:%M:%S %Y").replace(tzinfo=timezone.utc)
++        local_tz = datetime.now().astimezone().tzinfo
++        return datetime.strptime(text.strip(), "%a %b %d %H:%M:%S %Y").replace(
++            tzinfo=local_tz
++        ).astimezone(timezone.utc)
+     except Exception:
+         return None
+ 
+ 
++def proc_start_time(pid):
++    """Return process start in UTC without relying on localized `ps` output."""
++    try:
++        raw = Path("/proc/%s/stat" % pid).read_text(encoding="utf-8")
++        fields = raw.rsplit(") ", 1)[1].split()
++        start_ticks = int(fields[19])  # proc(5) field 22; fields starts at field 3.
++        boot_seconds = None
++        for line in Path("/proc/stat").read_text(encoding="utf-8").splitlines():
++            if line.startswith("btime "):
++                boot_seconds = int(line.split()[1])
++                break
++        if boot_seconds is None:
++            return None
++        ticks_per_second = int(os.sysconf("SC_CLK_TCK"))
++        return datetime.fromtimestamp(
++            boot_seconds + (start_ticks / float(ticks_per_second)),
++            timezone.utc,
++        )
++    except Exception:
++        return None
++
++
+ def systemd_main_pid():
+     out = run(["systemctl", "show", SERVICE, "--property=MainPID", "--value"])
+     try:
+@@ -120,11 +145,12 @@
+         pass
+     ps_out = run(["ps", "-p", str(pid), "-o", "pid=,ppid=,lstart=,etime=,rss=,cmd="])
+     raw = ps_out.get("stdout", "")
+-    # lstart is five tokens after pid/ppid.
+-    start_dt = None
++    # /proc is timezone-independent. Localized ps output is only a fallback.
++    start_dt = proc_start_time(pid)
++    start_time_source = "proc_boot_time_and_ticks" if start_dt else "ps_lstart_local_timezone"
+     if raw:
+         parts = raw.split(None, 8)
+-        if len(parts) >= 7:
++        if start_dt is None and len(parts) >= 7:
+             start_dt = parse_lstart(" ".join(parts[2:7]))
+     return {
+         "pid": pid,
+@@ -134,6 +160,7 @@
+         "exe": exe,
+         "ps": raw,
+         "start_time": start_dt.isoformat() if start_dt else "",
++        "start_time_source": start_time_source if start_dt else "unavailable",
+     }
+ 
+ 
+--- before/evidence_index_bnb_min_backtest_absorber.py
++++ after/evidence_index_bnb_min_backtest_absorber.py
+@@ -27,6 +27,7 @@
+ PAIR = "BNB/USDT:USDT"
+ SOURCE = "evidence_index_bnb_min_backtest_absorber_v1"
+ PNL_SEMANTICS_VERSION = "freqtrade_profit_total_abs_net_after_fees_v1"
++VERDICT_SEMANTICS_VERSION = "sample_aware_verdict_v2"
+ COLD_MISSING_AGE = timedelta(days=14)
+ 
+ 
+@@ -128,6 +129,7 @@
+     keys = set()
+     diagnostic_keys = set()
+     semantics_fixed = set()
++    verdict_fixed = set()
+     superseded = set()
+     for _, row in iter_jsonl(MANIFEST) or []:
+         if row.get("status") == "absorbed" and row.get("absorption_key"):
+@@ -140,22 +142,36 @@
+             keys.add(key)
+             if row.get("pnl_semantics_version") == PNL_SEMANTICS_VERSION:
+                 semantics_fixed.add(key)
++            if row.get("verdict_semantics_version") == VERDICT_SEMANTICS_VERSION:
++                verdict_fixed.add(key)
+         if row.get("supersedes_bnb_min_backtest_absorption_key"):
+             superseded.add(row["supersedes_bnb_min_backtest_absorption_key"])
+-    return keys, diagnostic_keys, semantics_fixed, superseded
++    return keys, diagnostic_keys, semantics_fixed, verdict_fixed, superseded
+ 
+ 
+-def verdict(structured: dict):
++def verdict(structured: dict, minimum_trades: int = 30):
+     pnl = float(structured.get("profit_total_abs") or 0)
+     trades = int(structured.get("total_trades") or 0)
+     profit_factor = float(structured.get("profit_factor") or 0)
+     if trades <= 0:
+         return "NO_TRADES", "insufficient_trade_evidence"
+-    if pnl > 0 and profit_factor > 1 and trades >= 30:
++    if pnl > 0 and profit_factor > 1 and trades < minimum_trades:
++        return "INCONCLUSIVE_THIN_SAMPLE", "thin_positive_insufficient_sample"
++    if pnl > 0 and profit_factor > 1 and trades >= minimum_trades:
+         return "POSITIVE", "freqtrade_net_after_fee_positive"
+     if pnl > -1 and profit_factor >= 0.95 and trades >= 20:
+         return "NEAR_POSITIVE", "thin_net_positive_or_near_positive"
+     return "NEGATIVE", structured.get("cost_failure_reason") or "net_negative"
++
++
++def minimum_trades_gate(params: dict, default: int = 30) -> int:
++    success_gates = params.get("success_gates")
++    if not isinstance(success_gates, dict):
++        return default
++    try:
++        return max(1, int(success_gates.get("minimum_trades") or default))
++    except (TypeError, ValueError):
++        return default
+ 
+ 
+ def latest_index_rows():
+@@ -218,7 +234,9 @@
+ 
+ def build_records(index_row: dict, document: dict, structured: dict, key: str, task_row: dict):
+     ts = document.get("created_at") or index_row.get("timestamp") or now_iso()
+-    status, reason = verdict(structured)
++    params = task_row.get("params") if isinstance(task_row.get("params"), dict) else {}
++    minimum_trades = minimum_trades_gate(params)
++    status, reason = verdict(structured, minimum_trades)
+     pnl = structured.get("profit_total_abs")
+     fee = structured.get("fee_estimate")
+     net_number = float(pnl or 0)
+@@ -242,7 +260,6 @@
+     else:
+         promotion_decision = str(raw_decision or "demote_candidate")
+     evidence_ref = f"03_evidence/inbox/{index_row.get('stored_as')}"
+-    params = task_row.get("params") if isinstance(task_row.get("params"), dict) else {}
+     task_family = str(params.get("task_family") or "")
+     if task_family == "bnb_strategy_family_artifact_v1":
+         promotion_decision = "research_only_candidate_stage_evaluation"
+@@ -252,6 +269,11 @@
+     slippage_stress_net = net_number - (
+         total_trades * 2 * stake_amount * slippage
+     )
++    cost_failure_reason = structured.get("cost_failure_reason")
++    if status in {"NEGATIVE", "NO_TRADES"}:
++        cost_failure_reason = cost_failure_reason or reason
++    else:
++        cost_failure_reason = None
+     common = {
+         "absorbed_at": now_iso(),
+         "absorbed_by": SOURCE,
+@@ -289,7 +311,10 @@
+         "avg_duration": structured.get("avg_duration") or structured.get("average_duration"),
+         "exit_reason_counts": structured.get("exit_reason_counts") or {},
+         "exit_reason_unknown_ratio": structured.get("exit_reason_unknown_ratio", structured.get("unknown_ratio")),
+-        "cost_failure_reason": structured.get("cost_failure_reason") or reason,
++        "cost_failure_reason": cost_failure_reason,
++        "evidence_gate_reason": reason,
++        "minimum_trades_gate": minimum_trades,
++        "verdict_semantics_version": VERDICT_SEMANTICS_VERSION,
+         "parser_version": structured.get("parser_version"),
+         "result_file": structured.get("result_file") or structured.get("backtest_result_file"),
+         "promotion_decision": promotion_decision,
+@@ -349,7 +374,7 @@
+ 
+ 
+ def main():
+-    known, known_diagnostics, semantics_fixed, superseded = existing_keys()
++    known, known_diagnostics, semantics_fixed, verdict_fixed, superseded = existing_keys()
+     absorbed = []
+     diagnostic_skips = []
+     cold_missing_skips = []
+@@ -415,12 +440,28 @@
+             if not candidate_artifact:
+                 selected_timeframes.add(timeframe)
+             key = absorption_key(index_row, structured)
+-            repair = key in known and key not in semantics_fixed and key not in superseded
++            pnl_repair = key in known and key not in semantics_fixed and key not in superseded
++            candidate_minimum = minimum_trades_gate(task_params)
++            classification_repair = (
++                key in known
++                and key not in verdict_fixed
++                and candidate_artifact
++                and float(structured.get("profit_total_abs") or 0) > 0
++                and float(structured.get("profit_factor") or 0) > 1
++                and int(structured.get("total_trades") or 0) < candidate_minimum
++            )
++            repair = pnl_repair or classification_repair
+             if key in known and not repair:
+                 skipped.append({"task_id": index_row.get("task_id"), "reason": "duplicate", "absorption_key": key})
+                 continue
+             write_key = (
+-                hashlib.sha256((key + "|pnl_semantics_v1").encode("utf-8")).hexdigest()
++                hashlib.sha256(
++                    (
++                        key
++                        + ("|pnl_semantics_v1" if pnl_repair else "")
++                        + ("|sample_aware_verdict_v2" if classification_repair else "")
++                    ).encode("utf-8")
++                ).hexdigest()
+                 if repair
+                 else key
+             )
+@@ -430,8 +471,13 @@
+             if repair:
+                 structured_record["supersedes_bnb_min_backtest_absorption_key"] = key
+                 eq_record["supersedes_bnb_min_backtest_absorption_key"] = key
+-                structured_record["correction_reason"] = "freqtrade_profit_total_abs_was_double_fee_subtracted"
+-                eq_record["correction_reason"] = "freqtrade_profit_total_abs_was_double_fee_subtracted"
++                correction_reasons = []
++                if pnl_repair:
++                    correction_reasons.append("freqtrade_profit_total_abs_was_double_fee_subtracted")
++                if classification_repair:
++                    correction_reasons.append("positive_thin_sample_was_mislabeled_net_negative")
++                structured_record["correction_reason"] = "+".join(correction_reasons)
++                eq_record["correction_reason"] = "+".join(correction_reasons)
+             append_jsonl(STRUCTURED, structured_record)
+             append_jsonl(EQ, eq_record)
+             manifest = {

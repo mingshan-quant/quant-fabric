@@ -1,0 +1,75 @@
+--- a/deploy-versioned-r1/deploy_versioned.py
++++ b/deploy-versioned-r1/deploy_versioned.py
+@@ -145,6 +145,36 @@
+         row.get('ActiveState') == 'active' and row.get('SubState') == 'running'
+         and str(row.get('MainPID', '')).isdigit() and int(row['MainPID']) > 1
+         for row in services.values())
++
++
++def transport_mux_proof(proc, argv, groups):
++    path = P.ROOT / '06_services/cloud-hub-api/worker_transport_mux.py'
++    if argv != [str(P.PYTHON).encode(), str(path).encode(), b'']:
++        return None
++    owner = '/system.slice/cloud-hub-worker-transport-mux.service'
++    if not any(len(parts := line.split(':', 2)) == 3 and parts[2] == owner
++               for line in groups.splitlines()):
++        return None
++    # Main reviewed this exact stdlib-only opaque relay; other API Python stays fenced.
++    pin = '8c33cd0304d88151fe82326de683139a1f6cf3c0d5f986b67cbc7f97862fe7b8'
++    try:
++        raw = read(path, pin, limit=8064)
++        source_mtime = path.stat().st_mtime_ns
++    except FileNotFoundError as exc:
++        raise RuntimeError('mux_source_missing_not_process_exit') from exc
++    exe = os.readlink(proc / 'exe')
++    require(exe == str(P.ROOT / '06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11'),
++            'mux_interpreter_drift')
++    env = (proc / 'environ').read_bytes().split(b'\0')
++    require(not any(item.partition(b'=')[0] in
++                    {b'PYTHONPATH', b'PYTHONHOME', b'PYTHONSTARTUP', b'PYTHONINSPECT'} for item in env),
++            'mux_python_startup_override')
++    identity = pid_identity(proc.name)
++    require(identity is not None, 'mux_identity_disappeared_retry_readonly')
++    return {'pid': int(proc.name), 'start_ticks': identity, 'role': 'PINNED_OPAQUE_TRANSPORT_NOT_RESEARCH_LOADER',
++            'argv': [arg.decode() for arg in argv[:-1]], 'cgroup': groups.splitlines(), 'exe': exe,
++            'source': {'path': str(path), 'sha256': pin, 'bytes': len(raw), 'mtime_ns': source_mtime},
++            'python_startup_overrides_absent': True, 'drain_excluded': True}
+ 
+ 
+ def qualify_receipts(directory):
+@@ -458,6 +488,7 @@
+         self.behaviors = {}
+ 
+     def consumers(self):
++        self.consumer_exclusions = []
+         found = {row['pid']: row for row in self.H.consumers(self.names)}
+         # Catch API workers with module-style/cached entrypoints and same-venv -c jobs.
+         for proc in Path('/proc').iterdir():
+@@ -471,6 +502,11 @@
+                 scoped = any(str(P.ROOT / part).encode() in arg for arg in argv
+                              for part in ('10_scripts', '06_services/cloud-hub-api'))
+                 if linked or (python and scoped):
++                    if not linked and int(proc.name) not in found:
++                        proof = transport_mux_proof(proc, argv, groups)
++                        if proof:
++                            self.consumer_exclusions.append(proof)
++                            continue
+                     found.setdefault(int(proc.name), {'pid': int(proc.name), 'scope': 'service_or_api_python'})
+             except FileNotFoundError:
+                 continue
+@@ -561,6 +597,7 @@
+             history = {str(p): sha(p) for p in base.rglob('*') if p.is_file()}
+             self.before = {'run': str(self.run), 'protected': self.protected, 'history': history,
+                            'release': P.RELEASE,
++                           'consumer_exclusions': self.consumer_exclusions,
+                            'history_names': self.history_names(), 'services': services,
+                            'old_pids': self.old_pids, 'tool_pins': {
+                                str(Path(__file__).parent / name): sha(Path(__file__).parent / name)
+@@ -594,6 +631,7 @@
+         require(not self.consumers(), 'cached_consumers_not_drained')
+         require(all(pid_identity(pid) != identity for pid, identity in self.old_pids.items()), 'old_pid_still_alive')
+         return {'services': state, 'active_tasks': [], 'cached_consumers': [],
++                'consumer_exclusions': self.consumer_exclusions,
+                 'exited_process_identities': self.old_pids,
+                 'locks': [str(p) for p in P.OUTER_LOCKS + P.INNER_LOCKS],
+                 'task_reader': self.H.TASK_READBACK.copy()}

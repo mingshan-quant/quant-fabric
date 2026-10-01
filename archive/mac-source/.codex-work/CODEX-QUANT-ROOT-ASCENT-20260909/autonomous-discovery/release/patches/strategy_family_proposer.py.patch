@@ -1,0 +1,22 @@
+--- a/strategy_family_proposer.py
++++ b/strategy_family_proposer.py
+@@ -1745,6 +1745,9 @@
+ 
+ 
+ def recipe_from_blueprint(blueprint: dict[str, Any], memory: dict[str, Any]) -> dict[str, Any]:
++    if blueprint.get("execution_scope") == "DEVELOPMENT_ONLY":
++        from autonomous_development import recipe_from_card
++        return recipe_from_card(ROOT, blueprint)
+     fingerprint = str(memory["memory_fingerprint"])
+     execution_asset = str(blueprint.get("execution_asset") or HOT_ASSET)
+     source_cluster_ids = sorted(
+@@ -1949,6 +1952,9 @@
+     radar: dict[str, Any] | None = None,
+     market_state: dict[str, Any] | None = None,
+ ) -> dict[str, Any]:
++    import autonomous_development as autonomous
++    if autonomous.active(ROOT):
++        return autonomous.propose(ROOT, candidate_state, catalog, dry_run=dry_run)
+     trial_state = rebuild_trial_ledger(dry_run=dry_run)
+     market_state = market_state if isinstance(market_state, dict) else read_json(
+         MARKET_OPPORTUNITY_PATH, {}

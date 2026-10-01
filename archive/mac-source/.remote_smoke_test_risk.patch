@@ -1,0 +1,6 @@
+--- worker_dispatch_gate.py
++++ worker_dispatch_gate.py
+@@ -44,2 +44,3 @@
+     'OBSERVABILITY_READ_ONLY': {
++        'smoke_test',
+         'capability_report',

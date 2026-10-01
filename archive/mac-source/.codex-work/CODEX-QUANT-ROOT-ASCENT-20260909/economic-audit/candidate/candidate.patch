@@ -1,0 +1,438 @@
+--- /dev/null
++++ b/development_economic_interpretation.py
+@@ -0,0 +1,225 @@
++"""Development-only interpretation; no I/O, task dispatch, or acceptance authority."""
++from copy import deepcopy
++from decimal import Decimal, InvalidOperation, localcontext
++import hashlib
++import json
++import re
++
++VERSION = "development_economic_interpretation_v1"
++PERCENT_VERSION = "native_pct_or_ratio_times_100_v1"
++NATIVE_TOLERANCE = Decimal("0.0000001")  # Existing cashflow_evidence_v1 contract.
++SAMPLE_CLASS = "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS"
++
++
++def digest(value):
++    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True,
++                                    separators=(",", ":"), allow_nan=False).encode()).hexdigest()
++
++
++def number(value, *, decimal_string=False):
++    if isinstance(value, bool) or value is None or (decimal_string and not isinstance(value, str)):
++        raise ValueError("finite_decimal_required")
++    text = str(value)
++    if len(text) > 128:
++        raise ValueError("decimal_too_long")
++    try:
++        result = Decimal(text)
++    except InvalidOperation as exc:
++        raise ValueError("finite_decimal_required") from exc
++    if not result.is_finite() or (result and (result.adjusted() > 96 or result.adjusted() < -96)):
++        raise ValueError("finite_bounded_decimal_required")
++    return result
++
++
++def decimal_text(value):
++    text = format(value, "f")
++    return "0" if value == 0 else text.rstrip("0").rstrip(".") if "." in text else text
++
++
++def development_scope(params):
++    return bool(
++        isinstance(params, dict) and params.get("research_only") is True
++        and params.get("candidate_stage") in {"discovery", "development", "developmental"}
++        and not params.get("oos_timerange") and not params.get("forward_timerange")
++        and params.get("evidence_authority_class", SAMPLE_CLASS) == SAMPLE_CLASS
++    )
++
++
++def interpreted_percentage(structured):
++    # An old derived percent without its native source cannot be safely repaired.
++    native = structured.get("native_profit_fields")
++    if not isinstance(native, dict):
++        return {"status": "UNKNOWN_NATIVE_SOURCE", "value": None}
++    try:
++        with localcontext() as ctx:
++            ctx.prec = 128
++            if native.get("profit_total_pct") is not None:
++                value, source = number(native["profit_total_pct"]), "native_profit_total_pct"
++            elif native.get("profit_total") is not None:
++                value, source = number(native["profit_total"]) * 100, "native_profit_total_ratio_times_100"
++            else:
++                return {"status": "UNKNOWN_NATIVE_SOURCE", "value": None}
++        return {"status": "RESOLVED", "value": decimal_text(value), "source": source,
++                "semantics_version": PERCENT_VERSION}
++    except ValueError:
++        return {"status": "INVALID_NATIVE_SOURCE", "value": None}
++
++
++def validated_cashflow(structured, params=None):
++    """Consume the exact producer contract, not a status-string-only assertion.
++
++    This checks custody/aggregate consistency. It is not a second implementation
++    of per-trade native arithmetic and does not prove funding history completeness.
++    """
++    cash = structured.get("trade_cashflow_evidence")
++    if not isinstance(cash, dict) or cash.get("schema") != "cashflow_evidence_v1":
++        raise ValueError("cashflow_missing_or_schema")
++    if cash.get("status") != "VALID" or cash.get("valid") is not True or cash.get("complete") is not True:
++        raise ValueError("cashflow_not_valid_complete")
++    if cash.get("evidence_class") != "development" or cash.get("independent_acceptance") is not False:
++        raise ValueError("cashflow_authority_scope")
++    if cash.get("oos_promotion_eligible") is not False or cash.get("live_trading_authorized") is not False:
++        raise ValueError("cashflow_authority_scope")
++    sha = cash.get("canonical_sha256")
++    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
++        raise ValueError("cashflow_hash_missing")
++    if digest({k: v for k, v in cash.items() if k != "canonical_sha256"}) != sha:
++        raise ValueError("cashflow_hash_mismatch")
++    contract = cash.get("contract")
++    if not isinstance(contract, dict) or digest(contract) != cash.get("contract_sha256"):
++        raise ValueError("cashflow_contract_hash_mismatch")
++    if params is not None:
++        if params.get("require_trade_cashflows") is not True:
++            raise ValueError("cashflow_not_requested")
++        if digest(params.get("cashflow_evidence_contract")) != cash.get("contract_sha256"):
++            raise ValueError("cashflow_task_contract_mismatch")
++        if number(params.get("fee")) != number(contract.get("fee_rate_per_leg")):
++            raise ValueError("cashflow_task_fee_mismatch")
++        if any(number(params.get("slippage_assumption")) != number(contract["slippage"][leg])
++               for leg in ("open_rate", "close_rate")):
++            raise ValueError("cashflow_task_slippage_mismatch")
++    count = cash.get("count") or {}
++    declared = structured.get("total_trades")
++    if type(declared) is not int or not 0 <= declared <= 10000:
++        raise ValueError("cashflow_trade_count_invalid")
++    if any(type(count.get(k)) is not int or count[k] != declared for k in ("observed", "declared", "emitted")):
++        raise ValueError("cashflow_trade_count_mismatch")
++    if not isinstance(cash.get("trades"), list) or len(cash["trades"]) != declared:
++        raise ValueError("cashflow_trade_table_incomplete")
++    if not isinstance(cash.get("transactions"), list) or len(cash["transactions"]) != declared * 5:
++        raise ValueError("cashflow_transactions_incomplete")
++    if count.get("transactions") != declared * 5:
++        raise ValueError("cashflow_transactions_count")
++    if cash.get("errors") != [] or (cash.get("reconciliation") or {}).get("all_trades_agree") is not True:
++        raise ValueError("cashflow_reconciliation_invalid")
++    if (cash.get("reconciliation") or {}).get("aggregate_agrees") is not True:
++        raise ValueError("cashflow_reconciliation_invalid")
++    totals = cash.get("totals")
++    if not isinstance(totals, dict):
++        raise ValueError("cashflow_totals_missing")
++    keys = ("price_pnl", "funding_pnl", "fees", "slippage_cost", "native_profit_abs",
++            "net_after_slippage", "stress_net", "open_notional", "close_notional",
++            "stress_slippage_open", "stress_slippage_close", "stress_additional_fee", "stress_adverse_funding")
++    with localcontext() as ctx:
++        ctx.prec = 128
++        values = {k: number(totals.get(k), decimal_string=True) for k in keys}
++        for k in keys[2:4] + keys[7:]:
++            if values[k] < 0:
++                raise ValueError("cashflow_negative_cost_or_notional")
++        native = number(structured.get("profit_total_abs"))
++        if number(cash.get("native_profit_abs_tolerance")) != NATIVE_TOLERANCE:
++            raise ValueError("cashflow_tolerance_contract")
++        for other in (number(cash.get("native_profit_total_abs")), values["native_profit_abs"],
++                      values["price_pnl"] + values["funding_pnl"] - values["fees"]):
++            if abs(native - other) > NATIVE_TOLERANCE:
++                raise ValueError("cashflow_native_profit_mismatch")
++        if not declared and (native != 0 or any(values.values())):
++            raise ValueError("cashflow_zero_trade_nonzero_totals")
++        if values["net_after_slippage"] != values["native_profit_abs"] - values["slippage_cost"]:
++            raise ValueError("cashflow_baseline_net_mismatch")
++        stress_cost = sum(values[k] for k in keys[9:])
++        if values["stress_net"] != values["native_profit_abs"] - stress_cost:
++            raise ValueError("cashflow_stress_net_mismatch")
++        expected_fee = (values["open_notional"] + values["close_notional"]) * number(contract["fee_rate_per_leg"])
++        expected_slip = sum(values[k] * number(contract["slippage"][leg]) for k, leg in
++                            (("open_notional", "open_rate"), ("close_notional", "close_rate")))
++        if values["fees"] != expected_fee or values["slippage_cost"] != expected_slip:
++            raise ValueError("cashflow_baseline_cost_contract_mismatch")
++        stress = contract["preregistered_stress"]
++        expected_stress = {
++            "stress_slippage_open": values["open_notional"] * number(stress["open_slippage_rate"]),
++            "stress_slippage_close": values["close_notional"] * number(stress["close_slippage_rate"]),
++            "stress_additional_fee": (values["open_notional"] + values["close_notional"]) * number(stress["additional_fee_rate"]),
++            "stress_adverse_funding": values["open_notional"] * number(stress["adverse_funding_rate_once"]),
++        }
++        if any(values[k] != expected for k, expected in expected_stress.items()):
++            raise ValueError("cashflow_stress_contract_mismatch")
++    return {"status": "VALID", "canonical_sha256": sha, "contract_sha256": cash["contract_sha256"],
++            "count": declared, "totals": deepcopy(totals), "native_profit_total_abs": cash["native_profit_total_abs"],
++            "validity_scope": cash.get("validity_scope"), "independent_acceptance": False}
++
++
++def cashflow_branch(cash):
++    summary = validated_cashflow({"trade_cashflow_evidence": cash,
++        "total_trades": (cash.get("count") or {}).get("declared"),
++        "profit_total_abs": cash.get("native_profit_total_abs")})
++    with localcontext() as ctx:
++        ctx.prec = 128
++        t = summary["totals"]
++        price, carry = abs(number(t["price_pnl"])), abs(number(t["funding_pnl"]))
++        costs = number(t["fees"]) + number(t["slippage_cost"])
++        # Exactly Main's existing branch rule, including its equality case.
++        return "PRICE_RISK_DOMINATES" if price > carry + costs else "COST_OR_CARRY_DOMINATES"
++
++
++def interpretation(structured, params, status, gate, continuity, index_row, document):
++    if not development_scope(params):
++        return {}
++    count = structured.get("total_trades")
++    minimum = (gate or {}).get("gates", {}).get("minimum_trades")
++    if minimum is None:
++        minimum = (params.get("success_gates") or {}).get("minimum_trades", 30)
++    sample = "MISSING" if count is None else "NO_SAMPLE" if count == 0 else "THIN_SAMPLE" if count < int(minimum) else "SAMPLE_PRESENT"
++    cash = {"status": "NOT_REQUESTED"}
++    if params.get("require_trade_cashflows") is True:
++        try:
++            cash = validated_cashflow(structured, params)
++        except (ValueError, TypeError, KeyError) as exc:
++            cash = {"status": "INVALID", "reason": str(exc)}
++    classification = "DEVELOPMENT_OBSERVATION"
++    if continuity.get("passed") is False:
++        classification = "DEVELOPMENT_DATA_INCONCLUSIVE"
++    elif cash["status"] == "INVALID":
++        classification = "DEVELOPMENT_CASHFLOW_INCONCLUSIVE"
++    elif sample != "SAMPLE_PRESENT":
++        classification = "DEVELOPMENT_" + sample
++    elif cash["status"] == "VALID":
++        classification = "DEVELOPMENT_VALID_CASHFLOW"
++    evidence_id = index_row.get("evidence_id") or document.get("evidence_id")
++    result = {
++        "version": VERSION, "classification": classification, "sample_status": sample,
++        "verdict": status, "percentage": interpreted_percentage(structured), "cashflow": cash,
++        "criteria_checks_unchanged": deepcopy(gate), "source_evidence_id": evidence_id,
++        "source_document_evidence_id": document.get("evidence_id"),
++        "source_content_sha256": index_row.get("content_sha256"),
++        "source_task_id": index_row.get("task_id") or document.get("task_id"),
++        "source_evidence_ref": index_row.get("stored_as"),
++        "independent_economic_evidence": False, "formal_acceptance": False,
++        "oos_promotion_eligible": False, "live_trading_authorized": False,
++    }
++    result["interpretation_id"] = digest(result)
++    return result
++
++
++def needs_successor(previous, proposed, index_row):
++    """Same source evidence, changed interpretation, never a new execution."""
++    current = proposed.get("development_economic_interpretation")
++    if not previous or not current or previous.get("development_interpretation_version") == VERSION:
++        return False
++    if previous.get("source_task_id") != index_row.get("task_id") or previous.get("content_sha256") != index_row.get("content_sha256"):
++        return False
++    changed_verdict = previous.get("verdict") != proposed.get("verdict")
++    pct = current["percentage"]
++    changed_pct = pct["status"] == "RESOLVED" and (
++        previous.get("profit_total_pct") is None or number(previous["profit_total_pct"]) != number(pct["value"]))
++    return bool(changed_verdict or changed_pct or current["cashflow"]["status"] != "NOT_REQUESTED")
+--- a/evidence_index_bnb_min_backtest_absorber.py
++++ b/evidence_index_bnb_min_backtest_absorber.py
+@@ -13,6 +13,10 @@
+ from pathlib import Path
+ 
+ from research_identity_v7 import research_identity
++from development_economic_interpretation import (
++    VERSION as DEVELOPMENT_INTERPRETATION_VERSION,
++    development_scope, interpretation, needs_successor,
++)
+ 
+ ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
+ LEDGERS = ROOT / "14_ledgers"
+@@ -755,6 +759,13 @@
+             reason = "candidate_discovery_gate_failed:" + ",".join(
+                 candidate_gate["failed_checks"]
+             )
++    legacy_projected_verdict = status
++    if development_scope(params) and status != "INCONCLUSIVE_DATA_CONTINUITY":
++        direct_status, direct_reason = verdict(structured, minimum_trades)
++        if direct_status in {"NO_TRADES", "INCONCLUSIVE_THIN_SAMPLE"}:
++            status, reason = direct_status, direct_reason
++        if structured.get("total_trades") is None or structured.get("profit_total_abs") is None:
++            status, reason = "INCONCLUSIVE_MISSING_METRICS", "native_required_metrics_missing"
+     cost_failure_reason = structured.get("cost_failure_reason")
+     if status in {"NEGATIVE", "NO_TRADES"}:
+         cost_failure_reason = cost_failure_reason or reason
+@@ -908,6 +919,27 @@
+         "worker_reported_result_status": document.get("result_status") or document.get("status"),
+         "worker_reported_status_ok": document.get("status_ok"),
+     }
++    development = interpretation(structured, params, status, candidate_gate,
++                                data_continuity, index_row, document)
++    if development:
++        common.update({
++            "evidence_id": index_row.get("evidence_id") or document.get("evidence_id"),
++            "legacy_projected_verdict": legacy_projected_verdict,
++            "development_interpretation_version": DEVELOPMENT_INTERPRETATION_VERSION,
++            "development_economic_interpretation": development,
++            "development_classification": development["classification"],
++            "interpreted_profit_total_pct": development["percentage"]["value"],
++        })
++        if params.get("require_trade_cashflows") is True:
++            common["evidence_authority_class"] = "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS"
++            common["independent_mechanism_increment"] = False
++            common["promotion_decision"] = "research_only_development_interpretation"
++            common["near_positive"] = False
++            if status not in {"INCONCLUSIVE_DATA_CONTINUITY", "INCONCLUSIVE_MISSING_METRICS"}:
++                if development["cashflow"]["status"] != "VALID":
++                    common["verdict"] = "INCONCLUSIVE_CASHFLOW_EVIDENCE"
++                elif status not in {"NO_TRADES", "INCONCLUSIVE_THIN_SAMPLE"}:
++                    common["verdict"] = "DEVELOPMENT_ONLY"
+     structured_record = {
+         "event": "structured_backtest_result_absorbed",
+         "timestamp": ts,
+@@ -1029,11 +1061,16 @@
+                 )
+                 != CANDIDATE_GATE_PROJECTION_SEMANTICS_VERSION
+             )
++            development_interpretation_repair = False
++            if development_scope(task_params):
++                preview, _ = build_records(index_row, document, structured, key, task_row)
++                development_interpretation_repair = needs_successor(latest_record, preview, index_row)
+             repair = (
+                 pnl_repair
+                 or classification_repair
+                 or continuity_repair
+                 or gate_projection_repair
++                or development_interpretation_repair
+             )
+             if latest_record and not repair:
+                 skipped.append({"task_id": index_row.get("task_id"), "reason": "duplicate", "absorption_key": key})
+@@ -1051,6 +1088,8 @@
+                         + DATA_CONTINUITY_SEMANTICS_VERSION
+                         + "|"
+                         + CANDIDATE_GATE_PROJECTION_SEMANTICS_VERSION
++                        + ("|" + DEVELOPMENT_INTERPRETATION_VERSION
++                           if development_interpretation_repair else "")
+                     ).encode("utf-8")
+                 ).hexdigest()
+                 if repair
+@@ -1073,6 +1112,8 @@
+                     correction_reasons.append(
+                         "candidate_gate_used_worker_sidecar_flag_instead_of_canonical_projection"
+                     )
++                if development_interpretation_repair:
++                    correction_reasons.append("development_sample_unit_cashflow_successor_interpretation")
+                 structured_record["correction_reason"] = "+".join(correction_reasons)
+                 eq_record["correction_reason"] = "+".join(correction_reasons)
+             append_jsonl(STRUCTURED, structured_record)
+--- a/local_worker_client.py
++++ b/local_worker_client.py
+@@ -8561,7 +8561,7 @@
+         profit_total_abs = float(strategy_data.get("profit_total_abs", 0) or 0)
+         profit_total_raw = strategy_data.get("profit_total_pct")
+         if profit_total_raw is None:
+-            profit_total_raw = strategy_data.get("profit_total", 0)
++            profit_total_raw = float(strategy_data.get("profit_total", 0) or 0) * 100
+         profit_total_pct = float(profit_total_raw or 0)
+         profit_mean_pct = float(strategy_data.get("profit_mean_pct", (strategy_data.get("profit_mean", 0) or 0) * 100) or 0)
+         max_drawdown = strategy_data.get("max_drawdown_account")
+@@ -8673,6 +8673,12 @@
+             "winrate": winrate,
+             "profit_total_abs": profit_total_abs,
+             "profit_total_pct": profit_total_pct,
++            "profit_total_pct_semantics_version": "native_pct_or_ratio_times_100_v1",
++            "native_profit_fields": {
++                key: strategy_data[key]
++                for key in ("profit_total_abs", "profit_total", "profit_total_pct")
++                if key in strategy_data
++            },
+             "profit_mean_pct": profit_mean_pct,
+             "max_drawdown": float(max_drawdown or 0),
+             "fee": params.get("fee", ""),
+--- a/research_program_controller.py
++++ b/research_program_controller.py
+@@ -10,13 +10,15 @@
+ import hashlib
+ import json
+ import os
+-import math
+ import sqlite3
+ import time
+ import fcntl
+ from contextlib import contextmanager
+ from datetime import datetime, timezone
+ from pathlib import Path
++from development_economic_interpretation import (
++    cashflow_branch, development_scope, interpretation, validated_cashflow,
++)
+ 
+ ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
+ SCHEMA = "governed_research_program_v1"
+@@ -104,9 +106,9 @@
+     return program
+ 
+ 
+-def evidence_outcome(evidence):
++def evidence_outcome(evidence, params=None):
+     """Read only this program's development result, never protected outcomes."""
+-    if evidence.get("status_ok") is not True:
++    if evidence.get("status_ok") is not True or not development_scope(params):
+         return None
+     structured = evidence.get("structured_backtest_result") or {}
+     cash = structured.get("trade_cashflow_evidence") or {}
+@@ -115,20 +117,15 @@
+         return None
+     if cash.get("canonical_sha256") != digest({key: value for key, value in cash.items() if key != "canonical_sha256"}):
+         raise ValueError("cashflow_report_hash_mismatch")
++    try:
++        validated_cashflow(structured, params)
++    except (ValueError, TypeError, KeyError):
++        return None
+     return cash
+ 
+ 
+ def branch_class(cash):
+-    totals = cash["totals"]
+-    if any(not math.isfinite(float(totals[key])) for key in
+-           ("price_pnl", "funding_pnl", "fees", "slippage_cost")):
+-        raise ValueError("nonfinite_cashflow")
+-    if float(totals["fees"]) < 0 or float(totals["slippage_cost"]) < 0:
+-        raise ValueError("negative_cost")
+-    price = abs(float(totals["price_pnl"]))
+-    carrying = abs(float(totals["funding_pnl"]))
+-    costs = float(totals["fees"]) + float(totals["slippage_cost"])
+-    return "PRICE_RISK_DOMINATES" if price > carrying + costs else "COST_OR_CARRY_DOMINATES"
++    return cashflow_branch(cash)
+ 
+ 
+ def select_trial(program, task_rows, outcomes, now):
+@@ -346,12 +343,16 @@
+ 
+ def program_runtime(program, root=ROOT):
+     tasks, received_evidence = canonical_program_rows(program, root)
++    task_params = {task["task_id"]: task.get("params") or {} for task in tasks}
+     task_ids = {task["task_id"]: (task.get("params") or {}).get("research_program_trial_id")
+                 for task in tasks if (task.get("params") or {}).get("research_program_id") == program["program_id"]}
+     outcomes, evidence_refs = {}, {}
+     for row in received_evidence:
+         if row.get("task_id") not in task_ids or row.get("evidence_type") != "freqtrade_min_backtest":
+             continue
++        params = task_params[row["task_id"]]
++        if not development_scope(params):
++            raise ValueError("program_result_not_development_scope")
+         inbox = root / "03_evidence/inbox"
+         stored_as = str(row["stored_as"])
+         if Path(stored_as).name != stored_as or "/" in stored_as or "\\" in stored_as:
+@@ -385,7 +386,7 @@
+         for key in ("package_hash", "source_hash", "manifest_identity_hash"):
+             if runtime.get(key) != params["require_cashflow_worker_identity"][key]:
+                 raise ValueError("result_worker_identity_mismatch:" + key)
+-        cash = evidence_outcome(ev)
++        cash = evidence_outcome(ev, params)
+         if cash is not None:
+             if cash.get("strategy") != params["strategy_class"] or cash.get("contract_sha256") != digest(params["cashflow_evidence_contract"]):
+                 raise ValueError("cashflow_strategy_cost_identity")
+@@ -407,7 +408,11 @@
+             branch_class(cash)
+             outcomes[trial_id] = cash
+             evidence_refs[trial_id] = {"path": str(ep), "sha256": file_sha(ep),
+-                                      "kernel_commit_seq": row["kernel_commit_seq"]}
++                                      "kernel_commit_seq": row["kernel_commit_seq"],
++                                      "evidence_id": row.get("evidence_id") or ev.get("evidence_id"),
++                                      "development_interpretation": interpretation(
++                                          ev["structured_backtest_result"], params,
++                                          "DEVELOPMENT_ONLY", None, {}, row, ev)}
+     selection = select_trial(program, tasks, outcomes, datetime.now(timezone.utc))
+     return selection, evidence_refs
+ 

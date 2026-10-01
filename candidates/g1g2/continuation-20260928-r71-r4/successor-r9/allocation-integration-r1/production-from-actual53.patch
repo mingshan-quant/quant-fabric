@@ -1,0 +1,1051 @@
+--- /dev/null
++++ b/10_scripts/research_development_finite_allocation.py
+@@ -0,0 +1,453 @@
++"""Consume a signed, exclusive finite reservation; never mint authority.
++
++Builder-only registration uses the existing locks/CAS. Observer/admission use
++verify_policy. No CLI, network, signer, model, dispatcher, or history scan.
++"""
++import copy
++from datetime import datetime, timezone
++import importlib
++from pathlib import Path
++import re
++
++import research_development_operational_allocation as legacy
++import research_supply_versions as versions
++from research_development_supply_contract import (
++    QUIESCENT, digest, encoded, sha, timestamp, validate_policy,
++)
++from research_development_material_reopen import read_reference
++
++SCHEMA = "research_finite_allocation_v1"
++DECISION_SCHEMA = "hermes_versioned_finite_decision_v1"
++RESOURCE_SCHEMA = "hermes_exclusive_finite_resource_v1"
++QUALIFICATION_SCHEMA = "versioned_finite_registration_qualification_v1"
++PREFIX = "economic-loop-c01-finite-"
++MISSION = "CODEX-QUANT-ROOT-ASCENT-20260909"
++BATCH = "g1g2-ascent-20260926"
++ROLE = "OPERATIONAL_GOVERNANCE_NOT_ACCEPTOR"
++REGISTRY = Path("09_configs/research_programs_v1.json")
++REQUIRED_SOURCES = frozenset(versions.CURRENT_SOURCES) | {
++    "canonical_delivery_registry.py", "active_root_contract.py",
++    "research_program_controller.py", "research_development_publication.py",
++}
++TERMINALS = {"PROPOSAL_REJECTED", "HONEST_ABSTAIN", "EXECUTION_FAILURE",
++             "PROGRAM_PUBLISHED", "PROPOSAL_VALIDATED_NO_EXECUTION"}
++
++
++def require(ok, reason):
++    if not ok:
++        raise ValueError("finite_allocation:" + reason)
++
++
++def object_ref(root, ref):
++    value = legacy.decode(read_reference(root, ref))
++    require(isinstance(value, dict), "reference_object")
++    return value
++
++
++def physical(root, rel):
++    root = Path(root)
++    path = root / rel
++    require(root.is_absolute() and root.resolve() == root and root.is_dir()
++            and path.is_relative_to(root) and ".." not in path.parts
++            and path.resolve() == path, "physical_path")
++    return path
++
++
++def directory(policy):
++    name = policy.get("policy_id", "")
++    require(isinstance(name, str) and re.fullmatch(PREFIX + r"[A-Za-z0-9][A-Za-z0-9_.-]{0,40}", name),
++            "new_policy_identity")
++    return Path("11_packages/research_supply") / name
++
++
++def reference(rel, value):
++    return {"path": str(rel), "sha256": sha(encoded(value))}
++
++
++def old07(root):
++    # Consume qualified custody only. Never rerun the original-root replay.
++    policy, _ = versions.settled07_records(root)
++    versions.verify_terminal_custody(root, policy)
++    return {"path": versions.POLICY_PATH, "sha256": versions.POLICY_SHA}
++
++
++def read_decision(root, bindings):
++    require(set(bindings) == {"decision", "receiving", "qualification"}, "binding_fields")
++    native = object_ref(root, bindings["decision"])
++    require(set(native) == {"schema_version", "role", "mission", "batch", "decision_id",
++            "at_utc", "verdict", "policy", "predecessor_policy", "resource_evidence",
++            "registry_before_sha256", "material", "no_refund", "no_refill", "no_carryover"},
++            "decision_fields")
++    require(native["schema_version"] == DECISION_SCHEMA and native["role"] == ROLE
++            and native["mission"] == MISSION and native["batch"] == BATCH
++            and native["verdict"] == "ALLOCATE_EXCLUSIVE_FINITE_RESEARCH"
++            and all(native[k] is True for k in ("no_refund", "no_refill", "no_carryover")),
++            "decision_authority_scope")
++    require(isinstance(native["decision_id"], str) and
++            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{1,80}", native["decision_id"]),
++            "decision_identity")
++    receiving = object_ref(root, bindings["receiving"])
++    require(receiving == {"schema_version": "hermes_versioned_finite_receiving_v1",
++            "mission": MISSION, "batch": BATCH, "decision": bindings["decision"],
++            "status": "RECEIVED_NOT_ACCEPTANCE"}, "receiving_identity")
++    policy = native["policy"]
++    directory(policy)
++    require(policy.get("owner_contract") == MISSION and policy.get("batch_id") == BATCH
++            and not ({"operational_allocation", "delegated_allocation", "same_contract_repair"} & set(policy)),
++            "standalone_policy_scope")
++    require(all(k in policy for k in ("proposal_interface", "material_contract", "consumer_version")),
++            "version_bindings_required")
++    predecessor = native["predecessor_policy"]
++    require(isinstance(predecessor, dict) and set(predecessor) == {"path", "sha256"}
++            and isinstance(predecessor["sha256"], str)
++            and re.fullmatch("[0-9a-f]{64}", predecessor["sha256"]), "predecessor_reference")
++    if predecessor != {"path": versions.POLICY_PATH, "sha256": versions.POLICY_SHA}:
++        prior = object_ref(root, predecessor)
++        require(predecessor["path"] == str(directory(prior) / "policy.json")
++                and prior.get("finite_allocation", {}).get("schema_version") == SCHEMA
++                and prior["policy_id"] != policy["policy_id"], "finite_predecessor_identity")
++    require(type(policy.get("canonical_floor")) is int and policy["canonical_floor"] >= 0,
++            "canonical_floor")
++    require(timestamp(native["at_utc"]) <= timestamp(policy["not_before"])
++            < timestamp(policy["expires_at"]), "decision_window")
++    validate_policy(policy, timestamp(policy["not_before"]))
++    return native
++
++
++def resource(root, native):
++    policy = native["policy"]
++    value = object_ref(root, native["resource_evidence"])
++    require(set(value) == {"schema_version", "role", "mission", "batch", "resource_id",
++            "decision_id", "policy_id", "owner_source", "not_before", "expires_at",
++            "limits", "source_references", "exclusive", "no_refund", "no_refill",
++            "no_carryover", "basis"}, "resource_fields")
++    require(value["schema_version"] == RESOURCE_SCHEMA and value["role"] == ROLE
++            and value["mission"] == MISSION and value["batch"] == BATCH
++            and value["decision_id"] == native["decision_id"]
++            and value["policy_id"] == policy["policy_id"]
++            and value["owner_source"] == policy["mission_source"]
++            and value["basis"] == "NEW_EXCLUSIVE_RESERVATION_NOT_PREDECESSOR_BALANCE"
++            and all(value[k] is True for k in ("exclusive", "no_refund", "no_refill", "no_carryover")),
++            "resource_authority")
++    require(isinstance(value["resource_id"], str) and
++            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{1,80}", value["resource_id"]),
++            "resource_identity")
++    require(policy.get("finite_allocation") == {"schema_version": SCHEMA,
++            "decision_id": native["decision_id"], "resource_id": value["resource_id"]},
++            "policy_allocation_binding")
++    require(timestamp(value["not_before"]) <= timestamp(policy["not_before"])
++            < timestamp(policy["expires_at"]) <= timestamp(value["expires_at"]),
++            "resource_window")
++    refs = value["source_references"]
++    require(isinstance(refs, list) and 0 < len(refs) <= 32
++            and len({r["path"] for r in refs}) == len(refs), "resource_evidence_bound")
++    for ref in [value["owner_source"], *refs]:
++        read_reference(root, ref)
++    limits = value["limits"]
++    require(set(limits) == {"max_proposals", "max_model_calls", "max_economic_executions",
++            "max_model_seconds", "max_task_seconds", "max_concurrent_executions",
++            "max_output_tokens_per_call", "maximum_reserved_worker_seconds"}
++            and all(type(v) is int and v >= 0 for v in limits.values()), "numeric_resource_limits")
++    budget = policy["budget"]
++    require(all(budget[k] == limits[k] for k in budget)
++            and set(budget) == {"max_proposals", "max_economic_executions", "max_model_seconds",
++                               "max_task_seconds", "max_concurrent_executions"}
++            and limits["max_model_calls"] == limits["max_proposals"], "resource_policy_caps")
++    total = limits["max_model_calls"] * limits["max_model_seconds"]
++    total += limits["max_economic_executions"] * limits["max_task_seconds"]
++    require(total == limits["maximum_reserved_worker_seconds"]
++            == policy["resource_bound"]["maximum_reserved_worker_seconds"], "reservation_arithmetic")
++    profile = policy["research_profile"]["policy"]
++    require(type(profile["max_requests"]) is int and profile["max_requests"] == 1
++            and type(profile["retries"]) is int and profile["retries"] == 0
++            and type(profile["max_tokens"]) is int
++            and 0 < profile["max_tokens"] <= limits["max_output_tokens_per_call"]
++            and type(profile["timeout_seconds"]) is int
++            and 0 < profile["timeout_seconds"] <= limits["max_model_seconds"]
++            and profile["tools"] == [], "bounded_transport")
++    return value
++
++
++def qualification(root, bindings, native, *, live):
++    import research_proposal_interface as interface
++    q = object_ref(root, bindings["qualification"])
++    pins = q.get("source_pins", {})
++    require(set(pins) == REQUIRED_SOURCES and all(isinstance(v, str) and
++            re.fullmatch("[0-9a-f]{64}", v) for v in pins.values()), "qualification_sources")
++    expected = dict(schema_version=QUALIFICATION_SCHEMA, policy_id=native["policy"]["policy_id"],
++        decision=bindings["decision"], receiving=bindings["receiving"],
++        predecessor_policy=native["predecessor_policy"], material=native["material"],
++        proposal_interface=native["policy"]["proposal_interface"], source_pins=pins,
++        a1_qualification=q.get("a1_qualification"), adapter_qualification=q.get("adapter_qualification"))
++    require(q == expected and q["a1_qualification"] != q["adapter_qualification"],
++            "qualification_exact_binding")
++    # This native verifier authenticates Hermes HMAC, manifest scope and the
++    # original canonical Registry event. Hash custody alone never substitutes.
++    require(interface.verify_registration_qualification(root, bindings["qualification"],
++            expected=expected) == expected, "signed_qualification_required")
++    import canonical_delivery_registry as registry
++    require(Path(registry.ROOT) == Path(root), "signature_root_identity")
++    if live:
++        accepted = object_ref(root, q["adapter_qualification"])
++        signature = object_ref(root, accepted["signature"])
++        require(signature["active_root_sha256"] == registry.root_sha256(), "active_root_changed")
++        for name, pin in pins.items():
++            path = physical(root, "10_scripts/" + name)
++            module = importlib.import_module(name[:-3])
++            require(Path(module.__file__) == path and _LOADED_SOURCE_SHA[name] == pin
++                    and sha(versions.raw_file(path)) == pin, "live_source_identity:" + name)
++        versions.verify_current(root, native["policy"])
++        from research_material_contract import verify_binding
++        verify_binding(root, native["policy"])
++    return pins
++
++
++def material(root, native):
++    # Reuse the real bounded projection validator, not a synthetic descriptor.
++    class Consumer:
++        POLICY_PATH = directory(native["policy"]) / "policy.json"
++
++        @staticmethod
++        def material_pins(root, bindings, policy):
++            import research_proposal_interface as interface
++            return {Path(r["path"]).name: r["sha256"]
++                    for r in interface.interface_descriptor(root)["sources"]}
++    return legacy.material_ready(root, {"material": native["material"]},
++                                 native["policy"], consumer=Consumer)
++
++
++def read_registry(root):
++    return versions.raw_file(physical(root, REGISTRY), limit=16777216)
++
++
++def quiescent(root, before):
++    from research_program_controller import program_runtime
++    active = [r for r in before["programs"] if r.get("enabled") is True]
++    require(len(active) == 1, "program_owner")
++    program = object_ref(root, {k: active[0][k] for k in ("path", "sha256")})
++    state, _ = program_runtime(program, root)
++    require(state["status"] in QUIESCENT, "program_not_quiescent")
++
++
++def settled_predecessor(root, ref, registry):
++    """Exact current registered predecessor; no recursive lineage/history scan."""
++    pointer = registry.get("development_supply") or {}
++    require(pointer.get("enabled") is True
++            and {k: pointer.get(k) for k in ("path", "sha256")} == ref, "current_predecessor")
++    if ref == old07(root):
++        return
++    policy = object_ref(root, ref)
++    base = directory(policy)
++    require(ref["path"] == str(base / "policy.json"), "finite_predecessor_identity")
++    # Historical authentication intentionally survives expiry and code upgrades.
++    # It validates this registration and spent claims, not a new admission.
++    verify_policy(root, policy, registry, for_admission=False)
++    plan = legacy.decode(versions.raw_file(physical(root, base / "registration-intent.json"), limit=16777216))
++    require(pointer.get("initial_material") == plan["initial_material_reference"], "predecessor_material_pointer")
++    from research_development_supply import rounds_at, validate_request, canonical_request, received_proposal, visible_publication_for_recovery
++    rows = rounds_at(root, policy)
++    require(len(rows) <= policy["budget"]["max_proposals"], "predecessor_proposal_cap")
++    published = 0
++    for i, row in enumerate(rows, 1):
++        folder, request, decision = row["directory"], row["request"], row.get("decision") or {}
++        require(folder == physical(root, base / "requests" / str(i).zfill(3))
++                and row["sequence"] == i and decision.get("status") in TERMINALS,
++                "predecessor_unsettled_request")
++        validate_request(request["task"], root, for_admission=False, allow_resolved=True)
++        received = received_proposal(root, request,
++            canonical_request(root, request["task"]["task_id"], policy["canonical_floor"]))
++        require(received["status"] in {"RECEIVED", "HONEST_ABSTAIN", "PROPOSAL_REJECTED", "EXECUTION_FAILURE"}
++                and decision.get("source_reference") == received.get("reference")
++                and received.get("reference"), "predecessor_unsettled_custody")
++        if decision["status"] == "PROGRAM_PUBLISHED":
++            require((folder / "publication.json").is_file()
++                    and visible_publication_for_recovery(root, folder, request), "predecessor_unsettled_publication")
++            publication = legacy.decode(versions.raw_file(folder / "publication.json"))
++            require(decision.get("program") == publication, "predecessor_publication_identity")
++            from research_program_controller import program_runtime
++            state, _ = program_runtime(object_ref(root, publication["program"]), root)
++            require(state["status"] in QUIESCENT, "predecessor_program_not_quiescent")
++            published += 1
++        else:
++            require(not any((folder / name).exists() for name in
++                    ("publication.json", "publication-intent.json", "allocation.json")),
++                    "predecessor_unsettled_publication")
++    cap = policy["budget"]["max_economic_executions"]
++    require(published <= cap, "predecessor_economic_cap")
++    require(datetime.now(timezone.utc) >= timestamp(policy["expires_at"])
++            or len(rows) == policy["budget"]["max_proposals"] or (cap > 0 and published == cap),
++            "predecessor_not_exhausted_or_expired")
++
++
++def make_plan(root, bindings, before_raw, registered_at, *, live):
++    native = read_decision(root, bindings)
++    limits = resource(root, native)
++    qualification(root, bindings, native, live=live)
++    old07(root)
++    require(sha(before_raw) == native["registry_before_sha256"], "signed_registry_preimage")
++    before = legacy.decode(before_raw)
++    pointer = before.get("development_supply") or {}
++    require(pointer.get("enabled") is True and
++            {k: pointer.get(k) for k in ("path", "sha256")} == native["predecessor_policy"],
++            "current_predecessor")
++    policy = native["policy"]
++    start = timestamp(registered_at)
++    require(timestamp(policy["not_before"]) <= start < timestamp(policy["expires_at"]),
++            "registration_time")
++    if live:
++        validate_policy(policy, datetime.now(timezone.utc))
++        # A signed floor is an immutable lower watermark, not the global head.
++        # canonical_request selects exact task identities on both sides of it.
++        require(legacy.canonical_floor(root) >= policy["canonical_floor"], "canonical_floor_rollback")
++        quiescent(root, before)
++        settled_predecessor(root, native["predecessor_policy"], before)
++    descriptor = material(root, native) if live else None
++    return native, limits, before, descriptor
++
++
++def plan_value(bindings, native, before_raw, descriptor, registered_at):
++    policy = native["policy"]
++    base = directory(policy)
++    policy_ref = reference(base / "policy.json", policy)
++    material_ref = reference(base / "initial-material.json", descriptor)
++    after = legacy.decode(before_raw)
++    after["development_supply"] = dict(enabled=True, **policy_ref, initial_material=material_ref)
++    return dict(schema_version=SCHEMA, bindings=copy.deepcopy(bindings),
++        registered_at=registered_at, policy=copy.deepcopy(policy), policy_reference=policy_ref,
++        initial_material=descriptor, initial_material_reference=material_ref,
++        registry_before=before_raw.decode(), registry_after=encoded(after).decode())
++
++
++def validate_plan(root, plan, *, live=False):
++    native, limits, _, descriptor = make_plan(root, plan["bindings"],
++        plan["registry_before"].encode(), plan["registered_at"], live=live)
++    if not live:
++        descriptor = plan["initial_material"]
++    require(plan == plan_value(plan["bindings"], native, plan["registry_before"].encode(),
++                              descriptor, plan["registered_at"]), "intent_identity")
++    require(descriptor["policy_reference"] == plan["policy_reference"]
++            and descriptor["policy_sha256"] == digest(plan["policy"]), "material_policy_binding")
++    return native, limits
++
++
++def claims(native, limits):
++    base = Path("11_packages/research_supply/.finite-consumed")
++    return [base / (kind + "-" + sha(value.encode()) + ".json") for kind, value in (
++        ("decision", native["decision_id"]), ("resource", limits["resource_id"]))]
++
++
++def claim_value(plan):
++    return dict(schema_version=SCHEMA, intent=reference(
++        directory(plan["policy"]) / "registration-intent.json", plan),
++        decision=plan["bindings"]["decision"], no_refund=True)
++
++
++def receipt_for(plan):
++    return dict(schema_version=SCHEMA, status="REGISTERED_READ_BACK_NOT_ACCEPTANCE",
++        intent=reference(directory(plan["policy"]) / "registration-intent.json", plan),
++        policy=plan["policy_reference"], initial_material=plan["initial_material_reference"],
++        registered_at=plan["registered_at"], expires_at=plan["policy"]["expires_at"],
++        budget=plan["policy"]["budget"], resource_bound=plan["policy"]["resource_bound"],
++        acceptance=False, economic_evidence=False)
++
++
++def durable_inputs(root, plan, native, limits):
++    for rel in claims(native, limits):
++        path = physical(root, rel)
++        require(path.is_file() and path.read_bytes() == encoded(claim_value(plan)), "spent_claim_identity")
++    for ref in (plan["policy_reference"], plan["initial_material_reference"]):
++        read_reference(root, ref)
++    from research_development_material_reopen import initial_material
++    initial_material(root, plan["policy"], plan["initial_material_reference"])
++
++
++def register(root, bindings):
++    """No injected authority/clock; Main must fence mutation and restart code."""
++    from research_development_supply import lock, frozen, replace_checked
++    root = Path(root)
++    lock1 = physical(root, "14_ledgers/.research_development_supply.lock")
++    lock2 = physical(root, "14_ledgers/.research_program_admission.lock")
++    with lock(lock1), lock(lock2):
++        native = read_decision(root, bindings)
++        base = directory(native["policy"])
++        intent = physical(root, base / "registration-intent.json")
++        receipt = physical(root, base / "publication.json")
++        if intent.exists():
++            plan = legacy.decode(versions.raw_file(intent, limit=16777216))
++            require(plan["bindings"] == bindings, "replay_changed_inputs")
++            native, limits = validate_plan(root, plan)
++            if receipt.exists():
++                durable_inputs(root, plan, native, limits)
++                require(legacy.decode(versions.raw_file(receipt)) == receipt_for(plan), "receipt_changed")
++                return dict(receipt_for(plan), replay=True, registry_mutated=False)
++        else:
++            require(not receipt.exists() and not physical(root, base / "policy.json").exists()
++                    and not physical(root, base / "requests").exists(), "new_policy_not_empty")
++            before = read_registry(root)
++            at = datetime.now(timezone.utc).isoformat()
++            native, limits, _, descriptor = make_plan(root, bindings, before, at, live=True)
++            require(all(not physical(root, rel).exists() for rel in claims(native, limits)),
++                    "decision_or_resource_spent")
++            plan = plan_value(bindings, native, before, descriptor, at)
++            frozen(intent, encoded(plan))
++        raw = read_registry(root)
++        if raw != plan["registry_after"].encode():
++            require(raw == plan["registry_before"].encode(), "registration_cas_conflict")
++            validate_plan(root, plan, live=True)
++            for rel in claims(native, limits):
++                frozen(physical(root, rel), encoded(claim_value(plan)))
++            frozen(physical(root, base / "policy.json"), encoded(plan["policy"]))
++            frozen(physical(root, base / "initial-material.json"), encoded(plan["initial_material"]))
++            durable_inputs(root, plan, native, limits)
++            # Recheck actual clock, floor, code, signed resource and old tickets
++            # immediately before CAS. Failed precommit keeps consumed claims.
++            validate_plan(root, plan, live=True)
++            validate_policy(plan["policy"], datetime.now(timezone.utc))
++            replace_checked(physical(root, REGISTRY), raw, plan["registry_after"].encode())
++        durable_inputs(root, plan, native, limits)
++        require(read_registry(root) == plan["registry_after"].encode(), "registration_readback")
++        frozen(receipt, encoded(receipt_for(plan)))
++        require(versions.raw_file(receipt) == encoded(receipt_for(plan)), "receipt_readback")
++        return receipt_for(plan)
++
++
++def verify_policy(root, policy, registry, *, for_admission=True):
++    base = directory(policy)
++    intent = physical(root, base / "registration-intent.json")
++    plan = legacy.decode(versions.raw_file(intent, limit=16777216))
++    native, limits = validate_plan(root, plan)
++    require(policy == plan["policy"], "registered_policy_identity")
++    durable_inputs(root, plan, native, limits)
++    receipt = physical(root, base / "publication.json")
++    require(legacy.decode(versions.raw_file(receipt)) == receipt_for(plan), "registration_readback_required")
++    if for_admission:
++        validate_policy(policy, datetime.now(timezone.utc))
++        require(legacy.canonical_floor(root) >= policy["canonical_floor"], "canonical_floor_rollback")
++        qualification(root, plan["bindings"], native, live=True)
++        current = registry.get("development_supply") or {}
++        require(current.get("enabled") is True and
++                {k: current.get(k) for k in ("path", "sha256")} == plan["policy_reference"]
++                and current.get("initial_material") == plan["initial_material_reference"], "registration_revoked")
++        require(material(root, native) == plan["initial_material"], "material_changed")
++        from research_development_material_reopen import initial_material, admission_authority
++        proof = initial_material(root, policy, plan["initial_material_reference"])
++        admission_authority(registry, proof["context"])
++        from research_development_supply import rounds_at
++        rows = rounds_at(root, policy)
++        if policy["budget"]["max_economic_executions"] == 0:
++            require(not any((r["directory"] / name).exists() for r in rows for name in
++                    ("publication.json", "publication-intent.json", "allocation.json")),
++                    "zero_economic_publication_conflict")
++        require(len(rows) <= policy["budget"]["max_proposals"] and
++                all(r["sequence"] == i + 1 and (not r.get("decision") or
++                    r["decision"]["status"] in TERMINALS) for i, r in enumerate(rows)),
++                "spent_proposal_identity")
++        require(sum(r.get("decision", {}).get("status") == "PROGRAM_PUBLISHED" for r in rows)
++                <= policy["budget"]["max_economic_executions"], "spent_economic_cap")
++    return policy
++
++
++# Capture disk identities at fresh-process import, not after descriptor refresh.
++# Main must fence code mutation while importing and registering.
++_LOADED_SOURCE_SHA = {name: sha(versions.raw_file(
++    Path(importlib.import_module(name[:-3]).__file__))) for name in REQUIRED_SOURCES}
+--- a/10_scripts/research_development_operational_allocation.py
++++ b/10_scripts/research_development_operational_allocation.py
+@@ -468,6 +468,12 @@
+ 
+ def verify_operational_policy(root, policy, registry, *, for_admission=True, consumer=None):
+     """Mandatory for successor-06 even if someone strips its optional-looking key."""
++    if consumer is None and (
++            str(policy.get("policy_id", "")).startswith("economic-loop-c01-finite-")
++            or "finite_allocation" in policy or "consumer_version" in policy
++            or "material_contract" in policy):
++        from research_development_finite_allocation import verify_policy
++        return verify_policy(root, policy, registry, for_admission=for_admission)
+     c = consumer or sys.modules[__name__]
+     if consumer is None and policy.get("policy_id") == "economic-loop-c01-governed-successor-07":
+         import research_development_successor07 as successor
+--- a/10_scripts/research_development_publication.py
++++ b/10_scripts/research_development_publication.py
+@@ -235,6 +235,8 @@
+ 
+ 
+ def publish_program(root,policy,request,proposal,evidence,directory):
++    if policy['budget']['max_economic_executions'] == 0:
++        raise ValueError('finite_zero_economic_publication_forbidden')
+     import research_program_controller as controller
+     import deterministic_validator_metadata_artifact_producer as producer
+     from research_development_materializer import build_proposal_package, _template, _dsl_module, _validate_dsl
+--- a/10_scripts/research_development_supply.py
++++ b/10_scripts/research_development_supply.py
+@@ -24,6 +24,17 @@
+ ROOT=Path(os.environ.get('QF_ROOT','/opt/quant-fabric'))
+ REGISTRY=Path('09_configs/research_programs_v1.json')
+ STATE=Path('14_ledgers/research_development_supply_state.json')
++
++
++def _proposal_interface(policy, root=ROOT):
++    # Presence, not truthiness: malformed opt-ins must fail in the R9 verifier.
++    if 'material_contract' in policy or 'consumer_version' in policy:
++        from research_supply_versions import verify_current
++        verify_current(root, policy)
++        import research_material_contract as interface
++    else:
++        import research_proposal_interface as interface
++    return interface
+ 
+ 
+ def load(path):
+@@ -90,6 +101,8 @@
+     ref=registry.get('development_supply')
+     if not ref or ref.get('enabled') is not True:return None,registry
+     policy=load(checked(root,ref))
++    from research_supply_versions import require_live_policy
++    require_live_policy(root, policy)
+     validate_policy(policy,now)
+     completion_requirement(policy.get('research_profile',{}),policy.get('worker_version'))
+     completion_requirement(policy.get('research_profile',{}),(policy.get('worker_identity') or {}).get('version'))
+@@ -512,8 +525,12 @@
+         raise ValueError('supply_material_reopen_authenticated_abstain')
+ 
+ 
+-def validate_request(task,root=ROOT,*,for_admission=True):
++def validate_request(task,root=ROOT,*,for_admission=True,allow_resolved=False):
++    if allow_resolved and for_admission:raise ValueError('supply_resolved_custody_only')
+     params=task.get('params') or {}
++    if for_admission:
++        from research_supply_versions import reject_retired_task
++        reject_retired_task(task)
+     if not is_supply_task(task):
+         registry=load(root/REGISTRY)
+         ref=registry.get('development_supply') or {}
+@@ -558,7 +575,7 @@
+         if for_admission:admission_authority(registry,proof['context'])
+         verify_material_predecessor(root,policy,proof)
+     template=load(checked(root,policy['template']))
+-    from research_proposal_interface import build_request
++    build_request = _proposal_interface(policy, root).build_request
+     if request.get('task')!=build_request(root,policy,seq,request['context'],template['model_observations']):
+         raise ValueError('supply_request_reconstruction')
+     expected=request['task']
+@@ -572,7 +589,7 @@
+         if k=='params':
+             if any(params.get(pk)!=pv for pk,pv in v.items()):raise ValueError('supply_admission_params')
+         elif task.get(k)!=v:raise ValueError('supply_admission_envelope:'+k)
+-    if (path.parent/'decision.json').exists():raise ValueError('supply_request_already_resolved')
++    if (path.parent/'decision.json').exists() and not allow_resolved:raise ValueError('supply_request_already_resolved')
+ 
+ 
+ def observed_execution_keys(root,registry,identity=semantic_dsl):
+@@ -650,6 +667,13 @@
+ 
+ def observer_candidate(root=ROOT):
+     """Called only by the existing serialized observer before program selection."""
++    from research_supply_versions import terminal_if_current
++    with lock(root/'14_ledgers/.research_development_supply.lock'):
++        terminal=terminal_if_current(root)
++        if terminal is not None:
++            policy,state=terminal
++            publish_state(root,policy,state.pop('status'),**state)
++            return None
+     now=datetime.now(timezone.utc)
+     policy,registry=policy_from_registry(root,now)
+     if policy is None:return None
+@@ -664,6 +688,8 @@
+             directory=row['directory']
+             if row.get('decision') or not any((directory/name).exists() for name in
+                                             ('publication.json','publication-intent.json')):continue
++            if policy['budget']['max_economic_executions'] == 0:
++                raise ValueError('finite_zero_economic_publication_conflict')
+             # A visible publication owns its reservation even while its Worker
+             # runs. Recover its proof before applying fresh-proposal dedup.
+             request=row['request']
+@@ -684,7 +710,7 @@
+                 projection=request['context'].get('material_projection') or {}
+                 scope=(projection['feature_scope'] if projection.get('contract') ==
+                        'development_material_projection_v2' else None)
+-                from research_proposal_interface import validate_received
++                validate_received = _proposal_interface(policy, root).validate_received
+                 validate_received(root,policy,request,received['model'])
+                 proposal=normalize_proposal(received['model'],prior_keys=set(),
+                     validate_dsl=validate_execution_contract,entry_feasibility=not visible,feature_scope=scope)
+@@ -744,7 +770,8 @@
+             # was not the withdrawal cause (that path stays with HONEST_ABSTAIN ->
+             # material_reopen); reuse claims no new information and preserves
+             # history, budget and sample class.
+-            previous_rejection=(bool(rounds) and (rounds[-1].get('decision') or {}).get('status')=='PROPOSAL_REJECTED')
++            previous_rejection=(bool(rounds) and (rounds[-1].get('decision') or {}).get('status')
++                                in {'PROPOSAL_REJECTED','PROPOSAL_VALIDATED_NO_EXECUTION'})
+             if initial is not None and (not rounds or previous_rejection):
+                 from research_development_material_reopen import initial_material
+                 proof=initial_material(root,policy,initial)
+@@ -752,7 +779,7 @@
+                 context['material_projection']=proof['projection']
+                 if previous_rejection:
+                     context['material_reuse_basis']={'previous_sequence':rounds[-1]['sequence'],
+-                        'previous_status':'PROPOSAL_REJECTED',
++                        'previous_status':rounds[-1]['decision']['status'],
+                         'material_role':'REUSED_FROZEN_INPUT_NOT_NEW_INFORMATION'}
+             if material is not None:
+                 context['material_reopen']=material['context']
+@@ -771,7 +798,7 @@
+                 return None
+             template=load(checked(root,policy['template']))
+             observations=template['model_observations']
+-            from research_proposal_interface import build_request
++            build_request = _proposal_interface(policy, root).build_request
+             task=build_request(root,policy,choose['sequence'],context,observations)
+             request={'schema_version':SCHEMA,'policy_sha256':digest(policy),'sequence':choose['sequence'],
+               'created_at':now.isoformat(),'task':task,'predecessor_program':active[0],
+@@ -806,7 +833,7 @@
+                 projection=request['context'].get('material_projection') or {}
+                 scope=(projection['feature_scope'] if projection.get('contract') ==
+                        'development_material_projection_v2' else None)
+-                from research_proposal_interface import validate_received
++                validate_received = _proposal_interface(policy, root).validate_received
+                 validate_received(root,policy,request,received['model'])
+                 proposal=normalize_proposal(received['model'],prior_keys=keys,
+                     validate_dsl=validate_execution_contract,feature_scope=scope)
+@@ -836,6 +863,10 @@
+             else:
+                 if proposal['abstain']:
+                     result.update(status='HONEST_ABSTAIN',reopen_if=proposal['reopen_if'])
++                elif policy['budget']['max_economic_executions'] == 0:
++                    result.update(status='PROPOSAL_VALIDATED_NO_EXECUTION',
++                        execution_key=proposal['execution_key'],hypothesis=proposal['hypothesis'],
++                        economic_evidence=False,reason='SIGNED_FINITE_ECONOMIC_CAP_ZERO')
+                 else:
+                     # Publication errors must retain the request for transaction
+                     # recovery, never be counted as an ordinary rejected idea.
+--- a/10_scripts/research_development_supply_contract.py
++++ b/10_scripts/research_development_supply_contract.py
+@@ -45,7 +45,8 @@
+         if policy.get(key) is not True:
+             raise ValueError('supply_boundary:'+key)
+     budget=policy.get('budget',{})
+-    for key,lo,hi in (('max_proposals',1,12),('max_economic_executions',1,8),
++    finite = policy.get('finite_allocation', {}).get('schema_version') == 'research_finite_allocation_v1'
++    for key,lo,hi in (('max_proposals',1,12),('max_economic_executions',0 if finite else 1,8),
+                       ('max_model_seconds',60,300),('max_task_seconds',60,1800)):
+         if type(budget.get(key)) is not int or not lo <= budget[key] <= hi:
+             raise ValueError('supply_budget:'+key)
+@@ -66,10 +67,14 @@
+             raise ValueError('supply_round_gap_or_duplicate')
+         if not row.get('decision'):
+             return {'status':'RECONCILE_REQUEST','sequence':i+1}
+-        if row['decision'].get('status') not in {'PROGRAM_PUBLISHED','PROPOSAL_REJECTED','HONEST_ABSTAIN','EXECUTION_FAILURE'}:
++        allowed = {'PROGRAM_PUBLISHED','PROPOSAL_REJECTED','HONEST_ABSTAIN','EXECUTION_FAILURE'}
++        if policy.get('finite_allocation', {}).get('schema_version') == 'research_finite_allocation_v1':
++            allowed.add('PROPOSAL_VALIDATED_NO_EXECUTION')
++        if row['decision'].get('status') not in allowed:
+             raise ValueError('supply_unknown_durable_decision')
+     published=sum(r['decision'].get('status') == 'PROGRAM_PUBLISHED' for r in rounds)
+-    if published >= policy['budget']['max_economic_executions'] or len(rounds) >= policy['budget']['max_proposals']:
++    economic_cap = policy['budget']['max_economic_executions']
++    if (economic_cap > 0 and published >= economic_cap) or len(rounds) >= policy['budget']['max_proposals']:
+         return {'status':'WAIT_BOUNDED_ALLOCATION_REVIEW','proposals_reserved':len(rounds),'programs_published':published,
+                 'next_consumer':policy['review_consumer'],'no_refund_or_automatic_budget_refill':True}
+     if rounds and rounds[-1]['decision'].get('status') == 'HONEST_ABSTAIN':
+--- /dev/null
++++ b/10_scripts/research_material_contract.py
+@@ -0,0 +1,198 @@
++"""Offline, opt-in request contract. No scheduling or economic authority.
++
++Keep research_proposal_interface v1 installed unchanged. A future caller must
++explicitly route through these entrypoints AND bind material_contract in a new
++policy. Unbound callers delegate byte-for-byte to the old interface.
++"""
++from datetime import datetime, timezone
++import importlib
++from pathlib import Path
++import sys
++
++import research_proposal_interface as legacy
++import research_development_material_reopen as reopen
++import research_material_projection as projection
++from research_development_supply_contract import encoded, sha
++
++SCHEMA = "research_material_contract_v1"
++KEY = "material_contract"
++HOUR = 3600000
++SAMPLE = "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS"
++SOURCES = legacy.SOURCES + (
++    "research_development_material_reopen.py", "research_material_contract.py",
++)
++TRANSFORMS = {
++    "abs": "abs(x)",
++    "clip": "clip x to lower/upper; at least one bound",
++    "difference": "x[t] - x[t-periods]; temporal, NOT cross-feature subtraction",
++    "log": "log(max(x, floor)); floor defaults to 1e-12 and must be positive",
++    "multiply": "x * prior feature OR x * finite scalar; not a ratio",
++    "pct_change": "x[t] / x[t-periods] - 1; temporal; fill_method=None in DSL v2",
++    "rolling_mean": "rolling(window,min_periods=window).mean().shift(baseline_lag)",
++    "rolling_std": "rolling(window,min_periods=window).std(ddof=1).shift(baseline_lag)",
++    "rolling_z": "(x - prior rolling mean) / prior rolling std(ddof=1); zero std -> missing; baseline_lag>=1; mean/std are internal, not extra declared nodes",
++}
++
++
++def require(ok, reason):
++    if not ok:
++        raise ValueError("material_contract:" + reason)
++
++
++def descriptor(root):
++    """Candidate source pin only; not a qualification or authorization receipt."""
++    root = Path(root)
++    sources = []
++    for name in SOURCES:
++        path = root / "10_scripts" / name
++        require(path.is_file() and path.resolve() == path
++                and path.stat().st_size < 524288, "source_path:" + name)
++        sources.append({"path": "10_scripts/" + name, "sha256": sha(path.read_bytes())})
++    return {"schema_version": SCHEMA, "sources": sources}
++
++
++def verify_binding(root, policy):
++    require("proposal_interface" in policy, "legacy_interface_pin_required")
++    legacy.verify_interface(root, policy)
++    spec = reopen.json_reference(root, policy[KEY])
++    require(spec == descriptor(root), "source_or_version_drift")
++    for ref in spec["sources"]:
++        name = Path(ref["path"]).stem
++        module = sys.modules[__name__] if name == "research_material_contract" else importlib.import_module(name)
++        require(sha(Path(module.__file__).read_bytes()) == ref["sha256"],
++                "loaded_source_drift:" + name)
++    # The materializer selects its renderer through the frozen template. The
++    # imported renderer pin alone does not establish that selection's identity.
++    template = reopen.json_reference(root, policy["template"])
++    renderer = template["materializer"]["dsl_source"]
++    expected = next(ref["sha256"] for ref in spec["sources"]
++                    if Path(ref["path"]).name == "deterministic_hypothesis_dsl.py")
++    require(renderer["sha256"] == expected, "template_renderer_mismatch")
++    reopen.read_reference(root, renderer)
++
++
++def _summary(proof, manifest, task, limits):
++    """Private: called only AFTER full initial-context reconstruction succeeds."""
++    material = proof["projection"]
++    params = task["params"]
++    require(material["sample_class"] == SAMPLE, "sample_class")
++    require(material["time_semantics"]["no_fill"] is True, "fill_forbidden")
++    for key in ("source_identity", "source_provenance", "producer_node"):
++        require(bool(manifest.get(key)), "provenance_missing:" + key)
++    require(bool(manifest.get("acquisition", {}).get("acquired_at_utc")),
++            "provenance_missing:acquisition")
++    window = manifest["requested_window"]
++    start, end = window["start_inclusive_ms"], window["end_exclusive_ms"]
++    research_start, research_end = (
++        int(datetime.strptime(part, "%Y%m%d").replace(tzinfo=timezone.utc).timestamp() * 1000)
++        for part in params["timerange"].split("-"))
++    require(type(start) is int and type(end) is int and start <= research_start < end
++            and end == research_end and start % HOUR == end % HOUR == 0,
++            "execution_window_binding")
++    # v1 intentionally matches the inherited 240-bar grammar, not arbitrary caps.
++    require(type(limits.get("max_lookback_bars")) is int
++            and limits["max_lookback_bars"] == 240, "unsupported_lookback_policy")
++    require((research_start - start) // HOUR >= 240, "startup_history_insufficient")
++    scope = material["feature_scope"]
++    require(scope.get("sidecars") == [], "sidecars_not_supported")
++    members = []
++    selected = [material["ohlcv"]] + material.get("feature_materials", [])
++    require(len(selected) == (2 if scope.get("informative") else 1), "feature_coverage_missing")
++    for item in selected:
++        component = next(c for c in manifest["components"]
++                         if c["artifact_path"] == item["member_path"])
++        require(component["component"] in {"ohlcv", "mark"}
++                and component["sha256"] == item["member_sha256"]
++                and component["expected_cadence_ms"] == HOUR
++                and component["timestamp_alignment"] == "exact"
++                and component["coverage"]["start_inclusive_ms"] == start
++                and component["coverage"]["end_exclusive_ms"] == end,
++                "feature_coverage_binding")
++        require(isinstance(component.get("source"), dict) and bool(component["source"]),
++                "provenance_missing:" + component["component"])
++        members.append({"component": component["component"],
++                        "member_path": item["member_path"], "sha256": item["member_sha256"]})
++    rows = material["ohlcv"]["rows"]
++    return {
++        "schema_version": SCHEMA,
++        "model_preview": {"projection_rows": len(rows), "start_inclusive_ms": rows[0][0],
++                          "end_exclusive_ms": rows[-1][0] + HOUR,
++                          "role": "EXPOSED_PREVIEW_NOT_EXECUTION_HISTORY"},
++        "verified_archive_coverage": {
++            "verification": "hash_bound_full_archive_reconstruction_and_every_timestamp_grid_check",
++            "start_inclusive_ms": start, "end_exclusive_ms": end,
++            "research_start_inclusive_ms": research_start,
++            "research_bars": (end - research_start) // HOUR,
++            "startup_history_bars": (research_start - start) // HOUR,
++            "total_member_bars": (end - start) // HOUR,
++            "cadence_ms": HOUR, "members": members,
++            "source_inputs_sha256": {k: v["sha256"] for k, v in proof["descriptor"]["source_inputs"].items()},
++            "projection_sha256": proof["descriptor"]["projection_reference"]["sha256"],
++            "scope": "retained input coverage, NOT a claim that an economic run occurred",
++        },
++        "max_composed_lookback_bars": 240,
++        "preview_rows_are_not_a_lookback_cap": True,
++        "sample_class": SAMPLE,
++        "material_role": "REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION",
++        "historical_as_of_revision_availability": "NOT_PROVEN_BY_RETAINED_ARCHIVE",
++        "coverage_does_not_prove": ["economic_value", "independent_OOS", "all_transformed_values_finite",
++                                    "general_prose_math_equivalence", "capacity_or_dispatch_authority"],
++    }
++
++
++def verified_material(root, policy, context):
++    """Missing bytes/provenance is an engineering fault, never a paid rejection."""
++    try:
++        verify_binding(root, policy)
++        # This existing helper verifies all three source byte hashes, reconstructs
++        # the projection, and checks every full-member timestamp and finite value.
++        # full_member_rows, a caller status flag, or a certificate alone cannot pass.
++        proof = reopen.verify_initial_context(root, policy, context)
++        refs = proof["descriptor"]["source_inputs"]
++        manifest = reopen.json_reference(root, refs["manifest"])
++        task = reopen.json_reference(root, refs["task"])
++        return _summary(proof, manifest, task, policy["risk_limits"])
++    except (ValueError, KeyError, TypeError, OSError, StopIteration) as exc:
++        raise legacy.InterfaceDrift(str(exc)) from exc
++
++
++def grammar(scope, material):
++    description = (
++        "Material contract " + SCHEMA + ". Permitted transform math (x is current series): "
++        + encoded(TRANSFORMS).decode().strip() + ". "
++        "No cross-feature divide/ratio/subtract/add operator; only multiply is binary across features. "
++        "A temporal pct_change is NOT futures/mark ratio. A parent excerpt adds no DSL permission. "
++        "If your hypothesis requires unsupported math, abstain; never substitute product, rename it, "
++        "or silently rewrite the economic hypothesis. Reachability is necessary, not proof of narrative equivalence. "
++        "Signals compare a feature to a finite scalar, never to another feature. 'not' is forbidden. "
++        "Rolling mean/std baseline_lag defaults to 0; rolling_z defaults to 1; min_periods must equal window. "
++        "Every declared node must reach a signal. Do not declare standalone mean/std just to describe rolling_z. "
++        "The model sees only the transmitted preview. Verified archive coverage below was checked from source "
++        "bytes, not inferred from row counts. No full rows in prompt requirement. Lookback uses verified "
++        "execution history and the unchanged policy bound, NOT preview length. Preview alone cannot estimate "
++        "unseen-window statistics; coverage proves input availability only. Missing provenance stops request "
++        "construction. Full windows/no fill/lag>=1 remain required; transformed NaNs can still occur. "
++        "Verified material summary: " + encoded(material).decode().strip() + ". "
++    )
++    return description + legacy.grammar(scope)
++
++
++def build_request(root, policy, sequence, context, observations):
++    if KEY not in policy:
++        return legacy.build_request(root, policy, sequence, context, observations)
++    material = verified_material(root, policy, context)
++    scope = context["material_projection"]["feature_scope"]
++    legacy.strict_validate(legacy.fixture(scope), *legacy.validator_inputs(root, policy, context))
++    task = projection.build_initial_material_request(
++        policy, sequence, context, observations, grammar(scope, material))
++    projection.request_transport_proof(task)
++    return task
++
++
++def validate_received(root, policy, request, model):
++    if KEY not in policy:
++        return legacy.validate_received(root, policy, request, model)
++    verified_material(root, policy, request["context"])
++    # Do not modify the proposal, interpret prose with regex, prune unreachable
++    # nodes, or loosen legacy mathematical/sample validation.
++    return legacy.validate_received(root, policy, request, model)
+--- /dev/null
++++ b/10_scripts/research_supply_versions.py
+@@ -0,0 +1,195 @@
++"""Finite compatibility boundary: retired 07 display, explicit new R9 identity.
++
++No version selector, admission authority, registration, or history mutation.
++Historical display proves retained bytes, not live source qualification.
++"""
++import importlib
++import json
++from pathlib import Path, PurePosixPath
++
++from research_development_supply_contract import digest, sha
++
++POLICY_ID = "economic-loop-c01-governed-successor-07"
++POLICY_PATH = "11_packages/research_supply/" + POLICY_ID + "/policy.json"
++POLICY_SHA = "7b50c3dc83e1cb8ff8ac1425a2e27a5696f664e9f0d36cc0ec43a9e3c7f379bc"
++POLICY_DIGEST = "94cbd4de0190697194fc3f6205e4d3cb74f3009e1beccbfe9ad6f8e6577ca069"
++REGISTRY = "09_configs/research_programs_v1.json"
++CUSTODY = "10_versions/research_supply/frozen07"
++KEY = "consumer_version"
++SCHEMA = "research_supply_consumer_version_v1"
++VERSION = "r9-material-terminal07-finite-r1"
++RECORD_PINS = (
++    ("a43eae94ac6cc12d7ec93c4cfe596fb579ab09b4ef575bf231c32fa135072373",
++     "d333f72a7ad6c317a734787c3918c1416ad482aff393908acd4015d6c2bd6104"),
++    ("80521cabb1d250c54db931e4a2ab728ea52f19285282376cac3f7e1d7d5bc07f",
++     "265f9fa9655a51fc895a5b39e765b37c16c616ab9ff52a050c56b1754a70d8fb"),
++)
++OLD_SOURCES = (
++    "deterministic_hypothesis_dsl.py", "research_development_governance.py",
++    "research_development_material_reopen.py", "research_development_materializer.py",
++    "research_development_operational_allocation.py", "research_development_successor07.py",
++    "research_development_supply.py", "research_development_supply_contract.py",
++    "research_material_projection.py", "research_proposal_interface.py",
++)
++CURRENT_SOURCES = tuple(sorted(OLD_SOURCES + (
++    "research_material_contract.py", "research_supply_versions.py",
++    "research_development_finite_allocation.py")))
++
++
++class VersionDrift(RuntimeError):
++    """Infrastructure/custody fault, never a chargeable model rejection."""
++
++
++def require(ok, reason):
++    if not ok:
++        raise VersionDrift("supply_version:" + reason)
++
++
++def raw_file(path, limit=1048576):
++    path = Path(path)
++    require(path.is_absolute() and path.resolve() == path and path.is_file(), "physical_file:" + str(path))
++    require(path.stat().st_size <= limit, "file_bound")
++    raw = path.read_bytes()
++    require(len(raw) <= limit, "file_bound")
++    return raw
++
++
++def reference(root, ref):
++    require(isinstance(ref, dict) and set(ref) == {"path", "sha256"}, "reference_shape")
++    rel = PurePosixPath(ref["path"])
++    require(not rel.is_absolute() and rel.parts and all(x not in {".", ".."} for x in rel.parts), "reference_path")
++    raw = raw_file(Path(root) / rel)
++    require(sha(raw) == ref["sha256"], "reference_hash:" + str(rel))
++    return json.loads(raw)
++
++
++def consumer_descriptor(root):
++    return {"schema_version": SCHEMA, "version": VERSION,
++            "retired07": "HISTORICAL_DISPLAY_ONLY_NO_ADMISSION_OR_FALLBACK",
++            "sources": [{"path": "10_scripts/" + name,
++                         "sha256": sha(raw_file(Path(root) / "10_scripts" / name))}
++                        for name in CURRENT_SOURCES]}
++
++
++def verify_current(root, policy):
++    require(policy.get("policy_id") != POLICY_ID, "retired07_no_live_use")
++    require("material_contract" in policy and KEY in policy, "explicit_material_and_consumer_binding_required")
++    spec = reference(root, policy[KEY])
++    require(spec == consumer_descriptor(root), "current_disk_identity")
++    for row in spec["sources"]:
++        module = importlib.import_module(Path(row["path"]).stem)
++        require(sha(raw_file(Path(module.__file__))) == row["sha256"],
++                "current_loaded_identity:" + Path(row["path"]).name)
++    return spec
++
++
++def require_live_policy(root, policy):
++    require(policy.get("policy_id") != POLICY_ID, "retired07_no_live_use")
++    if "material_contract" in policy or KEY in policy:
++        verify_current(root, policy)
++
++
++def reject_retired_task(task):
++    params = task.get("params") or {}
++    require(not str(task.get("task_id", "")).startswith(POLICY_ID + "-idea-")
++            and params.get("supply_policy_sha256") != POLICY_DIGEST,
++            "retired07_replay_only")
++
++
++def settled07_records(root):
++    """Exact two downloaded settlements; no current-policy or quota inference."""
++    root = Path(root)
++    policy = reference(root, {"path": POLICY_PATH, "sha256": POLICY_SHA})
++    require(digest(policy) == POLICY_DIGEST and policy["budget"]["max_proposals"] == 2,
++            "terminal_policy_identity")
++    base = root / Path(POLICY_PATH).parent / "requests"
++    require(base.resolve() == base and sorted(p.name for p in base.iterdir()) == ["001", "002"],
++            "terminal_round_set")
++    rows = []
++    for seq, pins in enumerate(RECORD_PINS, 1):
++        directory = base / str(seq).zfill(3)
++        # A pending publication is not a harmless terminal proposal.
++        require(sorted(p.name for p in directory.iterdir()) == ["decision.json", "request.json"],
++                "terminal_unexpected_artifact")
++        request, decision = [reference(root, {"path": str((directory / name).relative_to(root)), "sha256": pin})
++                             for name, pin in zip(("request.json", "decision.json"), pins)]
++        task_id = POLICY_ID + "-idea-" + str(seq).zfill(2)
++        require(request["policy_sha256"] == POLICY_DIGEST
++                and request["context_sha256"] == digest(request["context"])
++                and request["task"]["task_id"] == task_id
++                and request["task"]["params"]["supply_policy_sha256"] == POLICY_DIGEST
++                and decision["status"] == "PROPOSAL_REJECTED", "terminal_request_identity")
++        source = decision["source_reference"]
++        require(source["task_id"] == task_id and source["economic_evidence"] is False,
++                "terminal_source_identity")
++        # Absolute source provenance is retained, never rewritten in the record.
++        rel = str(Path(source["path"]).relative_to("/opt/quant-fabric"))
++        raw = reference(root, {"path": rel, "sha256": source["sha256"]})
++        raw = raw.get("evidence", raw)
++        require(raw["input_artifact"] == request["task"]["params"]["input_artifact"],
++                "terminal_raw_binding")
++        rows.append((request, decision, raw))
++    return policy, rows
++
++
++def snapshot_sources(snapshot, manifest_sha=None):
++    """Small code-only custody; no archives, databases, caches or symlinks."""
++    snapshot = Path(snapshot)
++    raw = raw_file(snapshot / "snapshot.json")
++    if manifest_sha is not None:
++        require(sha(raw) == manifest_sha, "snapshot_manifest_pin")
++    spec = json.loads(raw)
++    require(set(spec) == {"schema_version", "sources"}
++            and spec["schema_version"] == "research_supply_code_snapshot_v1", "snapshot_schema")
++    sources = spec["sources"]
++    require(isinstance(sources, list) and 10 <= len(sources) <= 512, "snapshot_source_bound")
++    names, total = set(), 0
++    for ref in sources:
++        rel = PurePosixPath(ref["path"])
++        require(len(rel.parts) == 2 and rel.parts[0] == "10_scripts"
++                and rel.suffix == ".py" and rel.stem.isidentifier() and rel.name not in names,
++                "snapshot_code_only")
++        names.add(rel.name)
++        data = raw_file(snapshot / rel, 524288)
++        require(sha(data) == ref["sha256"], "snapshot_source_hash:" + rel.name)
++        total += len(data)
++    require(total <= 16777216 and set(OLD_SOURCES) <= names, "snapshot_closure_bound")
++    require({p.name for p in (snapshot / "10_scripts").iterdir()} == names, "snapshot_unmanifested_file")
++    return spec
++
++
++def verify_terminal_custody(root, policy):
++    snapshot = Path(root) / CUSTODY
++    spec = snapshot_sources(snapshot)
++    pins = {Path(row["path"]).name: row["sha256"] for row in spec["sources"]}
++    qualified = reference(root, policy["operational_allocation"]["qualification_reference"])
++    require(set(qualified["source_pins"]) == set(OLD_SOURCES), "old_qualified_source_set")
++    require(all(pins.get(name) == pin for name, pin in qualified["source_pins"].items()),
++            "old_qualified_source_identity")
++    interface = reference(root, policy["proposal_interface"])
++    require(all(pins.get(Path(row["path"]).name) == row["sha256"] for row in interface["sources"]),
++            "old_interface_source_identity")
++    return {"snapshot_sha256": sha(raw_file(snapshot / "snapshot.json")),
++            "proposal_interface": policy["proposal_interface"],
++            "qualification_reference": policy["operational_allocation"]["qualification_reference"]}
++
++
++def terminal_if_current(root):
++    registry = json.loads(raw_file(Path(root) / REGISTRY))
++    current = registry.get("development_supply") or {}
++    if current.get("enabled") is not True:
++        return None
++    policy = reference(root, {k: current[k] for k in ("path", "sha256")})
++    if policy.get("policy_id") != POLICY_ID:
++        return None
++    require(current["path"] == POLICY_PATH and current["sha256"] == POLICY_SHA,
++            "terminal_pointer_identity")
++    policy, rows = settled07_records(root)
++    custody = verify_terminal_custody(root, policy)
++    tokens = sum(row[1]["source_reference"]["usage"]["total_tokens"] for row in rows)
++    return policy, {"status": "WAIT_BOUNDED_ALLOCATION_REVIEW", "proposal_reserved": 2,
++        "programs_published": 0, "model_calls_consumed": 2, "total_tokens": tokens,
++        "no_refund_or_automatic_budget_refill": True, "historical_consumer": custody,
++        "scope": "EXACT_SETTLED07_RECORDS_AND_CODE_CUSTODY_NOT_LIVE_QUALIFICATION",
++        "economic_result": None, "canonical_task_absence": "NOT_ASSERTED_BY_DISPLAY",
++        "admission_allowed": False, "old_active_fallback": False}

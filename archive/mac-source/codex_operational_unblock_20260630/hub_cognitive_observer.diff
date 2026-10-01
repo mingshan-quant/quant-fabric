@@ -1,0 +1,95 @@
+--- pre_patch/hub_cognitive_observer.py	2026-07-01 00:06:31
++++ hub_cognitive_observer.py	2026-07-01 00:07:16
+@@ -448,6 +448,8 @@
+                     json.dump(sched, f, indent=2, ensure_ascii=False)
+     except Exception as e:
+         print(f"RANKING REFRESH EXCEPTION: {e}")
++
++    canonical_refresh_needed = False
+ 
+     # === ORGAN: data backfill absorber — evidence truth before new planning ===
+     try:
+@@ -463,6 +465,33 @@
+                 print(f"DATA BACKFILL ABSORBER ERROR: {result.stderr[:300]}")
+     except Exception as e:
+         print(f"DATA BACKFILL ABSORBER EXCEPTION: {e}")
++
++    # === ORGAN: BNB min-backtest absorber — close fresh 5m/15m evidence ===
++    try:
++        min_backtest_absorber = (
++            ROOT / "10_scripts" / "evidence_index_bnb_min_backtest_absorber.py"
++        )
++        if min_backtest_absorber.exists():
++            result = subprocess.run(
++                [str(PYTHON), str(min_backtest_absorber)],
++                capture_output=True, text=True, timeout=60
++            )
++            if result.returncode == 0 and result.stdout.strip():
++                payload = json.loads(result.stdout)
++                canonical_refresh_needed = bool(
++                    payload.get("absorbed_count")
++                )
++                print(
++                    "BNB MIN BACKTEST ABSORBER: "
++                    + result.stdout.strip()[:300]
++                )
++            elif result.returncode != 0:
++                print(
++                    "BNB MIN BACKTEST ABSORBER ERROR: "
++                    + result.stderr[:300]
++                )
++    except Exception as e:
++        print(f"BNB MIN BACKTEST ABSORBER EXCEPTION: {e}")
+ 
+     # === ORGAN: parameter-matrix absorber — close evidence before planning ===
+     try:
+@@ -475,6 +504,14 @@
+                 capture_output=True, text=True, timeout=60
+             )
+             if result.returncode == 0 and result.stdout.strip():
++                try:
++                    payload = json.loads(result.stdout)
++                    canonical_refresh_needed = (
++                        canonical_refresh_needed
++                        or bool(payload.get("new_entries"))
++                    )
++                except Exception:
++                    pass
+                 print(
+                     "PARAMETER MATRIX ABSORBER: "
+                     + result.stdout.strip()[:300]
+@@ -487,6 +524,34 @@
+     except Exception as e:
+         print(f"PARAMETER MATRIX ABSORBER EXCEPTION: {e}")
+ 
++    # Refresh canonical Hub state only when an absorber appended new truth.
++    if canonical_refresh_needed:
++        for script_name in (
++            "bnb_factory_stage3.py",
++            "bnb_factory_state_v2.py",
++        ):
++            try:
++                script = ROOT / "10_scripts" / script_name
++                if not script.exists():
++                    print(f"CANONICAL REFRESH MISSING: {script}")
++                    continue
++                result = subprocess.run(
++                    [str(PYTHON), str(script)],
++                    capture_output=True, text=True, timeout=90
++                )
++                if result.returncode == 0:
++                    print(
++                        f"CANONICAL REFRESH {script_name}: "
++                        + result.stdout.strip()[:300]
++                    )
++                else:
++                    print(
++                        f"CANONICAL REFRESH {script_name} ERROR: "
++                        + result.stderr[:300]
++                    )
++            except Exception as e:
++                print(f"CANONICAL REFRESH {script_name} EXCEPTION: {e}")
++
+     # === ORGAN: observer_candidate_bridge — runs EVERY cycle (not gated by ranking age) ===
+     try:
+         bridge_script = ROOT / "10_scripts" / "observer_candidate_bridge.py"

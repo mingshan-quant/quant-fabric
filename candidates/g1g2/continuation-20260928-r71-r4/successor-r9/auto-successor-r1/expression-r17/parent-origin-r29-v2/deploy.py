@@ -1,0 +1,89 @@
+"""Qualified two-source/four-launcher CAS, preserving live databases and original opt-in."""
+import argparse
+from contextlib import ExitStack
+from datetime import datetime,timezone
+import fcntl
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+ROOT=Path('/opt/quant-fabric');HERE=Path(__file__).resolve().parent;BASE=HERE.parent
+spec=importlib.util.spec_from_file_location('_retained_r24_deploy',BASE/'layout-resume-r24/deploy_accepted.py')
+P=importlib.util.module_from_spec(spec);spec.loader.exec_module(P)
+def transition(U,path,pin):
+    m=json.loads(U.raw(HERE/'review/manifest.json'));P.accepted(U,path,pin,HERE/'review/manifest.json');U.verify_manifest_files(m)
+    scope=m['consumer_migration_scope'];before=U.raw(HERE/'review/registry-before.json')
+    target=ROOT/'09_configs/research_programs_v1.json';U.require(U.raw(target)==before,'current_registry_exact_CAS')
+    registry=json.loads(before);pointer=registry['development_supply']
+    U.require(pointer['consumer_migration']==m['prior_migration'] and pointer['proposal_layout_resume']==scope['proposal_layout_resume'],'accepted_predecessor_and_same_original_optin')
+    oldscope=json.loads(U.checked(pointer['consumer_migration']))['scope']
+    for key in('policy','effects','original_source_pins','proposal_layout_resume','historical_expression_migration'):
+        U.require(scope[key]==oldscope[key],'same_authority:'+key)
+    changed={}
+    for name,pin_ in m['original_source_pins'].items():
+        p=ROOT/'10_scripts'/name;U.require(U.sha(U.raw(p))==pin_,'source_CAS:'+name)
+        if pin_!=scope['replacement_source_pins'][name]:
+            data=U.raw(HERE/name);U.require(U.sha(data)==scope['replacement_source_pins'][name],'candidate_pin');changed[p]=data
+    for rel,pin_ in m['history_unchanged'].items():U.require(U.sha(U.raw(ROOT/rel))==pin_,'original_history')
+    plan=m['launcher_plan'];U.checked(plan['receiver_config_unchanged'])
+    for p,pin_ in plan['unchanged_production_owner_pins'].items():U.require(U.sha(U.raw(Path(p)))==pin_,'owner_identity')
+    for row in plan['launchers']:
+        p=Path(row['target']);data=U.raw(p)
+        U.require(U.sha(data)==row['before_sha256'] and data.count(plan['old_prefix'].encode())==1,'launcher_CAS')
+        replacement=U.checked({'path':row['staged_path'],'sha256':row['after_sha256']})
+        U.require(data.replace(plan['old_prefix'].encode(),plan['new_prefix'].encode(),1)==replacement,'launcher_prefix_only')
+        changed[p]=replacement
+    migration={'schema_version':scope['schema_version'],'scope':scope,'acceptance':U.ref(path)}
+    destination=HERE/'accepted/consumer_migration.json';data=U.encoded(migration);destination.parent.mkdir(parents=True,exist_ok=True)
+    if destination.exists():U.require(U.raw(destination)==data,'immutable_new_migration')
+    else:
+        with destination.open('xb')as f:f.write(data)
+    pointer['consumer_migration']=U.ref(destination)
+    return m,changed,before,U.encoded(registry)
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--acceptance',type=Path,required=True);p.add_argument('--acceptance-sha256',required=True);a=p.parse_args()
+    U=P.helpers();R=U.retained_helpers();R.OUT=HERE/'review'
+    m,changed,before,after=transition(U,a.acceptance,a.acceptance_sha256)
+    U.require(os.statvfs(ROOT).f_bavail*os.statvfs(ROOT).f_frsize>=4294967296,'capacity_floor')
+    policy=json.loads(U.checked(m['consumer_migration_scope']['policy']))
+    U.require(datetime.now(timezone.utc)<datetime.fromisoformat(policy['expires_at'].replace('Z','+00:00')),'policy_deadline')
+    P.quiescent(U,R);old={};started=False;registry=ROOT/'09_configs/research_programs_v1.json'
+    with ExitStack()as locks:
+        for p in(Path('/run/lock/quant-fabric-research-observer.lock'),ROOT/'14_ledgers/.research_development_supply.lock',ROOT/'14_ledgers/.research_program_admission.lock',ROOT/'09_configs/research_settlement_receiver_state/.lock'):
+            f=locks.enter_context(p.open('a'));fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        try:
+            P.quiescent(U,R);R.stop_owners()
+            U.require(transition(U,a.acceptance,a.acceptance_sha256)==(m,changed,before,after),'fenced_CAS')
+            old={p:(U.raw(p),p.stat().st_mode&0o777)for p in changed};started=True
+            for p,data in changed.items():R.atomic(p,data,old[p][1])
+            U.require(U.raw(registry)==before,'registry_last_CAS');R.atomic(registry,after)
+            scope=HERE/'review/consumer_migration_scope.json';owners=HERE/'review/consumer_owner_scope.json'
+            cmd=[str(ROOT/'06_services/cloud-hub-api/venv/bin/python'),'-B',str(ROOT/'10_scripts/research_consumer_bootstrap.py'),'--root',str(ROOT),'--scope',str(scope),'--scope-sha256',U.sha(U.raw(scope)),'--owner-scope',str(owners),'--owner-scope-sha256',U.sha(U.raw(owners)),'--entry',str(HERE/'live_probe.py'),'--']
+            result=subprocess.run(cmd,capture_output=True,text=True,timeout=90,env=dict(os.environ,PYTHONPATH=str(ROOT/'10_scripts')))
+            out=HERE/'review'/('actual-runtime-'+str(time.time_ns())+'.json')
+            R.atomic(out,U.encoded({'exit_code':result.returncode,'stdout':result.stdout,'stderr':result.stderr}))
+            result.check_returncode();proof=json.loads(result.stdout)
+            U.require(proof['status']=='R29_ORIGINAL_PROPOSAL_FULL_OFFLINE_MATERIALIZATION_PASS' and proof['dispatch'] is False,'actual_full_materializer')
+            R.command('systemctl','daemon-reload');health=R.start_owners_serialized(R.owner_readiness_budget())
+            U.require(U.raw(registry)==after,'post_restart_registry')
+            receipt={'status':'QUALIFIED_PARENT_BINDING_DEPLOYED_FULL_MATERIALIZER_PASS','at':datetime.now(timezone.utc).isoformat(),
+                'manifest':U.ref(HERE/'review/manifest.json'),'qualification':U.ref(a.acceptance),'health':health,
+                'owners':U.owner_observation(R),'probe':U.ref(out),'changed_source_count':2,'launcher_count':4,
+                'layout_optin_preserved':True,'database_restored':False,'model_calls':0,'manual_dispatch':False}
+            target=HERE/'review/deployment.json';R.atomic(target,U.encoded(receipt))
+            runtime=dict(m,manifest_id=m['manifest_id']+'-runtime',qualification=U.ref(a.acceptance),
+                deployment=U.ref(target),actual_probe=U.ref(out),candidate_deployed=True)
+            runtime['files']=[*m['files'],*[dict(**U.ref(p),bytes=len(U.raw(p)))for p in(target,out)]]
+            destination=HERE/'runtime-review/manifest.json';destination.parent.mkdir(parents=True,exist_ok=True)
+            U.require(not destination.exists(),'runtime_unique');R.atomic(destination,U.encoded(runtime))
+            print(json.dumps({'deployment':U.ref(target),'runtime_manifest':U.ref(destination)}))
+        except BaseException as exc:
+            original=R.restore_files
+            def restore(owned,path,b,d):
+                U.require(U.raw(path)in(b,d),'rollback_registry_no_later_writer')
+                for p,item in owned.items():U.require(U.raw(p)in(changed[p],item[0]),'rollback_own_file')
+                return original(owned,path,b,d)
+            R.restore_files=restore;R.recover_after_failure(old,registry,before,after,started,exc);raise
+if __name__=='__main__':main()

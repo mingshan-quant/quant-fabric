@@ -1,0 +1,47 @@
+{
+  "parsed": 4413,
+  "failures": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_unknown_member_blocks_entire_recovery_before_first_exchange-ig0iplba/supply.exchange.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_mixed_four_file_crash_recovery_at_every_boundary-u_fci0qa/0/10_scripts/research_development_supply_contract.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_mixed_four_file_crash_recovery_at_every_boundary-u_fci0qa/0/10_scripts/research_development_operational_allocation.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_mixed_four_file_crash_recovery_at_every_boundary-u_fci0qa/0/10_scripts/research_development_publication.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_mixed_four_file_crash_recovery_at_every_boundary-u_fci0qa/0/run/supply.exchange.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_unknown_member_blocks_entire_recovery_before_first_exchange-ig0iplba/10_scripts/research_development_supply_contract.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_unknown_member_blocks_entire_recovery_before_first_exchange-ig0iplba/10_scripts/research_development_operational_allocation.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/deploy-versioned-r1/offline-tests-42jyunz3/test_unknown_member_blocks_entire_recovery_before_first_exchange-ig0iplba/10_scripts/research_development_publication.py",
+      "error_type": "SyntaxError",
+      "line": 1
+    }
+  ],
+  "business_execution": false,
+  "classification": "8 intentional crash fixtures retained under fixtures/negative; not corrected/retested as runtime"
+}

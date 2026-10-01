@@ -1,0 +1,11 @@
+--- /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/candidate/10_scripts/research_development_supply.py	2026-10-01 10:50:03
++++ /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/candidate/10_scripts/research_development_supply.py	2026-10-01 13:35:05
+@@ -908,7 +908,7 @@
+         selection,evidence=program_runtime(program,root)
+         rounds=rounds_at(root,policy)
+         planning=planning_rounds(root,policy,rounds)
+-        format_negative=(bool(planning) and planning[-1]['decision'].get('status')==
++        format_negative=(bool(planning) and planning[-1].get('decision',{}).get('status')==
+                          'ORIGINAL_FORMAT_REJECTED_SEMANTIC_ABSTENTION')
+         # Original allocator gates (expiry, quiescence, caps) run on raw history.
+         choose=decision(policy,rounds if format_negative else planning,selection['status'],now)

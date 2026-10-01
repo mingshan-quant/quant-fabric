@@ -1,0 +1,20 @@
+--- a/10_scripts/v8_canonical_kernel.py
++++ b/10_scripts/v8_canonical_kernel.py
+@@ -167,6 +167,7 @@
+     *,
+     root: Path = DEFAULT_ROOT,
+     metadata: dict | None = None,
++    precommit_check=None,
+ ) -> dict:
+     root = Path(root).resolve()
+     initialize(root)
+@@ -199,6 +200,9 @@
+             ).fetchone()
+             conn.execute("COMMIT")
+         else:
++            # A trusted caller may bind its decision to this write transaction.
++            if precommit_check is not None:
++                precommit_check(conn)
+             writer_epoch = conn.execute(
+                 "SELECT value FROM kernel_meta WHERE key='writer_epoch'"
+             ).fetchone()["value"]

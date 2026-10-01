@@ -1,0 +1,20 @@
+--- a/10_scripts/canonical_delivery_registry.py
++++ b/10_scripts/canonical_delivery_registry.py
+@@ -1160,13 +1160,13 @@
+         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+         rows = read_jsonl(LEDGER)
+         known_ids = {str(row.get("event_id") or "") for row in rows}
++        # Historical, baseline and reclassified deliveries can also be pending.
++        # ACK records transport only; require a registered identity, not a
++        # particular discovery event. An ACK alone cannot establish identity.
+         known_delivery_ids = {
+             str(row.get("delivery_identity") or "")
+             for row in rows
+-            if row.get("event_type") in {
+-                "DISCOVERED_NEW_DELIVERY",
+-                "DELIVERY_MANIFEST_MUTATION",
+-            }
++            if row.get("event_type") != "DELIVERY_NOTIFICATION_ACK"
+         }
+         if delivery_identity not in known_delivery_ids:
+             raise ValueError("unknown_delivery_identity")

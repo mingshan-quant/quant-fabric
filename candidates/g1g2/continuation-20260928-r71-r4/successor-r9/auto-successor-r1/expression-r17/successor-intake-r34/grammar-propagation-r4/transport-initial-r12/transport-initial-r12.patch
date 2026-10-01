@@ -1,0 +1,442 @@
+diff --git a/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/candidate/10_scripts/research_development_supply.py b/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_development_supply.py
+index ecd294d..3fce4ad 100644
+--- a/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/candidate/10_scripts/research_development_supply.py
++++ b/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_development_supply.py
+@@ -559,6 +559,16 @@ def bind_prospective_request_grammar(root,policy,context,material_proof):
+         context['request_grammar_projection']=copy.deepcopy(marker)
+ 
+ 
++def bind_prospective_initial_transport(root,policy,sequence,context):
++    """Only new initial-material reuse may acquire an authenticated v4 marker."""
++    if 'initial_transport' in context:
++        raise ValueError('supply_new_context_preexisting_transport')
++    from research_supply_migration import initial_transport_marker
++    marker=initial_transport_marker(root,policy,sequence,context)
++    if marker is not None:
++        context['initial_transport']=copy.deepcopy(marker)
++
++
+ def verify_governance_format_negative(root,policy,request,original_decision):
+     """Read-only v2 proof after signed-scope and original canonical authentication."""
+     from research_supply_migration import resolve, PROMPT_CAPABILITY_SCHEMA
+@@ -695,6 +705,9 @@ def validate_request(task,root=ROOT,*,for_admission=True,allow_resolved=False):
+     if 'material_initial' in context:
+         from research_development_material_reopen import verify_initial_context
+         verify_initial_context(root,policy,context,for_admission=for_admission)
++        if for_admission:
++            from research_supply_migration import verify_initial_transport
++            verify_initial_transport(root,policy,seq,context)
+         if for_admission and (registry.get('development_supply') or {}).get('initial_material') != context['material_initial']['descriptor_reference']:
+             raise ValueError('supply_initial_material_revoked')
+     elif 'material_reopen' in context or ('material_projection' in context and 'delegated_allocation' not in policy):
+@@ -961,6 +974,7 @@ def observer_candidate(root=ROOT):
+                     context['material_reuse_basis']={'previous_sequence':rounds[-1]['sequence'],
+                         'previous_status':rounds[-1]['decision']['status'],
+                         'material_role':'REUSED_FROZEN_INPUT_NOT_NEW_INFORMATION'}
++                    bind_prospective_initial_transport(root,policy,choose['sequence'],context)
+             if material is not None:
+                 context['material_reopen']=material['context']
+                 context['material_projection']=material['projection']
+diff --git a/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/registration-recovery-r10/research_material_projection.py b/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_material_projection.py
+index 55ef44c..1c9f2d4 100644
+--- a/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/registration-recovery-r10/research_material_projection.py
++++ b/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_material_projection.py
+@@ -14,6 +14,7 @@ from pathlib import PurePosixPath
+ CONTRACT = 'development_material_projection_v1'
+ FEATURE_CONTRACT = 'development_material_projection_v2'
+ PROMPT_CONTRACT = 'typed_material_guidance_v3'
++INITIAL_TRANSPORT = 'research_initial_material_transport_v2_grid'
+ SAMPLE = 'DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS'
+ SHA = re.compile(r'[0-9a-f]{64}')
+ MAX_SOURCE_BYTES = 32 * 1024 * 1024
+@@ -604,8 +605,87 @@ def expression_lossless_enabled(policy, context):
+             and capability.get('schema_version')=='research_expression_context_v1')
+ 
+ 
++def initial_lossless_enabled(policy, sequence, context, control_field, pref):
++    marker = context.get('initial_transport')
++    if marker is None:
++        return False
++    require(control_field == 'material_initial'
++            and type(sequence) is int and sequence >= 2
++            and type(marker) is dict
++            and set(marker) == {'schema_version', 'sequence', 'prior_sequence',
++                                'prior_status', 'policy_id', 'projection_reference',
++                                'migration_scope_sha256'}, 'initial_transport_scope')
++    require(marker['schema_version'] == INITIAL_TRANSPORT
++            and marker['sequence'] == sequence
++            and marker['prior_sequence'] == sequence - 1
++            and marker['prior_status'] in {'PROPOSAL_REJECTED', 'PROPOSAL_VALIDATED_NO_EXECUTION'}
++            and marker['policy_id'] == policy['policy_id']
++            and marker['projection_reference'] == pref
++            and type(marker['migration_scope_sha256']) is str
++            and SHA.fullmatch(marker['migration_scope_sha256']), 'initial_transport_identity')
++    basis = context.get('material_reuse_basis')
++    require(type(basis) is dict
++            and basis == {'previous_sequence': sequence - 1,
++                          'previous_status': marker['prior_status'],
++                          'material_role': 'REUSED_FROZEN_INPUT_NOT_NEW_INFORMATION'}
++            and len(context.get('previous_proposals', [])) >= 1
++            and type(policy.get('finite_allocation')) is dict
++            and set(policy['finite_allocation']) == {'schema_version', 'decision_id', 'resource_id'}
++            and policy['finite_allocation']['schema_version'] == 'research_finite_allocation_v1'
++            and 'material_contract' in policy
++            and not ({'delegated_allocation', 'operational_allocation', 'same_contract_repair'} & set(policy)),
++            'initial_transport_prospective_finite_reuse')
++    return True
++
++
++def reconstruct_initial_grid(view, source_projection):
++    """Invert v2 against the hash-bound frozen source projection."""
++    require(type(view) is dict and view.get('contract') == 'development_model_material_lossless_grid_v2'
++            and view.get('transport_view', {}).get('mode') == 'lossless_uniform_timestamp_grid_v2'
++            and view.get('source_projection_contract') in {CONTRACT, FEATURE_CONTRACT},
++            'initial_grid_marker')
++    grid = view['transport_view']
++    require(grid.get('source_projection_reference_location') ==
++            'frozen_material_projection.projection_reference'
++            and grid.get('source_rows') == grid.get('shown_rows')
++            and type(grid.get('source_rows')) is int and grid['source_rows'] > 0
++            and grid.get('omitted_rows') == grid.get('omitted_values') == 0
++            and grid.get('executor_unchanged') is True, 'initial_grid_lossless_counts')
++    clock = grid['timestamp_ms']
++    require(type(clock) is dict and set(clock) == {'formula', 'start_ms', 'cadence_ms'}
++            and clock['formula'] == 'start_ms + zero_based_row_index * cadence_ms'
++            and type(clock['start_ms']) is int
++            and type(clock['cadence_ms']) is int and clock['cadence_ms'] == 3600000,
++            'initial_grid_clock')
++    restored = copy.deepcopy(view)
++    restored['contract'] = restored.pop('source_projection_contract')
++    restored.pop('transport_view')
++    for item in [restored['ohlcv']] + restored.get('feature_materials', []):
++        require(item.get('timestamp_encoding') == 'transport_view.timestamp_ms'
++                and type(item.get('columns')) is list
++                and type(item.get('rows')) is list
++                and len(item['rows']) == grid['source_rows']
++                and all(type(row) is list and len(row) == len(item['columns']) for row in item['rows']),
++                'initial_grid_member_shape')
++        item.pop('timestamp_encoding')
++        item['columns'] = ['timestamp_ms'] + item['columns']
++        item['rows'] = [[clock['start_ms'] + i * clock['cadence_ms']] + row
++                        for i, row in enumerate(item['rows'])]
++    require(type(source_projection) is dict
++            and len(restored['parent']['excerpts']) == len(source_projection['parent']['excerpts']),
++            'initial_grid_frozen_parent')
++    for excerpt, source in zip(restored['parent']['excerpts'],
++                               source_projection['parent']['excerpts']):
++        require('semantic_ast' not in excerpt and type(source.get('semantic_ast')) is str,
++                'initial_grid_ast_source')
++        excerpt['semantic_ast'] = source['semantic_ast']
++    require(restored == source_projection, 'initial_grid_exact_source')
++    return restored
++
++
+ def compose_material_request(policy, sequence, context, observations, grammar_prefix, projection, pref, control_field):
+-    lossless_v2 = control_field == 'material_reopen' and lossless_v2_enabled(policy, context)
++    initial_v2 = initial_lossless_enabled(policy, sequence, context, control_field, pref)
++    lossless_v2 = (control_field == 'material_reopen' and lossless_v2_enabled(policy, context)) or initial_v2
+     expression_v3 = expression_lossless_enabled(policy, context)
+     lossless = lossless_v2 or expression_v3
+     nonce = digest({'policy': digest(policy), 'sequence': sequence, 'context': context})[:32]
+@@ -623,7 +703,13 @@ def compose_material_request(policy, sequence, context, observations, grammar_pr
+         'excluded_control_fields': {'/' + control_field: 'frozen_request.context.' + control_field + '; not research observations'},
+         'relocated_fields': {'/material_projection': '/input_artifact/observations/material_projection'},
+     }
+-    if lossless_v2:
++    if initial_v2:
++        # The marker is control identity, already retained in the frozen context
++        # and bound by full_context_sha256; it is not research feedback.
++        feedback.pop('initial_transport')
++        feedback['material_feedback_projection']['control_custody_base'] = 'frozen_request.context'
++        feedback['material_feedback_projection']['relocated_control_fields'] = ['/initial_transport']
++    if lossless_v2 and not initial_v2:
+         execution = feedback['observed_execution_context']
+         relocated = []
+         for name in ('reference', 'contract_reference', 'semantic_execution_sha256'):
+@@ -698,7 +784,7 @@ def compose_material_request(policy, sequence, context, observations, grammar_pr
+                              'start_ms': start, 'cadence_ms': cadence}}
+         visible['ohlcv']['columns'] = visible['ohlcv']['columns'][1:]
+         visible['ohlcv']['rows'] = [row[1:] for row in bars]
+-    if (control_field == 'material_initial' and feedback.get('previous_proposals')
++    if (control_field == 'material_initial' and feedback.get('previous_proposals') and not lossless
+             and visible.get('contract') != 'development_model_material_lossless_grid_v1'):
+         # R58: later bounded rounds retain all rows in the accepted lossless view.
+         bars = visible['ohlcv']['rows']
+@@ -735,6 +821,8 @@ def compose_material_request(policy, sequence, context, observations, grammar_pr
+         original_ast = excerpt.pop('semantic_ast')
+         if not lossless:
+             excerpt['semantic_ast_sha256'] = sha(original_ast.encode())
++    if initial_v2:
++        reconstruct_initial_grid(visible, projection)
+     material_observation = {'kind': 'frozen_material_projection', 'projection_reference': pref,
+                             'fingerprint': projection['material_fingerprint'], 'projection': visible,
+                             'semantic_ast_transport': 'exact_source_code_visible_AST_recomputable_from_frozen_projection'}
+diff --git a/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/candidate/10_scripts/research_supply_migration.py b/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_supply_migration.py
+index 6d0320a..a8747a5 100644
+--- a/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/candidate/10_scripts/research_supply_migration.py
++++ b/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_supply_migration.py
+@@ -8,11 +8,26 @@ import importlib
+ import json
+ from pathlib import Path
+ 
+-from research_development_supply_contract import sha, encoded
++from research_development_supply_contract import sha, encoded, digest
+ 
+ SCHEMA = "research_supply_consumer_migration_v1"
+ EXPRESSION_SCHEMA = "research_supply_consumer_migration_v2_expression"
+ PROMPT_CAPABILITY_SCHEMA = "research_supply_consumer_migration_v3_prompt_capability"
++INITIAL_TRANSPORT_SCHEMA = "research_supply_consumer_migration_v4_initial_transport"
++INITIAL_TRANSPORT_MARKER = "research_initial_material_transport_v2_grid"
++INITIAL_TRANSPORT_CHANGED = frozenset({"research_development_supply.py",
++    "research_material_projection.py", "research_supply_migration.py"})
++SOURCE60_MANIFEST = {
++    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/"
++            "r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/"
++            "grammar-propagation-r4/pending-consumer-r8/deployment/runtime-review/manifest.json",
++    "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6",
++}
++SOURCE60_EVENT_ID = "d3c08650be6301be935024ea8249da69aefbdf077f1f35b27d1fab27aa7937ed"
++SOURCE60_SIGNATURE = {
++    "path": "15_hub_acceptance/41604fe3c409638c9ae7567606687f0e19729fd7172a1988b1735568709dc889.44250cd685c640dabf8bd5d9d2193e8e.json",
++    "sha256": "cc07994a1ecfb1fcf361c5fefdfbba1f5de00e0dd83f0871395f81493f67ed0d",
++}
+ EXISTING_V3_RENDERER_SHA = "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+ PROMPT_CHANGED = frozenset({"research_supply_migration.py",
+     "research_development_material_reopen.py", "research_proposal_interface.py",
+@@ -130,6 +145,86 @@ def signed_receipt(root, accepted_ref, expected_scope):
+     return signature
+ 
+ 
++def accepted_source60(root, source):
++    """Authenticate the current source epoch without inventing a policy12 migration."""
++    require(source == {"manifest": SOURCE60_MANIFEST, "signature": SOURCE60_SIGNATURE,
++                       "registry_event_id": SOURCE60_EVENT_ID}, "source60_exact_identity")
++    manifest = reference(root, source["manifest"])
++    signature = reference(root, source["signature"])
++    import canonical_delivery_registry as registry
++    require(Path(registry.ROOT) == Path(root)
++            and not registry.acceptance_contract_errors(signature)
++            and signature["reviewed_by"] == "cloud-hub-01 / Hermes"
++            and signature["active_root_sha256"] == registry.root_sha256()
++            and signature["manifest_path"] == str(Path(root) / source["manifest"]["path"])
++            and signature["manifest_sha256"] == source["manifest"]["sha256"],
++            "source60_signature")
++    from research_supply_versions import raw_file
++    state = json.loads(raw_file(Path(root) / "14_ledgers/canonical_delivery_registry_state.json"))
++    rows = [row for row in state["deliveries"]
++            if row.get("manifest_path") == signature["manifest_path"]]
++    require(len(rows) == 1, "source60_current_delivery")
++    row = rows[0]
++    identity = registry.manifest_identity(Path(root) / source["manifest"]["path"],
++                                           root_binding=signature["active_root_sha256"])
++    require(row.get("event_id") == source["registry_event_id"]
++            and row.get("event_type") == row.get("status") == "CANONICAL_ACCEPTED"
++            and row.get("canonical_accepted") is True
++            and row.get("canonical_revalidation_required") is False
++            and row.get("source") == "signed_hub_acceptance_v3"
++            and row.get("acceptance_evidence_path") == str(Path(root) / source["signature"]["path"])
++            and row.get("acceptance_evidence_sha256") == source["signature"]["sha256"]
++            and row.get("canonical_decision") == signature["decision"]
++            and all(row.get(k) == signature.get(k) == v for k, v in identity.items())
++            and all(row.get(k) == signature[k] for k in
++                    ("reviewed_by", "reviewed_at", "p0_snapshot_sha256",
++                     "p1_snapshot_sha256", "p2_snapshot_sha256")),
++            "source60_registry_identity")
++    ledger = Path(root) / "14_ledgers/canonical_delivery_registry.jsonl"
++    require(ledger.resolve() == ledger and ledger.is_file(), "source60_ledger")
++    matched, latest = 0, None
++    with ledger.open("rb") as stream:
++        while True:
++            raw = stream.readline(262145)
++            require(len(raw) <= 262144 and stream.tell() <= 268435456,
++                    "source60_ledger_bound")
++            if not raw:
++                break
++            if not raw.strip():
++                continue
++            event = json.loads(raw)
++            if event.get("manifest_path") == signature["manifest_path"]:
++                latest = event
++            if event.get("event_id") == source["registry_event_id"]:
++                matched += 1
++                require(event == row, "source60_event_identity")
++    require(matched == 1 and latest == row, "source60_latest_event")
++    pins = manifest.get("consumer_migration_scope", {}).get("replacement_source_pins")
++    require(manifest.get("registry_role") == "CURRENT_FROZEN_DELIVERY"
++            and type(pins) is dict and len(pins) == 24
++            and manifest.get("source_scope_reference") is not None,
++            "source60_manifest_closure")
++    return pins
++
++
++def transport_source_binding(policy, scope, source_pins):
++    """Source60 closure is shared authority; policy12 keeps its own descriptors."""
++    old, new = scope["original_source_pins"], scope["replacement_source_pins"]
++    changed = {name for name in new if old.get(name) != new[name]}
++    require(old == source_pins and len(old) == len(new) == 24
++            and set(old) == set(new)
++            and changed == INITIAL_TRANSPORT_CHANGED
++            and old["active_root_contract.py"] ==
++                "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
++            and old["canonical_delivery_registry.py"] ==
++                "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
++            and old["research_consumer_bootstrap.py"] ==
++                "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
++            and scope["original_descriptors"] == {key: policy[key] for key in DESCRIPTORS},
++            "transport_source_epoch_policy12_descriptor_binding")
++    return True
++
++
+ def resolve(root, policy):
+     """Registry pointer opt-in; absence retains the original exact pin rule."""
+     from research_supply_versions import raw_file
+@@ -144,9 +239,11 @@ def resolve(root, policy):
+     require(reference(root, policy_ref) == policy, "current_policy_identity")
+     value = reference(root, ref)
+     require(set(value) == {"schema_version", "scope", "acceptance"}
+-            and value["schema_version"] in {SCHEMA, EXPRESSION_SCHEMA, PROMPT_CAPABILITY_SCHEMA}, "migration_shape")
++            and value["schema_version"] in {SCHEMA, EXPRESSION_SCHEMA, PROMPT_CAPABILITY_SCHEMA,
++                                            INITIAL_TRANSPORT_SCHEMA}, "migration_shape")
+     expression = value["schema_version"] == EXPRESSION_SCHEMA
+     prompt_projection = value["schema_version"] == PROMPT_CAPABILITY_SCHEMA
++    transport = value["schema_version"] == INITIAL_TRANSPORT_SCHEMA
+     scope = value["scope"]
+     fields = {"schema_version", "policy", "policy_id", "original_descriptors",
+               "replacement_descriptors", "original_source_pins", "replacement_source_pins", "effects"}
+@@ -154,6 +251,8 @@ def resolve(root, policy):
+         fields |= {"expression_capability", "renderer_revision"}
+     if prompt_projection:
+         fields |= {"expression_capability", "renderer_projection", "reopen_basis"}
++    if transport:
++        fields |= {"source_authority", "prior_rejection"}
+     layout = 'proposal_layout_resume' in scope
+     reviewed_terminal = 'reviewed_terminal_transition' in scope
+     if reviewed_terminal:
+@@ -164,8 +263,38 @@ def resolve(root, policy):
+         fields |= {'proposal_layout_resume','historical_expression_migration'}
+     require(set(scope) == fields
+             and scope["schema_version"] == value["schema_version"] and scope["policy"] == policy_ref
+-            and scope["policy_id"] == policy["policy_id"] and scope["effects"] == scope_effects(scope),
++            and scope["policy_id"] == policy["policy_id"]
++            and (transport or scope["effects"] == scope_effects(scope)),
+             "policy_and_effects")
++    if transport:
++        source_pins = accepted_source60(root, scope["source_authority"])
++        transport_source_binding(policy, scope, source_pins)
++        require(scope["original_source_pins"] == source_pins
++                and scope["effects"] == {
++                    **EFFECTS,
++                    "historical_negative_interpretation":
++                        "verified_format_rejected_semantic_abstention_v2"},
++                "transport_source_epoch_not_policy_epoch")
++        prior = scope["prior_rejection"]
++        require(type(prior) is dict and set(prior) == {"request", "decision"},
++                "transport_prior_references")
++        request, decision_row = reference(root, prior["request"]), reference(root, prior["decision"])
++        require(type(request.get("sequence")) is int
++                and request["sequence"] >= 1
++                and request["sequence"] < policy["budget"]["max_proposals"]
++                and request.get("policy_sha256") == digest(policy)
++                and request.get("context_sha256") == digest(request.get("context"))
++                and "initial_transport" not in request.get("context", {})
++                and request.get("task", {}).get("task_id") ==
++                    policy["policy_id"] + "-idea-" + str(request["sequence"]).zfill(2)
++                and decision_row.get("status") in {"PROPOSAL_REJECTED", "PROPOSAL_VALIDATED_NO_EXECUTION"}
++                and prior["request"]["path"] ==
++                    "11_packages/research_supply/" + policy["policy_id"] + "/requests/" +
++                    str(request["sequence"]).zfill(3) + "/request.json"
++                and prior["decision"]["path"] ==
++                    "11_packages/research_supply/" + policy["policy_id"] + "/requests/" +
++                    str(request["sequence"]).zfill(3) + "/decision.json",
++                "transport_original_rejection")
+     require(scope["original_descriptors"] == {k: policy[k] for k in DESCRIPTORS}
+             and set(scope["replacement_descriptors"]) == set(DESCRIPTORS), "descriptor_binding")
+     original, replacement = scope["original_source_pins"], scope["replacement_source_pins"]
+@@ -173,7 +302,7 @@ def resolve(root, policy):
+             and set(original) <= set(replacement)
+             and (set(replacement)-set(original) == {'research_proposal_layout_resume.py',
+                 'research_proposal_layout_derivation.py','fresh_behavior_identity.py'} if layout else
+-                 set(replacement) == set(original) if expression or prompt_projection else
++                 set(replacement) == set(original) if expression or prompt_projection or transport else
+                  set(replacement) - set(original) == {"research_supply_migration.py",
+                 "research_proposal_abstention.py", "research_proposal_rejection.py",
+                 "research_consumer_bootstrap.py"}), "source_set")
+@@ -187,6 +316,10 @@ def resolve(root, policy):
+         require({"research_supply_migration.py", "research_development_material_reopen.py"} <= changed,
+                 "prompt_projection_sources")
+         verify_prompt_projection(root, policy, scope)
++    if transport:
++        allowed = INITIAL_TRANSPORT_CHANGED
++        require(changed == INITIAL_TRANSPORT_CHANGED and len(original) == len(replacement) == 24,
++                "transport_exact_three_source_delta")
+     if layout:
+         allowed |= {'research_proposal_layout_resume.py','research_proposal_layout_derivation.py',
+                     'fresh_behavior_identity.py'}
+@@ -248,7 +381,7 @@ def resolve(root, policy):
+                 "descriptor_semantics:" + key)
+         for desc, pins in ((old, original), (new, replacement)):
+             require(isinstance(desc.get("sources"), list), "descriptor_sources")
+-            if prompt_projection:
++            if prompt_projection or transport:
+                 paths = [source.get("path") for source in desc["sources"]]
+                 require(len(paths) == len(set(paths)) and set(paths) ==
+                         {source["path"] for source in old["sources"]}, "prompt_descriptor_source_set")
+@@ -280,9 +413,58 @@ def descriptor(root, policy, key):
+     return reference(root, scope["replacement_descriptors"][key])
+ 
+ 
++def initial_transport_marker(root, policy, sequence, context):
++    """Authenticated prospective marker; never infer it from a schema alone."""
++    require(type(sequence) is int and sequence >= 1, "transport_sequence")
++    scope = resolve(root, policy)
++    if scope is None or scope["schema_version"] != INITIAL_TRANSPORT_SCHEMA:
++        require("initial_transport" not in context, "unqualified_initial_transport")
++        return None
++    prior = reference(root, scope["prior_rejection"]["request"])
++    decision_row = reference(root, scope["prior_rejection"]["decision"])
++    if sequence == 1:
++        require("initial_transport" not in context, "old_initial_transport")
++        return None
++    require(sequence == prior["sequence"] + 1
++            and decision_row["status"] in {"PROPOSAL_REJECTED", "PROPOSAL_VALIDATED_NO_EXECUTION"}
++            and context.get("material_reuse_basis") == {
++                "previous_sequence": prior["sequence"],
++                "previous_status": decision_row["status"],
++                "material_role": "REUSED_FROZEN_INPUT_NOT_NEW_INFORMATION"}
++            and "material_initial" in context and "material_projection" in context
++            and len(context.get("previous_proposals", [])) >= 1,
++            "transport_prospective_reuse")
++    return {
++        "schema_version": INITIAL_TRANSPORT_MARKER,
++        "sequence": sequence,
++        "prior_sequence": prior["sequence"],
++        "prior_status": decision_row["status"],
++        "policy_id": policy["policy_id"],
++        "projection_reference": context["material_initial"]["projection_reference"],
++        "migration_scope_sha256": sha(encoded(scope)),
++    }
++
++
++def verify_initial_transport(root, policy, sequence, context):
++    expected = initial_transport_marker(root, policy, sequence, context)
++    require(context.get("initial_transport") == expected,
++            "transport_marker_binding")
++    return expected
++
++
+ def renderer_reference(root, policy, context=None):
+     """Old requests use retained exact bytes; only explicit new context opts in."""
+     scope = resolve(root, policy)
++    if scope is not None and scope["schema_version"] == INITIAL_TRANSPORT_SCHEMA:
++        require(context is None or "expression_capability" not in context,
++                "transport_no_expression_upgrade")
++        renderer = reference(root, policy["template"])["materializer"]["dsl_source"]
++        require(renderer == {"path": "10_scripts/deterministic_hypothesis_dsl.py",
++                             "sha256": EXISTING_V3_RENDERER_SHA}
++                and scope["original_source_pins"]["deterministic_hypothesis_dsl.py"] ==
++                    EXISTING_V3_RENDERER_SHA,
++                "transport_retained_renderer")
++        return renderer
+     if scope is not None and scope["schema_version"] == PROMPT_CAPABILITY_SCHEMA:
+         if context is not None and "expression_capability" in context:
+             require(context["expression_capability"] == expression_context(scope), "expression_context_identity")

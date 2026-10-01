@@ -1,0 +1,263 @@
+--- previous117/post_activation_rollback.py
++++ recovery118/post_activation_rollback.py
+@@ -1,4 +1,4 @@
+-"""Candidate post-activation 117->116 rollback; never dispatches a Worker task."""
++"""Candidate post-activation 118->117 rollback; never dispatches a Worker task."""
+ import argparse
+ import hashlib
+ import json
+@@ -10,8 +10,8 @@
+ 
+ 
+ PUBLISHERS = {
+-    117: ("publication117/publish_worker_v117.py",
+-          "58d314f0b0c603e8fc9fecdf8d6abacdaf38fa72fb1aba5b8a7518b752bf6654"),
++    118: ("publication118-final/publish_worker_v118.py",
++          "7868dea9bdd13ebb48b7902fb3cdf8ade21aa40d1457d24134423d7657cf58d0"),
+ }
+ GATE_SHA256 = "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+ NODE = "local-01"
+--- previous117/test_recovery.py
++++ recovery118/test_recovery.py
+@@ -23,15 +23,15 @@
+ HERE = Path(__file__).resolve().parent
+ C = HERE.parents[1]
+ D = C.parent
+-OLD = D / "paired-readiness-20260913/publication116/worker-v116"
+-GATE = C / "preimage/10_scripts/worker_dispatch_gate.py"
++OLD = D / "live-preflight-20260913/publication117/worker-v117"
++GATE = C / "source/10_scripts/worker_dispatch_gate.py"
+ API = C / "hub/candidate/06_services/cloud-hub-api/main.py"
+-API_SHA = "af377c63a29911738dc043ce5a43ed83c21250407382b41aecf5a8dcd0aa70d9"
++API_SHA = "33952aa0463871b77777109a8055c32a35f264c60113b5743dc038848665cf10"
+ MONITOR = D / "integrated-20260912/monitor-fix/manifest_version_check.py"
+ MONITOR_SHA = "8c0ab2fa4c14e3c0387bc73cfd202e072df1e937a1dac8a3c215164baf4328c3"
+-CHANGED = {"local_worker_client.py", "qf_paired_worker.py"}
++CHANGED = {"local_worker_client.py", "qf_paired_worker.py", "qf_research_artifact_transport.py"}
+ ADDED = set()
+-LEGACY_RECOVERY = D / "paired-readiness-20260913/worker/post-activation-recovery"
++LEGACY_RECOVERY = D / "live-preflight-20260913/worker/post-activation-recovery117"
+ BEHAVIOR_PROOF = []
+ 
+ 
+@@ -163,19 +163,19 @@
+         for name in CHANGED:
+             self.assertEqual((self.packages / self.pub.NAME / name).read_bytes(), self.active.members[name])
+         result = self.run_recovery()
+-        self.assertEqual(result["publisher_receipt"]["status"], "ROLLED_BACK_116_VERIFIED")
++        self.assertEqual(result["publisher_receipt"]["status"], "ROLLED_BACK_117_VERIFIED")
+         self.assertEqual({p.name for p in (self.packages / self.pub.NAME).iterdir()}, set(self.old.members))
+         for name, raw in self.old.members.items():
+             self.assertEqual((self.packages / self.pub.NAME / name).read_bytes(), raw)
+-        self.assertEqual((self.state / "target117.zip").read_bytes(), self.active.archive)
+-        self.assertEqual((self.state / "target117_manifest.json").read_bytes(), self.active.manifest)
++        self.assertEqual((self.state / "target118.zip").read_bytes(), self.active.archive)
++        self.assertEqual((self.state / "target118_manifest.json").read_bytes(), self.active.manifest)
+         self.unchanged_protected()
+ 
+     def test_interrupted_shared_member_restore_resumes_without_new_preimage(self):
+         operate = self.pub.operate
+         restored = self.pub.NAME + "/local_worker_client.py"
+         original_transaction = (self.state / "transaction.json").read_bytes()
+-        original_preimage = snapshot(self.state / "preimage116")
++        original_preimage = snapshot(self.state / "preimage117")
+ 
+         def fail(relative):
+             if relative == restored:
+@@ -193,9 +193,9 @@
+         self.assertEqual({p.name for p in (self.packages / self.pub.NAME).iterdir()}, set(self.active.members))
+         self.assertEqual((self.packages / self.pub.MANIFEST).read_bytes(), self.active.manifest)
+         self.run_recovery()
+-        self.pub.current_release(self.packages, 116)
++        self.pub.current_release(self.packages, 117)
+         self.assertEqual((self.state / "transaction.json").read_bytes(), original_transaction)
+-        self.assertEqual(snapshot(self.state / "preimage116"), original_preimage)
++        self.assertEqual(snapshot(self.state / "preimage117"), original_preimage)
+         self.unchanged_protected()
+ 
+     def test_original_pre_activation_gate_still_rejects_active_source(self):
+@@ -390,12 +390,12 @@
+         result, work = self.consume(handoff)
+         self.assertEqual(result["details"]["update_state"], "STAGED_WAITING_RESULT_ACK")
+         worker = self.fixture_worker
+-        active117 = work / "worker_releases/V1.1.23.117"
+-        active117.mkdir()
++        active118 = work / "worker_releases/V1.1.23.118"
++        active118.mkdir()
+         for name, raw in self.active.members.items():
+-            (active117 / name).write_bytes(raw)
+-        previous = {"release_dir": str(active117), "worker_version": "1.1.23.117",
+-                    "source_hash": self.pub.PINS[117]["source"], "status": "ACTIVE"}
++            (active118 / name).write_bytes(raw)
++        previous = {"release_dir": str(active118), "worker_version": "1.1.23.118",
++                    "source_hash": self.pub.PINS[118]["source"], "status": "ACTIVE"}
+         json_write(work / "active_worker_release.json", previous)
+         worker._startup_owner = "task_scheduler_worker_host"
+         worker._active_task_state_path = work / "active_task_state.json"
+@@ -412,7 +412,7 @@
+         worker._write_runtime_identity = lambda status: json_write(work / "identity_status.json", {"status": status})
+         return handoff, worker, work, previous
+ 
+-    def test_actual_handoff_waits_for_result_evidence_and_preserves_previous_117(self):
++    def test_actual_handoff_waits_for_result_evidence_and_preserves_previous_118(self):
+         handoff, worker, work, previous = self.activation_fixture()
+         before = snapshot(work)
+         worker._task_outbox_pending = lambda task_id: True
+@@ -425,7 +425,7 @@
+         self.assertTrue(result["ok"])
+         self.assertEqual(result["restart_owner"], "task_scheduler_worker_host")
+         active = json.loads((work / "active_worker_release.json").read_bytes())
+-        self.assertEqual(active["worker_version"], "1.1.23.116")
++        self.assertEqual(active["worker_version"], "1.1.23.117")
+         self.assertEqual(active["previous_release"], previous)
+         self.assertEqual(active["status"], "ACTIVATING")
+         self.assertFalse(worker._running)
+@@ -441,8 +441,8 @@
+         self.assertEqual(snapshot(work), post)
+         BEHAVIOR_PROOF.append({"test": self.id(), "native_handoff": result,
+                               "previous_release_retained": True,
+-                              "source_sha256": self.pub.PINS[117]["source"],
+-                              "target_source_sha256": self.pub.PINS[116]["source"],
++                              "source_sha256": self.pub.PINS[118]["source"],
++                              "target_source_sha256": self.pub.PINS[117]["source"],
+                               "supervisor_process_executed": False})
+ 
+     def test_actual_handoff_refuses_mutated_staged_source_without_pointer_change(self):
+@@ -455,29 +455,29 @@
+         self.assertEqual(json.loads((work / "active_worker_release.json").read_bytes()), previous)
+         self.assertTrue(worker._running)
+ 
+-    def test_restored_116_actual_legacy_behavior_and_idempotent_update(self):
++    def test_restored_117_actual_legacy_behavior_and_idempotent_update(self):
+         handoff, worker, work, _ = self.activation_fixture()
+         self.assertTrue(worker._perform_update_handoff_if_ready()["ok"])
+         active = json.loads((work / "active_worker_release.json").read_bytes())
+         restored_raw = (Path(active["release_dir"]) / self.pub.CLIENT).read_bytes()
+-        self.assertEqual(recovery.sha(restored_raw), self.pub.PINS[116]["source"])
++        self.assertEqual(recovery.sha(restored_raw), self.pub.PINS[117]["source"])
+         names = {"_execute_worker_self_update", "_manifest_identity_hash", "supported_task_types", "capabilities"}
+         namespace = original_functions(restored_raw, names, {
+             "datetime": datetime, "timezone": timezone, "Path": Path, "os": os,
+             "uuid": uuid, "json": json, "hashlib": hashlib, "zipfile": zipfile,
+-            "VERSION": "1.1.23.116", "now_iso": lambda: datetime.now(timezone.utc).isoformat(),
++            "VERSION": "1.1.23.117", "now_iso": lambda: datetime.now(timezone.utc).isoformat(),
+             "normalize_worker_version": lambda v: str(v).lstrip("Vv"),
+             "file_hash": lambda p: recovery.sha(Path(p).read_bytes()), "atomic_write_json": json_write}, True)
+-        legacy = type("Restored116", (), {name: namespace[name] for name in names})()
++        legacy = type("Restored117", (), {name: namespace[name] for name in names})()
+         legacy.__dict__.update(worker.__dict__)
+-        legacy._runtime_source_hash = self.pub.PINS[116]["source"]
+-        legacy._runtime_instance_id = "isolated-restored-116"
++        legacy._runtime_source_hash = self.pub.PINS[117]["source"]
++        legacy._runtime_instance_id = "isolated-restored-117"
+         legacy._local_package_identity = lambda **kwargs: {
+             "package_hash": handoff["target_identity"]["package_hash"],
+             "disk_source_hash": handoff["target_identity"]["source_hash"]}
+         legacy._download_url_to_file = lambda *args, **kwargs: self.fail("already satisfied must not fetch archive")
+         legacy._verified_release_manifest_runtime_capabilities = lambda: []
+-        self.assertNotIn("paired_live_preflight_v1", legacy.capabilities())
++        self.assertIn("paired_live_preflight_v1", legacy.capabilities())
+         self.assertIn("worker_paired_readiness", legacy.supported_task_types())
+         self.assertIn("research_paired_calibration", legacy.supported_task_types())
+         self.assertIn("research_paired_result_recovery", legacy.supported_task_types())
+@@ -486,7 +486,7 @@
+             self.assertEqual(result["details"]["update_state"], "ACTIVE_VERIFIED")
+             self.assertTrue(result["details"]["update_already_satisfied"])
+             self.assertFalse(result["restart_after_result"])
+-        BEHAVIOR_PROOF.append({"test": self.id(), "restored_116_legacy_tasks": True,
++        BEHAVIOR_PROOF.append({"test": self.id(), "restored_117_legacy_tasks": True,
+                               "native_already_satisfied_replay_count": 2,
+                               "archive_downloads_on_replay": 0,
+                               "source_sha256": recovery.sha(restored_raw),
+@@ -502,6 +502,13 @@
+         self.assertEqual(set(bodies(self.active.members[self.pub.CLIENT])), names)
+         self.assertEqual(bodies(self.active.members[self.pub.CLIENT]), bodies(self.old.members[self.pub.CLIENT]))
+         self.assertEqual(self.active.members["WorkerHost.ps1"], self.old.members["WorkerHost.ps1"])
++        for release in (self.active, self.old):
++            capability = original_functions(release.members[self.pub.CLIENT], {"capabilities"},
++                {"VERSION": f"1.1.23.{release.version}"}, True)["capabilities"]
++            probe = type("CapabilityProbe", (), {
++                "capabilities": capability,
++                "_verified_release_manifest_runtime_capabilities": lambda self: []})()
++            self.assertIn("paired_live_preflight_v1", probe.capabilities())
+         BEHAVIOR_PROOF.append({"test": self.id(), "unchanged_methods": sorted(names),
+                               "worker_host_sha256": recovery.sha(self.old.members["WorkerHost.ps1"]),
+                               "claim": "source/AST equality, not Windows supervisor execution"})
+@@ -511,7 +518,7 @@
+         raw = API.read_bytes()
+         self.assertEqual(recovery.sha(raw), API_SHA)
+         states, generation = {}, []
+-        observed = {"version": "1.1.23.117", "package_hash": self.pub.PINS[117]["archive"]}
++        observed = {"version": "1.1.23.118", "package_hash": self.pub.PINS[118]["archive"]}
+         def append(ledger, task):
+             self.assertEqual(ledger, "ISOLATED_TASK_LEDGER")
+             states[task["task_id"]] = task
+@@ -530,7 +537,7 @@
+             "self_update_task_target": lambda task: (task["params"]["target_worker_version"], task["params"]["package_hash"]),
+             "worker_update_retry_delay": lambda *args: None,
+             "worker_supports_self_update": lambda node: True,
+-            "next_task_id": lambda *args: "ISOLATED-native-117-to-116",
++            "next_task_id": lambda *args: "ISOLATED-native-118-to-117",
+             "append_jsonl": append, "TASKS_LEDGER": "ISOLATED_TASK_LEDGER",
+             "append_task_generation": generation.append,
+             "WORKER_PUBLIC_BASE_URL": "https://isolated.invalid:18080"}
+@@ -538,16 +545,16 @@
+         create = namespace["ensure_worker_upgrade_task"]
+         tid = create("local-01", "isolated explicit recovery fixture")
+         task = states[tid]
+-        self.assertEqual(task["params"]["target_worker_version"], "1.1.23.116")
++        self.assertEqual(task["params"]["target_worker_version"], "1.1.23.117")
+         self.assertEqual(recovery.verify_task(task, handoff, tid)["status"], "TASK_IDENTITY_MATCH_ONLY")
+         self.assertEqual(create("local-01", "isolated dedup"), tid)
+         self.assertEqual(len(states), 1)
+         self.assertEqual(generation[-1]["event"], "task_generation_deduped")
+-        observed.update(version="1.1.23.116", package_hash=self.pub.PINS[116]["archive"])
++        observed.update(version="1.1.23.117", package_hash=self.pub.PINS[117]["archive"])
+         self.assertEqual(create("local-01", "isolated after recovery"), "")
+         self.assertEqual(generation[-1]["event"], "task_generation_skipped")
+         self.assertEqual(len(states), 1)
+-        for variant in ("V1.1.23.117", "", None, "VV1.1.23.116", 116):
++        for variant in ("V1.1.23.118", "", None, "VV1.1.23.117", 117):
+             with self.assertRaisesRegex(recovery.Refused, "task_version_CAS"):
+                 recovery.verify_task({**task, "params": {**task["params"], "target_version": variant}}, handoff, tid)
+         BEHAVIOR_PROOF.append({"test": self.id(), "api_source_sha256": API_SHA,
+@@ -625,8 +632,8 @@
+         self.unchanged_protected()
+ 
+ 
+-class Reverse117Tests(ReverseCases, unittest.TestCase):
+-    version = 117
++class Reverse118Tests(ReverseCases, unittest.TestCase):
++    version = 118
+ 
+ 
+ def input_hashes():
+@@ -636,7 +643,7 @@
+         pub_path = C / relative
+         paths.append(pub_path)
+         for release in (version - 1, version):
+-            folder = OLD if release == 116 else pub_path.parent / f"worker-v{release}"
++            folder = OLD if release == 117 else pub_path.parent / f"worker-v{release}"
+             paths.extend(folder / ("local-worker-client_windows_v1" + suffix) for suffix in
+                          (f"_v{release}.zip", f"_v{release}_manifest.json"))
+         paths.append(pub_path.parent / f"worker-v{version}" / "CAS_RECEIPT.json")
+@@ -669,7 +676,7 @@
+                           if isinstance(n, ast.FunctionDef)}
+     old_functions = funcs(LEGACY_RECOVERY / "post_activation_rollback.py")
+     new_functions = funcs(HERE / "post_activation_rollback.py")
+-    adapted = {"publisher", "verify_task"}
++    adapted = set()
+     reused = {k: v for k, v in old_functions.items() if k not in adapted} == {
+         k: v for k, v in new_functions.items() if k not in adapted}
+     passed = result.wasSuccessful() and unchanged and reused
+@@ -682,8 +689,8 @@
+     report = {"status": "ISOLATED_PASS" if passed else "FAIL", "tests": result.testsRun,
+               "failures": len(result.failures), "errors": len(result.errors),
+               "input_hashes_unchanged": unchanged, "input_sha256": before,
+-              "proof": "frozen 117 publisher and current pinned gate; unmodified 117 updater/handoff and 116 legacy behavior via AST; historical monitor is an interface fixture, not current scheduler proof",
+-              "reverse_pair": [117, 116], "source_member_counts": [26, 26],
++              "proof": "frozen 118 publisher and current pinned gate; unmodified 118 updater/handoff and 117 legacy behavior via AST; historical monitor is an interface fixture, not current scheduler proof",
++              "reverse_pair": [118, 117], "source_member_counts": [26, 26],
+               "removed_current_members": sorted(ADDED), "restored_changed_members": sorted(CHANGED),
+               "old_wrapper_unchanged": unchanged, "wrapper_function_bodies_reused_except_publisher_path_and_task_version_alias": reused,
+               "transport_supervisor_ingestion": "ISOLATED_STUBS",

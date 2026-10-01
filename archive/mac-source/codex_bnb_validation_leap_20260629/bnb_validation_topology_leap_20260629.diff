@@ -1,0 +1,948 @@
+diff --git a/pre_patch/observer_candidate_bridge.py b/observer_candidate_bridge.py
+index 0250817..18742a4 100755
+--- a/pre_patch/observer_candidate_bridge.py
++++ b/observer_candidate_bridge.py
+@@ -31,6 +31,12 @@ DEDUP_STATE = f'{LEDGER}/observer_bridge_dedup_state.json'
+ CAPABILITY_NETWORK = '/opt/quant-fabric/04_reports/bnb_l02_capability_network_latest.json'
+ WORKER_MANIFEST = '/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json'
+ DATA_COVERAGE_STATE = f'{LEDGER}/bnb_data_coverage_state.json'
++TEMPORAL_ROBUSTNESS_WINDOWS = (
++    ('20250601', '20250901'),
++    ('20250901', '20251201'),
++    ('20251201', '20260301'),
++    ('20260301', '20260601'),
++)
+ 
+ NON_TERMINAL_OR_ACTIVE = {
+     'pending', 'claimed', 'running', 'completed', 'success', 'partial',
+@@ -1140,6 +1146,229 @@ def _radar_task_active(radar_stage, window_id):
+     )
+ 
+ 
++def _radar_parent_fingerprint(row):
++    parameter_set = dict(row.get('parameter_set') or {})
++    stable_parameter_set = {
++        key: parameter_set.get(key)
++        for key in (
++            'strategy_family',
++            'timeframe',
++            'roi',
++            'stoploss',
++            'buy_rsi',
++            'sell_rsi',
++            'entry_signal_mode',
++            'exit_signal_mode',
++            'adx_threshold',
++            'informative_timeframes',
++            'regime_consensus',
++            'fee',
++            'slippage_assumption',
++            'coverage_fingerprint',
++        )
++    }
++    material = {
++        'asset': DEFAULT_HOT_ASSET,
++        'strategy': row.get('strategy') or 'QuantFabricSampleStrategy',
++        'strategy_family': row.get('strategy_family_label')
++        or parameter_set.get('strategy_family'),
++        'parameter_set': stable_parameter_set,
++    }
++    return hashlib.sha256(
++        json.dumps(
++            material, ensure_ascii=False, sort_keys=True
++        ).encode('utf-8')
++    ).hexdigest()
++
++
++def _completed_temporal_windows(eq_rows, parent_fingerprint):
++    completed = set()
++    for row in eq_rows:
++        if (
++            row.get('pair') != DEFAULT_HOT_ASSET
++            or row.get('research_axis')
++            != 'strategy_family_temporal_robustness_v1'
++            or row.get('parent_fingerprint') != parent_fingerprint
++            or row.get('net_pnl') is None
++        ):
++            continue
++        window_id = str(
++            row.get('temporal_fold_id')
++            or row.get('radar_window_id')
++            or ''
++        )
++        if window_id:
++            completed.add(window_id)
++    return completed
++
++
++def _temporal_failed_attempts(fold_id):
++    attempts = 0
++    for row in recent_jsonl_records(f'{LEDGER}/tasks.jsonl', limit=5000):
++        params = row.get('params') if isinstance(row.get('params'), dict) else {}
++        gate = params.get('evidence_gate') if isinstance(
++            params.get('evidence_gate'), dict
++        ) else {}
++        if (
++            row.get('source_metric') == 'bnb_strategy_family_radar'
++            and params.get('radar_stage') == 'temporal_robustness'
++            and gate.get('temporal_fold_id') == fold_id
++            and str(row.get('status') or '').lower() == 'failed'
++        ):
++            attempts += 1
++    return attempts
++
++
++def _latest_temporal_failure_time(fold_id):
++    latest = None
++    for row in recent_jsonl_records(f'{LEDGER}/tasks.jsonl', limit=5000):
++        params = row.get('params') if isinstance(row.get('params'), dict) else {}
++        gate = params.get('evidence_gate') if isinstance(
++            params.get('evidence_gate'), dict
++        ) else {}
++        if (
++            row.get('source_metric') != 'bnb_strategy_family_radar'
++            or params.get('radar_stage') != 'temporal_robustness'
++            or gate.get('temporal_fold_id') != fold_id
++            or str(row.get('status') or '').lower() != 'failed'
++        ):
++            continue
++        stamp = parse_ts(
++            row.get('completed_at')
++            or row.get('timestamp')
++            or row.get('created_at')
++        )
++        if stamp and (latest is None or stamp > latest):
++            latest = stamp
++    return latest
++
++
++def _l02_freqtrade_resolution_after(failure_time):
++    if failure_time is None:
++        return {}
++    for record in reversed(
++        recent_jsonl_records(
++            f'{LEDGER}/evidence_index.jsonl', limit=5000
++        )
++    ):
++        if (
++            record.get('node_id') != 'local-02'
++            or record.get('evidence_type') != 'freqtrade_basic_doctor'
++        ):
++            continue
++        stamp = parse_ts(record.get('timestamp'))
++        if not stamp or stamp <= failure_time:
++            continue
++        stored_as = str(record.get('stored_as') or '')
++        document = read_json_file(
++            os.path.join(INBOX, stored_as), {}
++        ) or {}
++        freqtrade_probe = document.get('freqtrade')
++        if not isinstance(freqtrade_probe, dict):
++            continue
++        stderr = str(freqtrade_probe.get('stderr') or '')
++        if (
++            document.get('status_ok') is True
++            and document.get('result_status') == 'success'
++            and int(freqtrade_probe.get('returncode') or 0) == 0
++            and '4551' not in stderr
++        ):
++            return {
++                'evidence_ref': stored_as,
++                'content_sha256': record.get('content_sha256'),
++                'timestamp': record.get('timestamp'),
++                'task_id': record.get('task_id'),
++            }
++    return {}
++
++
++def _temporal_robustness_candidate(
++    source_row, source_task_id, eq_rows, resource_state
++):
++    """Replay one frozen parent fold for historical stability diagnostics."""
++    parent_fingerprint = _radar_parent_fingerprint(source_row)
++    completed = _completed_temporal_windows(
++        eq_rows, parent_fingerprint
++    )
++    parameter_set = dict(source_row.get('parameter_set') or {})
++    source_id = str(
++        source_row.get('parameter_set_id')
++        or source_row.get('variant')
++        or 'parent'
++    )
++    for fold_number, (start, end) in enumerate(
++        TEMPORAL_ROBUSTNESS_WINDOWS, 1
++    ):
++        fold_id = f'temporal_{start}_{end}'
++        failed_attempts = _temporal_failed_attempts(fold_id)
++        resolution = _l02_freqtrade_resolution_after(
++            _latest_temporal_failure_time(fold_id)
++        )
++        task_window_id = (
++            fold_id
++            if failed_attempts == 0
++            else (
++                f'{fold_id}_resolved_'
++                + str(resolution.get('content_sha256') or '')[:8]
++            )
++            if resolution
++            else f'{fold_id}_repair_{failed_attempts}'
++        )
++        if fold_id in completed:
++            continue
++        if (
++            failed_attempts >= 2
++            and not resolution
++        ) or _radar_task_active(
++            'temporal_robustness', task_window_id
++        ):
++            return None
++        fold_parameter_set = dict(parameter_set)
++        fold_parameter_set.update({
++            'parameter_set_id': f'tr{fold_number:02d}_parent',
++            'temporal_fold_id': fold_id,
++            'parent_fingerprint': parent_fingerprint,
++            'frozen_parent_source_task_id': source_task_id,
++            'frozen_parent_source_variant': source_id,
++        })
++        return {
++            'candidate': 'bnb_strategy_family_radar',
++            'reason': (
++                'the frozen full-coverage parent has an independent OOS '
++                'sample below its own minimum-trade gate; replay one '
++                'non-overlapping historical fold to measure temporal '
++                'concentration without claiming OOS or forward readiness'
++            ),
++            'target_pair': DEFAULT_HOT_ASSET,
++            'timeframe': str(source_row.get('timeframe') or '1h'),
++            'radar_stage': 'temporal_robustness',
++            'timerange': f'{start}-{end}',
++            'radar_window_id': task_window_id,
++            'parameter_sets': [fold_parameter_set],
++            'source_discovery_task_id': source_task_id,
++            'resource_state': resource_state,
++            'evidence_gate': {
++                'source': (
++                    'execution_quality_ledger'
++                    '#strategy_family_radar_full_coverage_v1'
++                ),
++                'source_task_id': source_task_id,
++                'source_variant': source_id,
++                'parent_fingerprint': parent_fingerprint,
++                'temporal_fold_id': fold_id,
++                'retry_generation': failed_attempts,
++                'execution_resolution_evidence': resolution,
++                'validation_semantics': (
++                    'HISTORICAL_TEMPORAL_DIAGNOSTIC_NOT_OOS'
++                ),
++                'frozen_parent': True,
++                'cannot_open_verified_positive': True,
++                'cannot_open_forward_candidate': True,
++            },
++        }
++    return None
++
++
+ def _backfill_task_active(dedup_key):
+     latest = {}
+     for row in recent_jsonl_records(f'{LEDGER}/tasks.jsonl', limit=5000):
+@@ -1474,6 +1703,21 @@ def bnb_strategy_family_radar_candidate():
+         for row in eligible
+     }
+     if required and required.issubset(oos_variants):
++        matching_oos = [
++            row for row in oos_rows
++            if str(row.get('parameter_set_id') or row.get('variant') or '')
++            in required
++        ]
++        if matching_oos and all(
++            int(row.get('total_trades') or 0) < 8
++            for row in matching_oos
++        ):
++            return _temporal_robustness_candidate(
++                eligible[0],
++                expansion_task or discovery_task,
++                eq_rows,
++                resource_state,
++            )
+         return None
+     if _radar_task_active('oos_validation', windows['oos_window_id']):
+         return None
+@@ -2693,6 +2937,7 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
+                     'sample_expansion',
+                     'full_coverage_recheck',
+                     'oos_validation',
++                    'temporal_robustness',
+                 }
+                 else discovery_parameter_sets
+             )
+@@ -2705,12 +2950,16 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
+                     'strategy_family_radar_full_coverage_v1'
+                 ),
+                 'oos_validation': 'strategy_family_radar_oos_v1',
++                'temporal_robustness': (
++                    'strategy_family_temporal_robustness_v1'
++                ),
+             }.get(radar_stage, 'strategy_family_radar_discovery_v1')
+             stage_days = {
+                 'discovery': 92,
+                 'sample_expansion': 365,
+                 'full_coverage_recheck': 365,
+                 'oos_validation': 30,
++                'temporal_robustness': 92,
+             }.get(radar_stage, 92)
+             base_params.update({
+                 'timeframe': str(candidate.get('timeframe') or '15m'),
+@@ -2736,7 +2985,12 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
+                 },
+                 'success_gates': {
+                     'minimum_trades_per_variant': (
+-                        8 if radar_stage == 'oos_validation' else 20
++                        8
++                        if radar_stage in {
++                            'oos_validation',
++                            'temporal_robustness',
++                        }
++                        else 20
+                     ),
+                     'profit_factor_target': 1.05,
+                     'net_pnl_target': 0.0,
+@@ -2754,6 +3008,8 @@ def build_task(candidate_key, handler_info, date_tag, market_context=None, candi
+                     if radar_stage == 'sample_expansion'
+                     else 'one fixed parent rerun after the historical coverage fingerprint changes'
+                     if radar_stage == 'full_coverage_recheck'
++                    else 'one frozen-parent historical fold; diagnostic only, never OOS or forward evidence'
++                    if radar_stage == 'temporal_robustness'
+                     else 'only discovery-eligible variants on a disjoint OOS window'
+                 ),
+                 'parameter_sets': parameter_sets,
+@@ -2967,6 +3223,9 @@ def validate_regime_adx_task(task):
+                 'strategy_family_radar_full_coverage_v1'
+             ),
+             'oos_validation': 'strategy_family_radar_oos_v1',
++            'temporal_robustness': (
++                'strategy_family_temporal_robustness_v1'
++            ),
+         }.get(params.get('radar_stage'))
+     else:
+         expected_axis = 'entry_regime_adx_mtf_v1'
+@@ -2983,6 +3242,7 @@ def validate_regime_adx_task(task):
+             'sample_expansion',
+             'full_coverage_recheck',
+             'oos_validation',
++            'temporal_robustness',
+         }
+         else 6
+         if task.get('source_metric') == 'bnb_strategy_family_radar'
+diff --git a/pre_patch/evidence_index_parameter_matrix_absorber.py b/evidence_index_parameter_matrix_absorber.py
+index 636760c..fe2e555 100755
+--- a/pre_patch/evidence_index_parameter_matrix_absorber.py
++++ b/evidence_index_parameter_matrix_absorber.py
+@@ -26,6 +26,7 @@ SELF_AUDIT = LEDGERS / "self_audit_actions.jsonl"
+ FAILURE_PATTERNS = LEDGERS / "failure_patterns.jsonl"
+ RULE_SELF_AUDIT = LEDGERS / "rule_self_audit.jsonl"
+ MANIFEST = LEDGERS / "parameter_matrix_absorption_manifest.jsonl"
++TEMPORAL_STATE = LEDGERS / "bnb_temporal_robustness_state.json"
+ RANKING_PATHS = [
+     LEDGERS / "strategy_pool_ranking.json",
+     LEDGERS / "pools" / "strategy_pool_ranking.json",
+@@ -149,6 +150,145 @@ def timerange_days(value):
+         return None
+ 
+ 
++def temporal_robustness_summary(entries):
++    latest = {}
++    for entry in entries:
++        if (
++            entry.get("research_axis")
++            != "strategy_family_temporal_robustness_v1"
++        ):
++            continue
++        parent = str(entry.get("parent_fingerprint") or "")
++        fold = str(
++            entry.get("temporal_fold_id")
++            or entry.get("radar_window_id")
++            or ""
++        )
++        variant = str(entry.get("parameter_set_id") or "")
++        if not parent or not fold:
++            continue
++        key = (parent, fold, variant)
++        previous = latest.get(key)
++        if previous is None or int(
++            entry.get("evidence_index_line") or 0
++        ) >= int(previous.get("evidence_index_line") or 0):
++            latest[key] = entry
++    rows = sorted(
++        latest.values(),
++        key=lambda row: str(row.get("temporal_fold_id") or ""),
++    )
++    passes = sum(
++        row.get("verdict") == "TEMPORAL_WINDOW_PASS" for row in rows
++    )
++    insufficient = sum(
++        row.get("verdict") == "TEMPORAL_INSUFFICIENT_EVIDENCE"
++        for row in rows
++    )
++    total_trades = sum(int(row.get("total_trades") or 0) for row in rows)
++    total_net = round(
++        sum(float(row.get("net_pnl") or 0) for row in rows), 8
++    )
++    total_stressed = round(
++        sum(
++            float(
++                row.get("net_after_fee_slippage_stress")
++                if row.get("net_after_fee_slippage_stress") is not None
++                else row.get("net_pnl")
++                or 0
++            )
++            for row in rows
++        ),
++        8,
++    )
++    gross_profit = 0.0
++    gross_loss = 0.0
++    for row in rows:
++        net = safe_number(row.get("net_pnl"))
++        pf = safe_number(row.get("profit_factor"))
++        if net is None or pf is None or pf <= 0 or abs(pf - 1.0) < 1e-9:
++            continue
++        loss = net / (pf - 1.0)
++        gross = pf * loss
++        if loss > 0 and gross >= 0:
++            gross_loss += loss
++            gross_profit += gross
++    aggregate_pf = (
++        round(gross_profit / gross_loss, 8)
++        if gross_loss > 0
++        else None
++    )
++    positive_nets = [
++        float(row.get("net_pnl") or 0)
++        for row in rows
++        if float(row.get("net_pnl") or 0) > 0
++    ]
++    concentration = (
++        round(max(positive_nets) / sum(positive_nets), 8)
++        if positive_nets and sum(positive_nets) > 0
++        else None
++    )
++    complete = len(rows) >= 4
++    historical_robust = bool(
++        complete
++        and insufficient == 0
++        and passes >= 3
++        and total_trades >= 50
++        and aggregate_pf is not None
++        and aggregate_pf > 1.05
++        and total_stressed > 0
++        and concentration is not None
++        and concentration <= 0.60
++    )
++    classification = (
++        "HISTORICAL_ROBUST_DIAGNOSTIC_ONLY"
++        if historical_robust
++        else "INSUFFICIENT_EVIDENCE"
++        if complete and insufficient
++        else "REGIME_CONCENTRATED_OR_UNSTABLE"
++        if complete
++        else "IN_PROGRESS"
++    )
++    return {
++        "event": "bnb_temporal_robustness_state",
++        "timestamp": now_iso(),
++        "source": SOURCE,
++        "asset": PAIR,
++        "expected_folds": 4,
++        "completed_folds": len(rows),
++        "pass_folds": passes,
++        "insufficient_folds": insufficient,
++        "total_trades": total_trades,
++        "aggregate_net_pnl": total_net,
++        "aggregate_net_after_fee_slippage_stress": total_stressed,
++        "aggregate_profit_factor": aggregate_pf,
++        "positive_profit_concentration": concentration,
++        "classification": classification,
++        "historical_robust": historical_robust,
++        "validation_semantics": (
++            "HISTORICAL_TEMPORAL_DIAGNOSTIC_NOT_OOS"
++        ),
++        "verified_positive": 0,
++        "forward_candidate": 0,
++        "live_small_readiness": "NOT_READY",
++        "folds": [
++            {
++                "fold_id": row.get("temporal_fold_id")
++                or row.get("radar_window_id"),
++                "timerange": row.get("timerange"),
++                "trades": row.get("total_trades"),
++                "net_pnl": row.get("net_pnl"),
++                "profit_factor": row.get("profit_factor"),
++                "net_after_fee_slippage_stress": row.get(
++                    "net_after_fee_slippage_stress"
++                ),
++                "verdict": row.get("verdict"),
++                "evidence_ref": row.get("evidence_ref"),
++            }
++            for row in rows
++        ],
++    }
++
++
+ def variant_status(task_id):
+     if "103022" in task_id:
+         return "DUPLICATE_BASELINE_EQUIVALENT"
+@@ -270,6 +410,19 @@ def extract_entries(record, duplicate_count, duplicate_lines):
+         research_axis = document_research_axis
+         radar_row = radar_rows.get(str(parameter_set_id), {})
+         radar_candidate_eligible = bool(radar_row.get("eligible"))
++        success_gates = (
++            doc.get("success_gates")
++            or (doc.get("params") or {}).get("success_gates")
++            or {}
++        )
++        radar_minimum_trades = int(
++            success_gates.get("minimum_trades_per_variant") or 20
++        )
++        radar_trades = int(
++            structured.get("total_trades")
++            or structured.get("closed_trades")
++            or 0
++        )
+         if research_axis == "strategy_family_radar_discovery_v1":
+             verdict = (
+                 "RADAR_DISCOVERY_ELIGIBLE"
+@@ -290,10 +443,20 @@ def extract_entries(record, duplicate_count, duplicate_lines):
+             )
+         elif research_axis == "strategy_family_radar_oos_v1":
+             verdict = (
+-                "RADAR_OOS_ELIGIBLE"
++                "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++                if radar_trades < radar_minimum_trades
++                else "RADAR_OOS_ELIGIBLE"
+                 if radar_candidate_eligible
+                 else "RADAR_OOS_REJECT"
+             )
++        elif research_axis == "strategy_family_temporal_robustness_v1":
++            verdict = (
++                "TEMPORAL_INSUFFICIENT_EVIDENCE"
++                if radar_trades < radar_minimum_trades
++                else "TEMPORAL_WINDOW_PASS"
++                if radar_candidate_eligible
++                else "TEMPORAL_WINDOW_FAIL"
++            )
+         pnl = safe_number(structured.get("profit_total_abs"))
+         fee_estimate = safe_number(structured.get("fee_estimate"))
+         estimated_gross_before_fee = (
+@@ -422,6 +585,30 @@ def extract_entries(record, duplicate_count, duplicate_lines):
+             "radar_stage": doc.get("radar_stage"),
+             "radar_window_id": doc.get("radar_window_id"),
+             "radar_candidate_eligible": radar_candidate_eligible,
++            "parent_fingerprint": (
++                doc.get("parent_fingerprint")
++                or (
++                    doc.get("evidence_gate")
++                    or (doc.get("params") or {}).get("evidence_gate")
++                    or {}
++                ).get("parent_fingerprint")
++            ),
++            "temporal_fold_id": (
++                doc.get("temporal_fold_id")
++                or (
++                    doc.get("evidence_gate")
++                    or (doc.get("params") or {}).get("evidence_gate")
++                    or {}
++                ).get("temporal_fold_id")
++            ),
++            "validation_semantics": (
++                doc.get("validation_semantics")
++                or (
++                    doc.get("evidence_gate")
++                    or (doc.get("params") or {}).get("evidence_gate")
++                    or {}
++                ).get("validation_semantics")
++            ),
+             "radar_cost_adjusted_net": safe_number(
+                 radar_row.get("cost_adjusted_net")
+             ),
+@@ -492,12 +679,15 @@ def extract_entries(record, duplicate_count, duplicate_lines):
+                 }
+                 else "WALK_FORWARD_REQUIRED"
+                 if verdict == "RADAR_OOS_ELIGIBLE"
++                else "INSUFFICIENT_INDEPENDENT_OOS"
++                if verdict == "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++                else "HISTORICAL_DIAGNOSTIC_ONLY"
++                if verdict.startswith("TEMPORAL_")
+                 else "REJECTED"
+             ),
+             "positive": verdict == "POSITIVE",
+             "near_positive": (
+                 verdict.startswith("NEAR_POSITIVE")
+-                or verdict == "RADAR_OOS_ELIGIBLE"
+             ),
+             "verified_positive": 0,
+             "forward_candidate": 0,
+@@ -531,6 +721,10 @@ def structured_record(entry):
+         promotion_decision = "oos_validation_required"
+     elif entry.get("verdict") == "RADAR_OOS_ELIGIBLE":
+         promotion_decision = "walk_forward_required"
++    elif entry.get("verdict") == "RADAR_OOS_INSUFFICIENT_EVIDENCE":
++        promotion_decision = "accumulate_independent_oos"
++    elif str(entry.get("verdict") or "").startswith("TEMPORAL_"):
++        promotion_decision = "historical_robustness_diagnostic"
+     elif str(entry.get("verdict") or "").startswith("RADAR_"):
+         promotion_decision = "cold_archive"
+     else:
+@@ -560,8 +754,17 @@ def update_scheduler(summary):
+     bnb = scheduler.get("bnb_complete_status") if isinstance(scheduler.get("bnb_complete_status"), dict) else {}
+     radar = summary.get("radar_effectiveness") or {}
+     radar_candidates = int(summary.get("radar_candidate_count") or 0)
++    oos_insufficient = int(summary.get("oos_insufficient_count") or 0)
++    temporal = summary.get("temporal_robustness") or {}
+     bnb.update({
+         "parameter_matrix_state": (
++            "TEMPORAL_ROBUSTNESS_"
++            + str(temporal.get("classification") or "IN_PROGRESS")
++            if temporal.get("completed_folds")
++            else
++            "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++            if oos_insufficient
++            else
+             "RADAR_OOS_REQUIRED"
+             if radar_candidates
+             and radar.get("stage") in {
+@@ -585,7 +788,23 @@ def update_scheduler(summary):
+         "forward_candidate": 0,
+         "live_small_readiness": "NOT_READY",
+         "strategy_family_radar": radar,
++        "temporal_robustness": temporal,
+         "next_direction": (
++            "Complete frozen-parent temporal diagnostics; these folds cannot open verified/forward gates."
++            if temporal.get("completed_folds")
++            and temporal.get("completed_folds") < temporal.get(
++                "expected_folds", 4
++            )
++            else "Historical parent is time-unstable or concentrated; keep it out of forward/live and require a new hypothesis."
++            if temporal.get("classification")
++            == "REGIME_CONCENTRATED_OR_UNSTABLE"
++            else "Historical parent is robust across diagnostics, but still requires genuinely unseen forward evidence."
++            if temporal.get("classification")
++            == "HISTORICAL_ROBUST_DIAGNOSTIC_ONLY"
++            else
++            "Independent OOS is below its declared minimum; accumulate future evidence and run historical diagnostics without treating either as promotion proof."
++            if oos_insufficient
++            else
+             "Validate discovery-eligible family on the disjoint OOS window."
+             if radar_candidates
+             and radar.get("stage") in {
+@@ -614,6 +833,28 @@ def update_scheduler(summary):
+     write_json_atomic(SCHEDULER, scheduler)
+ 
+ 
++def scheduler_needs_semantic_update(summary):
++    try:
++        scheduler = json.loads(SCHEDULER.read_text(encoding="utf-8"))
++    except Exception:
++        scheduler = {}
++    bnb = scheduler.get("bnb_complete_status")
++    if not isinstance(bnb, dict):
++        return True
++    if (
++        summary.get("oos_insufficient_count")
++        and bnb.get("parameter_matrix_state")
++        != "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++    ):
++        return True
++    temporal = summary.get("temporal_robustness") or {}
++    if temporal.get("completed_folds") and (
++        bnb.get("temporal_robustness") or {}
++    ).get("timestamp") != temporal.get("timestamp"):
++        return True
++    return False
++
++
+ def annotate_ranking(summary):
+     payload = {
+         "status": "PARAM_MATRIX_PARTIAL_NEGATIVE",
+@@ -721,8 +962,23 @@ def main():
+         radar_semantics_repair_key = sha_text(
+             key + "|radar_fee_semantics_v1"
+         )
++        thin_oos_repair_key = sha_text(
++            key + "|thin_oos_insufficient_v1"
++        )
+         if key not in existing:
+             new_entries.append(entry)
++        elif (
++            entry.get("verdict")
++            == "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++            and thin_oos_repair_key not in existing
++        ):
++            repaired = dict(entry)
++            repaired["supersedes_matrix_absorption_key"] = key
++            repaired["matrix_absorption_key"] = thin_oos_repair_key
++            repaired["correction_reason"] = (
++                "oos_below_declared_minimum_is_insufficient_not_reject_v1"
++            )
++            new_entries.append(repaired)
+         elif (
+             entry.get("research_axis") == "entry_regime_adx_mtf_v1"
+             and (entry.get("regime_effectiveness") or {}).get(
+@@ -800,8 +1056,23 @@ def main():
+         radar_semantics_repair_key = sha_text(
+             key + "|radar_fee_semantics_v1"
+         )
++        thin_oos_repair_key = sha_text(
++            key + "|thin_oos_insufficient_v1"
++        )
+         if key not in existing_structured:
+             structured_new.append(entry)
++        elif (
++            entry.get("verdict")
++            == "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++            and thin_oos_repair_key not in existing_structured
++        ):
++            repaired = dict(entry)
++            repaired["supersedes_matrix_absorption_key"] = key
++            repaired["matrix_absorption_key"] = thin_oos_repair_key
++            repaired["correction_reason"] = (
++                "oos_below_declared_minimum_is_insufficient_not_reject_v1"
++            )
++            structured_new.append(repaired)
+         elif (
+             entry.get("research_axis") == "entry_regime_adx_mtf_v1"
+             and (entry.get("regime_effectiveness") or {}).get(
+@@ -921,6 +1192,7 @@ def main():
+         if radar_entries
+         else {}
+     )
++    temporal_state = temporal_robustness_summary(all_entries)
+     summary = {
+         "event": "evidence_index_parameter_matrix_absorption",
+         "timestamp": timestamp,
+@@ -938,10 +1210,16 @@ def main():
+         "regime_effectiveness": latest_regime_effectiveness,
+         "fee_aware_effectiveness": latest_fee_aware_effectiveness,
+         "radar_effectiveness": latest_radar_effectiveness,
++        "temporal_robustness": temporal_state,
+         "radar_candidate_count": sum(
+             1 for entry in radar_entries
+             if entry.get("radar_candidate_eligible")
+         ),
++        "oos_insufficient_count": sum(
++            1 for entry in radar_entries
++            if entry.get("verdict")
++            == "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++        ),
+         "upstream_variant_diagnostic_skips": diagnostic_skips,
+         "verified_positive": 0,
+         "forward_candidate": 0,
+@@ -949,9 +1227,10 @@ def main():
+         "duplicate_summary": duplicate_summary,
+         "errors": errors,
+     }
++    write_json_atomic(TEMPORAL_STATE, temporal_state)
+ 
+     needs_ranking_metadata = ranking_needs_metadata(summary) if all_entries else False
+-    if new_entries:
++    if new_entries or scheduler_needs_semantic_update(summary):
+         update_scheduler(summary)
+     if new_entries or needs_ranking_metadata:
+         summary["post_gate_guard"] = run_post_gate_guard()
+@@ -1064,6 +1343,10 @@ def main():
+             ),
+             "candidates": latest_radar_effectiveness.get("candidates") or [],
+             "decision": (
++                "HISTORICAL_TEMPORAL_DIAGNOSTIC"
++                if latest_radar_effectiveness.get("stage")
++                == "temporal_robustness"
++                else
+                 "OOS_VALIDATE"
+                 if latest_radar_effectiveness.get("candidate_count")
+                 and latest_radar_effectiveness.get("stage") == "discovery"
+@@ -1088,6 +1371,40 @@ def main():
+             "radar_effectiveness": latest_radar_effectiveness,
+             "report_path": str(report),
+         })
++    if any(
++        entry.get("verdict")
++        == "RADAR_OOS_INSUFFICIENT_EVIDENCE"
++        for entry in new_entries
++    ):
++        append_jsonl(FAILURE_PATTERNS, {
++            "event": "failure_pattern_observed",
++            "pattern_id": "partial_month_oos_misclassified_as_reject",
++            "timestamp": timestamp,
++            "source": SOURCE,
++            "root_cause": (
++                "calendar-month-to-date OOS contained fewer trades than "
++                "its declared minimum but was previously labelled reject"
++            ),
++            "immunity_rule": (
++                "below-minimum independent windows are INSUFFICIENT_EVIDENCE; "
++                "they cannot prove or disprove edge"
++            ),
++            "report_path": str(report),
++        })
++    if new_entries and temporal_state.get("completed_folds"):
++        append_jsonl(RULE_SELF_AUDIT, {
++            "event": "rule_self_audit",
++            "rule_id": "U013_BNB_TEMPORAL_ROBUSTNESS",
++            "timestamp": timestamp,
++            "status": "active",
++            "rule": (
++                "Replay a frozen parent across four non-overlapping historical "
++                "folds to detect profit concentration. These folds are "
++                "diagnostic only and can never open verified/forward/live gates."
++            ),
++            "temporal_robustness": temporal_state,
++            "report_path": str(report),
++        })
+     print(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True))
+     return 1 if errors else 0
+ 
+diff --git a/pre_patch/bnb_factory_state_v2.py b/bnb_factory_state_v2.py
+index 7b01a41..cee379e 100755
+--- a/pre_patch/bnb_factory_state_v2.py
++++ b/bnb_factory_state_v2.py
+@@ -277,6 +277,11 @@ def build_evidence_graph(ranking, scheduler):
+                 "radar_cost_adjusted_net": rec.get(
+                     "radar_cost_adjusted_net"
+                 ),
++                "parent_fingerprint": rec.get("parent_fingerprint"),
++                "temporal_fold_id": rec.get("temporal_fold_id"),
++                "validation_semantics": rec.get(
++                    "validation_semantics"
++                ),
+                 "strategy_family_label": rec.get(
+                     "strategy_family_label"
+                 ),
+@@ -348,6 +353,11 @@ def build_evidence_graph(ranking, scheduler):
+             if x.get("research_axis")
+             == "strategy_family_radar_full_coverage_v1"
+         ]),
++        "temporal_robustness_count": len([
++            x for x in bnb_eq
++            if x.get("research_axis")
++            == "strategy_family_temporal_robustness_v1"
++        ]),
+         "radar_candidate_count": len([
+             x for x in bnb_eq
+             if x.get("radar_candidate_eligible") is True
+@@ -874,6 +884,26 @@ def markdown(state):
+                 len(item.get("missing_dates") or []),
+             )
+         )
++    temporal = state.get("temporal_robustness") or {}
++    lines.append("")
++    lines.append("### Frozen Parent Temporal Robustness")
++    lines.append(
++        "- classification=`%s`; folds=%s/%s; pass=%s; trades=%s; "
++        "aggregate PF=%s; stressed net=%s."
++        % (
++            temporal.get("classification", "AWAITING_EVIDENCE"),
++            temporal.get("completed_folds", 0),
++            temporal.get("expected_folds", 4),
++            temporal.get("pass_folds", 0),
++            temporal.get("total_trades", 0),
++            temporal.get("aggregate_profit_factor"),
++            temporal.get("aggregate_net_after_fee_slippage_stress"),
++        )
++    )
++    lines.append(
++        "- Semantics: historical diagnostic only; never OOS, verified, "
++        "forward, or live evidence."
++    )
+     lines.append("")
+     lines.append("### Model / Cron")
+     lines.append("- Model route: `%s`; no_agent means deterministic route, not an LLM." % state["model"].get("qfmatrix_waste_status"))
+@@ -898,6 +928,9 @@ def main():
+     data_coverage = read_json(
+         LEDGERS / "bnb_data_coverage_state.json", {}
+     )
++    temporal_robustness = read_json(
++        LEDGERS / "bnb_temporal_robustness_state.json", {}
++    )
+     state = {
+         "event": "bnb_factory_state_v2",
+         "timestamp": timestamp,
+@@ -914,6 +947,7 @@ def main():
+         "trade_summary_schema": schema,
+         "resource_manifest": resources,
+         "data_coverage": data_coverage,
++        "temporal_robustness": temporal_robustness,
+         "verified_positive": scheduler.get("verified_positive", 0),
+         "forward_candidate": scheduler.get("forward_candidate", 0),
+         "live_small_readiness": scheduler.get("live_small_readiness", "NOT_READY"),
+@@ -925,6 +959,8 @@ def main():
+         if str(row.get("research_axis") or "").startswith(
+             "strategy_family_radar_"
+         )
++        or row.get("research_axis")
++        == "strategy_family_temporal_robustness_v1"
+     ]
+     radar_state = {
+         "event": "bnb_exploration_radar_state",
+@@ -932,6 +968,8 @@ def main():
+         "asset": PAIR_FUTURES,
+         "discovery_rows": graph.get("radar_discovery_count", 0),
+         "oos_rows": graph.get("radar_oos_count", 0),
++        "temporal_rows": graph.get("temporal_robustness_count", 0),
++        "temporal_robustness": temporal_robustness,
+         "eligible_rows": graph.get("radar_candidate_count", 0),
+         "latest_rows": radar_rows[-12:],
+         "verified_positive": 0,
+diff --git a/pre_patch/daily_control_plane.py b/daily_control_plane.py
+index 73ae298..3388604 100755
+--- a/pre_patch/daily_control_plane.py
++++ b/daily_control_plane.py
+@@ -176,6 +176,7 @@ def latest_research_matrix():
+                 "strategy_family_radar_sample_expansion_v1",
+                 "strategy_family_radar_full_coverage_v1",
+                 "strategy_family_radar_oos_v1",
++                "strategy_family_temporal_robustness_v1",
+             }
+             and not any(
+             token in task_id
+@@ -235,6 +236,7 @@ def latest_research_matrix():
+         "strategy_family_radar_sample_expansion_v1",
+         "strategy_family_radar_full_coverage_v1",
+         "strategy_family_radar_oos_v1",
++        "strategy_family_temporal_robustness_v1",
+     }:
+         best = (
+             max(
+@@ -413,6 +415,9 @@ def main() -> int:
+     data_coverage = load_json(
+         LEDGER / "bnb_data_coverage_state.json", {}
+     )
++    temporal_robustness = load_json(
++        LEDGER / "bnb_temporal_robustness_state.json", {}
++    )
+     capability_contract = load_json(
+         LEDGER / "worker_capability_ledger.json", {}
+     )
+@@ -570,6 +575,16 @@ def main() -> int:
+         )
+     else:
+         print("- 30-day research-only 矩阵：awaiting canonical structured evidence。")
++    print(
++        "- 冻结父系时序诊断："
++        f"classification={temporal_robustness.get('classification', 'AWAITING_EVIDENCE')}，"
++        f"folds={temporal_robustness.get('completed_folds', 0)}/"
++        f"{temporal_robustness.get('expected_folds', 4)}，"
++        f"pass={temporal_robustness.get('pass_folds', 0)}，"
++        f"trades={temporal_robustness.get('total_trades', 0)}，"
++        f"aggregate_pf={temporal_robustness.get('aggregate_profit_factor')}；"
++        "仅作历史稳定性诊断，不构成 OOS / verified / forward / live 证据。"
++    )
+     print("- 下一组证据由 observer 按缺口选择 entry-quality、regime/ADX/多周期协频或 fee-efficiency affected-slice；单窗薄净正只进入 near_positive 观察，不进入 verified/forward gate。")
+     print("- near_positive：净值接近或高于 0、PF 接近 1、退出字段完整；verified_positive：Freqtrade fee 后净正且至少两个独立窗口通过；随后才进入 forward dry-run gate。")
+ 
+@@ -719,6 +734,7 @@ def main() -> int:
+         },
+         "bnb_research_matrix": research_matrix,
+         "data_coverage_state": data_coverage,
++        "temporal_robustness": temporal_robustness,
+         "ledger_reader_audit": {
+             "blocking_reader_count": reader_audit.get("blocking_reader_count"),
+             "reference_count": reader_audit.get("reference_count"),

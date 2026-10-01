@@ -1,0 +1,90 @@
+--- before-source/research_development_material_reopen.py
++++ frozen-candidate/research_development_material_reopen.py
+@@ -12,6 +12,8 @@
+ 
+ SCHEMA = 'research_supply_material_reopen_v1'
+ CORRECTED_SCHEMA = 'research_supply_material_reopen_v2_abstention_successor'
++METADATA_SCHEMA = 'research_supply_material_reopen_v3_metadata_predecessor'
++INITIAL_SCHEMA = 'research_supply_initial_material_v1'
+ CONTEXT = 'supply_material_reopen_context_v1'
+ REQUEST_CONTRACT = 'typed_material_guidance_v3'
+ 
+@@ -58,7 +60,9 @@
+     """Rebuild source-bound material; safe for both initial use and reconstruction."""
+     root = Path(root).resolve()
+     descriptor = json_reference(root, descriptor_reference)
+-    require(descriptor.get('schema_version') in {SCHEMA, CORRECTED_SCHEMA}, 'descriptor_schema')
++    if descriptor.get('schema_version') == INITIAL_SCHEMA:
++        return initial_material(root, policy, descriptor_reference)
++    require(descriptor.get('schema_version') in {SCHEMA, CORRECTED_SCHEMA, METADATA_SCHEMA}, 'descriptor_schema')
+     corrected = descriptor['schema_version'] == CORRECTED_SCHEMA
+     require(corrected == ('prior_abstention_disposition' in descriptor), 'explicit_successor_schema')
+     require(descriptor.get('policy_sha256') == digest(policy), 'immutable_policy_binding')
+@@ -136,8 +140,14 @@
+     else:
+         # Legacy packets supplied coverage/stats, not a per-bar material view.
+         observations = prior['task']['params']['input_artifact']['observations']
++        allowed = ({'frozen_development_market_coverage',
++                    'frozen_development_trial_outcome_records_v1',
++                    'frozen_development_cost_and_gate_findings_v1'}
++                   if descriptor['schema_version'] == METADATA_SCHEMA
++                   else {'frozen_development_market_coverage'})
+         require(isinstance(observations, list) and observations
+-                and all(isinstance(x, dict) and x.get('kind') == 'frozen_development_market_coverage'
++                and all(isinstance(x, dict) and x.get('kind') in allowed for x in observations)
++                and any(x.get('kind') == 'frozen_development_market_coverage'
+                         and type(x.get('ohlcv_rows')) is int for x in observations), 'legacy_visibility_unreviewed')
+         previous = digest({'schema_version': 'legacy_model_visible_observations_v1', 'observations': observations})
+     require(previous == descriptor.get('previous_material_fingerprint') and previous != fingerprint,
+@@ -152,6 +162,51 @@
+         context['prior_abstention_disposition_reference'] = copy.deepcopy(descriptor['prior_abstention_disposition'])
+     return {'descriptor': descriptor, 'context': context, 'projection': verified,
+             'prior_request': prior, 'prior_decision': decision}
++
++
++def initial_material(root, policy, descriptor_reference):
++    """Frozen material is an input, not a privilege earned by a paid abstention."""
++    d = json_reference(root, descriptor_reference)
++    require(d.get('schema_version') == INITIAL_SCHEMA, 'initial_schema')
++    require(d.get('policy_sha256') == digest(policy)
++            and json_reference(root, d['policy_reference']) == policy, 'initial_policy_binding')
++    require(d['policy_reference']['path'] ==
++            f"11_packages/research_supply/{policy['policy_id']}/policy.json", 'initial_policy_path')
++    require(d.get('authority_reference') == policy['mission_source']
++            and d.get('expires_at') == policy['expires_at'], 'initial_authority')
++    read_reference(root, d['authority_reference'])
++    require(d.get('material_role') == 'REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION',
++            'initial_material_role')
++    refs = d['source_inputs']
++    require(set(refs) == {'bundle', 'manifest', 'task'}, 'initial_source_set')
++    template = json_reference(root, policy['template'])
++    require(refs['bundle'] == template['market_input'] and template['sample_class'] == SAMPLE,
++            'initial_template_source')
++    spec = json_reference(root, d['specification_reference'])
++    projection = json_reference(root, d['projection_reference'])
++    require(spec.get('authority_reference') == d['authority_reference'], 'initial_spec_authority')
++    from research_material_projection import verify_material_projection, material_fingerprint
++    verified = verify_material_projection(projection,
++        *(read_reference(root, refs[k]) for k in ('bundle', 'manifest', 'task')), spec)
++    require(verified['market']['pair'] == policy['asset'] and verified['sample_class'] == SAMPLE
++            and verified['ohlcv']['rows'], 'initial_scope')
++    require(material_fingerprint(verified) == d.get('material_fingerprint'), 'initial_fingerprint')
++    binding = {'schema_version': INITIAL_SCHEMA,
++        'descriptor_reference': copy.deepcopy(descriptor_reference),
++        'projection_reference': copy.deepcopy(d['projection_reference']),
++        'authority_reference': copy.deepcopy(d['authority_reference']),
++        'material_fingerprint': d['material_fingerprint'],
++        'material_role': d['material_role']}
++    return {'descriptor': d, 'context': binding, 'projection': verified}
++
++
++def verify_initial_context(root, policy, context):
++    binding = context.get('material_initial')
++    require(isinstance(binding, dict), 'initial_context_missing')
++    proof = initial_material(root, policy, binding['descriptor_reference'])
++    require(binding == proof['context'] and context.get('material_projection') == proof['projection'],
++            'initial_context_changed')
++    return proof
+ 
+ 
+ def eligible(root, policy, registry, rounds, choose, now):

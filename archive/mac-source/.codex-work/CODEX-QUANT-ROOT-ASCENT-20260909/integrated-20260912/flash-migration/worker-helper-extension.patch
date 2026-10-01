@@ -1,0 +1,55 @@
+--- a/local_worker_client.py
++++ b/local_worker_client.py
+@@ -3157,13 +3157,23 @@
+         return self._run_process(command, cwd=helper.parent, timeout=timeout, capture_full=True)
+ 
+     def _execute_deepseek_harness_attestation(self, task_id, params):
+-        probe = self._deepseek_harness_probe("attestation", timeout=45)
++        scope = params.get("attestation_scope")
++        if scope not in (None, "routing_only_v1"):
++            return self._finalize_light_evidence(task_id, "deepseek_harness_attestation",
++                {"status_ok": False, "failure_reason": "unsupported_attestation_scope"},
++                "deepseek_harness_attestation")
++        mode = "routing_attestation" if scope == "routing_only_v1" else "attestation"
++        probe = self._deepseek_harness_probe(mode, timeout=45)
+         try:
+             payload = json.loads((probe.get("_stdout_full") or probe.get("stdout") or "").strip().splitlines()[-1])
+         except Exception:
+             payload = {}
+         ok = probe.get("returncode") == 0 and bool(payload)
++        if scope == "routing_only_v1":
++            ok = ok and payload.get("schema") == "qf_dsh_static_routing_attestation_v1" and payload.get("status") == "STATIC_FACTS_OBSERVED_NOT_EFFECTIVE_MODEL_ACCEPTANCE"
+         evidence = {
++            "attestation_scope": scope or "legacy_launcher_v1",
++            "declared_release_tag_basis": "caller_claim_not_installed_version",
+             "task_type": "deepseek_harness_attestation",
+             "official_repository": "deepseek-ai/deepseek-harness",
+             "declared_release_tag": str(params.get("expected_release_tag") or "dsh-v0.1.1-rc.2"),
+--- a/deepseek_harness_canary.py
++++ b/deepseek_harness_canary.py
+@@ -782,13 +782,23 @@
+     }
+ 
+ 
++def routing_only_attestation() -> dict:
++    try:
++        from dsh_routing_attestation import routing_attestation
++        return routing_attestation()
++    except Exception as exc:
++        return {"schema": "qf_dsh_static_routing_attestation_v1",
++                "status": "UNKNOWN_FAIL_CLOSED", "reason": type(exc).__name__,
++                "effective_loaded_model": "UNKNOWN_NOT_BOOTED"}
++
++
+ def main() -> None:
+-    parser = argparse.ArgumentParser(); parser.add_argument("--mode", choices=("attestation", "headless_canary", "real_research", "blind_hypothesis", "repair_profile"), required=True); parser.add_argument("--input-json")
++    parser = argparse.ArgumentParser(); parser.add_argument("--mode", choices=("attestation", "routing_attestation", "headless_canary", "real_research", "blind_hypothesis", "repair_profile"), required=True); parser.add_argument("--input-json")
+     args = parser.parse_args()
+     # Windows SYSTEM may expose a legacy GBK stdout; ASCII JSON escapes keep the
+     # machine-readable envelope lossless instead of failing on model Unicode.
+     payload = json.dumps(
+-        attestation() if args.mode == "attestation" else headless_canary() if args.mode == "headless_canary" else blind_hypothesis(args.input_json or "") if args.mode == "blind_hypothesis" else repair_profile() if args.mode == "repair_profile" else real_research(args.input_json or ""),
++        routing_only_attestation() if args.mode == "routing_attestation" else attestation() if args.mode == "attestation" else headless_canary() if args.mode == "headless_canary" else blind_hypothesis(args.input_json or "") if args.mode == "blind_hypothesis" else repair_profile() if args.mode == "repair_profile" else real_research(args.input_json or ""),
+         ensure_ascii=True,
+         sort_keys=True,
+     )

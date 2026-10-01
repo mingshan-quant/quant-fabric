@@ -1,0 +1,267 @@
+--- a/10_scripts/reporting_snapshot.py
++++ b/10_scripts/reporting_snapshot.py
+@@ -297,17 +297,37 @@
+     return None
+ 
+ 
++def _projection_sql(fields):
++    # Multi-path JSON1 parses each large payload once, without selecting its body.
++    return "json_extract(o.payload_json," + ','.join("'"+p+"'" for p in fields.values()) + ')'
++
++
++def _projection_row(fields, raw):
++    values = json.loads(raw)
++    if not isinstance(values, list) or len(values) != len(fields):
++        raise ValueError('PROJECTION_SHAPE')
++    # Preserve single-path JSON1 scalar boolean and object/text conventions.
++    return {key: int(value) if isinstance(value, bool) else
++            json.dumps(value, ensure_ascii=False, separators=(',', ':')) if isinstance(value, (dict, list)) else value
++            for key, value in zip(fields, values)}
++
++
+ def read_canonical(root, observed, *, row_limit=20000, timeout_seconds=15):
+     path = root / "14_ledgers/v8_canonical_core.sqlite3"
+     source = {"path": str(path), "source_observed_at": iso(observed), "status": UNKNOWN,
+-              "coverage": "canonical_core_only_no_legacy_bootstrap_assumption"}
++              "coverage": "canonical_core_only_no_legacy_bootstrap_assumption",
++              "projection_mode": "SINGLE_JSON1_PARSE_ALLOWLISTED_PATHS",
++              "read_budget": {"timeout_seconds": timeout_seconds, "row_limit": row_limit}}
+     conn = None
++    stage = 'OPEN_READ_ONLY_DATABASE'
++    started = time.monotonic()
++    deadline = started+timeout_seconds
+     try:
+         conn = sqlite3.connect(path.as_uri()+"?mode=ro", uri=True, timeout=1)
+         conn.execute("PRAGMA query_only=ON")
+-        deadline = time.monotonic()+timeout_seconds
+         conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
+         conn.execute("BEGIN")
++        stage = 'READ_SNAPSHOT_WATERMARK'
+         first = conn.execute("SELECT created_at FROM commits ORDER BY commit_seq LIMIT 1").fetchone()
+         last = conn.execute("SELECT commit_seq,commit_sha256,created_at FROM commits ORDER BY commit_seq DESC LIMIT 1").fetchone()
+         epoch = conn.execute("SELECT value FROM kernel_meta WHERE key='writer_epoch'").fetchone()
+@@ -317,6 +337,7 @@
+         # Read ONLY task metadata first. Performance extraction below is SQL-filtered to the
+         # Owner-authorized development attempts and their current discovery declarations.
+         marks = ','.join('?' for _ in DEVELOPMENT_TASKS)
++        stage = 'READ_DEVELOPMENT_DECLARATIONS'
+         metadata = conn.execute(
+             "SELECT json_extract(payload_json,'$.task_id'),"
+             "json_extract(payload_json,'$.params.candidate_stage'),"
+@@ -333,18 +354,19 @@
+                       authorized_task_ids=sorted(authorized), other_scopes='UNKNOWN_NOT_READ')
+         if not authorized:
+             source['reason'] = 'NO_AUTHORIZED_DEVELOPMENT_SCOPE'
+-        select = ",".join("json_extract(o.payload_json, '"+p+"')" for p in FIELDS.values())
++        select = _projection_sql(FIELDS)
+         rows = []
+         query = ("SELECT o.commit_seq,o.ordinal,o.ledger_path,o.payload_sha256,c.created_at,"+select+
+                  " FROM outbox o JOIN commits c USING(commit_seq)"
+                  " WHERE o.ledger_path IN (?,?) AND json_extract(o.payload_json,'$.task_id') IN ("+
+                  ','.join('?' for _ in authorized)+") ORDER BY o.commit_seq DESC,o.ordinal DESC LIMIT ?")
++        stage = 'READ_DEVELOPMENT_ROWS'
+         for values in conn.execute(query, (str(root/"14_ledgers/tasks.jsonl"),
+                                           str(root/"14_ledgers/results.jsonl"), *authorized, row_limit+1)):
+             if len(rows) == row_limit:
+                 raise ValueError("ROW_LIMIT")
+-            seq, ordinal, ledger, sha, committed, *fields = values
+-            row = dict(zip(FIELDS, fields))
++            seq, ordinal, ledger, sha, committed, projected = values
++            row = _projection_row(FIELDS, projected)
+             if stamp(committed) > stamp(observed):
+                 continue
+             row.update(commit_seq=seq, ordinal=ordinal, ledger=Path(ledger).name,
+@@ -354,21 +376,22 @@
+             rows.append(row)
+         source.update(status="READ", selected_rows=len(rows), selection_sha256=digest(rows))
+         # Separate metadata-only query: no discovery output or performance fields are read.
+-        fields = ','.join("json_extract(o.payload_json,'"+p+"')" for p in NON_ECONOMIC_FIELDS.values())
++        fields = _projection_sql(NON_ECONOMIC_FIELDS)
+         query = ("SELECT o.commit_seq,o.ordinal,o.payload_sha256,c.created_at,"+fields+
+                  " FROM outbox o JOIN commits c USING(commit_seq) WHERE o.ledger_path=?"
+                  " AND json_extract(o.payload_json,'$.task_type') IN (?,?)"
+                  " ORDER BY o.commit_seq DESC,o.ordinal DESC LIMIT ?")
+         latest = {}
+         history = []
++        stage = 'READ_NON_ECONOMIC_METADATA'
+         for index, values in enumerate(conn.execute(query, (str(root/'14_ledgers/tasks.jsonl'),
+                 'deepseek_harness_blind_hypothesis', 'deepseek_harness_attestation', row_limit+1))):
+             if index == row_limit:
+                 raise ValueError('NON_ECONOMIC_ROW_LIMIT')
+-            seq, ordinal, sha, committed, *values = values
++            seq, ordinal, sha, committed, projected = values
+             if stamp(committed) > stamp(observed):
+                 continue
+-            row = dict(zip(NON_ECONOMIC_FIELDS, values))
++            row = _projection_row(NON_ECONOMIC_FIELDS, projected)
+             row.update(commit_seq=seq, ordinal=ordinal, ledger='tasks.jsonl',
+                        payload_sha256=sha, committed_at=committed)
+             latest.setdefault(row.get('task_id'), row)
+@@ -387,9 +410,16 @@
+         source['error_class'] = type(exc).__name__
+         source['sqlite_errorname'] = getattr(exc, 'sqlite_errorname', None)
+         source['bounded_timeout_seconds'] = timeout_seconds
++        source['failure_stage'] = stage
++        source['failure_reason'] = ('CANONICAL_READ_TIME_BUDGET_EXCEEDED'
++            if source['sqlite_errorname'] == 'SQLITE_INTERRUPT' and time.monotonic() >= deadline
++            else 'CANONICAL_ROW_LIMIT_EXCEEDED' if isinstance(exc, ValueError) and str(exc) in ('ROW_LIMIT', 'NON_ECONOMIC_ROW_LIMIT')
++            else 'CANONICAL_DATABASE_UNAVAILABLE' if stage == 'OPEN_READ_ONLY_DATABASE'
++            else 'CANONICAL_QUERY_OR_PROJECTION_INVALID')
+         source["reason"] = "CANONICAL_READ_FAILED_OR_BOUNDED_LIMIT"
+         return [], source
+     finally:
++        source['read_elapsed_ms'] = round((time.monotonic()-started)*1000, 3)
+         if conn is not None:
+             conn.close()
+ 
+@@ -417,16 +447,19 @@
+                 raise ValueError('UNBOUND_RUN')
+         except (ValueError, TypeError, OverflowError, OSError):
+             gaps.append({"task_id": row.get('task_id'), "reason": "UNKNOWN_RUN_END_OR_IDENTITY",
+-                         "commit_seq": row['commit_seq'], "received_at": row.get('timestamp')})
++                         "commit_seq": row['commit_seq'], "received_at": row.get('timestamp'),
++                         "committed_at": row['committed_at']})
+             continue
+         claim = row.get('result_claim_id') or task.get('claim_id')
+         if not claim:
+-            gaps.append({"task_id": row.get('task_id'), "reason": "UNKNOWN_CLAIM_IDENTITY", "received_at": row.get('timestamp')})
++            gaps.append({"task_id": row.get('task_id'), "reason": "UNKNOWN_CLAIM_IDENTITY", "received_at": row.get('timestamp'),
++                         "committed_at": row['committed_at']})
+             continue
+         key = {'task_id': row['task_id'], 'claim_id': claim,
+                'run_id': row.get('run_id') or row.get('result_id'), 'kind': kind}
+         if not key['run_id']:
+-            gaps.append({"task_id": row.get('task_id'), "reason": "UNKNOWN_RESULT_IDENTITY", "received_at": row.get('timestamp')})
++            gaps.append({"task_id": row.get('task_id'), "reason": "UNKNOWN_RESULT_IDENTITY", "received_at": row.get('timestamp'),
++                         "committed_at": row['committed_at']})
+             continue
+         event = {"event_id": digest(key), "identity": key, "kind": kind,
+                  "event_time": iso(ended), "received_at": iso(received),
+@@ -467,7 +500,7 @@
+                     'is_live_account_profit': False})
+             except (ValueError, TypeError):
+                 gaps.append({'task_id': task.get('task_id'), 'reason': 'UNBOUND_NON_ECONOMIC_TERMINATION',
+-                             'received_at': task.get('timestamp')})
++                             'received_at': task.get('timestamp'), 'committed_at': task['committed_at']})
+         if task.get('status') in ['pending', 'claimed', 'running']:
+             status = task['status']
+             receipt = {'pending': 'committed_at', 'claimed': 'claimed_at', 'running': 'running_at'}[status]
+@@ -486,7 +519,7 @@
+             occurred_at = stamp(occurred)
+         except (ValueError, TypeError, OverflowError):
+             gaps.append({'task_id': task_id, 'reason': 'UNKNOWN_CONTROL_ATTEMPT_TIME',
+-                         'received_at': task.get('committed_at')})
++                         'received_at': task.get('committed_at'), 'committed_at': task['committed_at']})
+             continue
+         identity = {'task_id': task_id, 'claim_id': claim or UNKNOWN, 'kind': 'control_attempt_without_result'}
+         events.append({
+--- a/10_scripts/reporting_dimensions.py
++++ b/10_scripts/reporting_dimensions.py
+@@ -133,9 +133,12 @@
+     readable = canonical.get('status') == 'READ'
+     origin = when(canonical.get('first_commit_at'))
+     gaps = [g for g in inp.get('all_event_gaps', [])
+-            if when(g.get('received_at')) is None or start <= stamp(g['received_at']) < end]
++            if when(g.get('received_at')) is None or
++            (start <= stamp(g['received_at']) < end and
++             max(stamp(g['received_at']), when(g.get('committed_at')) or stamp(g['received_at'])) <= known_at)]
+     complete = readable and origin is not None and origin <= start
+     economic_complete = complete and not gaps
++    economic_reason = None if economic_complete else 'ECONOMIC_IDENTITIES_OR_PERIOD_COVERAGE_INCOMPLETE'
+     reason = None if complete else 'CANONICAL_COVERAGE_NOT_COMPLETE_FOR_THIS_PERIOD'
+     scope = snapshot.get('coverage_scope', 'SELECTED_MISSION_SCOPE')
+     selected = [e for e in events if start <= stamp(e['event_time']) < end]
+@@ -155,9 +158,8 @@
+     def count(name, n, *, ok=complete, why=reason):
+         metrics[name] = metric(n if ok else None, observed=n, reason=why, scope=scope)
+     for label in ('positive', 'negative', 'zero_trade', 'zero_net'):
+-        count('development_' + label, classified[label], ok=economic_complete,
+-              why=None if economic_complete else 'ECONOMIC_IDENTITIES_OR_PERIOD_COVERAGE_INCOMPLETE')
+-    count('development_evaluable', len(valid), ok=economic_complete)
++        count('development_' + label, classified[label], ok=economic_complete, why=economic_reason)
++    count('development_evaluable', len(valid), ok=economic_complete, why=economic_reason)
+     count('development_indeterminate', len(runs)-len(valid)+len(gaps))
+     # Independent trials are not a deployable portfolio. Preserve nets per run instead of adding them.
+     nets = [{'event_id': e['event_id'], 'net_usdt': e['economic']['net_usdt'],
+@@ -204,10 +206,10 @@
+     claims = {(r['task_id'], r['claim_id']) for r in lifecycle if r.get('task_id') in research_ids and r.get('claim_id')
+               and when(r.get('claimed_at')) and start <= stamp(r['claimed_at']) < end}
+     count('claimed_attempts', len(claims))
+-    count('actual_economic_terminations', len(runs), ok=economic_complete)
++    count('actual_economic_terminations', len(runs), ok=economic_complete, why=economic_reason)
+     count('discovery_terminations', sum(e['kind'] == 'discovery_task' for e in selected))
+     cohort_done = {e['identity']['task_id'] for e in valid if e['identity']['task_id'] in research_admitted}
+-    metrics['admission_to_evaluable'] = ratio(len(cohort_done), len(research_admitted), economic_complete, reason)
++    metrics['admission_to_evaluable'] = ratio(len(cohort_done), len(research_admitted), economic_complete, economic_reason)
+     metrics['admission_to_evaluable']['scope'] = 'ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO'
+     wait = []
+     for tid, admission in research_admitted.items():
+@@ -231,6 +233,7 @@
+         'branch_reclaimed_bytes': 'BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT',
+         'new_defects': 'TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT',
+         'recovery_verified': 'SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF',
++        'engineering_net_change': 'DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND',
+         'publication_lag_seconds': 'DESTINATION_READBACK_RECEIPTS_NOT_BOUND',
+     }.items():
+         metrics[name] = metric(None, reason=why)
+@@ -241,7 +244,7 @@
+     count('non_economic_failed_tasks', sum(e.get('status') == 'failed' for e in task_events))
+     metrics['non_economic_task_success_rate'] = ratio(sum(e.get('status') == 'completed' for e in task_events), len(task_events), complete, reason)
+     metrics['non_economic_task_success_rate']['scope'] = 'TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE'
+-    metrics['recomputable_cashflow_coverage'] = ratio(sum(bool((e.get('economic') or {}).get('cashflow_sha256') not in (None, UNKNOWN)) for e in valid),len(runs),economic_complete,reason)
++    metrics['recomputable_cashflow_coverage'] = ratio(sum(bool((e.get('economic') or {}).get('cashflow_sha256') not in (None, UNKNOWN)) for e in valid),len(runs),economic_complete,economic_reason)
+     metrics['recomputable_cashflow_coverage']['scope'] = 'CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION'
+     aux = inp.get('auxiliary', {})
+     registry = inp.get('sources', {}).get('acceptance_registry', {})
+@@ -296,6 +299,8 @@
+     previous = period(snapshot, events, end-2*DAY, end-DAY, known)
+     dimensions = []
+     for label, group in zip(NAMES, groups('paired_receipts' in snapshot.get('operating_input', {}))):
++        if label == NAMES[3]:
++            group += ('engineering_net_change',)
+         metrics = {name: compare(current['metrics'][name], previous['metrics'][name], PREFERENCE.get(name)) for name in group}
+         proven = [m['direction'] for m in metrics.values() if m['direction'] in ('改善', '恶化')]
+         direction = (proven[0] if proven and len(set(proven)) == 1 else '不可比' if proven else
+--- a/10_scripts/operating_report.py
++++ b/10_scripts/operating_report.py
+@@ -61,6 +61,13 @@
+                   implementation_gaps=['FORMAL_ACCEPTED_AT_NOT_INTEGRATED', 'COMPARABLE_TRENDS_NOT_INTEGRATED',
+                                        'OTHER_RESEARCH_SCOPES_NOT_AUTHORIZED', 'NEXT_GOVERNANCE_RECEIPT_NOT_BOUND'],
+                   notification_required=False)
++    extension = None
++    if snapshot.get('operating_input', {}).get('schema') == 'operating_dimensions_input_v1':
++        from reporting_dimensions import build_dimensions, when
++        extension = build_dimensions(snapshot, as_of=known_at)
++        result['coverage_complete'] = extension['retrospective']['1d']['economic_coverage_complete']
++        result['gaps'] = [g for g in result['gaps'] if when(g.get('received_at')) is None or
++                         max(stamp(g['received_at']), when(g.get('committed_at')) or stamp(g['received_at'])) <= known_at]
+     complete = result['coverage_complete']
+     metrics = {}
+     for name, kind in [('economic_runs', 'research_run'), ('engineering_failures', 'engineering_failure'),
+@@ -80,10 +87,23 @@
+     metrics['account_profit_usdt'] = {'value': None, 'reason': 'NO_ACCOUNT_TRADE_SOURCE'}
+     metrics['trends'] = {k: UNKNOWN for k in ['previous_period', '7d', '30d']}
+     result['metrics'] = metrics
+-    if snapshot.get('operating_input', {}).get('schema') == 'operating_dimensions_input_v1':
+-        from reporting_dimensions import build_dimensions
++    canonical = snapshot.get('source_watermarks', {}).get('canonical', {})
++    failure = {k: canonical.get(k) for k in ('path', 'status', 'reason', 'failure_reason',
++        'failure_stage', 'error_class', 'sqlite_errorname', 'read_budget', 'read_elapsed_ms')}
++    result['reporting_health'] = {
++        'schema': 'reporting_source_health_v1', 'source_identity': snapshot['source_identity'],
++        'canonical': failure,
++        'first_blocker': ('REPORT_CANONICAL_SOURCE_UNAVAILABLE' if canonical.get('status') != 'READ'
++                          else 'REPORT_SOURCE_COVERAGE_INCOMPLETE' if not complete else None),
++        'scope': 'REPORT_SOURCE_ONLY_NOT_GLOBAL_RESEARCH_OR_BUDGET_STATE',
++        'global_first_blocker': UNKNOWN, 'global_first_blocker_reason': 'CURRENT_GOVERNANCE_AND_EXECUTION_RECEIPT_JOIN_NOT_BOUND',
++        'owner': 'EXISTING_DAILY_REPORT_PRODUCER',
++        'next_action': 'NEXT_NATURAL_0600_SEAL_THEN_0605_DELIVERY_AND_09_21_EVOLUTION_RECHECK',
++        'sealed_history_policy': 'PRESERVE_OLD_SEALS_AND_APPEND_ONLY_APPLICABLE_CORRECTIONS',
++    }
++    if extension is not None:
+         result.pop('operating_input', None)
+-        result['seven_dimensions'] = build_dimensions(snapshot, as_of=known_at)
++        result['seven_dimensions'] = extension
+         result['metrics']['trends'] = {'previous_period': 'seven_dimensions.dimensions',
+             '7d': 'seven_dimensions.retrospective.7d', '30d': 'seven_dimensions.retrospective.30d'}
+         result['implementation_gaps'].remove('COMPARABLE_TRENDS_NOT_INTEGRATED')

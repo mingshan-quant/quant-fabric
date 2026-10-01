@@ -1,0 +1,61 @@
+--- a/10_scripts/self_operating_daemon.py
++++ b/10_scripts/self_operating_daemon.py
+@@ -22,6 +22,7 @@
+ from collections import Counter, deque
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
++from capacity_guard import current_policy as capacity_policy
+ from typing import Any
+ from urllib.request import Request, urlopen
+ 
+@@ -436,16 +437,18 @@
+                 mem_available = int(line.split()[1]) * 1024
+     except Exception:
+         pass
+-    disk = shutil.disk_usage(str(ROOT))
++    capacity = capacity_policy(ROOT)
++    disk = capacity.get("sample") or {}
+     load1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0
+     return {
+         "load1": round(load1, 3),
+         "memory_total_mb": round(mem_total / 1024 / 1024, 1) if mem_total else None,
+         "memory_available_mb": round(mem_available / 1024 / 1024, 1) if mem_available else None,
+         "memory_percent": round((1 - mem_available / mem_total) * 100, 1) if mem_total and mem_available else None,
+-        "disk_total_mb": round(disk.total / 1024 / 1024, 1),
+-        "disk_free_mb": round(disk.free / 1024 / 1024, 1),
+-        "disk_percent": round((disk.used / disk.total) * 100, 1),
++        "disk_total_mb": round(disk.get("total_bytes", 0) / 1024 / 1024, 1),
++        "disk_free_mb": round(capacity.get("available_bytes", 0) / 1024 / 1024, 1),
++        "disk_percent": capacity.get("usage_percent"),
++        "capacity": capacity,
+     }
+ 
+ 
+@@ -826,9 +829,9 @@
+ 
+ def resource_tight(resources: dict[str, Any]) -> bool:
+     mem = resources.get("memory_percent")
+-    disk = resources.get("disk_percent")
++    disk_blocked = not (resources.get("capacity") or {}).get("admission_allowed", False)
+     load1 = resources.get("load1")
+-    return bool((mem is not None and mem > 85) or (disk is not None and disk > 88) or (load1 is not None and load1 > 2.0))
++    return bool((mem is not None and mem > 85) or disk_blocked or (load1 is not None and load1 > 2.0))
+ 
+ 
+ def resource_tight_for_task_generation(resources: dict[str, Any]) -> bool:
+@@ -839,13 +842,13 @@
+     two-vCPU Hub during ordinary daemon/API activity.
+     """
+     mem = resources.get("memory_percent")
+-    disk = resources.get("disk_percent")
++    disk_blocked = not (resources.get("capacity") or {}).get("admission_allowed", False)
+     load1 = resources.get("load1")
+     cpu_count = max(1, os.cpu_count() or 1)
+     load_limit = max(6.0, cpu_count * 3.0)
+     return bool(
+         (mem is not None and mem > 85)
+-        or (disk is not None and disk > 88)
++        or disk_blocked
+         or (load1 is not None and load1 > load_limit)
+     )
+ 

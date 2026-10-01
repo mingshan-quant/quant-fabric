@@ -1,0 +1,1817 @@
+#!/usr/bin/env python3
+"""
+observer_candidate_bridge.py — 中枢自生器官 V1
+==============================================
+从 self_question 读取 L02 high-value candidates →
+去重 → handler映射 → governance_signature →
+注入 tasks.jsonl → 入账 self_audit_actions
+
+进化链: bridge_v2 → canary_v1 → canary_v2 → organ V1
+触发: 由 hub_cognitive_observer 每 30min 调用
+模式: 最大 3 task/周期, canary 模式 (失败不扩散)
+"""
+# LEDGER_READER_MODE: bounded_tail
+
+import json, os, hashlib, traceback
+from datetime import datetime, timezone
+
+LEDGER = '/opt/quant-fabric/14_ledgers'
+INBOX = '/opt/quant-fabric/03_evidence/inbox'
+HOT_LANE_STATE = f'{LEDGER}/asset_hot_lane_state.json'
+MAX_TASKS_PER_CYCLE = 3
+FREQAI_STRATEGY = 'FreqAIBoost005Strategy'
+FREQAI_MODEL = 'LightGBMRegressor'
+FREQAI_CONFIG = 'config_freqai_boost005.json'
+FREQAI_TIMERANGE = '20260510-20260516'
+FREQAI_TIMEFRAME = '5m'
+FREQAI_RESEARCH_PAIRS = ['BNB/USDT:USDT']
+FREQAI_REQUIRED_PAIRS = ['BNB/USDT:USDT']
+DEFAULT_HOT_ASSET = 'BNB/USDT:USDT'
+DEDUP_STATE = f'{LEDGER}/observer_bridge_dedup_state.json'
+CAPABILITY_NETWORK = '/opt/quant-fabric/04_reports/bnb_l02_capability_network_latest.json'
+
+NON_TERMINAL_OR_ACTIVE = {
+    'pending', 'claimed', 'running', 'completed', 'success', 'partial',
+    'need_worker_upgrade', 'worker_version_mismatch'
+}
+ARCHIVED_STATUSES = {'archived', 'superseded', 'cancelled'}
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+def parse_ts(value):
+    try:
+        return datetime.fromisoformat(str(value or '').replace('Z', '+00:00'))
+    except Exception:
+        return None
+
+def active_hot_lane():
+    state = read_json_file(HOT_LANE_STATE, {}) or {}
+    if not isinstance(state, dict) or not state.get('active'):
+        return {}
+    expires = parse_ts(state.get('expires_at'))
+    if expires and expires <= datetime.now(timezone.utc):
+        return {}
+    return state
+
+def pair_base(pair):
+    return str(pair or '').split(':')[0].upper()
+
+def current_hot_asset():
+    state = read_json_file(HOT_LANE_STATE, {}) or {}
+    if isinstance(state, dict) and state.get('asset'):
+        return str(state.get('asset') or DEFAULT_HOT_ASSET)
+    return DEFAULT_HOT_ASSET
+
+def pair_in_hot_scope(pair):
+    return pair_base(pair) == pair_base(current_hot_asset())
+
+def freqai_hot_allowed():
+    report = read_json_file(CAPABILITY_NETWORK, {}) or {}
+    for ability in report.get('abilities', []):
+        if str(ability.get('name') or '').lower() != 'freqai':
+            continue
+        return bool(ability.get('hot_allowed')) and str(
+            ability.get('status') or ''
+        ).lower() not in {'cold', 'partial_cold', 'archived'}
+    return False
+
+def append_jsonl(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'a') as f:
+        f.write(json.dumps(obj, ensure_ascii=False, sort_keys=True) + '\n')
+
+def record_bridge_event(status, summary, **extra):
+    event = {
+        'event': 'self_audit_action',
+        'action_id': f'A1-observer-bridge-dedup-{datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")}',
+        'action_type': 'A1',
+        'dimension': 'evolution',
+        'organ': 'observer_candidate_bridge_v1',
+        'status': status,
+        'summary': summary,
+        'timestamp': now_iso(),
+    }
+    event.update(extra)
+    append_jsonl(f'{LEDGER}/self_audit_actions.jsonl', event)
+
+def record_failure_pattern(pattern_name, summary, **extra):
+    event = {
+        'timestamp': now_iso(),
+        'pattern_name': pattern_name,
+        'severity': extra.pop('severity', 'medium'),
+        'status': extra.pop('status', 'detected'),
+        'root_cause': summary,
+        'immunity_rule': extra.pop('immunity_rule', ''),
+        'source': 'observer_candidate_bridge_v1',
+    }
+    event.update(extra)
+    append_jsonl(f'{LEDGER}/failure_patterns.jsonl', event)
+
+def read_json_file(path, default=None):
+    try:
+        if not os.path.exists(path):
+            return default
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+def write_json_atomic(path, payload):
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write('\n')
+    os.replace(tmp, path)
+
+def latest_jsonl_record(path):
+    latest = {}
+    if not os.path.exists(path):
+        return latest
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    latest = json.loads(line)
+                except Exception:
+                    continue
+    except Exception:
+        return {}
+    return latest if isinstance(latest, dict) else {}
+
+def iter_jsonl(path, errors, max_errors=20):
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path) as f:
+            for lineno, line in enumerate(f, 1):
+                raw = line.strip()
+                if not raw:
+                    continue
+                try:
+                    yield json.loads(raw)
+                except Exception as exc:
+                    if len(errors) < max_errors:
+                        errors.append({
+                            'path': path,
+                            'line': lineno,
+                            'error': str(exc)[:300],
+                            'line_sha256': hashlib.sha256(raw.encode()).hexdigest(),
+                        })
+    except Exception as exc:
+        errors.append({'path': path, 'file_error': str(exc)[:500], 'traceback': traceback.format_exc()[-1000:]})
+
+# ============================================================
+# HANDLER MAP — validated through bridge v2 + canary v1/v2
+# ============================================================
+HANDLER_MAP = {
+    'parameter_sweep': {
+        'task_type': 'freqtrade_parameter_matrix',
+        'annotation': 'QFMatrix family (handler ignores params.strategy). RSI-based variants.',
+        'priority': 92,
+        'note': 'NOT for QFS parameter sweep. Use regime_backtest with autocreated_variant for QFS.'
+    },
+    'bnb_signal_exit_research_matrix': {
+        'task_type': 'freqtrade_parameter_matrix',
+        'annotation': 'BNB futures research-only matrix driven by current signal_exit loss evidence. No live/deploy/dry-run activation.',
+        'priority': 96,
+        'research_only': True,
+        'pair_whitelist': ['BNB/USDT:USDT'],
+    },
+    'bnb_fee_efficiency_research_matrix': {
+        'task_type': 'freqtrade_parameter_matrix',
+        'annotation': 'BNB futures research-only matrix for a thin net-positive 5m sample with high fee burden. No live/deploy/dry-run activation.',
+        'priority': 97,
+        'research_only': True,
+        'fee_efficiency_matrix': True,
+        'pair_whitelist': ['BNB/USDT:USDT'],
+    },
+    'bnb_exit_signal_parameter_effectiveness': {
+        'task_type': 'freqtrade_parameter_matrix',
+        'annotation': 'P0 research-only probe proving sell_rsi consumption and exit-signal variance in generated QFMatrix strategies.',
+        'priority': 99,
+        'research_only': True,
+        'parameter_effectiveness_probe': True,
+        'pair_whitelist': ['BNB/USDT:USDT'],
+    },
+    'regime_backtest': {
+        'task_type': 'freqtrade_min_backtest',
+        'annotation': 'Base strategy, NO roi/stoploss → bypasses autocreated_variant class_resolution_failure. Use for cross-pair regime diagnosis.',
+        'priority': 93,
+        'workaround': True
+    },
+    'strategy_candidate_validation': {
+        'task_type': 'freqtrade_min_backtest',
+        'annotation': 'Small-sample gate for new strategy candidates. Use base strategy class directly.',
+        'priority': 94,
+    },
+    'freqai_capability_test': {
+        'task_type': 'freqai_capability_check',
+        'annotation': 'ML capability probe. L02: LightGBM+XGBoost installed (15/15 OK, 2026-06-02). Torch 2.0.1 stable. FreqAI FULLY_OPERATIONAL.',
+        'priority': 90,
+    },
+    'data_coverage_precheck': {
+        'task_type': 'freqtrade_download_sample_data',
+        'annotation': 'Check data availability before heavy backtest. check_only mode.',
+        'priority': 90,
+    },
+    'freqai_cross_pair_research': {
+        'task_type': 'freqtrade_min_backtest',
+        'annotation': 'RESEARCH ONLY — FreqAI cross-pair evidence builder. No live/deploy/dry-run activation.',
+        'priority': 91,
+        'research_only': True,
+        'freqai_strategy': True,
+    },
+    'freqai_data_coverage_precheck': {
+        'task_type': 'freqtrade_download_sample_data',
+        'annotation': 'RESEARCH ONLY — precheck/incremental data coverage before retrying FreqAI cross-pair backtest.',
+        'priority': 89,
+        'research_only': True,
+        'freqai_strategy': True,
+    },
+    'freqai_fee_drag_optimization': {
+        'task_type': 'freqtrade_min_backtest',
+        'annotation': 'V5.0 BNB-ONLY — FreqAI fee-drag optimization. BTC hard-blocked. Only BNB/USDT:USDT allowed. No live/deploy/dry-run activation.',
+        'priority': 92,
+        'research_only': True,
+        'freqai_strategy': True,
+        'fee_drag_optimization': True,
+        'pair_whitelist': ['BNB/USDT:USDT'],
+        'reject_btc': True,
+    },
+    'futures_matrix': {
+        'handler': None,
+        'annotation': 'OBSERVE ONLY — futures not in simulation_only scope.',
+        'priority': 0,
+    },
+    'hyperopt_capability_test': {
+        'handler': None,
+        'annotation': 'OBSERVE ONLY — no handler exists yet. Codex candidate.',
+        'priority': 0,
+    }
+}
+
+# ============================================================
+# DEDUP: what's been bridged today
+# ============================================================
+def get_bridged_today():
+    bridged = set()
+    errors = []
+    now = datetime.now(timezone.utc)
+    date_tag = now.strftime('%Y%m%d')
+    date_dash = now.strftime('%Y-%m-%d')  # pool uses dashed format
+    durable = read_json_file(DEDUP_STATE, {}) or {}
+    if durable.get('date') == date_tag:
+        bridged.update(str(value) for value in durable.get('keys', []) if value)
+    
+    # Direct source→candidate mapping (bridge v2 pool entries lack source_metric field)
+    SOURCE_CANDIDATE_MAP = {
+        'hbs_validate': 'strategy_candidate_validation',
+        'regime_bt': 'regime_backtest',
+        'param_sweep': 'parameter_sweep',
+        'freqai_cap': 'freqai_capability_test',
+        'data_ck': 'data_coverage_precheck',
+        'canary_v1': 'regime_backtest',
+        'canary_v2': 'regime_backtest',
+        'candidate_bridge': 'candidate_bridge_systemic',
+    }
+    
+    pool_path = f'{LEDGER}/strategy_pool.jsonl'
+    for d in iter_jsonl(pool_path, errors):
+        ts = str(d.get('timestamp',''))
+        src = str(d.get('source',''))
+        if date_dash not in ts and date_tag not in ts:
+            continue
+        
+        # Direct match by source fragment
+        for frag, ckey in SOURCE_CANDIDATE_MAP.items():
+            if frag in src:
+                bridged.add(f'{ckey}_{date_tag}')
+        
+        # Explicit dedup fields may appear top-level or in nested params/details.
+        params = d.get('params') if isinstance(d.get('params'), dict) else {}
+        for key in ('dedup_key', 'governance_signature'):
+            value = d.get(key) or params.get(key)
+            if value:
+                bridged.add(str(value))
+    
+    # Check every observer task created today, including terminal tasks.  The
+    # previous active-only filter forgot completed work and recreated the same
+    # matrix every observer cycle.
+    tasks_path = f'{LEDGER}/tasks.jsonl'
+    for d in iter_jsonl(tasks_path, errors):
+        status = str(d.get('status') or '').lower()
+        tid = str(d.get('task_id',''))
+        created = str(d.get('created_at') or d.get('timestamp') or '')
+        if date_tag not in tid and date_tag not in created.replace('-', ''):
+            continue
+        params = d.get('params') if isinstance(d.get('params'), dict) else {}
+        source = str(d.get('source') or params.get('task_source') or params.get('generated_by') or '')
+        is_observer_task = (
+            'observer-' in tid or 'bridge-' in tid or
+            'observer' in source or
+            params.get('generated_by') == 'observer_organ_v1'
+        )
+        if not is_observer_task:
+            continue
+        bridged.add(tid)
+        for key in ('source_metric', 'dedup_key', 'governance_signature'):
+            value = d.get(key) or params.get(key)
+            if value:
+                bridged.add(str(value))
+        ckey = d.get('source_metric') or params.get('candidate') or params.get('dedup_key', '').split('_')[0]
+        if ckey:
+            bridged.add(f'{ckey}_{date_tag}')
+
+    # tasks.jsonl is a hot pool and may be compacted.  Evidence and structured
+    # results are the durable truth that prevents completed observer work from
+    # being regenerated after pool slimming.
+    task_tokens = {
+        'bnb_signal_exit_rese': 'bnb_signal_exit_research_matrix',
+        'bnb_fee_efficiency_r': 'bnb_fee_efficiency_research_matrix',
+        'bnb_exit_signal_para': 'bnb_exit_signal_parameter_effectiveness',
+        'parameter_sweep': 'parameter_sweep',
+        'regime_backtest': 'regime_backtest',
+        'freqai_capability_te': 'freqai_capability_test',
+        'data_coverage_preche': 'data_coverage_precheck',
+        'strategy_candidate_va': 'strategy_candidate_validation',
+    }
+    for path, task_field in (
+        (f'{LEDGER}/evidence_index.jsonl', 'task_id'),
+        (f'{LEDGER}/structured_backtest_results.jsonl', 'source_task_id'),
+    ):
+        for d in recent_jsonl_records(path, limit=5000):
+            tid = str(d.get(task_field) or d.get('task_id') or '')
+            timestamp = str(
+                d.get('timestamp')
+                or d.get('absorbed_at')
+                or d.get('created_at')
+                or ''
+            )
+            if date_tag not in tid and date_dash not in timestamp:
+                continue
+            for token, ckey in task_tokens.items():
+                if token in tid:
+                    bridged.add(f'{ckey}_{date_tag}')
+                    bridged.add(tid)
+    if errors:
+        record_bridge_event(
+            'dedup_parse_errors_observed',
+            f'observer bridge saw {len(errors)} JSONL parse/read errors while building dedup set; proceeding with parsed rows and logging evidence',
+            errors=errors,
+            bridged_count=len(bridged),
+        )
+    return bridged, errors
+
+# ============================================================
+# LOW-VALUE FILTER
+# ============================================================
+def is_low_value(candidate_key, handler_info):
+    """Skip candidates that have been recently satisfied or are observ-only"""
+    if handler_info.get('priority', 0) == 0:
+        return True, 'observ_only'
+
+    if candidate_key == 'parameter_sweep':
+        cooldown = read_json_file(f'{LEDGER}/bnb_dedup_cooldown_state.json', {}) or {}
+        if cooldown.get('cooldown_active'):
+            return True, 'generic_matrix_blocked_by_all_negative_duplicate_cooldown'
+    
+    # Check if we already have recent evidence for this candidate
+    today = datetime.now(timezone.utc).strftime('%Y%m%d')
+    pool_path = f'{LEDGER}/strategy_pool.jsonl'
+    recent_candidates = set()
+    if os.path.exists(pool_path):
+        errors = []
+        for d in iter_jsonl(pool_path, errors):
+            ts = str(d.get('timestamp',''))
+            src = str(d.get('source',''))
+            if today in ts and ('bridge' in src or 'canary' in src):
+                # Track which candidates have evidence today
+                metric = d.get('source_metric', d.get('source_dimension',''))
+                recent_candidates.add(metric)
+        if errors:
+            record_bridge_event('low_value_pool_parse_errors_observed', f'low-value filter saw {len(errors)} strategy_pool parse errors', errors=errors)
+    
+    # If this exact candidate type was satisfied today, skip
+    if candidate_key in recent_candidates:
+        return True, f'already_bridged_today:{candidate_key}'
+    
+    return False, None
+
+def bnb_signal_exit_research_candidate():
+    """Create one targeted matrix only when current 5m/15m evidence warrants it."""
+    resource_ok, resource_state = l02_resource_gate()
+    if not resource_ok:
+        return None
+    latest = {}
+    for rec in recent_jsonl_records(f'{LEDGER}/execution_quality_ledger.jsonl', limit=5000):
+        if rec.get('pair') != DEFAULT_HOT_ASSET:
+            continue
+        if rec.get('absorbed_by') != 'evidence_index_bnb_min_backtest_absorber_v1':
+            continue
+        tf = str(rec.get('timeframe') or '')
+        if tf not in ('5m', '15m'):
+            continue
+        stamp = str(rec.get('absorbed_at') or rec.get('timestamp') or '')
+        if tf not in latest or stamp >= str(latest[tf].get('absorbed_at') or latest[tf].get('timestamp') or ''):
+            latest[tf] = rec
+    if not latest:
+        return None
+    signal_exit = sum(int((rec.get('exit_reason_counts') or {}).get('signal_exit') or 0) for rec in latest.values())
+    trades = sum(int(rec.get('total_trades') or rec.get('closed_trades') or 0) for rec in latest.values())
+    net = sum(float(rec.get('net_pnl') or 0) for rec in latest.values())
+    if trades <= 0 or signal_exit / trades < 0.5 or net >= 0:
+        return None
+    return {
+        'candidate': 'bnb_signal_exit_research_matrix',
+        'reason': '5m/15m canonical evidence is net negative and signal_exit dominates; run one targeted research-only matrix',
+        'target_pair': DEFAULT_HOT_ASSET,
+        'timeframe': '5m',
+        'days': 30,
+        'evidence_gate': {
+            'source': 'execution_quality_ledger#evidence_index_bnb_min_backtest_absorber_v1',
+            'timeframes': sorted(latest),
+            'signal_exit_count': signal_exit,
+            'trade_count': trades,
+            'signal_exit_ratio': round(signal_exit / trades, 6),
+            'net_pnl_sum': round(net, 8),
+        },
+        'resource_state': resource_state,
+    }
+
+
+def bnb_fee_efficiency_research_candidate():
+    """Protect and challenge a thin Freqtrade net-positive 5m sample.
+
+    Freqtrade profit_total_abs is already net of exchange fees. A fee/net
+    ratio above one means a high cost burden, not that fees should be
+    subtracted a second time.
+    """
+    resource_ok, resource_state = l02_resource_gate()
+    if not resource_ok:
+        return None
+    latest = None
+    for rec in recent_jsonl_records(
+        f'{LEDGER}/execution_quality_ledger.jsonl', limit=5000
+    ):
+        if rec.get('pair') != DEFAULT_HOT_ASSET:
+            continue
+        if rec.get('absorbed_by') != 'evidence_index_bnb_min_backtest_absorber_v1':
+            continue
+        if str(rec.get('timeframe') or '') != '5m':
+            continue
+        stamp = str(rec.get('absorbed_at') or rec.get('timestamp') or '')
+        if latest is None or stamp >= str(
+            latest.get('absorbed_at') or latest.get('timestamp') or ''
+        ):
+            latest = rec
+    if not latest:
+        return None
+    net_pnl = float(latest.get('net_pnl') or latest.get('profit_total_abs') or 0)
+    fee = float(latest.get('fee_estimate') or 0)
+    profit_factor = float(latest.get('profit_factor') or 0)
+    trades = int(latest.get('total_trades') or latest.get('closed_trades') or 0)
+    gross_before_fee = net_pnl + fee
+    fee_to_gross = fee / gross_before_fee if gross_before_fee > 0 else None
+    high_fee_burden = (
+        net_pnl > 0
+        and profit_factor > 1.0
+        and trades >= 20
+        and fee_to_gross is not None
+        and fee_to_gross >= 0.5
+    )
+    if not high_fee_burden:
+        return None
+    return {
+        'candidate': 'bnb_fee_efficiency_research_matrix',
+        'reason': (
+            '5m canonical Freqtrade result is thin net-positive after fees, '
+            'but estimated fees consume at least half of pre-fee gross; test '
+            'lower frequency, wider ROI and higher-quality exits on 30 days'
+        ),
+        'target_pair': DEFAULT_HOT_ASSET,
+        'timeframe': '5m',
+        'days': 30,
+        'evidence_gate': {
+            'source': 'execution_quality_ledger#evidence_index_bnb_min_backtest_absorber_v1',
+            'source_task_id': latest.get('source_task_id'),
+            'pnl_semantics': 'freqtrade_profit_total_abs_net_after_fees',
+            'net_pnl_after_fees': round(net_pnl, 8),
+            'estimated_fee': round(fee, 8),
+            'estimated_gross_before_fee': round(gross_before_fee, 8),
+            'fee_to_estimated_gross_ratio': round(fee_to_gross, 8),
+            'profit_factor': profit_factor,
+            'trade_count': trades,
+        },
+        'success_gates': {
+            'near_positive': {
+                'net_pnl_after_fees_min': -1.0,
+                'profit_factor_min': 0.95,
+                'trade_count_min': 20,
+                'unknown_exit_ratio_max': 0.0,
+            },
+            'verified_positive': {
+                'net_pnl_after_fees_min_exclusive': 0.0,
+                'profit_factor_min': 1.05,
+                'trade_count_min': 30,
+                'fee_to_estimated_gross_ratio_max': 0.6,
+                'unknown_exit_ratio_max': 0.0,
+                'independent_positive_windows_min': 2,
+            },
+            'forward_candidate': {
+                'verified_positive_required': True,
+                'non_overlapping_oos_windows_min': 2,
+                'max_drawdown_pct_max': 2.0,
+            },
+            'forward_dry_run_gate': {
+                'forward_candidate_required': True,
+                'execution_quality_complete': True,
+                'live_forbidden': True,
+            },
+            'live_small_readiness': {
+                'forward_dry_run_gate_pass_required': True,
+                'activation_request_required': True,
+                'authorization_scope_required': True,
+                'ming_shan_approval_required': True,
+            },
+        },
+        'resource_state': resource_state,
+    }
+
+
+def bnb_exit_signal_parameter_effectiveness_candidate():
+    """Escalate when varied sell_rsi values produce invariant signal exits."""
+    resource_ok, resource_state = l02_resource_gate()
+    if not resource_ok:
+        return None
+    grouped = {}
+    for rec in recent_jsonl_records(
+        f'{LEDGER}/execution_quality_ledger.jsonl', limit=5000
+    ):
+        if rec.get('pair') != DEFAULT_HOT_ASSET:
+            continue
+        if rec.get('research_axis') != 'fee_efficiency_frequency_roi_duration_v1':
+            continue
+        task_id = str(rec.get('source_task_id') or '')
+        if not task_id:
+            continue
+        variant = str(rec.get('parameter_set_id') or rec.get('variant') or '')
+        grouped.setdefault(task_id, {})[variant] = rec
+    if not grouped:
+        return None
+    task_id = sorted(grouped)[-1]
+    rows = list(grouped[task_id].values())
+    signal_counts = {
+        str(row.get('parameter_set_id') or row.get('variant')): int(
+            (row.get('exit_reason_counts') or {}).get('signal_exit')
+            or (row.get('exit_reason_counts') or {}).get('exit_signal')
+            or 0
+        )
+        for row in rows
+    }
+    sell_values = {
+        (row.get('parameter_set') or {}).get('sell_rsi')
+        for row in rows
+        if (row.get('parameter_set') or {}).get('sell_rsi') is not None
+    }
+    if len(rows) < 3 or len(sell_values) < 2 or len(set(signal_counts.values())) != 1:
+        return None
+    invariant_count = next(iter(signal_counts.values()))
+    return {
+        'candidate': 'bnb_exit_signal_parameter_effectiveness',
+        'reason': (
+            'sell_rsi varied across the latest 30-day matrix but signal_exit '
+            'remained invariant; isolate RSI-only exit thresholds and require '
+            'strategy parameter consumption proof'
+        ),
+        'target_pair': DEFAULT_HOT_ASSET,
+        'timeframe': '5m',
+        'days': 30,
+        'evidence_gate': {
+            'source': 'execution_quality_ledger#fee_efficiency_frequency_roi_duration_v1',
+            'source_task_id': task_id,
+            'variant_count': len(rows),
+            'sell_rsi_values': sorted(sell_values),
+            'signal_exit_by_variant': signal_counts,
+            'invariant_signal_exit_count': invariant_count,
+            'classification': 'EXIT_SIGNAL_PARAMETER_INVARIANCE',
+        },
+        'success_gates': {
+            'parameter_effective': True,
+            'signal_exit_variance_min_exclusive': 0,
+            'strategy_parameter_consumption_proof_required': True,
+            'all_generated_strategy_hashes_required': True,
+            'verified_positive_unchanged_until_profit_gate': True,
+        },
+        'resource_state': resource_state,
+    }
+
+
+def pair_slug(pair):
+    return str(pair or '').replace('/', '_').replace(':', '_').replace('-', '_').lower()
+
+def parse_record_time(rec):
+    ts = str(rec.get('timestamp') or rec.get('created_at') or rec.get('generated_at') or '')
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(ts.replace('Z', '+00:00'))
+    except Exception:
+        return None
+
+def record_mentions_pair(rec, pair):
+    blob = text_blob(rec)
+    pair_l = str(pair or '').lower()
+    slug_l = pair_slug(pair)
+    return bool(pair_l and pair_l in blob) or bool(slug_l and slug_l in blob)
+
+def explicit_pair_matches(rec, pair):
+    expected = str(pair or '')
+    if not expected:
+        return False
+    details = rec.get('details') if isinstance(rec.get('details'), dict) else {}
+    params = rec.get('params') if isinstance(rec.get('params'), dict) else {}
+    values = []
+    for container in (rec, details, params):
+        for key in ('pair', 'target_pair'):
+            if container.get(key):
+                values.append(container.get(key))
+        for key in ('pairs', 'target_pairs'):
+            if isinstance(container.get(key), list):
+                values.extend(container.get(key))
+    return any(str(v) == expected for v in values)
+
+def is_freqai_data_coverage_result(rec):
+    task_id = str(rec.get('task_id') or '')
+    task_type = str(rec.get('task_type') or rec.get('source_metric') or '')
+    summary = str(rec.get('summary') or '')
+    details = rec.get('details') if isinstance(rec.get('details'), dict) else {}
+    return (
+        'freqai_data_coverage' in task_id or
+        task_type == 'freqtrade_download_sample_data' or
+        summary.startswith('freqtrade_download_sample_data') or
+        details.get('purpose') == 'freqai_data_coverage_precheck' or
+        details.get('triggered_by') == 'observer_freqai_crosspair_research_only_activation_v1'
+    )
+
+def is_cold_observe_source_record(rec):
+    status = str(rec.get('status') or '').lower()
+    summary = str(rec.get('summary') or rec.get('root_cause') or '').lower()
+    next_action = str(rec.get('next_action') or '').lower()
+    if status == 'cold_observe':
+        return True
+    if status in {
+        'cold_observe_active_skip',
+        'cold_observe_superseded',
+        'cold_observe_superseded_matcher_corrected',
+        'patched_and_verified',
+    }:
+        return False
+    if 'enters cold_observe' in summary or 'held in cold_observe' in summary:
+        return True
+    if 'cold_observe_until' in next_action:
+        return True
+    return False
+
+def record_l02_capability_decision(status, summary, **extra):
+    event = {
+        'event': 'l02_capability_decision',
+        'organ': 'observer_candidate_bridge_v1',
+        'capability': 'freqai_crosspair_research_only_activation_v1',
+        'status': status,
+        'summary': summary,
+        'timestamp': now_iso(),
+    }
+    event.update(extra)
+    append_jsonl(f'{LEDGER}/l02_capability_decisions.jsonl', event)
+
+def l02_decision_recorded_today(status, pair=''):
+    today_dash = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    today_tag = datetime.now(timezone.utc).strftime('%Y%m%d')
+    errors = []
+    for rec in iter_jsonl(f'{LEDGER}/l02_capability_decisions.jsonl', errors):
+        if str(rec.get('status') or '') != status:
+            continue
+        if pair and not record_mentions_pair(rec, pair):
+            continue
+        ts = str(rec.get('timestamp') or rec.get('created_at') or '')
+        if today_dash in ts or today_tag in ts:
+            return True
+    return False
+
+def observer_freqai_activation_state():
+    cap = read_json_file(f'{LEDGER}/l02_capability_ledger.json', {}) or {}
+    state = cap.get('observer_freqai_crosspair_research_only_activation_v1')
+    if not isinstance(state, dict):
+        return {
+            'active': False,
+            'status': '',
+            'dry_run_status': '',
+            'source': f'{LEDGER}/l02_capability_ledger.json',
+            'reason': 'activation_state_missing',
+        }
+    status = str(state.get('status') or '').upper()
+    dry_run_status = str(state.get('dry_run_status') or '').lower()
+    active = status == 'LIVE_ACTIVATED' or dry_run_status == 'live_activated'
+    return {
+        'active': active,
+        'status': status,
+        'dry_run_status': dry_run_status,
+        'source': f'{LEDGER}/l02_capability_ledger.json',
+        'absorbed_at': state.get('absorbed_at'),
+        'reason': 'live_activated' if active else 'not_live_activated',
+    }
+
+def text_blob(obj):
+    try:
+        return json.dumps(obj, ensure_ascii=False, default=str).lower()
+    except Exception:
+        return str(obj).lower()
+
+def recent_jsonl_records(path, limit=5000):
+    rows = []
+    errors = []
+    try:
+        with open(path, 'rb') as handle:
+            handle.seek(0, 2)
+            size = handle.tell()
+            start = max(0, size - 16 * 1024 * 1024)
+            handle.seek(start)
+            raw = handle.read()
+        if start:
+            raw = raw.split(b'\n', 1)[-1]
+        for offset, line in enumerate(raw.splitlines()[-limit:], 1):
+            try:
+                rec = json.loads(line.decode('utf-8', 'replace'))
+            except Exception as exc:
+                if len(errors) < 20:
+                    errors.append({
+                        'path': path,
+                        'tail_line': offset,
+                        'error': str(exc)[:300],
+                        'line_sha256': hashlib.sha256(line).hexdigest(),
+                    })
+                continue
+            if isinstance(rec, dict):
+                rows.append(rec)
+    except Exception as exc:
+        errors.append({'path': path, 'file_error': str(exc)[:500]})
+    if errors:
+        record_bridge_event('recent_jsonl_parse_errors_observed', f'parse errors while reading {path}', errors=errors)
+    return rows
+
+def classify_freqai_failure(record):
+    blob = text_blob(record)
+    if any(s in blob for s in ('no data', 'data not found', 'no pair data', 'missing data', 'no history', 'download data', 'not enough data')):
+        return 'data_gap'
+    if any(s in blob for s in ('insufficient history', 'startup_candle', 'not enough timerange', 'not enough candles')):
+        return 'insufficient_history'
+    if any(s in blob for s in ('pair unsupported', 'unsupported pair', 'market not found', 'symbol not found', 'invalid pair', 'pair is not tradable')):
+        return 'pair_unsupported'
+    if any(s in blob for s in ('config', 'configuration', 'freqaimodel', 'freqai config', 'freqai parameter')):
+        return 'config_gap'
+    if any(s in blob for s in ('traceback', 'handler', 'list_strategies', 'export_missing', 'no_backtest_export_file_found')):
+        return 'handler_gap'
+    return 'unknown_failure'
+
+def failure_pattern_recorded_today(pattern_name, pair=''):
+    today_dash = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    today_tag = datetime.now(timezone.utc).strftime('%Y%m%d')
+    errors = []
+    for rec in iter_jsonl(f'{LEDGER}/failure_patterns.jsonl', errors):
+        if str(rec.get('pattern_name') or '') != pattern_name:
+            continue
+        if pair and str(rec.get('pair') or '') != pair:
+            continue
+        ts = str(rec.get('timestamp') or rec.get('created_at') or '')
+        if today_dash in ts or today_tag in ts:
+            return True
+    return False
+
+def freqai_cold_observe_state(pair):
+    """Return whether a pair is still blocked by cold_observe.
+
+    A later successful FreqAI data-coverage precheck supersedes cold_observe.
+    This keeps SOL from blind retry loops while allowing evidence-driven thawing.
+    """
+    latest_cold = None
+    for path in (f'{LEDGER}/self_audit_actions.jsonl', f'{LEDGER}/l02_capability_decisions.jsonl'):
+        for rec in recent_jsonl_records(path):
+            if 'cold_observe' not in text_blob(rec):
+                continue
+            if not is_cold_observe_source_record(rec):
+                continue
+            if not record_mentions_pair(rec, pair):
+                continue
+            rec_time = parse_record_time(rec)
+            if latest_cold is None or (rec_time and rec_time > (latest_cold.get('time') or rec_time)):
+                latest_cold = {
+                    'time': rec_time,
+                    'timestamp': str(rec.get('timestamp') or rec.get('created_at') or ''),
+                    'source': path,
+                    'summary': rec.get('summary') or rec.get('root_cause') or rec.get('status'),
+                    'record_status': rec.get('status'),
+                }
+    if not latest_cold:
+        return {'blocked': False, 'status': 'no_cold_observe_record', 'pair': pair}
+
+    cold_time = latest_cold.get('time')
+    latest_success = None
+    for rec in recent_jsonl_records(f'{LEDGER}/results.jsonl'):
+        if not explicit_pair_matches(rec, pair):
+            continue
+        if not is_freqai_data_coverage_result(rec):
+            continue
+        rec_time = parse_record_time(rec)
+        if cold_time and rec_time and rec_time <= cold_time:
+            continue
+        status = str(rec.get('status') or '').lower()
+        details = rec.get('details') if isinstance(rec.get('details'), dict) else {}
+        result_status = str(details.get('result_status') or '').lower()
+        if status == 'success' or result_status == 'success':
+            if latest_success is None or (rec_time and rec_time > (latest_success.get('time') or rec_time)):
+                latest_success = {
+                    'time': rec_time,
+                    'timestamp': str(rec.get('timestamp') or rec.get('created_at') or ''),
+                    'source': f'{LEDGER}/results.jsonl',
+                    'task_id': rec.get('task_id'),
+                    'summary': rec.get('summary'),
+                    'result_file': details.get('result_file') or details.get('evidence_file'),
+                }
+    if latest_success:
+        return {
+            'blocked': False,
+            'status': 'cold_observe_superseded_by_data_coverage_success',
+            'pair': pair,
+            'cold_observe': {k: v for k, v in latest_cold.items() if k != 'time'},
+            'superseded_by': {k: v for k, v in latest_success.items() if k != 'time'},
+        }
+    return {
+        'blocked': True,
+        'status': 'cold_observe_active',
+        'pair': pair,
+        'cold_observe': {k: v for k, v in latest_cold.items() if k != 'time'},
+        'reason': 'No later successful FreqAI data coverage evidence was found.',
+    }
+
+def freqai_fee_drag_evidence():
+    btc_pair = 'BTC/USDT'
+    if not pair_in_hot_scope(btc_pair):
+        if not l02_decision_recorded_today('cold_suppressed_non_hot_freqai_fee_drag', btc_pair):
+            record_l02_capability_decision(
+                'cold_suppressed_non_hot_freqai_fee_drag',
+                'BTC FreqAI fee_drag optimization is historical COLD evidence and is suppressed while BNB/USDT:USDT is the HOT factory asset.',
+                pair=btc_pair,
+                hot_asset=current_hot_asset(),
+                source='stage5_hub_purification_hot_scope_guard',
+                live_forbidden=True,
+                deploy_forbidden=True,
+                task_generation_allowed=False,
+            )
+            record_failure_pattern(
+                'observer_non_hot_freqai_fee_drag_residual_suppressed',
+                'Observer still had a BTC FreqAI fee_drag candidate path; Stage5 HOT scope guard suppresses it as COLD while preserving audit evidence.',
+                status='mitigated',
+                severity='low',
+                pair=btc_pair,
+                hot_asset=current_hot_asset(),
+                immunity_rule='Observer research candidates must pass pair_in_hot_scope before task generation; COLD fee_drag evidence remains audit-only.',
+            )
+        return None
+    cap = read_json_file(f'{LEDGER}/l02_capability_ledger.json', {}) or {}
+    matrix = cap.get('freqai_evidence_matrix') if isinstance(cap.get('freqai_evidence_matrix'), dict) else {}
+    btc = matrix.get('btc') if isinstance(matrix.get('btc'), dict) else {}
+    btc_blob = text_blob(btc)
+    if str(btc.get('status') or '').lower() not in {'verified', 'active', 'open'}:
+        return None
+    if 'fee_drag' not in btc_blob and 'fee drag' not in btc_blob:
+        return None
+    latest = None
+    for rec in recent_jsonl_records(f'{LEDGER}/execution_quality_ledger.jsonl'):
+        if not record_mentions_pair(rec, 'BTC/USDT'):
+            continue
+        blob = text_blob(rec)
+        if FREQAI_STRATEGY.lower() not in blob or 'fee_drag' not in blob:
+            continue
+        rec_time = parse_record_time(rec)
+        if latest is None or (rec_time and rec_time > (latest.get('time') or rec_time)):
+            latest = {'time': rec_time, 'record': rec}
+    if not latest:
+        return {
+            'pair': 'BTC/USDT',
+            'strategy': FREQAI_STRATEGY,
+            'model': FREQAI_MODEL,
+            'source': f'{LEDGER}/l02_capability_ledger.json',
+            'capability_matrix_btc': btc,
+            'cost_failure_reason': 'fee_drag',
+            'evidence_quality_record_found': False,
+        }
+    rec = latest['record']
+    details = rec.get('details') if isinstance(rec.get('details'), dict) else {}
+    return {
+        'pair': 'BTC/USDT',
+        'strategy': FREQAI_STRATEGY,
+        'model': FREQAI_MODEL,
+        'evidence_source': f'{LEDGER}/execution_quality_ledger.jsonl',
+        'capability_source': f'{LEDGER}/l02_capability_ledger.json',
+        'capability_matrix_btc': btc,
+        'source_task_id': rec.get('task_id'),
+        'quality_score': rec.get('quality_score') or details.get('quality_score'),
+        'net_after_fee': rec.get('net_after_fee') or details.get('net_after_fee'),
+        'fee_estimate': rec.get('fee_estimate') or details.get('fee_estimate'),
+        'cost_failure_reason': rec.get('cost_failure_reason') or details.get('cost_failure_reason') or 'fee_drag',
+        'evidence_quality_record_found': True,
+    }
+
+def record_freqai_fee_drag_candidate_once():
+    evidence = freqai_fee_drag_evidence()
+    if not evidence:
+        return None
+    if l02_decision_recorded_today('freqai_fee_drag_parameter_optimization_candidate', 'BTC/USDT'):
+        return evidence
+    decision = dict(evidence)
+    decision.update({
+        'recommended_path': 'observer_research_only_freqai_fee_drag_optimization',
+        'task_protocol': 'freqtrade_min_backtest_fee_drag_canary',
+    })
+    record_l02_capability_decision(
+        'freqai_fee_drag_parameter_optimization_candidate',
+        'BTC FreqAI fee_drag evidence is verified; eligible for research-only optimization canary when resource/dedup gates pass',
+        decision=decision,
+    )
+    return evidence
+
+def freqai_fee_drag_optimization_candidate(activation_state):
+    evidence = freqai_fee_drag_evidence()
+    if not evidence:
+        return None
+    if not activation_state.get('active'):
+        return None
+    return {
+        'candidate': 'freqai_fee_drag_optimization',
+        'reason': 'BTC FreqAI fee_drag verified in l02_capability_ledger; run research-only cost-sensitivity min_backtest canary',
+        'target_pair': 'BTC/USDT',
+        'timeframe': FREQAI_TIMEFRAME,
+        'timerange': FREQAI_TIMERANGE,
+        'fee_drag_evidence': evidence,
+        'parameter_set': {
+            'parameter_set_id': 'fee_drag_cost_sensitivity_v1',
+            'fee': 0.00075,
+            'stake_amount': 100,
+            'max_open_trades': 1,
+            'hypothesis': 'If gross edge is real but fee drag dominates, reduced cost assumption should show improved net result; if still weak, strategy remains demote/repair candidate.',
+        },
+        'parameter_sets': [
+            {'parameter_set_id': 'baseline_observed_fee', 'fee': 0.001, 'stake_amount': 100, 'max_open_trades': 1},
+            {'parameter_set_id': 'reduced_fee_sensitivity', 'fee': 0.00075, 'stake_amount': 100, 'max_open_trades': 1},
+        ],
+        'activation_state': activation_state,
+    }
+
+def l02_resource_gate():
+    state = read_json_file(f'{LEDGER}/latest_node_state.json', {}) or {}
+    worker = ((state.get('workers') or {}).get('local-02') or {})
+    if not worker:
+        return False, {'reason': 'local-02 state missing', 'source': f'{LEDGER}/latest_node_state.json'}
+    cpu = worker.get('cpu_percent')
+    mem_total = worker.get('memory_gb')
+    mem_used = worker.get('memory_used_gb')
+    disk_free = worker.get('disk_free_gb')
+    current_task = str(worker.get('current_task') or '')
+    try:
+        mem_avail = float(mem_total) - float(mem_used)
+    except Exception:
+        mem_avail = None
+    ok = True
+    reasons = []
+    try:
+        if cpu is not None and float(cpu) > 75:
+            ok = False; reasons.append(f'cpu_high:{cpu}')
+    except Exception:
+        pass
+    if mem_avail is not None and mem_avail < 2.0:
+        ok = False; reasons.append(f'mem_avail_low:{mem_avail:.2f}GB')
+    try:
+        if disk_free is not None and float(disk_free) < 20:
+            ok = False; reasons.append(f'disk_free_low:{disk_free}')
+    except Exception:
+        pass
+    if current_task:
+        ok = False; reasons.append(f'worker_busy:{current_task[:80]}')
+    return ok, {
+        'node_id': 'local-02',
+        'cpu_percent': cpu,
+        'memory_gb': mem_total,
+        'memory_used_gb': mem_used,
+        'memory_available_gb_estimate': mem_avail,
+        'disk_free_gb': disk_free,
+        'current_task': current_task,
+        'reasons': reasons,
+        'source': f'{LEDGER}/latest_node_state.json',
+    }
+
+def freqai_matrix_state():
+    state = {
+        'strategy': FREQAI_STRATEGY,
+        'model': FREQAI_MODEL,
+        'pairs': {p: {'status': 'missing', 'source': ''} for p in FREQAI_REQUIRED_PAIRS},
+        'failures': {},
+        'sources': [
+            f'{LEDGER}/l02_capability_ledger.json',
+            f'{LEDGER}/results.jsonl',
+            f'{LEDGER}/execution_quality_ledger.jsonl',
+        ],
+    }
+
+    cap = read_json_file(f'{LEDGER}/l02_capability_ledger.json', {}) or {}
+    p2 = cap.get('p2_005_absorption') if isinstance(cap.get('p2_005_absorption'), dict) else {}
+    canaries = p2.get('canary_results') if isinstance(p2.get('canary_results'), dict) else {}
+    for key, pair in (('bnb', 'BNB/USDT'), ('btc', 'BTC/USDT'), ('eth', 'ETH/USDT'), ('sol', 'SOL/USDT')):
+        rec = canaries.get(key) if isinstance(canaries.get(key), dict) else {}
+        if str(rec.get('result') or '').lower() == 'success':
+            state['pairs'][pair] = {'status': 'success', 'source': 'l02_capability_ledger.p2_005_absorption.canary_results', 'task_id': rec.get('task_id')}
+
+    for path in (f'{LEDGER}/execution_quality_ledger.jsonl', f'{LEDGER}/results.jsonl'):
+        for rec in recent_jsonl_records(path):
+            details = rec.get('details') if isinstance(rec.get('details'), dict) else {}
+            params = rec.get('params') if isinstance(rec.get('params'), dict) else {}
+            actual_strategy = (
+                details.get('strategy') or details.get('strategy_class') or
+                params.get('strategy') or params.get('strategy_class') or
+                rec.get('strategy') or rec.get('strategy_class') or ''
+            )
+            is_freqai_record = (
+                str(actual_strategy) == FREQAI_STRATEGY or
+                bool(details.get('freqai_backtest') or rec.get('freqai_backtest') or params.get('freqai_strategy') or details.get('is_freqai') or params.get('is_freqai'))
+            )
+            if not is_freqai_record:
+                continue
+            blob = text_blob(rec)
+            pair = details.get('pair') or params.get('pair') or rec.get('pair')
+            if isinstance(pair, list):
+                pair = pair[0] if pair else ''
+            pair = str(pair or '')
+            if pair not in state['pairs']:
+                for p in state['pairs']:
+                    if p.lower() in blob:
+                        pair = p
+                        break
+            if pair not in state['pairs']:
+                continue
+            status = str(rec.get('status') or details.get('result_status') or rec.get('verdict') or '').lower()
+            if 'success' in status or 'net_positive' in status or details.get('returncode') == 0:
+                state['pairs'][pair] = {'status': 'success', 'source': path, 'task_id': rec.get('task_id'), 'summary': rec.get('summary')}
+            elif any(x in status for x in ('fail', 'partial', 'error')) or any(x in blob for x in ('failed', 'error', 'traceback', 'no_backtest_export_file_found')):
+                failure_class = classify_freqai_failure(rec)
+                state['failures'][pair] = {'status': 'failed', 'failure_class': failure_class, 'source': path, 'task_id': rec.get('task_id'), 'summary': rec.get('summary')}
+                if state['pairs'][pair].get('status') != 'success':
+                    state['pairs'][pair] = state['failures'][pair]
+    gaps = [p for p, v in state['pairs'].items() if v.get('status') != 'success']
+    state['gaps'] = gaps
+    return state
+
+def freqai_research_candidates():
+    market_context = latest_market_context()
+    resource_ok, resource_state = l02_resource_gate()
+    matrix = freqai_matrix_state()
+    activation_state = observer_freqai_activation_state()
+    fee_drag_candidate = record_freqai_fee_drag_candidate_once()
+    if not resource_ok:
+        record_l02_capability_decision(
+            'resource_gate_blocked',
+            'FreqAI cross-pair research-only activation blocked by L02 resource gate',
+            resource_state=resource_state,
+            matrix_gaps=matrix.get('gaps', []),
+            market_context=market_context,
+            activation_state=activation_state,
+            fee_drag_candidate=fee_drag_candidate,
+        )
+        return []
+    candidates = []
+    fee_drag_task_candidate = freqai_fee_drag_optimization_candidate(activation_state)
+    if fee_drag_task_candidate:
+        candidates.append(fee_drag_task_candidate)
+    for pair in matrix.get('gaps', []):
+        failure = matrix.get('failures', {}).get(pair) or {}
+        fclass = failure.get('failure_class')
+        cold_state = freqai_cold_observe_state(pair)
+        if cold_state.get('blocked'):
+            if not l02_decision_recorded_today('cold_observe_active_skip', pair):
+                record_l02_capability_decision(
+                    'cold_observe_active_skip',
+                    f'FreqAI {pair} candidate skipped because cold_observe is still active',
+                    pair=pair,
+                    cold_observe_state=cold_state,
+                    failure=failure,
+                    matrix_state=matrix,
+                )
+            continue
+        if cold_state.get('status') == 'cold_observe_superseded_by_data_coverage_success':
+            if not l02_decision_recorded_today('cold_observe_superseded', pair):
+                record_l02_capability_decision(
+                    'cold_observe_superseded',
+                    f'FreqAI {pair} cold_observe lifted by later data coverage success',
+                    pair=pair,
+                    cold_observe_state=cold_state,
+                    failure=failure,
+                )
+        if fclass in ('data_gap', 'insufficient_history'):
+            pattern_name = f'freqai_crosspair_{fclass}'
+            if not failure_pattern_recorded_today(pattern_name, pair):
+                record_failure_pattern(
+                    pattern_name,
+                    f'FreqAI {pair} cross-pair classified as {fclass}; route to data_coverage_precheck/incremental download before any backtest retry',
+                    status='mitigated_by_data_coverage_precheck',
+                    severity='low',
+                    pair=pair,
+                    failure=failure,
+                    immunity_rule='Data/history gaps must generate coverage precheck or incremental download before any FreqAI cross-pair backtest retry.',
+                )
+            candidates.append({
+                'candidate': 'freqai_data_coverage_precheck',
+                'reason': f'FreqAI {pair} evidence gap classified as {fclass}; precheck/download data before retrying backtest',
+                'target_pair': pair,
+                'timeframe': FREQAI_TIMEFRAME,
+                'timerange': FREQAI_TIMERANGE,
+                'failure_class': fclass,
+                'failure_source': failure.get('source'),
+                'activation_state': activation_state,
+                'cold_observe_state': cold_state,
+            })
+            continue
+        if fclass == 'pair_unsupported':
+            record_l02_capability_decision(
+                'cold_observe',
+                f'FreqAI {pair} cross-pair held in cold_observe due to pair_unsupported',
+                pair=pair,
+                failure=failure,
+                matrix_state=matrix,
+                cold_observe_state=cold_state,
+            )
+            continue
+        if fclass in ('config_gap', 'handler_gap'):
+            pattern_name = f'freqai_crosspair_{fclass}'
+            if not failure_pattern_recorded_today(pattern_name, pair):
+                record_failure_pattern(
+                    pattern_name,
+                    f'FreqAI {pair} cross-pair blocked by {fclass}; create Hub/Codex repair candidate rather than blind retry',
+                    status='codex_candidate' if fclass == 'handler_gap' else 'hub_repair_candidate',
+                    severity='medium',
+                    pair=pair,
+                    failure=failure,
+                    immunity_rule='Classify FreqAI cross-pair failures before retry; config/handler gaps become repair candidates, not blind backtests.',
+                )
+            continue
+        candidates.append({
+            'candidate': 'freqai_cross_pair_research',
+            'reason': f'FreqAI evidence matrix gap for {pair}; run research-only backtest under live_forbidden/deploy_forbidden gates',
+            'target_pair': pair,
+            'timeframe': FREQAI_TIMEFRAME,
+            'timerange': FREQAI_TIMERANGE,
+            'matrix_state': matrix.get('pairs', {}).get(pair, {}),
+            'activation_state': activation_state,
+            'cold_observe_state': cold_state,
+        })
+    if candidates:
+        record_l02_capability_decision(
+            'research_candidates_ready',
+            f'FreqAI evidence gaps produced {len(candidates)} research-only candidate(s)',
+            candidates=candidates,
+            resource_state=resource_state,
+            market_context=market_context,
+            matrix_state=matrix,
+            activation_state=activation_state,
+            fee_drag_candidate=fee_drag_candidate,
+        )
+    return candidates
+
+def task_sort_key(task):
+    params = task.get('params') if isinstance(task.get('params'), dict) else {}
+    source_metric = str(task.get('source_metric') or '')
+    is_freqai_research = source_metric.startswith('freqai_') and params.get('research_only') is True
+    return (
+        1 if is_freqai_research else 0,
+        int(params.get('priority') or 0),
+        str(task.get('task_id') or ''),
+    )
+
+def latest_market_context():
+    density = latest_jsonl_record(f'{LEDGER}/opportunity_density_ledger.jsonl')
+    regime_pb = latest_jsonl_record(f'{LEDGER}/regime_playbook.jsonl')  # L3.5: detector-based regime
+    scheduler = read_json_file(f'{LEDGER}/strategy_scheduler.json', {}) or {}
+    # Merge detector regime: prefer detector over density-based regime
+    detector_regime = regime_pb.get('regime') if regime_pb else None
+    detector_bias = regime_pb.get('bias') if regime_pb else None
+    return {
+        'density_score': density.get('density_score', scheduler.get('density_score')),
+        'best_action': density.get('best_action'),
+        'tradable': density.get('tradable'),
+        'market_state': density.get('state') or scheduler.get('market_state') or 'UNKNOWN_WITH_REASON',
+        'regime': detector_regime or density.get('regime') or scheduler.get('current_regime') or 'unknown',
+        'regime_bias': detector_bias or 'unknown',
+        'regime_confidence': density.get('regime_confidence') or scheduler.get('regime_confidence'),
+        'density_timestamp': density.get('timestamp'),
+        'evidence_path': density.get('evidence_path') or f'{LEDGER}/opportunity_density_ledger.jsonl',
+        'regime_playbook_path': f'{LEDGER}/regime_playbook.jsonl',
+        'scheduler_path': f'{LEDGER}/strategy_scheduler.json',
+    }
+
+def market_scheduler_action(candidate_key, handler_info, market_context):
+    try:
+        density = int(market_context.get('density_score') or 0)
+    except Exception:
+        density = 0
+    priority = int(handler_info.get('priority') or 0)
+    if handler_info.get('research_only'):
+        return 'RESEARCH_ONLY', 'research-only evidence builder; live/deploy explicitly forbidden'
+    if priority <= 0:
+        return 'ARCHIVE', 'candidate has no executable handler'
+    if density <= 40:
+        return 'RESEARCH', f'low opportunity density={density}; allow evidence-building only'
+    if density <= 60:
+        return 'VALIDATE', f'moderate opportunity density={density}; validate before dry-run'
+    if priority >= 94:
+        return 'DRY_RUN_CANDIDATE', f'elevated opportunity density={density}; dry-run still gated by evidence'
+    return 'VALIDATE', f'elevated opportunity density={density}; keep validation path'
+
+# ============================================================
+# TASK GENERATION
+# ============================================================
+def build_task(candidate_key, handler_info, date_tag, market_context=None, candidate=None):
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    ts_suffix = now.strftime('%H%M%S')
+    candidate = candidate or {}
+    
+    task_type = handler_info['task_type']
+    priority = handler_info['priority']
+    annotation = handler_info.get('annotation', '')
+    
+    # Build task based on type
+    if task_type == 'freqtrade_parameter_matrix':
+        pair, tf = 'BNB/USDT:USDT', '5m'
+        strategy = 'QuantFabricSampleStrategy'
+    elif task_type == 'freqtrade_min_backtest':
+        pair, tf = 'BNB/USDT:USDT', '1h'
+        strategy = 'QuantFabricSampleStrategy'
+    elif task_type == 'freqai_capability_check':
+        pair, tf, strategy = '', '', 'QuantFabricSampleStrategy'
+    elif task_type == 'freqtrade_download_sample_data':
+        pair, tf, strategy = 'BNB/USDT:USDT', '1h', ''
+    else:
+        return None
+    
+    if handler_info.get('freqai_strategy'):
+        pair = candidate.get('target_pair') or 'BNB/USDT:USDT'
+        tf = candidate.get('timeframe') or FREQAI_TIMEFRAME
+        strategy = FREQAI_STRATEGY
+    dedup_parts = [candidate_key]
+    if handler_info.get('freqai_strategy'):
+        dedup_parts.extend([pair_slug(pair), tf, str(candidate.get('timerange') or FREQAI_TIMERANGE)])
+    dedup_parts.append(date_tag)
+    dedup_key = '_'.join([p for p in dedup_parts if p])
+    
+    sig_fields = {
+        'task_family': task_type,
+        'task_source': 'observer_organ_v1',
+        'pair': pair, 'timeframe': tf,
+        'strategy': strategy,
+        'candidate': candidate_key,
+        'worker_target': 'local-02',
+        'priority': priority,
+        'date': date_tag,
+        'dedup_key': dedup_key,
+        'authorization_scope_id': 'scope-v2-mvp-default-draft-001'
+    }
+    sig = 'qf:' + hashlib.sha256(json.dumps(sig_fields, sort_keys=True).encode()).hexdigest()[:20]
+    market_context = market_context or {}
+    scheduler_action, scheduler_reason = market_scheduler_action(candidate_key, handler_info, market_context)
+    
+    base_params = {
+        'governance_signature': sig,
+        'governance_signature_fields': sig_fields,
+        'generated_by': 'observer_organ_v1',
+        'task_source': 'observer_auto_bridge_organ',
+        'priority': priority,
+        'dedup_key': dedup_key,
+        'handler_annotation': annotation,
+        'market_scheduler_action': scheduler_action,
+        'market_scheduler_reason': scheduler_reason,
+        'market_context': market_context,
+    }
+    if handler_info.get('research_only'):
+        base_params.update({
+            'research_only': True,
+            'live_forbidden': True,
+            'deploy_forbidden': True,
+            'dry_run_forbidden': True,
+            'activation_scope': 'research_only',
+            'authorization_scope': 'research_only_no_live_no_deploy',
+            'resource_gate': 'local-02 latest_node_state cpu/memory/disk/current_task',
+            'value_gate': 'freqai_evidence_matrix_gap',
+        })
+    
+    if task_type == 'freqtrade_parameter_matrix':
+        fee_efficiency = bool(handler_info.get('fee_efficiency_matrix'))
+        parameter_probe = bool(handler_info.get('parameter_effectiveness_probe'))
+        base_params.update({
+            'pair': 'BNB/USDT:USDT',
+            'pairs': ['BNB/USDT:USDT'],
+            'timeframe': '5m',
+            'strategy': 'QuantFabricSampleStrategy',
+            'days': int(candidate.get('days') or 30),
+            'market_type': 'futures',
+            'trading_mode': 'futures',
+            'margin_mode': 'isolated',
+            'exchange': 'binanceusdm',
+            'stake_currency': 'USDT',
+            'config_profile': 'bnb_usdt_futures_public',
+            'mode': 'small_matrix',
+            'research_axis': (
+                'fee_efficiency_frequency_roi_duration_v1'
+                if fee_efficiency
+                else 'signal_exit_threshold_roi_stoploss_v1'
+            ),
+            'task_family': (
+                'bnb_fee_efficiency_research_matrix_v1'
+                if fee_efficiency
+                else 'bnb_signal_exit_research_matrix_v1'
+            ),
+            'evidence_gate': candidate.get('evidence_gate') or {},
+            'success_gates': candidate.get('success_gates') or {},
+            'value_gate': (
+                '5m Freqtrade net PnL > 0, PF > 1, trades >= 20, and fee/gross >= 0.5'
+                if fee_efficiency
+                else '5m/15m canonical evidence is net negative and signal_exit_ratio >= 0.5'
+            ),
+            'pnl_semantics': 'freqtrade_profit_total_abs_is_net_after_fees',
+            'parameter_sets': ([
+                {
+                    'parameter_set_id': 'fee_control_35_68',
+                    'roi': {'0': 0.012},
+                    'stoploss': -0.05,
+                    'sell_rsi': 68,
+                    'buy_rsi': 35,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.0005,
+                },
+                {
+                    'parameter_set_id': 'lower_frequency_30_72',
+                    'roi': {'0': 0.015},
+                    'stoploss': -0.05,
+                    'sell_rsi': 72,
+                    'buy_rsi': 30,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.0005,
+                },
+                {
+                    'parameter_set_id': 'wider_roi_32_76',
+                    'roi': {'0': 0.02},
+                    'stoploss': -0.06,
+                    'sell_rsi': 76,
+                    'buy_rsi': 32,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.00075,
+                },
+                {
+                    'parameter_set_id': 'quality_duration_28_78',
+                    'roi': {'0': 0.025},
+                    'stoploss': -0.05,
+                    'sell_rsi': 78,
+                    'buy_rsi': 28,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.001,
+                },
+            ] if fee_efficiency else [
+                {
+                    'parameter_set_id': 'control_baseline',
+                    'roi': {'0': 0.01},
+                    'stoploss': -0.05,
+                    'sell_rsi': 65,
+                    'buy_rsi': 35,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.0005,
+                },
+                {
+                    'parameter_set_id': 'signal_exit_68',
+                    'roi': {'0': 0.01},
+                    'stoploss': -0.05,
+                    'sell_rsi': 68,
+                    'buy_rsi': 35,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.0005,
+                },
+                {
+                    'parameter_set_id': 'signal_exit_70',
+                    'roi': {'0': 0.012},
+                    'stoploss': -0.05,
+                    'sell_rsi': 70,
+                    'buy_rsi': 35,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.001,
+                },
+                {
+                    'parameter_set_id': 'roi_stoploss_guard',
+                    'roi': {'0': 0.006},
+                    'stoploss': -0.03,
+                    'sell_rsi': 68,
+                    'buy_rsi': 37,
+                    'fee': 0.0005,
+                    'slippage_assumption': 0.001,
+                },
+            ]),
+        })
+        if parameter_probe:
+            base_params.update({
+                'research_axis': 'exit_signal_parameter_effectiveness_v1',
+                'task_family': 'bnb_exit_signal_parameter_effectiveness_v1',
+                'value_gate': 'latest 30-day matrix varied sell_rsi but signal_exit stayed invariant',
+                'parameter_effectiveness_probe': True,
+                'parameter_sets': [
+                    {
+                        'parameter_set_id': 'rsi_only_55',
+                        'roi': {'0': 0.012},
+                        'stoploss': -0.05,
+                        'sell_rsi': 55,
+                        'buy_rsi': 35,
+                        'exit_signal_mode': 'rsi_only',
+                        'fee': 0.0005,
+                        'slippage_assumption': 0.0005,
+                    },
+                    {
+                        'parameter_set_id': 'rsi_only_65',
+                        'roi': {'0': 0.012},
+                        'stoploss': -0.05,
+                        'sell_rsi': 65,
+                        'buy_rsi': 35,
+                        'exit_signal_mode': 'rsi_only',
+                        'fee': 0.0005,
+                        'slippage_assumption': 0.0005,
+                    },
+                    {
+                        'parameter_set_id': 'rsi_only_75',
+                        'roi': {'0': 0.012},
+                        'stoploss': -0.05,
+                        'sell_rsi': 75,
+                        'buy_rsi': 35,
+                        'exit_signal_mode': 'rsi_only',
+                        'fee': 0.0005,
+                        'slippage_assumption': 0.0005,
+                    },
+                    {
+                        'parameter_set_id': 'rsi_only_85',
+                        'roi': {'0': 0.012},
+                        'stoploss': -0.05,
+                        'sell_rsi': 85,
+                        'buy_rsi': 35,
+                        'exit_signal_mode': 'rsi_only',
+                        'fee': 0.0005,
+                        'slippage_assumption': 0.0005,
+                    },
+                ],
+            })
+    elif task_type == 'freqtrade_min_backtest' and handler_info.get('freqai_strategy'):
+        target_pair = candidate.get('target_pair') or pair
+        target_tf = candidate.get('timeframe') or FREQAI_TIMEFRAME
+        target_timerange = candidate.get('timerange') or FREQAI_TIMERANGE
+        parameter_set = candidate.get('parameter_set') if isinstance(candidate.get('parameter_set'), dict) else {}
+        base_params.update({
+            'strategy': FREQAI_STRATEGY,
+            'strategy_class': FREQAI_STRATEGY,
+            'pair': target_pair,
+            'pairs': [target_pair],
+            'timeframe': target_tf,
+            'timerange': target_timerange,
+            'market_type': 'spot',
+            'trading_mode': 'spot',
+            'exchange': 'binanceus',
+            'endpoint_preference': 'binance_vision',
+            'skip_binance_main_api': True,
+            'fee': 0.001,
+            'stake_amount': 100,
+            'max_open_trades': 1,
+            'is_freqai': True,
+            'freqai_strategy': True,
+            'freqai_config': FREQAI_CONFIG,
+            'freqai_config_used': FREQAI_CONFIG,
+            'freqai_model': FREQAI_MODEL,
+            'freqaimodel': FREQAI_MODEL,
+            'freqai_aware_precheck': True,
+            'value_gate': 'freqai_evidence_matrix_gap',
+            'failure_classifier_enabled': True,
+            'source_gap': candidate.get('matrix_state') or {},
+            'activation_state': candidate.get('activation_state') or {},
+            'triggered_by': 'observer_freqai_crosspair_research_only_activation_v1',
+        })
+        if handler_info.get('fee_drag_optimization'):
+            base_params.update({
+                'experiment_id': f'freqai-btc-fee-drag-optimization-{date_tag}',
+                'optimization_target': 'fee_drag_after_cost',
+                'fee_drag_optimization': True,
+                'fee_drag_evidence': candidate.get('fee_drag_evidence') or {},
+                'parameter_set': parameter_set,
+                'parameter_sets': candidate.get('parameter_sets') or [],
+                'parameter_set_id': parameter_set.get('parameter_set_id', 'fee_drag_cost_sensitivity_v1'),
+                'fee': parameter_set.get('fee', 0.00075),
+                'stake_amount': parameter_set.get('stake_amount', 100),
+                'max_open_trades': parameter_set.get('max_open_trades', 1),
+                'evidence_gate': 'l02_capability_ledger.freqai_evidence_matrix.btc.result contains fee_drag',
+                'value_gate': 'BTC FreqAI fee_drag verified; test cost sensitivity before further strategy promotion',
+                'handler_limitation_note': 'Current freqtrade_parameter_matrix writes QFMatrix strategies; FreqAI optimization uses freqtrade_min_backtest canary until a native FreqAI matrix handler exists.',
+            })
+    elif task_type == 'freqtrade_min_backtest':
+        base_params.update({
+            'strategy': 'QuantFabricSampleStrategy',
+            'strategy_class': 'QuantFabricSampleStrategy',
+            'pair': 'BNB/USDT:USDT',
+            'pairs': ['BNB/USDT:USDT'],
+            'timeframe': '1h',
+            'timerange': '20260501-20260531',
+            'market_type': 'spot',
+            'trading_mode': 'spot',
+            'exchange': 'binanceus',
+            'endpoint_preference': 'binance_vision',
+            'skip_binance_main_api': True,
+            'fee': 0.001,
+            'stake_amount': 100,
+            'max_open_trades': 1
+        })
+        if handler_info.get('workaround'):
+            base_params['_workaround_note'] = 'No roi/stoploss → bypasses autocreated_variant'
+    elif task_type == 'freqai_capability_check':
+        base_params.update({
+            'purpose': 'freqai_capability_mvp_probe',
+            'check_items': ['freqai_import', 'torch_available', 'data_length_check', 'min_training_chain']
+        })
+    elif task_type == 'freqtrade_download_sample_data':
+        target_pair = candidate.get('target_pair') or 'BNB/USDT:USDT'
+        target_tf = candidate.get('timeframe') or '1h'
+        target_timerange = candidate.get('timerange') or '20260301-20260601'
+        base_params.update({
+            'pair': target_pair,
+            'pairs': [target_pair],
+            'timeframe': target_tf,
+            'timeframes': [target_tf],
+            'days': 90,
+            'timerange': target_timerange,
+            'exchange': 'binanceus',
+            'endpoint_preference': 'binance_vision',
+            'skip_binance_main_api': True,
+            'incremental': True,
+            'split_mode': True,
+            'check_only': candidate_key == 'data_coverage_precheck',
+            'purpose': candidate_key,
+            'failure_classification_input': candidate.get('failure_class'),
+            'activation_state': candidate.get('activation_state') or {},
+            'triggered_by': 'observer_freqai_crosspair_research_only_activation_v1' if handler_info.get('freqai_strategy') else 'observer_organ_v1',
+        })
+    
+    task = {
+        'event': 'task_created',
+        'task_id': f'observer-organ-{candidate_key[:20]}-{pair_slug(pair)[:12]}-{date_tag}-{ts_suffix}',
+        'task_type': task_type,
+        'target_node': 'local-02',
+        'status': 'pending',
+        'task_layer': 'money_task' if priority >= 92 else 'growth_task',
+        'source_dimension': 'profitability' if priority >= 92 else 'evolution',
+        'source_metric': candidate_key,
+        'mode': 'medium',
+        'params': base_params,
+        'expected_evidence': [
+            'matrix_results',
+            'structured_backtest_result',
+            'exit_reason_counts',
+            'promotion_decision',
+            'fee_to_profit_ratio',
+        ],
+        'live_forbidden': True,
+        'dispatch_policy': 'self_operating_watermark',
+        'trigger_reason': f'observer_organ_v1: {candidate_key} candidate → L02 auto-bridge; scheduler={scheduler_action} ({scheduler_reason})',
+        'created_at': now_iso,
+        'timestamp': now_iso,
+        'cycle_id': 'self_operating_daemon_mvp_001',
+        'generation_id': f'organ-v1-{date_tag}-{ts_suffix}',
+        'organ_metadata': {
+            'version': 'v1',
+            'source': 'observer_candidate_bridge_organ',
+            'candidate_key': candidate_key,
+            'handler_annotated': True,
+            'dedup_checked': True
+        }
+    }
+    return task
+
+# ============================================================
+# MAIN
+# ============================================================
+def main():
+    now = datetime.now(timezone.utc)
+    date_tag = now.strftime('%Y%m%d')
+    hot_lane = active_hot_lane()
+    if hot_lane and os.environ.get('OBSERVER_BRIDGE_IGNORE_HOT_LANE') != '1':
+        record_bridge_event(
+            'paused_by_asset_hot_lane',
+            'observer candidate bridge paused so HOT asset validation lane is not starved by routine BTC/ETH/SOL tasks',
+            hot_lane=hot_lane,
+            resume_after=hot_lane.get('expires_at', ''),
+        )
+        return {
+            'status': 'paused_by_asset_hot_lane',
+            'tasks': 0,
+            'hot_lane': hot_lane,
+        }
+    
+    # 1. Read candidates
+    sq_path = f'{LEDGER}/five_dimension_self_question.jsonl'
+    candidates = []
+    sq_errors = []
+    for d in iter_jsonl(sq_path, sq_errors):
+        candidates = d.get('l02_high_value_candidates', [])
+    if sq_errors:
+        record_bridge_event('self_question_parse_errors_observed', f'self-question ledger parse errors={len(sq_errors)}; latest parsed candidate set used if available', errors=sq_errors)
+    parameter_effectiveness_bnb = (
+        bnb_exit_signal_parameter_effectiveness_candidate()
+    )
+    fee_efficiency_bnb = bnb_fee_efficiency_research_candidate()
+    targeted_bnb = bnb_signal_exit_research_candidate()
+    if parameter_effectiveness_bnb:
+        candidates = [parameter_effectiveness_bnb] + [
+            c for c in candidates
+            if isinstance(c, dict) and c.get('candidate') != 'parameter_sweep'
+        ]
+    elif fee_efficiency_bnb:
+        candidates = [fee_efficiency_bnb] + [
+            c for c in candidates
+            if isinstance(c, dict) and c.get('candidate') != 'parameter_sweep'
+        ]
+    elif targeted_bnb:
+        candidates = [targeted_bnb] + [
+            c for c in candidates
+            if isinstance(c, dict) and c.get('candidate') != 'parameter_sweep'
+        ]
+    activation_state = observer_freqai_activation_state()
+    freqai_candidates = (
+        freqai_research_candidates() if freqai_hot_allowed() else []
+    )
+    if not freqai_hot_allowed():
+        record_bridge_event(
+            'freqai_cold_suppressed',
+            'canonical L02 capability network marks FreqAI partial_cold/hot_allowed=false; no FreqAI task enters the BNB HOT lane',
+            capability_source=CAPABILITY_NETWORK,
+            hot_asset=current_hot_asset(),
+        )
+    if freqai_candidates:
+        existing_keys = {
+            (
+                str(c.get('candidate') or ''),
+                str(c.get('target_pair') or ''),
+                str(c.get('timeframe') or ''),
+                str(c.get('timerange') or ''),
+            )
+            for c in candidates if isinstance(c, dict)
+        }
+        live_activated_candidates = []
+        for c in freqai_candidates:
+            marker = (
+                str(c.get('candidate') or ''),
+                str(c.get('target_pair') or ''),
+                str(c.get('timeframe') or ''),
+                str(c.get('timerange') or ''),
+            )
+            if marker not in existing_keys:
+                live_activated_candidates.append(c)
+        if live_activated_candidates and activation_state.get('active'):
+            candidates = live_activated_candidates + candidates
+            record_bridge_event(
+                'live_activated_freqai_candidates_prioritized',
+                'FreqAI cross-pair live_activated state consumed by observer main loop; research-only candidates moved ahead of standard candidates before MAX_TASKS truncation',
+                activation_state=activation_state,
+                candidates=live_activated_candidates,
+            )
+        else:
+            candidates.extend(live_activated_candidates)
+    
+    if not candidates:
+        return {'status': 'no_candidates', 'tasks': 0}
+    
+    # 2. Dedup
+    bridged, dedup_errors = get_bridged_today()
+    market_context = latest_market_context()
+    
+    # 3. Filter & map
+    tasks_to_create = []
+    skipped = []
+    for c in candidates:
+        ckey = c.get('candidate', '')
+        if ckey not in HANDLER_MAP:
+            skipped.append(f'{ckey}: unknown_candidate')
+            continue
+        
+        hi = HANDLER_MAP[ckey]
+        if hi['priority'] == 0:
+            skipped.append(f'{ckey}: observ_only')
+            continue
+        
+        is_low, reason = is_low_value(ckey, hi)
+        if is_low:
+            skipped.append(f'{ckey}: {reason}')
+            continue
+        
+        dedup_key = f'{ckey}_{date_tag}'
+        planned_task = build_task(ckey, hi, date_tag, market_context=market_context, candidate=c)
+        planned_sig = ((planned_task or {}).get('params') or {}).get('governance_signature', '')
+        if dedup_key in bridged:
+            skipped.append(f'{ckey}: already_bridged')
+            continue
+        if planned_sig and planned_sig in bridged:
+            skipped.append(f'{ckey}: governance_signature_already_bridged')
+            continue
+        
+        task = planned_task
+        if task:
+            tasks_to_create.append(task)
+            bridged.add(dedup_key)
+            if planned_sig:
+                bridged.add(planned_sig)
+    
+    # 4. Sort + Limit to MAX.  live_activated FreqAI research-only tasks must
+    # not be starved by standard observer candidates when MAX_TASKS_PER_CYCLE=3.
+    tasks_to_create = sorted(tasks_to_create, key=task_sort_key, reverse=True)[:MAX_TASKS_PER_CYCLE]
+    
+    if not tasks_to_create:
+        if skipped:
+            record_bridge_event('all_filtered', 'observer bridge created no tasks after dedup/filter', skipped=skipped, dedup_errors=dedup_errors, bridged_count=len(bridged))
+        return {'status': 'all_filtered', 'tasks': 0, 'skipped': skipped}
+    
+    # 5. Inject
+    task_jsons = [json.dumps(t) for t in tasks_to_create]
+    if os.environ.get('OBSERVER_BRIDGE_DRY_RUN') == '1':
+        record_bridge_event(
+            'dry_run_planned',
+            'observer bridge dry-run planned tasks without writing task ledgers',
+            task_ids=[t['task_id'] for t in tasks_to_create],
+            candidates=[t['source_metric'] for t in tasks_to_create],
+            skipped=skipped,
+            market_context=market_context,
+        )
+        return {
+            'status': 'dry_run_planned',
+            'tasks': len(tasks_to_create),
+            'task_ids': [t['task_id'] for t in tasks_to_create],
+            'planned_tasks': tasks_to_create,
+            'skipped': skipped
+        }
+    for p in [f'{LEDGER}/tasks.jsonl', '/opt/quant-fabric/02_tasks/tasks.jsonl']:
+        with open(p, 'a') as f:
+            for tj in task_jsons:
+                f.write(tj + '\n')
+    durable = read_json_file(DEDUP_STATE, {}) or {}
+    durable_keys = set(durable.get('keys', [])) if durable.get('date') == date_tag else set()
+    for task in tasks_to_create:
+        params = task.get('params') if isinstance(task.get('params'), dict) else {}
+        durable_keys.add(f"{task.get('source_metric')}_{date_tag}")
+        if params.get('dedup_key'):
+            durable_keys.add(str(params.get('dedup_key')))
+        if params.get('governance_signature'):
+            durable_keys.add(str(params.get('governance_signature')))
+    write_json_atomic(
+        DEDUP_STATE,
+        {
+            'event': 'observer_bridge_dedup_state',
+            'date': date_tag,
+            'updated_at': now.isoformat(),
+            'keys': sorted(durable_keys),
+            'source': 'tasks_plus_evidence_plus_structured_results',
+        },
+    )
+    
+    # 6. Record
+    action = {
+        'event': 'self_audit_action',
+        'action_id': f'A1-observer-organ-bridge-{date_tag}-{now.strftime("%H%M%S")}',
+        'action_type': 'A1',
+        'dimension': 'evolution',
+        'organ': 'observer_candidate_bridge_v1',
+        'tasks_created': len(tasks_to_create),
+        'task_ids': [t['task_id'] for t in tasks_to_create],
+        'candidates': [t['source_metric'] for t in tasks_to_create],
+        'skipped': skipped,
+        'market_context': market_context,
+        'timestamp': now.isoformat()
+    }
+    with open(f'{LEDGER}/self_audit_actions.jsonl', 'a') as f:
+        f.write(json.dumps(action) + '\n')
+    
+    return {
+        'status': 'tasks_injected',
+        'tasks': len(tasks_to_create),
+        'task_ids': [t['task_id'] for t in tasks_to_create],
+        'skipped': skipped
+    }
+
+if __name__ == '__main__':
+    result = main()
+    print(json.dumps(result, indent=2, default=str))

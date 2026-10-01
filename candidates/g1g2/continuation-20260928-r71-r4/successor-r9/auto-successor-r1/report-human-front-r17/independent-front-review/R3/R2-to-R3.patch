@@ -1,0 +1,24 @@
+--- R2/operating_report.py
++++ R3/operating_report.py
+@@ -365,7 +365,7 @@
+     lines = [f'# 截至{end:%Y年%m月%d日}06:00的过去24小时',
+         f'北京时间 [{start:%m-%d %H:%M}, {end:%m-%d %H:%M})。',
+         f"报告 `{text(report['report_id'],60)}`／修订{text(report['revision'],10)}／来源{text(report['source_identity'],16)}",
+-        '经营摘要；同源JSON保留事件、分母、哈希和缺源，不改变统计口径。']
++        '经营摘要；长展示字段以省略号标记，完整事件、原因、条件、分母与哈希见同源JSON；不改变统计口径。']
+     lines += _owner_first_screen(report)
+     lines += ['## 七维经营简表（本期／基线／变化）']
+     from reporting_dimensions import groups
+@@ -394,8 +394,10 @@
+     lines.append(f"- 供给 {text(supply.get('status'),50)}／{text(supply.get('freshness'),12)}；重查 {text(recheck.get('status'),45)}，{text(recheck.get('schedule'),40)}。")
+     if supply.get('reopen_if'):
+         lines.append('- 重开条件：'+text('; '.join(map(str,supply['reopen_if'])),120)+'；全量见JSON。')
+-    lines += _pause_lines(supply, text)
+-    lines += _blocker_lines(supply, text)
++    # These are display excerpts only; the sealed JSON and control rules remain intact.
++    detail = lambda value, limit=90: text(value, min(limit, 64))
++    lines += _pause_lines(supply, detail)
++    lines += _blocker_lines(supply, detail)
+     active=state.get('active_tasks')
+     lines.append('- 当前绑定任务：'+('UNKNOWN，缺源。' if active is None else
+         f'{len(active)}项；不据此推断其他范围或全局无机会。'))
