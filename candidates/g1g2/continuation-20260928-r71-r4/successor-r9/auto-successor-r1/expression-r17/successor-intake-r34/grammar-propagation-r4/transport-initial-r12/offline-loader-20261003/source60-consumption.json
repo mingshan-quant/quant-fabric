@@ -1,0 +1,167 @@
+{
+  "schema": "quant-fabric/source60-supplement-consumption/1",
+  "task_id": "source24-loader-offline-20261003",
+  "supplement_consumed": true,
+  "recorded_at_utc": "2026-10-02T23:32:22Z",
+  "engineering_baseline_commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "previous_delivery_head": "0d2b0fc0847dfbc23a0b56a33a11bc810e29813c",
+  "rules_sources": {
+    "main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "PR8": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "SOP216_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "engineering_PR4_merge_into_main_not_assumed": true
+  },
+  "supplement": {
+    "notice_commit": "291f1f8f60d61b6d2d17cb44028e40407ab435fa",
+    "control_manifest_commit": "291f1f8f60d61b6d2d17cb44028e40407ab435fa",
+    "control_manifest_blob_sha": "ab1648845e4b997be46995de17800b82e40d3a22",
+    "payload_commit": "228dda129aad0f7bffcafac5cbccc65a4f9ee429",
+    "payload_tree": "3e3ef7d567e580300653ca137c640c997d8308ea",
+    "files_verified": 12,
+    "all_sizes_SHA256_Git_blobs_verified": true,
+    "input_index": "supplement-inputs.json",
+    "raw_cache_not_duplicated_in_delivery": true
+  },
+  "historical_authority_evidence": {
+    "historical_signature_file_sha256": "cc07994a1ecfb1fcf361c5fefdfbba1f5de00e0dd83f0871395f81493f67ed0d",
+    "decision_recorded_in_supplied_file": "ACCEPTED_WITH_NOTES",
+    "review_id": "44250cd685c640dabf8bd5d9d2193e8e",
+    "registry_event_id": "d3c08650be6301be935024ea8249da69aefbdf077f1f35b27d1fab27aa7937ed",
+    "scope": "historical H60 runtime/deployment only; not v4 transport acceptance",
+    "HMAC_or_canonical_state_or_ledger_authenticated_here": false,
+    "signature_and_scope_and_precondition_fields_cross_bound": true,
+    "scope_pin_count": 24,
+    "all24pins_equal_preconditions_and_historical_replay_pin_tables": true,
+    "live_Hub_all24_byte_match_verified_here": false,
+    "Hermes_all24_live_pin_match_is_supplier_attestation_only": true,
+    "retained_bytes_verified_and_reused": true,
+    "engineering_custody": true,
+    "new_acceptance": false,
+    "economic_evidence": 0
+  },
+  "code_inputs": [
+    {
+      "repository_path": "runtime/hub/artifact_rebind_template.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "git_blob_sha": "2d2c40d0cb1a0b53f23a8a3c278f948f1295c44c"
+    },
+    {
+      "repository_path": "runtime/hub/deterministic_hypothesis_dsl.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "git_blob_sha": "1416202d2f0a2b1ccbd967f957817a969561a027"
+    },
+    {
+      "repository_path": "runtime/hub/fresh_behavior_identity.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "git_blob_sha": "e48e77c57d9c9e19afc3399833668d57fc7ca4ca"
+    },
+    {
+      "repository_path": "runtime/hub/research_development_materializer.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "git_blob_sha": "4a4532a90b2abce107d4a51ffd8b3818ce637799"
+    },
+    {
+      "repository_path": "runtime/hub/research_material_contract.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "git_blob_sha": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f"
+    },
+    {
+      "repository_path": "runtime/hub/research_proposal_interface.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "git_blob_sha": "8a437550f716cbdac8a0616b9422fc0973ca3079"
+    },
+    {
+      "repository_path": "runtime/hub/research_supply_versions.py",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "git_blob_sha": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce"
+    }
+  ],
+  "actual_commands": [
+    {
+      "command": "python3 -B offline-loader-20261003/test_source60_supplement.py",
+      "cwd_repo_relative": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+      "exit_code": 0,
+      "tests": 9,
+      "test_runtime_seconds": 0.025,
+      "result": "OK",
+      "stdout": "test_actual_initial_verifier_stops_on_missing_owner_original (__main__.GenuineSupplement.test_actual_initial_verifier_stops_on_missing_owner_original) ... ok\ntest_actual_opted_in_grammar_stops_on_missing_frozen_registry (__main__.GenuineSupplement.test_actual_opted_in_grammar_stops_on_missing_frozen_registry) ... ok\ntest_descriptor_reconstruction_matches_all_three_genuine_policy_pins (__main__.GenuineSupplement.test_descriptor_reconstruction_matches_all_three_genuine_policy_pins) ... ok\ntest_exact_historical_scope_and_retained_pin_cross_bind (__main__.GenuineSupplement.test_exact_historical_scope_and_retained_pin_cross_bind) ... ok\ntest_genuine001_old_and_candidate_construction_byte_exact (__main__.GenuineSupplement.test_genuine001_old_and_candidate_construction_byte_exact) ... ok\ntest_genuine_request_policy_context_and_material_fingerprint (__main__.GenuineSupplement.test_genuine_request_policy_context_and_material_fingerprint) ... ok\ntest_pinned_v3_renderer_positive_with_real_feature_scope (__main__.GenuineSupplement.test_pinned_v3_renderer_positive_with_real_feature_scope) ... ok\ntest_real_source24_three_replacement_binding_without_authority_stub (__main__.GenuineSupplement.test_real_source24_three_replacement_binding_without_authority_stub) ... ok\ntest_supplied_h60_scope_cannot_be_relabelled_v4 (__main__.GenuineSupplement.test_supplied_h60_scope_cannot_be_relabelled_v4) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.025s\n\nOK\n"
+    },
+    {
+      "command": "bounded 12-file SHA256/size/Git-blob verification with Python hashlib",
+      "exit_code": 0,
+      "result": "PASS_12_IMMUTABLE_INPUTS_AND_RETAINED_BYTE_EQUALITY"
+    },
+    {
+      "command": "deterministic re-encoding of original request001 projection and all three frozen policy descriptors",
+      "exit_code": 0,
+      "result": "ALL_EXACT_FROZEN_HASHES_MATCH"
+    }
+  ],
+  "incremental_results": [
+    "Actual Source60 scope equals separately supplied scope; replacement pins equal preconditions and historical replay tables.",
+    "Actual 24-pin source table satisfies transport_source_binding with exactly the three existing candidate hashes substituted; no accepted_source60 stub or signed scope constructed.",
+    "Historical policy11 v3 scope rejected as a policy12/v4 source binding.",
+    "Genuine request001 policy/context/material fingerprint and descriptor pins verified.",
+    "Real v3 DSL renderer validates and renders a capability probe using genuine request001 feature_scope. Rendered source compiles and is never executed.",
+    "Old and candidate builders reconstruct genuine request001 task byte-for-byte using the frozen historical material summary; original request001 bytes unchanged.",
+    "Actual opted-in candidate grammar call fails closed with VersionDrift physical_file for missing frozen research_programs_v1.json, with no authority callback substituted.",
+    "Actual initial verifier fails closed at missing Owner reference; full archive/material proof is not inferred.",
+    "Projection and three policy descriptor bytes can be deterministically reconstructed to exact frozen pins; no separate descriptor/projection request required."
+  ],
+  "strict_positive_opted_in_grammar_and_full_material_proof_status": "BLOCKED_REQUIRED_FROZEN_ORIGINALS; renderer subset and exact001 reconstruction passed, full prospective_request_grammar not passed",
+  "authority_stubs_added": [],
+  "legacy_tests_rerun": false,
+  "previous_test_and_receipt_snapshots_unchanged": true,
+  "production_source_changes": [],
+  "implementation_repair": "NONE_JUSTIFIED; correct retained source and existing gates preserved",
+  "consolidated_request": "input-request-source60.json",
+  "receiver_hold_semantics": "RESERVED_FOR_ORIGINAL_MAC_INTEGRATOR_AND_INDEPENDENT_ACCEPTANCE",
+  "execution": {
+    "runtime": {
+      "os": "Linux",
+      "python": "3.12.14",
+      "model_routing": "NOT_EXPOSED"
+    },
+    "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+    "production_execution": false,
+    "dispatch": false,
+    "reservation": false,
+    "request002_release": false,
+    "paid_calls": 0,
+    "Worker_runs": 0,
+    "economic_evidence": 0,
+    "credentials_changed": false,
+    "queue_written": false
+  },
+  "native_conditions_preserved": [
+    {
+      "action": "fetch_file delivery-manifest.json at payload commit228dda",
+      "condition": "404 NOT_FOUND",
+      "resolution": "Later control manifest at notice commit291f1f8 correctly pins payload commit/tree; missing payload-tree control file is not a missing production input."
+    },
+    {
+      "action": "parse evidence/source-manifest.json connector utf-8 read at0d2b0fc",
+      "condition": "Connector reported success and Git blob140c590e2eda723a2710428d03bcb29b508dfa73 but returned zero-length content; JSON parser raised Unexpected end of JSON input.",
+      "resolution": "No retry/alternate route for that read; provenance alias discovery not claimed. Unaffected hash-bound runtime code and supplement tests continued."
+    }
+  ],
+  "reproduction": {
+    "supplement_cache": "Materialize the 12 entries in supplement-inputs.json from its exact external payload commit into offline-loader-20261003/source60-supplement, or set QF_OFFLINE_SOURCE60_CACHE to that directory. Preserve exact bytes. Test verifies all entry pins before import.",
+    "code_source": "On a full checkout, exact PR4 runtime/hub aliases are used and SHA256 checked. This environment has selected local code copies under source60-code instead; seven identities are recorded above. No production source files are edited.",
+    "old_tests": "Previous25+6 test runs preserved; not duplicated in this stage."
+  }
+}
