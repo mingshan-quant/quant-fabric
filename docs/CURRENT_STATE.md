@@ -1,0 +1,35 @@
+# 当前状态与精确接棒
+
+静态工程入口；更新依据2026-10-02北京时间18:00后接续，更晚现场、在途及原件优先，原UTC保留。
+
+## 共享规则身份
+
+私有仓库ID1400728485。SOP固定Drive ID1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m，已全文读回SOP-2.16，修改UTC2026-10-02T07:59:21.701Z（北京时间15:59:21.701），37119字节，SHA256：
+
+`f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e`
+
+[工程快照](sop/OPERATING_PROFILE_SOP-2.16.md)对应此身份。Drive仍是共享权威，后续须重核内容，不能只看版本号。
+
+## GitHub与实际接收
+
+| PR | 状态及精确head | 范围 |
+| --- | --- | --- |
+| [#2](https://github.com/aba415319ming/quant-fabric/pull/2) | Draft未合并；ebda68d7704f027b9f98c76c3f9fe2fe3f17849f | Cloud工程；quant-fabric环境已Published，不重复准备 |
+| [#3](https://github.com/aba415319ming/quant-fabric/pull/3) | Draft未合并，base PR2；092c33a51d00ce04cb51009cc2f6e0f114d7b649 | GitHub/Hub指定交付暂存、去重回证已证，不自动部署/接受 |
+| [#4](https://github.com/aba415319ming/quant-fabric/pull/4) | Draft未合并，base PR3；290b0b8ac468702343aa8d0246984c8b76ca1c4a | R72生产修复、自然读回和SOP接棒；ACK不代正式签署 |
+
+本轮main入口从main独立形成docs-only变更，不合并上述生产代码；PR4最新head不是旧eb387f。已完成Cloud工程和Hub回证不代证Dot本轮已创建新任务。
+
+## 原件与实际责任
+
+- [Cloud原回证](https://github.com/aba415319ming/quant-fabric/blob/ebda68d7704f027b9f98c76c3f9fe2fe3f17849f/docs/CLOUD_STEP4_RECEIPT.md)。
+- [Hub托管原回证](https://github.com/aba415319ming/quant-fabric/blob/092c33a51d00ce04cb51009cc2f6e0f114d7b649/docs/HUB_GITHUB_STEP4_RECEIPT.md)。
+- [R72研究与生产接棒](https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md)。
+- [Dot原接收回证](https://github.com/aba415319ming/quant-fabric/pull/4#issuecomment-5948522725)：线程01a0f1a4-492a-7010-a3dd-900d27fb90f7已接收。Cloud创建曾返回UNKNOWN，request aed6140a-34a7-4667-b6c2-db788972a75c，后续重试被平台安全检查拒绝，未取得task ID，不声称后台执行。
+- 用户本轮明确要求去重后创建一次真实无冲突Cloud任务；Mac已交Dot从原入口核是否允许。此前拒绝不会因文本自动消失，不换通道代创。
+- Mac负责closure-r14阶段合法化集成，独立Hermes限定审阅已真实启动；51项Hub测试通过，只支持Builder/技术结论，正式签署与消费须查更晚原件。
+- Source24/V2及request002仍未放行，旧研究001不再付费。Dot接限定Cloud写面，Mac不与其竞争；Hermes保持原生产治理。
+
+本轮新增经济结果尚为0，原Mission仍PARTIAL。当前范围由各真实接收者接续；消息接收/心跳/暂存不能写成研究执行。Cloud真实task/activity ID、运行及Hub回证取得后追加原件。
+
+[SOP-2.15](SOP-2.15.md)与[03:24原状态](STATUS_20261002_0324_BJT.md)保留历史，不是当前停工规则。
