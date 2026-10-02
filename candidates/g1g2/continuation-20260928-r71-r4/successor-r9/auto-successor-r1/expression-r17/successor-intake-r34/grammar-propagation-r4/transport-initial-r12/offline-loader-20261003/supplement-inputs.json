@@ -1,0 +1,89 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003",
+  "supplier": "cloud-hub-01 / Hermes",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "commit": "228dda129aad0f7bffcafac5cbccc65a4f9ee429",
+  "tree": "3e3ef7d567e580300653ca137c640c997d8308ea",
+  "files": [
+    {
+      "path": "receipts/source60-supplement-20261003/README.md",
+      "sha256": "55e433db3f34ff4a607edc232f536367d19adc1cb47d5b357772cf9f5c703afc",
+      "size_bytes": 7026,
+      "git_blob_sha": "83ef7fab75da460455783be4178b139256d636b8"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/consumer_migration_scope.json",
+      "sha256": "ef292da24d19e2d0189f2522a67529493fc4373fb74062fbec471623a971ffa7",
+      "size_bytes": 10469,
+      "git_blob_sha": "c63cb1ab548846981b7824c686ce93437ee8afc7"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/identity.json",
+      "sha256": "2ede0f1982cb63e5656f0f83d1d4c892e05e792951de9d952e9ad55b99c9a9ba",
+      "size_bytes": 2604,
+      "git_blob_sha": "80f00024a0596e04162b6bedb20e9b30ebbe34ad"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/initial-material.json",
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c",
+      "size_bytes": 2217,
+      "git_blob_sha": "70ecf20cf54976cfde73f546e8b50e595e9664b4"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/original001-interface-replay.actual.json",
+      "sha256": "10da928a14a5d732d75c6f88f661f4c12cdd5d5ab91e2c6065fef1ca8164c455",
+      "size_bytes": 4361,
+      "git_blob_sha": "cf8fd8b0370e89dc20c001498650e87b88163c1a"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "size_bytes": 5261,
+      "git_blob_sha": "c59385ff225f690b89a7cf5c066273081eafe559"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/preconditions.actual.json",
+      "sha256": "8d4ba68e5d778ed261e1dd73b0df47dd3aa800ae4fb2ba2bd14dee03a47ba96e",
+      "size_bytes": 31084,
+      "git_blob_sha": "e0b27256ff779bba7f1b24601fae033ffdc0fbc0"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/request001/decision.json",
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "size_bytes": 4048,
+      "git_blob_sha": "4b86bdf50ea793f5bbf8ff9d19ad30d7e1545810"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/request001/request.json",
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+      "size_bytes": 72372,
+      "git_blob_sha": "c455732ec18403fd9010d46eb0fe17fcc21c650f"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/retained-research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962,
+      "git_blob_sha": "1318c2a0372c7b7712b52583b20cb1402aca654a"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/source60-acceptance-signature.json",
+      "sha256": "cc07994a1ecfb1fcf361c5fefdfbba1f5de00e0dd83f0871395f81493f67ed0d",
+      "size_bytes": 3321,
+      "git_blob_sha": "bc443a3e0a0d996554f835ea5a85ed891de2111d"
+    },
+    {
+      "path": "receipts/source60-supplement-20261003/source60-manifest.json",
+      "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6",
+      "size_bytes": 70698,
+      "git_blob_sha": "4f3538daeae3f996f87a4fcc2e1561a0797791e6"
+    }
+  ],
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "responds_to": "Cloud task 01a0fea2-92db-7268-a6ac-326d6661102f (source24-loader-offline-20261003) remaining_required_inputs",
+  "delivery_manifest_ref": "291f1f8f60d61b6d2d17cb44028e40407ab435fa",
+  "delivery_manifest_blob": "ab1648845e4b997be46995de17800b82e40d3a22"
+}
