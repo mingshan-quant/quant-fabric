@@ -153,6 +153,29 @@
       "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
       "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
       "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/research_material_contract.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/fixtures/retained-research_development_material_reopen.py",
+      "repository_path": "runtime/hub/research_development_material_reopen.py",
+      "bytes": 41962,
+      "git_blob_sha": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/research_development_material_reopen.py",
+      "role": "OFFLINE_BYTE_IDENTICAL_RETAINED_DEPENDENCY_ALIAS"
     }
-  ]
+  ],
+  "offline_retained_dependency": {
+    "source_name": "research_development_material_reopen.py",
+    "fixture_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/fixtures/retained-research_development_material_reopen.py",
+    "repository_path": "runtime/hub/research_development_material_reopen.py",
+    "authorized_source_alias": "closure-r12/preimage/10_scripts/research_development_material_reopen.py",
+    "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "alias_linkage_authority": "parent-provided authorized source-manifest mapping; not independently authenticated full Source60 manifest",
+    "H65_target_manifest_sha256": "cb131d1ccb0c54f58c3ea3f1f99f3c4978789e2bb21777056dac3268a33df860",
+    "H65_replacement_pin": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "H65_original_pin": "92c907219ba495ca1c3252f15ae013e40ddb5d8cc96daaacf07b7381c43f953a",
+    "full_Source60_manifest_authenticated": false,
+    "production_replacement": false
+  }
 }
