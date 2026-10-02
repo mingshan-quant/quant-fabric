@@ -1,5 +1,5 @@
 {
-  "commit": "42d9ddf05f3dd0651b16b6e0532c2cfcfadaacee",
+  "commit": "ce0488d9ffcd8965f4180a3063667b7f58bd9829",
   "files": [
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source-inputs.json",
@@ -15,6 +15,16 @@
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/receipt.json",
       "sha256": "53fb86ed1190437919e95b1e4e321b6ee9a6fc38ebb16e740923b9274d27b69b",
       "size_bytes": 14192
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/check_reopen_interface.py",
+      "sha256": "22d78f45cfd7a5084bbadfb32fac7e68356b4b331cd4936bf5606e45b6145926",
+      "size_bytes": 4574
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/reopen-interface-result.json",
+      "sha256": "64ac87c2dd82f0c668d94441183af6839c749bf85cb482954cbb08aac6c6265a",
+      "size_bytes": 4022
     }
   ],
   "production_execution": false,
@@ -23,5 +33,5 @@
   "schema": "quant-fabric/hub-engineering-manifest/1",
   "scope": "engineering_custody_only",
   "task_id": "source24-loader-offline-20261003",
-  "tree": "85001a0cfbbe0bdf296018482a96e6b7a4dcda00"
+  "tree": "8f80673fb50a48fb7816d0d8654ab63761749c42"
 }
