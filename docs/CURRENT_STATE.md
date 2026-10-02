@@ -33,3 +33,10 @@
 本轮新增经济结果尚为0，原Mission仍PARTIAL。当前范围由各真实接收者接续；消息接收/心跳/暂存不能写成研究执行。Cloud真实task/activity ID、运行及Hub回证取得后追加原件。
 
 [SOP-2.15](SOP-2.15.md)与[03:24原状态](STATUS_20261002_0324_BJT.md)保留历史，不是当前停工规则。
+
+## 本轮已发生的收口
+
+- 默认入口经限定独立文档复核、6项测试后，由[docs-only PR #5](https://github.com/aba415319ming/quant-fabric/pull/5)实际合入main，合并commit `3c1c5c957b38e6adede10e53c23bb7e2bd3f10ee`。与旧main的差异只有六个文档/安全测试文件，PR #2/#3/#4代码未入main。
+- Dot已经读取合并后的main AGENTS与SOP-2.16，并采用本轮人类原文身份。北京时间18:07本轮真实Cloud创建仍返回后端UNKNOWN；18:10原列表未出现迟到任务。没有task/activity ID，不能称第一次Dot→Cloud→GitHub→Hub链成立。
+- [完整产品断点与接收回证](DOT_CLOUD_FIRST_TASK_RECEIPT.md)及[Dot原生回证](https://github.com/aba415319ming/quant-fabric/pull/4#issuecomment-5949736510)保留。未给出可由Owner修正的参数或许可，不能编造再登录、重新授权、开本机访问或人工复制任务要求。后续只在平台可诊断结果或真实任务身份出现时沿原责任继续。
+- closure-r14原生独审已实际结束，结果为部分验证、拒绝签署，旧结果/消耗与新单次H66均保留；没有正式接受或Registry消费，候选未部署。其原件在Hub的`15_hub_acceptance/closure-r14-phase-legal-review/`。Mac仍负责补证集成，Hermes负责对应独立裁决；本docs-only变更不补签或扩研究资格。
