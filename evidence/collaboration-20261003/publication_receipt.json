@@ -1,0 +1,79 @@
+{
+  "schema": "quant-fabric-collaboration-publication-receipt/1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "business_date": "2026-10-03",
+  "timezone": "Asia/Shanghai",
+  "status": "PARTIAL_NOT_CANONICAL_ACCEPTANCE",
+  "core_manifest": {
+    "sha256": "78cdd0248ef7ac65be2b198feedfee9c81c7d06d07433ee5f6ac14deae0f88f8",
+    "members": 37
+  },
+  "github": {
+    "repository": "aba415319ming/quant-fabric",
+    "repo_id": 1400728485,
+    "branch": "codex/collaboration-receipt-20261003",
+    "commit": "810ebb47ce348681e5dfb420faa055bd7ecec9ae",
+    "pr": 8,
+    "merged": false,
+    "remote_fetched_members_verified": 37
+  },
+  "hub": {
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/collaboration-flow-20261003",
+    "disk_readback": "37 members size and SHA256 match",
+    "live_databases_exported": false
+  },
+  "google01": {
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "owner": {
+      "id": "1ZkyE5nxEd-36Klt_xV9AKY257FXJyHtY",
+      "bytes": 5754,
+      "sha256": "2d3bd8ec97bdc7af89eb9802d40ff005e8b37b300e39675493e1cf60e4ab8415",
+      "readback": true
+    },
+    "stage": {
+      "id": "1TaLV-KqrmgOMO0PCw-H-jLm0VWinIBqT",
+      "bytes": 7625,
+      "sha256": "f5be04101bb2073c732a87e6b2e2a40299ba9f32cf22dea553b5c2669b48df40",
+      "match": true,
+      "method": "UTF-8 readable content equals local bytes; base64 field null not used"
+    },
+    "raw_bundle": {
+      "id": "1O9Q5WVDGfv8vdkNMBkYlBQjyOUPlen0C",
+      "bytes": 70662,
+      "sha256": "1fbc58cace91bb9ed642f05da1d5ca5f1ce52d7da54b5a64acae95b206de09c1",
+      "match": true,
+      "method": "raw base64 decoded bytes equal local zip"
+    }
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/COLLABORATION_FLOW_20261003.md",
+    "bytes": 2483,
+    "sha256": "11cfd18b5e6dab90839755fe72d95a70f2f0a642f9c69dcea075675a42f79f85",
+    "readback": true,
+    "scope": "new summary and required execution links; not full database backup"
+  },
+  "dot": {
+    "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "receipt_readback_comment": 5958743784,
+    "receipt_commit": "91dd9b3dc5b395e171c6a3ef45e1684e4dd59a29",
+    "published_completion_notification_comment": 5959750990,
+    "final_runtime_raw_readback": "requested; actual peer response separately recorded",
+    "persistent_receivers": [
+      "6abf6770960c8191b28b1205f1274efb",
+      "6abf6872ccc481918cb19a69c9d39586"
+    ]
+  },
+  "scope": {
+    "cloud_target_executor_restored": false,
+    "full_dot_cloud_hub_worker_chain": false,
+    "independent_technical_review": "limited GO for utility/fetch-reference repair/installer recovery; not Hermes canonical acceptance",
+    "economic_evidence_delta": 0,
+    "denied02_write_retried": false,
+    "experience03_promoted": false
+  },
+  "waiting": {
+    "vendor": "same official support event escalated to specialist; no repair reply observed",
+    "natural_observer_cycle": "not yet observed after deployment; original deployed consumer retained",
+    "original_research": "R14/Source24 qualifications retained; Mac integrator and Hermes original governance remain responsible"
+  }
+}
