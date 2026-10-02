@@ -1,0 +1,29 @@
+{
+  "schema": "quant-fabric-late-knowledge-readback/1",
+  "fact_cutoff_bjt": "2026-10-03T03:33:00+08:00",
+  "core_manifest_unchanged": "78cdd0248ef7ac65be2b198feedfee9c81c7d06d07433ee5f6ac14deae0f88f8",
+  "supplemental_source": "NATURAL_CYCLE_RECEIPT.json",
+  "source_sha256": "15ae71420e3da900197dea509b484943d95b4d50ccb8d357c39e263c22b755a6",
+  "hub_hash_readback": true,
+  "github_readback": {
+    "commit": "3efd6691eab9e507ae1048321e3509c9a1e95b68",
+    "bytes": 1190,
+    "sha256": "15ae71420e3da900197dea509b484943d95b4d50ccb8d357c39e263c22b755a6"
+  },
+  "google01": {
+    "id": "1pS9nFobHcBjMv0TrEFP26XvrabeHGbe5",
+    "bytes": 1190,
+    "raw_content_sha256_verified": true
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/COLLABORATION_FLOW_20261003.md",
+    "latest_sha256": "e31ec4e3200f91eda28a17c533359ffe20cccb38de96cb612908fdac14ded97a",
+    "scope": "summary with natural-cycle and real Dot reception links",
+    "prior_snapshot_sha256": "11cfd18b5e6dab90839755fe72d95a70f2f0a642f9c69dcea075675a42f79f85",
+    "prior_snapshot_retained_in_publication_receipt": true
+  },
+  "dot_original_reception": 5958743784,
+  "dot_late_notification": 5959949851,
+  "cloud_restored": false,
+  "new_economic_evidence": 0
+}
