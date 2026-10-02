@@ -1,0 +1,22 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "g1g2-cloud-executor-contrast-20261003-r1",
+  "commit": "30b337bc398dd945c3a894511616959950474544",
+  "tree": "248144a3d9a75ef4feda7d47bec1532205df546e",
+  "files": [
+    {
+      "path": "docs/CLOUD_EXECUTOR_CONTRAST_20261003.md",
+      "sha256": "05f194268addbb8f12b2f2a0f25f0ba47958097bc942d6f9f1f993afc11871dc",
+      "size_bytes": 7106
+    },
+    {
+      "path": "docs/CLOUD_EXECUTOR_CONTRAST_20261003.json",
+      "sha256": "c96e3b8ec6d529c5f25d2abf525190c96957442d72661d46bc36828c1d5e2b14",
+      "size_bytes": 7783
+    }
+  ],
+  "scope": "engineering_custody_only",
+  "production_execution": false
+}
