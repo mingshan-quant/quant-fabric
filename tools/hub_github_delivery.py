@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""Stage pinned GitHub engineering bytes; never execute, deploy or accept them."""
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import time
+
+REPO = 'aba415319ming/quant-fabric'
+REPO_ID = 1400728485
+REMOTE = 'ssh://git@ssh.github.com:443/' + REPO + '.git'
+FEEDBACK = 'codex/hub-receipts'
+ANCHOR = '01de4660b52055b09d09fef0092e0bde714401f0'
+MAX_FILE = 2_000_000
+MAX_TOTAL = 8_000_000
+MAX_FILES = 32
+PREFIXES = ('tools/', 'tests/', 'docs/', 'deploy/', 'runtime/', 'evidence/')
+SCHEMAS = ('quant-fabric/cloud-engineering-packet/1', 'quant-fabric/hub-engineering-manifest/1')
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def encode(doc):
+    return (json.dumps(doc, sort_keys=True, ensure_ascii=True, indent=2) + '\n').encode()
+
+
+def parse(raw):
+    def unique(pairs):
+        out = {}
+        for key, value in pairs:
+            require(key not in out, 'DUPLICATE_JSON_KEY')
+            out[key] = value
+        return out
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def pin(value, n):
+    require(isinstance(value, str) and re.fullmatch('[0-9a-f]{'+str(n)+'}', value), 'INVALID_PIN')
+    return value
+
+
+def task(value):
+    require(isinstance(value, str) and re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,127}', value), 'INVALID_TASK')
+    return value
+
+
+def branch(value):
+    require(isinstance(value, str) and re.fullmatch('codex/[A-Za-z0-9][A-Za-z0-9_/-]{0,100}', value)
+            and '..' not in value and '//' not in value and not value.endswith('/'), 'INVALID_BRANCH')
+    return value
+
+
+def safe_path(value):
+    require(isinstance(value, str) and len(value) <= 250 and '\\' not in value and '\x00' not in value
+            and all(32 < ord(c) < 127 for c in value), 'INVALID_PATH')
+    path = PurePosixPath(value)
+    require(not path.is_absolute() and path.as_posix() == value and '..' not in path.parts
+            and value.startswith(PREFIXES), 'PATH_OUTSIDE_ENGINEERING_SCOPE')
+    require(not any(part.startswith('.') or part.lower() in {'credentials', 'secrets', 'private_keys'}
+                    for part in path.parts), 'SECRET_PATH')
+    require(not value.lower().endswith(('.pem', '.key', '.env', '.sqlite', '.db', '.log')), 'EXCLUDED_FILE_CLASS')
+    return value
+
+
+def no_links(path):
+    require(not any(p.is_symlink() for p in (path, *path.parents)), 'SYMLINK_PATH')
+
+
+def read_file(path, limit=MAX_FILE):
+    no_links(path)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        before = os.fstat(stream.fileno())
+        require(stat.S_ISREG(before.st_mode), 'NOT_REGULAR')
+        raw = stream.read(limit+1)
+        after = os.fstat(stream.fileno())
+        require(len(raw) <= limit, 'FILE_LIMIT')
+        require((before.st_size, before.st_mtime_ns, before.st_ctime_ns) ==
+                (after.st_size, after.st_mtime_ns, after.st_ctime_ns), 'FILE_CHANGED')
+        return raw
+
+
+def atomic(path, raw):
+    no_links(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        tmp = Path(stream.name)
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+
+
+def request(doc, allowed):
+    require(isinstance(doc, dict) and doc.get('schema') == 'quant-fabric/github-delivery-request/1', 'REQUEST_SCHEMA')
+    require(doc.get('repository') == REPO and type(doc.get('repository_id')) is int and doc['repository_id'] == REPO_ID,
+            'REPOSITORY_MISMATCH')
+    require(doc.get('scope') == 'engineering_custody_only' and doc.get('production_execution') is False, 'SCOPE_MISMATCH')
+    task(doc.get('task_id'))
+    require(branch(doc.get('branch')) in allowed, 'BRANCH_NOT_ALLOWED')
+    pin(doc.get('commit'), 40)
+    pin(doc.get('manifest_sha256'), 64)
+    safe_path(doc.get('manifest_path'))
+    return doc
+
+
+class Git:
+    def __init__(self, cache, env=None, deadline=None):
+        self.cache = Path(cache)
+        self.env = env or {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                           'GIT_TERMINAL_PROMPT': '0'}
+        self.deadline = deadline or time.monotonic()+45
+
+    def run(self, *args, data=None, limit=MAX_TOTAL, check=True, extra_env=None):
+        remaining = min(20, self.deadline-time.monotonic())
+        require(remaining > 0, 'CYCLE_TIMEOUT')
+        # Temp files bound memory; output size is checked before reading it.
+        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+            proc = subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.file.allow=never',
+                                   '--git-dir='+str(self.cache), *args], input=data, stdout=out, stderr=err,
+                                  env={**self.env, **(extra_env or {})}, timeout=remaining)
+            require(out.tell() <= limit and err.tell() <= MAX_FILE, 'GIT_OUTPUT_LIMIT')
+            if check:
+                require(proc.returncode == 0, 'GIT_OPERATION_FAILED')
+            out.seek(0)
+            return proc.returncode, out.read()
+
+    def blob(self, commit, name):
+        safe_path(name)
+        _, meta = self.run('ls-tree', '-z', commit, '--', name, limit=1024)
+        parts = meta.rstrip(b'\x00').split(b'\t')
+        require(len(parts) == 2 and parts[1].decode() == name, 'BLOB_MISSING')
+        mode, kind, oid = parts[0].decode().split()
+        require(mode in ('100644', '100755') and kind == 'blob', 'UNSAFE_GIT_MODE')
+        _, size = self.run('cat-file', '-s', oid, limit=100)
+        require(int(size) <= MAX_FILE, 'FILE_LIMIT')
+        return self.run('cat-file', 'blob', oid, limit=MAX_FILE)[1]
+
+    def ancestor(self, older, newer):
+        return self.run('merge-base', '--is-ancestor', older, newer, check=False)[0] == 0
+
+
+def validate_packet(git, doc):
+    raw = git.blob(doc['commit'], doc['manifest_path'])
+    require(digest(raw) == doc['manifest_sha256'], 'MANIFEST_HASH_MISMATCH')
+    manifest = parse(raw)
+    require(isinstance(manifest, dict) and manifest.get('schema') in SCHEMAS, 'MANIFEST_SCHEMA')
+    require(manifest.get('repository') == REPO and type(manifest.get('repository_id')) is int
+            and manifest['repository_id'] == REPO_ID, 'REPOSITORY_MISMATCH')
+    require(manifest.get('task_id') == doc['task_id'], 'TASK_MISMATCH')
+    require(manifest.get('scope') == 'engineering_custody_only' and manifest.get('production_execution') is False,
+            'SCOPE_MISMATCH')
+    source = pin(manifest.get('commit'), 40)
+    require(git.ancestor(source, doc['commit']), 'MANIFEST_COMMIT_NOT_ANCESTOR')
+    tree = pin(manifest.get('tree'), 40)
+    require(git.run('rev-parse', source+'^{tree}', limit=100)[1].decode().strip() == tree, 'TREE_MISMATCH')
+    entries = manifest.get('files')
+    require(isinstance(entries, list) and 0 < len(entries) <= MAX_FILES, 'FILE_SET_LIMIT')
+    files = {}
+    total = 0
+    for entry in entries:
+        require(isinstance(entry, dict), 'INVALID_ENTRY')
+        name = safe_path(entry.get('path'))
+        require(name not in files and name != doc['manifest_path'], 'DUPLICATE_PATH')
+        require(type(entry.get('size_bytes')) is int and 0 <= entry['size_bytes'] <= MAX_FILE, 'SIZE_MISMATCH')
+        pin(entry.get('sha256'), 64)
+        body = git.blob(doc['commit'], name)
+        require(len(body) == entry['size_bytes'] and digest(body) == entry['sha256'], 'FILE_HASH_MISMATCH')
+        # Final evidence commits can contain an older packet; both versions must agree.
+        require(body == git.blob(source, name), 'NESTED_PACKET_CHANGED')
+        total += len(body)
+        require(total <= MAX_TOTAL, 'PACKET_LIMIT')
+        files[name] = body
+    return raw, files, source
+
+
+def verify_stage(path, doc, manifest_raw, files):
+    require(read_file(path/'request.json') == encode(doc), 'STAGED_REQUEST_CHANGED')
+    require(read_file(path/'manifest.json') == manifest_raw, 'STAGED_MANIFEST_CHANGED')
+    expected = {'request.json', 'manifest.json', *('payload/'+name for name in files)}
+    actual = set()
+    for root, dirs, names in os.walk(path, followlinks=False):
+        for name in dirs+names:
+            no_links(Path(root)/name)
+        actual.update((Path(root)/name).relative_to(path).as_posix() for name in names)
+    require(actual == expected, 'STAGED_FILE_SET_CHANGED')
+    for name, raw in files.items():
+        require(read_file(path/'payload'/name) == raw, 'STAGED_BYTES_CHANGED')
+
+
+def stage(git, doc, state, reports):
+    raw, files, source = validate_packet(git, doc)
+    identity = digest(encode(doc))
+    binding = state/'bindings'/ (doc['task_id']+'.json')
+    if binding.exists():
+        require(parse(read_file(binding))['delivery_identity'] == identity, 'TASK_IDENTITY_CONFLICT')
+    else:
+        atomic(binding, encode({'delivery_identity': identity}))
+    destination = state/'staged'/identity
+    if not destination.exists():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(tempfile.mkdtemp(prefix='.partial-', dir=destination.parent))
+        try:
+            atomic(tmp/'request.json', encode(doc))
+            atomic(tmp/'manifest.json', raw)
+            for name, body in files.items():
+                atomic(tmp/'payload'/name, body)
+            verify_stage(tmp, doc, raw, files)
+            os.rename(tmp, destination)
+        finally:
+            if tmp.exists():
+                shutil.rmtree(tmp)
+    verify_stage(destination, doc, raw, files)
+    receipt_path = state/'receipts'/(identity+'.json')
+    if receipt_path.exists():
+        receipt = parse(read_file(receipt_path))
+        expected = {'schema': 'quant-fabric/hub-github-custody-receipt/1', 'delivery_identity': identity,
+                    'task_id': doc['task_id'], 'repository': REPO, 'repository_id': REPO_ID,
+                    'branch': doc['branch'], 'commit': doc['commit'], 'packet_commit': source,
+                    'manifest_sha256': doc['manifest_sha256'], 'producer': 'cloud-hub-01',
+                    'status': 'STAGED_VERIFIED_NOT_ACCEPTED', 'verified_files': len(files),
+                    'production_execution': False, 'independent_acceptance': False,
+                    'economic_evidence_created': False}
+        require(isinstance(receipt, dict) and set(receipt) == set(expected)|{'received_at_utc'}
+                and all(type(receipt.get(k)) is type(v) and receipt[k] == v for k, v in expected.items()),
+                'RECEIPT_CONFLICT')
+        observed = datetime.fromisoformat(receipt['received_at_utc'])
+        require(observed.tzinfo is not None and observed <= datetime.now(timezone.utc), 'RECEIPT_TIME_INVALID')
+    else:
+        receipt = {'schema': 'quant-fabric/hub-github-custody-receipt/1', 'delivery_identity': identity,
+                   'task_id': doc['task_id'], 'repository': REPO, 'repository_id': REPO_ID,
+                   'branch': doc['branch'], 'commit': doc['commit'], 'packet_commit': source,
+                   'manifest_sha256': doc['manifest_sha256'], 'producer': 'cloud-hub-01',
+                   'received_at_utc': datetime.now(timezone.utc).isoformat(),
+                   'status': 'STAGED_VERIFIED_NOT_ACCEPTED', 'verified_files': len(files),
+                   'production_execution': False, 'independent_acceptance': False,
+                   'economic_evidence_created': False}
+        atomic(receipt_path, encode(receipt))
+    # Registry discovery is a dependency, never a new release or economic decision.
+    attachment = {**receipt, 'registry_role': 'PACKAGE_MANIFEST_DEPENDENCY',
+                  'staged_path': str(destination), 'files': [
+                      {'path': str(destination/'payload'/name), 'sha256': digest(body), 'bytes': len(body)}
+                      for name, body in files.items()]}
+    atomic(reports/identity/'manifest.json', encode(attachment))
+    atomic(reports/identity/'receipt.json', encode(receipt))
+    return receipt
+
+
+def publish(git, receipt, state):
+    name = 'receipts/'+receipt['delivery_identity']+'.json'
+    raw = encode(receipt)
+    _, refs = git.run('ls-remote', '--heads', REMOTE, 'refs/heads/'+FEEDBACK, limit=1024)
+    parent = refs.decode().split()[0] if refs.strip() else None
+    if parent:
+        pin(parent, 40)
+        git.run('fetch', '--no-tags', REMOTE, 'refs/heads/'+FEEDBACK+':refs/remotes/feedback', limit=1024)
+        code, previous = git.run('show', parent+':'+name, check=False, limit=MAX_FILE)
+        if code == 0:
+            require(previous == raw, 'FEEDBACK_IDENTITY_CONFLICT')
+            return parent
+    index = state/'feedback.index'
+    if index.exists():
+        index.unlink()
+    env = {'GIT_INDEX_FILE': str(index), 'GIT_AUTHOR_NAME': 'cloud-hub-01 custody',
+           'GIT_AUTHOR_EMAIL': 'custody@quant-fabric.invalid', 'GIT_COMMITTER_NAME': 'cloud-hub-01 custody',
+           'GIT_COMMITTER_EMAIL': 'custody@quant-fabric.invalid'}
+    git.run('read-tree', parent if parent else '--empty', extra_env=env)
+    blob = git.run('hash-object', '-w', '--stdin', data=raw, limit=100)[1].decode().strip()
+    git.run('update-index', '--add', '--cacheinfo', '100644,'+blob+','+name, extra_env=env)
+    tree = git.run('write-tree', extra_env=env, limit=100)[1].decode().strip()
+    args = ['commit-tree', tree]+(['-p', parent] if parent else [])
+    commit = git.run(*args, data=b'Hub verified engineering custody receipt\n', extra_env=env, limit=100)[1].decode().strip()
+    git.run('push', REMOTE, commit+':refs/heads/'+FEEDBACK, limit=1024)
+    # A push timeout may have committed; retry discovers same immutable receipt.
+    atomic(state/'published'/(receipt['delivery_identity']+'.json'), encode({'feedback_commit': commit}))
+    return commit
+
+
+@contextmanager
+def locked(state):
+    no_links(state)
+    state.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with (state/'receiver.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError('RECEIVER_BUSY')
+        yield
+
+
+def run(config):
+    require(config.get('schema') == 'quant-fabric/hub-github-receiver-config/1', 'CONFIG_SCHEMA')
+    require(config.get('enabled') is True and config.get('production_execution') is False, 'RECEIVER_DISABLED')
+    state = Path(config['state_dir']).absolute()
+    reports = Path(config['reports_dir']).absolute()
+    no_links(reports)
+    with locked(state):
+        status_path = state/'latest.json'
+        prior = parse(read_file(status_path)) if status_path.exists() else {}
+        interval = config.get('minimum_poll_seconds', 300)
+        require(type(interval) is int and 60 <= interval <= 86400, 'INVALID_INTERVAL')
+        if time.time()-prior.get('attempt_epoch', 0) < interval:
+            return {'status': 'POLL_INTERVAL_NOT_DUE'}
+        status = {'attempt_epoch': time.time(), 'status': 'RUNNING', 'trigger': os.environ.get('QF_DELIVERY_TRIGGER', 'manual'),
+                  'production_execution': False, 'economic_evidence_created': False}
+        atomic(status_path, encode(status))
+        try:
+            key = Path(config['identity_file']).absolute()
+            hosts = Path(config['known_hosts_file']).absolute()
+            no_links(key)
+            no_links(hosts)
+            require(key.is_file() and stat.S_IMODE(key.stat().st_mode) & 0o077 == 0, 'PRIVATE_KEY_PERMISSIONS')
+            # Paths are config, not request content; prohibit shell characters in SSH command.
+            require(all(re.fullmatch(r'/[A-Za-z0-9_./-]+', str(p)) for p in (key, hosts)), 'INVALID_AUTH_PATH')
+            ssh = ('ssh -p 443 -i '+str(key)+' -o IdentitiesOnly=yes -o BatchMode=yes'
+                   ' -o StrictHostKeyChecking=yes -o CheckHostIP=no -o UserKnownHostsFile='+str(hosts)
+                   +' -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=1')
+            env = {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                   'GIT_TERMINAL_PROMPT': '0', 'GIT_SSH_COMMAND': ssh}
+            git = Git(state/'cache.git', env=env, deadline=time.monotonic()+45)
+            require(shutil.disk_usage(state).free >= 256_000_000, 'RECOVERY_SPACE_LOW')
+            if not git.cache.exists():
+                git.run('init', '--bare', str(git.cache), limit=1024)
+            control = branch(config['request_branch'])
+            git.run('fetch', '--no-tags', REMOTE, 'refs/heads/'+control+':refs/remotes/control', limit=1024)
+            control_commit = git.run('rev-parse', 'refs/remotes/control', limit=100)[1].decode().strip()
+            queue = parse(git.blob(control_commit, config['request_path']))
+            require(isinstance(queue, dict) and queue.get('schema') == 'quant-fabric/github-delivery-queue/1' and
+                    isinstance(queue.get('requests'), list) and len(queue['requests']) <= 8, 'INVALID_QUEUE')
+            allowed = [branch(b) for b in config['allowed_source_branches']]
+            require(len(queue['requests']) <= 1, 'ONE_DELIVERY_PER_BOUNDED_CYCLE')
+            results = []
+            for entry in queue['requests']:
+                doc = request(entry, allowed)
+                git.run('fetch', '--no-tags', REMOTE, 'refs/heads/'+doc['branch']+':refs/remotes/delivery', limit=1024)
+                head = git.run('rev-parse', 'refs/remotes/delivery', limit=100)[1].decode().strip()
+                require(git.ancestor(doc['commit'], head) and git.ancestor(ANCHOR, doc['commit']), 'COMMIT_OUTSIDE_VERIFIED_LINEAGE')
+                require(shutil.disk_usage(state).free >= 256_000_000, 'RECOVERY_SPACE_LOW')
+                receipt = stage(git, doc, state, reports)
+                feedback = publish(git, receipt, state)
+                results.append({'delivery_identity': receipt['delivery_identity'], 'feedback_commit': feedback,
+                                'status': receipt['status']})
+            status.update(status='COMPLETED', control_commit=control_commit, deliveries=results)
+        except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError) as exc:
+            status.update(status='FAILED_CLOSED', reason=str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
+        atomic(status_path, encode(status))
+        return status
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config', required=True)
+    args = parser.parse_args()
+    try:
+        result = run(parse(read_file(Path(args.config))))
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        result = {'status': 'FAILED_CLOSED', 'reason': str(exc) if isinstance(exc, ValueError) else type(exc).__name__}
+    print(json.dumps(result, sort_keys=True))
+    return 1 if result['status'] == 'FAILED_CLOSED' else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

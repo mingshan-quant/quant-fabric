@@ -1,0 +1,13 @@
+{
+  "schema": "quant-fabric/hub-github-receiver-config/1",
+  "enabled": true,
+  "production_execution": false,
+  "minimum_poll_seconds": 300,
+  "identity_file": "/opt/quant-fabric/09_configs/github-delivery/quant-fabric-ed25519",
+  "known_hosts_file": "/opt/quant-fabric/09_configs/github-delivery/github_known_hosts",
+  "state_dir": "/opt/quant-fabric/11_packages/github-delivery",
+  "reports_dir": "/opt/quant-fabric/04_reports/github_delivery_custody",
+  "request_branch": "codex/hub-deliveries",
+  "request_path": "docs/hub-delivery-requests.json",
+  "allowed_source_branches": ["codex/cloud-engineering-step4"]
+}

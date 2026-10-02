@@ -1,0 +1,17 @@
+{
+  "schema": "quant-fabric/github-delivery-queue/1",
+  "requests": [
+    {
+      "schema": "quant-fabric/github-delivery-request/1",
+      "repository": "aba415319ming/quant-fabric",
+      "repository_id": 1400728485,
+      "task_id": "cloud-step4-01a0f9a7",
+      "branch": "codex/cloud-engineering-step4",
+      "commit": "ebda68d7704f027b9f98c76c3f9fe2fe3f17849f",
+      "manifest_path": "evidence/cloud-step4/packet-manifest.json",
+      "manifest_sha256": "fc8048c165ee0c7342cabc9500d872f89ac828012adf22f56f960b2e7f9941ff",
+      "scope": "engineering_custody_only",
+      "production_execution": false
+    }
+  ]
+}
