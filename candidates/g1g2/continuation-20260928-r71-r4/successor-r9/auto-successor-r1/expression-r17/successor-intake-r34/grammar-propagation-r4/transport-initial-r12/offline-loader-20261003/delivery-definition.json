@@ -1,0 +1,27 @@
+{
+  "commit": "42d9ddf05f3dd0651b16b6e0532c2cfcfadaacee",
+  "files": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source-inputs.json",
+      "sha256": "449cf7376a3649b80f3fb302d208303dd82fbbcac7418152570d4900d0a2f353",
+      "size_bytes": 12743
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/test_loader_interface.py",
+      "sha256": "7094c5cca946ebc2feae237c5db670abe9cc1e06e36aa318ae63852be81b93fe",
+      "size_bytes": 27380
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/receipt.json",
+      "sha256": "53fb86ed1190437919e95b1e4e321b6ee9a6fc38ebb16e740923b9274d27b69b",
+      "size_bytes": 14192
+    }
+  ],
+  "production_execution": false,
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "scope": "engineering_custody_only",
+  "task_id": "source24-loader-offline-20261003",
+  "tree": "85001a0cfbbe0bdf296018482a96e6b7a4dcda00"
+}
