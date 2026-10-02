@@ -1,0 +1,52 @@
+{
+  "commit": "3597519e433c3b18effc52dbe65b8ae8ef26cb33",
+  "files": [
+    {
+      "path": "tools/engineering_task_receipt.py",
+      "sha256": "ddf9c71d70aa6ea5b4228492f1c64c384c8950816cc2083f429d18d1eb531bcf",
+      "size_bytes": 8805
+    },
+    {
+      "path": "tests/test_engineering_task_receipt.py",
+      "sha256": "6934579c9b16d02dab6a601f8bc34518e0be3c38faa9b4870aee5d02d275ca43",
+      "size_bytes": 5904
+    },
+    {
+      "path": "docs/COLLABORATION_FLOW_20261003.md",
+      "sha256": "6456f43c7951f77392ecb32895d44505edd42f6e09389957c36821ca11680b04",
+      "size_bytes": 4450
+    },
+    {
+      "path": "evidence/collaboration-20261003/ingestion.raw.json",
+      "sha256": "23afcc37141c6adcea3d6b2e66cb49bddf78d538c3d524a9da2ca3bb16558752",
+      "size_bytes": 2813
+    },
+    {
+      "path": "evidence/collaboration-20261003/observation-r2.raw.json",
+      "sha256": "1cbf72209875c9b393dbc0adc446e90ae287d6284ae21cd8b5730ba58305c7b8",
+      "size_bytes": 5584
+    },
+    {
+      "path": "evidence/collaboration-20261003/replay.raw.json",
+      "sha256": "cd42ff2d44b6141e3e765c96f0a71629ead5525e14e8f7beb04961c568439183",
+      "size_bytes": 835
+    },
+    {
+      "path": "evidence/collaboration-20261003/worker-evidence.raw.json",
+      "sha256": "7ef527b9d4108849067e11f3c0da3c0f929431d0e7331acea53a9a34a2b26eb9",
+      "size_bytes": 1526
+    }
+  ],
+  "predecessor": {
+    "manifest_sha256": "51e26e61e53fa8d358b0f1d54b3ba34aff8b540c5a484cf65bd2c5b5c8a7f841",
+    "reason": "independent runtime identity reverse-missing counterexample repaired; not a Worker rerun",
+    "state": "superseded_candidate_not_accepted"
+  },
+  "production_execution": false,
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "scope": "engineering_custody_only",
+  "task_id": "g1g2-collaboration-receipt-20261003-r3",
+  "tree": "cee3e72c4e6bbc820d521e7d40d77ffc8d1a5f90"
+}
