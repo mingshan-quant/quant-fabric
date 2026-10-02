@@ -1,0 +1,53 @@
+{
+  "schema": "quant-fabric-collaboration-final-handoff/1",
+  "fact_cutoff_utc": "2026-10-02T19:27:10Z",
+  "fact_cutoff_bjt": "2026-10-03T03:27:10+08:00",
+  "status": "PARTIAL_WITH_REAL_RECEIVERS_NOT_FINAL_ACCEPTANCE",
+  "core_evidence_commit": "810ebb47ce348681e5dfb420faa055bd7ecec9ae",
+  "publication_commit": "b1dd4a3ee1c1ee58daa6e3d3abc9b622a5889bbe",
+  "core_manifest_sha256": "78cdd0248ef7ac65be2b198feedfee9c81c7d06d07433ee5f6ac14deae0f88f8",
+  "publication_receipt_sha256": "ed3260c6fdfe41cb403fff62282b5676116e9760f2d407a885cc4761ac24f06c",
+  "publication_receipt_drive_id": "1Bmye3Kx8EPCIathvcrM0ngJJzq-0IIC8",
+  "publication_receipt_drive_readback": {
+    "bytes": 3274,
+    "sha256": "ed3260c6fdfe41cb403fff62282b5676116e9760f2d407a885cc4761ac24f06c",
+    "match": true
+  },
+  "publication_receipt_hub_readback": "same SHA256",
+  "repo_branch": "codex/collaboration-receipt-20261003",
+  "pr_number": 8,
+  "dot": {
+    "thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "native_turn": "01a0fe13-6ff8-7217-9ff8-ffbdeb7b4485",
+    "actual_readback_comment": 5958743784,
+    "comment_updated_at": "2026-10-02T19:25:49Z",
+    "completion_raw_readback": "19:23 UTC read exact 810ebb47 source; COMPLETED and control/delivery/feedback match",
+    "stage_drive_readback": "19:25 UTC 7625B SHA f5be04101bb2073c732a87e6b2e2a40299ba9f32cf22dea553b5c2669b48df40; exact fixed GitHub stage bytes",
+    "receipt_evidence_limit": "raw completion JSON does not contain exit_code/Python path/push logs; native parent exec and builder stage record those separately",
+    "next_receiver": "existing event and two-hour fallback on same Dot; same official support escalation; next natural observer evidence"
+  },
+  "observed": {
+    "github_hub_custody_round_trip": true,
+    "hub_worker_engineering_check_and_replay": true,
+    "dot_final_receipt_readback": true,
+    "cloud_target_shell_and_commit": false,
+    "full_dot_cloud_hub_worker_run": false,
+    "new_economic_evidence": 0,
+    "hermes_canonical_acceptance_for_new_repairs": false
+  },
+  "independence": "limited technical GO by nonimplementing reviewers; not renamed Builder self-test; no canonical signature",
+  "not_mac_dependent": "existing deployed GitHub custody consumer, original Hub/Worker operation, Dot saved event/fallback/support follow-up",
+  "still_mac_integrator": "current production-linked repair responsibility retained until real transfer; no assumed Cloud execution",
+  "blocked": "target Cloud executor capabilities/transport; original official support specialist escalation accepted but no repair observed",
+  "source24_r14": "original qualification and original Mac/Hermes responsibilities retained; no automatic request002 release",
+  "owner_action": "NONE currently verified; no new native confirmation or resource request",
+  "knowledge": {
+    "source01": "Owner, stage, bundle, publication receipt actually uploaded and read back",
+    "hub": "37 exact manifest members and publication receipt read back",
+    "github": "fixed source push/fetch and exact members read back",
+    "obsidian": "2483B new summary/execution-entry mirror read back; not full backup",
+    "denied02": "not retried or delegated",
+    "experience03": "not promoted without later adoption/effect"
+  },
+  "natural_observer_cycle": "pending actual post-deployment natural run; no manual trigger relabeled cron"
+}
