@@ -1,0 +1,19 @@
+test_crashed_install_requires_recovery_then_restores_behavior (test_hub_github_install.InstallTests.test_crashed_install_requires_recovery_then_restores_behavior) ... ok
+test_hook_invocation_is_early_and_failure_is_local (test_hub_github_install.InstallTests.test_hook_invocation_is_early_and_failure_is_local) ... ok
+test_install_idempotency_and_functional_rollback (test_hub_github_install.InstallTests.test_install_idempotency_and_functional_rollback) ... ok
+test_install_last_step_failure_restores_original_behavior (test_hub_github_install.InstallTests.test_install_last_step_failure_restores_original_behavior) ... ok
+test_layout_conflict (test_hub_github_install.InstallTests.test_layout_conflict) ... ok
+test_post_receipt_exception_and_crash_restore_binding_and_consumer_behavior (test_hub_github_install.InstallTests.test_post_receipt_exception_and_crash_restore_binding_and_consumer_behavior) ... ok
+test_receiver_upgrade_and_cas_rollback_restore_behavior_and_guard_identity (test_hub_github_install.InstallTests.test_receiver_upgrade_and_cas_rollback_restore_behavior_and_guard_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.058s
+
+OK
+GITHUB_DELIVERY_CONSUMER {"error_class": "FileNotFoundError", "status": "CONSUMER_FAILURE"}
+GITHUB_DELIVERY_CONSUMER {"economic_evidence_created": false, "production_execution": false, "status": "FAILED_CLOSED"}
+GITHUB_DELIVERY_CONSUMER {"error_class": "TimeoutError", "status": "CONSUMER_FAILURE"}
+GITHUB_DELIVERY_CONSUMER {"economic_evidence_created": false, "production_execution": false, "status": "COMPLETED"}
+GITHUB_DELIVERY_CONSUMER {"economic_evidence_created": false, "production_execution": false, "status": "COMPLETED"}
+GITHUB_DELIVERY_CONSUMER {"economic_evidence_created": false, "production_execution": false, "status": "COMPLETED"}
+GITHUB_DELIVERY_CONSUMER {"economic_evidence_created": false, "production_execution": false, "status": "COMPLETED"}

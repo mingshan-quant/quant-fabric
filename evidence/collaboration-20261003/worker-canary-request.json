@@ -1,0 +1,21 @@
+{
+  "task_id": "g1g2-collaboration-20261003-lease-check-001",
+  "task_type": "worker_lease_continuity_canary",
+  "target_node": "local-01",
+  "priority": "low",
+  "collaboration_id": "g1g2-collaboration-20261003",
+  "requested_by": "MacBook Codex original integrator",
+  "purpose": "Verify the existing authenticated Hub claim/lease/checkpoint/result path without restarting Worker or any financial action. This is not a Cloud-originated task or economic evidence.",
+  "params": {
+    "duration_seconds": 15,
+    "checkpoint_interval_seconds": 3,
+    "require_worker_version": "V1.1.23.132",
+    "required_capabilities": ["worker_lease_continuity_canary_v1123_42"],
+    "research_only": true,
+    "live_forbidden": true,
+    "forward_forbidden": true,
+    "dry_run_forbidden": true,
+    "deploy_forbidden": true,
+    "enforce_capabilities": true
+  }
+}

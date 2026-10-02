@@ -1,0 +1,11 @@
+{
+  "source": "OWNER_SOURCE.json",
+  "source_sha256": "2d3bd8ec97bdc7af89eb9802d40ff005e8b37b300e39675493e1cf60e4ab8415",
+  "source_bytes": 5754,
+  "drive_id": "1ZkyE5nxEd-36Klt_xV9AKY257FXJyHtY",
+  "drive_parent_01": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "readback_sha256": "2d3bd8ec97bdc7af89eb9802d40ff005e8b37b300e39675493e1cf60e4ab8415",
+  "readback_bytes": 5754,
+  "identity_match": true,
+  "scope": "current owner source only; not full project archive"
+}

@@ -1,0 +1,8 @@
+{
+  "attempt_epoch": 1790965802.1796656,
+  "economic_evidence_created": false,
+  "production_execution": false,
+  "reason": "ONE_DELIVERY_PER_BOUNDED_CYCLE",
+  "status": "FAILED_CLOSED",
+  "trigger": "hub_cognitive_observer"
+}

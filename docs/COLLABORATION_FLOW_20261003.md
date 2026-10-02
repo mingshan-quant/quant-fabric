@@ -45,6 +45,10 @@ Dot实际跟进在PR8评论5958743784发现本轮两个活动交付违反原有�
 
 正常消费者仍挂原30分钟observer，原300秒最小间隔不改，无新scheduler。03:00自然调用的旧接收器失败已保留；更新后真实托管与回传须查本轮原生回证，不能把安装成功当暂存成功。需回退已COMMITTED更新时，使用原件backup中的旧接收器，经新安装器、当前新hash的CAS反向安装；不单独copy旧代码、不回滚live数据库、不删除published历史。新/2 PREPARED异常才使用`--recover-transaction`，并读回receipt/journal/hash与实际行为。
 
+03:06实际暂存7成员并向GitHub写回receipt：delivery `5500d8d53587fa01282ec0491d2dbad7f66e928ba6a08c3c09fd30342b3c59b6`，feedback `91dd9b3dc5b395e171c6a3ef45e1684e4dd59a29`，请求b80234c、manifest39194e36。首次手动调用误用系统Python3.6.8，在stage/publish后第二次检查失败；原observer实际为uv Python3.11.15。03:11按正常间隔、同身份用原解释器恢复，COMPLETED/exit0、原receipt和feedback均不变。触发者为Mac授权恢复，非自然cron；当前状态仅STAGED_VERIFIED_NOT_ACCEPTED，不是代码接受、生产自动执行或经济结果。
+
+Dot已实际确认原持久事件6abf6770960c8191b28b1205f1274efb与两小时兜底6abf6872ccc481918cb19a69c9d39586 enabled，并在UTC19:08按本轮Owner原文更新过时“Mac先积攒”限制，保留排期、触发和权限边界。PR8评论5958743784为原回证，原生webhook18380dc0实际被唤醒；没有增加第三总控或冒称Cloud恢复。其后续receipt核对及官方支持原事件继续由这两个消费者承担。
+
 - Dot继续原支持事件与原生Cloud工具的状态变化接收；没有新恢复事实不重复UNKNOWN创建。恢复后使用正确quant-fabric目标任务、Shell、当前main/SOP、Cloud自身commit/push，读回后才宣称恢复。
 - Hub现有托管消费者不改成任意远程执行器。任何后续工程行动需要原治理登记的明确purpose、task/commit/manifest身份与适用有限资源；托管ACK不得作治理signature。
 - 工程观察工具可由Cloud在恢复后的隔离夹具中校验，再通过既有GitHub托管交付；不得由Mac代跑冒充Cloud新结果。

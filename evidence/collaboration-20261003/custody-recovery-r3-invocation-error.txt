@@ -1,0 +1,14 @@
+Original invocation used Mac-authorized SSH with Hub shell python3, not the observer interpreter. The process exited 1 after stage + publish, at the second stage verification:
+
+Traceback (most recent call last):
+  File "/opt/quant-fabric/10_scripts/hub_github_delivery.py", line 483, in <module>
+    raise SystemExit(main())
+  File "/opt/quant-fabric/10_scripts/hub_github_delivery.py", line 475, in main
+    result = run(parse(read_file(Path(args.config))))
+  File "/opt/quant-fabric/10_scripts/hub_github_delivery.py", line 460, in run
+    stage(git, doc, state, reports)
+  File "/opt/quant-fabric/10_scripts/hub_github_delivery.py", line 332, in stage
+    observed = datetime.fromisoformat(receipt['received_at_utc'])
+AttributeError: type object 'datetime.datetime' has no attribute 'fromisoformat'
+
+This is not COMPlETED. Check committed custody/published effects before recovery; do not create another task or pretend this invocation used the deployed observer runtime. Retain this original error and exact prior resources.

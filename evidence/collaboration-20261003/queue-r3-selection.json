@@ -1,0 +1,17 @@
+{
+  "parent": "7416e9693b74a61669ee0eb633edc7dff93b7327",
+  "commit": "b63d645bae1c48593897fa5b5dd32286d0b11f38",
+  "active_request": {
+    "schema": "quant-fabric/github-delivery-request/1",
+    "repository": "aba415319ming/quant-fabric",
+    "repository_id": 1400728485,
+    "task_id": "g1g2-collaboration-receipt-20261003-r3",
+    "branch": "codex/collaboration-receipt-20261003",
+    "commit": "b80234c180737b93061131c04c51732972165f68",
+    "manifest_path": "docs/collaboration-engineering-manifest-20261003-r3.json",
+    "manifest_sha256": "39194e361178e2c1f11d365fe787466fdd15033c6b2708feaa5796a209decd85",
+    "scope": "engineering_custody_only",
+    "production_execution": false
+  },
+  "previous_preserved": true
+}

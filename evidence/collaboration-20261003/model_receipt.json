@@ -1,0 +1,12 @@
+{
+  "turn_id": "01a0fdc2-7b61-7243-a82d-15c96220f134",
+  "requested_model": "gpt-6.1-sol",
+  "requested_effort": "high",
+  "requested_speed": "Standard",
+  "actual_model": "gpt-6.1-sol",
+  "actual_effort": "high",
+  "actual_speed": null,
+  "speed_status": "not_observable_in_turn_context",
+  "source": "local native session journal turn_context",
+  "subagent_role": "bounded read-only existing Hub intake audit; not acceptance signer"
+}

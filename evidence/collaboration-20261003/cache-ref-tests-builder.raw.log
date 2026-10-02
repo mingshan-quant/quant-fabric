@@ -1,0 +1,29 @@
+test_disabled_and_timeout (test_hub_github_delivery.DeliveryTests.test_disabled_and_timeout) ... ok
+test_divergent_branches_can_replace_only_disposable_tracking_ref (test_hub_github_delivery.DeliveryTests.test_divergent_branches_can_replace_only_disposable_tracking_ref) ... ok
+test_duplicate_and_unsafe_entries (test_hub_github_delivery.DeliveryTests.test_duplicate_and_unsafe_entries) ... ok
+test_extra_stage_file_fail_closed (test_hub_github_delivery.DeliveryTests.test_extra_stage_file_fail_closed) ... ok
+test_feedback_replay_no_push_and_conflict (test_hub_github_delivery.DeliveryTests.test_feedback_replay_no_push_and_conflict) ... ok
+test_future_codex_branch_needs_no_mac_transport_or_policy_edit (test_hub_github_delivery.DeliveryTests.test_future_codex_branch_needs_no_mac_transport_or_policy_edit) ... ok
+test_git_environment_and_cache_rewrite_rejected (test_hub_github_delivery.DeliveryTests.test_git_environment_and_cache_rewrite_rejected) ... ok
+test_hard_cache_limit (test_hub_github_delivery.DeliveryTests.test_hard_cache_limit) ... ok
+test_hash_mismatch (test_hub_github_delivery.DeliveryTests.test_hash_mismatch) ... ok
+test_identity_conflict_retains_original (test_hub_github_delivery.DeliveryTests.test_identity_conflict_retains_original) ... ok
+test_json_duplicate_key (test_hub_github_delivery.DeliveryTests.test_json_duplicate_key) ... ok
+test_lock_prevents_duplicate_concurrent_cycle (test_hub_github_delivery.DeliveryTests.test_lock_prevents_duplicate_concurrent_cycle) ... ok
+test_manifest_semantic_failures (test_hub_github_delivery.DeliveryTests.test_manifest_semantic_failures) ... ok
+test_mutated_stage_fail_closed (test_hub_github_delivery.DeliveryTests.test_mutated_stage_fail_closed) ... ok
+test_nested_receiver_git_group_timeout_has_no_late_write (test_hub_github_delivery.DeliveryTests.test_nested_receiver_git_group_timeout_has_no_late_write) ... ok
+test_newer_commit_cannot_silently_change_nested_packet (test_hub_github_delivery.DeliveryTests.test_newer_commit_cannot_silently_change_nested_packet) ... ok
+test_output_limit_and_descendant_timeout_cleanup (test_hub_github_delivery.DeliveryTests.test_output_limit_and_descendant_timeout_cleanup) ... ok
+test_receipt_cannot_be_mutated_to_accepted (test_hub_github_delivery.DeliveryTests.test_receipt_cannot_be_mutated_to_accepted) ... ok
+test_remote_success_local_receipt_loss_recovers_original_timestamp (test_hub_github_delivery.DeliveryTests.test_remote_success_local_receipt_loss_recovers_original_timestamp) ... ok
+test_request_failures (test_hub_github_delivery.DeliveryTests.test_request_failures) ... ok
+test_stage_and_restart_exact_receipt (test_hub_github_delivery.DeliveryTests.test_stage_and_restart_exact_receipt) ... ok
+test_symlink_fail_closed (test_hub_github_delivery.DeliveryTests.test_symlink_fail_closed) ... ok
+test_unsafe_git_mode (test_hub_github_delivery.DeliveryTests.test_unsafe_git_mode) ... ok
+test_valid_request (test_hub_github_delivery.DeliveryTests.test_valid_request) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 19.641s
+
+OK
