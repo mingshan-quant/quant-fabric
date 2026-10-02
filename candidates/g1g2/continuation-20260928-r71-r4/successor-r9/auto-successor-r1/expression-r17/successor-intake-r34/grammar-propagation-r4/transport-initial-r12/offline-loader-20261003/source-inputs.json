@@ -1,0 +1,158 @@
+{
+  "source_commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "materialization": "selected exact GitHub connector bytes; NOT a full PR4 Git checkout",
+  "files": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_supply_migration.py",
+      "bytes": 34259,
+      "git_blob_sha": "a8747a5daaaa9828261a6415684829ed0b64f7d8",
+      "sha256": "42e408e662bfba8bcd8b87babaed7b1d64316abe0beb3fd02698caa9cfce55ca",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_supply_migration.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/assemble_transport_candidate.py",
+      "bytes": 14501,
+      "git_blob_sha": "89ab521c5bca71aa94e940653917a906273d3c76",
+      "sha256": "f6b65e562b88363fc67dea24f8d3cc6345cd068fa5bbd3a7328ad1e5a623ecd0",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/assemble_transport_candidate.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/prospective_full_interface_check.py",
+      "bytes": 11739,
+      "git_blob_sha": "f650d682334fefe16fbc1ab70ffd1992e9f6712b",
+      "sha256": "a00992b233bc5ade0f714c90c7df19112e329e9f9ec9dba4a151f2ee1f9f00dd",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/prospective_full_interface_check.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/test_transport_initial.py",
+      "bytes": 12932,
+      "git_blob_sha": "f4992207e8656a6e6680ffbb060e9f5c722969ff",
+      "sha256": "5926c7d8bcefea51e55acfde80e200f5057fd9e2e470932dc61836f5dbcaa1db",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/test_transport_initial.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/test_assembly_candidate.py",
+      "bytes": 5717,
+      "git_blob_sha": "e011e0d55e258a8c0da9ba459a6fffbfb321c4bd",
+      "sha256": "92c46d1037a2ef406e5871304950caf51413486f31f9b9662e953c95d1d0a460",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/test_assembly_candidate.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/test_prospective_full_interface_check.py",
+      "bytes": 2162,
+      "git_blob_sha": "ceb6cec8bd5875b1eb36981bc1459ea83fc327f5",
+      "sha256": "bf334037d799a674efe6f266cbd93bd15c650d8fd7beffb0661f49797ca83f4c",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/test_prospective_full_interface_check.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_development_supply.py",
+      "bytes": 67734,
+      "git_blob_sha": "3fce4ad24820b4e514f9654d09e5705d509f59f9",
+      "sha256": "5b8129d29ffcb80406cc1397d5bb14899c4c65644728f66d3ab08184c33b473e",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_development_supply.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_material_projection.py",
+      "bytes": 55738,
+      "git_blob_sha": "5ab21d884447951c351f4b8d15940d94bb9eeec5",
+      "sha256": "32e1686f7bdc152f623ab282291b93968825d1581fb231efd79228b505f7e66d",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_material_projection.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/pending_decision_adapter.py",
+      "bytes": 3112,
+      "git_blob_sha": "1e1c93207e7bcfb814a401d558f26ffc0f7879a7",
+      "sha256": "b637248972780651d2b8af659372bfd3ffc9d3a9102929d03d3a136ee6def843",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/pending_decision_adapter.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/launchers-v2/run.sh",
+      "bytes": 1366,
+      "git_blob_sha": "156609d7e757b0d743371bbc209abdc02dabe1cc",
+      "sha256": "d66a1557b9a71f0708d9bd9ad48ec3a32d7f8464aa485490fb7fa013eb8a4c36",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/launchers-v2/run.sh"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/launchers-v2/run-tls.sh",
+      "bytes": 1511,
+      "git_blob_sha": "55511509b2392d8e48a6bd2791b52ee4eeba59b6",
+      "sha256": "ba2d98ab4c80d7d6a3939d76cdf258de9f0ad1c14ecb4ec83dc45bb48d23cc63",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/launchers-v2/run-tls.sh"
+    },
+    {
+      "path": "runtime/hub/research_development_supply_contract.py",
+      "bytes": 24413,
+      "git_blob_sha": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/research_development_supply_contract.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/candidate/10_scripts/research_supply_versions.py",
+      "bytes": 9842,
+      "git_blob_sha": "b10f3663c305e8fc3015ff612784e269072b40b5",
+      "sha256": "8de8907e95f1d0e684d4df481d5c35ca733bd4789305a0e690d40f6c8bfa2c85",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/candidate/10_scripts/research_supply_versions.py"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/baseline/research_development_material_reopen.py",
+      "bytes": 31135,
+      "git_blob_sha": "006c597215affafd882eabaf2850f0a51ed2bbf6",
+      "sha256": "92c907219ba495ca1c3252f15ae013e40ddb5d8cc96daaacf07b7381c43f953a",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transition/baseline/research_development_material_reopen.py"
+    },
+    {
+      "path": "runtime/hub/active_root_contract.py",
+      "bytes": 2298,
+      "git_blob_sha": "466c8274501679fcb200e0def8a18dea59cd6ab5",
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/active_root_contract.py"
+    },
+    {
+      "path": "runtime/hub/canonical_delivery_registry.py",
+      "bytes": 53334,
+      "git_blob_sha": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/canonical_delivery_registry.py"
+    },
+    {
+      "path": "runtime/hub/research_consumer_bootstrap.py",
+      "bytes": 5362,
+      "git_blob_sha": "06ce81488e3161ae59cd39dbf5085062348e5875",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/research_consumer_bootstrap.py"
+    },
+    {
+      "path": "runtime/hub/research_material_projection.py",
+      "bytes": 50324,
+      "git_blob_sha": "55ef44c18c192486776b1fb404420a57bb012cc1",
+      "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/research_material_projection.py"
+    },
+    {
+      "path": "runtime/hub/research_material_contract.py",
+      "bytes": 14367,
+      "git_blob_sha": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f",
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "connector_url": "https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/runtime/hub/research_material_contract.py"
+    }
+  ]
+}
