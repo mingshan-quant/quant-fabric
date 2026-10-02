@@ -33,7 +33,9 @@ def module(name, path):
 
 def check():
     supply_path, supply_pin = checked(str((P / "candidate/research_development_supply.py").relative_to(REPO)))
-    reopen_path, reopen_pin = checked(str((P.parent / "transition/baseline/research_development_material_reopen.py").relative_to(REPO)))
+    dependency = INPUTS["offline_retained_dependency"]
+    reopen_path, reopen_pin = checked(dependency["fixture_path"])
+    baseline_path, baseline_pin = checked(str((P.parent / "transition/baseline/research_development_material_reopen.py").relative_to(REPO)))
     contract_path, _ = checked("runtime/hub/research_development_supply_contract.py")
     tree = ast.parse(supply_path.read_bytes())
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
@@ -61,6 +63,14 @@ def check():
     else:
         binding_error = "verify_initial_context is not callable"
     grammar_callable = callable(getattr(reopen, "prospective_request_grammar", None))
+    baseline = module("_offline_old_baseline_reopen_preflight", baseline_path)
+    baseline_signature = inspect.signature(baseline.verify_initial_context)
+    try:
+        baseline_signature.bind(None, {}, {}, for_admission=True)
+    except TypeError as error:
+        baseline_error = str(error)
+    else:
+        raise RuntimeError("preflight_baseline_counterexample_changed")
     blocked = binding_error is not None or not grammar_callable
     return {
         "schema": "quant-fabric/source24-reopen-interface-preflight/1",
@@ -71,14 +81,22 @@ def check():
         "candidate_call": ast.unparse(calls[0]),
         "candidate_call_line": calls[0].lineno,
         "candidate_grammar_import_line": imports[0].lineno,
-        "available_reopen_role": "PINNED_TRANSITION_BASELINE_NOT_VERIFIED_RETAINED_SOURCE24",
+        "available_reopen_role": "VERIFIED_REPOSITORY_BYTES_OFFLINE_RETAINED_DEPENDENCY_ALIAS",
         "available_reopen_sha256": reopen_pin,
         "available_verify_initial_context_signature": signature,
         "keyword_bind_error": binding_error,
         "prospective_request_grammar_callable": grammar_callable,
         "expected_retained_source_name": "research_development_material_reopen.py",
-        "expected_retained_source_sha256": None,
-        "expected_hash_status": "UNKNOWN_MISSING_SOURCE60_MANIFEST",
+        "expected_retained_source_sha256": dependency["sha256"],
+        "expected_hash_status": "VERIFIED_REPOSITORY_BYTES_MATCH_PARENT_H65_PIN_FULL_SOURCE60_UNAUTHENTICATED",
+        "retained_dependency_mapping": dependency,
+        "baseline_negative_evidence": {
+            "sha256": baseline_pin,
+            "verify_initial_context_signature": str(baseline_signature),
+            "keyword_bind_error": baseline_error,
+            "prospective_request_grammar_callable": callable(getattr(baseline, "prospective_request_grammar", None)),
+            "historical_result_file": "reopen-interface-result.json",
+        },
         "required_Source60_manifest_sha256":
             "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6",
         "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
@@ -93,4 +111,3 @@ if __name__ == "__main__":
     result = check()
     print(json.dumps(result, sort_keys=True, indent=2))
     raise SystemExit(2 if result["status"] == "BLOCKED_RETAINED_REOPEN_INTERFACE" else 0)
-
