@@ -1,0 +1,87 @@
+{
+  "schema": "quant-fabric/engineering-input-request/1",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id_from_supplier_notice": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "recipient": "cloud-hub-01 / Hermes via parent and original Mac integrator",
+  "delivery_branch": "codex/source24-loader-offline-20261003",
+  "engineering_source_commit": "0d2b0fc0847dfbc23a0b56a33a11bc810e29813c",
+  "supplement_payload_commit": "228dda129aad0f7bffcafac5cbccc65a4f9ee429",
+  "supplement_payload_tree": "3e3ef7d567e580300653ca137c640c997d8308ea",
+  "request_kind": "ONE_CONSOLIDATED_FROZEN_ORIGINAL_INPUT_REQUEST_NOT_DISPATCH",
+  "requested_files": [
+    {
+      "bytes": 9882,
+      "path": "09_configs/research_programs_v1.json",
+      "sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf",
+      "why": "The actual candidate bind_prospective_request_grammar -> retained prospective_request_grammar -> migration.descriptor -> migration.resolve reads this exact registry pointer. Missing bytes currently raise VersionDrift physical_file before any marker or rendering.",
+      "enables": "offline exact pointer resolution and opted-in descriptor/grammar path",
+      "source": "preconditions.actual.json original_registry and source_rows",
+      "fresh_live_replacement_allowed": false
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "why": "The real proposal_interface.request_expression_v3 -> strict_validate uses genuine template params (including strategy_file_content/informative declarations) through the pinned materializer; these cannot be inferred from the request summary.",
+      "enables": "strict v3 renderer capability check against frozen template parameters",
+      "source": "initial-material.json source_inputs.task",
+      "fresh_live_replacement_allowed": false
+    },
+    {
+      "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "why": "The real strict validator uses requested_window.start_inclusive_ms to verify startup history and policy lookback. Frozen request preview and historical material summary do not substitute for the original artifact manifest.",
+      "enables": "strict v3 renderer startup/lookback/material binding check",
+      "source": "initial-material.json source_inputs.manifest",
+      "fresh_live_replacement_allowed": false
+    }
+  ],
+  "advertised_omissions_not_requested": [
+    {
+      "path": "09_configs/research_settlement_receiver.json",
+      "bytes": 10630,
+      "sha256": "ed3b86024504af8c9a1d19a53b962ee5919f4fca33ff7a427af0cc462d6b0919",
+      "reason": "Only exact receiver/config precondition replay needs it. No receiver routing/observer dispatch is exercised in this stage; historical Source60 receiver hash differs."
+    },
+    {
+      "path": "10_scripts/observer_candidate_bridge.py",
+      "bytes": 260981,
+      "sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+      "repository_alias": "runtime/hub/observer_candidate_bridge.py",
+      "repository_commit": "0d2b0fc0847dfbc23a0b56a33a11bc810e29813c",
+      "git_blob_sha_parent_verified": "b8f9f0801bea2edaa75b35d7292e93bcca2ad731",
+      "reason": "Available pinned repository alias reported by parent; not needed or executed by current loader/renderer tests."
+    }
+  ],
+  "not_requested_in_this_stage": [
+    "large artifact bundle",
+    "latest-live replacements",
+    "fresh signatures or grants",
+    "receiver/observer production replay",
+    "entire historical archive"
+  ],
+  "remaining_full_initial_material_recomputation_references": {
+    "Owner": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/successor-allocation-01/OWNER.2026-09-22.received.txt",
+      "sha256": "056b640e970e9bc683280bbdb15ef6db27f94f99510ce6ff6c56ae0e349a3c11"
+    },
+    "template": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/policy-template.json",
+      "sha256": "9e5afaaf7d607f11d6441b970478fab73272d322744ab486e61130451d987148"
+    },
+    "specification": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/specification.json",
+      "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95"
+    },
+    "bundle": {
+      "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+      "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+    },
+    "note": "These are explicit later prerequisites for full initial_material/full-archive provenance, not supplied by this stage and not requested wholesale. No full material-proof success is claimed."
+  },
+  "publication_is_not_Hermes_admission": true,
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "economic_evidence": 0,
+  "Worker_or_model_calls": 0,
+  "request002_released": false
+}
