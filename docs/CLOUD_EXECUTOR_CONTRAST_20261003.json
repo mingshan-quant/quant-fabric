@@ -1,0 +1,190 @@
+{
+  "schema_version": 1,
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "scope": "bounded Cloud executor contrast; docs-only; no Hub acceptance",
+  "source_thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "setup_thread_id": "01a0fe69-8415-709b-9622-c39fd8abd06d",
+  "observed_identity": {
+    "thread_id": "01a0fe70-0613-7189-8f0a-9d0c94ae7024",
+    "runtime_environment_id": "ccarenv_b64_Y2NhcmVudl9hNjFhZTQ3NmQ2OWM4MTkxYjA0MTNlMmJkMTY0ZGY1Ng",
+    "hostname": "e332988c4832",
+    "executor": "functions.exec -> tools.exec_command; bash; /workspace/quant-fabric",
+    "task_id": null,
+    "turn_id": null,
+    "activity_id": null,
+    "executor_id": null,
+    "model": null,
+    "reasoning_effort": null,
+    "service_tier": null
+  },
+  "requested_binding": {
+    "name": "quant-fabric-recovery-20261003",
+    "saved_config": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758",
+    "published_version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+    "repository_id": "github-1400728485",
+    "model": "GPT-6.1 Sol",
+    "effort": "High",
+    "tier": "Standard",
+    "independently_exposed": false
+  },
+  "baseline": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "branch": "codex/cloud-executor-contrast-20261003",
+  "sop": {
+    "path": "docs/sop/OPERATING_PROFILE_SOP-2.16.md",
+    "sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "size_bytes": 37119,
+    "adoption_utc_window": "2026-10-02T21:06:00Z/2026-10-02T21:07:23Z",
+    "authority_drive_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "source_modified_utc": "2026-10-02T07:59:21.701Z",
+    "drive_live_rechecked": false,
+    "reading": "repository hash-bound copy via cat/sed; initial combined output truncated; omitted SOP passages re-read by ranges"
+  },
+  "shell": {
+    "python": "3.12.14",
+    "git": "2.52.0",
+    "initial_branch": "work",
+    "initial_status": "clean",
+    "remote": "https://github.com/aba415319ming/quant-fabric.git"
+  },
+  "failures": [
+    {
+      "command": "pwd; python --version; git --version; git status --short --branch; git log -5 --oneline; git remote -v (separate shell lines)",
+      "cwd": "/workspace",
+      "exit_code": 128,
+      "error": "fatal: not a git repository (or any of the parent directories): .git",
+      "occurrences": 3,
+      "resolution": "No Git write attempted; ls/rg located nested checkout within the same assigned environment."
+    },
+    {
+      "command": "rg --files ... . .agents",
+      "cwd": "/workspace/quant-fabric",
+      "error": "rg: .agents: No such file or directory (os error 2)",
+      "resolution": "/workspace/.agents was inspected and empty; no repository .agents skill."
+    }
+  ],
+  "stale_document_index": {
+    "path": "evidence/source-manifest.json",
+    "sha256": "d688dc6532fbb5d66a071cee5a30087bc1fc9c96e228544ebd14461b046d49ad",
+    "checked_scope": "only specified current entry documents present in this baseline source index; no full integrity audit",
+    "mismatches": [
+      {
+        "entry": {
+          "path": "AGENTS.md",
+          "sha256": "5ec2e92d9b4c94c75355952cb15d40687e4593c72c0eed2d8c3a8fe08fc29c9e",
+          "size_bytes": 4009,
+          "source": "baseline-import/AGENTS.md",
+          "host": "MacBook",
+          "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+        },
+        "actual_bytes": 4203,
+        "actual_sha256": "c7c883786002f47253e8b9697af34b553db5bf9ea42b38936203bdaf1db9089c"
+      },
+      {
+        "entry": {
+          "path": "README.md",
+          "sha256": "bba084156aa4ebfb850e2ebb5c6af71375737a89c918c391807b01f792b181b1",
+          "size_bytes": 5304,
+          "source": "baseline-import/README.md",
+          "host": "MacBook",
+          "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+        },
+        "actual_bytes": 3754,
+        "actual_sha256": "c951c0e2009724a7992485de13dfb9e1fa911a4439cf3580856c1721bb14e2d3"
+      },
+      {
+        "entry": {
+          "path": "docs/OPERATING_BOUNDARIES.md",
+          "sha256": "3f8ea48f97332e5f44dd10a0cde227d8431bdd087dde6ab2c79ae85dc8f128d4",
+          "size_bytes": 5173,
+          "source": "baseline-import/docs/OPERATING_BOUNDARIES.md",
+          "host": "MacBook",
+          "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+        },
+        "actual_bytes": 1670,
+        "actual_sha256": "badcd933d71c218461b11a6c5d15e5f8d5a798046279a7c323d690ef02b13365"
+      }
+    ],
+    "changed": false
+  },
+  "checks": {
+    "safe_tests": {
+      "command": [
+        "python",
+        "-B",
+        "tests/test_current_entry.py",
+        "-v"
+      ],
+      "started_utc": "2026-10-02T21:07:23.122657+00:00",
+      "ended_utc": "2026-10-02T21:07:23.207271+00:00",
+      "elapsed_seconds": 0.08461577999999292,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_current_homepage (__main__.CurrentEntry.test_current_homepage) ... ok\ntest_gates_preserved (__main__.CurrentEntry.test_gates_preserved) ... ok\ntest_history_not_permanent (__main__.CurrentEntry.test_history_not_permanent) ... ok\ntest_local_links (__main__.CurrentEntry.test_local_links) ... ok\ntest_no_cloud_or_acceptance_preclaim (__main__.CurrentEntry.test_no_cloud_or_acceptance_preclaim) ... ok\ntest_sop_exact_identity (__main__.CurrentEntry.test_sop_exact_identity) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.002s\n\nOK\n"
+    },
+    "prewrite": [
+      {
+        "command": [
+          "git",
+          "status",
+          "--porcelain=v1"
+        ],
+        "started_utc": "2026-10-02T21:07:44.609492+00:00",
+        "elapsed_seconds": 0.020172095000006607,
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "git",
+          "ls-remote",
+          "origin",
+          "refs/heads/main",
+          "refs/heads/codex/cloud-executor-contrast-20261003"
+        ],
+        "started_utc": "2026-10-02T21:07:44.629716+00:00",
+        "elapsed_seconds": 0.9032331850000048,
+        "exit_code": 0,
+        "stdout": "d2c32a38ead77a7671b15984ce6178fd3017841a\trefs/heads/main\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "git",
+          "branch",
+          "--list",
+          "codex/cloud-executor-contrast-20261003"
+        ],
+        "started_utc": "2026-10-02T21:07:45.533025+00:00",
+        "elapsed_seconds": 0.0024530680000083294,
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "git",
+          "log",
+          "-1",
+          "--format=%H %cI %s"
+        ],
+        "started_utc": "2026-10-02T21:07:45.535525+00:00",
+        "elapsed_seconds": 0.0022980689999911874,
+        "exit_code": 0,
+        "stdout": "d2c32a38ead77a7671b15984ce6178fd3017841a 2026-10-02T12:22:57+02:00 Merge docs-only actual Dot Cloud receipt\n",
+        "stderr": ""
+      }
+    ]
+  },
+  "prior_setup_checks": "61 checks reported by delegation; not rerun or credited to this task",
+  "publication": {
+    "status": "not yet attempted at initial record creation",
+    "hub_acceptance": false
+  },
+  "limits": [
+    "Only the two dedicated recovery records are writable task deliverables.",
+    "No broad test discovery or application imports, production/economic experiments, model APIs, QQ/email, Worker dispatch, credentials, permission/network changes, deployment, or merge.",
+    "Mac/Hermes implementation, Source24, request002, old environments and UNKNOWN request37fdb3f9-ddf4-4f48-86e0-65b06ac9be18 untouched.",
+    "No independently measured performance superiority, monetary costs or economic gains; Hub custody/acceptance remains downstream."
+  ]
+}
