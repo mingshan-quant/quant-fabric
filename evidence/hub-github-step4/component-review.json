@@ -1,0 +1,24 @@
+{
+  "scope": "limited_component_review_not_hermes_acceptance",
+  "reviewer_agent": "01a0f9ea-1969-7402-8c24-3e9903067d59",
+  "reviewer": "Herschel",
+  "participated_in_implementation": false,
+  "verdict": "GO_LIMITED_PERSISTENT_CUSTODY_INTEGRATION",
+  "receiver_sha256": "4be244e3abcd23e3dd1e054abd04128dd631192783dbffd3d01ffb5a46d64976",
+  "installer_sha256": "a1d98adf6049388ddad52c7242da15f4bb656b719e9e6d8d956e665de37509e8",
+  "limitations": [
+    "No remote or network operations by reviewer",
+    "Nested late-write behavior reviewed; actual behavior tests performed by Builder on Mac and Hub",
+    "No Hermes canonical signature",
+    "No economic or deployment acceptance of PR2"
+  ],
+  "findings_closed": [
+    "bounded resource and process-group cancellation",
+    "Git environment and SSH config rewriting",
+    "installation transaction and prepared recovery",
+    "fsync and remote receipt timestamp recovery",
+    "symlink destinations",
+    "replay publication marker",
+    "hook custody output boundaries"
+  ]
+}

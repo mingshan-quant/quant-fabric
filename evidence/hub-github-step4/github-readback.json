@@ -1,0 +1,8 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "ref": "codex/hub-receipts",
+  "path": "receipts/5194427ec50f4b9ae3e75ae07bbe46aceabd665d3361ee37b823dea01fc5e9f1.json",
+  "content": "{\n  \"branch\": \"codex/cloud-engineering-step4\",\n  \"commit\": \"ebda68d7704f027b9f98c76c3f9fe2fe3f17849f\",\n  \"delivery_identity\": \"5194427ec50f4b9ae3e75ae07bbe46aceabd665d3361ee37b823dea01fc5e9f1\",\n  \"economic_evidence_created\": false,\n  \"independent_acceptance\": false,\n  \"manifest_sha256\": \"fc8048c165ee0c7342cabc9500d872f89ac828012adf22f56f960b2e7f9941ff\",\n  \"packet_commit\": \"da0c91c8444853818b76681541fc4ae778ced977\",\n  \"producer\": \"cloud-hub-01\",\n  \"production_execution\": false,\n  \"received_at_utc\": \"2026-10-02T00:08:43.157304+00:00\",\n  \"repository\": \"aba415319ming/quant-fabric\",\n  \"repository_id\": 1400728485,\n  \"schema\": \"quant-fabric/hub-github-custody-receipt/1\",\n  \"status\": \"STAGED_VERIFIED_NOT_ACCEPTED\",\n  \"task_id\": \"cloud-step4-01a0f9a7\",\n  \"verified_files\": 5\n}\n",
+  "expected_sha256": "46c5b0e52244be7b25d9f60c4c89e2e927a888db043161b75b586c7256786c95",
+  "independent_acceptance": false
+}

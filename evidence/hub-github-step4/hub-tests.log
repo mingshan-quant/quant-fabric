@@ -1,0 +1,7 @@
+----------------------------------------------------------------------
+Ran 43 tests in 7.633s
+
+OK
+GITHUB_DELIVERY_CONSUMER {"error_class": "FileNotFoundError", "status": "CONSUMER_FAILURE"}
+GITHUB_DELIVERY_CONSUMER {"economic_evidence_created": false, "production_execution": false, "status": "FAILED_CLOSED"}
+GITHUB_DELIVERY_CONSUMER {"error_class": "TimeoutError", "status": "CONSUMER_FAILURE"}

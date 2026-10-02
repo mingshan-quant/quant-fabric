@@ -1,0 +1,105 @@
+{
+  "observed_at_utc": "2026-10-02T00:36:00.726148+00:00",
+  "files": {
+    "natural_cycle": {
+      "path": "/opt/quant-fabric/11_packages/github-delivery/latest.json",
+      "sha256": "831207c9dc08fd36c0bd1a470822fd3ad0e82801188e558d6a49c8ac1f709961",
+      "bytes": 487,
+      "content": {
+        "attempt_epoch": 1790901002.3221033,
+        "control_commit": "715b2b51f5a8d8fed5058dcd42d36e24639a0044",
+        "deliveries": [
+          {
+            "delivery_identity": "5194427ec50f4b9ae3e75ae07bbe46aceabd665d3361ee37b823dea01fc5e9f1",
+            "feedback_commit": "e5245598a6d4871718f9df4e17efeb1d13719bdd",
+            "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+          }
+        ],
+        "economic_evidence_created": false,
+        "production_execution": false,
+        "status": "COMPLETED",
+        "trigger": "hub_cognitive_observer"
+      }
+    },
+    "install_receipt": {
+      "path": "/opt/quant-fabric/04_reports/github_delivery_receiver_install/receipt.json",
+      "sha256": "a6d69bc9aa4b3cf81d1d827c23ea237feab9999c52206de58ed68bdb163cee5d",
+      "bytes": 815,
+      "content": {
+        "config_sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+        "independent_acceptance": false,
+        "installed_at_utc": "2026-10-02T00:29:23.088504+00:00",
+        "observer_preimage_sha256": "259bef050386a436306a755e595fa961d8b21c4ee7fedef00cfd431ea826cbb8",
+        "observer_sha256": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+        "preimage": "/opt/quant-fabric/04_reports/github_delivery_receiver_install/observer-259bef050386a436306a755e595fa961d8b21c4ee7fedef00cfd431ea826cbb8.py",
+        "production_execution": false,
+        "receiver_sha256": "4be244e3abcd23e3dd1e054abd04128dd631192783dbffd3d01ffb5a46d64976",
+        "scheduler_added": false,
+        "schema": "quant-fabric/github-receiver-install/1",
+        "transaction": "b65b3b9cfc67d703c46de1e0fcf5f5e5353c3a6b6416307e4df3a299e13a8c1e"
+      }
+    },
+    "custody_receipt": {
+      "path": "/opt/quant-fabric/11_packages/github-delivery/receipts/5194427ec50f4b9ae3e75ae07bbe46aceabd665d3361ee37b823dea01fc5e9f1.json",
+      "sha256": "46c5b0e52244be7b25d9f60c4c89e2e927a888db043161b75b586c7256786c95",
+      "bytes": 778,
+      "content": {
+        "branch": "codex/cloud-engineering-step4",
+        "commit": "ebda68d7704f027b9f98c76c3f9fe2fe3f17849f",
+        "delivery_identity": "5194427ec50f4b9ae3e75ae07bbe46aceabd665d3361ee37b823dea01fc5e9f1",
+        "economic_evidence_created": false,
+        "independent_acceptance": false,
+        "manifest_sha256": "fc8048c165ee0c7342cabc9500d872f89ac828012adf22f56f960b2e7f9941ff",
+        "packet_commit": "da0c91c8444853818b76681541fc4ae778ced977",
+        "producer": "cloud-hub-01",
+        "production_execution": false,
+        "received_at_utc": "2026-10-02T00:08:43.157304+00:00",
+        "repository": "aba415319ming/quant-fabric",
+        "repository_id": 1400728485,
+        "schema": "quant-fabric/hub-github-custody-receipt/1",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED",
+        "task_id": "cloud-step4-01a0f9a7",
+        "verified_files": 5
+      }
+    }
+  },
+  "journals": [
+    {
+      "journal": {
+        "schema": "quant-fabric/github-receiver-install-transaction/1",
+        "status": "COMMITTED",
+        "targets": [
+          {
+            "new_sha256": "4be244e3abcd23e3dd1e054abd04128dd631192783dbffd3d01ffb5a46d64976",
+            "path": "/opt/quant-fabric/10_scripts/hub_github_delivery.py",
+            "preimage_mode": null,
+            "preimage_sha256": null
+          },
+          {
+            "new_sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+            "path": "/opt/quant-fabric/09_configs/github-delivery/receiver.json",
+            "preimage_mode": null,
+            "preimage_sha256": null
+          },
+          {
+            "new_sha256": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+            "path": "/opt/quant-fabric/10_scripts/hub_cognitive_observer.py",
+            "preimage_mode": 493,
+            "preimage_sha256": "259bef050386a436306a755e595fa961d8b21c4ee7fedef00cfd431ea826cbb8"
+          }
+        ],
+        "transaction": "b65b3b9cfc67d703c46de1e0fcf5f5e5353c3a6b6416307e4df3a299e13a8c1e"
+      },
+      "sha256": "a7142dedf5609e1e26b188d2b1cf847041ca17fda262fd90a2387aef669a3929"
+    }
+  ],
+  "filesystem": [
+    "Filesystem       1B-blocks        Used  Available Use% Mounted on",
+    "/dev/vda3      41881894912 32468451328 7477800960  82% /"
+  ],
+  "inode": [
+    "Filesystem      Inodes  IUsed   IFree IUse% Mounted on",
+    "/dev/vda3      2608144 398359 2209785   16% /"
+  ],
+  "receiver_cache_kib": "13656\t/opt/quant-fabric/11_packages/github-delivery"
+}

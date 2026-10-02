@@ -1,0 +1,47 @@
+{
+  "schema": "quant-fabric/step4-publication-receipt/1",
+  "scope": "this_increment_only",
+  "google_stage": {
+    "id": "1CziCw_vqiC79O28JBJhETjKE0aqfO3Ox",
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "sha256": "3b4db1af961eb79f6502a7b9d530a9871b4f6490b9704fef2fcb689d36e6b127",
+    "bytes": 6856,
+    "session_upload": true,
+    "content_readback_equal": true,
+    "unattended_hub_publication": false
+  },
+  "google_evidence": {
+    "id": "174k-pMcR4gtBzOGEHtEqhaGuq1QvamrK",
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "local_sha256": "c243b88ece894c35687df9a558f6972220ae1a7ae628b9e07de4925bfd997d5c",
+    "bytes": 13829,
+    "uploaded": true,
+    "text_view_empty": true,
+    "raw_readback": "HTTP_403",
+    "content_readback_proven": false,
+    "denied_request_retried": false
+  },
+  "obsidian": {
+    "vault": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2",
+    "files": [
+      {
+        "name": "GITHUB_HUB_STEP4_20261002.md",
+        "sha256": "1dc2c3ea4f1c82da01ced9f4d2f01d2314ca216f86b58dc6c30c91c90d26c365",
+        "bytes": 1579
+      },
+      {
+        "name": "GITHUB_HUB_STEP4_SOURCE_20261002.md",
+        "sha256": "46be4c997e75c58fa0833e94177f7f7e8ff8846825daa17d4553308059c3b65d",
+        "bytes": 2666
+      },
+      {
+        "name": "INDEX.md",
+        "sha256": "6959470726fab6f1b681cc56db5135da88b5495053a662c53fef132644bfc4df",
+        "bytes": 1530
+      }
+    ],
+    "local_readback_verified": true,
+    "full_history_backup": false
+  },
+  "denied_02_target_written": false
+}

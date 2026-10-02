@@ -1,0 +1,23 @@
+{
+  "ledger_path": "/opt/quant-fabric/14_ledgers/canonical_delivery_registry.jsonl",
+  "matched_rows": [
+    {
+      "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "canonical_accepted": false,
+      "canonical_revalidation_required": false,
+      "delivery_id": "manifest",
+      "delivery_identity": "cc9277aeb5d897c04a7d885659739f17b28d30ac9a6f0622f2bd30b0d167a760",
+      "event_id": "e2c8c9cd1d8f91484ec36d4a0c68203d8604ff80772a9b44238755ba64fbad5b",
+      "event_type": "HISTORICAL_MANIFEST_DISCOVERED",
+      "manifest_path": "/opt/quant-fabric/04_reports/github_delivery_custody/5194427ec50f4b9ae3e75ae07bbe46aceabd665d3361ee37b823dea01fc5e9f1/manifest.json",
+      "manifest_sha256": "f054c014f8bafa6fb0051de93719c211042389d83f9f4d1a453d10506459bbad",
+      "recorded_at": "2026-10-02T00:10:34.373517+00:00",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "schema_version": "canonical_delivery_registry_v1",
+      "semantic_hash": null,
+      "source": "filesystem_discovery_role_classifier",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY",
+      "suppress_duplicate": true
+    }
+  ]
+}
