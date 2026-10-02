@@ -1,4 +1,6 @@
 import importlib.util
+import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -44,7 +46,12 @@ class InstallTests(unittest.TestCase):
             (root/'10_scripts').mkdir()
             (root/'09_configs/github-delivery/receiver.json').write_text('{}')
             (root/'10_scripts/hub_github_delivery.py').write_text('')
-            result = mock.Mock(returncode=1, stdout='{"status":"FAILED_CLOSED"}')
+            report = root/'04_reports/github_delivery_receiver_install'
+            report.mkdir(parents=True)
+            (report/'receipt.json').write_text(json.dumps({'transaction': 'a'*64,
+                'receiver_sha256': hashlib.sha256(b'').hexdigest(), 'config_sha256': hashlib.sha256(b'{}').hexdigest()}))
+            (report/('transaction-'+'a'*64+'.json')).write_text('{"status":"COMMITTED"}')
+            result = mock.Mock(returncode=1, stdout='{"status":"FAILED_CLOSED","production_execution":false,"economic_evidence_created":false}')
             runner = mock.Mock(return_value=result)
             outcome = namespace['run_github_delivery_consumer'](root, 'python3', runner=runner)
             self.assertEqual(outcome['status'], 'FAILED_CLOSED')
@@ -52,6 +59,60 @@ class InstallTests(unittest.TestCase):
             runner.side_effect = TimeoutError()
             self.assertEqual(namespace['run_github_delivery_consumer'](root, 'python3', runner=runner)['status'],
                              'CONSUMER_FAILURE')
+
+    def test_install_last_step_failure_restores_original_behavior(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/'10_scripts').mkdir()
+            observer = root/'10_scripts/hub_cognitive_observer.py'
+            observer.write_text(FIXTURE)
+            source = root/'source.py'
+            source.write_text('print("only component")\n')
+            config = root/'config.json'
+            config.write_text('{"enabled":true,"production_execution":false}')
+            real_atomic = i.atomic
+            def fail_receipt(path, raw, mode=0o600):
+                if path.name == 'receipt.json':
+                    raise OSError('injected final receipt failure')
+                return real_atomic(path, raw, mode)
+            with mock.patch.object(i, 'atomic', side_effect=fail_receipt), self.assertRaises(OSError):
+                i.install(root, source, config, i.sha(observer.read_bytes()), root/'lock')
+            self.assertEqual(observer.read_text(), FIXTURE)
+            self.assertFalse((root/'10_scripts/hub_github_delivery.py').exists())
+            self.assertFalse((root/'09_configs/github-delivery/receiver.json').exists())
+            namespace = {}
+            exec(observer.read_text(), namespace)
+            self.assertIsNone(namespace['main']())
+
+    def test_crashed_install_requires_recovery_then_restores_behavior(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root/'10_scripts').mkdir()
+            observer = root/'10_scripts/hub_cognitive_observer.py'
+            observer.write_text(FIXTURE)
+            source = root/'source.py'
+            source.write_text('print("custody only")\n')
+            config = root/'config.json'
+            config.write_text('{"enabled":true,"production_execution":false}')
+            real_atomic = i.atomic
+            def crash_after_activation(path, raw, mode=0o600):
+                real_atomic(path, raw, mode)
+                if path == observer:
+                    raise KeyboardInterrupt('simulated hard stop')
+            with mock.patch.object(i, 'atomic', side_effect=crash_after_activation), self.assertRaises(KeyboardInterrupt):
+                i.install(root, source, config, i.sha(observer.read_bytes()), root/'lock')
+            namespace = {}
+            exec(observer.read_text(), namespace)
+            runner = mock.Mock()
+            self.assertEqual(namespace['run_github_delivery_consumer'](root, 'python3', runner=runner)['status'],
+                             'CONSUMER_FAILURE')
+            runner.assert_not_called()
+            journal = next((root/'04_reports/github_delivery_receiver_install').glob('transaction-*.json'))
+            self.assertEqual(i.recover(root, journal, root/'lock')['status'], 'RECOVERED_ROLLBACK')
+            self.assertEqual(observer.read_text(), FIXTURE)
+            namespace = {}
+            exec(observer.read_text(), namespace)
+            self.assertIsNone(namespace['main']())
 
 
 if __name__ == '__main__':

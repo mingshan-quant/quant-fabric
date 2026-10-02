@@ -4,6 +4,9 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
+import os
+import time
 import tempfile
 import unittest
 from unittest import mock
@@ -74,6 +77,12 @@ class DeliveryTests(unittest.TestCase):
 
     def test_valid_request(self):
         self.assertEqual(d.request(self.doc, [self.doc['branch']]), self.doc)
+
+    def test_future_codex_branch_needs_no_mac_transport_or_policy_edit(self):
+        future = {**self.doc, 'branch': 'codex/next-reviewed-engineering'}
+        self.assertEqual(d.request(future, [], ['codex/']), future)
+        with self.assertRaisesRegex(ValueError, 'INVALID_BRANCH_PREFIX_POLICY'):
+            d.request(future, [], [''])
 
     def test_hash_mismatch(self):
         with self.assertRaisesRegex(ValueError, 'MANIFEST_HASH'):
@@ -186,6 +195,52 @@ class DeliveryTests(unittest.TestCase):
         self.assertFalse(any(call[0] == 'push' for call in calls))
         with self.assertRaisesRegex(ValueError, 'FEEDBACK_IDENTITY_CONFLICT'):
             d.publish(FakeGit(), {**receipt, 'status': 'FAKE_ACCEPTED'}, self.state)
+
+    def test_remote_success_local_receipt_loss_recovers_original_timestamp(self):
+        original = d.stage(self.git, self.doc, self.state, self.reports)
+        receipt_path = self.state/'receipts'/(original['delivery_identity']+'.json')
+        receipt_path.unlink()
+        replacement = d.stage(self.git, self.doc, self.state, self.reports)
+        class RemoteSuccess:
+            def run(self, *args, **kwargs):
+                if args[0] == 'ls-remote':
+                    return 0, b'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa refs/heads/codex/hub-receipts\n'
+                if args[0] == 'show':
+                    return 0, d.encode(original)
+                return 0, b''
+        d.publish(RemoteSuccess(), replacement, self.state)
+        self.assertEqual(json.loads(receipt_path.read_text()), original)
+        self.assertEqual(d.stage(self.git, self.doc, self.state, self.reports), original)
+        self.assertTrue((self.state/'published'/(original['delivery_identity']+'.json')).is_file())
+
+    def test_git_environment_and_cache_rewrite_rejected(self):
+        env = d.clean_git_env({'PATH': '/bin', 'GIT_CONFIG_COUNT': '1', 'GIT_CONFIG_KEY_0': 'url.evil.insteadOf',
+                               'GIT_CONFIG_VALUE_0': d.REMOTE, 'GIT_SSH_COMMAND': 'evil', 'SSH_ASKPASS': 'evil'})
+        self.assertEqual(env, {'PATH': '/bin'})
+        cache = self.root/'cache.git'
+        cache.mkdir()
+        (cache/'config').write_text('[core]\n bare=true\n[url "evil"]\n insteadOf=ssh://\n')
+        with self.assertRaisesRegex(ValueError, 'CACHE_CONFIG_NOT_CONTROLLED'):
+            d.cache_config_guard(cache)
+
+    def test_hard_cache_limit(self):
+        cache = self.root/'cache'
+        cache.mkdir()
+        with (cache/'oversized').open('wb') as out:
+            out.truncate(d.CACHE_LIMIT+1)
+        with self.assertRaisesRegex(ValueError, 'CACHE_SIZE_LIMIT'):
+            d.cache_bytes(cache)
+
+    def test_output_limit_and_descendant_timeout_cleanup(self):
+        with self.assertRaisesRegex(ValueError, 'GIT_OUTPUT_LIMIT'):
+            d.bounded_process([sys.executable, '-c', 'print("x"*2000)'], os.environ, 2, 20)
+        marker = self.root/'late-write'
+        child = 'import time,pathlib;time.sleep(0.8);pathlib.Path('+repr(str(marker))+').write_text("orphan")'
+        parent = 'import subprocess,time;subprocess.Popen(['+repr(sys.executable)+',"-c",'+repr(child)+']);time.sleep(20)'
+        with self.assertRaisesRegex(ValueError, 'CYCLE_TIMEOUT'):
+            d.bounded_process([sys.executable, '-c', parent], os.environ, 0.15, 1024)
+        time.sleep(0.9)
+        self.assertFalse(marker.exists())
 
 
 if __name__ == '__main__':

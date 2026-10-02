@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage pinned GitHub engineering bytes; never execute, deploy or accept them."""
 import argparse
+import configparser
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
@@ -9,6 +10,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import signal
 import shutil
 import stat
 import subprocess
@@ -23,6 +25,7 @@ ANCHOR = '01de4660b52055b09d09fef0092e0bde714401f0'
 MAX_FILE = 2_000_000
 MAX_TOTAL = 8_000_000
 MAX_FILES = 32
+CACHE_LIMIT = 256_000_000
 PREFIXES = ('tools/', 'tests/', 'docs/', 'deploy/', 'runtime/', 'evidence/')
 SCHEMAS = ('quant-fabric/cloud-engineering-packet/1', 'quant-fabric/hub-engineering-manifest/1')
 
@@ -105,15 +108,91 @@ def atomic(path, raw):
         stream.flush()
         os.fsync(stream.fileno())
     os.replace(tmp, path)
+    sync_directory(path.parent)
 
 
-def request(doc, allowed):
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def clean_git_env(environment):
+    return {k: v for k, v in environment.items() if not k.startswith('GIT_') and
+            k not in ('SSH_ASKPASS', 'SSH_ASKPASS_REQUIRE')}
+
+
+def cache_bytes(path):
+    size, count = 0, 0
+    if not path.exists():
+        return size
+    for root, dirs, files in os.walk(path, followlinks=False):
+        for name in dirs+files:
+            target = Path(root)/name
+            require(not target.is_symlink(), 'CACHE_SYMLINK')
+            count += 1
+            require(count <= 50000, 'CACHE_OBJECT_LIMIT')
+            size += target.stat().st_size
+            require(size <= CACHE_LIMIT, 'CACHE_SIZE_LIMIT')
+    return size
+
+
+def bounded_process(command, env, timeout, limit, cache=None, data=None):
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err, tempfile.TemporaryFile() as incoming:
+        if data:
+            incoming.write(data)
+            incoming.seek(0)
+        proc = subprocess.Popen(command, stdin=incoming, stdout=out, stderr=err,
+                                env=env, start_new_session=True)
+        end = time.monotonic()+timeout
+        try:
+            while True:
+                require(os.fstat(out.fileno()).st_size <= limit and
+                        os.fstat(err.fileno()).st_size <= MAX_FILE, 'GIT_OUTPUT_LIMIT')
+                if cache is not None:
+                    cache_bytes(cache)
+                    require(shutil.disk_usage(cache.parent).free >= 256_000_000, 'RECOVERY_SPACE_LOW')
+                if proc.poll() is not None:
+                    break
+                require(time.monotonic() < end, 'CYCLE_TIMEOUT')
+                time.sleep(0.05)
+            out.seek(0)
+            return proc.returncode, out.read(limit+1)
+        finally:
+            # SSH helpers share this private session, not the observer's group.
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                # macOS may return EPERM for an already reaped empty group.
+                if proc.poll() is None:
+                    raise
+            proc.wait(timeout=2)
+
+
+def cache_config_guard(cache):
+    config = cache/'config'
+    if not config.exists():
+        return
+    parser = configparser.ConfigParser()
+    parser.read_string(read_file(config).decode())
+    require(set(parser.sections()) <= {'core'}, 'CACHE_CONFIG_NOT_CONTROLLED')
+    allowed = {'repositoryformatversion': '0', 'filemode': 'true', 'bare': 'true'}
+    require(all(k in allowed and v == allowed[k] for k, v in parser.items('core')), 'CACHE_CONFIG_NOT_CONTROLLED')
+
+
+def request(doc, allowed, prefixes=()):
     require(isinstance(doc, dict) and doc.get('schema') == 'quant-fabric/github-delivery-request/1', 'REQUEST_SCHEMA')
     require(doc.get('repository') == REPO and type(doc.get('repository_id')) is int and doc['repository_id'] == REPO_ID,
             'REPOSITORY_MISMATCH')
     require(doc.get('scope') == 'engineering_custody_only' and doc.get('production_execution') is False, 'SCOPE_MISMATCH')
     task(doc.get('task_id'))
-    require(branch(doc.get('branch')) in allowed, 'BRANCH_NOT_ALLOWED')
+    source_branch = branch(doc.get('branch'))
+    require(all(prefix == 'codex/' for prefix in prefixes), 'INVALID_BRANCH_PREFIX_POLICY')
+    require(source_branch in allowed or any(source_branch.startswith(prefix) for prefix in prefixes), 'BRANCH_NOT_ALLOWED')
     pin(doc.get('commit'), 40)
     pin(doc.get('manifest_sha256'), 64)
     safe_path(doc.get('manifest_path'))
@@ -123,23 +202,22 @@ def request(doc, allowed):
 class Git:
     def __init__(self, cache, env=None, deadline=None):
         self.cache = Path(cache)
-        self.env = env or {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+        self.env = env or {**clean_git_env(os.environ), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
                            'GIT_TERMINAL_PROMPT': '0'}
         self.deadline = deadline or time.monotonic()+45
 
     def run(self, *args, data=None, limit=MAX_TOTAL, check=True, extra_env=None):
         remaining = min(20, self.deadline-time.monotonic())
         require(remaining > 0, 'CYCLE_TIMEOUT')
-        # Temp files bound memory; output size is checked before reading it.
-        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-            proc = subprocess.run(['git', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.file.allow=never',
-                                   '--git-dir='+str(self.cache), *args], input=data, stdout=out, stderr=err,
-                                  env={**self.env, **(extra_env or {})}, timeout=remaining)
-            require(out.tell() <= limit and err.tell() <= MAX_FILE, 'GIT_OUTPUT_LIMIT')
-            if check:
-                require(proc.returncode == 0, 'GIT_OPERATION_FAILED')
-            out.seek(0)
-            return proc.returncode, out.read()
+        if self.cache.name.endswith('.git') and not (self.cache.parent/'.git').exists():
+            cache_config_guard(self.cache)
+        code, raw = bounded_process(
+            ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.file.allow=never',
+             '--git-dir='+str(self.cache), *args], {**self.env, **(extra_env or {})}, remaining, limit,
+            cache=self.cache if args[0] in ('fetch', 'init') else None, data=data)
+        if check:
+            require(code == 0, 'GIT_OPERATION_FAILED')
+        return code, raw
 
     def blob(self, commit, name):
         safe_path(name)
@@ -223,6 +301,7 @@ def stage(git, doc, state, reports):
                 atomic(tmp/'payload'/name, body)
             verify_stage(tmp, doc, raw, files)
             os.rename(tmp, destination)
+            sync_directory(destination.parent)
         finally:
             if tmp.exists():
                 shutil.rmtree(tmp)
@@ -272,7 +351,18 @@ def publish(git, receipt, state):
         git.run('fetch', '--no-tags', REMOTE, 'refs/heads/'+FEEDBACK+':refs/remotes/feedback', limit=1024)
         code, previous = git.run('show', parent+':'+name, check=False, limit=MAX_FILE)
         if code == 0:
-            require(previous == raw, 'FEEDBACK_IDENTITY_CONFLICT')
+            if previous != raw:
+                remote_receipt = parse(previous)
+                require(isinstance(remote_receipt, dict) and set(remote_receipt) == set(receipt)
+                        and all(type(remote_receipt[k]) is type(v) and remote_receipt[k] == v
+                                for k, v in receipt.items() if k != 'received_at_utc'), 'FEEDBACK_IDENTITY_CONFLICT')
+                observed = datetime.fromisoformat(remote_receipt['received_at_utc'])
+                require(observed.tzinfo is not None and observed <= datetime.now(timezone.utc), 'RECEIPT_TIME_INVALID')
+                # Recover a local receipt lost after an already successful remote push.
+                receipt.clear()
+                receipt.update(remote_receipt)
+                atomic(state/'receipts'/(receipt['delivery_identity']+'.json'), previous)
+            atomic(state/'published'/(receipt['delivery_identity']+'.json'), encode({'feedback_commit': parent}))
             return parent
     index = state/'feedback.index'
     if index.exists():
@@ -316,7 +406,7 @@ def run(config):
         interval = config.get('minimum_poll_seconds', 300)
         require(type(interval) is int and 60 <= interval <= 86400, 'INVALID_INTERVAL')
         if time.time()-prior.get('attempt_epoch', 0) < interval:
-            return {'status': 'POLL_INTERVAL_NOT_DUE'}
+            return {'status': 'POLL_INTERVAL_NOT_DUE', 'production_execution': False, 'economic_evidence_created': False}
         status = {'attempt_epoch': time.time(), 'status': 'RUNNING', 'trigger': os.environ.get('QF_DELIVERY_TRIGGER', 'manual'),
                   'production_execution': False, 'economic_evidence_created': False}
         atomic(status_path, encode(status))
@@ -328,10 +418,10 @@ def run(config):
             require(key.is_file() and stat.S_IMODE(key.stat().st_mode) & 0o077 == 0, 'PRIVATE_KEY_PERMISSIONS')
             # Paths are config, not request content; prohibit shell characters in SSH command.
             require(all(re.fullmatch(r'/[A-Za-z0-9_./-]+', str(p)) for p in (key, hosts)), 'INVALID_AUTH_PATH')
-            ssh = ('ssh -p 443 -i '+str(key)+' -o IdentitiesOnly=yes -o BatchMode=yes'
+            ssh = ('ssh -F /dev/null -p 443 -i '+str(key)+' -o IdentitiesOnly=yes -o BatchMode=yes'
                    ' -o StrictHostKeyChecking=yes -o CheckHostIP=no -o UserKnownHostsFile='+str(hosts)
                    +' -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=1')
-            env = {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+            env = {**clean_git_env(os.environ), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
                    'GIT_TERMINAL_PROMPT': '0', 'GIT_SSH_COMMAND': ssh}
             git = Git(state/'cache.git', env=env, deadline=time.monotonic()+45)
             require(shutil.disk_usage(state).free >= 256_000_000, 'RECOVERY_SPACE_LOW')
@@ -347,13 +437,14 @@ def run(config):
             require(len(queue['requests']) <= 1, 'ONE_DELIVERY_PER_BOUNDED_CYCLE')
             results = []
             for entry in queue['requests']:
-                doc = request(entry, allowed)
+                doc = request(entry, allowed, config.get('allowed_source_branch_prefixes', []))
                 git.run('fetch', '--no-tags', REMOTE, 'refs/heads/'+doc['branch']+':refs/remotes/delivery', limit=1024)
                 head = git.run('rev-parse', 'refs/remotes/delivery', limit=100)[1].decode().strip()
                 require(git.ancestor(doc['commit'], head) and git.ancestor(ANCHOR, doc['commit']), 'COMMIT_OUTSIDE_VERIFIED_LINEAGE')
                 require(shutil.disk_usage(state).free >= 256_000_000, 'RECOVERY_SPACE_LOW')
                 receipt = stage(git, doc, state, reports)
                 feedback = publish(git, receipt, state)
+                stage(git, doc, state, reports)
                 results.append({'delivery_identity': receipt['delivery_identity'], 'feedback_commit': feedback,
                                 'status': receipt['status']})
             status.update(status='COMPLETED', control_commit=control_commit, deliveries=results)

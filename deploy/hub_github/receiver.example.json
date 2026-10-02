@@ -9,5 +9,6 @@
   "reports_dir": "/opt/quant-fabric/04_reports/github_delivery_custody",
   "request_branch": "codex/hub-deliveries",
   "request_path": "docs/hub-delivery-requests.json",
-  "allowed_source_branches": ["codex/cloud-engineering-step4"]
+  "allowed_source_branches": ["codex/cloud-engineering-step4"],
+  "allowed_source_branch_prefixes": ["codex/"]
 }

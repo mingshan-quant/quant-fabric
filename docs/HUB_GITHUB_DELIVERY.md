@@ -6,13 +6,13 @@
 
 Cloud 将已提交代码与 manifest 放入私有 `aba415319ming/quant-fabric`（ID 1400728485）。Hub 用独立 Deploy key，经 `ssh.github.com:443` 拉取；公钥由 Owner 在 GitHub 登记，私钥仅在 Hub 受保护目录。GitHub 写权限实际覆盖整仓；组件只向 `codex/hub-receipts` 推送，不是平台强制分支权限。撤销该 key 可停止仓库访问。Mac SSH443 仅为安装/维修后备。
 
-既有 `hub_cognitive_observer.py` 在取得原控制锁后调用接收器。接收器有独立去重锁、至少300秒间隔、45秒总预算、单次一份交付；不新建 cron、服务或常驻进程。认证失败、资源不足或冲突持久保存并等待下次原调度，不影响原研究路径。
+既有 `hub_cognitive_observer.py` 在取得原控制锁后调用接收器（现役 root cron 为每30分钟，不是已删除的 Mac 循环）。接收器有独立去重锁、至少300秒间隔、45秒总预算、单次一份交付、256MB Git cache 上限和恢复空间检查；进程组超时清理，输出在运行中限额监测，不新建 cron、服务或常驻进程。认证失败、资源不足或冲突持久保存并等待下次原调度，不影响原研究路径。
 
 ## 请求入口
 
 `codex/hub-deliveries` 分支的 `docs/hub-delivery-requests.json` 是有界工程请求入口。该分支由现有工程责任方写入，不是经济分配或生产部署入口。队列一次只含一份请求；历史请求、回执在 GitHub 和 Hub 保留。后续工程把明确的 task、源分支、40位 commit、manifest 路径及64位 SHA-256 写入此文件，提交并推送。首次请求示例已入仓。
 
-Hub 配置允许的源分支必须经已有治理明确配置；本次只启用 `codex/cloud-engineering-step4`。分支头用于定位可达历史，不采用 latest-file-wins：必须验证请求 commit 在允许分支及已核实基线历史中，随后只读固定 commit 的 blob。仓库 ID 是本次已通过 GitHub 连接器核实并配置的身份；SSH Git 协议不会返回数值 repo ID。仓库重建必须重新核身份、基线和授权，不仅复用同 URL。
+Hub 本次配置允许该私有仓库内 `codex/` 源分支用于工程暂存，绝不授予验收、合并或生产执行权；后续普通 Cloud 分支无需 Mac 修改配置。每份请求仍必须指定精确分支、commit 和 manifest pin。分支头用于定位可达历史，不采用 latest-file-wins：必须验证请求 commit 在允许分支及已核实基线历史中，随后只读固定 commit 的 blob。仓库 ID 是本次已通过 GitHub 连接器核实并配置的身份；SSH Git 协议不会返回数值 repo ID。仓库重建必须重新核身份、基线和授权，不仅复用同 URL。
 
 ## 内容与边界
 
@@ -31,7 +31,7 @@ python3.11 deploy/hub_github/prepare_identity.py
 python3.11 deploy/hub_github/install.py --source tools/hub_github_delivery.py --config deploy/hub_github/receiver.example.json --expected-observer-sha256 EXPECTED
 ```
 
-安装不重启 Hermes、不变更原计划；真实凭据不入 Git。安装回执与原 observer preimage 在 `04_reports/github_delivery_receiver_install/`。`install.remove_hook` 只删除本组件精确函数及调用并编译验证，其他后续修改保留；不以旧数据库/全树快照覆盖现在生产。隔离测试验证去钩后原行为。需要暂停时只撤本钩或关闭本配置，保留暂存/回执历史；独立验收不由安装 helper 自签。
+安装不重启 Hermes、不变更原计划；真实凭据不入 Git。安装回执、小型 preimage 与事务 journal 在 `04_reports/github_delivery_receiver_install/`。半完成安装不通过 COMMITTED/身份门；`--recover-transaction JOURNAL` 先核每个当前目标和小型 preimage，再恢复，拒绝覆盖后来其他修改。`install.remove_hook` 只删除本组件精确函数及调用并编译验证，其他后续修改保留；不以旧数据库/全树快照覆盖现在生产。隔离测试验证异常回退、硬中断恢复和去钩后原行为。需要暂停时只撤本钩或关闭本配置，保留暂存/回执历史；独立验收不由安装 helper 自签。
 
 ## 接收、Registry 与后续责任
 
