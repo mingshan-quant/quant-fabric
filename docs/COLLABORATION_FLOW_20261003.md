@@ -33,6 +33,18 @@ python3 -m unittest discover -s tests -p test_engineering_task_receipt.py -v
 
 ## 接续要求
 
+### 本轮托管恢复与资格
+
+Dot实际跟进在PR8评论5958743784发现本轮两个活动交付违反原有界队列约束；队列已改为单活动，旧完成交付与被修补候选分别留历史。随后实际fetch证明Hub认证正常，源分支共用临时tracking ref而非快进拒绝；修补仅给本地`refs/remotes/delivery`的已校验源fetch加替换语义，不改远端历史、fixed commit/manifest/anchor或自动执行边界。
+
+原实现取自PR3 `092c33a51d00ce04cb51009cc2f6e0f114d7b649`，生产旧接收器SHA256 `4be244e3abcd23e3dd1e054abd04128dd631192783dbffd3d01ffb5a46d64976`；不是把main已有文件删掉重建。新接收器 `e3f17ebaf956fb9257716117b5630f96403cfdd5617ab26917dfc3725b89fda4`。
+
+独立技术复核发现原安装器receipt写出后异常/硬中断会留陈旧binding。新增/2四目标journal把receipt纳入前像恢复，安装attempt有唯一nonce防止同源码重装覆盖先前COMMITTED journal；/1保留原三目标兼容，不能恢复其未记录的历史receipt前像。独立24项交付、7项新安装测试及9项补充恢复/负例通过；技术GO不等于Hermes签署、Registry消费或经济证据。对应代码提交`18311d289c48052eb7d2d26373817163e3d409b5`，原首次测试错误及限定复核原件保留。
+
+北京时间03:01:25.940562（UTC19:01:25.940562），通过原排他锁、旧observer/receiver CAS及原配置部署；transaction `011a176cafbc55a7df54d414bcc5b71e91cd21155449e0085ba6cca23d3c9d49`已COMMITTED且读回hash匹配。observer `6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19`与config `97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37`原字节不变；API、Hermes gateway、原daemon健康。安装源码 `17c0c87117fda353f0b86f18d912c9b2d40b84bba7b21f4d04f02ed9a366d8c2`，原安装脚本仍保留。
+
+正常消费者仍挂原30分钟observer，原300秒最小间隔不改，无新scheduler。03:00自然调用的旧接收器失败已保留；更新后真实托管与回传须查本轮原生回证，不能把安装成功当暂存成功。需回退已COMMITTED更新时，使用原件backup中的旧接收器，经新安装器、当前新hash的CAS反向安装；不单独copy旧代码、不回滚live数据库、不删除published历史。新/2 PREPARED异常才使用`--recover-transaction`，并读回receipt/journal/hash与实际行为。
+
 - Dot继续原支持事件与原生Cloud工具的状态变化接收；没有新恢复事实不重复UNKNOWN创建。恢复后使用正确quant-fabric目标任务、Shell、当前main/SOP、Cloud自身commit/push，读回后才宣称恢复。
 - Hub现有托管消费者不改成任意远程执行器。任何后续工程行动需要原治理登记的明确purpose、task/commit/manifest身份与适用有限资源；托管ACK不得作治理signature。
 - 工程观察工具可由Cloud在恢复后的隔离夹具中校验，再通过既有GitHub托管交付；不得由Mac代跑冒充Cloud新结果。

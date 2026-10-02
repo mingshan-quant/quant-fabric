@@ -1,5 +1,17 @@
 # 当前状态与精确接棒
 
+## 2026-10-03本轮协作增量
+
+[PR #8](https://github.com/aba415319ming/quant-fabric/pull/8)在PR #7之上；新源分支为`codex/collaboration-receipt-20261003`，代码提交`18311d289c48052eb7d2d26373817163e3d409b5`。尚未合入main，当前main不会自动拥有这些候选。
+
+- Dot已实际接收并在[评论5958743784](https://github.com/aba415319ming/quant-fabric/pull/8#issuecomment-5958743784)指出本轮队列两个活动项的错误。已改为一个活动项，完成旧交付和被修补候选分别归历史，不扩大每周期上限。
+- Hub私有GitHub认证仍有效；真实源分支切换遇缓存`refs/remotes/delivery`非快进拒绝。修补只允许替换这一临时本地跟踪引用，固定commit/manifest/谱系校验不变。独立复核发现并推动补齐安装回证失败恢复窗口；部署身份及限定复核另见本轮完整回证，不自签Hermes接受。
+- Worker任务`g1g2-collaboration-20261003-lease-check-001`已真实领取、执行15秒5检查点并回传；同ID准入重放未创建新执行或canonical事务。该工程任务由Mac发起，不是Cloud任务，不计经济结果。
+- Cloud真实执行器仍未恢复，当前没有新Cloud commit/push。Edit、普通Work、Published以及Mac执行都不替代目标Cloud。Dot接原支持人工升级，不重复开工单或无变化重试UNKNOWN。
+- R72已由Hermes正式接受及Registry消费，Dot已于10月2日22:50读回，不重做。R13/H65、R14/H66、Source24/request002原限制及消耗保留，当前不能将托管ACK作研究资格。
+
+本轮经济净增0；完整链仍PARTIAL。精确原件、测试、部署/回滚及实际后继见[本轮协作接棒](COLLABORATION_FLOW_20261003.md)。旧章节均是有时点的来源，未变化范围复用，不抹除旧失败或假定后台任务正在执行。
+
 静态工程入口；更新依据2026-10-02北京时间18:00后接续，更晚现场、在途及原件优先，原UTC保留。
 
 ## 共享规则身份
