@@ -1,0 +1,18 @@
+{
+  "branch": "codex/collaboration-receipt-20261003",
+  "commit": "eacf54ca497160fcbe171216a6682cb0820151bc",
+  "delivery_identity": "9b467300330270a0e95118efe3ecd4a39db1b540709af4e27041762a7968163e",
+  "economic_evidence_created": false,
+  "independent_acceptance": false,
+  "manifest_sha256": "cf7e3bb7393aebd36822e1b6f6346cfb332b6a757f166b96d2fc75c618ca8024",
+  "packet_commit": "30b337bc398dd945c3a894511616959950474544",
+  "producer": "cloud-hub-01",
+  "production_execution": false,
+  "received_at_utc": "2026-10-02T21:30:11.611504+00:00",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-github-custody-receipt/1",
+  "status": "STAGED_VERIFIED_NOT_ACCEPTED",
+  "task_id": "g1g2-cloud-executor-contrast-20261003-r1",
+  "verified_files": 2
+}

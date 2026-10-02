@@ -1,0 +1,69 @@
+{
+  "schema": "quant-fabric/cloud-executor-knowledge-receipt/1",
+  "source": "Dot archive agent native API read; not Mac Drive transport",
+  "thread_id": "01a0fd1a-7eb4-76e2-b626-0387cf27e034",
+  "turn_id": "01a0fe84-ef10-7270-a373-e1d0d3ea7ec0",
+  "file_id": "1Q8wcJxfLUBBIZOJFUY-KY2VkDa7DflPz",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "name": "20261003_Cloud真实执行与Git交付_来源索引.md",
+  "size_bytes": 11856,
+  "sha256": "6128e8023437950b0c4602a8ce8fd99d0e7b276f466ccd6f469ee2913a76472c",
+  "created_at_utc": "2026-10-02T21:32:14.286Z",
+  "source_cutoff_utc": "2026-10-02T21:29:53Z",
+  "source_commit": "eacf54ca497160fcbe171216a6682cb0820151bc",
+  "coverage": "Recovery note full text, exact native publication/continuation receipt index, two Cloud artifact identities; later Hub receipt separate",
+  "full_readback": "performed by Dot archive agent; native fetch+metadata completed",
+  "two_or_three_written": false,
+  "native_calls": [
+    {
+      "type": "mcpToolCall",
+      "id": "exec-c0b3e71c-2409-4541-9bc5-acb8de080690",
+      "server": "codex_apps",
+      "tool": "google_drive.get_file_metadata",
+      "arguments": {
+        "fields": "id,name,mimeType,parents,webViewLink",
+        "fileId": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      },
+      "status": "completed",
+      "durationMs": 314
+    },
+    {
+      "type": "mcpToolCall",
+      "id": "exec-02a5c73e-fc7f-498c-951f-99ac24575fa0",
+      "server": "codex_apps",
+      "tool": "google_drive.upload_file",
+      "arguments": {
+        "file_name": "20261003_Cloud真实执行与Git交付_来源索引.md",
+        "file_uri": "/workspace/scratch/222dd07213a7/20261003_Cloud真实执行与Git交付_来源索引.md",
+        "mime_type": "text/markdown",
+        "parent_folder_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      },
+      "status": "completed",
+      "durationMs": 3199
+    },
+    {
+      "type": "mcpToolCall",
+      "id": "exec-81bfaf40-3f3e-4bbd-9714-1f559d663f71",
+      "server": "codex_apps",
+      "tool": "google_drive.fetch",
+      "arguments": {
+        "url": "https://drive.google.com/file/d/1Q8wcJxfLUBBIZOJFUY-KY2VkDa7DflPz/view"
+      },
+      "status": "completed",
+      "durationMs": 491
+    },
+    {
+      "type": "mcpToolCall",
+      "id": "exec-168f8d1d-061b-42eb-b25e-d2f09a8405d6",
+      "server": "codex_apps",
+      "tool": "google_drive.get_file_metadata",
+      "arguments": {
+        "fields": "id,name,mimeType,size,parents,webViewLink,modifiedTime",
+        "fileId": "1Q8wcJxfLUBBIZOJFUY-KY2VkDa7DflPz"
+      },
+      "status": "completed",
+      "durationMs": 270
+    }
+  ],
+  "agent_receipt": "[新Cloud成果01来源索引](https://drive.google.com/file/d/1Q8wcJxfLUBBIZOJFUY-KY2VkDa7DflPz/view)已发布并完整读回一致\n\n- 11856B；SHA256：6128e8023437950b0c4602a8ce8fd99d0e7b276f466ccd6f469ee2913a76472c\n- 父目录确认01；发布时间21:32:14 UTC／北京时间05:32:14\n- 保存eacf54ca恢复说明全文、原生收尾索引、Cloud文件hash及提交前原文与实际push/后续Shell的区别\n- 正文截止21:29:53；稍后新Hub回证由另一核查接续，不重写\n- 未改02、03或权限"
+}
