@@ -1,0 +1,223 @@
+{
+  "schema": "quant-fabric/source24-offline-engineering-receipt/1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "task_id": "source24-loader-offline-20261003",
+  "task_identity_kind": "logical delegated engineering label; platform task/activity ID NOT_EXPOSED",
+  "source_thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "receipt_created_at_utc": "2026-10-02T22:22:58.402403+00:00",
+  "requested_environment_config": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758",
+  "requested_published_version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+  "observed_environment_id": "ccarenv_b64_Y2NhcmVudl9mM2YzN2JjNGM4ODQ4MTkxOGM2YTlmZWIxYmZmODAwZg",
+  "config_binding_status": "provided by delegation; native environment-ID-to-saved-config binding NOT_EXPOSED",
+  "requested_model": "GPT-6.1 Sol / High / Standard",
+  "actual_model_routing": "NOT_EXPOSED",
+  "runtime": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "shell": "bash",
+    "initial_shell_clock_utc": "2026-10-02T22:01:36Z"
+  },
+  "engineering_source": {
+    "repository": "aba415319ming/quant-fabric",
+    "repository_id": 1400728485,
+    "PR": 4,
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "status_read": "draft, open, unmerged; native connector PR4 read",
+    "source_root": "/workspace/source24-pr4-offline",
+    "materialization": "19 selected exact connector-fetched files, verified Git blob SHA and SHA256; NOT a full PR4 Git checkout",
+    "provenance_file": "source-inputs.json"
+  },
+  "rules_sources": {
+    "initial_checkout_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "current_PR8_commit": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "PR8_status": "draft, open, unmerged; rules kept separate from engineering source",
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "git_blob_sha": "e5c5e67dfeed59f4ab37c461cd7593d70fb74c06",
+        "sha256": "c7c883786002f47253e8b9697af34b553db5bf9ea42b38936203bdaf1db9089c"
+      },
+      {
+        "path": "docs/CURRENT_STATE.md",
+        "git_blob_sha": "0283a936d3b244ccc98448f7d9b8c70edd5b1e43",
+        "sha256": "a6a18fffc7176673b95225b3da908aa2381ec6685346f8d2121752e4ba05aa96"
+      },
+      {
+        "path": "docs/OPERATING_BOUNDARIES.md",
+        "git_blob_sha": "9cc95de93a89fa4412ca064c73f1f07dd1743f01",
+        "sha256": "badcd933d71c218461b11a6c5d15e5f8d5a798046279a7c323d690ef02b13365"
+      }
+    ],
+    "SOP": {
+      "path": "docs/sop/OPERATING_PROFILE_SOP-2.16.md",
+      "Drive_source_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+      "version": "2.16",
+      "bytes": 37119,
+      "sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+      "read_status": "complete local lawful hash-bound snapshot; no denied Drive original retry"
+    },
+    "CURRENT_CONTINUATION": "PR4 CURRENT_CONTINUATION.md read through connector; docs/CURRENT_CONTINUATION.md absent in initial checkout; explicit delegation supersedes its historical old engineering head"
+  },
+  "initial_git_failure": {
+    "command": "git ls-remote --heads origin",
+    "cwd": "/workspace/quant-fabric",
+    "destination": "https://github.com/aba415319ming/quant-fabric.git",
+    "error": "fatal: could not read Username for 'https://github.com': No such device or address",
+    "exact_timestamp": "NOT_CAPTURED",
+    "recorded_time_bounds_utc": [
+      "2026-10-02T22:01:36Z",
+      "2026-10-02T22:07:54Z"
+    ],
+    "individual_git_exit_code": "NOT_CAPTURED",
+    "classification": "noninteractive username/credential path unavailable; no observed explicit access/policy denial",
+    "initial_local_PR4_PR8_objects": "absent; git cat-file -t each exit 128: fatal: git cat-file: could not get object info",
+    "resolution": "explicit follow-up authorized exposed GitHub connector; exact commit/file reads succeeded; no auth configuration, secret extraction or origin retry"
+  },
+  "publication": {
+    "branch": "codex/source24-loader-offline-20261003",
+    "route": "GitHub connector create_branch from exact PR4 SHA, then serialized create_file writes",
+    "remote_base_verified": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "source_inputs_commit": "4794c7c82ac9ea33a1ac1b4fa95ff04fab3c4f3d",
+    "tests_commit": "af048b9e1624b9a2cf4d8f0f926db3ae0ab22e6b",
+    "CLI_push_executed": false,
+    "final_commit_binding": "manifest payload source commit and final publication commit are supplied by subsequent native readback; no self-referential commit requirement"
+  },
+  "implementation_delta": {
+    "changed_production_implementations": [],
+    "retained_three_replacement_contract": [
+      "research_development_supply.py",
+      "research_material_projection.py",
+      "research_supply_migration.py"
+    ],
+    "candidate_sha256": {
+      "research_supply_migration.py": "42e408e662bfba8bcd8b87babaed7b1d64316abe0beb3fd02698caa9cfce55ca",
+      "research_development_supply.py": "5b8129d29ffcb80406cc1397d5bb14899c4c65644728f66d3ab08184c33b473e",
+      "research_material_projection.py": "32e1686f7bdc152f623ab282291b93968825d1581fb231efd79228b505f7e66d"
+    },
+    "reason": "Existing scoped loader/version/pin/marker/transport guards cover the assigned contract. No safe new runtime acceptance gate is derivable from the inspected frozen-initial contract; tests preserve substantive counterexample rather than patch absent historical test paths."
+  },
+  "tests": {
+    "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+    "command": "python3 -B offline-loader-20261003/test_loader_interface.py",
+    "initial_suite": {
+      "exit_code": 0,
+      "tests": 23,
+      "seconds": 0.144
+    },
+    "final_suite": {
+      "exit_code": 0,
+      "tests": 25,
+      "seconds": 0.165,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "selected_test_names": [
+      "test_missing_scope_retains_unmarked_path_but_rejects_marker",
+      "test_nonaccepted_v4_receipt_fails_real_marker_before_import",
+      "test_incompatible_migration_schema_fails_before_authority_or_import",
+      "test_source_pin_drift_fails_before_receipt_or_import",
+      "test_incompatible_descriptor_semantics_fail_before_receipt_or_import",
+      "test_wrong_loaded_marker_fails_after_receipt_before_return",
+      "test_exact24_three_replacements_and_order_conditional_only",
+      "test_source_set_replacement_expansion_rejected",
+      "test_reopen_hold_does_not_gate_initial_marker_conditional_only",
+      "test_supply_disable_blocks_resolver_before_acceptance",
+      "test_incorrect_marker_rejected_at_real_verification_interface",
+      "test_sequence001_unchanged_without_marker_conditional_only",
+      "test_reference_pin_drift_uses_actual_VersionDrift_exception",
+      "test_signature_path_rejected_without_registry_import",
+      "test_source60_identity_mismatch_rejected_without_registry_import",
+      "test_well_shaped_but_unsigned_receipt_rejected_by_real_receipt_parser",
+      "test_reopen_hold_is_not_initial_reuse_branch_contract",
+      "test_synthetic001_old_and_candidate_builders_are_byte_exact",
+      "test_incompatible_worker_version_and_identity_fail_initial_interface",
+      "test_lossless48_ohlcv_and48_feature_rows_with_missing_values",
+      "test_missing_or_misaligned_feature_rows_rejected_by_real_compose",
+      "test_bad_marker_rejected_by_initial_builder",
+      "test_hub_only_check_cannot_become_local_production_evidence",
+      "test_utf8_exact_limit_ascii_and_multibyte_fail_closed",
+      "test_argv_utf16_strict_limit_counts_quote_escaping"
+    ],
+    "test_scope": "actual resolve, initial_transport_marker, verify_initial_transport, bind_prospective_initial_transport, build_initial_material_request, compose_material_request and request_transport_proof; synthetic files in TemporaryDirectory; no discovery or production writes",
+    "boundaries": "Successful Source60 authentication and migration acceptance/imports are explicit stubs only in conditional-success tests. Governance source files are bytes, never imported. Nonaccepted receipt tests execute real signed_receipt, with a REFUSING signature-validator stub for the well-shaped unsigned receipt. No cryptographic signature verification or genuine VerifiedFinder qualification was proved."
+  },
+  "preserved_partial_evidence": {
+    "earlier_main_snapshot_probes": {
+      "tests": 8,
+      "exit_code": 0,
+      "checks": [
+        "missing migration original fallback",
+        "missing-scope forged marker rejection",
+        "unmarked original marker path",
+        "incompatible migration schema rejection",
+        "disabled pointer rejection before import",
+        "conditional marker no separate runtime/reopen flag with resolve mocked",
+        "conditional sequence001 original path with resolve mocked",
+        "static initial-reuse branch lacks reopen flag"
+      ]
+    },
+    "earlier_harness_failure": {
+      "error": "research_supply_versions.VersionDrift: supply_version:reference_hash:fixture.json",
+      "cause": "Harness caught ValueError, but loader correctly raised VersionDrift; later supplemental probes did not run",
+      "shell_wrapper_exit_code": 0,
+      "note": "Wrapper ended with git status/diff; its exit 0 did not mean the Python probe passed",
+      "correction": "New isolated test expects actual V.VersionDrift, retaining the production hash check"
+    }
+  },
+  "read_only_R14_inspection": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-deploy-r14/audit.py",
+      "PR4_git_blob_sha": "04d3faadd39cd4fc0624e3256ee5f206407541f2",
+      "sha256": "ca6b0426f57a759af668d57a7e83138fa1849e1e477dace8298af2a021d8ad03",
+      "status": "matches previously inspected main bytes; read only, no R14 execution or edits"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-deploy-r14/test_guards.py",
+      "PR4_git_blob_sha": "3d85f532c53ac986c36514df30b4714f96e3f554",
+      "sha256": "c6f26e92bd25c80aa4922888677474e4c6c203e00b8facb0fb7dc5a634853b5e",
+      "status": "matches previously inspected main bytes; read only, no R14 execution or edits"
+    }
+  ],
+  "substantive_counterexample": {
+    "reopen_hold": "material_reopen_admission_enabled=False does not gate initial frozen reuse; real marker can still be constructed CONDITIONAL on mocked accepted Source60/migration/import boundaries",
+    "supply_disable": "development_supply.enabled=False rejects v4 resolve with inactive_pointer before acceptance",
+    "marker_scope": "binds migration scope hash; no separate runtime acceptance field. Genuine migration acceptance remains mandatory and is NOT supplied by this fixture",
+    "original_contract": "initial_material calls frozen input an input, not privilege earned by paid abstention; initial branch does not invoke reopen admission_authority; supply validate_request(for_admission=True) separately verifies initial context and migration marker",
+    "negative_result": "The reopen-held flag is not sufficient evidence of a hold on initial reuse. This suite does not authorize natural002 or redesign production hold semantics."
+  },
+  "research_acceptance_gap_reduced": "Reproducible, source-pinned offline coverage of actual loader/version/pre-dispatch guards and the held-flag counterexample; removes missing historical fixture paths as a dependency of these bounded tests.",
+  "real_Hub_dependencies_not_tested": [
+    "closure-r12/source60-manifest.actual.json",
+    "closure-r12/preconditions.actual.json",
+    "closure-r12/blocked-request-inputs.actual.json",
+    "closure-r12/preimage including actual request001 and decision001 bytes",
+    "review-v2 JSON and original scoped signed v4 migration receipt",
+    "Source60 original signature, active Root and latest actual Registry events/state/ledger",
+    "genuine new Source24 closure and original VerifiedFinder process",
+    "unchanged full proposal/material interface build_request and validate_received with real originals",
+    "separately qualified CAS transition and any applicable runtime hold/acceptance decision",
+    "Hub custody reception and applicable independent Hermes acceptance"
+  ],
+  "missing_legacy_test_paths": [
+    "G/candidate/10_scripts",
+    "G/transition/candidate/10_scripts",
+    "G/registration-recovery-r10/research_material_projection.py"
+  ],
+  "fixture_mapping": "Explicit PR4 expression-r17/candidate/10_scripts/research_supply_versions.py; runtime/hub/research_development_supply_contract.py; runtime/hub retained research_material_projection.py; transition/baseline reopen. None is relabeled as a missing actual capture or installed source.",
+  "old001_status": "Candidate and retained builders produce equal bytes for synthetic unmarked sequence001; synthetic retained request fixture remains unchanged. Real archived request001 parity NOT_RUN_MISSING_ORIGINALS. No original bytes were edited.",
+  "transport_status": "48 synthetic OHLCV plus 48 synthetic feature rows restored byte-exact, nulls retained; 27000 UTF-8 accepted and 27001 rejected for ASCII/multibyte input; argv UTF-16 29999 accepted and 30000 rejected including quote escaping",
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "remaining_decision_and_recipient": "Parent Dot arranges existing custody; original Mac integrator preserves onsite integration and occupied R14 paths; Hermes supplies applicable independent acceptance and actual runtime/governance decision from real originals. Do not treat GitHub custody or the reopen flag as research execution permission.",
+  "paid_calls": 0,
+  "model_API_calls": 0,
+  "Worker_runs": 0,
+  "economic_tests_or_trades": 0,
+  "request001_regeneration": false,
+  "request002_release": false,
+  "production_writes": false,
+  "deploy": false,
+  "merge": false,
+  "self_signing": false,
+  "credentials_or_permissions_changed": false
+}
