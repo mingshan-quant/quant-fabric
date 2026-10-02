@@ -4,6 +4,8 @@ Uses the existing publisher, IDs, credential loader and sole-writer lock.
 No OAuth bootstrap, approval automation, canonical write or recursive upload.
 """
 import datetime
+import copy
+import hashlib
 import json
 import os
 import re
@@ -39,6 +41,7 @@ TEXT_RECOVERED = '知识发布链已恢复：续授权换码成功，发布与�
 TEXT_RENEWAL = ('提醒（一次性）：Google 刷新令牌预计临近其有效期（按当前适用条件约 7 天，估计 10-01/02 前后失效，'
                 '非精确承诺）。若到点失效，发布链会安全挂起、原件保全；您准备操作时回复，我提供当时有效的授权链接。')
 _AUTH_MARKERS = re.compile(r'\binvalid_(grant|client)\b')
+_PRODUCTION_NOTICE_CONTEXT = object()
 
 
 ISSUED_AT_SOURCE = Path('/opt/quant-fabric/04_reports/knowledge_publication_20260916/publication-state.json')
@@ -99,14 +102,15 @@ def auth_failure(exc):
     return bool(_AUTH_MARKERS.search(text)) or 'RefreshError' in names
 
 
-def _send_notice(text, allow=False):
+def _send_notice(text, allow=False, context=None):
     """Best-effort single notification via the existing hermes send path (no secrets).
 
     Hard gates: only production contexts (allow=True) AND the explicit enable
     sentinel may reach the real channel; simulated/test flows are structurally
     unable to send even if they call this function directly.
     """
-    if not allow or not SEND_SENTINEL.exists():
+    if (not allow or context is not _PRODUCTION_NOTICE_CONTEXT
+            or not SEND_SENTINEL.exists()):
         return False
     path = None
     try:
@@ -134,26 +138,62 @@ def _send_notice(text, allow=False):
 
 
 def _maybe_notices(result, last, now):
-    """Marker-driven notices: due until CONFIRMED (retry across ticks); observation
-    markers (suspended_gen) persist immediately; no repeats once confirmed."""
+    """Identity is a fault episode, not the hourly access-token file rewrite."""
     gen = result.get('credential_generation')
     gen_key = str(gen) if gen else None
-    known = dict(last.get('notices') or {})
+    known = copy.deepcopy(last.get('notices') or {})
     status = result.get('status')
     shots = []
+    episode = known.get('auth_episode')
+    if known.get('schema') != 'knowledge-notices/v2':
+        # A v1 recovery confirmation already proves that its suspended episode
+        # was notified. Keep old markers and close it, regardless of file mtime.
+        suspended = known.get('suspended_gen')
+        if suspended:
+            identity = hashlib.sha256((MISSION+'|legacy|'+suspended).encode()).hexdigest()
+            closed = (bool(known.get('recovery_confirmed_for'))
+                      and last.get('status') == 'VERIFIED'
+                      and last.get('auth_state') in (None, 'AUTHENTICATED'))
+            active_fault = (last.get('status') == 'AUTH_SUSPENDED_CREDENTIAL_UNCHANGED'
+                            or last.get('auth_state') == 'CREDENTIAL_INVALID')
+            episode = {'id': identity, 'sequence': 0, 'closed': closed,
+                       'legacy_suspended_generation': suspended,
+                       'migration': 'preserve_existing_confirmation'}
+            if known.get('recovery_confirmed_for') and not closed and not active_fault:
+                episode['migration_pending'] = True
+                episode['migration'] = 'ambiguous_history_requires_reconciliation'
+            known['auth_episode'] = episode
+            if known.get('auth_notice_confirmed_for') == suspended:
+                known['auth_episode_confirmed_for'] = identity
+            if closed:
+                known['recovery_episode_confirmed_for'] = identity
+        known['schema'] = 'knowledge-notices/v2'
     if gen_key:
         if status == 'AUTH_SUSPENDED_CREDENTIAL_UNCHANGED':
-            if known.get('suspended_gen') != gen_key:
-                known['suspended_gen'] = gen_key
-            if known.get('auth_notice_confirmed_for') != gen_key:
-                shots.append(('auth_suspended', 'auth_notice_confirmed_for', gen_key, TEXT_AUTH))
-        if (status == 'VERIFIED' and known.get('suspended_gen')
-                and known.get('suspended_gen') != gen_key
-                and known.get('recovery_confirmed_for') != gen_key):
-            shots.append(('recovered', 'recovery_confirmed_for', gen_key, TEXT_RECOVERED))
+            if episode is None or episode.get('closed') or episode.get('migration_pending'):
+                sequence = int(known.get('auth_sequence', 0)) + 1
+                identity = hashlib.sha256((MISSION+'|'+str(sequence)+'|'+str(now)+'|'+gen_key).encode()).hexdigest()
+                episode = {'id': identity, 'sequence': sequence, 'closed': False,
+                           'observed_at': now}
+                known['auth_sequence'] = sequence
+                known['auth_episode'] = episode
+            known['suspended_gen'] = gen_key
+            if known.get('auth_episode_confirmed_for') != episode['id']:
+                shots.append(('auth_suspended', 'auth_episode_confirmed_for', episode['id'], TEXT_AUTH))
+        if status == 'VERIFIED' and episode:
+            # The source recovers independently of whether notification delivery
+            # was acknowledged. A later fault must receive a new episode.
+            episode.update(closed=True)
+            episode.setdefault('recovered_at', now)
+            if episode.get('migration_pending'):
+                result.setdefault('notice_results', {})['legacy_episode_needs_reconciliation'] = True
+            elif known.get('recovery_episode_confirmed_for') != episode['id']:
+                shots.append(('recovered', 'recovery_episode_confirmed_for', episode['id'], TEXT_RECOVERED))
         age_days = _credential_age_days(now)
-        renew_key = _issuance_key() or gen_key
-        if (age_days is not None and age_days >= RENEWAL_REMINDER_AFTER_DAYS
+        renew_key = _issuance_key()
+        if age_days is not None and age_days >= RENEWAL_REMINDER_AFTER_DAYS and not renew_key:
+            result.setdefault('notice_results', {})['renewal_issuance_identity_missing'] = True
+        if (renew_key and age_days is not None and age_days >= RENEWAL_REMINDER_AFTER_DAYS
                 and status != 'AUTH_SUSPENDED_CREDENTIAL_UNCHANGED'
                 and known.get('renewal_reminder_for') != renew_key):
             shots.append(('renewal_reminder', 'renewal_reminder_for', renew_key, TEXT_RENEWAL))
@@ -174,25 +214,51 @@ def _confirm_auth_failure():
         return False
 
 
-def _apply_notices(result, last, now, allow_send=False):
-    """Send due notices; confirmation markers persist only on successful send, so an
-    unconfirmed notice keeps retrying on later ticks (existing 10-minute cadence).
+def _apply_notices(result, last, now, allow_send=False, persist=None,
+                   sender=None, context=None, auth_probe=None):
+    """Persist before external effects. An ambiguous send is never blind-retried.
 
-    allow_send is True only for the production state dir (see tick); combined with
-    the per-state single-writer flock, an event is sent at most once across
-    concurrent processes, and simulated flows cannot reach the channel at all.
+    A sending/unknown receipt remains for reconciliation; the next genuinely
+    distinct fault or recovery still has its own identity and may notify.
     """
     fired = _maybe_notices(result, last, now)
     notices = dict(result.get('notices') or {})
     for kind, marker, value, text in fired:
         if not allow_send:
             continue
-        if kind == 'auth_suspended' and not _confirm_auth_failure():
-            result.setdefault('notice_results', {})['auth_suspended_probe_not_failing'] = True
+        if sender is None and (context is not _PRODUCTION_NOTICE_CONTEXT
+                               or not SEND_SENTINEL.exists()):
             continue
-        if _send_notice(text, allow=allow_send):
+        if persist is None:
+            raise ContractError('NOTICE_DURABLE_STATE_REQUIRED')
+        attempts = notices.setdefault('attempts', {})
+        prior = attempts.get(kind, {})
+        if prior.get('event_id') == value and prior.get('state') in {'SENDING', 'CONFIRMED', 'UNKNOWN'}:
+            result.setdefault('notice_results', {})[kind+'_deduplicated'] = prior['state']
+            continue
+        if kind == 'auth_suspended':
+            if auth_probe is None:
+                if context is not _PRODUCTION_NOTICE_CONTEXT:
+                    raise ContractError('ISOLATED_AUTH_PROBE_REQUIRED')
+                auth_probe = _confirm_auth_failure
+            if not auth_probe():
+                result.setdefault('notice_results', {})['auth_suspended_probe_not_failing'] = True
+                continue
+        attempts[kind] = {'event_id': value, 'state': 'SENDING', 'attempted_at': now}
+        result['notices'] = notices
+        persist(result)
+        send = sender or (lambda content: _send_notice(content, allow=True, context=context))
+        if send(text):
             notices[marker] = value
+            attempts[kind]['state'] = 'CONFIRMED'
+            if kind == 'recovered':
+                notices['auth_episode'].update(closed=True, recovered_at=now)
             result.setdefault('notice_results', {})[kind] = True
+        else:
+            attempts[kind]['state'] = 'UNKNOWN'
+            result.setdefault('notice_results', {})[kind+'_needs_reconciliation'] = True
+        result['notices'] = notices
+        persist(result)
     result['notices'] = notices
     return bool(fired)
 
@@ -209,8 +275,11 @@ def credential_generation():
 def tick(directory=STATE, manifest_path=MANIFEST, now=None, generation=credential_generation,
          api_factory=publisher.NativePublicationDrive, allow_send=None, environment_probe=None):
     now = time.time() if now is None else now
-    if allow_send is None:
-        allow_send = Path(directory).resolve() == Path(STATE).resolve()
+    production = (Path(directory).resolve() == Path(STATE).resolve()
+                  and api_factory is publisher.NativePublicationDrive
+                  and environment_probe is None and generation is credential_generation)
+    allow_send = production if allow_send is None else production and bool(allow_send)
+    notice_context = _PRODUCTION_NOTICE_CONTEXT if allow_send else None
     with publisher.writer(directory):
         last_path = directory / 'consumer-state.json'
         last = json.loads(bounded_read(last_path)) if last_path.exists() else {}
@@ -246,7 +315,8 @@ def tick(directory=STATE, manifest_path=MANIFEST, now=None, generation=credentia
             held = dict(last, status='AUTH_SUSPENDED_CREDENTIAL_UNCHANGED',
                         observed_at=now, published=False, readback_verified=False)
             held['auth_state'] = 'CREDENTIAL_INVALID'
-            if _apply_notices(held, last, now, allow_send=allow_send):
+            if _apply_notices(held, last, now, allow_send=allow_send,
+                              persist=lambda value: write_json(last_path, value), context=notice_context):
                 write_json(last_path, held)
             return held
         elif (last.get('credential_generation') == gen
@@ -281,6 +351,7 @@ def tick(directory=STATE, manifest_path=MANIFEST, now=None, generation=credentia
                 result['failures'] = min(8, int(last.get('failures', 0)) + 1)
                 if auth_failure(exc):
                     result['status'] = 'AUTH_SUSPENDED_CREDENTIAL_UNCHANGED'
+                    result['auth_state'] = 'CREDENTIAL_INVALID'
                     result['resume_condition'] = 'credential_generation_change'
                     result['next_check_at'] = None
                 else:
@@ -296,8 +367,9 @@ def tick(directory=STATE, manifest_path=MANIFEST, now=None, generation=credentia
         if new_state != prev_state:
             events.append({'at': now, 'auth_state': new_state,
                            'generation': result.get('credential_generation')})
-            result['auth_events'] = events[-10:]
-        _apply_notices(result, last, now, allow_send=allow_send)
+        result['auth_events'] = events[-10:]
+        _apply_notices(result, last, now, allow_send=allow_send,
+                       persist=lambda value: write_json(last_path, value), context=notice_context)
         write_json(last_path, result)
         return result
 
