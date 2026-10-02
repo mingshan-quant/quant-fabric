@@ -139,13 +139,13 @@ def cache_bytes(path):
     return size
 
 
-def bounded_process(command, env, timeout, limit, cache=None, data=None):
+def bounded_process(command, env, timeout, limit, cache=None, data=None, private_group=True):
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err, tempfile.TemporaryFile() as incoming:
         if data:
             incoming.write(data)
             incoming.seek(0)
         proc = subprocess.Popen(command, stdin=incoming, stdout=out, stderr=err,
-                                env=env, start_new_session=True)
+                                env=env, start_new_session=private_group)
         end = time.monotonic()+timeout
         try:
             while True:
@@ -162,14 +162,18 @@ def bounded_process(command, env, timeout, limit, cache=None, data=None):
             return proc.returncode, out.read(limit+1)
         finally:
             # SSH helpers share this private session, not the observer's group.
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            except PermissionError:
-                # macOS may return EPERM for an already reaped empty group.
-                if proc.poll() is None:
-                    raise
+            if private_group:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                except PermissionError:
+                    # macOS may return EPERM for an already reaped empty group.
+                    if proc.poll() is None:
+                        raise
+            elif proc.poll() is None:
+                # The outer observer supervisor owns and cleans the whole group.
+                proc.kill()
             proc.wait(timeout=2)
 
 
@@ -200,11 +204,12 @@ def request(doc, allowed, prefixes=()):
 
 
 class Git:
-    def __init__(self, cache, env=None, deadline=None):
+    def __init__(self, cache, env=None, deadline=None, private_group=True):
         self.cache = Path(cache)
         self.env = env or {**clean_git_env(os.environ), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
                            'GIT_TERMINAL_PROMPT': '0'}
         self.deadline = deadline or time.monotonic()+45
+        self.private_group = private_group
 
     def run(self, *args, data=None, limit=MAX_TOTAL, check=True, extra_env=None):
         remaining = min(20, self.deadline-time.monotonic())
@@ -214,7 +219,7 @@ class Git:
         code, raw = bounded_process(
             ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.file.allow=never',
              '--git-dir='+str(self.cache), *args], {**self.env, **(extra_env or {})}, remaining, limit,
-            cache=self.cache if args[0] in ('fetch', 'init') else None, data=data)
+            cache=self.cache if args[0] in ('fetch', 'init') else None, data=data, private_group=self.private_group)
         if check:
             require(code == 0, 'GIT_OPERATION_FAILED')
         return code, raw
@@ -423,7 +428,10 @@ def run(config):
                    +' -o ConnectTimeout=8 -o ServerAliveInterval=5 -o ServerAliveCountMax=1')
             env = {**clean_git_env(os.environ), 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
                    'GIT_TERMINAL_PROMPT': '0', 'GIT_SSH_COMMAND': ssh}
-            git = Git(state/'cache.git', env=env, deadline=time.monotonic()+45)
+            supervised = (os.environ.get('QF_RECEIVER_SUPERVISED_GROUP') == '1' and
+                          os.environ.get('QF_RECEIVER_SUPERVISOR_PID') == str(os.getppid()) and
+                          os.getpgrp() == os.getpid())
+            git = Git(state/'cache.git', env=env, deadline=time.monotonic()+45, private_group=not supervised)
             require(shutil.disk_usage(state).free >= 256_000_000, 'RECOVERY_SPACE_LOW')
             if not git.cache.exists():
                 git.run('init', '--bare', str(git.cache), limit=1024)

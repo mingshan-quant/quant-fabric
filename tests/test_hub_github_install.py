@@ -108,6 +108,10 @@ class InstallTests(unittest.TestCase):
                              'CONSUMER_FAILURE')
             runner.assert_not_called()
             journal = next((root/'04_reports/github_delivery_receiver_install').glob('transaction-*.json'))
+            original_journal = journal.read_bytes()
+            with self.assertRaisesRegex(ValueError, 'PENDING_INSTALL_RECOVERY_REQUIRED'):
+                i.install(root, source, config, i.sha(observer.read_bytes()), root/'lock')
+            self.assertEqual(journal.read_bytes(), original_journal)
             self.assertEqual(i.recover(root, journal, root/'lock')['status'], 'RECOVERED_ROLLBACK')
             self.assertEqual(observer.read_text(), FIXTURE)
             namespace = {}

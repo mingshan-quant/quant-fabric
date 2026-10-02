@@ -242,6 +242,18 @@ class DeliveryTests(unittest.TestCase):
         time.sleep(0.9)
         self.assertFalse(marker.exists())
 
+    def test_nested_receiver_git_group_timeout_has_no_late_write(self):
+        marker = self.root/'nested-late-write'
+        child = 'import time,pathlib;time.sleep(0.8);pathlib.Path('+repr(str(marker))+').write_text("orphan")'
+        git_child = 'import subprocess,time;subprocess.Popen(['+repr(sys.executable)+',"-c",'+repr(child)+']);time.sleep(20)'
+        receiver = ('import importlib.util,os; s=importlib.util.spec_from_file_location("d",'+repr(SPEC.origin)+');'
+                    'd=importlib.util.module_from_spec(s);s.loader.exec_module(d);'
+                    'd.bounded_process(['+repr(sys.executable)+',"-c",'+repr(git_child)+'],os.environ,20,1024,private_group=False)')
+        with self.assertRaisesRegex(ValueError, 'CYCLE_TIMEOUT'):
+            d.bounded_process([sys.executable, '-c', receiver], os.environ, 0.15, 1024)
+        time.sleep(0.9)
+        self.assertFalse(marker.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

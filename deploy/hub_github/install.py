@@ -27,7 +27,8 @@ FUNCTION = '''\n\ndef run_github_delivery_consumer(root, python, *, runner=None)
                 hashlib.sha256(config.read_bytes()).hexdigest() != binding['config_sha256']):
             raise ValueError('INSTALL_RECOVERY_REQUIRED')
         command = [str(python), str(script), '--config', str(config)]
-        env = {**os.environ, 'QF_DELIVERY_TRIGGER': 'hub_cognitive_observer'}
+        env = {**os.environ, 'QF_DELIVERY_TRIGGER': 'hub_cognitive_observer',
+               'QF_RECEIVER_SUPERVISED_GROUP': '1', 'QF_RECEIVER_SUPERVISOR_PID': str(os.getpid())}
         if runner is None:
             from hub_github_delivery import bounded_process
             code, raw = bounded_process(command, env, 50, 65536)
@@ -109,6 +110,11 @@ def install(root, source, config, expected, lock_path, expected_receiver=None):
         raise ValueError('SYMLINK_PATH')
     with Path(lock_path).open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        for pending in report.glob('transaction-*.json'):
+            if pending.is_symlink() or pending.stat().st_size > 65536:
+                raise ValueError('INSTALL_JOURNAL_INVALID')
+            if json.loads(pending.read_text()).get('status') == 'PREPARED':
+                raise ValueError('PENDING_INSTALL_RECOVERY_REQUIRED')
         before = target.read_bytes()
         if sha(before) != expected:
             raise ValueError('OBSERVER_CAS_MISMATCH')
