@@ -1,15 +1,15 @@
 {
-  "commit": "ce0488d9ffcd8965f4180a3063667b7f58bd9829",
+  "commit": "5c5df2c462eba85581f78ef360cc2530a77675c5",
   "files": [
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source-inputs.json",
-      "sha256": "449cf7376a3649b80f3fb302d208303dd82fbbcac7418152570d4900d0a2f353",
-      "size_bytes": 12743
+      "sha256": "2a968a74bd1b69b588f4f4c0f5b7134ee85f7b197de04ea6329fe9bd51e5161e",
+      "size_bytes": 14706
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/test_loader_interface.py",
-      "sha256": "7094c5cca946ebc2feae237c5db670abe9cc1e06e36aa318ae63852be81b93fe",
-      "size_bytes": 27380
+      "sha256": "6895b4cde26dcc470bed79199eb4f420176682360235361dcb76c09b4996a04b",
+      "size_bytes": 27632
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/receipt.json",
@@ -18,13 +18,28 @@
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/check_reopen_interface.py",
-      "sha256": "22d78f45cfd7a5084bbadfb32fac7e68356b4b331cd4936bf5606e45b6145926",
-      "size_bytes": 4574
+      "sha256": "bbd84a7bbc30fc6d6786e579283383afeb2a0ecf8cefdcf96cfbc2d70e33f428",
+      "size_bytes": 5587
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/reopen-interface-result.json",
       "sha256": "64ac87c2dd82f0c668d94441183af6839c749bf85cb482954cbb08aac6c6265a",
       "size_bytes": 4022
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/fixtures/retained-research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/test_retained_reopen_interface.py",
+      "sha256": "92b3a843602aec7467649ad5bbee6fbb9402517de12d0e9453b0ed62bfd56ec8",
+      "size_bytes": 5890
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/retained-interface-result.json",
+      "sha256": "1c840072c46fd283f715a24e8a147b7f60c027f64a27767169fc4591ea7994b5",
+      "size_bytes": 9962
     }
   ],
   "production_execution": false,
@@ -33,5 +48,5 @@
   "schema": "quant-fabric/hub-engineering-manifest/1",
   "scope": "engineering_custody_only",
   "task_id": "source24-loader-offline-20261003",
-  "tree": "8f80673fb50a48fb7816d0d8654ab63761749c42"
+  "tree": "434ad0e1469823f861d0a924b3fcecf09685a663"
 }
