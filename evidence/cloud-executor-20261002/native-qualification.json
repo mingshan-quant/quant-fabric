@@ -1,0 +1,194 @@
+{
+  "capture_utc": "2026-10-02T12:15:07.539Z",
+  "source": "native codex_app.read_thread(hostId=durable), not synthesized execution",
+  "repo_id": 1400728485,
+  "qualifying": {
+    "thread_id": "01a0fc75-02de-7054-ad82-178f0009e05b",
+    "turn_id": "01a0fc76-a1c0-7694-a31e-25e4190c8010",
+    "status": "completed",
+    "commands": [
+      {
+        "type": "commandExecution",
+        "id": "exec-e64556d9-3257-437e-ba7a-8fc7e20a7446",
+        "command": "/bin/bash -lc pwd",
+        "cwd": "/workspace",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "/workspace\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-b2b5dc09-f163-4c0f-b20a-dc038d3a46b1",
+        "command": "/bin/bash -lc 'python3 --version'",
+        "cwd": "/workspace",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "Python 3.12.14\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-973d98b7-d09c-4bb6-8645-1684f8450201",
+        "command": "/bin/bash -lc 'uname -a'",
+        "cwd": "/workspace",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "Linux 7933e63347ed 6.18.44 #1 SMP Sat Sep 26 20:02:31 UTC 2026 x86_64 GNU/Linux\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-96e3fbb8-d7b7-4a57-865b-87c88de4fe8f",
+        "command": "/bin/bash -lc 'git remote -v'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "origin\thttps://github.com/aba415319ming/quant-fabric.git (fetch)\norigin\thttps://github.com/aba415319ming/quant-fabric.git (push)\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-09940d81-4d8d-40d1-a6a3-52d875adfd9f",
+        "command": "/bin/bash -lc 'git status --short --branch --untracked-files=all'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "## work\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-085a3205-ea87-4bd0-970b-87eb876fb731",
+        "command": "/bin/bash -lc \"/workspace/.work/stdlib-venv/bin/python -I -B -c 'import ast, hashlib, importlib.util, subprocess; from pathlib import Path; root=Path.cwd(); p=root/\\\"tests/test_current_entry.py\\\"; tree=ast.parse(p.read_text()); imports=sorted({n.module if isinstance(n,ast.ImportFrom) else a.name for n in ast.walk(tree) if isinstance(n,(ast.Import,ast.ImportFrom)) for a in (n.names if isinstance(n,ast.Import) else [None])}); print(\\\"IMPORTS\\\",imports); [print(\\\"MODULE\\\",n,importlib.util.find_spec(n).origin) for n in imports]; tests=sorted(n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name.startswith(\\\"test_\\\")); print(\\\"TEST_COUNT\\\",len(tests)); print(\\\"TESTS\\\",tests); rel=\\\"docs/sop/OPERATING_PROFILE_SOP-2.16.md\\\"; raw=(root/rel).read_bytes(); pinned=subprocess.run([\\\"git\\\",\\\"show\\\",\\\"d2c32a38ead77a7671b15984ce6178fd3017841a:\\\"+rel],check=True,capture_output=True).stdout; print(\\\"SOP_BYTES\\\",len(raw)); print(\\\"SOP_SHA256\\\",hashlib.sha256(raw).hexdigest()); print(\\\"PINNED_SHA256\\\",hashlib.sha256(pinned).hexdigest()); print(\\\"WORKTREE_EQUALS_PINNED\\\",raw==pinned); assert len(raw)==37119 and raw==pinned and hashlib.sha256(raw).hexdigest()==\\\"f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e\\\"; assert imports==[\\\"hashlib\\\",\\\"pathlib\\\",\\\"re\\\",\\\"unittest\\\"] and len(tests)==6'\"",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 118,
+        "output": {
+          "text": "IMPORTS ['hashlib', 'pathlib', 're', 'unittest']\nMODULE hashlib /workspace/.work/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/hashlib.py\nMODULE pathlib /workspace/.work/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/pathlib.py\nMODULE re /workspace/.work/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/re/__init__.py\nMODULE unittest /workspace/.work/python/cpython-3.11.16-linux-x86_64-gnu/lib/python3.11/unittest/__init__.py\nTEST_COUNT 6\nTESTS ['test_current_homepage', 'test_gates_preserved', 'test_history_not_permanent', 'test_local_links', 'test_no_cloud_or_acceptance_preclaim', 'test_sop_exact_identity']\nSOP_BYTES 37119\nSOP_SHA256 f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e\nPINNED_SHA256 f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e\nWORKTREE_EQUALS_PINNED True\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-445f295c-7713-4e8e-8a37-b54b924b52eb",
+        "command": "/bin/bash -lc 'git status --short --branch --untracked-files=all --ignored'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 126,
+        "output": {
+          "text": "## work\n!! archive/mac-source/.codex-work/20260817_root_leap/scripts/__pycache__/deploy_root_leap.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260817_root_leap/scripts/__pycache__/model_actual_usage_reconciler.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260817_root_leap/scripts/__pycache__/v6_model_cost_router.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260817_root_leap/source/__pycache__/daily_report_v6.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260817_root_leap/source/__pycache__/local_worker_client.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/__pycache__/strategy_family_candidate_engine.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/fresh/__pycache__/strategy_research_frontend.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/remote/__pycache__/observer_candidate_bridge.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/remote/__pycache__/research_opportunity_compiler.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/remote/__pycache__/strategy_family_candidate_engine.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/remote/__pycache__/strategy_family_proposer.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260903_discovery_continuation/remote/__pycache__/v81_information_gain_controller.cpython-311.pyc\n!! archive/mac-source/.codex-work/20260905_runtime_truth/__pycache__/daily_report_v6.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/__pycache__/build_worker_v103.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/__pycache__/publish_worker_v103.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/__pycache__/retrieve_economic_freeze.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/__pycache__/verify_main.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-20260910-055218/__pycache__/checkpoint.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-20260910-055218/__pycache__/deploy_entry.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-20260910-055218/__pycache__/launch_attended_review.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-20260910-055218/__pycache__/test_launch.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-20260911-054351/__pycache__/capture_outcome.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-20260911-054351/__pycache__/launch_attended_review.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/finish_publication.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/launch_review.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/observe.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/publish_prompt_check.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/record_result.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/stage.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/verify_prompt.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-attended-20260911-1107/__pycache__/verify_prompt_publication.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/assemble_result.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/build_text_archive.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/classify_only.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/collect_result.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/fetch_scanner.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/final_check.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/finish_sync.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/freeze.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/freeze_r1.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/fresh_probe.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/install_desktop.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/installed_cli.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/launch_review.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/launch_review_r1.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/outcome.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/repair_scanner.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/scanner_probe.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/stage.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/test_desktop.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/test_launcher.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/test_native_pty.before.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/test_native_pty.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/test_outcome.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/update_index.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-interaction-20260911/__pycache__/verify_bundle.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/close_publication.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/collect_preparation.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/correct_text_identity.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/final_publication.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/finalize_preparation.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/finish_sync.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/inspect_interfaces.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-remaining-20260911/__pycache__/prepare_publication.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-result-20260911/__pycache__/assemble.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-result-20260911/__pycache__/capture.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-result-20260911/__pycache__/finalize.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-result-20260911/__pycache__/publish_hub.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-result-20260911/__pycache__/render_entry.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-visible-20260911-061405/__pycache__/launch_attended_review.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-visible-20260911-061405/__pycache__/publish_entry.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/approval-visible-20260911-061405/__pycache__/test_visible_entry.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/__pycache__/build_release.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/__pycache__/finalize_handoff.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/__pycache__/prepare_policy_candidate.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/autonomous_development.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/autonomous_result_reader.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/deterministic_validator_metadata_artifact_producer.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/dsl_runtime_check.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/governance_observer_receiver.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/hypothesis_execution_gate.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/observer_candidate_bridge.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/research_artifact_revision_producer.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/research_data_time_contract.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/research_governance_consumer.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/research_opportunity_compiler.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-discovery/candidate/__pycache__/safe_task_ingestion.cpython-311.pyc\n!! archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/autonomous-di",
+          "truncated": true,
+          "originalChars": 652029
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-1fd67fc6-8c7c-4d40-bd12-41f1073659fa",
+        "command": "/bin/bash -lc '/workspace/.work/stdlib-venv/bin/python -I -B tests/test_current_entry.py -v'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "test_current_homepage (__main__.CurrentEntry.test_current_homepage) ... ok\ntest_gates_preserved (__main__.CurrentEntry.test_gates_preserved) ... ok\ntest_history_not_permanent (__main__.CurrentEntry.test_history_not_permanent) ... ok\ntest_local_links (__main__.CurrentEntry.test_local_links) ... ok\ntest_no_cloud_or_acceptance_preclaim (__main__.CurrentEntry.test_no_cloud_or_acceptance_preclaim) ... ok\ntest_sop_exact_identity (__main__.CurrentEntry.test_sop_exact_identity) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.002s\n\nOK\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-b5faaef5-ed78-4f48-8049-40e02321b7ef",
+        "command": "/bin/bash -lc 'git status --short --branch --untracked-files=all'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "## work\n",
+          "truncated": false
+        }
+      }
+    ]
+  },
+  "post_publish": {
+    "thread_id": "01a0fc75-02de-7054-ad82-178f0009e05b",
+    "turn_id": "01a0fc86-3486-7015-ab63-f9886b4fc1c9",
+    "status": "completed",
+    "commands": [
+      {
+        "type": "commandExecution",
+        "id": "exec-a24d7e60-398e-45e9-8011-010c18b36fa1",
+        "command": "/bin/bash -lc 'git status --short --branch --untracked-files=all'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "## work\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-b773f6bc-eb9b-484a-a2f2-b4ecd24ac0ca",
+        "command": "/bin/bash -lc 'git remote -v'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 0,
+        "output": {
+          "text": "origin\thttps://github.com/aba415319ming/quant-fabric.git (fetch)\norigin\thttps://github.com/aba415319ming/quant-fabric.git (push)\n",
+          "truncated": false
+        }
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-9b469375-5176-41d1-ae2e-8c7055a30003",
+        "command": "/bin/bash -lc 'git ls-remote --heads origin refs/heads/codex/cloud-runtime-recovery-20261002'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "completed",
+        "exitCode": 0,
+        "durationMs": 256
+      },
+      {
+        "type": "commandExecution",
+        "id": "exec-a4e6b22e-ee4b-4dd4-b105-1b7694c78f40",
+        "command": "/bin/bash -lc 'git switch -c codex/cloud-runtime-recovery-20261002 d2c32a38ead77a7671b15984ce6178fd3017841a'",
+        "cwd": "/workspace/quant-fabric",
+        "status": "failed",
+        "exitCode": -1,
+        "durationMs": 0,
+        "output": {
+          "text": "Failed to create unified exec process: exec-server transport disconnected",
+          "truncated": false
+        }
+      }
+    ]
+  },
+  "actual_local_model": {
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "service_tier": null,
+    "cwd": "/Users/dengmingshan/Documents/阿里云分布式量化项目组"
+  },
+  "formal_acceptance": false,
+  "cloud_commit_push": false,
+  "economic_delta": 0
+}
