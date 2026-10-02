@@ -135,7 +135,7 @@ def install(root, source, config, expected, lock_path, expected_receiver=None):
             raise ValueError('PREIMAGE_CONFLICT')
         if not preimage.exists():
             atomic(preimage, before)
-        transaction = sha(before+script_raw+config_raw)
+        transaction = sha(before+script_raw+config_raw+os.urandom(16))
         journal_path = report/('transaction-'+transaction+'.json')
         originals = {}
         new_bytes = {script_target: script_raw, live_config: config_raw, target: after}
@@ -143,11 +143,6 @@ def install(root, source, config, expected, lock_path, expected_receiver=None):
             originals[path] = (path.read_bytes(), path.stat().st_mode & 0o777) if path.exists() else None
             if originals[path]:
                 atomic(report/('preimage-'+sha(originals[path][0])+'.bin'), originals[path][0])
-        journal = {'schema': 'quant-fabric/github-receiver-install-transaction/1', 'status': 'PREPARED',
-                   'transaction': transaction, 'targets': [{'path': str(path), 'new_sha256': sha(raw),
-                     'preimage_sha256': sha(originals[path][0]) if originals[path] else None,
-                     'preimage_mode': originals[path][1] if originals[path] else None} for path, raw in new_bytes.items()]}
-        atomic(journal_path, (json.dumps(journal, sort_keys=True, indent=2)+'\n').encode())
         receipt = {'schema': 'quant-fabric/github-receiver-install/1',
                    'transaction': transaction,
                    'installed_at_utc': datetime.now(timezone.utc).isoformat(),
@@ -155,10 +150,22 @@ def install(root, source, config, expected, lock_path, expected_receiver=None):
                    'receiver_sha256': sha(script_raw), 'config_sha256': sha(config_raw),
                    'preimage': str(preimage), 'scheduler_added': False,
                    'production_execution': False, 'independent_acceptance': False}
+        # The consumer's binding must roll back atomically with its guarded code/config.
+        receipt_path = report/'receipt.json'
+        if receipt_path.is_symlink():
+            raise ValueError('SYMLINK_PATH')
+        originals[receipt_path] = (receipt_path.read_bytes(), receipt_path.stat().st_mode & 0o777) if receipt_path.exists() else None
+        if originals[receipt_path]:
+            atomic(report/('preimage-'+sha(originals[receipt_path][0])+'.bin'), originals[receipt_path][0])
+        new_bytes[receipt_path] = (json.dumps(receipt, sort_keys=True, indent=2)+'\n').encode()
+        journal = {'schema': 'quant-fabric/github-receiver-install-transaction/2', 'status': 'PREPARED',
+                   'transaction': transaction, 'targets': [{'path': str(path), 'new_sha256': sha(raw),
+                     'preimage_sha256': sha(originals[path][0]) if originals[path] else None,
+                     'preimage_mode': originals[path][1] if originals[path] else None} for path, raw in new_bytes.items()]}
+        atomic(journal_path, (json.dumps(journal, sort_keys=True, indent=2)+'\n').encode())
         try:
             for path, raw in new_bytes.items():
                 atomic(path, raw, originals[path][1] if originals[path] else 0o600)
-            atomic(report/'receipt.json', (json.dumps(receipt, sort_keys=True, indent=2)+'\n').encode())
             journal['status'] = 'COMMITTED'
             atomic(journal_path, (json.dumps(journal, sort_keys=True, indent=2)+'\n').encode())
         except Exception:
@@ -186,7 +193,11 @@ def recover(root, journal_path, lock_path):
         journal = json.loads(journal_path.read_text())
         if journal['status'] != 'PREPARED':
             return {'status': 'NO_PENDING_INSTALL_RECOVERY'}
-        if {Path(row['path']) for row in journal['targets']} != allowed or len(journal['targets']) != 3:
+        if journal.get('schema') == 'quant-fabric/github-receiver-install-transaction/2':
+            allowed.add(report/'receipt.json')
+        elif journal.get('schema') != 'quant-fabric/github-receiver-install-transaction/1':
+            raise ValueError('RECOVERY_SCHEMA_REJECTED')
+        if {Path(row['path']) for row in journal['targets']} != allowed or len(journal['targets']) != len(allowed):
             raise ValueError('RECOVERY_TARGET_REJECTED')
         prepared = []
         for row in journal['targets']:

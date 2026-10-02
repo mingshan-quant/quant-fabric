@@ -23,6 +23,44 @@ def main():
 
 
 class InstallTests(unittest.TestCase):
+    def test_post_receipt_exception_and_crash_restore_binding_and_consumer_behavior(self):
+        for hard_stop, change_source in ((False, True), (True, True), (False, False), (True, False)):
+            with self.subTest(hard_stop=hard_stop, change_source=change_source), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                (root/'10_scripts').mkdir()
+                observer = root/'10_scripts/hub_cognitive_observer.py'
+                observer.write_text(FIXTURE)
+                source, config = root/'source.py', root/'config.json'
+                source.write_text('def probe(): return "old"\n')
+                config.write_text('{"enabled":true,"production_execution":false}')
+                initial = i.install(root, source, config, i.sha(observer.read_bytes()), root/'lock')
+                report = root/'04_reports/github_delivery_receiver_install'
+                receipt = report/'receipt.json'
+                original_receipt = receipt.read_bytes()
+                original_code = (root/'10_scripts/hub_github_delivery.py').read_bytes()
+                if change_source:
+                    source.write_text('def probe(): return "new"\n')
+                original_atomic = i.atomic
+                def fail_after_receipt(path, raw, mode=0o600):
+                    if not hard_stop and path.name.startswith('transaction-') and json.loads(raw).get('status') == 'COMMITTED':
+                        raise OSError('injected commit journal failure')
+                    original_atomic(path, raw, mode)
+                    if hard_stop and path == receipt:
+                        raise KeyboardInterrupt('injected hard stop after receipt')
+                with mock.patch.object(i, 'atomic', side_effect=fail_after_receipt), self.assertRaises(KeyboardInterrupt if hard_stop else OSError):
+                    i.install(root, source, config, i.sha(observer.read_bytes()), root/'lock', initial['receiver_sha256'])
+                if hard_stop:
+                    binding = json.loads(receipt.read_text())
+                    journal = report/('transaction-'+binding['transaction']+'.json')
+                    self.assertEqual(i.recover(root, journal, root/'lock')['status'], 'RECOVERED_ROLLBACK')
+                self.assertEqual(receipt.read_bytes(), original_receipt)
+                self.assertEqual((root/'10_scripts/hub_github_delivery.py').read_bytes(), original_code)
+                namespace = {}
+                exec(observer.read_text(), namespace)
+                runner = mock.Mock(return_value=mock.Mock(returncode=0, stdout='{"status":"COMPLETED","production_execution":false,"economic_evidence_created":false}'))
+                self.assertEqual(namespace['run_github_delivery_consumer'](root, 'python3', runner=runner)['status'], 'COMPLETED')
+                runner.assert_called_once()
+
     def test_receiver_upgrade_and_cas_rollback_restore_behavior_and_guard_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
