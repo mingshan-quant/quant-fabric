@@ -1,5 +1,9 @@
 # 当前状态与精确接棒
 
+## 2026-10-03 05:13：目标Cloud执行恢复增量
+
+Dot已通过真实原生入口创建新目标任务`01a0fe70-0613-7189-8f0a-9d0c94ae7024`，新私有环境`quant-fabric-recovery-20261003`。目标实际Shell、SOP读取、六项限定测试、Cloud自身commit/push及提交后Shell均已发生；远端`30b337bc398dd945c3a894511616959950474544`和两文件hash已由Mac独立读回。旧环境/旧失败保留，内部根因未证；不能把新环境可用写成旧实例已修。完整身份、已保留反例、后续任务入口见[Cloud恢复增量](CLOUD_EXECUTOR_RECOVERY_20261003.md)。以下旧“仍未恢复”是其采样时点的历史，不是本轮活动结论。经济净增仍为0，原研究/生产接受边界未改变。
+
 ## 2026-10-03本轮协作增量
 
 [PR #8](https://github.com/aba415319ming/quant-fabric/pull/8)在PR #7之上；新源分支为`codex/collaboration-receipt-20261003`，代码提交`18311d289c48052eb7d2d26373817163e3d409b5`。尚未合入main，当前main不会自动拥有这些候选。

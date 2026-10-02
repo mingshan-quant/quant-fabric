@@ -1,0 +1,20 @@
+{
+  "source": "native_onboarding_completed",
+  "config": {
+    "install_script": "#!/usr/bin/env bash\nset -euo pipefail\ncd /workspace/quant-fabric\npython3 -I -c 'import sys; assert (3,11) <= sys.version_info[:2] <= (3,13), \"Use Python 3.11–3.13\"'\nmkdir -p /workspace/.work\nif [ ! -x /workspace/.work/stdlib-venv/bin/python ]; then\n  python3 -I -m venv /workspace/.work/stdlib-venv\nfi\n/workspace/.work/stdlib-venv/bin/python -I -B tests/test_baseline_guard.py -q\n/workspace/.work/stdlib-venv/bin/python -I -B tests/test_import_mappings.py -q\n/workspace/.work/stdlib-venv/bin/python -I -B tests/test_current_entry.py -q\n",
+    "start_skill": "Use the existing isolated checkout at /workspace/quant-fabric; do not create a Git worktree unless the user explicitly requests one. This environment prepares the documented standard-library offline development/validation workflow, not production deployment.\nRead AGENTS.md, docs/OPERATING_BOUNDARIES.md, docs/CURRENT_STATE.md, docs/REBUILD.md and docs/sop/OPERATING_PROFILE_SOP-2.16.md. The SOP snapshot SHA256 is f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e (37119 bytes); Drive was inaccessible with HTTP 403 during onboarding, so do not claim the remote authority was refreshed.\nUse /workspace/.work/stdlib-venv/bin/python (Python 3.12.14 at onboarding). Dependencies and temporary restored source layouts are outside the checkout in /workspace/.work. No background processes are required. If the venv is missing, execute the saved install script.\nFrom /workspace/quant-fabric run explicitly:\n /workspace/.work/stdlib-venv/bin/python -I -B tests/test_baseline_guard.py -q\n /workspace/.work/stdlib-venv/bin/python -I -B tests/test_import_mappings.py -q\n /workspace/.work/stdlib-venv/bin/python -I -B tests/test_current_entry.py -q\nThese executed 44, 11, and 6 passing tests respectively during onboarding. Do not run whole-repository test discovery or bulk business imports: scripts can send messages, call models, access production or trade. Audit any new selected test and its transitive imports first.\nRun tools/baseline_guard.py verify /workspace/quant-fabric and scan /workspace/quant-fabric with the same isolated interpreter. Preserve exit status and distinguish results. At commit d2c32a38ead77a7671b15984ce6178fd3017841a verify failed only because support metadata for AGENTS.md, README.md and docs/OPERATING_BOUNDARIES.md matches their pre-PR5 content; all 5061 source entries and 5813 aliases were checked. This is a diagnosed repository index defect, not a missing Python dependency. Do not update protected manifest/source files during onboarding, bypass the failure, or proceed to integrity-dependent offline_rebuild/materialization before it is corrected in a separate coding task. Scan passed for 5066 files using the repository's six existing exact waivers; do not add waivers.\nAPI/Hermes/Freqtrade full installations are optional separate workflows; their production configurations, credentials and live services are not prepared. Do not start Hub systemd definitions, scheduler, notifications, models or trading services as a default startup step. Keep tracked files and lockfiles unchanged, inspect git status before/after work, and keep secrets out of logs and instructions.\n"
+  },
+  "name": "quant-fabric-recovery-20261003",
+  "saved_config_id": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758",
+  "version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+  "visibility": "only_me",
+  "network": {
+    "mode": "restricted",
+    "presets": [
+      "package_managers"
+    ],
+    "state": "enforced"
+  },
+  "secrets": [],
+  "production_services": false
+}
