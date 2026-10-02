@@ -1,0 +1,47 @@
+{
+  "commit": "83793e55197fbdac1c50f5443d0eaa362db3151e",
+  "files": [
+    {
+      "path": "tools/engineering_task_receipt.py",
+      "sha256": "86c9058703e70ca181024709ce1ea8028c12f8e16ac9709ef5ca17ab3bc5bd4a",
+      "size_bytes": 8804
+    },
+    {
+      "path": "tests/test_engineering_task_receipt.py",
+      "sha256": "b0968bef2506fa8dac9ce8196612e48fb59017cd76b79e67fd8d765966c15e4d",
+      "size_bytes": 5590
+    },
+    {
+      "path": "docs/COLLABORATION_FLOW_20261003.md",
+      "sha256": "6456f43c7951f77392ecb32895d44505edd42f6e09389957c36821ca11680b04",
+      "size_bytes": 4450
+    },
+    {
+      "path": "evidence/collaboration-20261003/ingestion.raw.json",
+      "sha256": "23afcc37141c6adcea3d6b2e66cb49bddf78d538c3d524a9da2ca3bb16558752",
+      "size_bytes": 2813
+    },
+    {
+      "path": "evidence/collaboration-20261003/observation-r2.raw.json",
+      "sha256": "1cbf72209875c9b393dbc0adc446e90ae287d6284ae21cd8b5730ba58305c7b8",
+      "size_bytes": 5584
+    },
+    {
+      "path": "evidence/collaboration-20261003/replay.raw.json",
+      "sha256": "cd42ff2d44b6141e3e765c96f0a71629ead5525e14e8f7beb04961c568439183",
+      "size_bytes": 835
+    },
+    {
+      "path": "evidence/collaboration-20261003/worker-evidence.raw.json",
+      "sha256": "7ef527b9d4108849067e11f3c0da3c0f929431d0e7331acea53a9a34a2b26eb9",
+      "size_bytes": 1526
+    }
+  ],
+  "production_execution": false,
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "scope": "engineering_custody_only",
+  "task_id": "g1g2-collaboration-receipt-20261003",
+  "tree": "3f27a375a9b9a4a880b1c6ed8ae303a9da6578b1"
+}
