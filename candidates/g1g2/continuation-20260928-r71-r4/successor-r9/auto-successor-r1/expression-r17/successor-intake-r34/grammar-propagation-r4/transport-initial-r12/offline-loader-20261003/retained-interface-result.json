@@ -1,0 +1,149 @@
+{
+  "schema": "quant-fabric/source24-retained-reopen-offline-result/1",
+  "task_id": "source24-loader-offline-20261003",
+  "engineering_baseline_commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "previous_delivery_commit": "9cda5837746ca6fa21b0d02bd099248eed16542e",
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "production_sources_changed": [],
+  "commands": [
+    {
+      "command": "python3 -B offline-loader-20261003/check_reopen_interface.py",
+      "cwd_repo_relative": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+      "exit_code": 0,
+      "result": {
+        "authority_stubs": [],
+        "available_reopen_role": "VERIFIED_REPOSITORY_BYTES_OFFLINE_RETAINED_DEPENDENCY_ALIAS",
+        "available_reopen_sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+        "available_verify_initial_context_signature": "(root, policy, context, *, for_admission=False)",
+        "baseline_negative_evidence": {
+          "historical_result_file": "reopen-interface-result.json",
+          "keyword_bind_error": "got an unexpected keyword argument 'for_admission'",
+          "prospective_request_grammar_callable": false,
+          "sha256": "92c907219ba495ca1c3252f15ae013e40ddb5d8cc96daaacf07b7381c43f953a",
+          "verify_initial_context_signature": "(root, policy, context)"
+        },
+        "candidate_call": "verify_initial_context(root, policy, context, for_admission=for_admission)",
+        "candidate_call_line": 707,
+        "candidate_grammar_import_line": 556,
+        "candidate_supply_sha256": "5b8129d29ffcb80406cc1397d5bb14899c4c65644728f66d3ab08184c33b473e",
+        "expected_hash_status": "VERIFIED_REPOSITORY_BYTES_MATCH_PARENT_H65_PIN_FULL_SOURCE60_UNAUTHENTICATED",
+        "expected_retained_source_name": "research_development_material_reopen.py",
+        "expected_retained_source_sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+        "full_Source24_compatibility_proved": false,
+        "keyword_bind_error": null,
+        "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+        "prospective_request_grammar_callable": true,
+        "real_validation_or_dispatch_executed": false,
+        "required_Source60_manifest_sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6",
+        "retained_dependency_mapping": {
+          "H65_original_pin": "92c907219ba495ca1c3252f15ae013e40ddb5d8cc96daaacf07b7381c43f953a",
+          "H65_replacement_pin": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+          "H65_target_manifest_sha256": "cb131d1ccb0c54f58c3ea3f1f99f3c4978789e2bb21777056dac3268a33df860",
+          "alias_linkage_authority": "parent-provided authorized source-manifest mapping; not independently authenticated full Source60 manifest",
+          "authorized_source_alias": "closure-r12/preimage/10_scripts/research_development_material_reopen.py",
+          "fixture_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/fixtures/retained-research_development_material_reopen.py",
+          "full_Source60_manifest_authenticated": false,
+          "production_replacement": false,
+          "repository_path": "runtime/hub/research_development_material_reopen.py",
+          "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+          "source_name": "research_development_material_reopen.py"
+        },
+        "schema": "quant-fabric/source24-reopen-interface-preflight/1",
+        "source_commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+        "source_replacements": [],
+        "status": "INTERFACE_SHAPE_MATCH_ONLY_NOT_ACCEPTANCE"
+      }
+    },
+    {
+      "command": "python3 -B offline-loader-20261003/test_loader_interface.py",
+      "cwd_repo_relative": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+      "exit_code": 0,
+      "tests": 25,
+      "test_runtime_seconds": 0.176,
+      "result": "OK"
+    },
+    {
+      "command": "python3 -B offline-loader-20261003/test_retained_reopen_interface.py",
+      "cwd_repo_relative": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+      "exit_code": 0,
+      "tests": 6,
+      "test_runtime_seconds": 0.038,
+      "result": "OK",
+      "stdout": "test_baseline_mismatch_remains_a_negative_counterexample (__main__.RetainedInterface.test_baseline_mismatch_remains_a_negative_counterexample) ... ok\ntest_real_candidate_admission_call_reaches_retained_fail_closed_checks (__main__.RetainedInterface.test_real_candidate_admission_call_reaches_retained_fail_closed_checks) ... ok\ntest_real_candidate_grammar_call_without_optin_returns_no_marker (__main__.RetainedInterface.test_real_candidate_grammar_call_without_optin_returns_no_marker) ... ok\ntest_real_candidate_grammar_optin_fails_nonaccepted_v4_before_import (__main__.RetainedInterface.test_real_candidate_grammar_optin_fails_nonaccepted_v4_before_import) ... ok\ntest_real_candidate_grammar_rejects_preexisting_marker (__main__.RetainedInterface.test_real_candidate_grammar_rejects_preexisting_marker) ... ok\ntest_retained_pin_in_exact24_remains_outside_three_replacements (__main__.RetainedInterface.test_retained_pin_in_exact24_remains_outside_three_replacements) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.038s\n\nOK\n"
+    }
+  ],
+  "verified_dependency": {
+    "repository_path": "runtime/hub/research_development_material_reopen.py",
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "size_bytes": 41962,
+    "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "git_blob_sha": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+    "fixture_only": true,
+    "production_replacement": false,
+    "Source24_alias_and_H65_pin_provenance": "parent-provided authorized source-manifest mapping and H65 pin; retrieved repository bytes independently hash-verified, full manifests not retrieved/authenticated here"
+  },
+  "closure": {
+    "source_count": 24,
+    "changed_sources": [
+      "research_development_supply.py",
+      "research_material_projection.py",
+      "research_supply_migration.py"
+    ],
+    "retained_dependency_identical_in_synthetic_old_and_new": true,
+    "synthetic_inert_sources": 17,
+    "governance_bodies_read_only_not_imported": 3,
+    "authentic_Source24_closure": false
+  },
+  "prior_evidence": {
+    "baseline_mismatch_result": "reopen-interface-result.json",
+    "original_receipt": "receipt.json",
+    "original_receipt_sha256": "53fb86ed1190437919e95b1e4e321b6ee9a6fc38ebb16e740923b9274d27b69b",
+    "original_25_test_version_commit": "9cda5837746ca6fa21b0d02bd099248eed16542e",
+    "original_25_test_sha256": "7094c5cca946ebc2feae237c5db670abe9cc1e06e36aa318ae63852be81b93fe",
+    "preservation": "historical receipt and blocked preflight files unchanged; old test/mapping/check versions remain in Git history; current tests change only offline retained mapping/closure body"
+  },
+  "boundary_stubs": {
+    "preflight": [],
+    "loader_tests": [
+      "successful Source60 authority boundary stub",
+      "successful signed receipt boundary stub without signature",
+      "loaded module inert stub with controlled marker",
+      "refusing registry signature-validator stub for unsigned receipt"
+    ],
+    "new_grammar_negative": "Source60 authority boundary stub only; real signed_receipt refuses nonaccepted synthetic v4 before loader import",
+    "new_admission_negatives": "synthetic policy_from_registry reader stub; actual candidate validate_request and retained verify_initial_context/initial_material execute and refuse malformed inputs; downstream marker/builder mocks assert not reached",
+    "no_new_successful_admission_or_signature": true
+  },
+  "remaining_required_inputs_and_decisions": [
+    {
+      "input": "full Source60 actual manifest, preimage/24 pins and applicable accepted qualification",
+      "manifest_sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6",
+      "expected_manifest_size_bytes_parent_reported": 70698,
+      "independently_authenticated_here": false
+    },
+    {
+      "input": "applicable preconditions and genuine request001/context/projection/assembly scope originals",
+      "preconditions_sha256": "8d4ba68e5d778ed261e1dd73b0df47dd3aa800ae4fb2ba2bd14dee03a47ba96e",
+      "available_here": false
+    },
+    {
+      "input": "positive opted-in grammar renderer/descriptor verification and full real-Hub interface",
+      "status": "NOT_RUN: nonaccepted v4 blocks before renderer; no success beyond missing authority inferred"
+    },
+    {
+      "decision": "independent Hermes acceptance/custody and applicable accepted v4 scope",
+      "status": "NOT_ACCEPTED_BY_THIS_OFFLINE_DELIVERY"
+    },
+    {
+      "decision": "production hold semantics: material_reopen_admission_enabled does not gate frozen initial reuse, disabling supply blocks resolver, migration acceptance differs from separate runtime qualification",
+      "status": "UNRESOLVED_RESERVED_FOR_MAC_INTEGRATOR_AND_INDEPENDENT_ACCEPTANCE"
+    }
+  ],
+  "execution_limits": {
+    "no_Worker_or_model_calls": true,
+    "no_request002_release": true,
+    "no_economic_or_production_execution": true,
+    "full_compatibility_or_acceptance_pass": false
+  },
+  "inspection_note": "One read-only rg/sed inspection used a wrong relative version-file path and emitted missing-path errors; no source mutation occurred, no checkout/setup or execution failure. The exact file path was obtained from the already pinned source index."
+}
