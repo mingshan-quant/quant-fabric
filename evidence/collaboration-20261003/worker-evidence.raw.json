@@ -1,0 +1,43 @@
+{
+  "schema_version": "worker_lease_continuity_evidence_v1",
+  "task_id": "g1g2-collaboration-20261003-lease-check-001",
+  "task_type": "worker_lease_continuity_canary",
+  "node_id": "local-01",
+  "status_ok": true,
+  "started_at": "2026-10-02T18:09:51.716676+00:00",
+  "finished_at": "2026-10-02T18:10:06.728192+00:00",
+  "requested_duration_seconds": 15,
+  "checkpoint_interval_seconds": 3,
+  "checkpoint_count": 5,
+  "runtime_instance_ids": [
+    "ab6b4f5063394c76ad632dd8ccda4af6"
+  ],
+  "runtime_pids": [
+    2968
+  ],
+  "runtime_source_hashes": [
+    "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa"
+  ],
+  "current_task_consistent": true,
+  "lease_state_path": "C:\\quant-fabric\\workers\\local-01\\work\\active_task_state.json",
+  "checkpoint_path": "C:\\quant-fabric\\workers\\local-01\\work\\lease_continuity_g1g2-collaboration-20261003-lease-check-001.json",
+  "no_trading_started": true,
+  "no_forward_dry_run_started": true,
+  "no_live_small_started": true,
+  "params": {
+    "checkpoint_interval_seconds": 3,
+    "deploy_forbidden": true,
+    "dry_run_forbidden": true,
+    "duration_seconds": 15,
+    "enforce_capabilities": true,
+    "forward_forbidden": true,
+    "handler_schema": "worker_lease_continuity_canary_v1",
+    "live_forbidden": true,
+    "require_worker_version": "V1.1.23.132",
+    "required_capabilities": [
+      "worker_lease_continuity_canary_v1123_42"
+    ],
+    "research_only": true,
+    "task_min_survival_seconds": 900
+  }
+}

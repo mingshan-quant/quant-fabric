@@ -1,0 +1,24 @@
+{
+  "event": "safe_task_ingestion",
+  "timestamp": "2026-10-02T18:14:09.336988+00:00",
+  "source": "g1g2-collaboration-20261003",
+  "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/worker-collaboration-canary-20261003.json",
+  "dry_run": false,
+  "ingested": [],
+  "skipped": [
+    {
+      "task_id": "g1g2-collaboration-20261003-lease-check-001",
+      "reason": "task_id_seen",
+      "latest_status": "completed"
+    }
+  ],
+  "errors": [],
+  "post_write_confirmations": [],
+  "post_write_confirmation_errors": [],
+  "canonical_transaction": null,
+  "task_ledger_owner": "v8_canonical_kernel",
+  "task_ledger_projection": "14_ledgers/tasks.jsonl",
+  "legacy_task_ledger": "cold_audit_read_only",
+  "live_forbidden": true,
+  "capacity_admission": null
+}
