@@ -2,6 +2,21 @@
 
 本仓库是现有分布式量化系统的阶段性源码冻结与可追溯交接，不是新系统上线、生产验收或实盘授权。当前私有仓库 ID 为 `1400728485`；旧仓库 `1400610610` 仅作历史来源，不代替当前基线。
 
+## 当前授权与接续
+
+同一 Mission `CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926` 继续。最新明确任务授权优先于旧基线范围条目：已授权继续 G1/G2 工程、Cloud / Dots 工程交接及有效治理下的有界研究。基线阶段的 Cloud / Dots / 新服务 / 模型调用 / 生产禁用描述是历史范围，不是永久规则，也不自动许可任意启动、调用或生产写入。
+
+研究仍须绑定实际有效的治理 grant、资源账目、期限、范围与领取，业务同意不是机器 grant。`spent65` / H65 不续杯、不退款、不重置，不复活已耗或过期子票；有真实上级可分配资源时才沿原 Hermes 治理链形成新的有界分配。平台受拒 `02` / `403`、凭据、冻结评价、费用、独验与 Owner 资金/交易边界保持。
+
+普通同范围持续委托持续至 Owner 撤销或实质改范围，不因聊天结束或有限单任务 grant 到期自动撤销；有限单任务 grant 仍按实际对象的额度、期限和范围约束执行。审阅者本轮结束后才产生的自身 receipt / signature / Registry 消费不是本轮启动/审阅的循环前提；这不免除合法输入、独验、签署和正式消费，也不允许 Builder 补签。
+
+- [R72 恢复与研究交接](docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md)：截至 2026-10-02 09:48 北京时间，研究首阻塞与实际下一接收者。
+- [最新已记录 R72 状态](docs/R72_PRODUCTION_RECEIVING_20261002.md)：含 09:55 自然读回与 10:09:58 通知 ACK；ACK 不等于正式签署，R13 / Source24 接受与研究领取仍未证。
+- [03:24 归档基线](docs/STATUS_20261002_0324_BJT.md)：保留历史状态，不代替后续 R72 状态或实时检查。
+- [Cloud 工程入口](docs/CLOUD_ENGINEERING.md)与[现行 SOP-2.16](docs/sop/OPERATING_PROFILE_SOP-2.16.md)：复用已建 GitHub 交付桥，暂存不是执行或接受，不走 Cloud 直连绕过拒绝；[SOP-2.15 归档副本](docs/SOP-2.15.md)只作历史来源。
+
+Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受；消息接受不等于工程任务领取。Cloud 任务尚未证明，不宣称已创建或运行。现行 SOP 已由集成者从固定 Drive ID 读回，来源修改时点 `2026-10-02T07:59:21.701Z`；内容身份与采用范围见[本轮接收记录](CURRENT_CONTINUATION.md)。R13 关键路径由 Mac 集成者处理，Cloud 运输工作须按明确写面接收，不竞争生产写入。
+
 ## 目标与职责
 
 - **G1**：近期深化加密货币合约的真实成本后盈利能力，持续发现、验证、采用和提升优势；再依据可验证机会、能力和资源扩展加密货币、区块链与 Web3。首笔盈利或单个策略不是终点。成果需适用费用、未用于调优的数据和真实运行证据，不以加本金、扩范围或多做交易冒充提升。
@@ -32,7 +47,7 @@
 
 Freqtrade `2026.8` 上游固定 `9f10e357a93c1dcf10c2a2b367659214d89c073e`，已有真实 `third_party/freqtrade/project.patch`；Hermes 已捕获 `pyproject.toml` / `uv.lock`。历史第三方 Git commit 按 manifest 保留引用与外部原件，不据此伪造 Owner 历史。部分旧安装不完整且无 Git 基线，其外部 delta 仍需审查，不能宣称全部 vendor 补丁已保全。
 
-## 冻结时点状态
+## 归档冻结时点状态
 
 状态依据既有交接与 2026-10-02 03:24 北京时间入口，不是本次文档任务重新连接生产取得的实时证明。
 
@@ -40,13 +55,13 @@ Freqtrade `2026.8` 上游固定 `9f10e357a93c1dcf10c2a2b367659214d89c073e`，已
 - successor-12 已有真实登记及首提案返回；首提案被拒，第二提案传输被拒，新增有效经济结果仍为 `0`。
 - 材料 V2 / R13 C1-C4 为未部署候选；29 项隔离检查及限定技术复核不是正式签署或 Registry 接受。
 - H65 原生 `exit 0` 但未签署、未 Registry 登记；65 次上级复核预算已耗尽，基线导入不重置预算或退款。
-- 整批仍为 `PARTIAL`。本次不启用 Cloud、Dots、真实交易、模型调用或任何新服务。
+- 归档时整批仍为 `PARTIAL`；当时基线导入不启用 Cloud、Dots、真实交易、模型调用或任何新服务。后续范围按上方当前授权与适用门槛执行，不追溯改写这份基线。
 
 ## 阅读与验收
 
 先读 [操作边界](docs/OPERATING_BOUNDARIES.md)，按 [离线重建](docs/REBUILD.md) 核对，再用 [交接清单](docs/HANDOFF.md) 分别报告源码冻结、克隆证明和生产接受。代理须遵守 [AGENTS.md](AGENTS.md)。
 
-[原 SOP 共享入口](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view) 保持原 ID，以正文版本与内容身份为准；[最新状态入口](https://drive.google.com/file/d/1YY-uCiiktp3uj_TG1KzmxjHX-4XhR95q/view) 保留未完成事项。仓库中的脱敏快照用于离线复核，不替代权威来源。
+[原 SOP 共享入口](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view) 保持原 ID，以正文版本与内容身份为准；[03:24 归档共享入口](https://drive.google.com/file/d/1YY-uCiiktp3uj_TG1KzmxjHX-4XhR95q/view) 保留当时未完成事项。最新已记录状态见上方 R72 入口；均非本次联网读回，仓库脱敏快照不替代权威来源。
 
 首次基线按真实导入记录交付，不伪造历史提交或 PR；以后有意义的变更使用 PR，附范围、测试、风险和必要恢复证据。
 
