@@ -1,5 +1,5 @@
 {
-  "commit": "5c5df2c462eba85581f78ef360cc2530a77675c5",
+  "commit": "e80bd30262d423217d51553b47fbdd0227e247f1",
   "files": [
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source-inputs.json",
@@ -40,6 +40,26 @@
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/retained-interface-result.json",
       "sha256": "1c840072c46fd283f715a24e8a147b7f60c027f64a27767169fc4591ea7994b5",
       "size_bytes": 9962
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/supplement-inputs.json",
+      "sha256": "090037029724cc80667434788beb624eb346bd015084fea495fe056a847367e0",
+      "size_bytes": 3998
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/test_source60_supplement.py",
+      "sha256": "cdf42673215ba4958dfe831d71d1783ab29b0212c435db691da7a644637de158",
+      "size_bytes": 11478
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/input-request-source60.json",
+      "sha256": "9561ec448f4ae56b1d674bd86c898852fae4dd750d3ef08211fae1ae1d19fc4b",
+      "size_bytes": 5582
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-consumption.json",
+      "sha256": "67ce68a443086f1f6af43c94069fac46cfebe42eadc003997cdeda5efa24bc59",
+      "size_bytes": 10456
     }
   ],
   "production_execution": false,
@@ -48,5 +68,5 @@
   "schema": "quant-fabric/hub-engineering-manifest/1",
   "scope": "engineering_custody_only",
   "task_id": "source24-loader-offline-20261003",
-  "tree": "434ad0e1469823f861d0a924b3fcecf09685a663"
+  "tree": "141724acc11a3b884f9ebf32772738af3ef0a190"
 }
