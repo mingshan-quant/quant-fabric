@@ -118,7 +118,7 @@ def correlate(task_id, tasks, results, sources):
         left = {r.get(key) for r in tasks if r.get(key)}
         right = {r.get(key) for r in results if r.get(key)}
         identity_conflict |= bool(left and right and left != right)
-        identities_missing |= bool(left and not right)
+        identities_missing |= bool(left) != bool(right)
     terminal_conflict = len(statuses) > 1 or len(results) > 1
     complete_reads = all(s.get("status") == "READ" and not s.get("parse_errors") for s in sources)
     latest = tasks[-1].get("status") if tasks else None

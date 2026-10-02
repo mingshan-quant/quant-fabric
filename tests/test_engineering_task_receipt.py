@@ -101,6 +101,13 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(self.run_receipt([a], [self.result()])["state"],
                          "UNKNOWN_IDENTITY_OR_STATUS_BINDING")
 
+    def test_reverse_identity_missing(self):
+        for key in ("worker_generation", "runtime_instance_id"):
+            b = self.result()
+            b[key] = "1" * 32
+            self.assertEqual(self.run_receipt([self.task()], [b])["state"],
+                             "UNKNOWN_IDENTITY_OR_STATUS_BINDING")
+
     def test_failed_success_conflict(self):
         self.assertTrue(self.run_receipt([self.task("failed")], [self.result()])["terminal_conflict"])
 
