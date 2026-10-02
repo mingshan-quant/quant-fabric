@@ -44,7 +44,7 @@ C = load("research_development_supply_contract",
 V = load("research_supply_versions", P.parents[2] / "candidate/10_scripts/research_supply_versions.py")
 M = load("research_supply_migration", P / "candidate/research_supply_migration.py")
 R = load("research_development_material_reopen",
-         P.parent / "transition/baseline/research_development_material_reopen.py")
+         REPO / INPUTS["offline_retained_dependency"]["fixture_path"])
 G = load("research_material_projection", P / "candidate/research_material_projection.py")
 OLD = load("_offline_retained_projection", REPO / "runtime/hub/research_material_projection.py")
 S = load("_offline_candidate_supply", P / "candidate/research_development_supply.py")
@@ -58,7 +58,8 @@ class Fixture:
         fixed = ("active_root_contract.py", "canonical_delivery_registry.py",
                  "research_consumer_bootstrap.py")
         names = sorted(M.INITIAL_TRANSPORT_CHANGED) + list(fixed)
-        names += ["synthetic_parser_%02d.py" % i for i in range(18)]
+        names += ["research_development_material_reopen.py"]
+        names += ["synthetic_parser_%02d.py" % i for i in range(17)]
         self.old, self.new, self.bodies = {}, {}, {}
         for name in names:
             if name in fixed:
@@ -67,6 +68,9 @@ class Fixture:
             elif name in M.INITIAL_TRANSPORT_CHANGED:
                 body = (P / "candidate" / name).read_bytes()
                 self.old[name] = C.sha(("# synthetic old parser body " + name).encode())
+            elif name == "research_development_material_reopen.py":
+                body = (REPO / INPUTS["offline_retained_dependency"]["fixture_path"]).read_bytes()
+                self.old[name] = C.sha(body)
             else:
                 body = ("# SYNTHETIC inert parser input " + name + "\n").encode()
                 self.old[name] = C.sha(body)
@@ -390,10 +394,10 @@ class Loader(unittest.TestCase):
                       and ast.unparse(n.test) == "initial is not None and (not rounds or previous_rejection)")
         self.assertNotIn("material_reopen_admission_enabled", ast.unparse(branch))
         self.assertIn("bind_prospective_initial_transport", ast.unparse(branch))
-        reopen_tree = ast.parse((P.parent / "transition/baseline/research_development_material_reopen.py").read_bytes())
+        reopen_tree = ast.parse((REPO / INPUTS["offline_retained_dependency"]["fixture_path"]).read_bytes())
         initial = next(n for n in reopen_tree.body if isinstance(n, ast.FunctionDef) and n.name == "initial_material")
         self.assertNotIn("admission_authority", ast.unparse(initial))
-        # This is a baseline source mapping, NOT the absent closure-r12 actual preimage.
+        # Byte-identical retained dependency alias; full Source60 authentication is absent.
 
 
 class Builders(unittest.TestCase):
