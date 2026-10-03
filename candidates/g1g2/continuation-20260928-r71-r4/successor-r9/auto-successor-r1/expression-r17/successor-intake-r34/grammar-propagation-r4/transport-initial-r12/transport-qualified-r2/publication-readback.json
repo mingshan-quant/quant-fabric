@@ -1,0 +1,310 @@
+{
+  "schema": "quant-fabric/native-github-readback/2",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "actual_code_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+  "actual_code_tree": "4d2901c54ad2ce8451dd77b91f71e17d21b06305",
+  "parent_commit": "f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d",
+  "native_outcomes": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "4d2901c54ad2ce8451dd77b91f71e17d21b06305"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "68386f09ac205e72d3711801a564179b721f03c8"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    },
+    "verified_remote_ref": "68386f09ac205e72d3711801a564179b721f03c8",
+    "ref_update_force": false
+  },
+  "readback": {
+    "source": "Native github.fetch_file, exact code commit, full UTF-8 bodies; locally expected SHA256/byte count and Git blob SHA all matched",
+    "file_count": 23,
+    "new_files": 8,
+    "inherited_runtime_files": 15,
+    "runtime_subset": 19,
+    "total_bytes": 317867,
+    "files": [
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py",
+        "size_bytes": 3112,
+        "sha256": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c",
+        "blob_sha": "66a99f1c706f73218d4b45bb36c2207c8423ead3",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_development_supply.py",
+        "size_bytes": 68335,
+        "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+        "blob_sha": "35691c0ead3633e125ea03487d967b0075e764da",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+        "size_bytes": 55893,
+        "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+        "blob_sha": "8d906a21a82ede35534844437eaaf4ba89c63ef0",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+        "size_bytes": 39376,
+        "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+        "blob_sha": "6755ff8dfe1415ffc697e39e39385f2ae3821c95",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/consumer-migration.conf",
+        "size_bytes": 947,
+        "sha256": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71",
+        "blob_sha": "8d004a83753ae042076e02a1ed672fb7dca02ab2",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/quant-fabric-research-observer",
+        "size_bytes": 1068,
+        "sha256": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7",
+        "blob_sha": "7d91b7b87af2750e3e13d96b1e4ab588b0290b78",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/run-tls.sh",
+        "size_bytes": 1557,
+        "sha256": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b",
+        "blob_sha": "fc3744ce595cae6a17e05c0a15452d9874fe9839",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/run.sh",
+        "size_bytes": 1412,
+        "sha256": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508",
+        "blob_sha": "92bef7cdfbae02635a9913c5e189e9c9607fdbbd",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/qualified_deploy.py",
+        "size_bytes": 18367,
+        "sha256": "e197695d68598bc1cf8381fb862043188fb09c482a5897d46d49b7ac2510e784",
+        "blob_sha": "f84149b43a59257366512bffe5f730a1c2f17c27",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/assembly-plan.json",
+        "size_bytes": 15815,
+        "sha256": "de900a2c782a8e0a6dfd2344786fd093aa613018bb8210c3a9d2cf44ea256d15",
+        "blob_sha": "9dc1cecb0ca6c1b5e98aed340b7cb06c586506ba",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+        "size_bytes": 9727,
+        "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+        "blob_sha": "724e0d2b5df18d714b0834741b0c0dba6bad62ee",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+        "size_bytes": 2648,
+        "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+        "blob_sha": "1bff2c3d78489546a36af7bdade197cb10c139f9",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_version.json",
+        "size_bytes": 3382,
+        "sha256": "b84896898d33d4f4a9cd287c79687b8554b91d8ccbd8dacc67130bfdda816a29",
+        "blob_sha": "6431c1e2198f37e754e8c9258a07a6b874e2b27c",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/material_contract.json",
+        "size_bytes": 1735,
+        "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08",
+        "blob_sha": "b669e8a86066efdfb4937e4dec4884142d3e2a28",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/proposal_interface.json",
+        "size_bytes": 3114,
+        "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670",
+        "blob_sha": "b9cb7d5cb0db97a8a24f5bbd6827ba1d0badbadc",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/README.md",
+        "size_bytes": 6397,
+        "sha256": "aa88197c7cd558e14c262fc0fd7053f87790c5713bc67e3590cade6c3c207aec",
+        "blob_sha": "b52ed7f4feca01315e92032d6cda4b2bae6f68fe",
+        "runtime_member": false,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/bindings.py",
+        "size_bytes": 4539,
+        "sha256": "cde94a8a6ae4187cfb8ad528278ee70c83370582dc93fe8fa5f3994bf22e304d",
+        "blob_sha": "4258cde928424b36aa1a1b29db25475a64f05e25",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/offline-receipt.json",
+        "size_bytes": 3917,
+        "sha256": "055927e5a4c4038e577778e95e45c175fcd3553d07686896e65880bca8b661b1",
+        "blob_sha": "723c7ea62fc797d54b88d8fba33679ff40a4deeb",
+        "runtime_member": false,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/qualification-construction.json",
+        "size_bytes": 26811,
+        "sha256": "c498f560aa63deb0509915a4154082437eafa5f037c81a83b99cc7b40ad36bf4",
+        "blob_sha": "84f5f9a617b806a6e835e2de0eb3b63ad8c6daba",
+        "runtime_member": false,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/qualified_deploy.py",
+        "size_bytes": 4892,
+        "sha256": "5efe845d024c327dcd892181691bcf4ddbab2b9fa798115b248f3623ee42437c",
+        "blob_sha": "8c2d15778e1ce385cd0061fcb3f0290eeec7b4f2",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime_plan.py",
+        "size_bytes": 7364,
+        "sha256": "25daaf0755edfdf6cf2209195c22a69ea01f122e8c0c9ce5394b2a0afe293b44",
+        "blob_sha": "3ffbcc3ffdfe97300a90aaae358b3be98f5f6337",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/source-index.json",
+        "size_bytes": 26890,
+        "sha256": "ed2e3fb1b4e686c3806ecb0b1134bcc03e66497092fb1bff63d48fb17c42335d",
+        "blob_sha": "4aa9f932b6fee0c0e7afdb9ccb53f2f7dd03662f",
+        "runtime_member": true,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/test_mapping.py",
+        "size_bytes": 10569,
+        "sha256": "b4b684e1e86ba577e75cb056e39f0f7814e01f8df165c962d91bc8bb7f3ff938",
+        "blob_sha": "0a3f7a96306088437f9a6b82621ce2d964a3f5f4",
+        "runtime_member": false,
+        "sha256_matches": true,
+        "byte_count_matches": true,
+        "blob_matches": true
+      }
+    ]
+  },
+  "preserved_history": {
+    "original_51_local_sha256_and_byte_checks": true,
+    "original_51_total_bytes": 696163,
+    "original_definition_sha256": "7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893",
+    "remote_compare_base": "f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d",
+    "remote_compare_head": "68386f09ac205e72d3711801a564179b721f03c8",
+    "remote_changes": "8 added R2 files only; no approved payload or audit-publication-r1 modification",
+    "original_51_remote_receipt": {
+      "commit": "f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/audit-publication-r1/payload-publication-readback.json",
+      "sha256": "5b45087c849e918daab9e0aecb949d470625f78473fd2cbee0b74f2a4b29e6ad"
+    }
+  },
+  "separate_metadata_commit": "This receipt and custody/delta definitions are published AFTER the actual code commit. They are not counted in its 8 files or the 19 runtime members. Their final commit/ref/readback is returned in final handoff; self-referential receipt hashes are not claimed.",
+  "no_real_Hub_execution": true,
+  "no_new_rejection_or_route_switch": true,
+  "PR": "NOT_ATTEMPTED_PRIOR_GRAPHQL_FORBIDDEN",
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE"
+}
+
