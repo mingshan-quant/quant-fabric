@@ -1,5 +1,15 @@
 # 当前状态与精确接棒
 
+## 2026-10-03 12:52：运输工程完成，固定导出确认未收到
+
+旧R14退役已独验/消费/真实写入/重放，不重做。原Cloud完成运输候选，但github.create_tree拒绝原50文件调用；本地增加一份发布状态回证后，当前待确认51文件包696163B，清单SHA7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893。拒绝后未重试或改路线，未确认创建tree、未调用create_commit/update_ref；12:50本Mac实际远端核Source24分支仍34a352b33fc35349306052db6017f6e35d7d924f。12:53原Cloud诊断终结，固定资产可恢复，当前没有导出在执行。
+
+主会话已提出一次该固定包向既有私有repo1400728485/原分支导出的具体确认，截至本检查点无答复。Dot已将停止条件加入原事件与两小时兜底；原Cloud保全资产。本消息及旧通用批准不代该确认，002仍不放行；后续还需适用Hub托管、独验和生产采用，不能把候选测试当完成。整批PARTIAL，新经济结果0，实盘未就绪，Mac现场集成责任未全部移交。
+
+Dot报告同阶段Google01文件1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1的6fc增量已全文核验（47135B/SHA72620b2dfdcbff238f33b9227c2f76f3bd4e5b6f5aeae3a72dcda6093d6ab4ac）；不含被拒包及本检查点，不代Mac独立Drive读回。12:50同挂载点可用6743715840B，12:52自然Worker监测仍DURABLE_AUTONOMY_PROVEN；日报冷读资格未解决，无生产DDL或超时放宽。
+
+完整范围、同身份接收者及有时点证据见[原协作入口](WORKFLOW_INTEGRATION_20261003.md)。以下旧检查点仅是历史。
+
 ## 2026-10-03 11:58：旧治理epoch已实际退役，运输采用在途
 
 原Cloud修订34a352b的新退役入口已由Hermes限定签署并被原Registry消费。11:56:19Hub真实运行exit0，旧过期工程receiver配置enabled=false；11:58:17新进程同身份重放exit0，受控7文件/目录成员字节未变。没有改旧费用、DB、冻结caller或当前successor12政策。签署f0af053bf6f254ff21580f11db3c15745605c988c1b4de0798d070a0d95092fc、Registry事件ffc0c2e5b1edbd3a1fc6f01434aff19e34b6bba9336cffd4a558a1fbd8970aee只覆盖SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1，不含运输或经济准入。

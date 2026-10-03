@@ -1,0 +1,38 @@
+{
+  "schema_version": "reporting_metadata_plan_observation_v1",
+  "observed_at": "2026-10-03T04:50:39.037941+00:00",
+  "host": "cloud-hub-01",
+  "database": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+  "access": "SQLITE_MODE_RO_QUERY_ONLY",
+  "sqlite_version": "3.53.1",
+  "page_count": 90101,
+  "page_size": 4096,
+  "outbox_row_count": 7339,
+  "existing_indexes": [
+    "sqlite_autoindex_outbox_1",
+    "sqlite_autoindex_outbox_2",
+    "outbox_pending_idx"
+  ],
+  "header_query_plan": [
+    [5, 0, 223, "SCAN outbox USING INDEX sqlite_autoindex_outbox_2"]
+  ],
+  "metadata_query_elapsed_seconds": 0.017985187470912933,
+  "separate_dbstat_probe": {
+    "budget_seconds": 4,
+    "result": "SQLITE_INTERRUPTED",
+    "complete_aggregation_obtained": false
+  },
+  "interpretation": "NONCOVERING_SCAN_IS_A_COLD_READ_BOTTLENECK_CANDIDATE_NOT_COMPLETE_CAUSAL_PROOF",
+  "production_ddl_executed": false,
+  "timeout_changed": false,
+  "protected_results_parsed": false,
+  "old_report_seal_rewritten": false,
+  "report_candidate_deployed": false,
+  "space_same_mount": {
+    "total_bytes": 41881894912,
+    "used_bytes": 33202536448,
+    "available_bytes": 6743715840,
+    "recovery_floor_bytes": 4294967296
+  },
+  "net_cleanup_claimed": false
+}

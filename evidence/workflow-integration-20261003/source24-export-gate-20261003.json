@@ -1,0 +1,63 @@
+{
+  "schema_version": "source24_export_gate_observation_v1",
+  "observed_at": "2026-10-03T04:52:25Z",
+  "business_time": "2026-10-03T12:52:25+08:00",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "scope": "STATUS_METADATA_ONLY_NOT_REJECTED_PAYLOAD",
+  "cloud_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "cloud_engineering_turn": "01a0ffe3-14dd-7653-9fc5-c7de3fceaa3d",
+  "cloud_diagnostic_turn": "01a10012-5d6f-76cd-b410-10af7c45f450",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "last_remote_commit_verified_by_mac": "34a352b33fc35349306052db6017f6e35d7d924f",
+  "rejected_operation": "github.create_tree",
+  "rejection_time_utc_evidence_bounds": [
+    "2026-10-03T04:37:32Z",
+    "2026-10-03T04:40:30Z"
+  ],
+  "precise_rejection_timestamp_exposed": false,
+  "original_rejected_call": {
+    "files": 50,
+    "content_bytes": 693621,
+    "arguments_sha256": "2d914d2afafe1f3bd4757cf7a96d679da80389b31c34833ddcd7351b98b84d4a",
+    "provenance": "CLOUD_LOCAL_PRESERVED_ARGUMENT_DIAGNOSTIC"
+  },
+  "current_package_requested_confirmation": {
+    "files": 51,
+    "content_bytes": 696163,
+    "delivery_definition_sha256": "7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893",
+    "difference": "ONE_LOCAL_PUBLICATION_STATUS_RECEIPT_ADDED_AFTER_DENIAL",
+    "owner_response_received": false
+  },
+  "cloud_reported_after_stop": {
+    "second_create_tree_attempted": false,
+    "ongoing_export": false,
+    "tree_creation": "NOT_CONFIRMED",
+    "create_commit_called": false,
+    "update_ref_called": false,
+    "alternate_route_used": false
+  },
+  "cloud_local_asset_recovery": {
+    "per_file_hash_and_size_checks": "PASS_REPORTED_BY_CLOUD",
+    "candidate_mutated_by_diagnostic": false,
+    "new_or_generated_files": 23,
+    "existing_repository_originals": 15,
+    "historical_pin_matched_full_repository_body_not_confirmed": 13,
+    "finite_sensitive_scan": "NO_SECRET_OR_PRIVATE_ACCOUNT_DATA_FOUND",
+    "professional_secret_scan_receipt": "NOT_AVAILABLE"
+  },
+  "dot_existing_consumers_stop_condition_recorded": [
+    "6abf6770960c8191b28b1205f1274efb",
+    "6abf6872ccc481918cb19a69c9d39586"
+  ],
+  "new_scheduler_created": false,
+  "remaining_after_confirmation": [
+    "APPLICABLE_HUB_CUSTODY_QUALIFICATION",
+    "INDEPENDENT_TRANSPORT_ACCEPTANCE_AND_REGISTRY",
+    "QUALIFIED_PRODUCTION_ADOPTION",
+    "ORIGINAL_GOVERNANCE_RESEARCH_RESOURCE_VERIFICATION"
+  ],
+  "request002_released": false,
+  "new_economic_results": 0,
+  "builder_self_signed": false
+}
