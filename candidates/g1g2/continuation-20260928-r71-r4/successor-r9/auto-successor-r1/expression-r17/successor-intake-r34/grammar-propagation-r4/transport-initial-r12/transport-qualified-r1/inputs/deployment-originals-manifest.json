@@ -1,0 +1,36 @@
+{
+  "schema": "quant-fabric/frozen-transport-deployment-inputs/1",
+  "observed_utc": "2026-10-03T04:16:52.412697+00:00",
+  "source_host": "cloud-hub-01",
+  "files": [
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/deploy_accepted.py",
+      "file": "r18-deploy_accepted.py",
+      "sha256": "259ee3bc6f15e1c0fb99c84ea851cf31fff6375c799e3b534541ff6fc27bac73",
+      "size_bytes": 21460
+    },
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/deploy_accepted.py",
+      "file": "r24-deploy_accepted.py",
+      "sha256": "1db585acab20a92ea7434bf071f043ac1003c1256442c71508f25ffe021f3a45",
+      "size_bytes": 10158
+    },
+    {
+      "source": "/etc/cron.d/quant-fabric-research-observer",
+      "file": "quant-fabric-research-observer",
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1",
+      "size_bytes": 1014
+    },
+    {
+      "source": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf",
+      "file": "consumer-migration.conf",
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c",
+      "size_bytes": 893
+    }
+  ],
+  "frozen_pin_match": true,
+  "secret_scan": "NO_SECRET_VALUES_IN_FETCHED_CODE_AND_LAUNCHER_TEXT",
+  "scope": "EXACT_EXISTING_DEPLOYMENT_INPUTS_NOT_NEW_AUTHORITY",
+  "acceptance": false,
+  "dispatch": false
+}

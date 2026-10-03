@@ -1,0 +1,78 @@
+{
+  "schema": "quant-fabric/bounded-historical-assembly-inputs/1",
+  "production_evidence": false,
+  "aliases": {
+    "source60-manifest.actual.json": {
+      "file": "source60-manifest.actual.json",
+      "bytes": 70698,
+      "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6"
+    },
+    "preconditions.actual.json": {
+      "file": "preconditions.actual.json",
+      "bytes": 31084,
+      "sha256": "8d4ba68e5d778ed261e1dd73b0df47dd3aa800ae4fb2ba2bd14dee03a47ba96e"
+    },
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json": {
+      "file": "policy.json",
+      "bytes": 5261,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    "09_configs/research_programs_v1.json": {
+      "file": "registry-before.json",
+      "bytes": 9882,
+      "sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf"
+    },
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/consumer_version.json": {
+      "file": "consumer_version.json",
+      "bytes": 3382,
+      "sha256": "1b5542c6b9d6b20cc323d75af44cc64434ce2c6c9a087da9ff0b5b6f5ed6ee47"
+    },
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/proposal_interface.json": {
+      "file": "proposal_interface.json",
+      "bytes": 3114,
+      "sha256": "7278cfa0896b258544b020ae4ee297b25686451f7e736270184599aeadc6204f"
+    },
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/material_contract.json": {
+      "file": "material_contract.json",
+      "bytes": 1735,
+      "sha256": "8221894292137ebaeb1b5d8a5b475a6f072273472fe9ebfe374284a1d780eb58"
+    },
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json": {
+      "file": "original001-request.json",
+      "bytes": 72372,
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+    },
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/decision.json": {
+      "file": "original001-decision.json",
+      "bytes": 4048,
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7"
+    },
+    "independent-review/pending-reconcile-r1/owner/pending_decision_adapter.py": {
+      "file": "original-adapter.py",
+      "bytes": 3112,
+      "sha256": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10"
+    },
+    "06_services/cloud-hub-api/run.sh": {
+      "file": "launcher-before-run.sh",
+      "bytes": 1358,
+      "sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5"
+    },
+    "06_services/cloud-hub-api/run-tls.sh": {
+      "file": "launcher-before-run-tls.sh",
+      "bytes": 1503,
+      "sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71"
+    },
+    "__host__/etc/cron.d/quant-fabric-research-observer": {
+      "file": "launcher-before-quant-fabric-research-observer",
+      "bytes": 1014,
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1"
+    },
+    "__host__/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf": {
+      "file": "launcher-before-consumer-migration.conf",
+      "bytes": 893,
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c"
+    }
+  },
+  "descriptor_reconstruction": "Original semantic constants, exact real policy pins",
+  "launcher_reconstruction": "Two API scripts reverse-prefix reconstructed and match genuine H60 SHA; two host originals exact SSH443 handoff d92634359bb92aff58cf5f962e09060f1ea94570"
+}

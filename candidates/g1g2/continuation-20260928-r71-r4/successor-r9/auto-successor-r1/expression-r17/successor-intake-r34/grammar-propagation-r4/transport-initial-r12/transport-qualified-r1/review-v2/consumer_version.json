@@ -1,0 +1,87 @@
+{
+  "retired07": "HISTORICAL_DISPLAY_ONLY_NO_ADMISSION_OR_FALLBACK",
+  "schema_version": "research_supply_consumer_version_v1",
+  "sources": [
+    {
+      "path": "10_scripts/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "10_scripts/fresh_behavior_identity.py",
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+    },
+    {
+      "path": "10_scripts/research_consumer_bootstrap.py",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "path": "10_scripts/research_development_finite_allocation.py",
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+    },
+    {
+      "path": "10_scripts/research_development_governance.py",
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+    },
+    {
+      "path": "10_scripts/research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "10_scripts/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "10_scripts/research_development_operational_allocation.py",
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+    },
+    {
+      "path": "10_scripts/research_development_successor07.py",
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+    },
+    {
+      "path": "10_scripts/research_development_supply.py",
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "path": "10_scripts/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "10_scripts/research_material_contract.py",
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+    },
+    {
+      "path": "10_scripts/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "10_scripts/research_proposal_abstention.py",
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+    },
+    {
+      "path": "10_scripts/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "10_scripts/research_proposal_layout_derivation.py",
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+    },
+    {
+      "path": "10_scripts/research_proposal_layout_resume.py",
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+    },
+    {
+      "path": "10_scripts/research_proposal_rejection.py",
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+    },
+    {
+      "path": "10_scripts/research_supply_migration.py",
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "path": "10_scripts/research_supply_versions.py",
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    }
+  ],
+  "version": "r21-scoped-layout-correction-and-arithmetic-identity"
+}

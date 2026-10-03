@@ -1,0 +1,100 @@
+{
+  "reason": "proposal_interface:declared_features_not_executed:basis_mean,basis_std",
+  "rejection_detail": {
+    "declared_parent_lineage": null,
+    "experiment_kind": "MECHANISM",
+    "followup_keys": [
+      "execution_contract",
+      "experiment_kind",
+      "fresh_reason",
+      "information_source",
+      "mechanism_relation",
+      "parent_lineage"
+    ],
+    "startup_allowed_range": "24..240",
+    "startup_candle_count": 240
+  },
+  "resolved_at": "2026-10-01T14:15:28.637701+00:00",
+  "source_reference": {
+    "claim_id": "0495c1eb490442c29f33373c67c17e54",
+    "commit_seq": 5463,
+    "completion_verification": {
+      "completion_policy_sha256": "9008cae8f41427522a7ba6b2c44c5123e4f0d94f102d55468007b2999da98b02",
+      "contract": "qf_structured_completion_v130",
+      "economic_evidence": false,
+      "model_requests": 1,
+      "proof_scope": "CLIENT_GUARD_AND_OFFICIAL_ADAPTER_REQUEST",
+      "provider_served_identity": "UNVERIFIED",
+      "route_approval": "SUPPORTED_ADAPTER_PER_RUN_SELECTION",
+      "route_selection_basis": "CURRENT_REGISTERED_DEFAULT_FROZEN_PER_RUN",
+      "selected_route": {
+        "model": "deepseek-flash",
+        "provider": "deepseek-official"
+      },
+      "usage": {
+        "cache_read_tokens": 256,
+        "completion_tokens": 1558,
+        "prompt_tokens": 8897,
+        "reasoning_tokens": 0,
+        "total_tokens": 10455
+      },
+      "wire_policy": {
+        "max_tokens": 8192,
+        "model": "deepseek-flash",
+        "reasoning_effort": "none",
+        "response_format": "json_object",
+        "thinking": "disabled"
+      },
+      "wire_requests": 1
+    },
+    "economic_evidence": false,
+    "path": "/opt/quant-fabric/03_evidence/inbox/2026-10-01T14-07-20_local-01_5cb19cae0906_deepseek_harness_real_research_local-01_20261001T140714Z.json",
+    "sha256": "4acbf3494ff177fff56f306cea8cd2a8855f312ab46adcd3a583d3517ec6cf2a",
+    "task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+    "usage": {
+      "cache_read_tokens": 256,
+      "completion_tokens": 1558,
+      "compressed_session_files": 0,
+      "prompt_tokens": 8897,
+      "reasoning_tokens": 0,
+      "session_artifact_sha256": "ac79740f53295c368a87010e527667a634d63a46d75f8fa41a4b9e68bf6c4758",
+      "session_artifacts": [
+        {
+          "bytes": 87002,
+          "decoder": "raw-jsonl",
+          "relative_path": "--C-WINDOWS-TEMP-qf-dsh-real-h6unjbgb-workspace--/session-88e63725-5e33-4a45-a594-6c6ed3eea69a/session.jsonl",
+          "sha256": "4d160cb5b1fd53770a44a92e684bfa817c41e1e651b899a00e0dddd6b9bb8279"
+        }
+      ],
+      "session_baseline_files": 0,
+      "session_baseline_inventory_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "session_compression": "none",
+      "session_decoders": [
+        "raw-jsonl"
+      ],
+      "session_jsonl_files": 1,
+      "session_new_or_changed_files": 1,
+      "session_overlay_sha256": "87274b476044307c90a143f3c8183e2d59687870d0d5a5981878a03cf613c681",
+      "session_root_contract": "explicit --patch session-persistence-jsonl.root",
+      "session_root_path_sha256": "1e73621aca7450a24122d80358af110988b3a6a6f5243a5e476d28cecf81124c",
+      "session_root_source": "per-run official --patch overlay; inherited DSH_HOME credentials",
+      "session_storage_files": 1,
+      "total_tokens": 10455,
+      "usage_accounting_contract": "official_session_attempt_accounting_v129",
+      "usage_attribution_errors": [],
+      "usage_decode_errors": [],
+      "usage_duplicate_copies_suppressed": 1,
+      "usage_observation_source": "deepseek_harness_session_persistence_jsonl",
+      "usage_record_refs": [
+        {
+          "file_sha256": "4d160cb5b1fd53770a44a92e684bfa817c41e1e651b899a00e0dddd6b9bb8279",
+          "relative_path": "--C-WINDOWS-TEMP-qf-dsh-real-h6unjbgb-workspace--/session-88e63725-5e33-4a45-a594-6c6ed3eea69a/session.jsonl",
+          "seq": 1570,
+          "type": "assistant/message"
+        }
+      ],
+      "usage_records": 1
+    }
+  },
+  "status": "PROPOSAL_REJECTED"
+}

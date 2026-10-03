@@ -1,0 +1,19 @@
+{
+  "PR_retry": false,
+  "action": "github.create_tree",
+  "approval_needed": "Explicit approval to export this fixed payload to the repository and branch; still subject to native review",
+  "created_commit": null,
+  "created_tree": null,
+  "pushed_commit": null,
+  "reason": "The tree uploads a large bundle containing private historical requests, evidence, source snapshots, and internal paths to an unverified GitHub repository; the user authorized pushing the bounded candidate branch but not exporting these sensitive payloads.",
+  "remote_readback": "34a352b33fc35349306052db6017f6e35d7d924f",
+  "requested_base_commit": "34a352b33fc35349306052db6017f6e35d7d924f",
+  "requested_branch": "codex/source24-loader-offline-20261003",
+  "requested_files": 50,
+  "requested_repository": "aba415319ming/quant-fabric",
+  "requested_utf8_bytes": 693621,
+  "route_switch": false,
+  "schema_version": "quant-fabric/native-publication-status/1",
+  "status": "AUTO_REVIEW_REJECTED",
+  "write_retry": false
+}

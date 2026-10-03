@@ -1,0 +1,222 @@
+{
+  "PR": "NOT_ATTEMPTED_PRIOR_GRAPHQL_FORBIDDEN_NO_RETRY",
+  "actual_hub": {
+    "HMAC_CurrentRoot_Registry": "NOT_RUN",
+    "held_CAS": "NOT_RUN",
+    "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+    "qualified_drycheck": "NOT_RUN",
+    "runtime_probe": "NOT_RUN"
+  },
+  "assembly": {
+    "command": "python -B assemble.py > /tmp/source24-qualified-assembly-result.json",
+    "exit_code": 0,
+    "launchers": 4,
+    "owner_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "production_written": false,
+    "replacements": 3,
+    "scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "sources": 24
+  },
+  "at": "2026-10-03T04:37:32.406958+00:00",
+  "failures_preserved": [
+    "Historical missing assembly aliases and native exact-path 404s stopped; resolved by bounded Mac originals, never retried via another route",
+    "Initial offline stage emitted partial data before absent host launcher; then assembly failed missing index; explicit index/materialization corrected",
+    "Informational output relative_to mismatch happened after successful assembly; no production or freeze write",
+    "Local finalization script initially lacked candidate directory on Python sys.path; fixed local import path, then exact 50-file finalization succeeded; no production effects"
+  ],
+  "github_is_not_acceptance": true,
+  "hub_namespace": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1",
+  "identities": {
+    "deployment_originals_commit": "d92634359bb92aff58cf5f962e09060f1ea94570",
+    "engineering_not_assumed_merged": true,
+    "engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "nested_originals_commit": "c0ff15ff3bd72d6f87f1f2c20236c9834d49be59",
+    "prior_branch_head": "34a352b33fc35349306052db6017f6e35d7d924f",
+    "retirement_custody_commit": "6fc27a4d3c0d8676ebd0f696fd36920d10f59084",
+    "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_pr8_requested": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "sop_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+  },
+  "no_actions": {
+    "Worker_runs": 0,
+    "deploy": false,
+    "economic_runs": 0,
+    "merge": false,
+    "new_resources": 0,
+    "paid_calls": 0,
+    "production_writes": 0,
+    "root_governance_edits": 0,
+    "signatures": 0
+  },
+  "publication": {
+    "PR_retry": false,
+    "action": "github.create_tree",
+    "approval_needed": "Explicit approval to export this fixed payload to the repository and branch; still subject to native review",
+    "created_commit": null,
+    "created_tree": null,
+    "pushed_commit": null,
+    "reason": "The tree uploads a large bundle containing private historical requests, evidence, source snapshots, and internal paths to an unverified GitHub repository; the user authorized pushing the bounded candidate branch but not exporting these sensitive payloads.",
+    "remote_readback": "34a352b33fc35349306052db6017f6e35d7d924f",
+    "requested_base_commit": "34a352b33fc35349306052db6017f6e35d7d924f",
+    "requested_branch": "codex/source24-loader-offline-20261003",
+    "requested_files": 50,
+    "requested_repository": "aba415319ming/quant-fabric",
+    "requested_utf8_bytes": 693621,
+    "route_switch": false,
+    "schema_version": "quant-fabric/native-publication-status/1",
+    "status": "AUTO_REVIEW_REJECTED",
+    "write_retry": false
+  },
+  "recipients": {
+    "custody": "Dot and parent",
+    "integrator_acceptance_production": "Original Mac / original Hermes"
+  },
+  "remaining": [
+    "Mac actual current unchanged retired receiver path/sha",
+    "Applicable original-Hermes held engineering decision/current Root/latest Registry/independent qualification actor",
+    "Exact live Source60/source/owner/launcher/Registry CAS and original four locks/drain/restore/readiness",
+    "Actual no-dispatch runtime interface proof and separate independent runtime acceptance; no future receipt fabricated",
+    "Research admission/remaining ledger/receiver/Worker acceptance for follow-on; no request002 release"
+  ],
+  "repository_namespace": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1",
+  "research": {
+    "caps": {
+      "economic": 1,
+      "proposals": 2
+    },
+    "expires_at": "2026-10-07T13:49:29Z",
+    "old001_rebuilt": false,
+    "policy": "successor12",
+    "policy_sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+    "release002": false,
+    "remaining": "NOT_INFERRED_REQUIRES_ORIGINAL_LEDGER"
+  },
+  "retirement": {
+    "cloud_live_replay": false,
+    "fixed_evidence_commit": "6fc27a4d3c0d8676ebd0f696fd36920d10f59084",
+    "new_installer_requires_receiver_disabled": true,
+    "status": "PARENT_REPORTED_ACCEPTED_EXECUTED"
+  },
+  "runtime": {
+    "checkout_branch": "work",
+    "checkout_clean": true,
+    "checkout_head": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "engineering_materialization": "/workspace/source24-pr4-offline",
+    "kernel": "6.18.44",
+    "machine": "x86_64",
+    "materialization_is_git_checkout": false,
+    "python": "3.12.14",
+    "repository_checkout": "/workspace/quant-fabric",
+    "shell": "bash",
+    "system": "Linux"
+  },
+  "schema_version": "quant-fabric/source24-qualified-engineering-receipt/1",
+  "source_input_manifests": [
+    {
+      "bytes": 4311,
+      "path": "inputs/index.json",
+      "sha256": "aa85f0dab2e480668f5c2cf20e7c13541667fc1dff756672f0f4ba67695d53be"
+    },
+    {
+      "bytes": 1578,
+      "path": "inputs/deployment-originals-manifest.json",
+      "sha256": "e48336994a8c80f3752f7457eea9734aaef49507d25ec2691ea211cf975e70fa"
+    },
+    {
+      "bytes": 1352,
+      "path": "inputs/nested-manifest.json",
+      "sha256": "1e6156b8615274eb0b792f1980aff7d4be625047dcea4ebc23070a3258b80e31"
+    },
+    {
+      "bytes": 2789,
+      "path": "inputs/research-reservation-custody.json",
+      "sha256": "9a344d4672705bf9e4519381ff31b1240264adf6a64d792f87e6f6aae94db13d"
+    }
+  ],
+  "task": {
+    "actual_routing": "NOT_EXPOSED",
+    "branch": "codex/source24-loader-offline-20261003",
+    "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "published_version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+    "requested_routing": "GPT-6.1 Sol / High / Standard",
+    "root": "g1g2-ascent-20260926",
+    "saved_config": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758"
+  },
+  "tests": {
+    "boundaries": [
+      "Synthetic receipts/resources are parser fixtures, not signatures/acceptance/grants",
+      "Source60 authority and crypto success are explicit mocks; genuine acceptance empty-actor rejection uses original parser",
+      "Actual original atomic/byte-CAS/guarded restore/recovery/drain/readiness budget in temporary roots; systemctl/start/HTTP/TLS health are explicit seams",
+      "No old suite or launcher/main/production probe executed"
+    ],
+    "commands": [
+      {
+        "cases": 14,
+        "command": "python -B -m unittest -v test_qualified_transport",
+        "exit_code": 0,
+        "note": "Initial new implementation; fixture ResourceWarning then fixed",
+        "seconds": 0.117
+      },
+      {
+        "cases": 15,
+        "command": "python -B -m unittest -v test_qualified_transport",
+        "exit_code": 0,
+        "note": "Required after real byte-CAS reuse and new race counterexample",
+        "seconds": 0.185
+      },
+      {
+        "cases": 19,
+        "command": "python -B -m unittest -v test_qualified_transport",
+        "exit_code": 0,
+        "note": "Required after adding qualified drycheck cases",
+        "seconds": 0.254
+      },
+      {
+        "cases": 4,
+        "command": "python -B -m unittest -v test_qualified_transport.QualifiedDrycheck",
+        "exit_code": 0,
+        "note": "After current retired receiver and code row bindings",
+        "seconds": 0.079
+      },
+      {
+        "cases": 5,
+        "command": "python -B -m unittest -v test_qualified_transport.QualifiedDrycheck",
+        "exit_code": 1,
+        "note": "Actual policy reference bytes field exposed held_registry path/sha comparison defect; corrected both reference and pointer projections",
+        "seconds": 0.101
+      },
+      {
+        "cases": 5,
+        "command": "python -B -m unittest -v test_qualified_transport.QualifiedDrycheck",
+        "exit_code": 0,
+        "note": "Corrected actual policy reference shape; expiry and retired-receiver counterexamples",
+        "seconds": 0.153
+      },
+      {
+        "cases": 4,
+        "command": "python -B -m unittest -v test_qualified_transport.ActualAssembly test_qualified_transport.RetainedTransportBounds",
+        "exit_code": 0,
+        "note": "Real historical assembly/AST delta,48+48 grid/missing rows,UTF8 27000 and argv UTF16 29999/30000",
+        "seconds": 0.121
+      },
+      {
+        "cases": 7,
+        "command": "python -B -m unittest -v test_qualified_transport.RetainedHelperCompatibility test_qualified_transport.QualifiedDrycheck",
+        "exit_code": 0,
+        "note": "Final actual nested helper interfaces/recovery and signed row bindings",
+        "seconds": 0.168
+      }
+    ],
+    "incremental": true,
+    "total_unique": 26,
+    "unique_new_cases": {
+      "ActualAssembly": 2,
+      "CAS": 7,
+      "QualifiedDrycheck": 5,
+      "RetainedHelperCompatibility": 2,
+      "RetainedTransportBounds": 2,
+      "RuntimeGate": 8
+    }
+  }
+}

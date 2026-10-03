@@ -1,0 +1,98 @@
+{
+  "changes_old_requests": false,
+  "does_not_guarantee_valid_model_output": true,
+  "request_grammar": {
+    "capability_source": "authenticated_validator_inputs_renderer_behavior",
+    "changes_old_requests": false,
+    "historical_renderer": "retain_exact_v2_grammar",
+    "prospective_context_field": "request_grammar_projection",
+    "schema_version": "research_request_grammar_projection_v1",
+    "v3_operators": [
+      "add",
+      "subtract",
+      "divide"
+    ]
+  },
+  "rules": {
+    "candle_or_informative_source_fields": [
+      "kind",
+      "column",
+      "lag_buckets"
+    ],
+    "economic_effect": "none; proposal rejection is not economic rejection",
+    "feature_fields": [
+      "name",
+      "source",
+      "transforms"
+    ],
+    "feature_source_fields": [
+      "kind",
+      "feature"
+    ],
+    "feature_use": "all declared features must reach at least one signal via dependency edges",
+    "followup_fields": [
+      "execution_contract",
+      "experiment_kind",
+      "fresh_reason",
+      "information_source",
+      "mechanism_relation",
+      "parent_lineage"
+    ],
+    "lookback": {
+      "difference_or_pct_change": "age += periods",
+      "feature_source": "inherited parent age",
+      "limit": "every feature age <= frozen policy.max_lookback_bars",
+      "multiply_feature": "age = max(age, referenced_feature_age)",
+      "raw_source": "lag_buckets >= 1",
+      "rolling": "age += window - 1 + baseline_lag; full windows only",
+      "v3_arithmetic_feature": "add/subtract/divide: age = max(age, prior feature age); no fill"
+    },
+    "narrative": "hypothesis must match executed math; graph reachability is necessary, not proof of prose equivalence",
+    "root_fields": [
+      "schema_version",
+      "research_only",
+      "live_forbidden",
+      "deploy_forbidden",
+      "dry_run_forbidden",
+      "timeframe",
+      "startup_candle_count",
+      "features",
+      "runtime_inputs",
+      "signals",
+      "risk",
+      "can_short",
+      "builder_translation_contract_sha256"
+    ],
+    "startup_candle_count": [
+      24,
+      240
+    ]
+  },
+  "schema_version": "research_proposal_interface_v2",
+  "sources": [
+    {
+      "path": "10_scripts/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "10_scripts/research_development_supply.py",
+      "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+    },
+    {
+      "path": "10_scripts/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "10_scripts/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "10_scripts/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "10_scripts/research_material_projection.py",
+      "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5"
+    }
+  ]
+}
