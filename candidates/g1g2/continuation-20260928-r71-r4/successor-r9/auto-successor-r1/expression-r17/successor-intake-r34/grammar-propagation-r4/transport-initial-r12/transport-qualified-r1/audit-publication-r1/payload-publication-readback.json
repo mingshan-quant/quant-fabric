@@ -1,0 +1,454 @@
+{
+  "branch": "codex/source24-loader-offline-20261003",
+  "custody": {
+    "GitHub_publication_not_Hermes_acceptance": true,
+    "Hub_member_limit": 32,
+    "automatic_enqueue": false,
+    "guard_change": false
+  },
+  "effects": {
+    "deploy": false,
+    "historical_bodies_added": false,
+    "merge": false,
+    "new_engineering_tests": 0,
+    "new_research_budget": false,
+    "new_task": false,
+    "payload_bytes_changed": false,
+    "request002_release": false
+  },
+  "fixed_definition": {
+    "bytes": 40343,
+    "interpretation": "Original local pre-publication definition keeps source_commit=null and historical refusal state; payload_commit above is the actual successful publication. This audit does not repin or replace that definition.",
+    "original_bytes_preserved": true,
+    "original_local_source_commit": null,
+    "original_local_status": "LOCAL_REVIEWABLE_CANDIDATE_NATIVE_PUBLICATION_REJECTED",
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/audit-publication-r1/fixed-local-delivery-definition.json",
+    "sha256": "7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893"
+  },
+  "members": [
+    {
+      "bytes": 5788,
+      "git_blob_sha1": "829e4aed41442e774da7a26f3e4499aa21ce24dd",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/README.md",
+      "sha256": "8f897fba2b288bec1c6d308026da6fa3ec2f625be97b834abdbce9b263304c64"
+    },
+    {
+      "bytes": 2482,
+      "git_blob_sha1": "fc1c9133203ff8fcdad84f2beac9be1bce70895e",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/assemble.py",
+      "sha256": "6d802a023b0f84dded3ec36c7fa4fe3cbfe8d662ce9be7972e13d42c5517a5bd"
+    },
+    {
+      "bytes": 3112,
+      "git_blob_sha1": "66a99f1c706f73218d4b45bb36c2207c8423ead3",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py",
+      "sha256": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c"
+    },
+    {
+      "bytes": 68335,
+      "git_blob_sha1": "35691c0ead3633e125ea03487d967b0075e764da",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_development_supply.py",
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "bytes": 55893,
+      "git_blob_sha1": "8d906a21a82ede35534844437eaaf4ba89c63ef0",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "bytes": 39376,
+      "git_blob_sha1": "6755ff8dfe1415ffc697e39e39385f2ae3821c95",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "bytes": 9742,
+      "git_blob_sha1": "eecd3c96593a11b19362981ca54b4e14ec09d9b3",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/engineering-receipt.json",
+      "sha256": "3eb2d6d392ae3f62b0f604feab58eaae2fed3e9d6d31535dc17a9ed9290b06cc"
+    },
+    {
+      "bytes": 7397,
+      "git_blob_sha1": "93bef5cb5401faa4437466e46e4af0febfa3fe7a",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/deployment-contracts.py",
+      "sha256": "17f2a3bcc65dc9fc0252c7165d85ebd9ddff3ef0c498e01b65483c6a1df16a02"
+    },
+    {
+      "bytes": 14531,
+      "git_blob_sha1": "87c192f7db37740fd1ca65b63b9b49c2de004bba",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/deployment-deploy.py",
+      "sha256": "00f05b65fb58a7bedf9b08a882b060c369c9a49ccec3fa35f58385a24bad012e"
+    },
+    {
+      "bytes": 9843,
+      "git_blob_sha1": "99b05590465a1de48d399d782cdaf40cf7e5e128",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/pending-consumer-r8-deployment-common.py",
+      "sha256": "0877d9977c39d49300d6a92ad1ac344ba22aa7a8be71a8205a194435a69663a3"
+    },
+    {
+      "bytes": 21460,
+      "git_blob_sha1": "b645ac1e819733913dcf508f7ef139fd0a4c6d4a",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/r18-deploy_accepted.py",
+      "sha256": "259ee3bc6f15e1c0fb99c84ea851cf31fff6375c799e3b534541ff6fc27bac73"
+    },
+    {
+      "bytes": 10158,
+      "git_blob_sha1": "196b9d535032d66dfd9399d3e507f7781337bda7",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/r24-deploy_accepted.py",
+      "sha256": "1db585acab20a92ea7434bf071f043ac1003c1256442c71508f25ffe021f3a45"
+    },
+    {
+      "bytes": 26067,
+      "git_blob_sha1": "08ef343e7fd65aad9ce5bf8cb4c253a18b1b65e9",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/retained-deploy_accepted.py",
+      "sha256": "2565b1c8f6f1b108313e9724cc7db698f2278bbb7e304526dc22589973ef25fa"
+    },
+    {
+      "bytes": 3432,
+      "git_blob_sha1": "5f9edbd6d71b4fbab3bba385ca8c99b47c6a7be5",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/fixtures/retained-legacy_terminal_guard.py",
+      "sha256": "63ad6614908e757bf8a644da4deb4e1d5826f824ba380d9c86cf46bc61a654ef"
+    },
+    {
+      "bytes": 3382,
+      "git_blob_sha1": "da1b0d09b397d02070017c32e13a176b4c8b34b0",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/consumer_version.json",
+      "sha256": "1b5542c6b9d6b20cc323d75af44cc64434ce2c6c9a087da9ff0b5b6f5ed6ee47"
+    },
+    {
+      "bytes": 1578,
+      "git_blob_sha1": "24bacf00d400fdc31e6376b1b8ea2cffda94c4df",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/deployment-originals-manifest.json",
+      "sha256": "e48336994a8c80f3752f7457eea9734aaef49507d25ec2691ea211cf975e70fa"
+    },
+    {
+      "bytes": 4311,
+      "git_blob_sha1": "5442ff57d6f677e1562032c48b8548ec453100d1",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/index.json",
+      "sha256": "aa85f0dab2e480668f5c2cf20e7c13541667fc1dff756672f0f4ba67695d53be"
+    },
+    {
+      "bytes": 893,
+      "git_blob_sha1": "eeb73c7dea68bb4bfe880f0b576ea77f8041ac48",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/launcher-before-consumer-migration.conf",
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c"
+    },
+    {
+      "bytes": 1014,
+      "git_blob_sha1": "0493a269f6d0439ea85b32b8c4c4ff1279dbc907",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/launcher-before-quant-fabric-research-observer",
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1"
+    },
+    {
+      "bytes": 1503,
+      "git_blob_sha1": "521dbff3bba2ae20e44ff6ce0c2bb98a28556748",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/launcher-before-run-tls.sh",
+      "sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71"
+    },
+    {
+      "bytes": 1358,
+      "git_blob_sha1": "efa13935d6df226e53c4210467c4f3c190fb208b",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/launcher-before-run.sh",
+      "sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5"
+    },
+    {
+      "bytes": 1735,
+      "git_blob_sha1": "df600949fa2d4508266fc7082223d1c288ac5431",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/material_contract.json",
+      "sha256": "8221894292137ebaeb1b5d8a5b475a6f072273472fe9ebfe374284a1d780eb58"
+    },
+    {
+      "bytes": 1352,
+      "git_blob_sha1": "848b9cba023966d913231a811b8be70060f39a6e",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/nested-manifest.json",
+      "sha256": "1e6156b8615274eb0b792f1980aff7d4be625047dcea4ebc23070a3258b80e31"
+    },
+    {
+      "bytes": 3112,
+      "git_blob_sha1": "25632da349b7835d9247ec9e6d41d3a0a61821d5",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/original-adapter.py",
+      "sha256": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10"
+    },
+    {
+      "bytes": 4048,
+      "git_blob_sha1": "4b86bdf50ea793f5bbf8ff9d19ad30d7e1545810",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/original001-decision.json",
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7"
+    },
+    {
+      "bytes": 72372,
+      "git_blob_sha1": "c455732ec18403fd9010d46eb0fe17fcc21c650f",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/original001-request.json",
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+    },
+    {
+      "bytes": 5261,
+      "git_blob_sha1": "c59385ff225f690b89a7cf5c066273081eafe559",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    {
+      "bytes": 31084,
+      "git_blob_sha1": "e0b27256ff779bba7f1b24601fae033ffdc0fbc0",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/preconditions.actual.json",
+      "sha256": "8d4ba68e5d778ed261e1dd73b0df47dd3aa800ae4fb2ba2bd14dee03a47ba96e"
+    },
+    {
+      "bytes": 3114,
+      "git_blob_sha1": "5fb965e351edb1a3d6ddccba280d40d8b0eed4e1",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/proposal_interface.json",
+      "sha256": "7278cfa0896b258544b020ae4ee297b25686451f7e736270184599aeadc6204f"
+    },
+    {
+      "bytes": 9882,
+      "git_blob_sha1": "97b8bcd861f0981210cdc61329db98d252142986",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/registry-before.json",
+      "sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf"
+    },
+    {
+      "bytes": 2789,
+      "git_blob_sha1": "337aa8ffacee59e6fb5f13f55a6adf83d2d898c5",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/research-reservation-custody.json",
+      "sha256": "9a344d4672705bf9e4519381ff31b1240264adf6a64d792f87e6f6aae94db13d"
+    },
+    {
+      "bytes": 70698,
+      "git_blob_sha1": "4f3538daeae3f996f87a4fcc2e1561a0797791e6",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/inputs/source60-manifest.actual.json",
+      "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6"
+    },
+    {
+      "bytes": 947,
+      "git_blob_sha1": "8d004a83753ae042076e02a1ed672fb7dca02ab2",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/consumer-migration.conf",
+      "sha256": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71"
+    },
+    {
+      "bytes": 1068,
+      "git_blob_sha1": "7d91b7b87af2750e3e13d96b1e4ab588b0290b78",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/quant-fabric-research-observer",
+      "sha256": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7"
+    },
+    {
+      "bytes": 1557,
+      "git_blob_sha1": "fc3744ce595cae6a17e05c0a15452d9874fe9839",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/run-tls.sh",
+      "sha256": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b"
+    },
+    {
+      "bytes": 1412,
+      "git_blob_sha1": "92bef7cdfbae02635a9913c5e189e9c9607fdbbd",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/run.sh",
+      "sha256": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508"
+    },
+    {
+      "bytes": 893,
+      "git_blob_sha1": "eeb73c7dea68bb4bfe880f0b576ea77f8041ac48",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/preimage/launchers-v2/consumer-migration.conf",
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c"
+    },
+    {
+      "bytes": 1014,
+      "git_blob_sha1": "0493a269f6d0439ea85b32b8c4c4ff1279dbc907",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/preimage/launchers-v2/quant-fabric-research-observer",
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1"
+    },
+    {
+      "bytes": 1503,
+      "git_blob_sha1": "521dbff3bba2ae20e44ff6ce0c2bb98a28556748",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/preimage/launchers-v2/run-tls.sh",
+      "sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71"
+    },
+    {
+      "bytes": 1358,
+      "git_blob_sha1": "efa13935d6df226e53c4210467c4f3c190fb208b",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/preimage/launchers-v2/run.sh",
+      "sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5"
+    },
+    {
+      "bytes": 1000,
+      "git_blob_sha1": "6bbd33ed7b746e886169c3531c8691b0bcc210ab",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/publication-status.json",
+      "sha256": "feb707618559ba2125d515cb9be968fddca50127d470986bd3d9db34e50ad860"
+    },
+    {
+      "bytes": 18367,
+      "git_blob_sha1": "f84149b43a59257366512bffe5f730a1c2f17c27",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/qualified_deploy.py",
+      "sha256": "e197695d68598bc1cf8381fb862043188fb09c482a5897d46d49b7ac2510e784"
+    },
+    {
+      "bytes": 15815,
+      "git_blob_sha1": "9dc1cecb0ca6c1b5e98aed340b7cb06c586506ba",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/assembly-plan.json",
+      "sha256": "de900a2c782a8e0a6dfd2344786fd093aa613018bb8210c3a9d2cf44ea256d15"
+    },
+    {
+      "bytes": 9727,
+      "git_blob_sha1": "724e0d2b5df18d714b0834741b0c0dba6bad62ee",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+      "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+    },
+    {
+      "bytes": 2648,
+      "git_blob_sha1": "1bff2c3d78489546a36af7bdade197cb10c139f9",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187"
+    },
+    {
+      "bytes": 3382,
+      "git_blob_sha1": "6431c1e2198f37e754e8c9258a07a6b874e2b27c",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_version.json",
+      "sha256": "b84896898d33d4f4a9cd287c79687b8554b91d8ccbd8dacc67130bfdda816a29"
+    },
+    {
+      "bytes": 53915,
+      "git_blob_sha1": "e113f7f1c9b24155a3bde489de32139103832ad6",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/held-adoption.candidate.json",
+      "sha256": "e356e90e406ded481536d5136172025aae435d4f278aa8a3b7d2148c8118af33"
+    },
+    {
+      "bytes": 1735,
+      "git_blob_sha1": "b669e8a86066efdfb4937e4dec4884142d3e2a28",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/material_contract.json",
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08"
+    },
+    {
+      "bytes": 3114,
+      "git_blob_sha1": "b9cb7d5cb0db97a8a24f5bbd6827ba1d0badbadc",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/proposal_interface.json",
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670"
+    },
+    {
+      "bytes": 42971,
+      "git_blob_sha1": "14e76f477f741b208cea734984fd37a806caf12f",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/qualification-manifest.candidate.json",
+      "sha256": "a9a33802ebec6c4d1cab78f9c4b33b7e62cbdb251f717a0f034a9394ec8e7f86"
+    },
+    {
+      "bytes": 36635,
+      "git_blob_sha1": "0dbe96e8c42a38ea6e0da53b2f48890f1d1646b0",
+      "match": "PASS",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/test_qualified_transport.py",
+      "sha256": "6938db060d2250e0a9a1cd5929d7b865f6e34d67ef65f8d9bc620841eca572e8"
+    }
+  ],
+  "metadata_scope": "AUDIT_METADATA_ONLY; actual metadata commit is the enclosing Git commit and is returned separately",
+  "native_terminal": [
+    {
+      "action": "github.create_tree",
+      "sha": "e59b1104f56f88dd1f0e3abc5505b58478ae4675",
+      "status": "CONFIRMED_SUCCEEDED",
+      "success": null
+    },
+    {
+      "action": "github.create_commit",
+      "sha": "d5e08e5b955f826832a003f811de78d41965a128",
+      "status": "CONFIRMED_SUCCEEDED",
+      "success": null
+    },
+    {
+      "action": "github.update_ref",
+      "sha": null,
+      "status": "CONFIRMED_SUCCEEDED",
+      "success": true
+    }
+  ],
+  "original_detailed_receipt_sha256": "2fa2dba9bfe782a5d4f6270c4e3fa6359e14c4ac223a1a2055302dc996a03bfe",
+  "original_missing_path_observation": {
+    "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+    "meaning": "Definition was excluded from the 51 payload; this is not a failed payload publication",
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/delivery-definition.json",
+    "status": "PATH_MISSING_REPORTED_BY_MAC"
+  },
+  "payload": {
+    "all_blob_ids_match": true,
+    "all_remote_contents_exact": true,
+    "files": 51,
+    "total_bytes": 696163,
+    "verification_source": "Native GitHub fetch_file at exact payload commit; expected UTF-8 byte contents and Git blob IDs compared for each member"
+  },
+  "payload_commit": "d5e08e5b955f826832a003f811de78d41965a128",
+  "payload_parent": "34a352b33fc35349306052db6017f6e35d7d924f",
+  "payload_tree": "e59b1104f56f88dd1f0e3abc5505b58478ae4675",
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "recorded_at_utc": "2026-10-03T08:25:22.750387+00:00",
+  "repository": {
+    "full_name": "aba415319ming/quant-fabric",
+    "id": 1400728485,
+    "private": true
+  },
+  "schema_version": "quant-fabric/source24-payload-publication-readback/1",
+  "source_identity": {
+    "deployment_originals_commit": "d92634359bb92aff58cf5f962e09060f1ea94570",
+    "engineering_not_assumed_merged": true,
+    "engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "nested_originals_commit": "c0ff15ff3bd72d6f87f1f2c20236c9834d49be59",
+    "prior_branch_head": "34a352b33fc35349306052db6017f6e35d7d924f",
+    "retirement_custody_commit": "6fc27a4d3c0d8676ebd0f696fd36920d10f59084",
+    "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_pr8_requested": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "sop_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+  },
+  "task_identity": {
+    "actual_routing": "NOT_EXPOSED",
+    "branch": "codex/source24-loader-offline-20261003",
+    "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "published_version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+    "requested_routing": "GPT-6.1 Sol / High / Standard",
+    "root": "g1g2-ascent-20260926",
+    "saved_config": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758"
+  }
+}
