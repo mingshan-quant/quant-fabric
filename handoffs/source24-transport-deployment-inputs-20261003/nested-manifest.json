@@ -1,0 +1,27 @@
+{
+  "schema": "quant-fabric/frozen-nested-deployment-inputs/1",
+  "observed_utc": "2026-10-03T04:31:47.817778+00:00",
+  "source_host": "cloud-hub-01",
+  "selection": "ORIGINAL_R18_RETAINED_HELPERS_FIRST_BRANCH_NOT_FALLBACK",
+  "files": [
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/retained/deploy_accepted.py",
+      "file": "retained-deploy_accepted.py",
+      "sha256": "2565b1c8f6f1b108313e9724cc7db698f2278bbb7e304526dc22589973ef25fa",
+      "actual_sha256": "2565b1c8f6f1b108313e9724cc7db698f2278bbb7e304526dc22589973ef25fa",
+      "size_bytes": 26067,
+      "matches": true
+    },
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/retained/legacy_terminal_guard.py",
+      "file": "retained-legacy_terminal_guard.py",
+      "sha256": "63ad6614908e757bf8a644da4deb4e1d5826f824ba380d9c86cf46bc61a654ef",
+      "actual_sha256": "63ad6614908e757bf8a644da4deb4e1d5826f824ba380d9c86cf46bc61a654ef",
+      "size_bytes": 3432,
+      "matches": true
+    }
+  ],
+  "acceptance": false,
+  "production_execution": false,
+  "parent_manifest_sha256": "e48336994a8c80f3752f7457eea9734aaef49507d25ec2691ea211cf975e70fa"
+}
