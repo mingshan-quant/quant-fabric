@@ -406,6 +406,73 @@ class RetirementEntryTests(unittest.TestCase):
             self.f.run()
         self.assertEqual((self.f.root/self.f.e.ACTIVE).read_bytes(), self.f.after)
 
+    def test_rollback_crash_after_CAS_blocks_retirement_and_recovers_receipt_only(self):
+        f, e, root = self.f, self.f.e, self.f.root
+        f.run()
+        retirement_args = dict(vars(f.args))
+        f.args.rollback_config = True
+        f.prepare_authority('rollback-crash')
+        rollback_args = dict(vars(f.args))
+        def snapshot():
+            return {str(p.relative_to(root)): p.read_bytes()
+                    for p in root.rglob('*') if p.is_file()}
+        before = snapshot()
+        original_append = e.append_exact
+        def append(path, body):
+            if path == root/e.OWNED/'rollback-receipt.json':
+                self.assertEqual((root/e.ACTIVE).read_bytes(), f.before)
+                f.assert_locks_held()
+                raise RuntimeError('OFFLINE_AFTER_RESTORE_CAS_BEFORE_RECEIPT')
+            return original_append(path, body)
+        with patch.object(e, 'append_exact', side_effect=append):
+            with self.assertRaisesRegex(RuntimeError, 'AFTER_RESTORE_CAS_BEFORE_RECEIPT'):
+                f.run()
+        crashed = snapshot()
+        self.assertEqual({p for p in before.keys() | crashed.keys()
+                          if before.get(p) != crashed.get(p)}, {str(e.ACTIVE)})
+        self.assertFalse((root/e.OWNED/'rollback-receipt.json').exists())
+        f.args = types.SimpleNamespace(**retirement_args)
+        phases = f.phase_calls
+        with self.assertRaisesRegex(ValueError, 'loader_retirement:rolled_back_epoch_not_rearmed'):
+            f.run()
+        self.assertEqual(f.phase_calls, phases)
+        self.assertEqual(snapshot(), crashed)  # Every durable byte unchanged.
+        f.args = types.SimpleNamespace(**rollback_args)
+        self.assertEqual(f.run()['status'], 'OWNED_ACTIVE_CONFIG_RESTORED')
+        recovered = snapshot()
+        self.assertEqual({p for p in crashed.keys() | recovered.keys()
+                          if crashed.get(p) != recovered.get(p)},
+                         {str(e.OWNED/'rollback-receipt.json')})
+        f.args = types.SimpleNamespace(**retirement_args)
+        with self.assertRaisesRegex(ValueError, 'rolled_back_epoch_not_rearmed'):
+            f.run()
+        self.assertEqual(snapshot(), recovered)
+
+    def test_completed_receipt_guard_reads_config_inside_original_fences(self):
+        f, e, root = self.f, self.f.e, self.f.root
+        f.run()
+        phases = f.phase_calls
+        def restore_during_recheck():
+            f.assert_locks_held()
+            e.atomic_exact(root/e.ACTIVE, f.after, f.before)
+        f.recheck_hook = restore_during_recheck
+        with self.assertRaisesRegex(ValueError, 'loader_retirement:rolled_back_epoch_not_rearmed'):
+            f.run()
+        self.assertEqual(f.phase_calls, phases)
+        self.assertEqual((root/e.ACTIVE).read_bytes(), f.before)
+        self.assertFalse((root/e.OWNED/'rollback-receipt.json').exists())
+
+    def test_partial_retirement_before_config_without_receipt_can_still_resume(self):
+        f, e, root = self.f, self.f.e, self.f.root
+        f.phase_failure = 'completion'
+        with self.assertRaisesRegex(RuntimeError, 'injected_after_completion'):
+            f.run()
+        self.assertEqual((root/e.ACTIVE).read_bytes(), f.before)
+        self.assertFalse((root/e.OWNED/'retirement-receipt.json').exists())
+        f.phase_failure = None
+        self.assertEqual(f.run()['status'], 'EXACT_ONE_EVENT_RETIRED_NO_NEW_AUTHORITY')
+        self.assertEqual((root/e.ACTIVE).read_bytes(), f.after)
+
     def test_inventory_missing_debit_and_intent_drift_rejected_before_phase(self):
         # Actual original 66-debit inventory comparison; only historical
         # resource validation/ancestry is mocked, no source classification claim.

@@ -110,13 +110,13 @@
     "Hub_status": "NEW ISOLATED CANDIDATE PROPOSAL NOT DEPLOYED",
     "entry": {
       "file": "retire_r14_versioned.py",
-      "bytes": 11722,
-      "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03"
+      "bytes": 12166,
+      "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
     },
     "tests": {
       "file": "test_retirement_entry.py",
-      "bytes": 25008,
-      "sha256": "90424611391f1f9ec36c061a2de6b6ba117b5ab98933c18aa723a74fc713f646"
+      "bytes": 28491,
+      "sha256": "cd2246dd9cffd931a4f8ac85a9b53ccf18ca40dff29c0df66ba3bdeddff86731"
     },
     "algorithm": "Load exact ca15 engine once from the accepted prewrite namespace. Preserve original qualification/proof/plan/replay/wrapper/five-fence/full-recheck/inventory and write/rollback/CAS calls. New authorize uses original unchanged acceptance/latest Registry parser, then exact new retirement scope/files/real-resource snapshot/zero-call bounds/current window. Check again inside original fences before original phase_write or rollback. Complete new authorization is bound into the original immutable intent.",
     "new_scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
@@ -125,8 +125,8 @@
     "new_authority_provided": false,
     "real_resource_decision_provided": false,
     "effects_if_later_qualified": "Only the original exact R14 event/config/owned receipts/control registration/completion. Resource limits: retirements=1, owned_config_rollbacks=1, paid_calls=0, Worker_runs=0; resource_reuse/refill/refund/new_allocation/transport/economic/automatic_retry=false.",
-    "replay": "Same durable complete authorization snapshot mandatory; idempotent old kernel remains exact. Expired/retracted/drifted authority blocks any replay; no automatic renewal.",
-    "rollback": "Current distinct accepted scope/resource must bind exact existing versioned intent and original completed receipt; original CAS/history/Registry preservation. Fresh applicable intent-bound rollback authority permitted without editing old intent/receipts. Rolled-back epoch cannot rearm.",
+    "replay": "Same durable complete authorization snapshot mandatory; idempotent old kernel remains exact. Expired/retracted/drifted authority blocks any replay; no automatic renewal. Revised wrapper constraint: Under the original fences, completed retirement receipt plus any active config other than the disabled after-image rejects retirement before phase_write. This includes restored before-image with missing rollback receipt. Partial retirement without completed receipt still resumes. Explicit currently applicable intent-bound rollback may finish the original missing receipt; no marker or kernel change.",
+    "rollback": "Original restore_config_only is unchanged. A crash after restoration CAS but before rollback receipt is now terminal for retirement replay. Explicit currently applicable intent-bound rollback can idempotently finish that receipt. Parent/Mac/Hermes must review this wrapper replay constraint before qualification.",
     "construction": "Code, contract and Git engineering definition constructible without future acceptance/resource; no synthetic authority is delivered as a genuine decision."
   },
   "preserved_dependencies": {
@@ -190,7 +190,8 @@
         "errors": 1,
         "cause": "Fixture LIVE bytes differed from original production pin and mutable rollback snapshot alias failed earlier guard. Corrected explicit synthetic LIVE-pin seam and copied test ref, production source/guards unchanged."
       }
-    ]
+    ],
+    "qualification": "Historical original 16-test result applies to pre-revision bytes; only five selected relevant tests executed for this revision, above. No full old suite rerun."
   },
   "tool_checkpoints": [
     "Initial workspace Shell exit0. Reused absent per-turn function store produced nonexistent constructed workdir; native exec-server (-32603) No such file or directory; stopped that path request and located actual existing materialization with same ordinary Shell.",
@@ -233,5 +234,42 @@
     "old_delivery_identity": "d68cf1ddcb596568f722841f3b8d88b972f1f3b0faebb131b5f8af17851f0b5a",
     "preserved": true,
     "not_acceptance_of_new_candidate": true
+  },
+  "rollback_crash_window_revision": {
+    "parent_request": "Independent static review from Dot; reproduce exact post-restore-CAS/pre-receipt crash without real-Hub execution.",
+    "baseline_commit": "33359e2f72cfa5125917173ade2fda4315e00ff3",
+    "baseline_candidate_sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03",
+    "result": "CONFIRMED_IN_SYNTHETIC_TEMP_FIXTURE_NOT_PRODUCTION_INCIDENT",
+    "baseline_trace": "Injected append failure after real restoration CAS; completed retirement/intent remained, rollback receipt absent, same still-valid original retirement authority reentered phase_write and disabled config. Only ACTIVE bytes changed.",
+    "smallest_delta": "Six-line fenced wrapper precondition before phase_write; original engine/kernel/dependencies unchanged; no extra durable marker or workflow.",
+    "constraint": "Under the original fences, completed retirement receipt plus any active config other than the disabled after-image rejects retirement before phase_write. This includes restored before-image with missing rollback receipt. Partial retirement without completed receipt still resumes. Explicit currently applicable intent-bound rollback may finish the original missing receipt; no marker or kernel change.",
+    "revised_trace": "Same injected crash; retirement rejects loader_retirement:rolled_back_epoch_not_rearmed; zero phase_write calls and exact all-file durable snapshot unchanged. Explicit same valid rollback authority completes only rollback-receipt; config stays restored.",
+    "evidence": {
+      "file": "crash-window-evidence.json",
+      "bytes": 27952,
+      "sha256": "5ebdc4ba72b1fb7e784ec2e13689bf13cd953a57d2e844d8bfa94519056ac413"
+    },
+    "focused_tests": [
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_rollback_crash_after_CAS_blocks_retirement_and_recovers_receipt_only test_retirement_entry.RetirementEntryTests.test_completed_receipt_guard_reads_config_inside_original_fences test_retirement_entry.RetirementEntryTests.test_partial_retirement_before_config_without_receipt_can_still_resume",
+        "tests": 3,
+        "seconds": 0.151,
+        "exit_code": 0
+      },
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_fresh_explicit_rollback_preserves_receipts_and_does_not_rearm test_retirement_entry.RetirementEntryTests.test_real_phase_write_holds_all_fences_and_replay_is_idempotent",
+        "tests": 2,
+        "seconds": 0.09,
+        "exit_code": 0
+      }
+    ],
+    "tests_total_executed": 5,
+    "full_suites_rerun": false,
+    "baseline_repro_command": "python -B - [bounded fixture injection script; exact durable snapshots in crash-window-evidence.json]",
+    "revised_repro_command": "python -B - [same injection plus rejection/recovery checks; exact durable snapshots in crash-window-evidence.json]",
+    "review_required": "Parent/Mac/Hermes must review narrowed completed-retirement replay semantics and qualify revised candidate bytes. Old acceptance or original candidate pin is not revised-candidate acceptance.",
+    "remaining_real_inputs": "Unchanged: applicable current engineering resource, distinct independent acceptance/latest Registry, complete current original-Hub material/rechecks.",
+    "model_routing": "NOT_EXPOSED",
+    "no_production_incident_proven": true
   }
 }

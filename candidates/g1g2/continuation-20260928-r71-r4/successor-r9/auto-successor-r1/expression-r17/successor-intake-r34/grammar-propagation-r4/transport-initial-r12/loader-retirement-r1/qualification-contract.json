@@ -6,7 +6,7 @@
   "candidate": {
     "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/retire_r14_versioned.py",
     "proposed_hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
-    "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03"
+    "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
   },
   "unchanged_engine": {
     "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/prewrite_r14.py",
@@ -137,8 +137,9 @@
   ],
   "replay_and_recovery": {
     "replay": "Same complete signed authorization snapshot must match durable intent; original phase_write remains byte-identical and idempotent. Expired/retracted/drifted authority blocks replay; no automatic resource renewal.",
-    "rollback": "Requires versioned owned intent and original exact completed retirement receipt. A separately current, explicitly intent-bound acceptance/resource may authorize restoring only the owned config. Original receipt/history/registry are preserved, no database restore, rolled-back epoch cannot rearm.",
-    "partial_failure_after_authority_expiry": "Not automatically repaired/rearmed. Original Mac/Hermes must determine applicable independent recovery authority; this candidate does not mint it or repin an old intent."
+    "rollback": "Original restore_config_only is unchanged. A crash after restoration CAS but before rollback receipt is now terminal for retirement replay. Explicit currently applicable intent-bound rollback can idempotently finish that receipt. Parent/Mac/Hermes must review this wrapper replay constraint before qualification.",
+    "partial_failure_after_authority_expiry": "Not automatically repaired/rearmed. Original Mac/Hermes must determine applicable independent recovery authority; this candidate does not mint it or repin an old intent.",
+    "completed_receipt_config_guard": "Under the original fences, completed retirement receipt plus any active config other than the disabled after-image rejects retirement before phase_write. This includes restored before-image with missing rollback receipt. Partial retirement without completed receipt still resumes. Explicit currently applicable intent-bound rollback may finish the original missing receipt; no marker or kernel change."
   },
   "new_tests": {
     "command": "python -B -m unittest -v test_retirement_entry",
@@ -170,5 +171,31 @@
     "Original onsite integrator alone decides authorized production retirement/rollback execution; Cloud does not run it"
   ],
   "production_transport": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
-  "queues": "UNCHANGED; old Source24 custody is separate"
+  "queues": "UNCHANGED; old Source24 custody is separate",
+  "revision": "rollback-crash-window-20261003",
+  "crash_window_revision": {
+    "baseline_commit": "33359e2f72cfa5125917173ade2fda4315e00ff3",
+    "evidence": {
+      "file": "crash-window-evidence.json",
+      "bytes": 27952,
+      "sha256": "5ebdc4ba72b1fb7e784ec2e13689bf13cd953a57d2e844d8bfa94519056ac413"
+    },
+    "focused_tests": [
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_rollback_crash_after_CAS_blocks_retirement_and_recovers_receipt_only test_retirement_entry.RetirementEntryTests.test_completed_receipt_guard_reads_config_inside_original_fences test_retirement_entry.RetirementEntryTests.test_partial_retirement_before_config_without_receipt_can_still_resume",
+        "tests": 3,
+        "seconds": 0.151,
+        "exit_code": 0
+      },
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_fresh_explicit_rollback_preserves_receipts_and_does_not_rearm test_retirement_entry.RetirementEntryTests.test_real_phase_write_holds_all_fences_and_replay_is_idempotent",
+        "tests": 2,
+        "seconds": 0.09,
+        "exit_code": 0
+      }
+    ],
+    "old_full_suites_rerun": false,
+    "semantic_review_required": true,
+    "new_authority_or_resource_supplied": false
+  }
 }

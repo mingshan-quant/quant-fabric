@@ -1,6 +1,6 @@
 # Versioned R14 retirement candidate r1
 
-This separate 11,722-byte entry uses the fixed accepted read-only engine
+This separate versioned entry uses the fixed accepted read-only engine
 `loader-integration-r1/prewrite_r14.py` (SHA256 ca15df1f...) without changing
 any of its write, rollback, CAS, proof, inventory or five-fence functions.
 The old read-only CLI and all six loader binding files remain byte-identical.
@@ -35,8 +35,9 @@ The first original durable intent binds the new complete authorization snapshot.
 Retirement replay requires that same snapshot. Rollback additionally requires
 an explicitly signed exact owned-intent ref and original completed retirement
 receipt; a fresh applicable rollback authority may bind the old intent without
-editing it. The original rollback preserves history/Registry and cannot rearm
-the rolled-back epoch. Expired/retracted authority never renews itself; partial
+editing it. The original rollback preserves history/Registry. The revised wrapper blocks
+retirement replay after completed retirement when config is restored, including
+the crash window before rollback receipt creation. Expired/retracted authority never renews itself; partial
 failure after authority expiry needs an original governance recovery decision.
 
 Required CLI arguments are the original `--qualified-manifest`,
@@ -52,7 +53,7 @@ The one NEW isolated suite is:
 python -B -m unittest -v test_retirement_entry
 ```
 
-16 tests passed in 0.495s. Temporary fixtures execute the real original
+The original candidate passed 16 tests in 0.495s before this revision. Temporary fixtures execute the real original
 acceptance/latest-ledger parser, append/CAS/write/partial-replay/rollback,
 five actual flock operations, and 66-debit inventory comparison. Root
 cryptographic verification and missing historical qualification/proof/material/
@@ -69,3 +70,21 @@ authority. Original Mac/Hermes must qualify current Hub applicability and the
 genuine resource before any production action. No new retirement acceptance
 or real resource has been supplied here. Source24 transport remains
 `NOT_RUN_NO_ACCEPTED_V4_SCOPE`; no request002, Worker, paid call or economic work.
+
+The rollback crash window was reproduced against commit 33359e2f...: restoration
+CAS succeeded, rollback receipt append failed, and same valid original retirement
+replay disabled config again. This was a synthetic temporary fixture, not a
+production incident. The revised six-line wrapper guard requires the disabled
+after-image when a completed retirement receipt exists, inside the original
+fences and before phase_write. Original functions remain unchanged. No new
+durable marker or workflow is introduced. Partial retirement without completed
+receipt still resumes; explicitly applicable rollback can finish its missing
+receipt without changing config again.
+
+Three new focused crash-window tests passed (0.151s), and two selected completed
+rollback/idempotent retirement cases passed (0.090s). No full old suite was rerun.
+`crash-window-evidence.json` records original rearm and revised rejection with
+exact durable SHA snapshots: zero phase_write calls or byte changes on rejection;
+rollback recovery adds only rollback-receipt. Parent/Mac/Hermes must review
+the narrower replay semantics and qualify the revised entry SHA. Existing
+acceptance, resource gaps and production boundaries remain unchanged.

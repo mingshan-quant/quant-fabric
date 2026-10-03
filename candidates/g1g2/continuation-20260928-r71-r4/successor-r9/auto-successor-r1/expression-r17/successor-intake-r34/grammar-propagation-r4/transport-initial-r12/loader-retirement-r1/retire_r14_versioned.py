@@ -183,6 +183,12 @@ def run(root, args):
         if args.rollback_config:
             result = e.restore_config_only(root, plan, before, after)
         else:
+            # A completed retirement followed by a restored config is terminal,
+            # even if rollback crashed before appending its receipt. Check under
+            # the original fences; partial retirement without a receipt may resume.
+            require(not (root / e.OWNED / 'retirement-receipt.json').exists()
+                    or e.read(e.physical(root, e.ACTIVE)) == after,
+                    'rolled_back_epoch_not_rearmed')
             result = e.phase_write(root, plan, before, after, reg_bytes, completion_bytes)
     return dict(result, loader_retirement_authority=authority,
                 transport_released=False, economic_evidence=False)
