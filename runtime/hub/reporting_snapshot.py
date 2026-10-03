@@ -566,8 +566,9 @@ def _task_and_result_headers(conn, root, row_limit):
     fields = _projection_sql(TASK_FIELDS)
     query = ("SELECT o.ledger_path,o.commit_seq,o.ordinal,o.payload_sha256,c.created_at,"
              "CASE WHEN o.ledger_path=? THEN " + fields + " ELSE NULL END"
-             " FROM outbox o NOT INDEXED JOIN commits c USING(commit_seq)"
-             " WHERE o.ledger_path IN (?,?) ORDER BY o.commit_seq DESC,o.ordinal DESC LIMIT ?")
+             " FROM outbox o NOT INDEXED LEFT JOIN commits c USING(commit_seq)"
+             " WHERE (o.ledger_path=? AND c.commit_seq IS NOT NULL) OR o.ledger_path=?"
+             " ORDER BY o.commit_seq DESC,o.ordinal DESC LIMIT ?")
     metadata, result_keys = [], []
     for ledger, seq, ordinal, sha, committed, projected in conn.execute(
             query, (tasks, tasks, results, 2 * (row_limit + 1))):

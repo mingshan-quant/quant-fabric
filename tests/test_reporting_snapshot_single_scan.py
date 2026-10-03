@@ -1,7 +1,9 @@
 import importlib.util
 from pathlib import Path
 import sqlite3
+import tempfile
 import unittest
+from unittest.mock import patch
 
 SOURCE = Path(__file__).resolve().parents[1] / "runtime/hub/reporting_snapshot.py"
 SPEC = importlib.util.spec_from_file_location("snapshot_single_scan", SOURCE)
@@ -32,6 +34,42 @@ class SingleScanTests(unittest.TestCase):
     def test_other_ledgers_and_payloads_not_read(self):
         self.row("evidence.jsonl", "MALFORMED JSON")
         self.assertEqual(snapshot._task_and_result_headers(self.db, self.root, 10), ([], []))
+    def test_orphan_result_header_is_preserved_without_parsing(self):
+        self.db.execute("INSERT INTO outbox VALUES (0,0,?,?,?)",
+                        (str(self.root/"14_ledgers/results.jsonl"), "hash", "NOT JSON"))
+        rows, keys = snapshot._task_and_result_headers(self.db, self.root, 10)
+        self.assertEqual(rows, [])
+        self.assertEqual(keys, [(0, 0)])
+    def test_uncommitted_task_still_excluded(self):
+        self.db.execute("INSERT INTO outbox VALUES (0,0,?,?,?)",
+                        (str(self.root/"14_ledgers/tasks.jsonl"), "hash", "{}"))
+        self.assertEqual(snapshot._task_and_result_headers(self.db, self.root, 10), ([], []))
+    def test_orphan_result_prevents_complete_scope_in_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/"14_ledgers").mkdir()
+            db = sqlite3.connect(root/"14_ledgers/v8_canonical_core.sqlite3")
+            db.executescript("""
+            CREATE TABLE commits (commit_seq INTEGER PRIMARY KEY,
+              commit_sha256 TEXT, created_at TEXT);
+            CREATE TABLE outbox (commit_seq INTEGER, ordinal INTEGER,
+              ledger_path TEXT, payload_sha256 TEXT, payload_json TEXT);
+            CREATE TABLE kernel_meta (key TEXT, value TEXT);
+            INSERT INTO commits VALUES (2,'hash','2026-10-03T00:00:00+00:00');
+            INSERT INTO kernel_meta VALUES ('writer_epoch','fixture');
+            """)
+            db.execute("INSERT INTO outbox VALUES (1,0,?,?,?)",
+                       (str(root/"14_ledgers/results.jsonl"), "hash", "NOT JSON"))
+            db.commit()
+            db.close()
+            with patch.object(snapshot, "read_development_bindings",
+                              return_value=({}, {"status": "READ"})):
+                rows, source = snapshot._read_canonical_once(
+                    root, "2026-10-03T01:00:00+00:00")
+            self.assertEqual(rows, [])
+            self.assertEqual(source["status"], "READ")
+            self.assertEqual(source["unlinked_result_commit_count"], 1)
+            self.assertIs(source["scope_complete"], False)
     def test_order_and_exact_limit(self):
         self.row("tasks.jsonl", '{"task_id":"old"}', 0)
         self.row("tasks.jsonl", '{"task_id":"new"}', 2)
@@ -68,4 +106,3 @@ class SingleScanTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
