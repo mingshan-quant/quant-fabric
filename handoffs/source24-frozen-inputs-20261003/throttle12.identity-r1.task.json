@@ -1,0 +1,228 @@
+{
+  "expected_evidence": [
+    "freqtrade_min_backtest"
+  ],
+  "params": {
+    "artifact_deploy_scope": "ephemeral_research_only",
+    "auto_download_missing_data": false,
+    "backtest_cache_policy": "none",
+    "candidate_contract_path": "/opt/quant-fabric/11_packages/research_programs/economic-loop-btc-turnover-20260919/economic-loop-btc-turnover-20260919-throttle12.contract.json",
+    "candidate_id": "economic-loop-btc-turnover-20260919-throttle12",
+    "candidate_stage": "discovery",
+    "cashflow_evidence_contract": {
+      "amount_semantics": "freqtrade_base_currency",
+      "evidence_class": "development",
+      "fee_rate_per_leg": "0.0005",
+      "freqtrade_version": "2026.8",
+      "market_type": "futures",
+      "max_trades": 1000,
+      "position_model": "single_entry_single_exit",
+      "preregistered_stress": {
+        "additional_fee_rate": "0",
+        "adverse_funding_rate_once": "0",
+        "close_slippage_rate": "0.001",
+        "open_slippage_rate": "0.001",
+        "registration_id": "economic-loop-btc-turnover-20260919-throttle12"
+      },
+      "schema": "cashflow_evidence_v1",
+      "slippage": {
+        "close_rate": "0.0005",
+        "open_rate": "0.0005"
+      },
+      "stake_currency": "USDT"
+    },
+    "config_profile": "bnb_usdt_futures_public",
+    "cost_model": {
+      "fee_per_side": 0.0005,
+      "funding": "native_actual_settlements_signed",
+      "leverage": 1.0,
+      "slippage_per_side": 0.0005,
+      "stake_amount_usdt": 100.0,
+      "stress_slippage_per_side": 0.001,
+      "version": "actual-notional-fee-funding-slippage-v1"
+    },
+    "cost_model_version": "actual-notional-fee-funding-slippage-v1",
+    "data_fingerprint": "f07503f12b8c1a74aaf79eabc48071d5d5062053b880470f3c31e357da55dcee",
+    "data_pairs": [
+      "BTC/USDT:USDT"
+    ],
+    "data_requirements": {
+      "data_pairs": [
+        "BTC/USDT:USDT"
+      ],
+      "execution_pairs": [
+        "BTC/USDT:USDT"
+      ],
+      "required_components": [
+        "ohlcv",
+        "mark",
+        "funding"
+      ],
+      "startup_candle_count_1h": 240,
+      "timeframes": [
+        "1h"
+      ]
+    },
+    "deploy_forbidden": true,
+    "deterministic_validator_metadata": {
+      "bundle_filename": "validator_metadata_bundle_v1_1e82d03d554f39b7c45b68ba23dc56ef8f995ed1e22eb0e914d425a4f1746a4a.json",
+      "bundle_sha256": "1e82d03d554f39b7c45b68ba23dc56ef8f995ed1e22eb0e914d425a4f1746a4a",
+      "candidate_id": "economic-loop-btc-turnover-20260919-throttle12",
+      "ccxt_version_expected": "4.5.76",
+      "contract_hash_algorithm": "sha256_canonical_json_utf8_sort_keys_compact_v1",
+      "exchange": "binanceusdm",
+      "execution_assumption_semantic_class": "PRE_REGISTERED_EXECUTION_ASSUMPTION",
+      "execution_contract_revision": "2",
+      "execution_contract_sha256": "f48fb78f1cb36d8b77fd1540c7f26ed8383c9941009e48fb7aa7c5e6755611e1",
+      "fee_source": "task_explicit_only",
+      "freqtrade_version_expected": "2026.8",
+      "historical_truth": false,
+      "implementation_change_class": "automatic_content_addressed_metadata_supply_v1",
+      "implementation_release": "V1.1.23.84",
+      "market_type": "futures",
+      "metadata_bundle_schema_version": "deterministic_validator_metadata_bundle_v1",
+      "metadata_semantic_class": "AS_OF_AUTHORITATIVE_SNAPSHOT",
+      "metadata_supply_schema_version": "deterministic_validator_metadata_supply_v1",
+      "network_mode": "offline_replay_fail_closed",
+      "raw_exchange_info_sha256": "4fd2128242fda168e7a6114e15df58769785beb229fcaeb0456be81cefc23fb0",
+      "required_symbols": [
+        "BTC/USDT:USDT"
+      ],
+      "schema_version": "deterministic_validator_execution_contract_v1",
+      "source_id": "binanceusdm_exchangeinfo_4fd2128242fda168",
+      "source_observed_at": "2026-09-13T13:34:58.873156Z",
+      "strategy_contract_sha256": "ab2b68b0a55eee8eb6b42e1463819b0d7c5806b34f0cb57c2a8991cd80b1ac70"
+    },
+    "dry_run_forbidden": true,
+    "economic_hypothesis": "Retain only the first qualifying basis entry after 12h since the preceding accepted signal; no trade-return selection.",
+    "economic_mechanism": "basis_dislocation_relative_value_reversion",
+    "edge_class": "asset_specific_alpha",
+    "evidence_authority_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+    "exchange": "binanceusdm",
+    "execution_asset": "BTC/USDT:USDT",
+    "execution_contract_sha256": "f48fb78f1cb36d8b77fd1540c7f26ed8383c9941009e48fb7aa7c5e6755611e1",
+    "experiment_type": "PARAMETER",
+    "external_fetch_forbidden": true,
+    "feature_sidecars": [],
+    "fee": 0.0005,
+    "freqtrade_version": "2026.8",
+    "generated_by": "governed_research_program_v1",
+    "historical_ranges": {
+      "1h": {
+        "end_date": "20260711",
+        "start_date": "2025-05-22"
+      }
+    },
+    "hot_asset": "BTC/USDT:USDT",
+    "independent_mechanism_increment": false,
+    "informative_pairs": [
+      {
+        "candle_type": "mark",
+        "pair": "BTC/USDT:USDT",
+        "timeframe": "1h"
+      }
+    ],
+    "initial_balance": 10000,
+    "knowledge_cutoff": "20260711",
+    "leverage": 1,
+    "live_forbidden": true,
+    "margin_mode": "isolated",
+    "market_type": "futures",
+    "max_open_trades": 1,
+    "mechanism_family": "basis_dislocation_relative_value_reversion",
+    "mechanism_family_lineage_sha256": "90c4cccc96c9dd4ffaef9491959c23acbf6677ac86d8e5e7a27f363bcf579e7e",
+    "mechanism_lineage_id": "mechanism_c455219decb555dbfe27",
+    "outcome_exposure": {
+      "exposed_before_design": true,
+      "external_literature_claimed": false,
+      "new_independent_evidence": false,
+      "parent_result_details_sha256": "cbeef2e1ce8f9da7d16581ffd5a1fd945c3b95d9461d44803b818f1ae7ef33f8",
+      "parent_source_sha256": "9f928aecb9f43a792eae4ce05336ef733a44c732cdc831a2b734259b238e7112",
+      "parent_task_id": "observer-organ-bnb_strategy_family_-btc_usdt_usd-20260915-lay074207",
+      "source_bundle_sha256": "f6b8116b9e24a78a956013d2822820bd81fa453bd286cb71e6966aaeadcb8ff2",
+      "type": "model_authored_development_hypothesis_from_existing_code_and_failure"
+    },
+    "pair": "BTC/USDT:USDT",
+    "pairs": [
+      "BTC/USDT:USDT"
+    ],
+    "parameter_set": {
+      "definition": "Retain only the first qualifying basis entry after 12h since the preceding accepted signal; no trade-return selection.",
+      "entry_gap_hours": 12,
+      "variant": "throttle12"
+    },
+    "parent_lineage": "mechanism_c455219decb555dbfe27",
+    "require_cashflow_worker_identity": {
+      "manifest_identity_hash": "246619f1120614b08377c1bb8ae37a303f5bd6a2177c12f8cdb58979e08dae68",
+      "package_hash": "925f5554a916baef48d45529a187b44de1633a2b120c73c97815526e4886f90b",
+      "source_hash": "bf07a55d57a5dd0856492228ebf7534f2ff427a5c6cceefc3cde004633e2a448",
+      "version": "1.1.23.120"
+    },
+    "require_native_execution_contract_v1": true,
+    "require_trade_cashflows": true,
+    "required_components": [
+      "ohlcv",
+      "mark",
+      "funding"
+    ],
+    "research_axis": "cashflow_attribution_development",
+    "research_input_artifact": {
+      "artifact_id": "economic-loop-btc-turnover-20260919-throttle12",
+      "artifact_version": "v1",
+      "bundle_sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+      "bundle_url": "https://47.239.19.85:18080/api/research-artifact/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+      "manifest_sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "manifest_url": "https://47.239.19.85:18080/api/research-artifact/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "required_components": [
+        "ohlcv",
+        "mark",
+        "funding"
+      ],
+      "research_identity": {
+        "candidate_id": "economic-loop-btc-turnover-20260919-throttle12",
+        "execution_contract_sha256": "f48fb78f1cb36d8b77fd1540c7f26ed8383c9941009e48fb7aa7c5e6755611e1",
+        "pair": "BTC/USDT:USDT",
+        "pairs": [
+          "BTC/USDT:USDT"
+        ],
+        "strategy_artifact_sha256": "ce3fe7fda3092591baa1b704ab4c764e46f2d6996f3ece70f14545af05af45a6",
+        "strategy_contract_sha256": "ab2b68b0a55eee8eb6b42e1463819b0d7c5806b34f0cb57c2a8991cd80b1ac70",
+        "timeframe": "1h",
+        "timerange": "20250601-20260712"
+      },
+      "research_identity_sha256": "252b14d5dd1ac7072143744f9aaa34c2e6d1adb68bb2eb788851ad448f99f971",
+      "source_mode": "hub_prepared_offline"
+    },
+    "research_only": true,
+    "semantic_lineage_sha256": "c455219decb555dbfe274c972143c7655d1f15d7d623cd5c96a648029d3d7d11",
+    "slippage_assumption": 0.0005,
+    "stake_amount": 100,
+    "stake_currency": "USDT",
+    "strategy": "QFBTCBasisThrottle12",
+    "strategy_artifact_id": "economic-loop-btc-turnover-20260919-throttle12",
+    "strategy_artifact_sha256": "ce3fe7fda3092591baa1b704ab4c764e46f2d6996f3ece70f14545af05af45a6",
+    "strategy_class": "QFBTCBasisThrottle12",
+    "strategy_contract_sha256": "ab2b68b0a55eee8eb6b42e1463819b0d7c5806b34f0cb57c2a8991cd80b1ac70",
+    "strategy_file_content": "\"\"\"Deterministic research-only mechanism composition; never live authorized.\"\"\"\nimport json\nimport os\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\nfrom pandas import DataFrame\nimport talib.abstract as ta\nfrom freqtrade.strategy import IStrategy, informative\n\n\nclass BTCBasisDislocationRelativeValueReversionV1(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = \"1h\"\n    can_short = True\n    startup_candle_count = 240\n    process_only_new_candles = True\n    minimal_roi = {\"0\": 0.05, \"1440\": 0.02, \"4320\": 0.0}\n    stoploss = -0.045\n    trailing_stop = False\n    use_exit_signal = True\n    ALPHA_PROFILE = 'basis_dislocation'\n    RESPONSE_PROFILE = 'relative_value_reversion'\n    REGIME_PROFILE = 'basis_extreme_with_liquid_price'\n    EXIT_PROFILE = 'basis_normalization'\n    THRESHOLDS = {'basis_z': 1.5, 'exit_z': 0.25, 'minimum_abs_basis_rate': 0.0001}\n\n    @informative(\"1h\", candle_type=\"mark\", fmt=\"mark_{column}\")\n    def populate_indicators_mark_1h(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        return dataframe\n    def _feature_sidecar_series(self, dataframe: DataFrame, field: str):\n        sidecar_path = os.environ.get(\"QF_RESEARCH_FEATURE_SIDECAR\", \"\")\n        if not sidecar_path:\n            raise ValueError(\"QF_RESEARCH_FEATURE_SIDECAR_missing\")\n        payload = json.loads(Path(sidecar_path).read_text(encoding=\"utf-8\"))\n        records = payload.get(\"records\")\n        if not isinstance(records, list) or not records:\n            raise ValueError(\"feature_sidecar_records_missing\")\n        mapping = {\n            int(row[\"timestamp_ms\"]): float(row[field])\n            for row in records\n            if isinstance(row, dict)\n            and row.get(\"timestamp_ms\") is not None\n            and row.get(field) is not None\n        }\n        parsed_dates = pd.to_datetime(dataframe[\"date\"], utc=True)\n        # Timestamp.value is always epoch nanoseconds, independent of the\n        # DatetimeArray storage resolution selected by the installed pandas.\n        timestamp_ms = parsed_dates.map(\n            lambda value: int(pd.Timestamp(value).value // 1_000_000)\n        )\n        values = timestamp_ms.map(mapping)\n        series = pd.Series(values, index=dataframe.index, dtype=\"float64\")\n        if int(series.notna().sum()) == 0:\n            dataframe_range = (\n                f\"{int(timestamp_ms.min())}:{int(timestamp_ms.max())}\"\n                if len(timestamp_ms)\n                else \"empty\"\n            )\n            sidecar_range = f\"{min(mapping)}:{max(mapping)}\"\n            raise ValueError(\n                f\"feature_sidecar_field_unmatched:{field}:\"\n                f\"dataframe_ms={dataframe_range}:sidecar_ms={sidecar_range}\"\n            )\n        return series\n\n    def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe[\"ret_1\"] = dataframe[\"close\"].pct_change()\n        dataframe[\"ret_6\"] = dataframe[\"close\"].pct_change(6)\n        dataframe[\"ret_12\"] = dataframe[\"close\"].pct_change(12)\n        dataframe[\"atr\"] = ta.ATR(dataframe, timeperiod=14)\n        dataframe[\"atr_pct\"] = dataframe[\"atr\"] / dataframe[\"close\"].replace(0, float(\"nan\"))\n        dataframe[\"volume_mean\"] = dataframe[\"volume\"].rolling(24).mean().shift(1)\n        dataframe[\"rv_fast\"] = dataframe[\"ret_1\"].rolling(12).std()\n        dataframe[\"rv_slow\"] = dataframe[\"ret_1\"].rolling(72).std().shift(1)\n        dataframe[\"rv_ratio\"] = dataframe[\"rv_fast\"] / dataframe[\"rv_slow\"].replace(0, float(\"nan\"))\n        if self.ALPHA_PROFILE in {\"cross_asset_residual\", \"cross_asset_lead_lag\"}:\n            dataframe[\"btc_ret_6\"] = dataframe[\"btc_close\"].pct_change(6)\n            dataframe[\"eth_ret_6\"] = dataframe[\"eth_close\"].pct_change(6)\n            dataframe[\"market_ret_6\"] = (dataframe[\"btc_ret_6\"] + dataframe[\"eth_ret_6\"]) / 2.0\n            dataframe[\"market_ret_12\"] = (\n                dataframe[\"btc_close\"].pct_change(12)\n                + dataframe[\"eth_close\"].pct_change(12)\n            ) / 2.0\n            dataframe[\"market_aligned\"] = dataframe[\"btc_ret_6\"] * dataframe[\"eth_ret_6\"] > 0\n        if self.ALPHA_PROFILE == \"cross_asset_residual\":\n            residual = dataframe[\"ret_12\"] - dataframe[\"market_ret_12\"]\n            baseline = residual.rolling(72).mean().shift(1)\n            scale = residual.rolling(72).std().shift(1)\n            dataframe[\"alpha_value\"] = (residual - baseline) / scale.replace(0, float(\"nan\"))\n        elif self.ALPHA_PROFILE == \"cross_asset_lead_lag\":\n            gap = dataframe[\"market_ret_6\"] - dataframe[\"ret_6\"]\n            gap_scale = gap.rolling(72).std().shift(1)\n            dataframe[\"alpha_value\"] = gap / gap_scale.replace(0, float(\"nan\"))\n        elif self.ALPHA_PROFILE == \"funding_pressure\":\n            # Only a completed prior funding bucket may inform this candle.\n            funding = dataframe[\"funding_open\"].astype(float).shift(1)\n            funding_mean = funding.rolling(90, min_periods=24).mean().shift(1)\n            funding_scale = funding.rolling(90, min_periods=24).std().shift(1)\n            dataframe[\"funding_value\"] = funding\n            dataframe[\"alpha_value\"] = (\n                (funding - funding_mean)\n                / funding_scale.replace(0, float(\"nan\"))\n            )\n        elif self.ALPHA_PROFILE == \"basis_dislocation\":\n            # Completed prior futures/mark candles only; no current-candle lookahead.\n            futures_close = dataframe[\"close\"].astype(float).shift(1)\n            mark_close = dataframe[\"mark_close\"].astype(float).shift(1)\n            basis = futures_close / mark_close.replace(0, float(\"nan\")) - 1.0\n            basis_mean = basis.rolling(90, min_periods=36).mean().shift(1)\n            basis_scale = basis.rolling(90, min_periods=36).std().shift(1)\n            dataframe[\"basis_value\"] = basis\n            dataframe[\"alpha_value\"] = (\n                (basis - basis_mean) / basis_scale.replace(0, float(\"nan\"))\n            )\n        elif self.ALPHA_PROFILE == \"taker_flow_imbalance\":\n            # The worker aggregates a complete 5m hour; this additional shift\n            # makes the completed prior hour the earliest usable signal input.\n            ratio = self._feature_sidecar_series(\n                dataframe, \"sum_taker_long_short_vol_ratio\"\n            ).clip(lower=0.01)\n            flow = np.log(ratio).shift(1)\n            flow_mean = flow.rolling(120, min_periods=48).mean().shift(1)\n            flow_scale = flow.rolling(120, min_periods=48).std().shift(1)\n            dataframe[\"flow_value\"] = flow\n            dataframe[\"alpha_value\"] = (\n                (flow - flow_mean) / flow_scale.replace(0, float(\"nan\"))\n            )\n        elif self.ALPHA_PROFILE == \"taker_flow_variance_compression\":\n            # A completed prior sidecar bucket is the first usable input.  The\n            # variance and its baseline are both shifted, so neither the\n            # current candle nor a future outcome can affect this signal.\n            ratio = self._feature_sidecar_series(\n                dataframe, \"sum_taker_long_short_vol_ratio\"\n            ).clip(lower=0.01)\n            flow = np.log(ratio).shift(1)\n            flow_variance = (\n                flow.rolling(24, min_periods=24).var(ddof=0).shift(1)\n            )\n            variance_mean = flow_variance.rolling(120, min_periods=48).mean().shift(1)\n            variance_scale = flow_variance.rolling(120, min_periods=48).std(\n                ddof=0\n            ).shift(1)\n            flow_mean = flow.rolling(120, min_periods=48).mean().shift(1)\n            flow_scale = flow.rolling(120, min_periods=48).std(\n                ddof=0\n            ).shift(1)\n            dataframe[\"flow_value\"] = flow\n            dataframe[\"flow_z\"] = (\n                (flow - flow_mean) / flow_scale.replace(0, float(\"nan\"))\n            )\n            dataframe[\"flow_variance\"] = flow_variance\n            dataframe[\"alpha_value\"] = (\n                (flow_variance - variance_mean)\n                / variance_scale.replace(0, float(\"nan\"))\n            )\n        elif self.ALPHA_PROFILE == \"open_interest_impulse\":\n            open_interest = self._feature_sidecar_series(\n                dataframe, \"sum_open_interest_value\"\n            )\n            oi_change = open_interest.pct_change(12).shift(1)\n            oi_mean = oi_change.rolling(120, min_periods=48).mean().shift(1)\n            oi_scale = oi_change.rolling(120, min_periods=48).std().shift(1)\n            dataframe[\"oi_change\"] = oi_change\n            dataframe[\"alpha_value\"] = (\n                (oi_change - oi_mean) / oi_scale.replace(0, float(\"nan\"))\n            )\n        elif self.ALPHA_PROFILE in {\n            \"positioning_flow_confirmation\",\n            \"flow_oi_deleveraging\",\n            \"taker_flow_oi_divergence\",\n        }:\n            ratio = self._feature_sidecar_series(\n                dataframe, \"sum_taker_long_short_vol_ratio\"\n            ).clip(lower=0.01)\n            flow = np.log(ratio).shift(1)\n            flow_mean = flow.rolling(120, min_periods=48).mean().shift(1)\n            flow_scale = flow.rolling(120, min_periods=48).std().shift(1)\n            open_interest = self._feature_sidecar_series(\n                dataframe, \"sum_open_interest_value\"\n            )\n            oi_change = open_interest.pct_change(12).shift(1)\n            oi_mean = oi_change.rolling(120, min_periods=48).mean().shift(1)\n            oi_scale = oi_change.rolling(120, min_periods=48).std().shift(1)\n            dataframe[\"flow_value\"] = flow\n            dataframe[\"flow_z\"] = (\n                (flow - flow_mean) / flow_scale.replace(0, float(\"nan\"))\n            )\n            dataframe[\"oi_change\"] = oi_change\n            dataframe[\"oi_z\"] = (\n                (oi_change - oi_mean) / oi_scale.replace(0, float(\"nan\"))\n            )\n            dataframe[\"alpha_value\"] = dataframe[\"flow_z\"]\n        else:\n            downside = dataframe[\"ret_1\"].clip(upper=0).pow(2).rolling(24).mean()\n            upside = dataframe[\"ret_1\"].clip(lower=0).pow(2).rolling(24).mean()\n            dataframe[\"downside_ratio\"] = downside / upside.replace(0, float(\"nan\"))\n            dataframe[\"upside_ratio\"] = upside / downside.replace(0, float(\"nan\"))\n            dataframe[\"alpha_value\"] = (upside - downside) / (upside + downside).replace(0, float(\"nan\"))\n        return dataframe\n\n    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        liquid = (dataframe[\"volume\"] > dataframe[\"volume_mean\"]) & (dataframe[\"volume\"] > 0)\n        bounded = dataframe[\"atr_pct\"].between(0.003, 0.06)\n        if self.ALPHA_PROFILE == \"cross_asset_residual\":\n            threshold = float(self.THRESHOLDS[\"residual_z\"])\n            market_cap = float(self.THRESHOLDS[\"market_return_cap\"])\n            neutral = dataframe[\"market_ret_12\"].abs() < market_cap\n            long_event = (dataframe[\"alpha_value\"] < -threshold) & (dataframe[\"alpha_value\"].shift(1) >= -threshold)\n            short_event = (dataframe[\"alpha_value\"] > threshold) & (dataframe[\"alpha_value\"].shift(1) <= threshold)\n        elif self.ALPHA_PROFILE == \"cross_asset_lead_lag\":\n            threshold = float(self.THRESHOLDS[\"lead_gap_z\"])\n            minimum_market_return = float(self.THRESHOLDS[\"minimum_market_return\"])\n            neutral = dataframe[\"market_aligned\"] & (dataframe[\"market_ret_6\"].abs() >= minimum_market_return)\n            long_event = (dataframe[\"alpha_value\"] > threshold) & (dataframe[\"alpha_value\"].shift(1) <= threshold) & (dataframe[\"market_ret_6\"] > 0)\n            short_event = (dataframe[\"alpha_value\"] < -threshold) & (dataframe[\"alpha_value\"].shift(1) >= -threshold) & (dataframe[\"market_ret_6\"] < 0)\n        elif self.ALPHA_PROFILE == \"funding_pressure\":\n            threshold = float(self.THRESHOLDS[\"funding_z\"])\n            minimum_abs_funding = float(self.THRESHOLDS[\"minimum_abs_funding\"])\n            neutral = dataframe[\"funding_value\"].abs() >= minimum_abs_funding\n            long_event = (dataframe[\"alpha_value\"] < -threshold) & (dataframe[\"alpha_value\"].shift(1) >= -threshold)\n            short_event = (dataframe[\"alpha_value\"] > threshold) & (dataframe[\"alpha_value\"].shift(1) <= threshold)\n        elif self.ALPHA_PROFILE == \"basis_dislocation\":\n            threshold = float(self.THRESHOLDS[\"basis_z\"])\n            minimum_abs_basis_rate = float(self.THRESHOLDS[\"minimum_abs_basis_rate\"])\n            neutral = dataframe[\"basis_value\"].abs() >= minimum_abs_basis_rate\n            long_event = (dataframe[\"alpha_value\"] < -threshold) & (dataframe[\"alpha_value\"].shift(1) >= -threshold)\n            short_event = (dataframe[\"alpha_value\"] > threshold) & (dataframe[\"alpha_value\"].shift(1) <= threshold)\n        elif self.ALPHA_PROFILE == \"taker_flow_imbalance\":\n            threshold = float(self.THRESHOLDS[\"flow_z\"])\n            minimum_abs_flow = float(self.THRESHOLDS[\"minimum_abs_log_ratio\"])\n            neutral = dataframe[\"flow_value\"].abs() >= minimum_abs_flow\n            long_event = (dataframe[\"alpha_value\"] > threshold) & (dataframe[\"alpha_value\"].shift(1) <= threshold)\n            short_event = (dataframe[\"alpha_value\"] < -threshold) & (dataframe[\"alpha_value\"].shift(1) >= -threshold)\n        elif self.ALPHA_PROFILE == \"taker_flow_variance_compression\":\n            compression_z = float(self.THRESHOLDS[\"variance_compression_z\"])\n            flow_threshold = float(self.THRESHOLDS[\"flow_z\"])\n            minimum_abs_flow = float(self.THRESHOLDS[\"minimum_abs_log_ratio\"])\n            neutral = dataframe[\"flow_value\"].abs() >= minimum_abs_flow\n            compressed = (\n                (dataframe[\"alpha_value\"] <= compression_z)\n                & (dataframe[\"alpha_value\"].shift(1) > compression_z)\n            )\n            long_event = compressed & (dataframe[\"flow_z\"] >= flow_threshold)\n            short_event = compressed & (dataframe[\"flow_z\"] <= -flow_threshold)\n        elif self.ALPHA_PROFILE == \"open_interest_impulse\":\n            threshold = float(self.THRESHOLDS[\"oi_z\"])\n            minimum_abs_change = float(self.THRESHOLDS[\"minimum_abs_oi_change\"])\n            neutral = dataframe[\"oi_change\"].abs() >= minimum_abs_change\n            long_event = (\n                (dataframe[\"alpha_value\"].abs() > threshold)\n                & (dataframe[\"alpha_value\"].abs().shift(1) <= threshold)\n                & (dataframe[\"ret_6\"].shift(1) > 0)\n            )\n            short_event = (\n                (dataframe[\"alpha_value\"].abs() > threshold)\n                & (dataframe[\"alpha_value\"].abs().shift(1) <= threshold)\n                & (dataframe[\"ret_6\"].shift(1) < 0)\n            )\n        elif self.ALPHA_PROFILE == \"positioning_flow_confirmation\":\n            flow_threshold = float(self.THRESHOLDS[\"flow_z\"])\n            oi_threshold = float(self.THRESHOLDS[\"oi_z\"])\n            minimum_abs_flow = float(self.THRESHOLDS[\"minimum_abs_log_ratio\"])\n            minimum_abs_oi_change = float(self.THRESHOLDS[\"minimum_abs_oi_change\"])\n            neutral = (\n                dataframe[\"flow_value\"].abs() >= minimum_abs_flow\n            ) & (\n                dataframe[\"oi_change\"].abs() >= minimum_abs_oi_change\n            )\n            aligned_long = (\n                (dataframe[\"flow_z\"] > flow_threshold)\n                & (dataframe[\"oi_z\"] > oi_threshold)\n                & (dataframe[\"ret_6\"].shift(1) > 0)\n            )\n            aligned_short = (\n                (dataframe[\"flow_z\"] < -flow_threshold)\n                & (dataframe[\"oi_z\"] > oi_threshold)\n                & (dataframe[\"ret_6\"].shift(1) < 0)\n            )\n            long_event = aligned_long & ~aligned_long.shift(1).fillna(False)\n            short_event = aligned_short & ~aligned_short.shift(1).fillna(False)\n        elif self.ALPHA_PROFILE == \"flow_oi_deleveraging\":\n            flow_threshold = float(self.THRESHOLDS[\"flow_z\"])\n            oi_threshold = float(self.THRESHOLDS[\"oi_contraction_z\"])\n            minimum_abs_flow = float(self.THRESHOLDS[\"minimum_abs_log_ratio\"])\n            minimum_abs_oi_change = float(self.THRESHOLDS[\"minimum_abs_oi_change\"])\n            neutral = (\n                dataframe[\"flow_value\"].abs() >= minimum_abs_flow\n            ) & (\n                dataframe[\"oi_change\"].abs() >= minimum_abs_oi_change\n            )\n            closing_flow = (\n                dataframe[\"flow_z\"].abs() >= flow_threshold\n            ) & (\n                dataframe[\"oi_z\"] <= -oi_threshold\n            )\n            fresh_closing_flow = closing_flow & ~closing_flow.shift(1).fillna(False)\n            # Aggressive sells with falling OI imply long liquidation; aggressive\n            # buys with falling OI imply short covering.  The one-shot reversal\n            # deliberately takes the opposite side of the closing-flow sign.\n            long_event = fresh_closing_flow & (dataframe[\"flow_z\"] < 0)\n            short_event = fresh_closing_flow & (dataframe[\"flow_z\"] > 0)\n        elif self.ALPHA_PROFILE == \"taker_flow_oi_divergence\":\n            flow_threshold = float(self.THRESHOLDS[\"flow_z\"])\n            oi_threshold = float(self.THRESHOLDS[\"oi_z\"])\n            minimum_abs_flow = float(self.THRESHOLDS[\"minimum_abs_log_ratio\"])\n            minimum_abs_oi_change = float(self.THRESHOLDS[\"minimum_abs_oi_change\"])\n            neutral = (\n                dataframe[\"flow_value\"].abs() >= minimum_abs_flow\n            ) & (\n                dataframe[\"oi_change\"].abs() >= minimum_abs_oi_change\n            )\n            # A lagged price move against the flow is the pre-registered\n            # failed-acceptance condition; all inputs are prior observations.\n            disagreement = (\n                (dataframe[\"flow_z\"].abs() >= flow_threshold)\n                & (dataframe[\"oi_z\"] >= oi_threshold)\n                & (dataframe[\"flow_z\"] * dataframe[\"ret_6\"].shift(1) <= 0)\n            )\n            fresh_disagreement = disagreement & ~disagreement.shift(1).fillna(False)\n            long_event = fresh_disagreement & (dataframe[\"flow_z\"] < 0)\n            short_event = fresh_disagreement & (dataframe[\"flow_z\"] > 0)\n        else:\n            threshold = float(self.THRESHOLDS[\"semivariance_ratio\"])\n            rv_threshold = float(self.THRESHOLDS[\"rv_ratio\"])\n            neutral = dataframe[\"rv_ratio\"] > rv_threshold\n            long_event = (dataframe[\"downside_ratio\"] > threshold) & (dataframe[\"downside_ratio\"].shift(1) <= threshold)\n            short_event = (dataframe[\"upside_ratio\"] > threshold) & (dataframe[\"upside_ratio\"].shift(1) <= threshold)\n        dataframe.loc[liquid & bounded & neutral & long_event, [\"enter_long\", \"enter_tag\"]] = (1, \"composed_alpha_long\")\n        dataframe.loc[liquid & bounded & neutral & short_event, [\"enter_short\", \"enter_tag\"]] = (1, \"composed_alpha_short\")\n        return dataframe\n\n    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        if self.EXIT_PROFILE == \"alpha_zero_cross\":\n            exit_long = (dataframe[\"alpha_value\"] >= 0) & (dataframe[\"alpha_value\"].shift(1) < 0)\n            exit_short = (dataframe[\"alpha_value\"] <= 0) & (dataframe[\"alpha_value\"].shift(1) > 0)\n        elif self.EXIT_PROFILE == \"relative_gap_decay\":\n            exit_long = (dataframe[\"alpha_value\"] < 0.25) & (dataframe[\"alpha_value\"].shift(1) >= 0.25)\n            exit_short = (dataframe[\"alpha_value\"] > -0.25) & (dataframe[\"alpha_value\"].shift(1) <= -0.25)\n        elif self.EXIT_PROFILE == \"funding_normalization\":\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            exit_long = (dataframe[\"alpha_value\"] >= -exit_z) & (dataframe[\"alpha_value\"].shift(1) < -exit_z)\n            exit_short = (dataframe[\"alpha_value\"] <= exit_z) & (dataframe[\"alpha_value\"].shift(1) > exit_z)\n        elif self.EXIT_PROFILE == \"basis_normalization\":\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            exit_long = (dataframe[\"alpha_value\"] >= -exit_z) & (dataframe[\"alpha_value\"].shift(1) < -exit_z)\n            exit_short = (dataframe[\"alpha_value\"] <= exit_z) & (dataframe[\"alpha_value\"].shift(1) > exit_z)\n        elif self.EXIT_PROFILE in {\"flow_normalization\", \"oi_normalization\"}:\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            exit_long = (dataframe[\"alpha_value\"] <= exit_z) & (dataframe[\"alpha_value\"].shift(1) > exit_z)\n            exit_short = (dataframe[\"alpha_value\"] >= -exit_z) & (dataframe[\"alpha_value\"].shift(1) < -exit_z)\n        elif self.EXIT_PROFILE == \"variance_normalization\":\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            normalized = dataframe[\"alpha_value\"] >= exit_z\n            exit_long = normalized\n            exit_short = normalized\n        elif self.EXIT_PROFILE == \"positioning_normalization\":\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            exit_long = (dataframe[\"flow_z\"] <= exit_z) | (dataframe[\"oi_z\"] <= exit_z)\n            exit_short = (dataframe[\"flow_z\"] >= -exit_z) | (dataframe[\"oi_z\"] <= exit_z)\n        elif self.EXIT_PROFILE == \"flow_oi_normalization\":\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            normalized = (\n                dataframe[\"flow_z\"].abs() <= exit_z\n            ) | (\n                dataframe[\"oi_z\"] >= -exit_z\n            )\n            exit_long = normalized\n            exit_short = normalized\n        elif self.EXIT_PROFILE == \"divergence_normalization\":\n            exit_z = float(self.THRESHOLDS[\"exit_z\"])\n            normalized = (\n                (dataframe[\"flow_z\"].abs() <= exit_z)\n                | (dataframe[\"oi_z\"] <= exit_z)\n            )\n            exit_long = normalized\n            exit_short = normalized\n        else:\n            exit_long = dataframe[\"downside_ratio\"] < 1.1\n            exit_short = dataframe[\"upside_ratio\"] < 1.1\n        dataframe.loc[exit_long & (dataframe[\"volume\"] > 0), [\"exit_long\", \"exit_tag\"]] = (1, \"composed_state_exit_long\")\n        dataframe.loc[exit_short & (dataframe[\"volume\"] > 0), [\"exit_short\", \"exit_tag\"]] = (1, \"composed_state_exit_short\")\n        return dataframe\n\n\ndef qf_entry_throttle_ms(timestamps, eligible, minimum_hours=12):\n    \"\"\"Greedy causal spacing of accepted signals, independent of trade outcomes.\"\"\"\n    minimum_ms = minimum_hours * 3600000\n    last = None\n    prior = None\n    accepted = []\n    for timestamp, signal in zip(timestamps, eligible):\n        timestamp = int(timestamp)\n        if prior is not None and timestamp <= prior:\n            raise ValueError(\"qf_signal_timestamps_not_strictly_ordered\")\n        prior = timestamp\n        keep = bool(signal) and (last is None or timestamp - last >= minimum_ms)\n        accepted.append(keep)\n        if keep:\n            last = timestamp\n    return accepted\n\n\nclass QFBTCBasisThrottle12(BTCBasisDislocationRelativeValueReversionV1):\n    \"\"\"Exposed development only; unchanged parent risk, cost and feature rules.\"\"\"\n    ENTRY_GAP_HOURS = 12\n\n    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe = super().populate_entry_trend(dataframe, metadata)\n        timestamps = pd.to_datetime(dataframe[\"date\"], utc=True).map(\n            lambda value: int(pd.Timestamp(value).value // 1000000)\n        )\n        eligible = (dataframe[\"enter_long\"].fillna(0).eq(1)\n                    | dataframe[\"enter_short\"].fillna(0).eq(1))\n        # Warmup bars remain inputs, but cannot consume a development signal slot.\n        eligible &= timestamps.ge(1748736000000) & timestamps.lt(1783814400000)\n        keep = pd.Series(qf_entry_throttle_ms(timestamps, eligible, self.ENTRY_GAP_HOURS),\n                         index=dataframe.index)\n        dataframe.loc[~keep, [\"enter_long\", \"enter_short\"]] = 0\n        dataframe.loc[~keep, \"enter_tag\"] = None\n        return dataframe\n",
+    "strategy_file_name": "QFBTCBasisThrottle12.py",
+    "strategy_file_sha256": "ce3fe7fda3092591baa1b704ab4c764e46f2d6996f3ece70f14545af05af45a6",
+    "stress_slippage_assumption": 0.001,
+    "task_family": "bnb_strategy_family_artifact_v1",
+    "timeframe": "1h",
+    "timeout_seconds": 1800,
+    "timerange": "20250601-20260712",
+    "trading_mode": "futures"
+  },
+  "priority": 96,
+  "require_worker_version": "V1.1.23.120",
+  "required_capabilities": [
+    "freqtrade_structured_backtest",
+    "freqtrade_trade_cashflow_evidence_v1",
+    "freqtrade_native_execution_conformance_v1123_108",
+    "research_artifact_compact_workspace_v1",
+    "freqtrade_offline_research_artifact_v1123_85"
+  ],
+  "target_node": "local-01",
+  "task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+  "task_type": "freqtrade_min_backtest"
+}

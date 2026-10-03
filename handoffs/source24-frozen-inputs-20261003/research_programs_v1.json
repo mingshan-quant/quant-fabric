@@ -1,0 +1,194 @@
+{
+  "development_governance": {
+    "enabled": true,
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+    "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+  },
+  "development_supply": {
+    "enabled": true,
+    "initial_material": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+    },
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "programs": [
+    {
+      "enabled": false,
+      "path": "11_packages/research_programs/carry-cashflow-development-20260909-v6/program.json",
+      "sha256": "7ce5a3b8c291b14696b212ecf414f86f56c6e9cc8bff020c685a14f775708a79",
+      "superseded_by": {
+        "path": "11_packages/research_programs/carry-cashflow-development-20260909-v7/program.json",
+        "sha256": "5a55a3629e95e11b9b714983ac9310a215d30bcf80f9a0bf139693cf3a5882bb"
+      }
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/carry-cashflow-development-20260909-v8/program.json",
+        "sha256": "50b2f5f18c33aa4102b7a87f35b5e48902a8f57b3fea2f6f1cd12fa5fa78caf6"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/carry-cashflow-development-20260909-v7/program.json",
+      "sha256": "5a55a3629e95e11b9b714983ac9310a215d30bcf80f9a0bf139693cf3a5882bb"
+    },
+    {
+      "enabled": false,
+      "engineering_followed_by": {
+        "path": "11_packages/research_programs/carry-cashflow-development-20260909-v9/program.json",
+        "sha256": "0e37032db1ae7db34088505ec7b13ab59e65677275aa869c0311dda4037be756"
+      },
+      "historical_attempt_charged": true,
+      "historical_task_attempt_preserved": true,
+      "path": "11_packages/research_programs/carry-cashflow-development-20260909-v8/program.json",
+      "sha256": "50b2f5f18c33aa4102b7a87f35b5e48902a8f57b3fea2f6f1cd12fa5fa78caf6"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/carry-cashflow-development-20260909-v10/program.json",
+        "sha256": "d970e768a4e182d18ba47a61ed9d9cfc040c598035117dcabcba7ae44f44754a"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/carry-cashflow-development-20260909-v9/program.json",
+      "sha256": "0e37032db1ae7db34088505ec7b13ab59e65677275aa869c0311dda4037be756"
+    },
+    {
+      "enabled": false,
+      "path": "11_packages/research_programs/carry-cashflow-development-20260909-v10/program.json",
+      "retired_for_authorized_transition": "root-ascent-paired-620b42b9e73a15f4-w116-proposal",
+      "sha256": "d970e768a4e182d18ba47a61ed9d9cfc040c598035117dcabcba7ae44f44754a"
+    },
+    {
+      "enabled": false,
+      "historical_attempt_preserved": true,
+      "path": "11_packages/research_programs/root-ascent-paired-620b42b9e73a15f4-w116/program.json",
+      "retired_for_authorized_transition": "root-ascent-paired-620b42b9e73a15f4-w117-proposal",
+      "sha256": "2a93edc03d7d9fd302f3d708c619519cd4984499686dd71dcedb9acf195accc1"
+    },
+    {
+      "enabled": false,
+      "path": "11_packages/research_programs/root-ascent-paired-620b42b9e73a15f4-w117/program.json",
+      "retired_for_authorized_transition": "root-ascent-paired-620b42b9e73a15f4-w118-proposal",
+      "sha256": "8b943b876c74bdd448fbad7cd524a56aded0a52d0889a1b389d77cc08780a74d",
+      "spent_attempt_preserved": true
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-btc-turnover-20260919-r1/program.json",
+        "sha256": "ac8ed56fc4312ba3d9ee24613d494a66a9cb4fd5edaa20401cd4ad7f89bb9ebc"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/root-ascent-paired-620b42b9e73a15f4-w118/program.json",
+      "sha256": "1ab7a6be4131e9e329c19c5845119858340846a841c142fff09364508700eb7f"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r9-child-01-run-01/active-program.json",
+        "sha256": "2ed538d445b427defce29c2baee93a0e3ff134923a115d05f44ced61c5fe1a46"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-btc-turnover-20260919-r1/program.json",
+      "sha256": "ac8ed56fc4312ba3d9ee24613d494a66a9cb4fd5edaa20401cd4ad7f89bb9ebc"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r9-child-02-run-01/active-program.json",
+        "sha256": "e937c05555eda4724e197b036ce24cedcc44c2276e082b6a64f522ea31abba04"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r9-child-01-run-01/active-program.json",
+      "sha256": "2ed538d445b427defce29c2baee93a0e3ff134923a115d05f44ced61c5fe1a46"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r9-child-03-run-01/active-program.json",
+        "sha256": "4e5300c4626131c9426cc47f295ab696a01420db7caed525bd06092450b4b9d9"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r9-child-02-run-01/active-program.json",
+      "sha256": "e937c05555eda4724e197b036ce24cedcc44c2276e082b6a64f522ea31abba04"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-01-run-01/active-program.json",
+        "sha256": "c95216577485a8ad43a990f2d13562a74838a9094e1a35541324cad83c70544e"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r9-child-03-run-01/active-program.json",
+      "sha256": "4e5300c4626131c9426cc47f295ab696a01420db7caed525bd06092450b4b9d9"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-02-run-01/active-program.json",
+        "sha256": "bd52aff0a635144bce919b9b3c91ea24ef148c1162ee229e6be6256081e2595c"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-01-run-01/active-program.json",
+      "sha256": "c95216577485a8ad43a990f2d13562a74838a9094e1a35541324cad83c70544e"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-04-run-02/active-program.json",
+        "sha256": "8e89f087ef4ed8ec5a43375154b9518d488d3de27ceaedba08e7d04acefd2c5b"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-02-run-01/active-program.json",
+      "sha256": "bd52aff0a635144bce919b9b3c91ea24ef148c1162ee229e6be6256081e2595c"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-05-run-02/active-program.json",
+        "sha256": "e089edc58285849a9adf7a2f1a0e88518516757f4bdf07515d2f9533030377e7"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-04-run-02/active-program.json",
+      "sha256": "8e89f087ef4ed8ec5a43375154b9518d488d3de27ceaedba08e7d04acefd2c5b"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-06-run-02/active-program.json",
+        "sha256": "6c135b0beb64d523985a91eab9b0419f5b0da61edb27197f9109c990ac4c5db8"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-05-run-02/active-program.json",
+      "sha256": "e089edc58285849a9adf7a2f1a0e88518516757f4bdf07515d2f9533030377e7"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-finite-governed-successor-08-run-01/active-program.json",
+        "sha256": "4fbb7420cc6ae4c1bea5fb61a49d02a42f643a1558ee668243ee5bb0465fe94a"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-governed-r10-child-06-run-02/active-program.json",
+      "sha256": "6c135b0beb64d523985a91eab9b0419f5b0da61edb27197f9109c990ac4c5db8"
+    },
+    {
+      "completed_followed_by": {
+        "path": "11_packages/research_programs/economic-loop-c01-finite-governed-successor-10-run-02/active-program.json",
+        "sha256": "3b90634eb12dbfd0a4f5ff6a3bbe3dd5f99bf3deeafa45cb3a5327b134d306f2"
+      },
+      "enabled": false,
+      "historical_economic_result_preserved": true,
+      "path": "11_packages/research_programs/economic-loop-c01-finite-governed-successor-08-run-01/active-program.json",
+      "sha256": "4fbb7420cc6ae4c1bea5fb61a49d02a42f643a1558ee668243ee5bb0465fe94a"
+    },
+    {
+      "enabled": true,
+      "path": "11_packages/research_programs/economic-loop-c01-finite-governed-successor-10-run-02/active-program.json",
+      "sha256": "3b90634eb12dbfd0a4f5ff6a3bbe3dd5f99bf3deeafa45cb3a5327b134d306f2"
+    }
+  ],
+  "schema_version": "governed_research_program_registry_v1"
+}

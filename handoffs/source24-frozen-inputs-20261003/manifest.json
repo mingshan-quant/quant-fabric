@@ -1,0 +1,39 @@
+{
+  "schema": "qf_frozen_input_handoff_v1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "received_scope": "Owner authorized original Mac integration; frozen input supply only",
+  "recipient": {
+    "dot_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "cloud_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "request_commit": "c876eddbff45f901dde5e079e852dd845c897912",
+    "request_sha256": "9561ec448f4ae56b1d674bd86c898852fae4dd750d3ef08211fae1ae1d19fc4b"
+  },
+  "source_node": "cloud-hub-01",
+  "source_root": "/opt/quant-fabric",
+  "members": [
+    {
+      "source": "09_configs/research_programs_v1.json",
+      "path": "research_programs_v1.json",
+      "sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf"
+    },
+    {
+      "source": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "path": "throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+    },
+    {
+      "source": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "path": "qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+    }
+  ],
+  "semantics": {
+    "original_bytes_preserved": true,
+    "current_live_replacement": false,
+    "production_acceptance": false,
+    "resource_grant": false,
+    "request002_released": false,
+    "new_economic_execution": false,
+    "outcome_exposure": "Task includes original exposure metadata; no economic result or protected outcome copied."
+  }
+}
