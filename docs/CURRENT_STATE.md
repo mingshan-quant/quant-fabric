@@ -1,5 +1,17 @@
 # 当前状态与精确接棒
 
+## 2026-10-03 09:48：限定签署、自然可领取与真实Cloud后继
+
+本轮模型实际gpt-6.1-sol/high，速度未暴露。整批仍PARTIAL、新经济结果0，不能把工程签署作盈利。
+
+- 原Cloud任务01a0fea2-92db-7268-a6ac-326d6661102f的19件交付经Dot登记，由Hub09:00自然observer暂存并推回GitHub；Dot09:01读回。身份d68cf1ddcb596568f722841f3b8d88b972f1f3b0faebb131b5f8af17851f0b5a，仅STAGED_VERIFIED_NOT_ACCEPTED。
+- R14原资格manifest3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70保持。09:10Hermes限定ACCEPTED_WITH_NOTES、原Registry入账、原consumer实际消费；原生exit1另保留，不伪装整会话成功。
+- 真实R14退役在phase_write前再次安装bootstrap失败，未退役/未放行。完整caller及六个源绑定见handoffs/r14-runtime-reentry-20261003；Cloud已形成17测试通过的版本化候选c3f4ba160759ece5d806667896e00c720c6a9cc7，尚未部署。Dot原任务继续接完整caller，不另建竞争工作。
+- Worker证明选择原先被15秒通信smoke遮住。最小契约修复经Hermes09:36独立限定签署、Registry消费，09:44单文件CAS部署，09:45自然monitor采用，09:48:06原immunity更新can_claim_task=true、dispatch_blockers=[]。未新执行经济任务，L6/verified0/forward0/live NOT_READY不变。
+- 日报单扫描候选11项通过，但实际冷读16.557秒仍超15秒，NOT_DEPLOYED。旧封口不回填，不以温缓存代证可靠性。
+
+小型原件与范围见[本轮实际接收](WORKFLOW_INTEGRATION_20261003.md)，原错误/失败/消耗均保留。已有托管、自然监测和Dot原持久接续不依赖Mac在线；生产版本化加载器集成尚保留Mac责任，整条研究无人链未完成。
+
 ## 2026-10-03 05:13：目标Cloud执行恢复增量
 
 Dot已通过真实原生入口创建新目标任务`01a0fe70-0613-7189-8f0a-9d0c94ae7024`，新私有环境`quant-fabric-recovery-20261003`。目标实际Shell、SOP读取、六项限定测试、Cloud自身commit/push及提交后Shell均已发生；远端`30b337bc398dd945c3a894511616959950474544`和两文件hash已由Mac独立读回。旧环境/旧失败保留，内部根因未证；不能把新环境可用写成旧实例已修。完整身份、已保留反例、后续任务入口见[Cloud恢复增量](CLOUD_EXECUTOR_RECOVERY_20261003.md)。以下旧“仍未恢复”是其采样时点的历史，不是本轮活动结论。经济净增仍为0，原研究/生产接受边界未改变。

@@ -1,0 +1,183 @@
+{
+  "schema_version": "durable_worker_autonomy_state_v1",
+  "event": "durable_worker_autonomy_state",
+  "generated_at": "2026-10-03T01:52:01.874159+00:00",
+  "status": "DURABLE_AUTONOMY_PROVEN",
+  "canonical_closure_eligible": true,
+  "hub_canonical_review_required": true,
+  "desired_worker_identity": {
+    "worker_version": "V1.1.23.132",
+    "package_hash": "adf9a5979fca2bfbdbf5d7a918e42410b8567ce0ff785d916433cd31c427cfbc",
+    "source_hash": "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa",
+    "manifest_sha256": "d3992b4b0b5ed7ca668c1a7cc5f7de61aa6d748816766b77d9c82b4ac436808e",
+    "capability_count": 191
+  },
+  "topology": {
+    "active_worker_nodes": [
+      "local-01"
+    ],
+    "retired_worker_nodes": [
+      "local-02"
+    ],
+    "current_control_plane_owner": "cloud-hub-01 / Hermes"
+  },
+  "workers": {
+    "local-01": {
+      "node_id": "local-01",
+      "heartbeat_timestamp": "2026-10-03T01:51:28.687555+00:00",
+      "heartbeat_fresh": true,
+      "worker_version": "1.1.23.132",
+      "package_hash": "adf9a5979fca2bfbdbf5d7a918e42410b8567ce0ff785d916433cd31c427cfbc",
+      "runtime_source_hash": "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa",
+      "manifest_identity_hash": "9fa93261c903b3926f38796001f039d6ef2294db853974e4840c2e75c4d08dde",
+      "runtime_instance_id": "ab6b4f5063394c76ad632dd8ccda4af6",
+      "runtime_pid": 2968,
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": "",
+      "current_identity_source": "latest_node_state",
+      "canonical_authoritative": true,
+      "credential_scope": "node_bound",
+      "credential_id": "93f040e077062afc",
+      "node_bound_credential_proven": true,
+      "desired_identity_match": true,
+      "persistent_supervisor_owner_claim": true,
+      "upgrade_intervention": {},
+      "blockers": []
+    }
+  },
+  "lease_continuity_proofs": {
+    "local-01": {
+      "node_id": "local-01",
+      "selection_scope": "DURABLE_AUTONOMY_ORCHESTRATOR_LEASE_PROOF",
+      "task_id": "durable-autonomy-9fa93261c903b392-46845284611cda47-phase-a-lease-local-01",
+      "status": "completed",
+      "claim_id": "0b12ae99840b42e58c62298514965ca8",
+      "lease_renewed_at": "2026-09-28T00:17:53.141769+00:00",
+      "result_fence_status": "lease_fence_match",
+      "duration_seconds": 218.494202,
+      "heartbeat_count_in_window": 0,
+      "evidence_checkpoint_count": 18,
+      "proof_material_source": "indexed_immutable_evidence",
+      "runtime_generations": [
+        "ab6b4f5063394c76ad632dd8ccda4af6"
+      ],
+      "runtime_pids": [
+        "2968"
+      ],
+      "runtime_source_hashes": [
+        "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa"
+      ],
+      "evidence_count": 1,
+      "evidence_runtime_source_hashes": [
+        "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa"
+      ],
+      "pass": true
+    }
+  },
+  "update_proofs": {
+    "local-01": {
+      "task_id": "worker-self-update-local-01-001-114",
+      "task_status": "completed",
+      "activation_nonce": "7b29331dcd93469981ac66e0fdb838a8",
+      "activation_target_version": "1.1.23.132",
+      "evidence_indexed": true,
+      "supervisor_contract_reported": "installed",
+      "supervisor_install_false_success": false,
+      "administrative_recovery_proved": true,
+      "administrative_recovery_source_task_id": "daemon-manifest-check-selfupdate-local-01-20260729-v112346-001",
+      "runtime_proved_desired_after_update": true,
+      "completed_only_after_runtime_proof": true
+    }
+  },
+  "startup_governance_proofs": {
+    "local-01": {
+      "node_id": "local-01",
+      "task_id": "durable-autonomy-9fa93261c903b392-46845284611cda47-governance-local-01",
+      "task_status": "completed",
+      "evidence_count": 1,
+      "canonical_task_ok": true,
+      "task_xml_sha256": "875587d830433e36fabd621788a8cddf6f1ef0a14588fe64488656ee3c2a4cbe",
+      "legacy_supervisor_entries": [],
+      "runtime_truth_pass": true,
+      "status_ok": true,
+      "accepted_failed_runtime_truth": false,
+      "verdict": "PASS",
+      "pass": true
+    }
+  },
+  "supervisor_recovery_proofs": {
+    "local-01": {
+      "node_id": "local-01",
+      "task_id": "durable-autonomy-9fa93261c903b392-ea7ea0a8f1617b43-phase-b-recovery-local-01",
+      "task_status": "completed",
+      "evidence_count": 1,
+      "runtime_instance_id_before": "7ede0363540e4cb1b0dd0ddf7d84e3d6",
+      "runtime_pid_before": 14480,
+      "runtime_instance_id_after": "ab6b4f5063394c76ad632dd8ccda4af6",
+      "runtime_pid_after": 2968,
+      "startup_owner_after": "task_scheduler_worker_host",
+      "governance_proof_pass": true,
+      "pass": true
+    }
+  },
+  "upgrade_intervention_state": {
+    "source": "/opt/quant-fabric/14_ledgers/worker_upgrade_intervention_state.json",
+    "active": {},
+    "automatic_retry_policy": "fail_closed_until_canonical_supervisor_recovery_proof"
+  },
+  "node_credential_isolation": {
+    "closed": true,
+    "credential_ids_unique": true,
+    "shared_worker_bootstrap_must_be_disabled_after_cutover": true
+  },
+  "active_control_plane_owner": "cloud-hub-01 / Hermes",
+  "wait_classification": "RESEARCH_SUPPLY_WAIT_ELIGIBLE",
+  "truth_semantics": {
+    "worker_health": "fresh heartbeat and desired runtime identity are P0 facts",
+    "historical_proof": "completed canaries may use indexed immutable evidence after bounded heartbeat retention",
+    "worker_unreachable": "BLOCKED_NODE_OFFLINE",
+    "identity_mismatch": "NODE_CREDENTIAL_MIGRATION_PENDING or explicit worker identity blockers",
+    "engineering_fault": "SUPERVISOR_PROOF_PENDING, UPDATE_RUNTIME_PROOF_PENDING, or LEASE_CONTINUITY_PROOF_PENDING"
+  },
+  "engineering_value_metrics": {
+    "runtime_source_identity_proven_nodes": {
+      "before": 0,
+      "after": 1,
+      "target": 1
+    },
+    "persistent_supervisor_owner_nodes": {
+      "before": 0,
+      "after": 1,
+      "target": 1
+    },
+    "public_package_credential_files": {
+      "before": 2,
+      "after": 0,
+      "target": 0
+    },
+    "lease_continuity_runtime_canaries": {
+      "before": 0,
+      "after": 1,
+      "target": 1
+    },
+    "node_bound_credentials": {
+      "before": 0,
+      "after": 1,
+      "target": 1
+    },
+    "self_update_retry_storm": {
+      "before_failed_attempts_same_target": 22,
+      "after_new_attempts_since_intervention": 0,
+      "target": 0
+    }
+  },
+  "trading_hard_gates": {
+    "current_level": "L6",
+    "verified_positive": 0,
+    "forward_candidate": 0,
+    "live_small_readiness": "NOT_READY",
+    "changed_by_engineering_monitor": false
+  },
+  "state_fingerprint": "f4a1342f75ab502ade5fedbde607196237976c221c46c374ef5a8a0ce6505ac7"
+}

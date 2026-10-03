@@ -1,0 +1,57 @@
+{
+  "schema": "workflow-runtime-custody/1",
+  "business_timezone": "Asia/Shanghai",
+  "economic_results_added": 0,
+  "rows": [
+    {
+      "path": "r14-independent-acceptance.json",
+      "size_bytes": 2799,
+      "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+    },
+    {
+      "path": "r14-original-consumption.json",
+      "size_bytes": 1916,
+      "sha256": "a6594ec50ed7273b540ed155ea9dc3ae10f0a8f9a06c22164e833c6885dd46e8"
+    },
+    {
+      "path": "actor-receipt.json",
+      "size_bytes": 644,
+      "sha256": "6fa1016d1f55033fc9f52b5f4321a709ce4e0665fcbe72d0c5c749f96fed9445"
+    },
+    {
+      "path": "registry-event.json",
+      "size_bytes": 1798,
+      "sha256": "23c7101891dcb78481517b2bd4103377d1cd272ed3dbbea0e951d03cd6e25427"
+    },
+    {
+      "path": "lease-independent-acceptance.json",
+      "size_bytes": 2640,
+      "sha256": "115488846d9c92985c04d52332694fb306dc9a5c0acf588844bad9f1c23fb9e2"
+    },
+    {
+      "path": "lease-independent-adjudication.json",
+      "size_bytes": 6628,
+      "sha256": "a080a2144ebf43dd4cfd58990a4db7e4e9e74f59ffda1a573890b254fabd6131"
+    },
+    {
+      "path": "lease-production-deployment.json",
+      "size_bytes": 779,
+      "sha256": "671f76b3b81422e8a3e9b41ffdfb4a19c1ce600416375e40de98cb4f02a793b9"
+    },
+    {
+      "path": "worker-immunity-natural-094806.json",
+      "size_bytes": 781,
+      "sha256": "a28b0e4b85cf6299983ef31cefbcbd869809f88e6504b24dd315cf1702827d64"
+    },
+    {
+      "path": "durable-proof-natural.json",
+      "size_bytes": 6698,
+      "sha256": "e33b5cf238bcee4fb0c23b8972268ac90b60c40affcd56ddae0c83e357366b42"
+    },
+    {
+      "path": "lease-registry-event.json",
+      "size_bytes": 1801,
+      "sha256": "abbd2623709c1d3f80b01fe436f6d7db9a56a844854f8a7b5c489bde836ddb2d"
+    }
+  ]
+}

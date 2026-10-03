@@ -1,0 +1,29 @@
+{
+  "actor_receipt": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/accepted/actor-receipt.json",
+    "sha256": "6fa1016d1f55033fc9f52b5f4321a709ce4e0665fcbe72d0c5c749f96fed9445"
+  },
+  "builder_signing": false,
+  "consumer": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/consume_review_r14.py",
+    "sha256": "bb78789d1fc4e5d14097fbdec68253e25bfafda76293ee757624e887f872c1ab"
+  },
+  "economic_acceptance": false,
+  "economic_dispatch": false,
+  "manifest": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/manifest.json",
+    "sha256": "3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70"
+  },
+  "native_capture": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/native/qualification/capture/b3baebaa0834ed8698089bfd5355f1d3eb2dc483dd4eff919676f7ef8bea57d9/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/receipt.json",
+    "sha256": "cb1849cd6fd35a018753807d3c3770755c27700898877dc92023e132c6267c93"
+  },
+  "native_exit_code": 0,
+  "native_success": true,
+  "original_failures_and_charges_preserved": true,
+  "registry_event_id": "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5",
+  "resource": {
+    "path": "09_configs/research_settlement_receiver_state/scoped-reviews-closure-r14/resource-v2.json",
+    "sha256": "304e923633318744190cfeb807941c05ca465c5aac37532e53f25facebb6884b"
+  }
+}

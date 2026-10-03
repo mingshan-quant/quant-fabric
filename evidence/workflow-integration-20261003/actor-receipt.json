@@ -1,0 +1,11 @@
+{
+  "registry_readback": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/accepted/registry-event.json",
+    "sha256": "23c7101891dcb78481517b2bd4103377d1cd272ed3dbbea0e951d03cd6e25427"
+  },
+  "schema_version": "research_supply_migration_acceptance_v1",
+  "signature": {
+    "path": "15_hub_acceptance/8bc32883fa5ec9e03338d5d58cda1389291a4a372f334798e6515378ef0621cb.253ad12b41224134977579a4102e71ce.json",
+    "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+  }
+}

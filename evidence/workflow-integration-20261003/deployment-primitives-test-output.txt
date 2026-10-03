@@ -1,0 +1,22 @@
+test_directory_fails_closed (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_directory_fails_closed) ... ok
+test_limit_checked_before_read (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_limit_checked_before_read) ... ok
+test_outside_scope_fails_closed (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_outside_scope_fails_closed) ... ok
+test_recovery_restores_original_behavior_not_only_hash (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_recovery_restores_original_behavior_not_only_hash) ... ok
+test_regular_custody (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_regular_custody) ... ok
+test_replacement_failure_keeps_original_and_cleans_temporary (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_replacement_failure_keeps_original_and_cleans_temporary) ... ok
+test_symlink_fails_closed (test_durable_lease_deployment_primitives.DeploymentPrimitives.test_symlink_fails_closed) ... ok
+test_all_scope_markers_required (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_all_scope_markers_required) ... ok
+test_generation_and_pid_ambiguity_fail (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_generation_and_pid_ambiguity_fail) ... ok
+test_inconsistent_current_task_still_fails (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_inconsistent_current_task_still_fails) ... ok
+test_missing_fence_still_fails (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_missing_fence_still_fails) ... ok
+test_missing_renewal_still_fails (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_missing_renewal_still_fails) ... ok
+test_newer_in_scope_failure_is_not_hidden (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_newer_in_scope_failure_is_not_hidden) ... ok
+test_newer_transport_smoke_does_not_shadow_durable_proof (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_newer_transport_smoke_does_not_shadow_durable_proof) ... ok
+test_only_smoke_is_not_durable_proof (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_only_smoke_is_not_durable_proof) ... ok
+test_replay_order_same_selection (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_replay_order_same_selection) ... ok
+test_wrong_source_fails (test_durable_lease_proof_scope.DurableLeaseScopeTests.test_wrong_source_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.006s
+
+OK

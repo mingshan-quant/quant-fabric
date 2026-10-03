@@ -1,0 +1,15 @@
+{
+  "acceptance_sha256": "115488846d9c92985c04d52332694fb306dc9a5c0acf588844bad9f1c23fb9e2",
+  "builder_signing": false,
+  "database_restore": false,
+  "deployed_sha256": "309a0b932abe80b8b0da79f85503b7290541f30e0c188022a6d671579df6a8d6",
+  "economic_result": false,
+  "manifest_sha256": "643b4ffdec62fbe9eec7355857188c4415e070483f14b598102314acd5008bed",
+  "observed_utc": "2026-10-03T01:44:07.348901+00:00",
+  "preimage_sha256": "45ca83fb8b11d0e9f869e9baa0aff350350506709ad5c676a2d561f92f650b20",
+  "production_target": "/opt/quant-fabric/10_scripts/durable_worker_autonomy_monitor.py",
+  "registry_event_id": "cffa878cd35e4616c07e66e721476eab2e16b77c92d79665bf9c13091b9e87c7",
+  "rollback": false,
+  "schema": "durable-proof-selector-deployment/1",
+  "task_dispatch": false
+}

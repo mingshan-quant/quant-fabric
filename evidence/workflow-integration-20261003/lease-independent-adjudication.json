@@ -1,0 +1,78 @@
+{
+  "schema": "v9_r2_lease_scope_adjudication_v1",
+  "review_id": "lease-native-review-20261003-r1",
+  "reviewer": "cloud-hub-01 / Hermes (existing-hermes-governance-acceptor)",
+  "review_mode": "independently dispatched native session; NOT build, NOT self-accept-of-own-build (candidate authored by Hub engineering, not by this session)",
+  "decision": "ACCEPTED_WITH_NOTES",
+  "decision_boundary": "ONLY the durable lease-proof selection predicate slice of V9-R2. NOT the whole V9-R2 program, NOT other V9-R2 invariants, NOT system economics, NOT trading authorization.",
+  "subject": {
+    "production_source": "10_scripts/durable_worker_autonomy_monitor.py",
+    "production_before_sha256": "45ca83fb8b11d0e9f869e9baa0aff350350506709ad5c676a2d561f92f650b20",
+    "candidate_sha256": "309a0b932abe80b8b0da79f85503b7290541f30e0c188022a6d671579df6a8d6",
+    "manifest": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-scope/manifest.json",
+    "manifest_sha256": "643b4ffdec62fbe9eec7355857188c4415e070483f14b598102314acd5008bed",
+    "deployment_status": "CANDIDATE_NOT_DEPLOYED (Mac owns deployment after signed acceptance)"
+  },
+  "evidence": {
+    "unit_tests": "10 run / 0 failures / exit 0 (lease-native-review/test-output.txt sha256 e8e31ccdad4eff53bf9ac40c7a444dc43c9718baccc80fe591378b26efdd90f8)",
+    "probe": "exit 0, readonly, production_writes=false, economic_result=false (lease-native-review/probe-output.json sha256 c2ccae32f101af5cb4342eaa5746c78330e2d9558915712355cab50379620488)",
+    "live_masking_counterexample": {
+      "baseline_selects": "g1g2-collaboration-20261003-lease-check-001 (15s transport smoke; result_fence_status=null; duration_seconds=null; lease_renewed_at 2026-10-02T18:11:31.569052Z)",
+      "masked_durable": "durable-autonomy-9fa93261c903b392-46845284611cda47-phase-a-lease-local-01 (result_fence_status=lease_fence_match; 18 immutable checkpoints; duration 218.494202s; lease_renewed_at 2026-09-28T00:17:53.141769Z)",
+      "baseline_verdict": false,
+      "candidate_verdict": true,
+      "classification": "CONFIRMED_LIVE_REGRESSION_AND_FIX"
+    },
+    "fence_and_no_relaxation": "newer failed in-scope canary still wins and fails; only-smoke still fails; source/fence/renewal/current-task/generation-pid assertions unchanged",
+    "criteria_applicability": "SUPPORTED (criteria 4a52042c... equals preregistered policy sha in 09_configs/v9_r2_compatibility_contract.json; frozen 2026-08-25T01:37:00Z < construction 2026-10-03T01:32:02Z; active root unchanged 30efd540...)"
+  },
+  "criteria_scope_statement": {
+    "criterion_2_indexed_immutable_evidence_under_pruned_heartbeat_window": "SUPPORTED (18 checkpoints; heartbeat_count_in_window=0)",
+    "criterion_7_preregistered_criteria_plus_judge_runtime_attestation": "SATISFIED",
+    "criteria_1_3_4_5_6": "NOT_ASSERTED_IN_THIS_SLICE (no evidence produced; candidate does not touch those paths)",
+    "explicit_refusal_path": "not triggered - applicability WAS supportable, so no fake legacy path was used"
+  },
+  "judge_runtime_attestation": {
+    "path": "lease-native-review/judge_runtime_attestation.json",
+    "sha256": "8fa004a4351d85e90f1a971351ffe7d8be3c44aab686153a421c33dc904349b2",
+    "judge_runtime_mutated_after_criteria_freeze": true,
+    "loaded_runtime_evidence": "Hermes Agent v0.21.5 (2026.9.24), install git, dir /opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged; agent.log model=deepseek-flash provider=deepseek",
+    "cryptographic_independent_trust": "NOT CLAIMED (V10 scope)"
+  },
+  "canonical_acceptance": {
+    "tool": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py (original, unmodified)",
+    "decision": "ACCEPTED_WITH_NOTES",
+    "delivery_id": "durable-lease-proof-scope-20261003-r1",
+    "delivery_identity": "fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd",
+    "acceptance_path": "/opt/quant-fabric/15_hub_acceptance/fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd.21b92fb407334fe4ac390a3e7e5fb728.json",
+    "acceptance_sha256": "115488846d9c92985c04d52332694fb306dc9a5c0acf588844bad9f1c23fb9e2",
+    "signature": "HMAC-SHA256 via original CLI; judge never read the protected key",
+    "snapshots": [
+      "15_hub_acceptance/review_snapshots/fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd.p0.json",
+      "…p1.json",
+      "…p2.json"
+    ]
+  },
+  "native_terminal_failure": {
+    "status": "SEPARATE_FROM_TEST_RESULTS_AND_DECISION — reported, not hidden",
+    "blocked_step": "canonical_delivery_registry.py --refresh",
+    "exit_code": 1,
+    "errno": 30,
+    "message": "OSError: [Errno 30] Read-only file system: '/opt/quant-fabric/04_reports/.canonical_delivery_registry_latest.json.<pid>.tmp'",
+    "cause": "native session sandbox grants ReadWritePaths at FILE granularity for 04_reports/canonical_delivery_registry_latest.json, but the registry tool writes an atomic sibling temp file inside 04_reports/, which is read-only in this unit",
+    "consequence": "human-readable projection 04_reports/canonical_delivery_registry_latest.json is STALE (sha256 71ffe3e739fd32ad44e9806885aea06902db52b1e77145180c93d3f5b7b18538, 2026-10-03T01:30Z, does NOT yet contain this delivery)"
+  },
+  "registry_event_readback": {
+    "type": "GENUINE_APPEND_ONLY_LEDGER_EVENT (not hand-written approval)",
+    "ledger": "14_ledgers/canonical_delivery_registry.jsonl",
+    "state": "14_ledgers/canonical_delivery_registry_state.json (contains delivery identity fadcce0c…)",
+    "observed": "acceptance-observed event referencing acceptance_evidence_path + acceptance_evidence_sha256 115488846d9c92985c04d52332694fb306dc9a5c0acf588844bad9f1c23fb9e2 with canonical_accepted=true",
+    "write_path_state": "ledger/state writes SUCCEEDED (14_ledgers is writable); only the 04_reports projection write failed"
+  },
+  "receiver_summary": [
+    "Mac/Codex (deployment owner): may deploy candidate 309a0b93… to 10_scripts/durable_worker_autonomy_monitor.py after consuming the signed acceptance — deployment is the next holder.",
+    "Hub/Operator (P2 receiver): re-run registry --refresh outside the file-granular sandbox (or add directory-level ReadWritePaths for /opt/quant-fabric/04_reports) so the projection catches up with the already-written ledger event.",
+    "Owner (明山): no action required in this slice; no economic/trading gate changed, no new allocation requested."
+  ],
+  "owner_action_entry": "NONE_REQUIRED (no approval, no追加审批, no rescue needed for this slice)"
+}

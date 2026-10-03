@@ -1,0 +1,19 @@
+{
+  "updated_at": "2026-10-03T01:48:06.602832+00:00",
+  "state_key": {
+    "local-01": {
+      "identity_status": "matched",
+      "current_hostname": "华为笔记本",
+      "heartbeat_ok": true,
+      "worker_version": "1.1.23.132",
+      "package_hash": "adf9a5979fca2bfbdbf5d7a918e42410b8567ce0ff785d916433cd31c427cfbc",
+      "post_update_health": "current_package_identity_proven",
+      "canonical_authoritative": true,
+      "can_claim_task": true,
+      "dispatch_blockers": []
+    }
+  },
+  "last_evidence_path": "/opt/quant-fabric/03_evidence/inbox/cloud-hub-01_worker_identity_selfupdate_immunity_20261003T014806Z.json",
+  "last_evidence_hash": "25c7d208d3b6ebf918ed916ca92e8d0dfb9291dc17dbf2128c9f12bf845058d6",
+  "last_result_at": "2026-10-03T01:48:06.602832+00:00"
+}

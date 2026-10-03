@@ -1,0 +1,31 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "criteria_path": "/opt/quant-fabric/04_reports/v9_r2_compatibility_repair_criteria_20260825.json",
+  "criteria_sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956",
+  "decision": "ACCEPTED_WITH_NOTES",
+  "delivery_id": "durable-lease-proof-scope-20261003-r1",
+  "delivery_identity": "fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd",
+  "engineering_value_assessment_path": "",
+  "engineering_value_assessment_sha256": "",
+  "judge_runtime_attestation_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-native-review/judge_runtime_attestation.json",
+  "judge_runtime_attestation_sha256": "8fa004a4351d85e90f1a971351ffe7d8be3c44aab686153a421c33dc904349b2",
+  "judge_runtime_mutated_after_criteria_freeze": true,
+  "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-scope/manifest.json",
+  "manifest_sha256": "643b4ffdec62fbe9eec7355857188c4415e070483f14b598102314acd5008bed",
+  "notes": [
+    "Scope: durable lease-proof selection slice ONLY; criteria 1,3,4,5,6 not asserted; judge_runtime_mutated_after_criteria_freeze=true (Hermes 0.21.5/deepseek-flash); no heterogeneous trust claimed"
+  ],
+  "p0_snapshot_path": "/opt/quant-fabric/15_hub_acceptance/review_snapshots/fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd.p0.json",
+  "p0_snapshot_sha256": "a22f1a698772290a3afd65a72fc1b04825450ced492f01969b1045ef47594975",
+  "p1_snapshot_path": "/opt/quant-fabric/15_hub_acceptance/review_snapshots/fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd.p1.json",
+  "p1_snapshot_sha256": "0ff395300c9471c6b2957ce38167730fcc965cb1d030c652beae37f6e3b61444",
+  "p2_snapshot_path": "/opt/quant-fabric/15_hub_acceptance/review_snapshots/fadcce0cc6706ceb96a0f35ed365f73a9d69438449eea816ca002194de6f56cd.p2.json",
+  "p2_snapshot_sha256": "e228d773d636c8d0f6a248d975ef03e97be4e8e871fdd4372b1976478b962ef9",
+  "review_id": "21b92fb407334fe4ac390a3e7e5fb728",
+  "review_independence_state": "V9_REVIEW_UNDER_MUTATED_JUDGE_RUNTIME_FROZEN_CRITERIA_VISIBLE_NO_HETEROGENEOUS_TRUST",
+  "reviewed_at": "2026-10-03T01:36:38.949220+00:00",
+  "reviewed_by": "cloud-hub-01 / Hermes",
+  "schema_version": "canonical_delivery_acceptance_v3",
+  "signature": "32d8ee55fbe34d07e9a167ecc3857ab4560f8a5deb9a8441ed646e7c838eadf3",
+  "signature_algorithm": "HMAC-SHA256"
+}
