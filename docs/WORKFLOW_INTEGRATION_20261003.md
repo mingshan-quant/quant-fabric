@@ -37,6 +37,9 @@ Dot已把新反例交原Source24 Cloud任务。Cloud实际新终态：
 - manifest c8f3d398b7d4b497417db6bde88e286da8e9b9c977c2e406aa92accd0dbf0ce8；
 - 17项重入、错pin、变更字节、普通预加载/污染loader、owner漂移测试通过2.067s；
 - 是版本化工厂候选，不是生产部署或运输放行。完整原R14生产caller复现和新资格仍需接续，原Source24任务/冻结不重做。
+- 独立复核随后发现r1混合finder覆盖缺口，Cloud保留隔离sentinel负例并产出r2。已真实远端读回3401277c8911fffe7f276e5d580b322ac627c967，manifest154f8f8cce45daa596d458d5f31d7d4e55181a2e8da8913268d3222ca6062b29、factoryc367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def；16项新反例检查通过，原r1不部署。
+- 原Cloud同任务turn01a0ff76-0172-7478-a8b0-5ed248cacb4a实际已开始版本化caller/intake/adapter/helper集成，保留旧6件与其签署pin；尚非生产接受。
+- Cloud提出的唯一原engine manifest缺件已从Hub取得，37,698字节，SHA8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b。固定commit13c85f9b1f86fd8895fe478f2836d99f6709c760/handoffs/r14-runtime-reentry-20261003/original-engineering-manifest.json已远端读回，并沿Dot及原Cloud真实入口补给当前任务；不把原件发布当新grant或资格。
 
 ## Worker门与日报
 
@@ -64,4 +67,7 @@ Mac与Hub10项定向测试通过；同原读取上限只读对照原false、正�
 
 知识：Dot已更新01的 Source24原件16nyhDk_Oo9cgW28WTSA10yPHXQBw-svP（55246B，SHA38cd9a72199ca9b7184898e9e289f32c32ebc830e61f1456b39481ff6c1fae68）并读回，不重复复制。
 本文件是Mac新范围原件；本机保存、Google上传读回、Hub托管、GitHub、Obsidian增量分别另留凭据。
+本次新Google上传及既有文件metadata读取均出现chatgpt.com/backend-api传输错误，不是OAuth失效证明，未重新授权、未绕过旧拒绝、未声称新源Google读回。此来源保存/发布义务保留，恢复条件为原连接器运输恢复。
+Obsidian人读增量QuantFabric-R2/WORKFLOW_INTEGRATION_20261003.md实际保存读回SHA86ba478e29bc27a110259efa49e0f241a0d2d2eb80ff14bdbea76b477679c462，INDEX已关联。该摘要不代证托管Mission全量同步。
+四项本轮一次Cron均真实completed/enabled=false，第4lease原生exit0，第3capacity原生exit1/error仍保留。每周固定旧ACCEPTED任务paused不自动恢复。
 02受拒目标不重试/不代写，03未晋升没有后续验证的经验，手工人读镜像不代自动全量同步。
