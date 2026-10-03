@@ -1,5 +1,5 @@
 {
-  "commit": "e80bd30262d423217d51553b47fbdd0227e247f1",
+  "commit": "a2b706aa3ba27528e1e1b1ca1871ac4ac70539dd",
   "files": [
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source-inputs.json",
@@ -60,6 +60,41 @@
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-consumption.json",
       "sha256": "67ce68a443086f1f6af43c94069fac46cfebe42eadc003997cdeda5efa24bc59",
       "size_bytes": 10456
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/frozen-inputs-index.json",
+      "size_bytes": 2041,
+      "sha256": "67988ab35d441751f2759d184c1ea67ea6b1bef36b644c9c9b9174538ee29f32"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/test_frozen_input_interfaces.py",
+      "size_bytes": 8010,
+      "sha256": "277a95550464e8db12712660c245cc51a664420a08c2afef3570b8bf8c1729d2"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/frozen-input-consumption.json",
+      "size_bytes": 11965,
+      "sha256": "a8ba3c424a6c99d36caffa4e922c5f88126b1da2fced069999df245709e7b9bc"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/probe_receiver_review.py",
+      "size_bytes": 6175,
+      "sha256": "b8f09354b69194799cbcd0d88de4dcb0808137e3e99aae18b408f2305aedca36"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/receiver-independent-review.json",
+      "size_bytes": 10208,
+      "sha256": "1fd987868bfd7cb55685d3937c7d324b0a4214e0dee4c7675385d158207ba9e9"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/probe_receiver_final_review.py",
+      "size_bytes": 4173,
+      "sha256": "14748fb10bfd37ffb053e198d04c08932c7219c75c8c6387ca38e52f3616dd8f"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/receiver-final-independent-review.json",
+      "size_bytes": 5693,
+      "sha256": "3f62a00c112609555f96ccf1ac35773568816f049d50beb4425157c5b0e41663"
     }
   ],
   "production_execution": false,
@@ -68,5 +103,5 @@
   "schema": "quant-fabric/hub-engineering-manifest/1",
   "scope": "engineering_custody_only",
   "task_id": "source24-loader-offline-20261003",
-  "tree": "141724acc11a3b884f9ebf32772738af3ef0a190"
+  "tree": "97b5ec5f40d5feff2690f26cd542eaa889e61c6f"
 }
