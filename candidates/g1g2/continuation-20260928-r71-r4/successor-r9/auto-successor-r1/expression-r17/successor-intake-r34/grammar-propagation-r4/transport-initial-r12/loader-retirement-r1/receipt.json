@@ -1,0 +1,237 @@
+{
+  "schema": "quant-fabric/source24-versioned-retirement-candidate/1",
+  "version": "loader-retirement-r1",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "generation": "g1g2-ascent-20260926",
+  "recorded_at_utc": "2026-10-03T03:11:24Z",
+  "reception": "Same task continued by explicit parent/original-Mac bounded engineering delegation. Cloud writes the isolated loader/caller candidate only; Mac owns all Hub integration/new qualification/production execution. No new task or resource requested.",
+  "baseline": {
+    "engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_pr8": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "later_rules_helpers_pr8": "e7361ca4578c548e306336ddd170182600a8e989",
+    "SOP_2_16_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "parent_source_branch_commit": "d5c92d5887f9fb65d2d52e1d635de48981c82210",
+    "engineering_and_rules_sources_differ": true,
+    "pr4_merged_into_main_not_assumed": true
+  },
+  "setup": {
+    "assigned_environment": "quant-fabric-recovery-20261003",
+    "assigned_saved_config": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758",
+    "assigned_published_version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+    "requested_routing": "GPT-6.1 Sol / High / Standard",
+    "actual_routing": "NOT_EXPOSED",
+    "actual_shell": "WORKING",
+    "runtime": "Linux / Python 3.12.14",
+    "checkout": "/workspace/quant-fabric, branch work, main rules d2c32a38ead77a7671b15984ce6178fd3017841a, clean",
+    "engineering_materialization": "/workspace/source24-pr4-offline, not a Git checkout",
+    "publication_route": "Same authorized native GitHub object/ref tools; no credential/access changes or shell-Git auth retries."
+  },
+  "existing_prewrite_evidence": {
+    "fixed_commit": "86a7c5eb868f704da13bdfddfc34854ca1bb6e4d",
+    "files": [
+      {
+        "path": "evidence/workflow-integration-20261003/loader-native-review/signature.json",
+        "sha256": "6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8",
+        "git_blob_sha": "1602a505d7816b7e943172edab78f962c6c37a25"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/loader-live-prewrite/intent.json",
+        "sha256": "947791e513cc20e717e5ccaa7e0d2ece88e20f2a9bee20a1a65c34807f8ee377",
+        "git_blob_sha": "bfc8678a5de2266700f3f88bab3e530fd4ed0dea"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/loader-live-prewrite/result.json",
+        "sha256": "c645970ce60a2dda53510a0bd4b594408fe1d51b6dc6912710f2bc74a1bd1b79",
+        "git_blob_sha": "255610c93e0eddb30911f4d6a05af3ece9c1071e"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/loader-native-review/registry-consumption.json",
+        "sha256": "b78c8aa424fe6575bc0540504a91cfc248309740cb3408cc690187a4a9480ebd",
+        "git_blob_sha": "5d1a3e95e73daef57bb7f3bf49e1af88eb8d4f19"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/loader-live-prewrite/stdout.raw",
+        "sha256": "457baa88ffd945da46b5748ce35009bf98182d22b368842fe3da7e475b78a19c",
+        "git_blob_sha": "8591e77ed0bd5e9775cfb542a81fc8bd555237e2"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/loader-live-prewrite/stderr.raw",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      }
+    ],
+    "signature_decision": "ACCEPTED_WITH_NOTES",
+    "signature_reviewed_at": "2026-10-03T02:45:13.862590+00:00",
+    "registry_event_id": "97c39a7e0bc17a91fa989a13584203d1c35c33b9c40a111665e270b7e9e4ebb4",
+    "registry_recorded_at": "2026-10-03T02:46:53.195008+00:00",
+    "binding": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader-binding-manifest.json",
+      "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+    },
+    "original_qualification": {
+      "manifest": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/manifest.json",
+        "sha256": "3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70"
+      },
+      "signature": {
+        "path": "15_hub_acceptance/8bc32883fa5ec9e03338d5d58cda1389291a4a372f334798e6515378ef0621cb.253ad12b41224134977579a4102e71ce.json",
+        "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+      },
+      "registry_event_id": "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5"
+    },
+    "native_finished_utc": "2026-10-03T02:50:23.778858+00:00",
+    "native_exit_code": 0,
+    "timeout": false,
+    "stdout_bytes": 49018,
+    "all_write_and_dispatch_flags_false": true,
+    "verification": "ALL_SIX_BYTE_SHA_AND_GIT_BLOBS_VERIFIED; SIGNATURE_REGISTRY_INTENT_RESULT_STDOUT_CROSS_BINDINGS_VERIFIED; NO_HMAC_KEYS_OR_CURRENT_LIVE_REVERIFICATION"
+  },
+  "fixed_original_sources": {
+    "engineering_manifest": {
+      "source_commit": "13c85f9b1f86fd8895fe478f2836d99f6709c760",
+      "repo_path": "handoffs/r14-runtime-reentry-20261003/original-engineering-manifest.json",
+      "bytes": 37698,
+      "sha256": "8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b",
+      "retained_original_source_binding": true
+    },
+    "original_R14_caller": {
+      "source_commit": "78d3b451c51619126b4fe9249c7d11e56617498c",
+      "repo_path": "handoffs/r14-runtime-reentry-20261003/retire_epoch_r14.py",
+      "sha256": "f3961a84fe0323286938cf7e43b2b86a0a1b8a9dcc44872b91cb3f322420163c",
+      "inspection": "Original phase_write/restore_config_only/atomic_exact/append_exact/inventory/proof/fences fully read; fixed ca15 read-only engine preserves all these functions."
+    }
+  },
+  "candidate": {
+    "repo_namespace": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1",
+    "proposed_Hub_namespace": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1",
+    "Hub_status": "NEW ISOLATED CANDIDATE PROPOSAL NOT DEPLOYED",
+    "entry": {
+      "file": "retire_r14_versioned.py",
+      "bytes": 11722,
+      "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03"
+    },
+    "tests": {
+      "file": "test_retirement_entry.py",
+      "bytes": 25008,
+      "sha256": "90424611391f1f9ec36c061a2de6b6ba117b5ab98933c18aa723a74fc713f646"
+    },
+    "algorithm": "Load exact ca15 engine once from the accepted prewrite namespace. Preserve original qualification/proof/plan/replay/wrapper/five-fence/full-recheck/inventory and write/rollback/CAS calls. New authorize uses original unchanged acceptance/latest Registry parser, then exact new retirement scope/files/real-resource snapshot/zero-call bounds/current window. Check again inside original fences before original phase_write or rollback. Complete new authorization is bound into the original immutable intent.",
+    "new_scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+    "authority_shape": "ONE genuine independent original-Hermes accepted manifest must explicitly scope/adopt both candidate and physical real resource decision/snapshot. No new Builder signing chain, ticket or paid review is implemented or required by the code.",
+    "readonly_authority_cannot_retire": true,
+    "new_authority_provided": false,
+    "real_resource_decision_provided": false,
+    "effects_if_later_qualified": "Only the original exact R14 event/config/owned receipts/control registration/completion. Resource limits: retirements=1, owned_config_rollbacks=1, paid_calls=0, Worker_runs=0; resource_reuse/refill/refund/new_allocation/transport/economic/automatic_retry=false.",
+    "replay": "Same durable complete authorization snapshot mandatory; idempotent old kernel remains exact. Expired/retracted/drifted authority blocks any replay; no automatic renewal.",
+    "rollback": "Current distinct accepted scope/resource must bind exact existing versioned intent and original completed receipt; original CAS/history/Registry preservation. Fresh applicable intent-bound rollback authority permitted without editing old intent/receipts. Rolled-back epoch cannot rearm.",
+    "construction": "Code, contract and Git engineering definition constructible without future acceptance/resource; no synthetic authority is delivered as a genuine decision."
+  },
+  "preserved_dependencies": {
+    "prewrite_r14.py": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab",
+    "qualification_adapter34.py": "940ed8993b6eafe293396807413f7b4f418cdd888e301d5114e0b06716e4dab3",
+    "loader_custody_helper.py": "3f1cb0f7b036019e5ce7f97b348c5dd6a77ae160e1f15f713d1273ba10e3022d",
+    "prepare_native_intake34.py": "5722f85bed405aa91d16e84b072a2c2b0e0caf3e155b18580b016fd4c6296fa5",
+    "installed_sources34.py": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def",
+    "loader-binding-manifest.json": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5",
+    "original_bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "original_identity": "f6f23b0c188b51298848a94823890efd3d7ffc90cae4047e7bbc4723b9fb3d70"
+  },
+  "tests": {
+    "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1",
+    "command": "python -B -m unittest -v test_retirement_entry",
+    "tests": 16,
+    "seconds": 0.495,
+    "exit_code": 0,
+    "real_components": [
+      "New candidate physical engine pin and separate scope/resource gate",
+      "Original acceptance/Registry latest-ledger parser (crypto verifier alone is a mock)",
+      "Original phase_write/append_exact/atomic_exact/recovery-floor/partial replay/restore_config_only code unchanged",
+      "Five actual nonblocking flock locks on existing temporary files; verified held at real phase_write",
+      "Original 66-debit inventory comparison against physical synthetic files"
+    ],
+    "covered": [
+      "Accepted READ_ONLY_PREWRITE cannot authorize retirement",
+      "Nonaccepted or newer canonical ledger event rejects before phase",
+      "Expired, paid/reused or boolean-typed limits reject",
+      "Resource drift under fences and missing signed resource row reject",
+      "Original recheck failure stops write",
+      "Exact 4GiB floor retained; below floor rejects",
+      "Concurrent config mismatch and before-replace CAS race preserve partial history/no completed receipt",
+      "Exact original phase write and idempotent replay",
+      "After-config partial write recovery using same owned signed intent",
+      "Fresh explicit intent-bound rollback preserves receipts/LIVE and rolled-back event cannot rearm",
+      "Wrong rollback intent or missing original completed receipt rejects",
+      "Missing original debit or physical intent drift rejects"
+    ],
+    "mocks": [
+      "Root crypto verifier for obviously synthetic signature-shaped JSON; not genuine acceptance or a grant",
+      "Original R14 qualification/fenced baseline/make-plan/full recheck/service status material boundaries",
+      "Temporary Root and synthetic LIVE expected pin; production constant/source not edited",
+      "Only statvfs available capacity fixture, original 4GiB guard code unchanged",
+      "Historical resource/ancestry validation in inventory case only"
+    ],
+    "not_proven": "No execution of complete CURRENT Hub retirement qualification/recheck chain, original crypto signature verification or production kernel. All mutation files are TemporaryDirectory fixtures, not research execution.",
+    "old_prewrite_or_prior_suites_rerun": false,
+    "failed_attempts": [
+      {
+        "tests": 16,
+        "seconds": 0.349,
+        "failures": 11,
+        "errors": 4,
+        "cause": "Synthetic fixture wrote indented JSON as JSONL; real original parser rejected it before mutation. Corrected fixture to one object per line, no candidate gate change."
+      },
+      {
+        "tests": 16,
+        "seconds": 0.519,
+        "failures": 1,
+        "errors": 1,
+        "cause": "Fixture LIVE bytes differed from original production pin and mutable rollback snapshot alias failed earlier guard. Corrected explicit synthetic LIVE-pin seam and copied test ref, production source/guards unchanged."
+      }
+    ]
+  },
+  "tool_checkpoints": [
+    "Initial workspace Shell exit0. Reused absent per-turn function store produced nonexistent constructed workdir; native exec-server (-32603) No such file or directory; stopped that path request and located actual existing materialization with same ordinary Shell.",
+    "Optional .agents path absent in the rules checkout; no local skill or agent task created; applicable AGENTS/SOP/current state/boundaries preserved.",
+    "Fixed evidence byte/SHA/Git-blob verification succeeded for all six files. Additional cross-binding helper used a wrong local stdout path (FileNotFound); that read stopped, then completed exact structured cross-bindings from already fetched native contents. No real source was missing, no alternate retrieval or denied route used.",
+    "Source branch native head read matched d5c92d5887f9fb65d2d52e1d635de48981c82210 before candidate publication."
+  ],
+  "remaining": {
+    "engineering_publication_inputs": "COMPLETE",
+    "current_retirement_authority": "PENDING_DISTINCT_APPLICABLE_INDEPENDENT_SCOPE/MANIFEST/SIGNATURE/LATEST_REGISTRY",
+    "real_resource_decision": "MISSING_NOT_FAKE_PROVIDED; original governance must issue/adopt an applicable exact zero-call one-event decision",
+    "physical_current_Hub": "Original Mac must verify current Root/Registry/H63/R14/source closure and ownership/config/baseline/proof/full native inventory/wrapper/locks/recovery capacity; consumed historical prewrite proof does not replace current rechecks.",
+    "partial_failure_after_new_authority_expiry": "Fail closed. Original Mac/Hermes must decide applicable recovery authority; candidate does not renew or rearm.",
+    "recipient": "Parent/Dot custody, original Mac onsite integrator, original Hermes independent qualification",
+    "production_retirement": "NOT_RUN_NO_APPLICABLE_RETIREMENT_SCOPE_OR_REAL_RESOURCE_DECISION",
+    "production_transport": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+    "request002": false,
+    "economic_evidence": 0
+  },
+  "execution": {
+    "new_cloud_task": false,
+    "production_execution": false,
+    "live_Hub_write": false,
+    "retirement": false,
+    "rollback_live": false,
+    "Registry_write": false,
+    "signing": false,
+    "resource_issued_or_reused": false,
+    "queue_write": false,
+    "Worker_runs": 0,
+    "paid_API_calls": 0,
+    "new_research_execution": false,
+    "request002": false,
+    "deployment": false,
+    "PR_retry": false
+  },
+  "old_custody": {
+    "Source24_payload": "219e8ec0c6ea4d231b6d473712cf102b19c83c39",
+    "old_queue_control": "c2bfe7dda0ed372b0a96e45ea8cf0ebe4d42268c",
+    "old_delivery_identity": "d68cf1ddcb596568f722841f3b8d88b972f1f3b0faebb131b5f8af17851f0b5a",
+    "preserved": true,
+    "not_acceptance_of_new_candidate": true
+  }
+}

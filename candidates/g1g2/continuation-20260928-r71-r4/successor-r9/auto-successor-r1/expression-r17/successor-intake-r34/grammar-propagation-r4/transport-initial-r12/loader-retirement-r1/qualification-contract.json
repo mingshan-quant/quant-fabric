@@ -1,0 +1,174 @@
+{
+  "schema": "quant-fabric/source24-retirement-qualification-contract/1",
+  "status": "UNSIGNED_ENGINEERING_CONTRACT_NOT_AUTHORITY",
+  "production_execution": false,
+  "candidate_version": "loader-retirement-r1",
+  "candidate": {
+    "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/retire_r14_versioned.py",
+    "proposed_hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
+    "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03"
+  },
+  "unchanged_engine": {
+    "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/prewrite_r14.py",
+    "hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+    "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab",
+    "commit": "d5c92d5887f9fb65d2d52e1d635de48981c82210"
+  },
+  "historically_proven_inputs": {
+    "prewrite_binding": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader-binding-manifest.json",
+      "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+    },
+    "prewrite_acceptance_sha256": "6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8",
+    "prewrite_registry_event_id": "97c39a7e0bc17a91fa989a13584203d1c35c33b9c40a111665e270b7e9e4ebb4",
+    "original_R14_qualification": {
+      "manifest": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/manifest.json",
+        "sha256": "3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70"
+      },
+      "signature": {
+        "path": "15_hub_acceptance/8bc32883fa5ec9e03338d5d58cda1389291a4a372f334798e6515378ef0621cb.253ad12b41224134977579a4102e71ce.json",
+        "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+      },
+      "registry_event_id": "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5"
+    },
+    "source_commit": "86a7c5eb868f704da13bdfddfc34854ca1bb6e4d",
+    "qualification_boundary": "Verified historical bytes/cross-bindings and native prewrite success; no HMAC-key/current-Hub reexecution. Prewrite/R14 acceptance is not retirement-candidate authority."
+  },
+  "new_accepted_manifest": {
+    "required_scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+    "path_contract": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/qualification/<distinct-immutable-version>/manifest.json",
+    "signature_contract": "Root-relative 15_hub_acceptance/<real-original-signature>.json",
+    "required_reader": "Unchanged original qualification_adapter34._accepted, original Root/Registry/Hermes; exact latest canonical event. Candidate never signs or writes Registry.",
+    "required_top_level": {
+      "scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+      "registry_role": "CURRENT_FROZEN_DELIVERY",
+      "production_execution": true,
+      "transport_release": false,
+      "economic_allocation": false,
+      "resource_reuse": false,
+      "new_allocation": false,
+      "active_root_sha256": "MUST_EQUAL_CURRENT_ORIGINAL_REGISTRY_ROOT",
+      "candidate_sources": "Exactly loader_retirement_r1 -> current candidate physical reference"
+    },
+    "required_loader_retirement_r1_fields": [
+      "candidate",
+      "engine",
+      "loader_binding",
+      "original_qualification",
+      "event_id",
+      "targets",
+      "actions",
+      "config_before_sha256",
+      "config_after_sha256",
+      "resource_decision",
+      "resource_snapshot",
+      "rollback_intent"
+    ],
+    "signed_file_rows": "Exactly one matching physical SHA row required for each: new entry, unchanged engine, accepted prewrite binding, real resource-decision file.",
+    "resource_adoption": "The ONE new applicable independent acceptance must explicitly qualify/adopt a genuine resource decision supplied through original governance and authenticate its physical ref and exact snapshot. No additional Builder-created signing chain or review ticket is required by this candidate.",
+    "required_actions": [
+      "RETIRE_EXHAUSTED_EXACT_EPOCH",
+      "ROLLBACK_OWNED_CONFIG_ONLY"
+    ],
+    "effect_targets": "Exactly the original engine ACTIVE/OWNED/CONTROL registration/completion paths for the fixed event. No extra target, research dispatch or transport release."
+  },
+  "real_resource_decision": {
+    "status": "MISSING_NOT_FABRICATED; ORIGINAL_MAC/HERMES_SUPPLY_AND_QUALIFY",
+    "path_contract": "resource-decision.json beside that immutable accepted manifest",
+    "schema_version": "source24_exact_r14_retirement_resource_v1",
+    "required_fields": [
+      "schema_version",
+      "mission",
+      "issued_by",
+      "status",
+      "resource_id",
+      "active_root_sha256",
+      "event_id",
+      "candidate",
+      "original_qualification",
+      "actions",
+      "targets",
+      "config_before_sha256",
+      "config_after_sha256",
+      "rollback_intent",
+      "created_at",
+      "expires_at",
+      "limits",
+      "resource_reuse",
+      "new_allocation",
+      "refill",
+      "refund",
+      "economic_allocation",
+      "transport_release",
+      "automatic_retry"
+    ],
+    "required_values": {
+      "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+      "issued_by": "cloud-hub-01 / Hermes",
+      "status": "AUTHORIZED",
+      "limits": {
+        "retirements": 1,
+        "owned_config_rollbacks": 1,
+        "paid_calls": 0,
+        "Worker_runs": 0
+      },
+      "resource_reuse": false,
+      "new_allocation": false,
+      "refill": false,
+      "refund": false,
+      "economic_allocation": false,
+      "transport_release": false,
+      "automatic_retry": false
+    },
+    "window": "Timezone-aware created_at <= CURRENT_UTC < expires_at. Rechecked under all original fences.",
+    "one_event": "Exact fixed event, candidate, original qualification, current Root, target paths and config before/after hashes must match. It is separate from historical paid review resources; no budget/grant is built here.",
+    "rollback_intent": "null for retirement/replay. Rollback requires exact physical ref of the existing versioned retirement intent in both signed scope and resource snapshot."
+  },
+  "mutation_order": [
+    "Load exact ca15 engine without bytecode write",
+    "Original exact_scope, signed R14 scope/resource/history/consumption and original loader route",
+    "Original fenced baseline and original full plan/replay/config checks",
+    "Original authority validates NEW signature/latest Registry, distinct retirement scope and exact real resource snapshot",
+    "Persist that authorization inside plan only when original phase_write creates owned intent",
+    "Original wrapper quiet; hold all original five fences; original complete recheck/inventory/proof/source checks",
+    "NEW authority/resource recheck equality and original 15-second pre-write bound",
+    "Only then original phase_write or original restore_config_only"
+  ],
+  "replay_and_recovery": {
+    "replay": "Same complete signed authorization snapshot must match durable intent; original phase_write remains byte-identical and idempotent. Expired/retracted/drifted authority blocks replay; no automatic resource renewal.",
+    "rollback": "Requires versioned owned intent and original exact completed retirement receipt. A separately current, explicitly intent-bound acceptance/resource may authorize restoring only the owned config. Original receipt/history/registry are preserved, no database restore, rolled-back epoch cannot rearm.",
+    "partial_failure_after_authority_expiry": "Not automatically repaired/rearmed. Original Mac/Hermes must determine applicable independent recovery authority; this candidate does not mint it or repin an old intent."
+  },
+  "new_tests": {
+    "command": "python -B -m unittest -v test_retirement_entry",
+    "tests": 16,
+    "seconds": 0.495,
+    "exit_code": 0,
+    "real_components": [
+      "new retirement scope/resource guard",
+      "original acceptance/Registry latest-event parser",
+      "original append/CAS/phase_write/partial-replay/rollback code",
+      "five original flock operations on preexisting temporary lock files",
+      "original 66-debit inventory comparison"
+    ],
+    "mocks": [
+      "Root cryptographic verifier only; explicitly synthetic signature/Registry JSON",
+      "old R14 qualification/proof/full-recheck/service/material boundary",
+      "temporary Root and synthetic LIVE expected pin only",
+      "available statvfs capacity only, original 4GiB floor unchanged",
+      "historical resource/ancestry validation in isolated inventory case"
+    ],
+    "production_retirement": false,
+    "full_current_Hub_retirement_chain": false
+  },
+  "Mac_Hermes_remaining": [
+    "Materialize only the new candidate at the explicit new namespace; preserve original and accepted read-only files",
+    "Create/choose genuine current original-governance decision with exactly this zero-call one-event contract; no spent/expired resource reuse",
+    "Independently qualify/sign the NEW scope and exact candidate/resource refs; record real latest Registry consumption through original actor",
+    "Verify current physical Root/Registry/H63/R14/source closure/config/baseline/proof/native inventory/wrapper/locks/recovery capacity and ownership; historical prewrite proof does not replace current rechecks",
+    "Original onsite integrator alone decides authorized production retirement/rollback execution; Cloud does not run it"
+  ],
+  "production_transport": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "queues": "UNCHANGED; old Source24 custody is separate"
+}
