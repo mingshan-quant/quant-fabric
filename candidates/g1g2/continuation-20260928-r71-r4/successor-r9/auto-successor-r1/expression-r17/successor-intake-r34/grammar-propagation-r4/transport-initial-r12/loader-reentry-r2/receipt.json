@@ -1,0 +1,141 @@
+{
+  "schema": "quant-fabric/source24-loader-finder-conflict-review/1",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "recorded_at_utc": "2026-10-03T01:40:32Z",
+  "version": "loader-reentry-r2",
+  "review_request": "Independent parent review: one exact finder plus an overlapping conflicting finder was not covered by r1's duplicate-exact-finder test.",
+  "sources": {
+    "r1_commit": "c3f4ba160759ece5d806667896e00c720c6a9cc7",
+    "r1_factory_sha256": "cf78b9463811bee37517fa04f7fd53de5af1337b8c128fb9bb028ba37d924554",
+    "frozen_original_factory_sha256": "a081b52fd99382d35b872b694dca514cc9e5f22e3c70e44ead7abbc61242b211",
+    "original_bootstrap_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "original_identity_reader_sha256": "f6f23b0c188b51298848a94823890efd3d7ffc90cae4047e7bbc4723b9fb3d70",
+    "candidate_r2_sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+  },
+  "independent_finding": {
+    "status": "CONFIRMED_R1_PREIMPORT_FINDER_IDENTITY_GAP",
+    "fixture": "Fresh subprocess; actual pinned bootstrap and identity reader; synthetic inert 24-source closure/owner files; temporary sentinel only.",
+    "r1_cases": [
+      {
+        "conflict": "root",
+        "order": "before",
+        "reentry_guard": "ADMITTED",
+        "later_import": "CONFLICTING_ROOT_SOURCE_EXECUTED",
+        "sentinel": true,
+        "requested_source_path_matches": false,
+        "pins": "identical bytes/pins in both roots; root is isolated difference"
+      },
+      {
+        "conflict": "owners",
+        "order": "before",
+        "reentry_guard": "ADMITTED",
+        "later_import": "CONFLICTING_OWNER_SOURCE_EXECUTED",
+        "sentinel": true,
+        "requested_source_path_matches": false
+      },
+      {
+        "conflict": "pins",
+        "order": "before",
+        "reentry_guard": "ADMITTED",
+        "later_import": "research_bootstrap:source_identity rejection",
+        "sentinel": false,
+        "note": "Original checked loader still blocks incorrect pin bytes; r1 did not reject conflicting stack."
+      },
+      {
+        "conflict": "root/owners/pins",
+        "order": "after",
+        "reentry_guard": "ADMITTED",
+        "later_import": "VALID_FINDER_WINS",
+        "sentinel": false,
+        "note": "Conflicting stack remains present and was ignored."
+      }
+    ],
+    "production_effects": "None. This demonstrates real bootstrap import ordering at the isolated boundary, not full R14 retirement or authority acceptance."
+  },
+  "change": {
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-reentry-r2/installed_sources34.py",
+    "delta_from_r1": "+14 lines before first-install/re-entry branch",
+    "algorithm": "Compute protected module and owner names. Inspect declared pins/owners on existing VerifiedFinders without calling find_spec. Any overlap requires exact root/pins/owners and source-bound finder method; reject other identities with installed_sources34:conflicting_source_finder. Existing r1 loaded-module, unique finder and owner checks remain.",
+    "unrelated": "A disjoint real VerifiedFinder cannot resolve protected names under the pinned bootstrap find_spec implementation; it is retained in either order.",
+    "scope_limit": "Focused coverage of original bootstrap VerifiedFinder stacks and their declared protected closure/owner resolution. No claim of general Python-process isolation from arbitrary unstructured or malicious finders.",
+    "static_check": "Removing just new 14-line guard makes entire r2 AST equal to immutable r1.",
+    "preserved": [
+      "r1 and frozen original factory/loader bytes and manifests",
+      "original source authority/acceptance and exact 24-source gates",
+      "original loaded-source pin/loader/finder checks",
+      "sys.meta_path and sys.modules contents are not removed by candidate",
+      "existing Source24 queue/control package"
+    ]
+  },
+  "tests": {
+    "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-reentry-r2",
+    "command": "python3 -B test_finder_conflicts.py -v",
+    "tests": 16,
+    "unittest_seconds": 1.571,
+    "exit_code": 0,
+    "matrix": "r1/r2 × pin/owner/root/disjoint-finder × before/after",
+    "r2_assertions": [
+      "Six overlapping-conflict cases reject in reentry_guard before target import",
+      "All six have absent unverified-execution sentinel and absent protected target module",
+      "Module identity and complete finder stack preserved after rejection",
+      "Two disjoint-finder controls admit and use the valid source without unverified sentinel"
+    ],
+    "old_17_or_31_9_7_full_suites_rerun": false
+  },
+  "remaining": {
+    "r1_status": "SUPERSEDED_VERSIONED_CANDIDATE; do not independently qualify r1 as the fixed loader",
+    "r2_status": "ENGINEERING_CANDIDATE_PENDING_INDEPENDENT_REVIEW_AND_ORIGINAL_MAC_HERMES_INTAKE",
+    "full_R14_chain": "NOT_RUN. Exact caller source gap CLOSED by hash-verified fixed input and read-only AST lifecycle check. Required signed engineering/qualification manifests, canonical ledger/acceptance material, current fenced configuration/proof/inventory/resource inputs are not materialized as an isolated full chain. No authority stubs used.",
+    "R14_signing": "MAC_REPORTED_COMPLETE; not relabeled unsigned",
+    "formal_Source24_transport": "CANDIDATE_NOT_SUBMITTABLE / MISSING_REQUIRES_SEPARATE_TRANSPORT_DELEGATION",
+    "next": "Independent review of r2, then original Mac/Hermes chooses an applicable versioned intake/integration with new fixed references. Original R14 authority/resource objects do not automatically accept or select this changed candidate; no historical repinning."
+  },
+  "execution": {
+    "runtime": "Linux / Python 3.12.14",
+    "actual_model_routing": "NOT_EXPOSED",
+    "production_execution": false,
+    "R14_or_retirement_run": false,
+    "live_Hub_writes": false,
+    "queue_writes": false,
+    "deployment": false,
+    "Worker_runs": 0,
+    "paid_calls": 0,
+    "request002": false,
+    "economic_evidence_created": false,
+    "independent_acceptance": false
+  },
+  "fixed_R14_caller": {
+    "source_commit": "78d3b451c51619126b4fe9249c7d11e56617498c",
+    "path": "handoffs/r14-runtime-reentry-20261003/retire_epoch_r14.py",
+    "size_bytes": 43457,
+    "sha256": "f3961a84fe0323286938cf7e43b2b86a0a1b8a9dcc44872b91cb3f322420163c",
+    "git_blob_sha": "b9eba554e024a73e629032aae0b64cf03cd534be",
+    "bindings_document": {
+      "path": "handoffs/r14-runtime-reentry-20261003/SOURCE_BINDINGS.md",
+      "size_bytes": 1917,
+      "sha256": "cd812235d1c9ceed8f977858aa4503272fe2f6fd46947adc19a3d5fff43e311f",
+      "git_blob_sha": "e72e0c55f3554fb33219222afcef5fa73139291d"
+    },
+    "independent_checks": "Caller bytes and six previously inspected published module hashes match fixed source bindings. Current Hub bytes remain Mac's reported refreshed source inventory, not a Cloud live Hub read.",
+    "lifecycle": {
+      "exact_scope_authority_line": 423,
+      "recheck_authority_line": 650,
+      "main_scope_line": 748,
+      "main_fenced_recheck_line": 786,
+      "main_phase_write_line": 792,
+      "classification": "PASS_STATIC_FIXED_CALLER_LIFECYCLE; caller not imported or executed"
+    },
+    "command": "python3 -B inspect_r14_lifecycle.py /tmp/source24-r14-fixed-input/handoffs/r14-runtime-reentry-20261003/retire_epoch_r14.py",
+    "exit_code": 0
+  },
+  "versioned_integration_requirement": {
+    "status": "READ_ONLY_REQUIREMENT_NOT_IMPLEMENTED_IN_MAC_OWNED_PATHS",
+    "factory": "r2 is a new factory body; bootstrap38d1260c and identityf6f23b0c stay unchanged.",
+    "intake": "Original prepare_native_intake34.py source_factory34 loads sibling installed_sources34.py and binds a081b52. To select r2, use a versioned intake with an explicit new factory reference; keep original intake/factory immutable.",
+    "adapter": "Original qualification_adapter34.py authenticates finite_receiver_source_binding_v2, exact named entry paths, signed file pins and self identity. Version the adapter and accepted engineering source bindings together for the new intake/factory; do not edit old signed objects.",
+    "helper_and_caller": "Original recover_registered_custody_r10.py pins old adapter and engineering snapshot. Fixed R14 caller pins that helper and its exact own candidate/qualification. A route selecting r2 must explicitly version affected helper/caller references with applicable qualification; changing a lower-level pin alone cannot select it.",
+    "governance": "Mac retains integration/production qualification. This static requirement does not prescribe or authorize new governance resource creation, R14 resource reuse, production invocation or transport release.",
+    "alternative": "Other read-only lifecycle integration choices remain Mac's responsibility; this describes the fixed-reference dependencies of selecting this r2 factory."
+  }
+}
