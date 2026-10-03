@@ -2,7 +2,7 @@
 
 ## 结论与范围
 
-北京时间2026年10月3日20:52:22，原Mac集成者经SSH443调用原已签R2部署器一次，实际完成HELD代码切换；原生退出0，持久systemd任务成功，耗时34.806秒。20:54:38新现场复核24项源码pin及4个启动入口全部匹配，HTTP/TLS/daemon均active/running，实际进程绑定新scope和owner，健康接口ok。
+北京时间2026年10月3日20:52:22，原Mac集成者经SSH443调用原已签R2部署器一次，实际完成HELD代码切换；原生退出0，持久systemd任务成功。捕获intent至process终点可重算34.712816秒；当时systemd外层输出34.806秒是另一计时口径，不把两者视为精确相等。20:54:38新现场复核24项源码pin及4个启动入口全部匹配，HTTP/TLS/daemon均active/running，实际进程绑定新scope和owner，健康接口ok。
 
 只接受并采用原精确HELD范围，不是整批或经济接受。runtime_qualified=false，initial_transport_admission_enabled=false，material_reopen_admission_enabled=false，request002_release=false。本次切换0付费模型调用、0Worker运行、0经济执行；不代表主会话模型免费或旧独审无消耗。新增经济证据0，实盘仍未就绪。
 
@@ -29,6 +29,8 @@ systemd单次任务qf-source24-held-switch-20261003-r1.service，Restart=no，Ru
 本次只验证正常切换后的文件、进程、健康与门状态，未为测试强行回滚健康服务；不声称本轮真实恢复已演练。原冻结回滚定义、真实preimages和切前Registry继续保全。只读探针曾误用Hub默认Python3.6的capture_output；改用原APIvenv完成取证，未触发部署重试。
 
 ## 后继与未证事项
+
+Dot实际创建的独立窄核任务01a101e2-22c9-707b-9b43-c5d4bc71e04e已完成：固定131975a原件10/10哈希、内部命令/资格/迁移引用、28pins与门状态一致。它只核固定Git原件，不代现场重读或Hermes签署；指出计时口径与原cmdline未完整公开的限制已在本文披露。21:12原Hubjournal仍可读到20:51:48 Started/20:52:22原生结果/Succeeded；瞬态unit已无有效单调时间字段，不从0值重造精确耗时。实际进程scope/owner公开原件仅为取证布尔值，完整cmdline并未复制Git。
 
 Mac本项一次切换完成，不再占用第二次资源。Dot沿原事件接固定回证；原Hermes接runtime-v4适用资格及研究准入的下一职责，需各自有效资源和部署身份。此文不授权启动新独审模型会话、放行002、重付费生成001或新经济尝试。未实际收到该后继裁决前保留HELD；生产健康运行继续，不声称整条无人经济链闭合。
 
