@@ -1,0 +1,31 @@
+{
+  "schema": "source24-r2-peer-readback/1",
+  "thread_id": "01a1015c-709b-778c-808c-93d119cc4045",
+  "turn_id": "01a1015c-7731-7737-a820-1975b2e723c5",
+  "turn_status": "completed",
+  "fixed_commit": "3d502ff45c4d4ebc3a06baff6541308d7c962e56",
+  "final_messages": [
+    {
+      "type": "agentMessage",
+      "id": "msg_08f6bc0fe3a4c847016ac0dcce3eec87d2bbedc37cb904d682",
+      "text": "已核固定提交 **3d502ff45c4d4ebc3a06baff6541308d7c962e56**，关键原件字节 SHA256、Git blob 和交叉引用全部一致；未执行签钥校验或现场运行。\n\n### 可采用结论\n- Hermes 限定签署：10:24:38.065348 UTC，ACCEPTED_WITH_NOTES\n- Registry 实际消费：10:27:10.662797 UTC，event **bd2e046ac0d28006587d4fd3b06aceef7464bc1ade7975542d11bcba4fa02e64**\n- scope 仅 **SOURCE24_R2_MAPPING_REVIEW_ONLY**\n- manifest 27 行；signature、Registry 的 manifest/identity/Root/P0/P1/P2 完全对应，三个快照和 attestation 原文字节哈希匹配签署引用\n- 公开 probe：27 路径、6 AST 点、24 pins 中3替换、4 launcher；`all_under_root=false` 原值保留，P0解释为相对路径判定缺陷，不能改写成 true\n- 新公开 receiver stdout 含 **manual/control264a37…/a2c470…/feedback6ec25…/COMPLETED**，手动触发层次已有固定原件支持\n\n### 归档索引\n目录：`evidence/workflow-integration-20261003/source24-r2-integration/`\n\n| 原件 | 字节 | SHA256 |\n|---|---:|---|\n| transport-r2-native-review/signature.json | 2653 | ea4d083bf907e4ff9036caae4a621907a5efbd9ef7223364a8a282dc480170c6 |\n| transport-r2-registry-consumption.json | 2171 | bf7403c3bfc916357c50f9f3ac36d8eb38969e6a4fe69251914b6156e3f23848 |\n| transport-r2-review-custody/manifest.json | 12317 | dae2a8d08b31442008fc404d8757ad296c404d36752f8d3ca0bd53558d9356aa |\n| manifest-index.json | 5580 | d500d94f7607a4d2a185b36ec549cb461a33794e3e5e37c0776dbae70f8d6a66 |\n| native-capture-index.json | 7970 | 08c6719374e585310ec8cc3a0b53536773f8979ddb570da4c8ecebe9bcb35bd5 |\n| transport-r2-native-review/probe2.stdout | 3887 | 4e7ee65603ea154cd51d4431d9cd2a34b5b0a67c032cc2ddd691efc05070ed03 |\n| transport-r2-review-custody/receiver-operator-trigger.stdout | 422 | 675256f02c9b7a4702cd44dce18f9fa2a536277d6fc2e7b38d4b8d7341f167b5 |\n\n文档：\n- `docs/SOURCE24_R2_RECEPTION_20261003.md`：6088B，SHA **56baac5efb80d1b181b8694b24540ca9651d7e528b46b653408296e44c4ea2f2**\n- `docs/WORKFLOW_INTEGRATION_20261003.md`：24333B，SHA **4bd77f3aaa4ec8a873dd0cb6801299fc007af7b8f6940e0bdbacda4d46a66c2b**\n\n### 负证与下一门\n初次无裁决、续会话 native_exit0/result_available=false 已保留。capture index 明示原始捕获文件仍在 Hub、未复制 GitHub；wrapper65不能称已独立读取原 process.json。签署成立不反推完整会话终态成功；P2中的签前 Registry pending 已由后续消费原件覆盖，原P2不改。\n\n下一责任仍 Mac/Hermes：当前精确 held-code-switch 工程 resource、27行适用 manifest/signature/latestRegistry 和现场 snapshot；随后另核 runtime-v4、研究准入。未部署、未放002、新经济0。\n\n[固定回证文档](https://github.com/aba415319ming/quant-fabric/blob/3d502ff45c4d4ebc3a06baff6541308d7c962e56/docs/SOURCE24_R2_RECEPTION_20261003.md)",
+      "phase": "final_answer"
+    }
+  ],
+  "activities": [
+    {
+      "type": "subAgentActivity",
+      "id": "call_6vL9mPs6amvkLrYaJn1QFpfU",
+      "kind": "interacted",
+      "agentThreadId": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+      "agentPath": "/root"
+    },
+    {
+      "type": "subAgentActivity",
+      "id": "call_yUF8zsiiyesMOSrp6nDf5wT7",
+      "kind": "interacted",
+      "agentThreadId": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+      "agentPath": "/root"
+    }
+  ]
+}

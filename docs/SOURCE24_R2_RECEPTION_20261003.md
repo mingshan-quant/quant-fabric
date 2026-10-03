@@ -43,4 +43,12 @@ Mac保留现场集成；原Hermes是上述治理/适用资格责任者。Dot已�
 - Hub `/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/` 的 `transport-r2-native-review`、`transport-r2-native-review-continuation-r1`、`transport-r2-review-custody` 保存完整原生回证和当前限定manifest；恢复不依赖删除或重写旧原件。
 - 当前原事件：[PR4协作事件](https://github.com/aba415319ming/quant-fabric/pull/4#issuecomment-5962167343)。Google01原Mac阶段文件 `1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1`、loader文件 `1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j`；新版本是否读回以实际后续凭据为准，旧版本不充新覆盖。
 
-此前独立受拒02目标不重试、不代写；03无未验证经验晋升。Obsidian仅适用摘要，不冒全量镜像。磁盘18:07:39同挂载点总41881894912B/已用33256607744B/可用6689644544B，本轮无净清理声明，75%硬线不恢复。
+## 知识与下一接收的实际读回
+
+原Dot独立读回任务 `01a1015c-709b-778c-808c-93d119cc4045` 已完成，对固定提交3d502ff的原件字节、Git blob、限定scope和Registry关系逐项对账；未读取签钥或替代现场验收。原01发布者 `01a0ff02-b059-7383-bb5f-184735fbb0eb` 已沿同文件更新并全文读回，不另起发布体系。
+
+北京时间18:48:30.358，Google阶段原件 `1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1` 为78205B，SHA `c4138eb0bdcad2ab1b6f25433690e43589e2dfc2df6e6a9df6568bfebfb9878c`；18:49:44.807，loader交叉索引 `1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j` 为65157B，SHA `f712c664b6c9e4f70838cfdbfbb2d1a98bde736b93c8b8628952369420d3ed94`。本Mac也独立完整读回两件并重算相同SHA。两件保留此前历史，新增限定裁决/消费及精确Git来源，不复制19/51正文。
+
+Hub STAGE_RETURN与Obsidian人读WORKFLOW摘要均为SHA `4bd77f3aaa4ec8a873dd0cb6801299fc007af7b8f6940e0bdbacda4d46a66c2b`；限定回证另有同SHA镜像。详见本次evidence的knowledge-coverage.json和transport-r2-dot-crosscheck-receipt.json；这是适用覆盖，不是三端全库备份。该读回绑定3d502ff版本，不把后来的覆盖凭据反写成其先前已经上传。
+
+此前独立受拒02目标不重试、不代写；03无未验证经验晋升。磁盘18:07:39同挂载点总41881894912B/已用33256607744B/可用6689644544B，本轮无净清理声明，75%硬线不恢复。

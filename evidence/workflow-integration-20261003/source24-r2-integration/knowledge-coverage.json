@@ -1,0 +1,73 @@
+{
+  "schema": "source24-r2-reception-knowledge-coverage/1",
+  "reviewed_commit": "3d502ff45c4d4ebc3a06baff6541308d7c962e56",
+  "repository_id": 1400728485,
+  "model": {
+    "actual": "gpt-6.1-sol",
+    "effort": "high",
+    "speed": "NOT_EXPOSED"
+  },
+  "google01": [
+    {
+      "id": "1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1",
+      "title": "20261003_Mac协作整合阶段原件_275719665e01.md",
+      "file_name": null,
+      "modified": "2026-10-03T10:48:30.358Z",
+      "parent": [
+        "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      ],
+      "bytes": 78205,
+      "sha256": "c4138eb0bdcad2ab1b6f25433690e43589e2dfc2df6e6a9df6568bfebfb9878c",
+      "new_commit": true,
+      "new_signature": true,
+      "registry_event": true,
+      "full_readback_verified": true
+    },
+    {
+      "id": "1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j",
+      "title": "20261003_Source24_loader重入r1_r2_来源增量.json",
+      "file_name": "20261003_Source24_loader重入r1_r2_来源增量.json",
+      "modified": "2026-10-03T10:49:44.807Z",
+      "parent": [
+        "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      ],
+      "bytes": 65157,
+      "sha256": "f712c664b6c9e4f70838cfdbfbb2d1a98bde736b93c8b8628952369420d3ed94",
+      "new_commit": true,
+      "new_signature": false,
+      "registry_event": true,
+      "full_readback_verified": true
+    }
+  ],
+  "hub": {
+    "stage_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/STAGE_RETURN.md",
+    "stage_sha256": "4bd77f3aaa4ec8a873dd0cb6801299fc007af7b8f6940e0bdbacda4d46a66c2b",
+    "reception_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/SOURCE24_R2_RECEPTION_20261003.md",
+    "reception_sha256": "56baac5efb80d1b181b8694b24540ca9651d7e528b46b653408296e44c4ea2f2",
+    "remote_sha256_readback": true
+  },
+  "obsidian": {
+    "scope": "Human readable summary and linked R2 reception only, not full backup",
+    "stage_sha256": "4bd77f3aaa4ec8a873dd0cb6801299fc007af7b8f6940e0bdbacda4d46a66c2b",
+    "reception_sha256": "56baac5efb80d1b181b8694b24540ca9651d7e528b46b653408296e44c4ea2f2",
+    "local_readback": true
+  },
+  "next_receiver": {
+    "dot_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "actual_peer_readback_thread": "01a1015c-709b-778c-808c-93d119cc4045",
+    "actual_archive_thread": "01a0ff02-b059-7383-bb5f-184735fbb0eb",
+    "peer_crosscheck_completed": true,
+    "archive_completed": true,
+    "onsite_integration_owner": "Mac original Codex",
+    "governance_and_scope_review_owner": "cloud-hub-01 / Hermes",
+    "full_held_switch_resource": "NOT_GRANTED",
+    "full_transport_acceptance": false,
+    "production_deployed": false,
+    "request002_released": false
+  },
+  "stopped_targets": {
+    "previously_refused_02": "NO_RETRY_NO_ALTERNATE_WRITER",
+    "layer03": "NO_UNVERIFIED_PROMOTION"
+  },
+  "economic_result_delta": 0
+}

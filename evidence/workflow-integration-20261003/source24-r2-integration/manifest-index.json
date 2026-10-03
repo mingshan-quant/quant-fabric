@@ -13,6 +13,11 @@
       "sha256": "4bb20887c4a169b45d31740bec024afc42761cb2dd6d5eb503df481f8004f484"
     },
     {
+      "bytes": 3007,
+      "path": "knowledge-coverage.json",
+      "sha256": "c6561e340880738a833612f07c33b9c0513ec69105109fb83c03fa98156153a4"
+    },
+    {
       "bytes": 4761,
       "path": "launch_transport_r2_review.py",
       "sha256": "c862cd648a8f4b4c3ecac373d606c04153147cf7634eb4868b8f7d482102a5df"
@@ -46,6 +51,11 @@
       "bytes": 5561,
       "path": "source24-r2-physical-preflight.json",
       "sha256": "e3d5efc77546b303f833ae1c730407c7804e0d1ce2b07d645b9d47604ec0d944"
+    },
+    {
+      "bytes": 3754,
+      "path": "transport-r2-dot-crosscheck-receipt.json",
+      "sha256": "f1dcad25c43126bf65eb37890fb74b7c03840b90a3d5fa87181389a8f73fd14c"
     },
     {
       "bytes": 9654,
