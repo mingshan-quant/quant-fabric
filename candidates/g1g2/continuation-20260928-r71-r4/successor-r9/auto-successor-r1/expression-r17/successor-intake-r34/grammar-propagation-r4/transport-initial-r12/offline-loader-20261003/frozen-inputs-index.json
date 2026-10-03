@@ -1,0 +1,37 @@
+{
+  "schema": "quant-fabric/offline-frozen-input-index/1",
+  "task_id": "source24-loader-offline-20261003",
+  "source_commit": "d40a861bde84efe97898b289c7a7dae151c19660",
+  "source_manifest_path": "handoffs/source24-frozen-inputs-20261003/manifest.json",
+  "source_manifest_sha256": "0c61e8d31d45408f97fb12a9272d882453a9a1b16d1c7fce7249e6af5916fe31",
+  "source_manifest_git_blob": "cc1a700d0b687f0abc1b86af6ea4b239f52e0777",
+  "source_root": "/opt/quant-fabric",
+  "files": [
+    {
+      "source": "09_configs/research_programs_v1.json",
+      "path": "research_programs_v1.json",
+      "sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf",
+      "repository_path": "handoffs/source24-frozen-inputs-20261003/research_programs_v1.json",
+      "git_blob_sha": "97b8bcd861f0981210cdc61329db98d252142986",
+      "size_bytes": 9882
+    },
+    {
+      "source": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "path": "throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "repository_path": "handoffs/source24-frozen-inputs-20261003/throttle12.identity-r1.task.json",
+      "git_blob_sha": "98104e9e3bf35c36c286beb42042707933cccf7d",
+      "size_bytes": 34657
+    },
+    {
+      "source": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "path": "qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "repository_path": "handoffs/source24-frozen-inputs-20261003/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "git_blob_sha": "077af148b11ec0dcbb9e8f5843af9a341073a562",
+      "size_bytes": 9958
+    }
+  ],
+  "acceptance": false,
+  "production_execution": false
+}
