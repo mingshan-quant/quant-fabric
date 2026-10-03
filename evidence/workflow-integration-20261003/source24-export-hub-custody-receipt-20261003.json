@@ -1,0 +1,34 @@
+{
+  "accepted": false,
+  "at_utc": "2026-10-03T08:43:37.738263+00:00",
+  "files": [
+    {
+      "bytes": 2425,
+      "name": "source24-export-owner-confirmation-20261003.md",
+      "sha256": "38fc6652b0edfd661d1eccd66c843352ec4daca826f37fa50f480a82988e17ed"
+    },
+    {
+      "bytes": 22487,
+      "name": "source24-fixed-export-verification-20261003.json",
+      "sha256": "ed5578cd847e2116ecea7c1433ff3b69a4bb6006757ce307ff7f5286c864e7cb"
+    },
+    {
+      "bytes": 1594,
+      "name": "source24-shared-path-preflight-20261003.json",
+      "sha256": "a44d63defcff7b5429a7914d45f73be466bb648bdae1607682a63b92724789ef"
+    },
+    {
+      "bytes": 21953,
+      "name": "STAGE_RETURN.md",
+      "sha256": "966028e8fa0781b1e1ec574addccf08c743a07f9ca9017ac5e14c1a40129a4c8"
+    }
+  ],
+  "namespace": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/export-reception-20261003-r1",
+  "payload_commit": "d5e08e5b955f826832a003f811de78d41965a128",
+  "production_write": false,
+  "request002_release": false,
+  "schema_version": "quant-fabric/source24-export-custody-receipt/1",
+  "scope": "EXPORT_SOURCE_AND_READBACK_METADATA_ONLY",
+  "source24_candidate_copied": false,
+  "source_commit": "17e27a7b02e812e6ca446bd744818e577df2605c"
+}

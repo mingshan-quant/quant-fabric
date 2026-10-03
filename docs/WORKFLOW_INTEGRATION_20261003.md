@@ -16,6 +16,9 @@ Dot16:35前原工具回证已将本次发布及边界补入原Google01 loader同
 
 同设备16:39:25总41881894912B、已用33243410432B、可用6702841856B；未执行清理或宣称净释放，4GiB恢复底线仍满足。原运输独验/正式资格及生产采用未完成，旧退役四小时窗口已过期，不借旧grant；request002未释放，新经济结果0、独立正证据0、实盘未就绪，整批PARTIAL。
 
+
+实际Hub接收：16:43:37（UTC08:43:37.738263）export-reception-20261003-r1保存本人确认、独立读回、路径前检及阶段原件共4件；回证明确source24_candidate_copied=false、accepted=false、production_write=false。它是来源/身份托管，不是51包生产暂存或接受。原件见evidence/workflow-integration-20261003/source24-export-hub-custody-receipt-20261003.json，source commit17e27a7b02e812e6ca446bd744818e577df2605c。候选适配仍由原Cloud在途任务承担；没有重新索取导出许可。
+
 ## 北京时间10月3日12:52：运输候选完成，具体导出确认待办
 
 原Cloud任务01a0fea2-92db-7268-a6ac-326d6661102f已完成transport-qualified-r1候选，真实工程turn01a0ffe3-14dd-7653-9fc5-c7de3fceaa3d已结束；不是生产运输已接受。其本地清单51份payload合计696163字节，delivery-definition SHA7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893。新限定测试、六项原部署输入及恢复界面验证是Builder证据，不能代签署或request002准入。
