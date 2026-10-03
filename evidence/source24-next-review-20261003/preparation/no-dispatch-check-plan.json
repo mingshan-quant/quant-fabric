@@ -1,0 +1,52 @@
+{
+  "existing_factory_cli_argv_NOT_RUN": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+    "--root",
+    "/opt/quant-fabric",
+    "--manifest",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json",
+    "--manifest-sha256",
+    "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f"
+  ],
+  "existing_factory_cli_scope": "Source provenance only, not runtime qualification or a financial/policy grant. Requires actual Hub and unchanged original authority verifier. Do not execute in Cloud.",
+  "factory": {
+    "actual_hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+    "repo_materialization_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-reentry-r2/installed_sources34.py",
+    "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+  },
+  "post_acceptance_only": [
+    "With genuine independent runtime receipt/current Root/latest Registry event, transport_admission verifies the distinct R1 runtime-review manifest and exact existing deployment/proof/launcher bindings.",
+    "initial_transport_marker then creates authenticated marker; validate_request checks initial material, marker, current policy/admission and byte-exact task reconstruction. No request002 dispatch is authorized by this plan."
+  ],
+  "pre_review_actions": [
+    "Verify exact held deployment/migration bytes, current 24 sources, four launcher bytes and current registry without mutations.",
+    "In a fresh Hub process use existing installed(root, accepted held R2 manifest, sha); then resolve(root, actual policy). Neither requires the future runtime receipt; current accepted migration remains required.",
+    "Check old request001 bytes and semantics using archival inputs only. Do not regenerate/save/dispatch requests.",
+    "For sequence2 parser/interface cases use explicit synthetic marker ONLY in an isolated fixture directory. No pointer or VerifiedFinder injection. Fixture success is not an accepted full runtime proof.",
+    "Record actual I/MC route, 48 OHLCV plus 48 feature row identity and no-loss reconstruction, UTF-8 <=27000 and argv UTF-16 <=30000; run original parser only with isolated synthetic responses. Never label them actual research.",
+    "Double-read authority inputs; any drift rejects the observation. Keep current held flags unchanged."
+  ],
+  "research_admission_separate": [
+    "material_reopen_admission_enabled must be authorized; currently false in fixed postcheck.",
+    "successor12 registration-intent.json/publication.json and their actual decision/resource/qualification bindings require original readback.",
+    "Actual proposal/economic consumptions and reservations determine remaining budget. Existing policy validity and spent held-switch resource do not supply runtime review resource."
+  ],
+  "root": "/opt/quant-fabric",
+  "schema": "source24-runtime-no-dispatch-check-plan/1",
+  "scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "source_authentication_input": {
+    "manifest_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json",
+    "sha256": "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f"
+  },
+  "stage_boundary": {
+    "marker_constructor": "research_supply_migration.initial_transport_marker invokes transport_admission before constructing a real marker",
+    "old_prospective_script": "PRE_MIGRATION_ONLY_DO_NOT_REUSE_OR_RERUN",
+    "proof_producer": "UNKNOWN: no suitable post-held full-runtime proof producer identified; existing factory CLI outputs SOURCE-only provenance",
+    "review_question": "Define and independently review a pre-admission no-dispatch interface proof scope. Do not demand its future runtime signature at review start, and do not mint a production marker to bypass transport_admission.",
+    "runtime_proof_claim_allowed_now": false
+  },
+  "state": "PREPARATION_ONLY_NOT_EXECUTED",
+  "synthetic_data_policy": "Fixtures only; no synthetic signature, Root, Registry event, accepted marker or qualified proof may enter production evidence."
+}

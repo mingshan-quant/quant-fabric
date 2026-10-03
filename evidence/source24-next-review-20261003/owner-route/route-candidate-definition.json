@@ -1,0 +1,32 @@
+{
+  "Registry_written": false,
+  "Source24_implementation_replacements_changed": false,
+  "Worker_runs": 0,
+  "adoption": "NOT_RUN; requires genuine owner-scope qualification, correct launcher owner refs, current authority and applicable CAS/recovery",
+  "before_sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+  "candidate_bytes": 260990,
+  "candidate_identity": "observer-owner-route-r1-20261003",
+  "candidate_sha256": "d9b03634b00e84b4731ef4e37435a7df593426d08cd632a37f16a5e197a30b83",
+  "construction": "build_candidate.build verifies original bridge/owner/new adapter and replaces exactly two literals; whole AST normalization equality; no observer execution",
+  "dispatch": false,
+  "owner_scope_original_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+  "owner_scope_proposal_is_signed": false,
+  "owner_scope_proposal_sha256": "f5cb560b5f296ee17d32e3d4cb33276966a4c3890173a7a8fc0840e401fa7926",
+  "paid_calls": 0,
+  "preparation_payload_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b",
+  "production_target": "/opt/quant-fabric/10_scripts/observer_candidate_bridge.py",
+  "replacements": [
+    {
+      "new": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py",
+      "old": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/pending_decision_adapter.py"
+    },
+    {
+      "new": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c",
+      "old": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10"
+    }
+  ],
+  "request002_release": false,
+  "runtime_qualified": false,
+  "same_Cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "schema": "source24-observer-owner-route-candidate/1"
+}

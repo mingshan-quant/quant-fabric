@@ -1,0 +1,51 @@
+{
+  "Hermes_actual_claim": "NOT_PROVEN",
+  "artifact_scope": "isolated review preparation metadata/tests; not production closure, not an approved custody manifest",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "files": [
+    {
+      "bytes": 6493,
+      "path": "consumed-sources.json",
+      "sha256": "d1fd3bb09ba47f3b5bf25426402095a3f66649291e559d345980763bfca9cdf3"
+    },
+    {
+      "bytes": 1512,
+      "path": "hermes-material-request.json",
+      "sha256": "d776e91ae67a9e4c995f9d0fa85fd41780cec614c75fe24332b9ea09ac200b9c"
+    },
+    {
+      "bytes": 4957,
+      "path": "no-dispatch-check-plan.json",
+      "sha256": "7587850deda160681eaa9a430c7f3a2143c9d662dbb624325b4282d31455280e"
+    },
+    {
+      "bytes": 2217,
+      "path": "preparation-receipt.json",
+      "sha256": "c70e688b561a374325ea9ddc9a3a579fae0486dc58402c0ef6c57e9bb7903d74"
+    },
+    {
+      "bytes": 3867,
+      "path": "receiver-capability.json",
+      "sha256": "093534d464a6354083cf290c5bfecf91c22e9ef2b4213896b1ce8262d23dac26"
+    },
+    {
+      "bytes": 14655,
+      "path": "runtime-manifest.proposal.json",
+      "sha256": "49d0c0879f55ffbea6b78e58b0f4c228815fcdfad1ad594283383693a08275f9"
+    },
+    {
+      "bytes": 5410,
+      "path": "test_preparation.py",
+      "sha256": "14f4989b53a7a700e91bf929548ffea5380bd1c9be5748af9518702b06a6b376"
+    }
+  ],
+  "local_preparation_git_commit": null,
+  "namespace": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1",
+  "original_engineering_branch": "codex/source24-loader-offline-20261003",
+  "payload_source_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+  "production_execution": false,
+  "publication_state": "LOCAL_ONLY_NOT_EXPORTED_OR_QUEUED",
+  "runtime_accepted": false,
+  "schema": "source24-local-runtime-review-preparation-index/1",
+  "total_bytes": 39111
+}

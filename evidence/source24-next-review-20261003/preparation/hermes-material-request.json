@@ -1,0 +1,30 @@
+{
+  "R2_source_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+  "Registry_consumption": null,
+  "Worker_runs": 0,
+  "dispatch": false,
+  "fixed_HELD_commit": "131975a27e4dbed539dc6d5c46eee570d7e63415",
+  "inputs": [
+    "runtime-manifest.proposal.json",
+    "no-dispatch-check-plan.json",
+    "consumed-sources.json",
+    "receiver-capability.json"
+  ],
+  "original_held_switch_resource": "ONCE_CONSUMED_NOT_REUSABLE",
+  "paid_calls": 0,
+  "production_write": false,
+  "purpose": "Review the no-dispatch runtime-v4 preparation against deployed held Source24; identify suitable existing proof producer and actual applicable original resource. No execution requested by this artifact.",
+  "receiver_response_required": [
+    "Actual claim identity and supported original intake, distinct from comment/ACK/next_receiver.",
+    "Applicable no-dispatch proof construction scope/resource; reviewer own future signature is not a startup prerequisite.",
+    "Actual accepted source/current Root/Registry readback and fresh loader identity; do not export controlled Registry/preimages.",
+    "Decision on exact static observer adapter route and pre-admission versus post-acceptance proof semantics."
+  ],
+  "recipient": "original cloud-hub-01 / Hermes",
+  "request002_release": false,
+  "resource_grant": null,
+  "same_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "schema": "source24-hermes-runtime-material-request-preparation/1",
+  "signature": null,
+  "state": "NOT_SENT_NO_ACTUAL_RECEIVER_CLAIM"
+}
