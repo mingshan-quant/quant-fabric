@@ -1,0 +1,148 @@
+{
+  "schema": "quant-fabric/receiver-independent-engineering-review/1",
+  "task_id": "source24-loader-offline-20261003",
+  "recorded_at_utc": "2026-10-03T00:19:18Z",
+  "reviewed_source_commit": "1e86734e5b47ed3cdd94a6ae058999f10a249b8c",
+  "parent_commit": "d40a861bde84efe97898b289c7a7dae151c19660",
+  "tree": "7317ab82f7c50244603fd56fc5fd3a40b7fda449",
+  "author": "original Mac integrator",
+  "reviewer_role": "Cloud task; did not author or modify receiver implementation/tests",
+  "native_diff": {
+    "changed_files": [
+      "tools/hub_github_delivery.py",
+      "tests/test_hub_github_delivery.py"
+    ],
+    "receiver_lines_added": 5,
+    "receiver_lines_deleted": 2,
+    "test_lines_added": 29,
+    "test_lines_deleted": 0,
+    "scope": "Only receiver root/path guard and two tests; delivery_refspec existed in parent."
+  },
+  "exact_files": [
+    {
+      "path": "tools/hub_github_delivery.py",
+      "bytes": 24081,
+      "sha256": "154798a5036969c39ae0ea66c11a89f72b5112fe1b4e8570437b96117f56ad99",
+      "git_blob_sha": "ffc583df3c5ec1acfc5b29b00e0a54012e747fb4"
+    },
+    {
+      "path": "tests/test_hub_github_delivery.py",
+      "bytes": 17431,
+      "sha256": "a3092b07633618980bb19e075884fa1d45c403df8c66801defce2c3289bd8731",
+      "git_blob_sha": "9063894a1b5c8f1e358a0e5e4240d0c6a1a72b4e"
+    }
+  ],
+  "suite": {
+    "command": "python3 -B tests/test_hub_github_delivery.py -v",
+    "cwd": "/tmp/source24-receiver-review-1e86734",
+    "exit_code": 0,
+    "tests": 26,
+    "test_runtime_seconds": 16.59,
+    "result": "OK",
+    "actual_Cloud_run_not_Mac_report": true,
+    "stdout": "test_authorized_candidate_long_path_is_custody_only (__main__.DeliveryTests.test_authorized_candidate_long_path_is_custody_only) ... ok\ntest_candidate_scope_does_not_admit_other_roots_or_secrets (__main__.DeliveryTests.test_candidate_scope_does_not_admit_other_roots_or_secrets) ... ok\ntest_disabled_and_timeout (__main__.DeliveryTests.test_disabled_and_timeout) ... ok\ntest_divergent_branches_can_replace_only_disposable_tracking_ref (__main__.DeliveryTests.test_divergent_branches_can_replace_only_disposable_tracking_ref) ... ok\ntest_duplicate_and_unsafe_entries (__main__.DeliveryTests.test_duplicate_and_unsafe_entries) ... ok\ntest_extra_stage_file_fail_closed (__main__.DeliveryTests.test_extra_stage_file_fail_closed) ... ok\ntest_feedback_replay_no_push_and_conflict (__main__.DeliveryTests.test_feedback_replay_no_push_and_conflict) ... ok\ntest_future_codex_branch_needs_no_mac_transport_or_policy_edit (__main__.DeliveryTests.test_future_codex_branch_needs_no_mac_transport_or_policy_edit) ... ok\ntest_git_environment_and_cache_rewrite_rejected (__main__.DeliveryTests.test_git_environment_and_cache_rewrite_rejected) ... ok\ntest_hard_cache_limit (__main__.DeliveryTests.test_hard_cache_limit) ... ok\ntest_hash_mismatch (__main__.DeliveryTests.test_hash_mismatch) ... ok\ntest_identity_conflict_retains_original (__main__.DeliveryTests.test_identity_conflict_retains_original) ... ok\ntest_json_duplicate_key (__main__.DeliveryTests.test_json_duplicate_key) ... ok\ntest_lock_prevents_duplicate_concurrent_cycle (__main__.DeliveryTests.test_lock_prevents_duplicate_concurrent_cycle) ... ok\ntest_manifest_semantic_failures (__main__.DeliveryTests.test_manifest_semantic_failures) ... ok\ntest_mutated_stage_fail_closed (__main__.DeliveryTests.test_mutated_stage_fail_closed) ... ok\ntest_nested_receiver_git_group_timeout_has_no_late_write (__main__.DeliveryTests.test_nested_receiver_git_group_timeout_has_no_late_write) ... ok\ntest_newer_commit_cannot_silently_change_nested_packet (__main__.DeliveryTests.test_newer_commit_cannot_silently_change_nested_packet) ... ok\ntest_output_limit_and_descendant_timeout_cleanup (__main__.DeliveryTests.test_output_limit_and_descendant_timeout_cleanup) ... ok\ntest_receipt_cannot_be_mutated_to_accepted (__main__.DeliveryTests.test_receipt_cannot_be_mutated_to_accepted) ... ok\ntest_remote_success_local_receipt_loss_recovers_original_timestamp (__main__.DeliveryTests.test_remote_success_local_receipt_loss_recovers_original_timestamp) ... ok\ntest_request_failures (__main__.DeliveryTests.test_request_failures) ... ok\ntest_stage_and_restart_exact_receipt (__main__.DeliveryTests.test_stage_and_restart_exact_receipt) ... ok\ntest_symlink_fail_closed (__main__.DeliveryTests.test_symlink_fail_closed) ... ok\ntest_unsafe_git_mode (__main__.DeliveryTests.test_unsafe_git_mode) ... ok\ntest_valid_request (__main__.DeliveryTests.test_valid_request) ... ok\n\n----------------------------------------------------------------------\nRan 26 tests in 16.590s\n\nOK\n"
+  },
+  "focused_review": {
+    "command": "python3 -B offline-loader-20261003/probe_receiver_review.py /tmp/source24-receiver-review-1e86734/tools/hub_github_delivery.py /tmp/source24-fixed-delivery-definition.json /tmp/source60-final-remote-readback.json",
+    "cwd_repo_relative": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+    "exit_code": 0,
+    "stdout": "{\n  \"actual_package\": {\n    \"Hub_or_remote_Git_used\": false,\n    \"backend\": \"pinned snapshot adapter with independently native-verified ancestry/tree\",\n    \"economic_evidence_created\": false,\n    \"fixed_commit\": \"c876eddbff45f901dde5e079e852dd845c897912\",\n    \"independent_acceptance\": false,\n    \"max_component_chars\": 48,\n    \"max_file_bytes\": 41962,\n    \"max_path_chars\": 238,\n    \"min_path_chars\": 193,\n    \"production_execution\": false,\n    \"status\": \"PASS_LOCAL_FIXED_C876_SNAPSHOT_STAGE_NOT_HUB_CUSTODY\",\n    \"total_payload_bytes\": 155467,\n    \"verified_files\": 12\n  },\n  \"metadata_boundary\": {\n    \"970_character_path_reads\": true,\n    \"Git_blob_metadata_limit\": 1024,\n    \"blocks_fixed_c876_package\": false,\n    \"ls_tree_metadata_bytes\": 1078,\n    \"observed_error\": \"GIT_OUTPUT_LIMIT\",\n    \"path_chars\": 1024,\n    \"safe_path\": \"ACCEPTED\",\n    \"status\": \"CONFIRMED_ADVERTISED_1024_PATH_EDGE\"\n  }\n}\n",
+    "result": {
+      "actual_package": {
+        "Hub_or_remote_Git_used": false,
+        "backend": "pinned snapshot adapter with independently native-verified ancestry/tree",
+        "economic_evidence_created": false,
+        "fixed_commit": "c876eddbff45f901dde5e079e852dd845c897912",
+        "independent_acceptance": false,
+        "max_component_chars": 48,
+        "max_file_bytes": 41962,
+        "max_path_chars": 238,
+        "min_path_chars": 193,
+        "production_execution": false,
+        "status": "PASS_LOCAL_FIXED_C876_SNAPSHOT_STAGE_NOT_HUB_CUSTODY",
+        "total_payload_bytes": 155467,
+        "verified_files": 12
+      },
+      "metadata_boundary": {
+        "970_character_path_reads": true,
+        "Git_blob_metadata_limit": 1024,
+        "blocks_fixed_c876_package": false,
+        "ls_tree_metadata_bytes": 1078,
+        "observed_error": "GIT_OUTPUT_LIMIT",
+        "path_chars": 1024,
+        "safe_path": "ACCEPTED",
+        "status": "CONFIRMED_ADVERTISED_1024_PATH_EDGE"
+      }
+    }
+  },
+  "actual_packet_metadata": {
+    "source24_final_commit": "c876eddbff45f901dde5e079e852dd845c897912",
+    "manifest_sha256": "63c3f483c714d7a35214a0ac3335da40457b69dbead11af43ce1ccbc35bc4a04",
+    "payload_source_commit": "e80bd30262d423217d51553b47fbdd0227e247f1",
+    "payload_source_tree": "141724acc11a3b884f9ebf32772738af3ef0a190",
+    "native_compare_source_to_final": {
+      "ahead_by": 1,
+      "behind_by": 0,
+      "merge_base": "e80bd30262d423217d51553b47fbdd0227e247f1"
+    },
+    "snapshot_adapter_limit": "Ancestry/tree primitives supplied from native-verified fixed GitHub metadata. Real receiver validate_packet/stage/checksum logic runs against fixed bytes locally. Not real Hub Git transport, custody or acceptance."
+  },
+  "limits_reviewed": {
+    "admitted_prefixes": [
+      "tools/",
+      "tests/",
+      "docs/",
+      "deploy/",
+      "runtime/",
+      "evidence/",
+      "candidates/g1g2/"
+    ],
+    "other_candidate_roots_rejected": true,
+    "path_ASCII_printable_only": true,
+    "MAX_PATH": 1024,
+    "component_max": 255,
+    "traversal_hidden_secret_key_database_log_and_git_symlink_modes_rejected": true,
+    "files_max": 32,
+    "file_bytes_max": 2000000,
+    "total_payload_max": 8000000,
+    "cache_bytes_max": 256000000,
+    "cycle_seconds": 45,
+    "min_poll_seconds_default": 300,
+    "single_delivery_per_cycle": true,
+    "duplicate_lock_fail_closed": true,
+    "immutable_source_commit_tree_ancestry_file_hashes_required": true,
+    "production_execution_required_false": true,
+    "staged_acceptance_and_economic_flags_false": true
+  },
+  "confirmed_finding": {
+    "status": "NONBLOCKING_FOR_CURRENT_PACKAGE_CONFIRMED_GENERAL_PATH_BOUNDARY_DEFECT",
+    "location": "tools/hub_github_delivery.py Git.blob ls-tree limit=1024",
+    "path_accepted_by_safe_path": 1024,
+    "actual_ls_tree_metadata_bytes": 1078,
+    "observed_error": "GIT_OUTPUT_LIMIT",
+    "positive_970_character_path_read": true,
+    "maximum_metadata_budget_path_if54byte_header": 970,
+    "actual_Source24_path_max": 238,
+    "security_guard_bypass": false,
+    "proposed_owner_followup": "Original Mac may align ls-tree output bound with admitted path plus header, or lower advertised path cap. Cloud did not patch receiver or submit another implementation."
+  },
+  "conclusion": {
+    "current_fixed_c876_12_member_package": "ENGINEERING_READY_FOR_NARROW_MAC_INTEGRATION_SUBJECT_TO_APPLICABLE_INDEPENDENT_ACCEPTANCE_AND_LOCAL_OWNERSHIP",
+    "advertised_full_1024_path_support": "NOT_READY; confirmed metadata bound mismatch",
+    "Hermes_signature_or_acceptance": false,
+    "production_deployed": false,
+    "new_source24_delivery_must_be_reconciled_by_parent_and_original_integrator": true
+  },
+  "execution": {
+    "local_temp_Git_and_staging_only": true,
+    "external_sends": false,
+    "live_Hub_connection": false,
+    "receiver_code_or_configuration_changed": false,
+    "queue_written": false,
+    "old_Source24_31_and9_rerun": false,
+    "production_execution": false,
+    "Worker_runs": 0,
+    "paid_calls": 0,
+    "economic_evidence": 0
+  }
+}
