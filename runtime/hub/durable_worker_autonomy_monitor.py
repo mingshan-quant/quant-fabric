@@ -278,7 +278,15 @@ def lease_canary_proof(
     evidence_rows: list[dict[str, Any]],
     desired: dict[str, Any],
 ) -> dict[str, Any]:
-    latest = latest_matching_task(tasks, node, LEASE_TASK_TYPES)
+    def durable_scope(row):
+        params = row.get("params") if isinstance(row.get("params"), dict) else {}
+        return (row.get("task_layer") == "engineering_runtime_canary"
+                and row.get("dispatch_policy") == "durable_autonomy_cross_node_sequence"
+                and params.get("generated_by") == "durable_worker_autonomy_orchestrator")
+
+    # Transport smoke checks can use the same handler without replacing the
+    # orchestrator's durable proof. A newer failed in-scope probe still wins.
+    latest = latest_matching_task(tasks, node, LEASE_TASK_TYPES, durable_scope)
     task_id = str(latest.get("task_id") or "")
     started = parse_time(latest.get("claimed_at") or latest.get("running_at"))
     completed = parse_time(latest.get("completed_at"))
@@ -350,6 +358,7 @@ def lease_canary_proof(
     )
     return {
         "node_id": node,
+        "selection_scope": "DURABLE_AUTONOMY_ORCHESTRATOR_LEASE_PROOF",
         "task_id": task_id,
         "status": latest.get("status"),
         "claim_id": latest.get("claim_id"),
