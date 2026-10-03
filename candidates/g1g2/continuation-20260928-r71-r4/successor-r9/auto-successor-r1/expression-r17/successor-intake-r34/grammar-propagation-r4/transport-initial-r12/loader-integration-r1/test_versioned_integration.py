@@ -20,7 +20,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 R1 = HERE.parent / 'loader-reentry-r1'
-SOURCE = HERE.parent / 'offline-loader-20261003/source60-supplement/source60-manifest.json'
+SOURCE = HERE / 'fixtures/source60-manifest.json'
 BOOTSTRAP_SHA = '38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b'
 IDENTITY_SHA = 'f6f23b0c188b51298848a94823890efd3d7ffc90cae4047e7bbc4723b9fb3d70'
 

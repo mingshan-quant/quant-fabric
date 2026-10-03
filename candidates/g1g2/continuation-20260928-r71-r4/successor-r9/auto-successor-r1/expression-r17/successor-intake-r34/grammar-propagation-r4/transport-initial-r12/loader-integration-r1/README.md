@@ -42,7 +42,7 @@ python -B -m unittest -v test_versioned_integration
 ```
 
 The builder creates output exclusively and refuses an existing output. The
-final new suite passed 9 tests in 0.935s. Existing r1/r2 and old 31/9/7 suites
+final new suite passed 9 tests in 0.885s. Existing r1/r2 and old 31/9/7 suites
 were not rerun. Tests execute the real new routing/pin checks and original
 bootstrap/identity loader twice, including both unchanged original caller
 entry bodies. Authorities, unavailable historical materials and the outer
@@ -50,6 +50,12 @@ factory.installed accepted-material boundary are explicit mocks. Main control
 flow uses explicit R14 planning/fence mocks and traps write APIs. Synthetic
 signature-shaped objects are parser fixtures only. These tests do not qualify
 the live Hub or prove full R14 pre-write passage.
+
+The first publication's definition referenced a local cache path absent from
+the branch (native 404 NOT_FOUND, read stopped). The final definition replaces
+that reference with `fixtures/source60-manifest.json`: exactly the previously
+consumed original a084a69e... bytes from custody commit 228dda12..., 70,698 bytes.
+The old immutable publication is preserved; no original was regenerated.
 
 The independent R14 ACCEPTED_WITH_NOTES evidence at PR8 commit 61af6665... has
 verified byte hashes and receipt/event cross-bindings. It excludes Source24,

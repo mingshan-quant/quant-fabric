@@ -1,7 +1,7 @@
 {
   "schema": "quant-fabric/source24-versioned-loader-integration/1",
   "version": "loader-integration-r1",
-  "recorded_at_utc": "2026-10-03T02:17:17Z",
+  "recorded_at_utc": "2026-10-03T02:23:40Z",
   "task_id": "source24-loader-offline-20261003",
   "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
   "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
@@ -141,8 +141,8 @@
         "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
       },
       "test_versioned_integration.py": {
-        "size_bytes": 19768,
-        "sha256": "1b9abf315850d9e5a00028bee71fed0f88a9f3a7e36db7c51d385b51602b0871"
+        "size_bytes": 19726,
+        "sha256": "b6380d5dc97d96541efd1c87da0097c977a84838b2062ff618d84d2ec94a0f22"
       }
     },
     "deltas": [
@@ -159,7 +159,7 @@
     "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1",
     "command": "python -B -m unittest -v test_versioned_integration",
     "tests": 9,
-    "unittest_seconds": 0.935,
+    "unittest_seconds": 0.885,
     "exit_code": 0,
     "assertions": [
       "Real caller load_helper -> exact new helper -> new adapter -> new intake -> hash-pinned exact r2 factory -> original bootstrap/identity loader twice; same finder and active module, no reinstall.",
@@ -181,7 +181,9 @@
       "Initial 8-case run: 0.731s, one fixture alias mutation failure; corrected synthetic deep copy, 8 pass 0.722s.",
       "Added actual caller-entry case: 9 pass 1.417s.",
       "After comment/import-body changes, /tmp archive rename failed EXDEV (old file intact); builder exclusive output correctly refused existing stale proposal; 9-case run failed only stale proposal hash comparison 0.899s.",
-      "Stopped cross-device move; retained local unsigned draft on same filesystem; regenerated proposal without changing any accepted original. Final 9 pass 0.935s. Draft is local only, excluded from delivery."
+      "Stopped cross-device move; retained local unsigned draft on same filesystem; regenerated proposal without changing any accepted original. Final 9 pass 0.935s. Draft is local only, excluded from delivery.",
+      "First immutable publication 06b098c5fbf4c31ae472e8299bb34264dbe1528b: native branch/head/tree and 15/16 payload files plus definition read back exactly; remaining local-only source60-supplement path returned 404 NOT_FOUND. Stopped that read, no retry or alternate retrieval. Known packaging omission, no denied/UNKNOWN write.",
+      "Added already consumed original Source60 manifest as this candidate's dedicated fixture; changed only test fixture path, README/receipt/delivery packaging. Targeted new 9 tests pass 0.885s after materialization change."
     ]
   },
   "static_checks": {
@@ -227,5 +229,20 @@
     "request002": false,
     "independent_acceptance": false,
     "PR": "NOT_ATTEMPTED_AGAIN_AFTER_PREVIOUS_GRAPHQL_FORBIDDEN"
+  },
+  "publication_packaging_correction": {
+    "supersedes_incomplete_definition_commit": "06b098c5fbf4c31ae472e8299bb34264dbe1528b",
+    "condition": "NATIVE_FILE_READ_404_NOT_FOUND",
+    "missing_local_cache_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/source60-manifest.json",
+    "resolution": "Exact already consumed bytes included at loader-integration-r1/fixtures/source60-manifest.json; no retry of missing path or new source retrieval.",
+    "original_source60_custody": {
+      "payload_commit": "228dda129aad0f7bffcafac5cbccc65a4f9ee429",
+      "repo_path": "receipts/source60-supplement-20261003/source60-manifest.json",
+      "size_bytes": 70698,
+      "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6",
+      "git_blob_sha": "4f3538daeae3f996f87a4fcc2e1561a0797791e6"
+    },
+    "new_acceptance": false,
+    "old_publication_preserved": true
   }
 }

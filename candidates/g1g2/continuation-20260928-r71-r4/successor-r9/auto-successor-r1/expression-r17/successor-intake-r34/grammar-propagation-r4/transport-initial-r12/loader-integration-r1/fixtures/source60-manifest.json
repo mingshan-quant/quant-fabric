@@ -1,0 +1,1010 @@
+{
+  "actual_probe": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/runtime-exit.json",
+    "sha256": "6ffe0075ba51e989947b8fea7221db27eb3131f392a6197a172fe1083407bb69"
+  },
+  "builder": "OpenAI Codex",
+  "candidate_sources": {
+    "observer_candidate_bridge.py": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/candidate/10_scripts/observer_candidate_bridge.py",
+      "sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77"
+    },
+    "pending_decision_adapter.py": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/pending_decision_adapter.py",
+      "sha256": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10"
+    }
+  },
+  "changed_owner_count": 1,
+  "changed_source_count": 0,
+  "consumer_migration_scope": {
+    "effects": {
+      "automatic_economic_retry": false,
+      "economic_promotion": false,
+      "historical_negative_interpretation": "verified_format_rejected_semantic_abstention_v2",
+      "new_allocation": false,
+      "original_policy_unchanged": true,
+      "original_requests_and_decisions_unchanged": true,
+      "refill": false,
+      "refund": false
+    },
+    "expression_capability": {
+      "economic_or_resource_effect": "NONE",
+      "execution_schema": "deterministic_hypothesis_dsl_v3",
+      "missing_value_policy": "propagate_missing_no_fill",
+      "operators": [
+        "add",
+        "subtract",
+        "divide"
+      ],
+      "prior_feature_operands_only": true,
+      "schema_version": "research_expression_capability_v1"
+    },
+    "original_descriptors": {
+      "consumer_version": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/runs/3b686522452ddc04817d9c0f3a2281c69c4e131c32ebe6fb8731d4ebbc9dc02e/receiver-source-r34/intake/consumer_version.json",
+        "sha256": "b03c062a6233a54d03f516f12b888d98a9d139baf6e6bf363b01d2a4101e154e"
+      },
+      "material_contract": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/runs/3b686522452ddc04817d9c0f3a2281c69c4e131c32ebe6fb8731d4ebbc9dc02e/receiver-source-r34/intake/material_contract.json",
+        "sha256": "47e178973140089d818c0d73ea90e18caa5fc97fcb3b3b0edd8a6bf24da64aa6"
+      },
+      "proposal_interface": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/runs/3b686522452ddc04817d9c0f3a2281c69c4e131c32ebe6fb8731d4ebbc9dc02e/receiver-source-r34/intake/proposal_interface.json",
+        "sha256": "6ffb99c300a4bfb41eee8e2b4ffdf93e06c1d9c841fc723c8cdbeb0c0d0dff9f"
+      }
+    },
+    "original_source_pins": {
+      "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "research_development_material_reopen.py": "92c907219ba495ca1c3252f15ae013e40ddb5d8cc96daaacf07b7381c43f953a",
+      "research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "research_development_supply.py": "712ba19d919eeb9be327d547c41a2d7d0d52a293ff4bcda77cbb30346f135d42",
+      "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "research_material_contract.py": "101bed833244bd21c945952d4cdf1c394997d420412791e7e18c29dfe45bf31c",
+      "research_material_projection.py": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5",
+      "research_program_controller.py": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "research_proposal_abstention.py": "2a0b4922e56e959bbb8fe22bead99c9400bc9763d84ca69897c320d37a008ebb",
+      "research_proposal_interface.py": "1d4322759f7e762287e68dfd3df4e140ff1cce791b4cfaec9ac988dd21e33130",
+      "research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "research_supply_migration.py": "7e62b0e5f6e72a67eb4795231425698741075993aded729dfc15bf2c7c7dc667",
+      "research_supply_versions.py": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    "policy": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/policy.json",
+      "sha256": "58efa9477c40b52b94fd9dd6ea684a65bd27eda726c2fd76a27302b2a3134863"
+    },
+    "policy_id": "economic-loop-c01-finite-governed-successor-11",
+    "renderer_projection": {
+      "baseline_interface": "research_proposal_interface_v2",
+      "baseline_material": "research_material_contract_v2",
+      "renderer": {
+        "path": "10_scripts/deterministic_hypothesis_dsl.py",
+        "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+      },
+      "renderer_math_changed": false,
+      "template": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/template-current34.json",
+        "sha256": "f7c7661b865296935f2dfe9430b218bb64552bd1afad051467a13ec97d1b85ff"
+      }
+    },
+    "reopen_basis": {
+      "addressed_limitation_sha256": "bb9912e1a2fcb4d4c3c7510cafc1dab1ed5df466d72f3685c3513ce9bfbc0ca1",
+      "negative_interpretation_reference": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/negative-interpretation.json",
+        "sha256": "f81922d39793df89512e0a81605aa231e266834cebfd8248a8c1637ebbcf09e1"
+      },
+      "prior_decision": {
+        "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/001/decision.json",
+        "sha256": "3619a904a97e330acebf6de16fe862899f7f7573e36373a5857e66146ac5f1d4"
+      },
+      "prior_evidence": {
+        "path": "03_evidence/inbox/2026-10-01T08-06-55_local-01_598ceaac10c8_deepseek_harness_real_research_local-01_20261001T080650Z.json",
+        "sha256": "282a9e852bb00a714dd94d8d7dcb0d0b614b79d4155054bedf663ccf0329dd87"
+      },
+      "prior_request": {
+        "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/001/request.json",
+        "sha256": "b62d76ebb243ed502ff43d1841d4a2129285218cc47c8a7cb6837aaa8c684b99"
+      }
+    },
+    "replacement_descriptors": {
+      "consumer_version": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_version.json",
+        "sha256": "1b5542c6b9d6b20cc323d75af44cc64434ce2c6c9a087da9ff0b5b6f5ed6ee47"
+      },
+      "material_contract": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/material_contract.json",
+        "sha256": "8221894292137ebaeb1b5d8a5b475a6f072273472fe9ebfe374284a1d780eb58"
+      },
+      "proposal_interface": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/proposal_interface.json",
+        "sha256": "7278cfa0896b258544b020ae4ee297b25686451f7e736270184599aeadc6204f"
+      }
+    },
+    "replacement_source_pins": {
+      "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "research_development_supply.py": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+      "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "research_material_contract.py": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "research_material_projection.py": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5",
+      "research_program_controller.py": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "research_proposal_abstention.py": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "research_supply_migration.py": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c",
+      "research_supply_versions.py": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    "schema_version": "research_supply_consumer_migration_v3_prompt_capability"
+  },
+  "consumer_owner_scope": {
+    "entrypoints": {
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/runtime_probe.py": "47339a8d26c7f3afc8b3d0fa3ddf3ed5e73c46c9abaafef9be42e90a3305d453",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/runtime_probe.py": "d30020a594c553e8c3eab74582b133623c1626d38e515c2b03c3fd46679a5f47",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime_probe.py": "6b5c0ec9d6980b047913ef9ef4bd5317f432dff38dab620e01b74f043c6ca2d1",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/pending_decision_adapter.py": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime_probe.py": "87cc8bf171d0e0dd12dc66c18ed63b0ccf4a3472c1a8a34d7b5d493c775bb5e9",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/finite-migration-r13/runtime_probe.py": "35fa3ad235f7fefe7ecf6ba1ae4fc26895eac0b6142d6c8d013bc84b8583a892",
+      "/opt/quant-fabric/06_services/cloud-hub-api/main.py": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn": "27e58982f23346c854871e44fb55603fea8ba60d17db3ca8fc195a96850766b2",
+      "/opt/quant-fabric/10_scripts/observer_candidate_bridge.py": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+      "/opt/quant-fabric/10_scripts/self_operating_daemon.py": "b0253199c1f6b63d905e8954403512bfe9242e4abf07924bdba06ecf582b5c39"
+    },
+    "import_modules": {
+      "main": {
+        "path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+        "sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167"
+      },
+      "uvicorn": {
+        "path": "/opt/quant-fabric/06_services/cloud-hub-api/venv/lib/python3.11/site-packages/uvicorn/__init__.py",
+        "sha256": "1589f969d372512541ba3173adb6e01fa8098517a42dc3ec56a3670b94cf4d2e"
+      }
+    },
+    "schema_version": "research_consumer_owner_scope_v1"
+  },
+  "current_deployment_state": "PENDING_GENUINE_H60_RUNTIME_ACCEPTANCE",
+  "deployment": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/deployment.json",
+    "sha256": "66e5464041834f2ea5b028bff671dcec7c8b8bb7a030b0bc8cfc05fde912bb7a"
+  },
+  "deployment_authorization": "ONLY_GENUINE_H59_OWNER_ACCEPTANCE_AND_LOCKED_MAIN_CAS",
+  "files": [
+    {
+      "bytes": 77483,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime-review/manifest.json",
+      "sha256": "62b92e9e0ec56404b1e99e8e24bc158d2ea84eec76bb30d061351c08221df644"
+    },
+    {
+      "bytes": 637,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime-accepted/actor-receipt.json",
+      "sha256": "3bef433e874e8a413d8aa0d31f786463de14e91162752bcbef6ca9a84bd8985f"
+    },
+    {
+      "bytes": 3730,
+      "path": "15_hub_acceptance/4b69728f8677926476d506c9c95ec05ae06d53f27d92acb4e485ccc53e9f93d6.5fea46ff0ec141259aff2ffd74e04c28.json",
+      "sha256": "a091f04a935e495bdf7c7799ad35e81a2ec2d38a030b821287fc3c82f505b153"
+    },
+    {
+      "bytes": 1811,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime-accepted/registry-event.json",
+      "sha256": "742c59752f9b7ab1453d703cd296e360a2c0b1739bfe707757958bbc0d2d3b54"
+    },
+    {
+      "bytes": 10185,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/installed_sources34.py",
+      "sha256": "a081b52fd99382d35b872b694dca514cc9e5f22e3c70e44ead7abbc61242b211"
+    },
+    {
+      "bytes": 21460,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/deploy_accepted.py",
+      "sha256": "259ee3bc6f15e1c0fb99c84ea851cf31fff6375c799e3b534541ff6fc27bac73"
+    },
+    {
+      "bytes": 2015,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_owner_scope.json",
+      "sha256": "3a3e8322017ed4e92ffecf5fbc01d38d2759ba1c246f7cdc69831a55e140065b"
+    },
+    {
+      "bytes": 10469,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_migration_scope.json",
+      "sha256": "ef292da24d19e2d0189f2522a67529493fc4373fb74062fbec471623a971ffa7"
+    },
+    {
+      "bytes": 11161,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/accepted/consumer_migration.json",
+      "sha256": "cc0d8026e16109717cd300f8f6cd6a2a4150462e3ccef50c26e31ed18d0c3f5c"
+    },
+    {
+      "bytes": 260981,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/candidate/10_scripts/observer_candidate_bridge.py",
+      "sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77"
+    },
+    {
+      "bytes": 3112,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/pending_decision_adapter.py",
+      "sha256": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10"
+    },
+    {
+      "bytes": 93482,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/worker-proposal002-evidence.json",
+      "sha256": "89ce7696d0439580ebfc297303b2ad2751c231aadfa2a46648260ee73c696f91"
+    },
+    {
+      "bytes": 74466,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/002/request.json",
+      "sha256": "d06569251e19a073f36018b4c66c65ea7bd2bba5a6894b4227e47417504097b1"
+    },
+    {
+      "bytes": 19210,
+      "path": "09_configs/research_settlement_receiver_state/scoped-reviews-pending-consumer-r8/resource-v1.json",
+      "sha256": "5ec2b1162979e6f78c154b9769ecbacabdbe529d23a17a23798578131f32470b"
+    },
+    {
+      "bytes": 40906,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/bounded_receiver_resource34_r2.py",
+      "sha256": "84b8c7b3a53a5431744ce7e730cd4dc02f11b153f02ad310a6c0eb8399ee6fee"
+    },
+    {
+      "bytes": 17311,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/scoped_review_r8.py",
+      "sha256": "55b10819bf3ab3a8b232603d916f1cffd023358051f092eb4b6ad3897c05d2d5"
+    },
+    {
+      "bytes": 5279,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/consume_review_r8.py",
+      "sha256": "b92c05e762ca041a16010b515714fd82c112ba2b1329c01086784e23348d3ebb"
+    },
+    {
+      "bytes": 2384,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/qualification-request.txt",
+      "sha256": "aa849b21083939a7c204c292a0bad4a141732a36adafbf3e75516c23afe36184"
+    },
+    {
+      "bytes": 1383,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/runtime-request.txt",
+      "sha256": "5c6041ef331655357b79e906b233d1c9cd5f0fa2d00e27e5e56e1887f8523acb"
+    },
+    {
+      "bytes": 9843,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/common.py",
+      "sha256": "0877d9977c39d49300d6a92ad1ac344ba22aa7a8be71a8205a194435a69663a3"
+    },
+    {
+      "bytes": 8879,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/prepare.py",
+      "sha256": "0bd9a625d4c66982a7089287f7095adec306154d985810c59954c9b75c412806"
+    },
+    {
+      "bytes": 15848,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/deploy.py",
+      "sha256": "1b75c9a9f195aed50484237617813d79c3303de27d2aebe879e8c4198de14aab"
+    },
+    {
+      "bytes": 5145,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime_probe.py",
+      "sha256": "87cc8bf171d0e0dd12dc66c18ed63b0ccf4a3472c1a8a34d7b5d493c775bb5e9"
+    },
+    {
+      "bytes": 12390,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/test_helpers.py",
+      "sha256": "055adccedc7ffccc1cff3e3d7ca7480526a6606d813999b3305f0ac571973308"
+    },
+    {
+      "bytes": 5732,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/HANDOFF.md",
+      "sha256": "5a4a160fd0a391d2fc8111cd5878d4d4250573a43e22aedfd2e9d8067a769c95"
+    },
+    {
+      "bytes": 2639,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/consumer_owner_scope.json",
+      "sha256": "d808d11bd1f1c68dca788a9b4624669701c7dcddcad8bb58ec936e96f355a5cb"
+    },
+    {
+      "bytes": 10598,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/registry-before.json",
+      "sha256": "73a0e4ab021738835c11ae34bffcd4cd729fd2e93cb5cead110e4862fd233ad4"
+    },
+    {
+      "bytes": 4710,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/launcher-plan.json",
+      "sha256": "6270f371173f8ec4e2f9d91265d5ae926e597bb8954e8af3381de7a8014b02f1"
+    },
+    {
+      "bytes": 260246,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/preimage/observer_candidate_bridge.py",
+      "sha256": "be57248c06387ceb727fe3e0a4a71a9b6fdacd20271469310940c6aae19bfc00"
+    },
+    {
+      "bytes": 2298,
+      "path": "10_scripts/active_root_contract.py",
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "bytes": 53334,
+      "path": "10_scripts/canonical_delivery_registry.py",
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "bytes": 25486,
+      "path": "10_scripts/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "bytes": 9304,
+      "path": "10_scripts/fresh_behavior_identity.py",
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+    },
+    {
+      "bytes": 5362,
+      "path": "10_scripts/research_consumer_bootstrap.py",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "bytes": 27204,
+      "path": "10_scripts/research_development_finite_allocation.py",
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+    },
+    {
+      "bytes": 35827,
+      "path": "10_scripts/research_development_governance.py",
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+    },
+    {
+      "bytes": 41962,
+      "path": "10_scripts/research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "bytes": 33930,
+      "path": "10_scripts/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "bytes": 30663,
+      "path": "10_scripts/research_development_operational_allocation.py",
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+    },
+    {
+      "bytes": 21362,
+      "path": "10_scripts/research_development_publication.py",
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+    },
+    {
+      "bytes": 13131,
+      "path": "10_scripts/research_development_successor07.py",
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+    },
+    {
+      "bytes": 66995,
+      "path": "10_scripts/research_development_supply.py",
+      "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+    },
+    {
+      "bytes": 24413,
+      "path": "10_scripts/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "bytes": 14367,
+      "path": "10_scripts/research_material_contract.py",
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+    },
+    {
+      "bytes": 50324,
+      "path": "10_scripts/research_material_projection.py",
+      "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5"
+    },
+    {
+      "bytes": 49239,
+      "path": "10_scripts/research_program_controller.py",
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    },
+    {
+      "bytes": 19898,
+      "path": "10_scripts/research_proposal_abstention.py",
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+    },
+    {
+      "bytes": 19941,
+      "path": "10_scripts/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "bytes": 3073,
+      "path": "10_scripts/research_proposal_layout_derivation.py",
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+    },
+    {
+      "bytes": 7808,
+      "path": "10_scripts/research_proposal_layout_resume.py",
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+    },
+    {
+      "bytes": 13411,
+      "path": "10_scripts/research_proposal_rejection.py",
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+    },
+    {
+      "bytes": 23752,
+      "path": "10_scripts/research_supply_migration.py",
+      "sha256": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c"
+    },
+    {
+      "bytes": 9976,
+      "path": "10_scripts/research_supply_versions.py",
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    {
+      "bytes": 75394,
+      "path": "03_evidence/inbox/2026-10-01T08-06-55_local-01_598ceaac10c8_deepseek_harness_real_research_local-01_20261001T080650Z.json",
+      "sha256": "282a9e852bb00a714dd94d8d7dcb0d0b614b79d4155054bedf663ccf0329dd87"
+    },
+    {
+      "bytes": 4198,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/negative-interpretation.json",
+      "sha256": "f81922d39793df89512e0a81605aa231e266834cebfd8248a8c1637ebbcf09e1"
+    },
+    {
+      "bytes": 4075,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/template-current34.json",
+      "sha256": "f7c7661b865296935f2dfe9430b218bb64552bd1afad051467a13ec97d1b85ff"
+    },
+    {
+      "bytes": 4992,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/001/decision.json",
+      "sha256": "e3f277a79666a975ba53ab5974a242977a890b723f505e9f1c058e639e8e953d"
+    },
+    {
+      "bytes": 73995,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/001/request.json",
+      "sha256": "2158f7315ded0182edb0a907a0e179514021958effe61c800e45060f22dc4222"
+    },
+    {
+      "bytes": 4036,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/002/decision.json",
+      "sha256": "a8378f9abc48ff1f86ee81c52554a67d0db83edf82ee9150cc094ac0ae3fa1ba"
+    },
+    {
+      "bytes": 75604,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/002/request.json",
+      "sha256": "4c1b71f126f2ec896b7254f0f3a8a5f48daf47244b06f938a5aa97f2852b8524"
+    },
+    {
+      "bytes": 5003,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/policy.json",
+      "sha256": "58efa9477c40b52b94fd9dd6ea684a65bd27eda726c2fd76a27302b2a3134863"
+    },
+    {
+      "bytes": 2614,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/001/decision.json",
+      "sha256": "3619a904a97e330acebf6de16fe862899f7f7573e36373a5857e66146ac5f1d4"
+    },
+    {
+      "bytes": 71105,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/001/request.json",
+      "sha256": "b62d76ebb243ed502ff43d1841d4a2129285218cc47c8a7cb6837aaa8c684b99"
+    },
+    {
+      "bytes": 1358,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/run.sh",
+      "sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5"
+    },
+    {
+      "bytes": 1503,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/run-tls.sh",
+      "sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71"
+    },
+    {
+      "bytes": 1014,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/quant-fabric-research-observer",
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1"
+    },
+    {
+      "bytes": 893,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/consumer-migration.conf",
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c"
+    },
+    {
+      "bytes": 1338,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/preimage/launchers/run.sh",
+      "sha256": "6531da98b077c7d8ba293f2426c55f8d4869b643d2a6489eb18e9fc4ad626d9d"
+    },
+    {
+      "bytes": 1483,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/preimage/launchers/run-tls.sh",
+      "sha256": "9ca47c06ec7674d319f89f8a8d781700ae4b72a07ea9b7fbf8f0b3f80bcb87bf"
+    },
+    {
+      "bytes": 994,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/preimage/launchers/quant-fabric-research-observer",
+      "sha256": "b71c3c8104862b7b1bc342a28f9d2cc7e625333019b09768d871a57f9a799cf1"
+    },
+    {
+      "bytes": 873,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/preimage/launchers/consumer-migration.conf",
+      "sha256": "00e105f4c5a087561b69f25c16b539b41a005c9117c883db99c2428b608b75f3"
+    },
+    {
+      "bytes": 689,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/attempt.json",
+      "sha256": "6a2b3d5d990a405cdf35ed8fc5bc937fc6d1683ea748e0ced3786a8695a277b3"
+    },
+    {
+      "bytes": 1971,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/runtime-exit.json",
+      "sha256": "6ffe0075ba51e989947b8fea7221db27eb3131f392a6197a172fe1083407bb69"
+    },
+    {
+      "bytes": 990,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/runtime.stdout",
+      "sha256": "1101644000a8457fc153f3d2acc5f2293e7e13bb72b3f6a516ebd5064f96bbca"
+    },
+    {
+      "bytes": 0,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/runtime.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 649,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/accepted/actor-receipt.json",
+      "sha256": "7bf669ae238de7a5d762b41f59e76750c26e2e65310e3bdf59dd99de1a1659ba"
+    },
+    {
+      "bytes": 3392,
+      "path": "15_hub_acceptance/1591a2202347c64c2ebd5f1c8534a50cc6dfde77d0645a44551f0c9cf1513462.edaea729c1804d66ba1d8e67fa6022be.json",
+      "sha256": "88e559dfff3ff47ce9850e49ff67962fe33a1801312350ccf72c3225ca6451d1"
+    },
+    {
+      "bytes": 1791,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/accepted/registry-event.json",
+      "sha256": "a54e898139b5367bb204fc5ac325b4f26c1eee7a933f0ab4f0f83316e8f26fc7"
+    },
+    {
+      "bytes": 1496,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/run/deployment.json",
+      "sha256": "66e5464041834f2ea5b028bff671dcec7c8b8bb7a030b0bc8cfc05fde912bb7a"
+    }
+  ],
+  "future_receiver_authority": "PENDING_NOT_CHANGED_OR_GRANTED",
+  "history_unchanged": {
+    "03_evidence/inbox/2026-10-01T08-06-55_local-01_598ceaac10c8_deepseek_harness_real_research_local-01_20261001T080650Z.json": "282a9e852bb00a714dd94d8d7dcb0d0b614b79d4155054bedf663ccf0329dd87",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/negative-interpretation.json": "f81922d39793df89512e0a81605aa231e266834cebfd8248a8c1637ebbcf09e1",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/template-current34.json": "f7c7661b865296935f2dfe9430b218bb64552bd1afad051467a13ec97d1b85ff",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/001/decision.json": "e3f277a79666a975ba53ab5974a242977a890b723f505e9f1c058e639e8e953d",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/001/request.json": "2158f7315ded0182edb0a907a0e179514021958effe61c800e45060f22dc4222",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/002/decision.json": "a8378f9abc48ff1f86ee81c52554a67d0db83edf82ee9150cc094ac0ae3fa1ba",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-10/requests/002/request.json": "4c1b71f126f2ec896b7254f0f3a8a5f48daf47244b06f938a5aa97f2852b8524",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/policy.json": "58efa9477c40b52b94fd9dd6ea684a65bd27eda726c2fd76a27302b2a3134863",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/001/decision.json": "3619a904a97e330acebf6de16fe862899f7f7573e36373a5857e66146ac5f1d4",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/001/request.json": "b62d76ebb243ed502ff43d1841d4a2129285218cc47c8a7cb6837aaa8c684b99",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/002/request.json": "d06569251e19a073f36018b4c66c65ea7bd2bba5a6894b4227e47417504097b1"
+  },
+  "launcher_plan": {
+    "launchers": [
+      {
+        "after_sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5",
+        "before_sha256": "6531da98b077c7d8ba293f2426c55f8d4869b643d2a6489eb18e9fc4ad626d9d",
+        "staged_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/run.sh",
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh"
+      },
+      {
+        "after_sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71",
+        "before_sha256": "9ca47c06ec7674d319f89f8a8d781700ae4b72a07ea9b7fbf8f0b3f80bcb87bf",
+        "staged_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/run-tls.sh",
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh"
+      },
+      {
+        "after_sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1",
+        "before_sha256": "b71c3c8104862b7b1bc342a28f9d2cc7e625333019b09768d871a57f9a799cf1",
+        "staged_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/quant-fabric-research-observer",
+        "target": "/etc/cron.d/quant-fabric-research-observer"
+      },
+      {
+        "after_sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c",
+        "before_sha256": "00e105f4c5a087561b69f25c16b539b41a005c9117c883db99c2428b608b75f3",
+        "staged_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/launchers/consumer-migration.conf",
+        "target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+      }
+    ],
+    "new_prefix": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/10_scripts/research_consumer_bootstrap.py --root /opt/quant-fabric --scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_migration_scope.json --scope-sha256 ef292da24d19e2d0189f2522a67529493fc4373fb74062fbec471623a971ffa7 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/consumer_owner_scope.json --owner-scope-sha256 d808d11bd1f1c68dca788a9b4624669701c7dcddcad8bb58ec936e96f355a5cb",
+    "old_prefix": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/10_scripts/research_consumer_bootstrap.py --root /opt/quant-fabric --scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_migration_scope.json --scope-sha256 ef292da24d19e2d0189f2522a67529493fc4373fb74062fbec471623a971ffa7 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_owner_scope.json --owner-scope-sha256 3a3e8322017ed4e92ffecf5fbc01d38d2759ba1c246f7cdc69831a55e140065b",
+    "receiver_config_unchanged": {
+      "path": "09_configs/research_settlement_receiver.json",
+      "sha256": "30c96809407ec38a6785ef24a0c16516874be747e042f37888928a9252c5457a"
+    },
+    "unchanged_production_owner_pins": {
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/finite-migration-r13/runtime_probe.py": "35fa3ad235f7fefe7ecf6ba1ae4fc26895eac0b6142d6c8d013bc84b8583a892",
+      "/opt/quant-fabric/06_services/cloud-hub-api/main.py": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn": "27e58982f23346c854871e44fb55603fea8ba60d17db3ca8fc195a96850766b2",
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/lib/python3.11/site-packages/uvicorn/__init__.py": "1589f969d372512541ba3173adb6e01fa8098517a42dc3ec56a3670b94cf4d2e",
+      "/opt/quant-fabric/10_scripts/self_operating_daemon.py": "b0253199c1f6b63d905e8954403512bfe9242e4abf07924bdba06ecf582b5c39"
+    }
+  },
+  "manifest_id": "pending-consumer-r8-owner-only-runtime",
+  "original_scope_acceptance_unchanged": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/accepted/consumer_migration.json",
+    "sha256": "cc0d8026e16109717cd300f8f6cd6a2a4150462e3ccef50c26e31ed18d0c3f5c"
+  },
+  "original_source_pins": {
+    "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+    "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+    "deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+    "fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+    "research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+    "research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+    "research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+    "research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+    "research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+    "research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+    "research_development_supply.py": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+    "research_material_contract.py": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+    "research_material_projection.py": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5",
+    "research_program_controller.py": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+    "research_proposal_abstention.py": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+    "research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+    "research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+    "research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+    "research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+    "research_supply_migration.py": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c",
+    "research_supply_versions.py": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+  },
+  "owner_scope_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/consumer_owner_scope.json",
+    "sha256": "d808d11bd1f1c68dca788a9b4624669701c7dcddcad8bb58ec936e96f355a5cb"
+  },
+  "pending_request": {
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/requests/002/request.json",
+    "sha256": "d06569251e19a073f36018b4c66c65ea7bd2bba5a6894b4227e47417504097b1"
+  },
+  "prior_acceptance": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime-accepted/actor-receipt.json",
+    "sha256": "3bef433e874e8a413d8aa0d31f786463de14e91162752bcbef6ca9a84bd8985f"
+  },
+  "prior_manifest": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime-review/manifest.json",
+    "sha256": "62b92e9e0ec56404b1e99e8e24bc158d2ea84eec76bb30d061351c08221df644"
+  },
+  "program_registry_before": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/registry-before.json",
+    "sha256": "73a0e4ab021738835c11ae34bffcd4cd729fd2e93cb5cead110e4862fd233ad4"
+  },
+  "proposal002_evidence": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/worker-proposal002-evidence.json",
+    "sha256": "89ce7696d0439580ebfc297303b2ad2751c231aadfa2a46648260ee73c696f91"
+  },
+  "qualification": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/accepted/actor-receipt.json",
+    "sha256": "7bf669ae238de7a5d762b41f59e76750c26e2e65310e3bdf59dd99de1a1659ba"
+  },
+  "qualification_acceptance": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/accepted/actor-receipt.json",
+    "sha256": "7bf669ae238de7a5d762b41f59e76750c26e2e65310e3bdf59dd99de1a1659ba"
+  },
+  "qualification_manifest": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/manifest.json",
+    "sha256": "15e6c500d2ec8b1b95cdc221aed9bc3c3b7abd62c457cef88643f789fa9ecafc"
+  },
+  "registry_role": "CURRENT_FROZEN_DELIVERY",
+  "requires_final_deployment_receipt_identity": true,
+  "schema_version": "qf_scoped_builder_delivery_v1",
+  "scoped_review_resource": {
+    "automatic_retry": false,
+    "created_at": "2026-10-01T11:58:05.181399+00:00",
+    "economic_allocation": false,
+    "expires_at": "2026-10-01T15:58:05.181399+00:00",
+    "historical_charges_retained": true,
+    "historical_intents": [
+      {
+        "path": "09_configs/research_settlement_receiver_state/3b686522452ddc04817d9c0f3a2281c69c4e131c32ebe6fb8731d4ebbc9dc02e/repairs/receiver-source-r34/native-attempts/acceptor/launch-intent.json",
+        "sha256": "ff09d21d57be07a9d9176ee4af05f6086a13857addedb20e47cb51bdad719fce"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/3b686522452ddc04817d9c0f3a2281c69c4e131c32ebe6fb8731d4ebbc9dc02e/repairs/receiver-source-r34/native-attempts/governance/launch-intent.json",
+        "sha256": "226545de68ce57356d2d796571fd81cf808551f8c151d03736a6e10cc2445cf0"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/3c2b5fd2e9c3e8feb733e1754f588b2fca579581fc3cab232b78ee6bb01c9ef1/repairs/choices-r16/native-attempts/acceptor/launch-intent.json",
+        "sha256": "e314c3534997edefcc7b36c376e79cd3844a703c9d2017f14be2aa417b43ec42"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/3c2b5fd2e9c3e8feb733e1754f588b2fca579581fc3cab232b78ee6bb01c9ef1/repairs/choices-r16/native-attempts/governance/launch-intent.json",
+        "sha256": "461a01835a5e3fb915976de82bfc8ca9a18667248d1816142e86d0f303528ffb"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/native-attempts/governance/launch-intent.json",
+        "sha256": "e0a849639d98154798657b5d18f552227780298e428bb77baeb5f41ec5e414c7"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/choices-r16-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "48756d04a957474758dd3f5e49d8bac43035de66e52c992e6fbd2749f9767087"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r10/native-attempts/acceptor/launch-intent.json",
+        "sha256": "64eb76978aefd0c195399bf0042397dfd310ab6e0d1778ed0aaa50e7716bb7e7"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r11/native-attempts/acceptor/launch-intent.json",
+        "sha256": "87fd7929514504b5475752ae4d97701310693c7fb0c4841e7c447616d80c2200"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r12/native-attempts/acceptor/launch-intent.json",
+        "sha256": "e9e0f354845043457a17faf257264e1315726652c8a97dd20fdcfc0b1ab87da3"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r13-runtime/native-attempts/acceptor/launch-intent.json",
+        "sha256": "04e41732bcc11731dea6abd29d1581975a9d45df88f3f7241f7777f8ef1b4c68"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r13/native-attempts/acceptor/launch-intent.json",
+        "sha256": "86163b840ee075d9768a9efc70ff07ca163ac8aaf6f216e255fdb2eabf5e10cf"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r5/native-attempts/acceptor/launch-intent.json",
+        "sha256": "9cd1cc40ccbaeddd75073dff52d1333c045459b031902c68432320f8307e93ed"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r6/native-attempts/acceptor/launch-intent.json",
+        "sha256": "a1dc6a025af264a7b3e55a862c64b9a1188e82b179b6fa03b16ed235ad8b4ecc"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r8/native-attempts/acceptor/launch-intent.json",
+        "sha256": "2a102f5ef8c88e1b6cbd79674174cec7ab33545a92dc6c6d02fa00a1f141cfee"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/consumer-migration-r9/native-attempts/acceptor/launch-intent.json",
+        "sha256": "bc17c031425ce7493527ccd9bb65dd170ae47d6068273279e3c79719a2c160fe"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/intake-r15-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "f97b22fb83a643b0f9a2f8ea6322250fd32b8d56b3548c06df4daef30cd901b4"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/qualification-remainder-r1/native-attempts/acceptor/launch-intent.json",
+        "sha256": "35b0cbb7163f65b9491684427cded2722c9adfe5f3108432ea151328edaf84c7"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/receiver-r14/native-attempts/acceptor/launch-intent.json",
+        "sha256": "0029491ed707534a7f91d7ccf3da8eaa943c5f8a1589a5a2108d5ad046360f6f"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/repair-r1/native-attempts/acceptor/launch-intent.json",
+        "sha256": "17d58f3e465b3cf246d62f833db7e3c3a9dd88243fbcbf5d8dbb4548c2aae7b0"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/65f4a0b583cee82017219e4d5047b53764c21532b137c53c4e1ac0ec38181b2d/repairs/repair-r1/native-attempts/governance/launch-intent.json",
+        "sha256": "f757fed00cf12b1fb89dc50aefddce72792ec2c03c16e2c2ec0f445ed28a272b"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/df1c3b364adf3a2673aa17009e115b2f0c095eedf319a63d3f88f0cfaf4cd0dd/repairs/receiver-source-r34-qualification/native-attempts/acceptor/launch-intent.json",
+        "sha256": "9dea2a04fe14360fb6c06b732f6a8812d6b6458ab1e20c5e8023455c999811c0"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-acceptor-assertion-r27/expression-r27-acceptor-assertion-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "de15e8a245a43b7637dc6559daf0784eef51a54fba8476bf32199ca06421eab8"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-assertion-completion-r27/expression-r27-assertion-completion-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "399accf5a4e2a1758e3145c347b671e5e645fb4c031ade666c28e7235e74be4e"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-commit-r20/expression-r18-runtime-commit-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "c81d49faba57188bdbfc730c21efb6b98cdefb20413a386febffd660dd63f209"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-completion-r19/expression-r18-runtime-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "b1a9d7c4eb5f515b4faa88138288e47f2af7bcba7dbe957aa557a1b26764074b"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-descriptor-finish-r26/expression-r26-descriptor-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "0f1963d49a98974413b4b93c604924a56bc827b7eac842b1efc2e5f251643139"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-descriptor-repair-r26/expression-r26-descriptor-repair-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "da6f19f23224206a714eb652dc6f57e02432ead28a06eccc63914c9c2e88f812"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-evaluator-r29/expression-parent-r29-independent-evaluator-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "1ee21f59ff81c1fcaf72f09786c617da3314c50d8562566e4fc7081d51b402e1"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-existing-execution-review/expression-existing-execution-processing-failure-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "0473fd0cd72a87c69882492e0cb335d0a46c6dfca1cc8f2518501c7568d68862"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-factory-commit-v2-r27/expression-r27-factory-final-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "3d6924cc94f88f0f2fd94323ef074cd568bb94fa40033f9bd133eacc8f24bedc"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-factory-descriptor-r27/expression-r27-factory-descriptor-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "70c3dca9fb4150dd7f30b15a029ca7c0dd972bf5e27fc048663b00eb271cbddc"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-factory-finish-r27/expression-r27-factory-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "ac29f127d0bd237403dc74abc2234c34ee3588f43b9d1b7679d19daf8e10aa5c"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-layout-r21/expression-layout-r21-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "093b245f9fff4e7b12d95ccd49d1c97b54a0b18d95509544ea77df4fcffb0643"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-layout-r22/expression-layout-r22-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "f227b4d110189596be8c5f45a7a2be8473329e0c32c65e864fa24b3b2829ffd5"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-layout-r24/expression-layout-r24-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "dccfe21e2d7341d23baf7b5896ea0780c3691ec2ec7a29e2f5909a66dc347f18"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-layout-r24/expression-layout-r24-runtime-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "fc555695d4c0495724463cc1b38630a1de1b5d3b624122b9b53d65ab43ea5cd7"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-parent-r29-v2-completion/expression-parent-r29-v2-completion-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "cfbdd8e86cfac3db8db9632d156d5979527cadc9f73ba3525c0edfb466c43346"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-parent-r29-v2/expression-parent-r29-v2-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "442a8e126de09720006a65b6fff49be42f4a502c91c15f75e584f8cb62f91acc"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-predecessor-source-r35-runtime/expression-predecessor-source-r35-runtime-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "62f790c87232bb663e9230a1da37dcf5a2238efabbf4dcdf882170e6dd06edef"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-predecessor-source-r35-signing/expression-predecessor-source-r35-signing-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "723dd7a44a9d110e339c16f6e3c071ae8ba22c24b10f314a651ca8011e7d65d0"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-predecessor-source-r35/expression-predecessor-source-r35-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "d211515ca7e54b4b92b49e7f84947ceedb0a8128a186a105c79de47d5415132a"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-probe-r30-completion/expression-probe-r30-actor-completion-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "cbd060baa298c12b86109d1d68e5cf766a559bdff3c89dbcc1415098e5e340a5"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-probe-r30-final/expression-probe-r30-verified-evidence-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "062fa35e5ec8fe05364a8d2bfab5d99d510a0eda1b5b05210302b704610748ab"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-probe-r30-runtime-r2/expression-probe-r30-deployed-runtime-r2-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "b5446da5a79ea598eded3bf301366a422e5cfeb83d7a4af96618844567d7b9e5"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-probe-r30-runtime/expression-probe-r30-deployed-runtime-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "e6e23b7fe5b5f4c68da1f98dc23009c93f7950dcb1953df6cb5fe24948305ce9"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-probe-r30/expression-probe-r30-additive-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "81b9f37f343c20892a374f4045918e3e3e8f72b211ed574d6bc04362975965b1"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-review-successor11-residual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "8408b0c176a61dbbcedee01fc8404283015e120638625982611921f7ffd888f2"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviewed-terminal-r31-completion/expression-reviewed-terminal-r31-own-check-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "c40a3a230e0316aa2be8c16f04a95e8a720012ce1ee32b639a3592a5ead69f88"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviewed-terminal-r31-completion/expression-reviewed-terminal-r31-signed-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "3753225601dfa2baefea1d4ca72cefe97f07594e0d4f9f92c63197d9b9940a68"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviewed-terminal-r31-runtime/expression-reviewed-terminal-r31-runtime-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "4c93cd0b5452e326345029c993ab122fd615d44771bfb3ad4e694870aff7c0d2"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviewed-terminal-r31/expression-reviewed-terminal-r31-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "88af22151262319ee8be2ee67333e14bd946269cf5c96b81b8f43bc1e3961c15"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviews-grammar-propagation-r4/grammar-propagation-r4-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "ee732cea109a97330665d53f28abd70e81d90d5e06f2d073a67cf3f121def985"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviews-grammar-propagation-r4/grammar-propagation-r4-runtime-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "288eb1bc9116dca283e7f8303abc3e9dd0ff9d19c1221580442593312a8056c1"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviews-r17/expression-r17-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "aad0c3b8d2bc8dd32687ba950f01c47060ab8c3443e1b72b490158007c86af97"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviews-r18/expression-r18-qualification-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "b85b93ad9719f85832ece29d32d63efe67294afe27cab99c9f4b515040ed7c87"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-reviews-r18/expression-r18-runtime-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "6edf8302923621d941b8a807733b9fd258730a04c2767332e68ad2327dec3701"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-runtime-finish-r25/expression-r24-runtime-finish-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "cde0f223a706e6fd470843ada9861e6ee7d3a40d59924e5bf1a6cb12f1cb0ce3"
+      },
+      {
+        "path": "09_configs/research_settlement_receiver_state/scoped-same-actor-r29/expression-parent-r29-same-actor-completion-qual/native-attempts/acceptor/launch-intent.json",
+        "sha256": "c8d0d77d89c42428325407a9b06546f56083064f6e923ef1e66148d2d24d075e"
+      }
+    ],
+    "limits": {
+      "additional_calls": 2,
+      "global_total": 60,
+      "historical_debits": 58,
+      "max_turns": 24,
+      "paid_retries": 0,
+      "parallel": 1,
+      "run_seconds": 300,
+      "timeout": 330
+    },
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "native_sandbox_unchanged": true,
+    "owner_source": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/RECEIVED.md",
+      "sha256": "ad833bc90c05879a5a3b1c53ed99d0e48d5560533f041cea1db7060f5c7671a9"
+    },
+    "prior_prepared_resource": {
+      "path": "09_configs/research_settlement_receiver_state/scoped-reviews-grammar-propagation-r4/resource-v3.json",
+      "sha256": "2ef4555eb31f5eacd9a696a2ec7ac75295e7f4f73226f0e1502d3352ad6b720f"
+    },
+    "purposes": {
+      "qualification": {
+        "request_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/qualification-request.txt",
+        "run_id": "pending-consumer-r8-qualification-qual",
+        "target_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/review/manifest.json"
+      },
+      "runtime": {
+        "request_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/runtime-request.txt",
+        "run_id": "pending-consumer-r8-runtime-qual",
+        "target_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime-review/manifest.json"
+      }
+    },
+    "quantity_basis": "MAIN_SELECTED_WITHIN_CONTINUING_OWNER_DELEGATION_NOT_OWNER_LITERAL",
+    "refill": false,
+    "refund": false,
+    "revised_at": "2026-10-01T11:58:05.181399+00:00",
+    "runtime": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/qualification/scoped_review_r8.py",
+      "sha256": "55b10819bf3ab3a8b232603d916f1cffd023358051f092eb4b6ad3897c05d2d5"
+    },
+    "schema_version": "same_mission_delta_review_resource_v2",
+    "upper_config": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/active-config.preimage.json",
+      "sha256": "a75376301801979e2eb145f72bedf210e90f19d110360081d62e91fad2e3ad1e"
+    }
+  },
+  "scoped_review_resource_reference": {
+    "path": "09_configs/research_settlement_receiver_state/scoped-reviews-pending-consumer-r8/resource-v1.json",
+    "sha256": "5ec2b1162979e6f78c154b9769ecbacabdbe529d23a17a23798578131f32470b"
+  },
+  "source24_unchanged": true,
+  "source_scope_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/consumer_migration_scope.json",
+    "sha256": "ef292da24d19e2d0189f2522a67529493fc4373fb74062fbec471623a971ffa7"
+  },
+  "task_id": "CODEX-QUANT-ROOT-ASCENT-20260909"
+}
