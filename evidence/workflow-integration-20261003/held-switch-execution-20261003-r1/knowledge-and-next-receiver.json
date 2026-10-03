@@ -1,0 +1,60 @@
+{
+  "schema": "source24-held-switch-knowledge-and-next-receiver/1",
+  "execution_commit": "131975a27e4dbed539dc6d5c46eee570d7e63415",
+  "qualification_caveat_commit": "6936682e1dcc51004b06c0af64b9b32795812fa3",
+  "google01": [
+    {
+      "id": "1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1",
+      "key": "stage",
+      "title": "20261003_Mac协作整合阶段原件_275719665e01.md",
+      "modified": "2026-10-03T13:15:51.871Z",
+      "parent": [
+        "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      ],
+      "bytes": 88473,
+      "sha256": "cda4d14f3ca9c18263af28223ae5a61cb9472c269346311fe980c810b5842a77",
+      "contains_fixed_commit": true,
+      "contains_update": true
+    },
+    {
+      "id": "1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j",
+      "key": "loader",
+      "title": "20261003_Source24_loader重入r1_r2_来源增量.json",
+      "modified": "2026-10-03T13:17:00.066Z",
+      "parent": [
+        "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      ],
+      "bytes": 69233,
+      "sha256": "3df8887815bae193381fc4739259e84197e044ae1fd274dfe273ead4d377546c",
+      "contains_fixed_commit": true,
+      "contains_update": true
+    }
+  ],
+  "hub": {
+    "workflow": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1",
+    "stage_sha256": "330b7723708404c1ded7caf35fb8838520d7d0fdca867af19adf7edecc2fdebf",
+    "held_receipt_sha256": "9c6d1b1ad7e4e1892ee9043050c599a1e88f5a03b547cbe91afcdf782b89a614",
+    "remote_hash_readback": true
+  },
+  "obsidian": {
+    "scope": "Existing human-readable stage and linked held receipt; not full backup",
+    "stage_sha256": "330b7723708404c1ded7caf35fb8838520d7d0fdca867af19adf7edecc2fdebf",
+    "held_receipt_sha256": "9c6d1b1ad7e4e1892ee9043050c599a1e88f5a03b547cbe91afcdf782b89a614",
+    "local_hash_readback": true
+  },
+  "next_receiver": {
+    "dot_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "dot_actual_readback_child": "01a101e2-22c9-707b-9b43-c5d4bc71e04e",
+    "cloud_original_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "cloud_actual_readonly_turn": "01a101de-2639-77ba-9456-cf0dd3c6c279",
+    "cloud_readonly_in_progress": true,
+    "hermes_runtime_v4_actual_claim": "NOT_PROVEN",
+    "mac_onsite_integration_transfer": "NOT_COMPLETE"
+  },
+  "request002_release": false,
+  "economic_result_delta": 0,
+  "stopped_targets": [
+    "Previously refused 02 target: no retry or alternate writer",
+    "No unverified layer03 promotion"
+  ]
+}
