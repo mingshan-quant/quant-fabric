@@ -1,0 +1,198 @@
+{
+  "observed_at_utc": "2026-10-03T12:54:38.150929+00:00",
+  "checked_source_and_launcher_files": [
+    {
+      "path": "/opt/quant-fabric/10_scripts/active_root_contract.py",
+      "expected": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "actual": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py",
+      "expected": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "actual": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/deterministic_hypothesis_dsl.py",
+      "expected": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "actual": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/fresh_behavior_identity.py",
+      "expected": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "actual": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+      "expected": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "actual": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_finite_allocation.py",
+      "expected": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "actual": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_governance.py",
+      "expected": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "actual": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_material_reopen.py",
+      "expected": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "actual": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_materializer.py",
+      "expected": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "actual": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_operational_allocation.py",
+      "expected": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "actual": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_publication.py",
+      "expected": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "actual": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_successor07.py",
+      "expected": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "actual": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_supply.py",
+      "expected": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "actual": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_supply_contract.py",
+      "expected": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "actual": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_material_contract.py",
+      "expected": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "actual": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_material_projection.py",
+      "expected": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "actual": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_program_controller.py",
+      "expected": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "actual": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_proposal_abstention.py",
+      "expected": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "actual": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_proposal_interface.py",
+      "expected": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "actual": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_proposal_layout_derivation.py",
+      "expected": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "actual": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_proposal_layout_resume.py",
+      "expected": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "actual": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_proposal_rejection.py",
+      "expected": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "actual": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_supply_migration.py",
+      "expected": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "actual": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_supply_versions.py",
+      "expected": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "actual": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    {
+      "path": "/etc/cron.d/quant-fabric-research-observer",
+      "expected": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7",
+      "actual": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7"
+    },
+    {
+      "path": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf",
+      "expected": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71",
+      "actual": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71"
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+      "expected": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b",
+      "actual": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b"
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+      "expected": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508",
+      "actual": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508"
+    }
+  ],
+  "services": [
+    {
+      "name": "quant-fabric-self-operating-daemon.service",
+      "state": {
+        "MainPID": "3119026",
+        "ExecMainStatus": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "expected_scope_bound_in_cmdline": true,
+      "expected_owner_bound_in_cmdline": true
+    },
+    {
+      "name": "cloud-hub-api.service",
+      "state": {
+        "MainPID": "3118965",
+        "ExecMainStatus": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "expected_scope_bound_in_cmdline": true,
+      "expected_owner_bound_in_cmdline": true
+    },
+    {
+      "name": "cloud-hub-api-tls.service",
+      "state": {
+        "MainPID": "3119025",
+        "ExecMainStatus": "0",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "expected_scope_bound_in_cmdline": true,
+      "expected_owner_bound_in_cmdline": true
+    }
+  ],
+  "health": {
+    "status": "ok",
+    "service": "cloud-hub-api",
+    "version": "1.0.0",
+    "time": "2026-10-03T12:54:38.150929+00:00",
+    "uptime_seconds": 164.9
+  },
+  "registry_after_sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+  "migration_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+    "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+  },
+  "initial_transport_admission_enabled": false,
+  "material_reopen_admission_enabled": false,
+  "receiver_sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+  "attempt_exists": true,
+  "deployment_status": "SOURCE24_TRANSPORT_DEPLOYED_HELD",
+  "request002_release": false
+}

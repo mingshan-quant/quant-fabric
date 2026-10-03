@@ -1,0 +1,252 @@
+{
+  "source": "Original Hub reads; forwarding claims separately verified",
+  "source_turn_id": "01a101c7-c8e5-7e81-90d8-039ec3b519c4",
+  "observations": {
+    "qualification_files": [
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/engineering-resource-decision.json",
+        "sha256": "7f98b19d3e9a57ca45e20df734255ea2b043e190fab0ec10a79f9dcee6f98bed",
+        "bytes": 1734,
+        "value": {
+          "created_at": "2026-10-03T11:40:09.884116+00:00",
+          "decision_evidence": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/hermes-engineering-resource-decision.json",
+            "sha256": "43169751c2b812aa22c6fec437921944a2ca50ff478c8b6a0c3b6cc95dc599d6"
+          },
+          "expires_at": "2026-10-07T13:49:29+00:00",
+          "flags": {
+            "automatic_retry": false,
+            "economic_allocation": false,
+            "new_allocation": false,
+            "refill": false,
+            "refund": false,
+            "request002_release": false,
+            "resource_reuse": false,
+            "transport_runtime_release": false
+          },
+          "issued_by": "cloud-hub-01 / Hermes",
+          "limits": {
+            "Worker_runs": 0,
+            "economic_executions": 0,
+            "held_code_switches": 1,
+            "paid_calls": 0
+          },
+          "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+          "purposes": {
+            "transport-held-code-switch": {
+              "deployer_sha256": "5efe845d024c327dcd892181691bcf4ddbab2b9fa798115b248f3623ee42437c",
+              "limits": {
+                "Worker_runs": 0,
+                "economic_executions": 0,
+                "held_code_switches": 1,
+                "paid_calls": 0
+              },
+              "namespace": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2",
+              "new_allocation": false,
+              "request002_release": false
+            }
+          },
+          "resource_id": "exact-source24-initial-transport-v2-held-code-switch-20261003-r1",
+          "schema_version": "source24_initial_transport_v2_held_switch_engineering_resource_v1",
+          "status": "AUTHORIZED"
+        }
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/hermes-engineering-resource-decision.json",
+        "sha256": "43169751c2b812aa22c6fec437921944a2ca50ff478c8b6a0c3b6cc95dc599d6",
+        "bytes": 4505,
+        "value": {
+          "authority_source": "OWNER_RECEIVED_FULL.md ordinary same-Mission engineering delegation (2026-10-03); reuse of already-received 19 runtime artifacts + 8 existing shared dependencies; no new economic budget; no budget reset; no canonical change; no revived old ticket and no spent review resource reused.",
+          "created_at_utc": "2026-10-03T11:40:09.884116+00:00",
+          "decision": "APPROVE_EXACT_HELD_CODE_SWITCH_QUALIFICATION",
+          "express_scope": "This decision qualifies only the exact held code switch defined by the R2 deployer namespace + sha and the construction-fixed purpose below. It is NOT economic, NOT a research allocation, NOT a runtime-v4 qualification, NOT a request002 release, and NOT a service/launcher/registry write performed by this review. Mapping acceptance does not confer the switch; this decision is the applicable zero-economic engineering resource for switch execution by the original onsite integrator only.",
+          "limits": {
+            "Worker_runs": 0,
+            "automatic_retry": false,
+            "economic_executions": 0,
+            "held_code_switches": 1,
+            "new_allocation": false,
+            "paid_calls": 0,
+            "production_write_performed_in_this_review": false,
+            "refill": false,
+            "refund": false,
+            "request002_release": false,
+            "resource_reuse": false
+          },
+          "limits_of_evidence": "Runtime prerequisites (real service stop/drain/restart and readiness, byte CAS under four locks, registry-last ordering, guarded recovery, deployment attempt receipt) are NOT exercised here and remain required at execution by the original onsite operator/Mac integrator. Signer and criteria unchanged; judge runtime mutated after criteria freeze (disclosed); no heterogeneous or cryptographic trust separation claimed. Deployment NOT performed; runtime-v4 and research admission separately qualified; request002 remains held; economic delta zero.",
+          "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+          "resource_window": "created at review conclusion; expires with the current successor-12 policy epoch (2026-10-07T13:49:29Z); a new decision is required beyond it.",
+          "reviewer": "cloud-hub-01 / Hermes",
+          "role_separation": {
+            "acceptance": "cloud-hub-01 / Hermes independent review under V9-R2 frozen criteria with fresh attesting observation (P0/P1/P2 authored separately); this review did not author the R2/loader/Cloud code and performs no self-acceptance of its own construction",
+            "builder": "OpenAI Codex / Codex Cloud (R2 mapping, custody and construction; BUILDER_PROPOSAL; no Hermes decision or signature issued)",
+            "builder_self_signature": false,
+            "independent_decision_maker": "cloud-hub-01 / Hermes (this file; actual governance adoption, not repetition of the Builder proposal)",
+            "self_acceptance": false
+          },
+          "schema": "quant-fabric/hermes-engineering-resource-decision/1",
+          "scope": "SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH",
+          "verified_rationale": {
+            "files": "All 27 declared rows byte-match live (19 runtime custody files + 8 existing shared dependencies); source-index ed2e3fb1; R2 deployer sha 5efe845d equals the purpose deployer_sha256; unexpected AST shape fails closed.",
+            "no_duplicate_work": "Prior accepted same-scope reviews are reused, not redone: R2 mapping review b54b229f (SOURCE24_R2_MAPPING_REVIEW_ONLY) and loader read-only prewrite 604dec72 remain as accepted; this decision adds only the still-missing held-switch qualification resource and does not overwrite old delivery IDs.",
+            "physical": "Four original lock files present; no qf-native-/qf-settlement- units active at review time; disk free 6671290368 bytes, above the 4GiB floor.",
+            "platform": "receiver 09_configs/research_settlement_receiver.json sha 105823b7 enabled=false preserved; registry 09_configs/research_programs_v1.json sha 6837422a is the CAS pre-image with development_supply.enabled=true pointing at successor-12 policy cd29b64e (5261 bytes; window 2026-10-01T13:49:29Z to 2026-10-07T13:49:29Z); no consumer_migration / initial_transport_runtime keys present.",
+            "probe": "Fresh read-only probe (held-switch-native-review/probe_build.stdout, 2026-10-03): bindings/runtime_plan imported; frozen plan rebuilt (scope v4_initial_transport; 10 owner entrypoints; 4 launchers; 3 descriptors); six AST mapping sites each exactly 1; native helpers resolved with exact original service owners; Source60 factory.installed + recheck OK (24-pin closure, registry event d3c08650, root 30efd540, in-process loader identity verified). No durable writes."
+          }
+        }
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/actor-receipt.json",
+        "sha256": "9bc4a1e55962da69952699a23f7d375f540fb64484c77d565be82aed9bdf800a",
+        "bytes": 664,
+        "value": {
+          "registry_readback": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/registry-event.json",
+            "sha256": "6061a9d30084f55edaa6ca864f62378b710b403eae328d344fd9a3b3c65b6873"
+          },
+          "schema_version": "research_supply_migration_acceptance_v1",
+          "signature": {
+            "path": "15_hub_acceptance/c606fefeb99ff08c3c143fa08f1ea07187c2a5e8d1c172fd56d89591c497c6e2.af3a5e7050ce4bc2be427a5a95ebf762.json",
+            "sha256": "cdb92f9d7159670a7145a8c3b7dbb3ad42956e592919b0ac0c26b8b502690c34"
+          }
+        }
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/registry-event.json",
+        "sha256": "6061a9d30084f55edaa6ca864f62378b710b403eae328d344fd9a3b3c65b6873",
+        "bytes": 1890,
+        "value": {
+          "acceptance_evidence_path": "/opt/quant-fabric/15_hub_acceptance/c606fefeb99ff08c3c143fa08f1ea07187c2a5e8d1c172fd56d89591c497c6e2.af3a5e7050ce4bc2be427a5a95ebf762.json",
+          "acceptance_evidence_sha256": "cdb92f9d7159670a7145a8c3b7dbb3ad42956e592919b0ac0c26b8b502690c34",
+          "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+          "canonical_accepted": true,
+          "canonical_decision": "ACCEPTED_WITH_NOTES",
+          "canonical_revalidation_required": false,
+          "delivery_id": "source24-initial-transport-v2-held-code-switch-20261003-r1",
+          "delivery_identity": "c606fefeb99ff08c3c143fa08f1ea07187c2a5e8d1c172fd56d89591c497c6e2",
+          "engineering_value_assessment_path": "",
+          "engineering_value_assessment_sha256": "",
+          "event_id": "87b6716e16e7759901f71114e537dcb447ac19eff1311ac15751fe22c6e99340",
+          "event_type": "CANONICAL_ACCEPTED",
+          "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json",
+          "manifest_sha256": "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f",
+          "p0_snapshot_sha256": "c59178465d6dac2f2bd3966292487c846fd080d0f6334a0b98aaf5767d4a3b78",
+          "p1_snapshot_sha256": "06479531d249a974b34e5559e26255511f40c81848e00a186f49d8c45ad33989",
+          "p2_snapshot_sha256": "9b8ba36adc6edc9c61422eeb9408c1a6f803af1ac50f80b21dd8d2fef2b8d8da",
+          "recorded_at": "2026-10-03T11:43:31.082514+00:00",
+          "registry_role": "CURRENT_FROZEN_DELIVERY",
+          "reviewed_at": "2026-10-03T11:43:06.054466+00:00",
+          "reviewed_by": "cloud-hub-01 / Hermes",
+          "schema_version": "canonical_delivery_registry_v1",
+          "source": "signed_hub_acceptance_v3",
+          "status": "CANONICAL_ACCEPTED",
+          "supersedes_delivery_identity": null,
+          "suppress_duplicate": true
+        }
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json",
+        "sha256": "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f",
+        "bytes": 29348,
+        "value": {
+          "scope": "SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH",
+          "files": 27,
+          "permission": {
+            "limits": {
+              "Worker_runs": 0,
+              "economic_executions": 0,
+              "held_code_switches": 1,
+              "paid_calls": 0
+            },
+            "resource": {
+              "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/engineering-resource-decision.json",
+              "sha256": "7f98b19d3e9a57ca45e20df734255ea2b043e190fab0ec10a79f9dcee6f98bed"
+            },
+            "resource_snapshot": {
+              "created_at": "2026-10-03T11:40:09.884116+00:00",
+              "decision_evidence": {
+                "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/hermes-engineering-resource-decision.json",
+                "sha256": "43169751c2b812aa22c6fec437921944a2ca50ff478c8b6a0c3b6cc95dc599d6"
+              },
+              "expires_at": "2026-10-07T13:49:29+00:00",
+              "flags": {
+                "automatic_retry": false,
+                "economic_allocation": false,
+                "new_allocation": false,
+                "refill": false,
+                "refund": false,
+                "request002_release": false,
+                "resource_reuse": false,
+                "transport_runtime_release": false
+              },
+              "issued_by": "cloud-hub-01 / Hermes",
+              "limits": {
+                "Worker_runs": 0,
+                "economic_executions": 0,
+                "held_code_switches": 1,
+                "paid_calls": 0
+              },
+              "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+              "purposes": {
+                "transport-held-code-switch": {
+                  "deployer_sha256": "5efe845d024c327dcd892181691bcf4ddbab2b9fa798115b248f3623ee42437c",
+                  "limits": {
+                    "Worker_runs": 0,
+                    "economic_executions": 0,
+                    "held_code_switches": 1,
+                    "paid_calls": 0
+                  },
+                  "namespace": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2",
+                  "new_allocation": false,
+                  "request002_release": false
+                }
+              },
+              "resource_id": "exact-source24-initial-transport-v2-held-code-switch-20261003-r1",
+              "schema_version": "source24_initial_transport_v2_held_switch_engineering_resource_v1",
+              "status": "AUTHORIZED"
+            }
+          }
+        }
+      }
+    ],
+    "attempts": [
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/accepted/deployment-attempt.json",
+        "exists": false,
+        "content": null
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/accepted/deployment.json",
+        "exists": false,
+        "content": null
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/deployment-attempt.json",
+        "exists": false,
+        "content": null
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/deployment.json",
+        "exists": false,
+        "content": null
+      }
+    ],
+    "services": [
+      {
+        "name": "quant-fabric-self-operating-daemon.service",
+        "exit": 0,
+        "state": "MainPID=2867116\nExecMainStatus=0\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Thu 2026-10-01 21:42:51 CST\n"
+      },
+      {
+        "name": "cloud-hub-api.service",
+        "exit": 0,
+        "state": "MainPID=2860220\nExecMainStatus=0\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Thu 2026-10-01 21:00:38 CST\n"
+      },
+      {
+        "name": "cloud-hub-api-tls.service",
+        "exit": 0,
+        "state": "MainPID=2860270\nExecMainStatus=0\nActiveState=active\nSubState=running\nActiveEnterTimestamp=Thu 2026-10-01 21:00:59 CST\n"
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "Worker_runs": 0,
+  "dispatch": false,
+  "health": {
+    "service": "cloud-hub-api",
+    "status": "ok",
+    "time": "2026-10-03T12:52:22.879827+00:00",
+    "uptime_seconds": 29.6,
+    "version": "1.0.0"
+  },
+  "initial_transport_admission_enabled": false,
+  "launcher_pins": {
+    "/etc/cron.d/quant-fabric-research-observer": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7",
+    "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71",
+    "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b",
+    "/opt/quant-fabric/06_services/cloud-hub-api/run.sh": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508"
+  },
+  "manifest": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json",
+    "sha256": "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f"
+  },
+  "migration": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+    "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+  },
+  "paid_calls": 0,
+  "receiver_config_unchanged": {
+    "path": "09_configs/research_settlement_receiver.json",
+    "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd"
+  },
+  "replacement_source_pins": {
+    "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+    "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+    "deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+    "fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+    "research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+    "research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+    "research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+    "research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+    "research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+    "research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+    "research_development_supply.py": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+    "research_material_contract.py": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+    "research_material_projection.py": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+    "research_program_controller.py": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+    "research_proposal_abstention.py": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+    "research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+    "research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+    "research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+    "research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+    "research_supply_migration.py": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+    "research_supply_versions.py": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+  },
+  "request002_release": false,
+  "runtime_qualified": false,
+  "scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "status": "SOURCE24_TRANSPORT_DEPLOYED_HELD"
+}

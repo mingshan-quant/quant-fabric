@@ -1,0 +1,25 @@
+{
+  "actor_sha256": "9bc4a1e55962da69952699a23f7d375f540fb64484c77d565be82aed9bdf800a",
+  "automatic_retry": false,
+  "command": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/qualified_deploy.py",
+    "--manifest-sha256",
+    "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f",
+    "--actor-path",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/actor-receipt.json",
+    "--actor-sha256",
+    "9bc4a1e55962da69952699a23f7d375f540fb64484c77d565be82aed9bdf800a",
+    "--apply-held"
+  ],
+  "deployer_sha256": "5efe845d024c327dcd892181691bcf4ddbab2b9fa798115b248f3623ee42437c",
+  "manifest_sha256": "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f",
+  "production_effects_delegated_to_signed_entrypoint": true,
+  "resource_id": "exact-source24-initial-transport-v2-held-code-switch-20261003-r1",
+  "resource_sha256": "7f98b19d3e9a57ca45e20df734255ea2b043e190fab0ec10a79f9dcee6f98bed",
+  "schema": "source24-held-switch-operator-intent/1",
+  "source_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "source_turn_id": "01a101c7-c8e5-7e81-90d8-039ec3b519c4",
+  "started_at_utc": "2026-10-03T12:51:48.223485+00:00"
+}

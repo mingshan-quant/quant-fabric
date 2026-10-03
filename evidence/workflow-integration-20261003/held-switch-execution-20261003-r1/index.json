@@ -1,0 +1,69 @@
+{
+  "schema": "source24-held-switch-execution-index/1",
+  "files": [
+    {
+      "path": "fresh-reception.json",
+      "bytes": 17090,
+      "sha256": "02229b1af664a6e1dbf5c998a77e85dc5952c42bd0c16cadf271809a894d5e70"
+    },
+    {
+      "path": "operator-intent.json",
+      "bytes": 1576,
+      "sha256": "540540db1d18e3cdf8d99273c46cc8b737d1c8cfbb22a2c359060d4e81ef3a60"
+    },
+    {
+      "path": "process.json",
+      "bytes": 5963,
+      "sha256": "85fea17eefc1d4a283054c8ea77269cabdc2e6989cd65be9bce698d7781ce087"
+    },
+    {
+      "path": "stdout",
+      "bytes": 4348,
+      "sha256": "8adcf92d7f355767df7359084e6ef92c5130f306e55946a62f6a0642e6cc9daf"
+    },
+    {
+      "path": "stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "postcheck.json",
+      "bytes": 9277,
+      "sha256": "f530f6363d527fe30aaa60010a42f2667c26bcdbfff2cdbd800ca876a38ef6ec"
+    },
+    {
+      "path": "deployment-attempt.json",
+      "bytes": 2551,
+      "sha256": "03e5775b2dbae5842b8c4c0cb9b3243358ce92be43bfb56d97db61c239672bcc"
+    },
+    {
+      "path": "deployment.json",
+      "bytes": 4558,
+      "sha256": "9303d6ad16a459748fb679d05ef5f822cfe20172af500d11f3904210e02c2240"
+    },
+    {
+      "path": "consumer_migration.json",
+      "bytes": 10410,
+      "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+    },
+    {
+      "path": "run_once.py",
+      "bytes": 5454,
+      "sha256": "049dc507fe192fd75015c59a5cee022069530ad0a7d8e1bc1dc98d4ceaa3a055"
+    }
+  ],
+  "excluded": [
+    "registry-before.bin",
+    "preimages",
+    "__pycache__"
+  ],
+  "model": {
+    "actual": "gpt-6.1-sol",
+    "effort": "high",
+    "speed": "NOT_EXPOSED",
+    "turn_id": "01a101c7-c8e5-7e81-90d8-039ec3b519c4"
+  },
+  "runtime_qualified": false,
+  "request002_released": false,
+  "economic_result_delta": 0
+}

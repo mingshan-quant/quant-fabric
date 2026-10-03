@@ -1,0 +1,35 @@
+# Source24 R2 一次HELD生产切换回证
+
+## 结论与范围
+
+北京时间2026年10月3日20:52:22，原Mac集成者经SSH443调用原已签R2部署器一次，实际完成HELD代码切换；原生退出0，持久systemd任务成功，耗时34.806秒。20:54:38新现场复核24项源码pin及4个启动入口全部匹配，HTTP/TLS/daemon均active/running，实际进程绑定新scope和owner，健康接口ok。
+
+只接受并采用原精确HELD范围，不是整批或经济接受。runtime_qualified=false，initial_transport_admission_enabled=false，material_reopen_admission_enabled=false，request002_release=false。本次切换0付费模型调用、0Worker运行、0经济执行；不代表主会话模型免费或旧独审无消耗。新增经济证据0，实盘仍未就绪。
+
+本轮真实turn_context：01a101c7-c8e5-7e81-90d8-039ec3b519c4，gpt-6.1-sol/high；service_tier未暴露，不声称Standard已生效。
+
+## 当前授权、签署与消费
+
+直接人类限定授权经原协作线程历史核验：01a101b9-cf50-75b9-b31f-9648c1cc9068的turn01a101c7-0511-7248-90f2-7381ce69fff4。仅发送并执行已签范围，不扩预算、不放行002。
+
+原Hermes机器工程资源exact-source24-initial-transport-v2-held-code-switch-20261003-r1，有效UTC2026-10-03T11:40:09.884116Z至2026-10-07T13:49:29Z；held_code_switches=1，paid_calls=0，Worker_runs=0，economic_executions=0，automatic_retry=false。资源SHA7f98b19d3e9a57ca45e20df734255ea2b043e190fab0ec10a79f9dcee6f98bed。实际执行没有改变原资源文件或清零旧账。
+
+Hermes scope SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH；delivery c606fefeb99ff08c3c143fa08f1ea07187c2a5e8d1c172fd56d89591c497c6e2；manifest 0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f；signature cdb92f9d7159670a7145a8c3b7dbb3ad42956e592919b0ac0c26b8b502690c34。19:43:06签署，原Registry实际19:43:31.082514消费，event87b6716e16e7759901f71114e537dcb447ac19eff1311ac15751fe22c6e99340。托管摘要把消费时间写成签署时间，采用实际Registry原件纠正，不改原摘要。
+
+原资格证据固定于GitHub反馈提交52bd6077139be6429a864e2bbe81e766bb57b971的receipts/held-switch-qualification-20261003/；不重复签署，不把此前18:27映射独审扩大成HELD资格。R2源68386f09ac205e72d3711801a564179b721f03c8保持，部署器SHA5efe845d024c327dcd892181691bcf4ddbab2b9fa798115b248f3623ee42437c未改。
+
+## 真实执行与恢复材料
+
+systemd单次任务qf-source24-held-switch-20261003-r1.service，Restart=no，RuntimeMaxSec600，MemoryMax768M，CPUQuota40%。UTC12:51:48.223485起、12:52:22.936301终；原命令和stdout/stderr见小型原件。只替换3项源码、4项启动器；保留原四锁、CAS、二次校验、Registry-last及历史。
+
+原生attempt/deployment/consumer_migration输出实际在transport-qualified-r1/accepted，不在R2/accepted；这是冻结部署器约定，不另造第二状态。consumer_migration SHAf65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9；切后Registry SHA dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774。receiver原SHA105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd未变且disabled。
+
+7份真实preimage及原Registry字节留Hub受控恢复位置；Registry原文不入GitHub/共享知识。额外小型捕获器先exclusive/fsync写operator-intent，防早期原生失败尚未写attempt时人工重试；同intent二次写入在本地隔离测试被FileExistsError拒绝。捕获器不是新调度器/签署器，退出0不代原生成功。原生部署器执行一次，禁止重跑apply-held、删除attempt或用旧CAS drycheck当切后验证。
+
+本次只验证正常切换后的文件、进程、健康与门状态，未为测试强行回滚健康服务；不声称本轮真实恢复已演练。原冻结回滚定义、真实preimages和切前Registry继续保全。只读探针曾误用Hub默认Python3.6的capture_output；改用原APIvenv完成取证，未触发部署重试。
+
+## 后继与未证事项
+
+Mac本项一次切换完成，不再占用第二次资源。Dot沿原事件接固定回证；原Hermes接runtime-v4适用资格及研究准入的下一职责，需各自有效资源和部署身份。此文不授权启动新独审模型会话、放行002、重付费生成001或新经济尝试。未实际收到该后继裁决前保留HELD；生产健康运行继续，不声称整条无人经济链闭合。
+
+小型原件与完整hash见../evidence/workflow-integration-20261003/held-switch-execution-20261003-r1/index.json。Hub完整执行目录位于原workflow-integration-20261003-r1/held-switch-execution-20261003-r1；候选资格仍在原transport-qualified-r2/review-v2。Google01沿原发布者增量，Obsidian仅适用人读镜像，覆盖以实际读回另证；此前受拒02不重试、不代写，03不提前晋升。

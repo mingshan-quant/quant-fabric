@@ -2,6 +2,8 @@
 
 ## 当前结论
 
+当前更新至北京时间20:54：晚于本文件18:27限定映射裁决的新HELD资格已由Hermes签署/Registry消费，原Mac20:52完成一次实际HELD切换，切后28处身份及3个服务复核一致。runtime-v4和研究准入仍未完成、002未放行、经济新增0。详见[一次切换回证](HELD_SWITCH_EXECUTION_20261003.md)；下文原18:27描述作为历史保留，不能继续据其NOT_GRANTED重复索取已形成资源或重跑部署。
+
 沿原Mission和SOP-2.16，无新主任务。R2工程包已真实接收，原Hermes已独立限定签署，原Registry已正式消费。整批仍PARTIAL，完整运输生产资格和研究准入未完成；新经济结果0、独立正经济证据0、实盘NOT_READY。当前主会话元数据实证gpt-6.1-sol/high，速度未暴露。
 
 ## 本轮应采纳与纠正
@@ -30,7 +32,7 @@
 
 初次独审exit0只保存probe、无裁决；原始30工具调用及费用保留。后续用同Hermes session有限12轮完成probe、P0/P1/P2/decision/signature，未全库重做。续调用native_exit0但原捕获器wrapper65/result_available=false；最终文本缺失不抹除，独立署名工件和Registry消费以各自原件证明，不能反推整个会话成功。工程native模型费用与运输阶段0paid/0Worker/0economic是不同计账域。
 
-## 未完成与实际下一责任
+## 18:27时点未完成与实际下一责任（历史）
 
 完整held-code-switch仍需原Hermes作当前精确用途的工程资源决定、对应scope/signature/latestRegistry和当前snapshot；其后runtime-v4及研究admission仍分别核。旧退役4h资源已过期，不复用。本轮限定接受不能满足deployer的另一个exact-scope门，不为填资格伪造资源。
 

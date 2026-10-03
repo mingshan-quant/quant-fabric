@@ -1,0 +1,60 @@
+{
+  "Worker_runs": 0,
+  "actor": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/actor-receipt.json",
+    "sha256": "9bc4a1e55962da69952699a23f7d375f540fb64484c77d565be82aed9bdf800a"
+  },
+  "automatic_retry": false,
+  "dispatch": false,
+  "manifest": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json",
+    "sha256": "0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f"
+  },
+  "paid_calls": 0,
+  "preimages": [
+    {
+      "file": "preimages/0",
+      "mode": 420,
+      "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+      "target": "/opt/quant-fabric/10_scripts/research_development_supply.py"
+    },
+    {
+      "file": "preimages/1",
+      "mode": 420,
+      "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5",
+      "target": "/opt/quant-fabric/10_scripts/research_material_projection.py"
+    },
+    {
+      "file": "preimages/2",
+      "mode": 420,
+      "sha256": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c",
+      "target": "/opt/quant-fabric/10_scripts/research_supply_migration.py"
+    },
+    {
+      "file": "preimages/3",
+      "mode": 493,
+      "sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5",
+      "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh"
+    },
+    {
+      "file": "preimages/4",
+      "mode": 493,
+      "sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71",
+      "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh"
+    },
+    {
+      "file": "preimages/5",
+      "mode": 420,
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1",
+      "target": "/etc/cron.d/quant-fabric-research-observer"
+    },
+    {
+      "file": "preimages/6",
+      "mode": 420,
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c",
+      "target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+    }
+  ],
+  "registry_after_sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+  "registry_before_sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf"
+}
