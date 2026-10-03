@@ -178,6 +178,35 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'DUPLICATE_PATH'):
             d.validate_packet(self.git, self.doc)
 
+    def test_authorized_candidate_long_path_is_custody_only(self):
+        name = 'candidates/g1g2/' + ('bounded-scope/' * 20) + 'example.py'
+        self.assertGreater(len(name), 250)
+        self.assertEqual(d.safe_path(name), name)
+        target = self.repo/name
+        target.parent.mkdir(parents=True)
+        target.write_text("raise RuntimeError('CANDIDATE_MUST_NOT_EXECUTE')\n")
+        self.command('add', '.')
+        self.command('commit', '-qm', 'candidate')
+        self.manifest.update(commit=self.command('rev-parse', 'HEAD').strip(),
+                             tree=self.command('rev-parse', 'HEAD^{tree}').strip(),
+                             files=[{'path': name, 'sha256': d.digest(target.read_bytes()),
+                                     'size_bytes': target.stat().st_size}])
+        self.commit_manifest()
+        first = d.stage(self.git, self.doc, self.state, self.reports)
+        self.assertEqual(first, d.stage(self.git, self.doc, self.state, self.reports))
+        for field in ('independent_acceptance', 'production_execution', 'economic_evidence_created'):
+            self.assertFalse(first[field])
+
+    def test_candidate_scope_does_not_admit_other_roots_or_secrets(self):
+        for name in ('candidates/other/a.py', 'candidates/g1g2-other/a.py',
+                     'candidates/g1g2/../a.py', 'candidates/g1g2//a.py',
+                     'candidates/g1g2/.hidden/a.py', 'candidates/g1g2/secrets/a.json',
+                     'candidates/g1g2/a.db', 'candidates/g1g2/a.pem',
+                     'candidates/g1g2/' + 'a'*256 + '.py',
+                     'candidates/g1g2/' + 'a/'*510 + 'a.py'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                d.safe_path(name)
+
     def test_newer_commit_cannot_silently_change_nested_packet(self):
         self.source_file.write_text('modified source')
         self.command('add', '.')

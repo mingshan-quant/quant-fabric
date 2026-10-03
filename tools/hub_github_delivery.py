@@ -26,7 +26,9 @@ MAX_FILE = 2_000_000
 MAX_TOTAL = 8_000_000
 MAX_FILES = 32
 CACHE_LIMIT = 256_000_000
-PREFIXES = ('tools/', 'tests/', 'docs/', 'deploy/', 'runtime/', 'evidence/')
+PREFIXES = ('tools/', 'tests/', 'docs/', 'deploy/', 'runtime/', 'evidence/',
+            'candidates/g1g2/')
+MAX_PATH = 1024
 SCHEMAS = ('quant-fabric/cloud-engineering-packet/1', 'quant-fabric/hub-engineering-manifest/1')
 
 
@@ -70,11 +72,12 @@ def branch(value):
 
 
 def safe_path(value):
-    require(isinstance(value, str) and len(value) <= 250 and '\\' not in value and '\x00' not in value
+    require(isinstance(value, str) and len(value) <= MAX_PATH and '\\' not in value and '\x00' not in value
             and all(32 < ord(c) < 127 for c in value), 'INVALID_PATH')
     path = PurePosixPath(value)
     require(not path.is_absolute() and path.as_posix() == value and '..' not in path.parts
             and value.startswith(PREFIXES), 'PATH_OUTSIDE_ENGINEERING_SCOPE')
+    require(all(len(part) <= 255 for part in path.parts), 'PATH_COMPONENT_LIMIT')
     require(not any(part.startswith('.') or part.lower() in {'credentials', 'secrets', 'private_keys'}
                     for part in path.parts), 'SECRET_PATH')
     require(not value.lower().endswith(('.pem', '.key', '.env', '.sqlite', '.db', '.log')), 'EXCLUDED_FILE_CLASS')
