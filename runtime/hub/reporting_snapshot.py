@@ -559,6 +559,29 @@ def _projection_row(fields, raw):
             for key, value in zip(fields, values)}
 
 
+def _task_and_result_headers(conn, root, row_limit):
+    """Scan once; CASE keeps all result payloads outside the JSON parser."""
+    tasks = str(root / '14_ledgers/tasks.jsonl')
+    results = str(root / '14_ledgers/results.jsonl')
+    fields = _projection_sql(TASK_FIELDS)
+    query = ("SELECT o.ledger_path,o.commit_seq,o.ordinal,o.payload_sha256,c.created_at,"
+             "CASE WHEN o.ledger_path=? THEN " + fields + " ELSE NULL END"
+             " FROM outbox o NOT INDEXED JOIN commits c USING(commit_seq)"
+             " WHERE o.ledger_path IN (?,?) ORDER BY o.commit_seq DESC,o.ordinal DESC LIMIT ?")
+    metadata, result_keys = [], []
+    for ledger, seq, ordinal, sha, committed, projected in conn.execute(
+            query, (tasks, tasks, results, 2 * (row_limit + 1))):
+        if ledger == tasks:
+            metadata.append((seq, ordinal, sha, committed, projected))
+            if len(metadata) > row_limit:
+                raise ValueError('ROW_LIMIT')
+        else:
+            result_keys.append((seq, ordinal))
+            if len(result_keys) > row_limit:
+                raise ValueError('ROW_LIMIT')
+    return metadata, result_keys
+
+
 def _read_canonical_once(root, observed, *, row_limit=20000, timeout_seconds=15):
     path = root / "14_ledgers/v8_canonical_core.sqlite3"
     source = {"path": str(path), "source_observed_at": iso(observed), "status": UNKNOWN,
@@ -592,16 +615,9 @@ def _read_canonical_once(root, observed, *, row_limit=20000, timeout_seconds=15)
         # not parsed to discover their task identity. The canonical result command
         # binds its task terminal and result rows in the same commit transaction.
         stage = mark_stage('READ_TASK_METADATA')
-        fields = _projection_sql(TASK_FIELDS)
-        # The commit index is non-covering: on this bounded full-history pass it
-        # causes random table reads. Scan once, then sort only projected metadata.
-        query = ("SELECT o.commit_seq,o.ordinal,o.payload_sha256,c.created_at,"+fields+
-                 " FROM outbox o NOT INDEXED JOIN commits c USING(commit_seq) WHERE o.ledger_path=?"
-                 " ORDER BY o.commit_seq DESC,o.ordinal DESC LIMIT ?")
+        metadata, result_keys = _task_and_result_headers(conn, root, row_limit)
         latest, history = {}, []
-        for index, values in enumerate(conn.execute(query, (str(root/'14_ledgers/tasks.jsonl'), row_limit+1))):
-            if index == row_limit:
-                raise ValueError('ROW_LIMIT')
+        for values in metadata:
             seq, ordinal, sha, committed, projected = values
             if stamp(committed) > stamp(observed):
                 continue
@@ -634,10 +650,6 @@ def _read_canonical_once(root, observed, *, row_limit=20000, timeout_seconds=15)
                 rows.append(row)
         stage = mark_stage('CHECK_RESULT_TRANSACTION_COVERAGE')
         task_commits = {r['commit_seq'] for r in history}
-        result_keys = list(conn.execute('SELECT commit_seq,ordinal FROM outbox WHERE ledger_path=? LIMIT ?',
-            (str(root/'14_ledgers/results.jsonl'), row_limit+1)))
-        if len(result_keys) > row_limit:
-            raise ValueError('ROW_LIMIT')
         unlinked = [seq for seq, _ in result_keys if seq not in task_commits and seq <= source['watermark']['commit_seq']]
         source['unlinked_result_commit_count'] = len(unlinked)
         # Indexed commit lookups avoid parsing unrelated multi-MB result bodies.
@@ -672,6 +684,7 @@ def _read_canonical_once(root, observed, *, row_limit=20000, timeout_seconds=15)
                     row['runtime'] = json.loads(row['runtime'])
                 rows.append(row)
         source.update(status='READ', projection_mode='TASK_METADATA_ONCE_COMMIT_INDEXED_RESULTS',
+                      header_scan='SINGLE_SEQUENTIAL_TASK_AND_RESULT_HEADERS',
                       non_economic_scope='EXPLICIT_MISSION_OR_REVIEWED_LEGACY_INPUT',
                       selected_rows=len(rows), selection_sha256=digest(rows),
                       task_metadata_rows=len(history),
