@@ -1,0 +1,26 @@
+{
+  "schema": "quant-fabric/offline-custody-definition-check/1",
+  "status": "PASS_PURE_OFFLINE_EXISTING_GUARD",
+  "guard_source_commit": "1a917ce00f1ee6c75b7a7a8745543df16bae5e97",
+  "guard_source_path": "tools/hub_github_delivery.py",
+  "guard_sha256": "4be244e3abcd23e3dd1e054abd04128dd631192783dbffd3d01ffb5a46d64976",
+  "files": 19,
+  "total_bytes": 279865,
+  "max_path": 76,
+  "manifest_sha256": "6a8c136ce69926eeee479eeee8176d33638f3e3ae46ab480877f282293ec1789",
+  "production_execution": false,
+  "native_hub_execution": false,
+  "called_functions": [
+    "request",
+    "validate_packet with in-memory explicit OfflineGit"
+  ],
+  "not_called": [
+    "run",
+    "stage",
+    "publish",
+    "main",
+    "Git.run",
+    "SSH"
+  ],
+  "metadata_ancestry": "future actual descendant checked after normal publication; no future receipt used for construction"
+}
