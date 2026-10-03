@@ -1,0 +1,299 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "task_id": "report-evidence-r1-20261004-custody-1",
+  "payload_commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+  "payload_tree": "5c4e72eecefb3cc9f7f39e774416c9dee06111cb",
+  "read_at_utc": "2026-10-03T23:33:43Z",
+  "status": "REMOTE_16_OF_16_BYTES_AND_BLOB_IDS_MATCH",
+  "verified_files": 16,
+  "total_bytes": 582026,
+  "native_operations": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "5c4e72eecefb3cc9f7f39e774416c9dee06111cb"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "90c6577fde5ef6dea2358abc5a678be2e558e7be"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "files": [
+    {
+      "path": "evidence/report-evidence-r1-20261004/README.md",
+      "size_bytes": 4663,
+      "sha256": "c7cc5f4d936c150ee6b9d0f49465b7ee6697d03f6480ec7db7820b178627dba6",
+      "blob_id": "f9fe693873571943429757838265eece682545e5",
+      "remote_blob_id": "f9fe693873571943429757838265eece682545e5",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/README.md",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/baseline/operating_report.py",
+      "size_bytes": 84577,
+      "sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69",
+      "blob_id": "008989407042ca1f60e56a59c95cc08458d619d1",
+      "remote_blob_id": "008989407042ca1f60e56a59c95cc08458d619d1",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/baseline/operating_report.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/baseline/reporting_dimensions.py",
+      "size_bytes": 40689,
+      "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841",
+      "blob_id": "621a64070bd7876f48c93a7f3c3b5b242ecb4145",
+      "remote_blob_id": "621a64070bd7876f48c93a7f3c3b5b242ecb4145",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/baseline/reporting_dimensions.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/baseline/reporting_snapshot.py",
+      "size_bytes": 68658,
+      "sha256": "f6dc69c95264076a0bff58031db74f3c37b6199befd891a9f9a4648e6e2bcfde",
+      "blob_id": "99b755f98f910e71db4449fd73202e18823bd548",
+      "remote_blob_id": "99b755f98f910e71db4449fd73202e18823bd548",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/baseline/reporting_snapshot.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/candidate/operating_report.py",
+      "size_bytes": 85310,
+      "sha256": "4da00e0e50a57cf9279b1eb8cc7f7ffcbbd9fa9f00db5bf8639430f2e5211579",
+      "blob_id": "28e0576cd6534949e236d432c1dd21ac90dc2993",
+      "remote_blob_id": "28e0576cd6534949e236d432c1dd21ac90dc2993",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/candidate/operating_report.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/candidate/reporting_dimensions.py",
+      "size_bytes": 41637,
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+      "remote_blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/candidate/reporting_dimensions.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/candidate/reporting_evidence.py",
+      "size_bytes": 13541,
+      "sha256": "94a59701aa5e76a34678a951c515e601b77981d55b2f6a1b706f2f2a6bcd7cf7",
+      "blob_id": "7ed1fb9c69fa74980463e56f3e06bcecd6027cfc",
+      "remote_blob_id": "7ed1fb9c69fa74980463e56f3e06bcecd6027cfc",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/candidate/reporting_evidence.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/candidate/reporting_snapshot.py",
+      "size_bytes": 69037,
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "remote_blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/candidate/reporting_snapshot.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/engineering-receipt.json",
+      "size_bytes": 3603,
+      "sha256": "bc923940d5391a11c5b4dfaf6aeffdf7baff8443d8ab4583b3775d641226c981",
+      "blob_id": "60af7ec525794022e7539e5b6a04b802cc8e0ed4",
+      "remote_blob_id": "60af7ec525794022e7539e5b6a04b802cc8e0ed4",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/engineering-receipt.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/evidence/first-test-attempt.txt",
+      "size_bytes": 3930,
+      "sha256": "d4694ec206f142a4f3e69995b093edffc6113589e8ded59a46690c4ceceb3ad6",
+      "blob_id": "3dad0d47ae8fea6eca4253a47146a67f7b9b2613",
+      "remote_blob_id": "3dad0d47ae8fea6eca4253a47146a67f7b9b2613",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/evidence/first-test-attempt.txt",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/evidence/synthetic-after.md",
+      "size_bytes": 2905,
+      "sha256": "ba55c1f9ae4b981947399015acc21507cbf517d506824ddfb2a4f64d5221a055",
+      "blob_id": "fd4d14e4ff8399a52e1009f4aee3e397d03b86ff",
+      "remote_blob_id": "fd4d14e4ff8399a52e1009f4aee3e397d03b86ff",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/evidence/synthetic-after.md",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/evidence/synthetic-before.md",
+      "size_bytes": 2349,
+      "sha256": "fa78c99437aaa640d63894d6e39354e4f62bb65acb3d4a8dd1cc288c3d55ed20",
+      "blob_id": "468a32850bb1920b858e3ccafd52e36ea7b71b1b",
+      "remote_blob_id": "468a32850bb1920b858e3ccafd52e36ea7b71b1b",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/evidence/synthetic-before.md",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/evidence/synthetic-same-source.json",
+      "size_bytes": 140107,
+      "sha256": "b0610b0020fec3ddffa6e9260388243030699a00cacf078d149bbb06335cdb52",
+      "blob_id": "429be999c3c466a0b83429b6e8b3b9f6f73c95cd",
+      "remote_blob_id": "429be999c3c466a0b83429b6e8b3b9f6f73c95cd",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/evidence/synthetic-same-source.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/evidence/test-results.txt",
+      "size_bytes": 2881,
+      "sha256": "c194e48778deb48d7575ac072c63364095690c7acb236759b49186b311fbfa65",
+      "blob_id": "ba918906a29ed47ec93eb978bad5f674f84d8dce",
+      "remote_blob_id": "ba918906a29ed47ec93eb978bad5f674f84d8dce",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/evidence/test-results.txt",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/source-index.json",
+      "size_bytes": 2197,
+      "sha256": "0f1eee3dc9df6d8cfe9390380f28db886fe7c883932762f4846d96ae7fe966af",
+      "blob_id": "f4b0f74146fac5feb7044804b92dcfa6348ba0ce",
+      "remote_blob_id": "f4b0f74146fac5feb7044804b92dcfa6348ba0ce",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/source-index.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/report-evidence-r1-20261004/test_evidence.py",
+      "size_bytes": 15942,
+      "sha256": "ec6e928c2a8b9e92b625e767fcb0e2fb1005591c855fe6f8a009a189352213f9",
+      "blob_id": "53b1b4014e3e45cb046002092b2dcb74c8373fb8",
+      "remote_blob_id": "53b1b4014e3e45cb046002092b2dcb74c8373fb8",
+      "byte_exact_match": true,
+      "read_source": {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+        "path": "evidence/report-evidence-r1-20261004/test_evidence.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    }
+  ],
+  "formal_acceptance": false,
+  "hub_custody_received": "NOT_CHECKED_NOT_CLAIMED",
+  "original_report_replay": "NOT_RUN_MISSING_ORIGINAL_BUNDLE",
+  "native_model_execution": false
+}
