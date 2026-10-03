@@ -1,0 +1,49 @@
+{
+  "request_grammar": {
+    "capability_source": "authenticated_validator_inputs_renderer_behavior",
+    "changes_old_requests": false,
+    "historical_renderer": "retain_exact_v2_grammar",
+    "prospective_context_field": "request_grammar_projection",
+    "schema_version": "research_request_grammar_projection_v1",
+    "v3_operators": [
+      "add",
+      "subtract",
+      "divide"
+    ]
+  },
+  "schema_version": "research_material_contract_v2",
+  "sources": [
+    {
+      "path": "10_scripts/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "10_scripts/research_development_supply.py",
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "path": "10_scripts/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "10_scripts/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "10_scripts/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "10_scripts/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "10_scripts/research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "10_scripts/research_material_contract.py",
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+    }
+  ]
+}

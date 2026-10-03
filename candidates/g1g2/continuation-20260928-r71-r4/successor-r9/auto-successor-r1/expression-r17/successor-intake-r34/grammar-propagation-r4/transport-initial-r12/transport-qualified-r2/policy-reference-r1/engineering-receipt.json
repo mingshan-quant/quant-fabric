@@ -1,0 +1,85 @@
+{
+  "schema": "quant-fabric/source24-policy-reference-engineering-receipt/1",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "source_branch": "codex/source24-loader-offline-20261003",
+  "source_branch_parent": "27e3a48cefeaae11e03b12fd52c3f89f1900ef7b",
+  "engineering_baseline": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a; not assumed merged into main",
+  "rules_sources": {
+    "main_checkout": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "SOP216_snapshot_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "current_SOP217": {
+      "original_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+      "bytes": 40730,
+      "sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+      "basis": "previously fully read user-supplied lawful copy; repository/default-entry synchronization is a later separate docs-only step"
+    }
+  },
+  "runtime_identity": {
+    "cwd": "/workspace",
+    "shell": "bash",
+    "os": "Linux x86_64",
+    "kernel": "6.18.44",
+    "python": "3.12.14",
+    "actual_Hub": "NOT_PRESENT; no production probe",
+    "requested_routing": "GPT-6.1 Sol / High / Standard",
+    "actual_model_routing": "NOT_EXPOSED",
+    "service_tier": "NO_TOOL_FIELD"
+  },
+  "root_cause": {
+    "reported_Hub_exit": 1,
+    "reported_failure": "consumer_migration:policy_and_effects (parent line264)",
+    "capture_policy_fields": [
+      "bytes",
+      "path",
+      "sha256"
+    ],
+    "registry_policy_fields": [
+      "path",
+      "sha256"
+    ],
+    "actual_policy_size": 5261,
+    "actual_policy_sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+    "reproduced_offline": true,
+    "downstream_descriptors": "all three original/replacement references have exactly path+sha256; strict general reference reader retained"
+  },
+  "tests": {
+    "command": "QF_REFERENCE_RUNTIME=/workspace/quant-fabric/runtime/hub PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_reference",
+    "cwd": "P/transport-qualified-r2/policy-reference-r1",
+    "first_attempt": {
+      "exit_code": 1,
+      "result": "15 tests; failures=4, errors=2; synthetic fixed Root bodies rejected by existing transport_source_binding; corrected only test fixtures to read original fixed Root bytes without importing"
+    },
+    "final_attempt": {
+      "exit_code": 0,
+      "result": "15 tests PASS",
+      "test_runtime_seconds": 0.118,
+      "shell_wall_seconds": 0.171388719
+    },
+    "output": "test_actual_policy_capture_regression_and_candidate_checkpoint (test_reference.Reference.test_actual_policy_capture_regression_and_candidate_checkpoint) ... ok\ntest_all_other_functions_exact_ast_unchanged_including_signed_scope (test_reference.Reference.test_all_other_functions_exact_ast_unchanged_including_signed_scope) ... ok\ntest_bad_bytes_type_count_and_extra_keys_fail_before_authentication (test_reference.Reference.test_bad_bytes_type_count_and_extra_keys_fail_before_authentication) ... ok\ntest_descriptor_references_remain_strict_and_real_three_descriptors_readable (test_reference.Reference.test_descriptor_references_remain_strict_and_real_three_descriptors_readable) ... ok\ntest_incorrect_verified_marker_remains_failure_after_receipt (test_reference.Reference.test_incorrect_verified_marker_remains_failure_after_receipt) ... ok\ntest_legacy_two_key_and_capture_three_key_full_resolve_conditional (test_reference.Reference.test_legacy_two_key_and_capture_three_key_full_resolve_conditional) ... ok\ntest_new_candidate_not_authorized_by_old_source_pin (test_reference.Reference.test_new_candidate_not_authorized_by_old_source_pin) ... ok\ntest_nontransport_schema_does_not_accept_capture_metadata (test_reference.Reference.test_nontransport_schema_does_not_accept_capture_metadata) ... ok\ntest_path_or_hash_identity_cannot_be_normalized_away (test_reference.Reference.test_path_or_hash_identity_cannot_be_normalized_away) ... ok\ntest_policy_file_drift_fails_strict_reader (test_reference.Reference.test_policy_file_drift_fails_strict_reader) ... ok\ntest_read_between_hash_and_byte_check_drift_fails_closed (test_reference.Reference.test_read_between_hash_and_byte_check_drift_fails_closed) ... ok\ntest_runtime_held_guard_is_still_required (test_reference.Reference.test_runtime_held_guard_is_still_required) ... ok\ntest_source_pin_drift_precedes_signed_receipt_and_import (test_reference.Reference.test_source_pin_drift_precedes_signed_receipt_and_import) ... ok\ntest_unsigned_receipt_real_parser_blocks_import_after_valid_policy (test_reference.Reference.test_unsigned_receipt_real_parser_blocks_import_after_valid_policy) ... ok\ntest_unsigned_review_repins_only_migration_and_three_descriptors (test_reference.Reference.test_unsigned_review_repins_only_migration_and_three_descriptors) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.118s\n\nOK\n"
+  },
+  "unsigned_build": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python build_review.py",
+    "exit_code": 0,
+    "result": "UNSIGNED_REVIEW_CONSTRUCTED; no production execution\n"
+  },
+  "boundaries": {
+    "acceptance": "NOT_PROVIDED_FOR_NEW_SCOPE",
+    "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+    "deployment": false,
+    "request002_released": false,
+    "paid_calls": 0,
+    "Worker_runs": 0,
+    "resources_mutated": false,
+    "original51_and16_unchanged": true,
+    "control_queue_changed": false,
+    "Mac_production_and_Hermes_independent_responsibilities": "unchanged"
+  },
+  "unverified_real_dependencies": [
+    "new scope and source pins require original Hermes independent qualification/current Root/Registry",
+    "new reviewed CAS binding and lock/preimages/recovery; frozen R2 plan is parent-only",
+    "complete actual owner bridge compatibility remains a separate Mac check",
+    "runtime qualification, policy/accounting remaining allowance and request002 decision are not established by these engineering tests"
+  ]
+}
