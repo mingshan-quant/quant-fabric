@@ -1,0 +1,27 @@
+{
+  "Worker_runs": 0,
+  "command_completed_at_utc": "2026-10-03T15:54:10.695Z",
+  "exit_code": 0,
+  "files": [
+    {
+      "bytes": 15156,
+      "path": "completed-command.json",
+      "sha256": "57a3094f92d6a300f26819999ffcebdd8c9943e0efc61f99a280f9f77120db70"
+    },
+    {
+      "bytes": 3925,
+      "path": "ssh-output.txt",
+      "sha256": "ef04fcc91f8ba5d81a1517dc2e07d19710fae1679944f672558dbbc790ea46c8"
+    },
+    {
+      "bytes": 3703,
+      "path": "source-proof.json",
+      "sha256": "f5e03e778b647985512102679b27371aa624787e30782f1d41375a71c26291cb"
+    }
+  ],
+  "formal_acceptance": false,
+  "new_execution_by_collector": false,
+  "paid_calls": 0,
+  "request002_release": false,
+  "schema": "source24-existing-command-custody/1"
+}

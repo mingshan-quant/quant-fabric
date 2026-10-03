@@ -1,0 +1,40 @@
+{
+  "Worker_runs": 0,
+  "bridge_sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+  "bridge_still_names_old_adapter": true,
+  "current_adapter_contains_installed_supply_pin": false,
+  "current_adapter_sha256": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10",
+  "formal_acceptance": false,
+  "github_production_execution": false,
+  "github_receiver_enabled": true,
+  "hermes_original_delivery_job": {
+    "enabled": true,
+    "id": "d786d873fc34",
+    "last_run_at": "2026-10-03T23:49:53.168072+08:00",
+    "name": "codex-window-and-delivery-observer",
+    "next_run_at": "2026-10-03T23:59:53.168072+08:00",
+    "no_agent": true,
+    "schedule": {
+      "display": "every 10m",
+      "kind": "interval",
+      "minutes": 10
+    },
+    "script": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py"
+  },
+  "historical_review_resource": {
+    "dispatch_intent_exists": true,
+    "issuer": "BUILDER_DISPATCH_CONFIGURATION_NOT_HERMES_GOVERNANCE_GRANT",
+    "resource_sha256": "56422cae529e9b7ab24f4c757be2504df02679da2a9c21c16114c7fa2c5bbf38",
+    "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY"
+  },
+  "installed_supply_sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+  "new_hermes_claim_by_this_probe": false,
+  "observed_at_utc": "2026-10-03T15:59:20.748431+00:00",
+  "paid_calls": 0,
+  "replacement_adapter_contains_installed_supply_pin": true,
+  "replacement_adapter_sha256": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c",
+  "request002_release": false,
+  "research_settlement_receiver_enabled": false,
+  "runtime_review_manifest_exists": false,
+  "schema": "source24-live-engineering-intake-preflight/1"
+}

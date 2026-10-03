@@ -1,6 +1,6 @@
 # 代理工作边界
 
-先读[现行SOP-2.16快照](docs/sop/OPERATING_PROFILE_SOP-2.16.md)、[共享权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[当前接棒](docs/CURRENT_STATE.md)与[操作边界](docs/OPERATING_BOUNDARIES.md)，核更晚现场和在途。
+先读[现行SOP-2.17快照](docs/sop/OPERATING_PROFILE_SOP-2.17.md)、[共享权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[当前接棒](docs/CURRENT_STATE.md)与[操作边界](docs/OPERATING_BOUNDARIES.md)，核更晚现场和在途。快照仅为已读回的工程副本；Drive更晚事实优先，2.16副本保留历史。
 
 ## 当前与历史授权
 
