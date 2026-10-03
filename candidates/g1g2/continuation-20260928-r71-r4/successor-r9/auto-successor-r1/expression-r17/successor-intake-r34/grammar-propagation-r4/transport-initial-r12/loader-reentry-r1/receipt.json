@@ -1,0 +1,148 @@
+{
+  "schema": "quant-fabric/source24-loader-reentry-candidate/1",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "recorded_at_utc": "2026-10-03T01:26:54Z",
+  "accepted_work": "Same task; investigate Mac-reported pre-phase re-entry failure; isolated versioned candidate only",
+  "reported_failure": {
+    "source": "original Mac integrator via parent delegation",
+    "R14_signing_and_Registry_consumption": "MAC_REPORTED_COMPLETE; not investigated as unsigned",
+    "chain": [
+      "retire_epoch_r14.py:650 recheck",
+      "recover_registered_custody_r10.py:90 original_authority",
+      "qualification_adapter34.py:67 _runtime",
+      "prepare_native_intake34.py:105 installed_source_binding",
+      "installed_sources34.py:124 installed",
+      "research_consumer_bootstrap.py:74 install"
+    ],
+    "error": "research_bootstrap:module_already_loaded:active_root_contract.py",
+    "side_effect_state": "Mac reports no retirement intent/registration/completion/config mutation",
+    "full_production_chain_independently_reproduced": false
+  },
+  "sources": {
+    "repository": "aba415319ming/quant-fabric",
+    "repository_id": 1400728485,
+    "current_published_helper_commit": "e7361ca4578c548e306336ddd170182600a8e989",
+    "prior_Source24_head": "219e8ec0c6ea4d231b6d473712cf102b19c83c39",
+    "original_engineering_baseline_PR4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "separate_rules_sources": {
+      "main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "PR8": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+      "SOP216_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+    },
+    "fixed_bodies": [
+      {
+        "path": "runtime/hub/research_consumer_bootstrap.py",
+        "size_bytes": 5362,
+        "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+        "git_blob_sha": "06ce81488e3161ae59cd39dbf5085062348e5875"
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/finite-migration-r13/receiver-compat/receiver_identity21.py",
+        "size_bytes": 15796,
+        "sha256": "f6f23b0c188b51298848a94823890efd3d7ffc90cae4047e7bbc4723b9fb3d70",
+        "git_blob_sha": "018480691faef897dd6cf4bca10a334e655460a6"
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/installed_sources34.py",
+        "size_bytes": 10185,
+        "sha256": "a081b52fd99382d35b872b694dca514cc9e5f22e3c70e44ead7abbc61242b211",
+        "git_blob_sha": "eab0e6bd7861a2351aa6d5fc10fe9793bce21faa"
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/prepare_native_intake34.py",
+        "sha256": "0f75998470fea3d005501e9b240923d6f60731ed5229fc6c2eda3e7427d9324b"
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/qualification_adapter34.py",
+        "sha256": "cb147bba055a33475df598b606f816e2eabbfeeb19af1e6f122c9f69ea0a180a"
+      },
+      {
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/registration-recovery-r10/candidate/recover_registered_custody_r10.py",
+        "sha256": "cecb84c4def7f5d0497eba7d6d4413617eee05c69eaa838bdc514d81118598d4"
+      }
+    ]
+  },
+  "independent_reproduction": {
+    "boundary": "REAL pinned research_consumer_bootstrap.install; two calls in one fresh interpreter with active_root_contract loaded after first",
+    "first_install": "PASS",
+    "second_install": "research_bootstrap:module_already_loaded:active_root_contract.py",
+    "bootstrap_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "fixture_bodies": "explicitly synthetic inert closure and owner modules; no authority receipts or accepted-v4 mocked",
+    "actual_full_retire_epoch_run": false
+  },
+  "change": {
+    "version": "loader-reentry-r1",
+    "candidate_file": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-reentry-r1/installed_sources34.py",
+    "candidate_sha256": "cf78b9463811bee37517fa04f7fd53de5af1337b8c128fb9bb028ba37d924554",
+    "diff": "+35 lines and one install call replacement against exact source factory",
+    "scope_extension": "Versioned installed_sources34 factory candidate beyond earlier three transport implementations. No fourth Source24 runtime replacement and no change to frozen original factory or bootstrap.",
+    "behavior": "Fresh installs retain original bootstrap.install. Re-entry uses unchanged original identity.install_loader checks plus exact owner finder/source/loaded-owner verification; preserves module identities and finder.",
+    "preserved": [
+      "actual_root_only",
+      "applicable signed source acceptance and active-root binding before imports",
+      "exact Source24 count and original authority/loader pins",
+      "post-import finite loaded identity and acceptance recheck",
+      "all original_source manifests and old queued Source24 package",
+      "no sys.modules deletion, module reload or guard bypass"
+    ]
+  },
+  "tests": {
+    "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-reentry-r1",
+    "command": "python3 -B test_loader_reentry.py -v",
+    "fresh_subprocesses": true,
+    "final": {
+      "tests": 17,
+      "unittest_seconds": 2.067,
+      "exit_code": 0
+    },
+    "initial": {
+      "tests": 17,
+      "unittest_seconds": 2.434,
+      "exit_code": 1,
+      "reason": "One test expected bootstrap preloaded error; real unchanged identity gate correctly rejected ordinary module earlier with receiver21:loaded_source. Corrected test expectation; candidate unchanged."
+    },
+    "cases": [
+      "real original bootstrap failure",
+      "same partial closure reused",
+      "same complete 24-source closure and owner reused",
+      "different pins rejected",
+      "changed source bytes rejected",
+      "different root rejected",
+      "ordinary preloaded module rejected",
+      "wrong source marker rejected",
+      "polluted loader rejected",
+      "missing finder rejected",
+      "duplicate finder rejected",
+      "changed closure rejected",
+      "owner pin/body/loader/marker drift rejected",
+      "source symlink rejected"
+    ],
+    "static_check": "After removing only new helper and reverting one call, AST of entire candidate equals fixed original: outer source acceptance/authority gates unchanged.",
+    "old_31_9_7_full_suites_rerun": false
+  },
+  "compatibility": {
+    "frozen_original_bootstrap_unchanged": true,
+    "frozen_original_factory_unchanged": true,
+    "old_intake_helper_pins_still_bind_original": true,
+    "candidate_not_automatically_selected": true,
+    "required_later_intake": "Original Mac/Hermes must bind versioned factory into applicable new intake/adapter/engineering references and qualify it; do not rewrite prior signed manifests or use R14 resources for transport.",
+    "full_R14_chain": "NOT_RUN_MISSING_EXACT_PUBLISHED_CALLER_AND_PRODUCTION_CHAIN_CONFIRMATION",
+    "Source24_formal_transport": "CANDIDATE_NOT_SUBMITTABLE / MISSING_REQUIRES_SEPARATE_TRANSPORT_DELEGATION; original resources not reused"
+  },
+  "execution": {
+    "runtime": "Linux / Python 3.12.14",
+    "actual_model_routing": "NOT_EXPOSED",
+    "production_execution": false,
+    "retirement_run": false,
+    "queue_changed": false,
+    "receiver_changed": false,
+    "Hub_written": false,
+    "Worker_runs": 0,
+    "paid_model_calls": 0,
+    "research_tickets": 0,
+    "request002": false,
+    "economic_evidence_created": false,
+    "independent_acceptance": false
+  }
+}
