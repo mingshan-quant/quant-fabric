@@ -1,0 +1,16 @@
+{
+  "exit_code": 0,
+  "timeout": false,
+  "stdout.raw": {
+    "sha256": "457baa88ffd945da46b5748ce35009bf98182d22b368842fe3da7e475b78a19c",
+    "bytes": 49018
+  },
+  "stderr.raw": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  "finished_utc": "2026-10-03T02:50:23.778858+00:00",
+  "phase_write_executed": false,
+  "task_dispatch": false,
+  "economic_result": false
+}

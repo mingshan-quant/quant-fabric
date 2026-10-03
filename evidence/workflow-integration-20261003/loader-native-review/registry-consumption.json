@@ -1,0 +1,33 @@
+{
+  "acceptance_sha256": "6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8",
+  "builder_signed": false,
+  "observed_utc": "2026-10-03T02:49:24.563864+00:00",
+  "registry_event": {
+    "acceptance_evidence_path": "/opt/quant-fabric/15_hub_acceptance/604dec72a3872d5a155db6939823cbf0dc1442b584e412481fde7f0781861310.5fcf8cb5d2c14320804f8a86b789c096.json",
+    "acceptance_evidence_sha256": "6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8",
+    "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "canonical_accepted": true,
+    "canonical_decision": "ACCEPTED_WITH_NOTES",
+    "canonical_revalidation_required": false,
+    "delivery_id": "CODEX-QUANT-ROOT-ASCENT-20260909/source24-loader-integration-r1",
+    "delivery_identity": "604dec72a3872d5a155db6939823cbf0dc1442b584e412481fde7f0781861310",
+    "engineering_value_assessment_path": "",
+    "engineering_value_assessment_sha256": "",
+    "event_id": "97c39a7e0bc17a91fa989a13584203d1c35c33b9c40a111665e270b7e9e4ebb4",
+    "event_type": "CANONICAL_ACCEPTED",
+    "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader-binding-manifest.json",
+    "manifest_sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5",
+    "p0_snapshot_sha256": "6f51dc4a78836c93be9a31116c2a0c31d2da2d243d1c32427ee837bae87bbcbf",
+    "p1_snapshot_sha256": "1c82477b43db2168412db0f246a3d789e40a72306739009c4233947ba47fc176",
+    "p2_snapshot_sha256": "eacae5ab4c632a895921834d7ebe3d6ca1cc22693483de447876f308ec057a67",
+    "recorded_at": "2026-10-03T02:46:53.195008+00:00",
+    "registry_role": "CURRENT_FROZEN_DELIVERY",
+    "reviewed_at": "2026-10-03T02:45:13.862590+00:00",
+    "reviewed_by": "cloud-hub-01 / Hermes",
+    "schema_version": "canonical_delivery_registry_v1",
+    "source": "signed_hub_acceptance_v3",
+    "status": "CANONICAL_ACCEPTED",
+    "supersedes_delivery_identity": null,
+    "suppress_duplicate": true
+  }
+}

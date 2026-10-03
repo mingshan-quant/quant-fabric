@@ -1,0 +1,49 @@
+{
+  "layer": "P1",
+  "review_id": "loader-native-review-loader-integration-r1-20261003",
+  "subject_manifest_sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5",
+  "scope": "SOURCE24_LOADER_READ_ONLY_PREWRITE_V1",
+  "p1_findings": [
+    {
+      "id": "P1-1-mocked_boundaries_limit_claim",
+      "severity": "P1",
+      "blocking": false,
+      "finding": "The nine focused tests prove routing/parser/control flow only. Authority/Registry acceptance, missing historical A1/template/old-module materials, the H63 child bytes, and factory.installed's /opt accepted-material boundary are explicit mocks; R14 physical/hash/inventory/fences and main planning are explicitly mocked for the control-flow case.",
+      "consequence": "The suite does NOT prove full live Hub gates, real current 24-source closure qualification, or complete R14 pre-write passage. This acceptance therefore cannot be read as any live-gate or transport proof.",
+      "bound": "Determined by A1-qualification applicability, resolved only by the original Mac/Hermes chain against real Root/Registry/H63 material."
+    },
+    {
+      "id": "P1-2-real_hub_chain_not_run",
+      "severity": "P1",
+      "blocking": false,
+      "finding": "Receipt and delivery both declare untested real Hub dependencies: original Root/Registry/H63 current signed material, the real six source-binding files including A1 qualification and policy template, the current installed Source24 closure and import-owner files, and the original R14 accepted proof/baseline/config/resource/inventory/native-intent/fence and wrapper state.",
+      "consequence": "Engineering acceptance of the read-only integration does not extend to those live dependencies.",
+      "bound": "Resolved only by the original Mac onsite integrator plus applicable independent verification."
+    },
+    {
+      "id": "P1-3-no_signature_or_registry_event_yet",
+      "severity": "P1",
+      "blocking": false,
+      "finding": "The manifest is PROPOSED_UNSIGNED with no signature and no Registry event. Per SOP-2.16 section 4, a receipt/signature/Registry consumption produced only AFTER this review cannot be a circular precondition of this review.",
+      "consequence": "The runtime must demand the qualified signature/Registry event AFTER this engineering acceptance; the live read-only prewrite may run only under that exact new applicable acceptance, never before and never on mocks aimed at production.",
+      "bound": "Sequencing requirement, resolved by the original operator consuming a genuine signature separately."
+    },
+    {
+      "id": "P1-4-r14_acceptance_does_not_cover_new_files",
+      "severity": "P1",
+      "blocking": false,
+      "finding": "The existing R14 ACCEPTED_WITH_NOTES evidence (commit 61af666567cc65bb3eb46c4e12ad5511ae0dd0f6, scope EXACT_POST_REGISTRATION_TERMINAL_ONLY) excludes Source24/request002/transport/economics and does not accept the new candidate files.",
+      "consequence": "No original signature, resource, or acceptance is reused for the new files.",
+      "bound": "This review supplies separate applicable acceptance limited to SOURCE24_LOADER_READ_ONLY_PREWRITE_V1; retirement/transport authority remains absent."
+    },
+    {
+      "id": "P1-5-legacy_write_functions_retained",
+      "severity": "P1",
+      "blocking": false,
+      "finding": "Copied legacy retirement/write helpers (phase_write, rollback path, prepare/register entry points) remain present in the candidate as historical copies; the copied adapter prepare/register entries have no binding and fail closed.",
+      "consequence": "Retention is not authorization. Any future invocation is out of this scope.",
+      "bound": "The CLI is the only supported dispatch route and stops at gates-only; a future change must not silently re-enable these entries."
+    }
+  ],
+  "p1_statement": "No P1 finding blocks read-only engineering acceptance. Each is a scope/sequencing boundary that must accompany the acceptance decision verbatim."
+}

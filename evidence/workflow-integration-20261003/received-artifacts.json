@@ -52,6 +52,67 @@
       "path": "lease-registry-event.json",
       "size_bytes": 1801,
       "sha256": "abbd2623709c1d3f80b01fe436f6d7db9a56a844854f8a7b5c489bde836ddb2d"
+    },
+    {
+      "path": "loader-native-review/P0.json",
+      "size_bytes": 7911,
+      "sha256": "6f51dc4a78836c93be9a31116c2a0c31d2da2d243d1c32427ee837bae87bbcbf"
+    },
+    {
+      "path": "loader-native-review/P1.json",
+      "size_bytes": 4004,
+      "sha256": "1c82477b43db2168412db0f246a3d789e40a72306739009c4233947ba47fc176"
+    },
+    {
+      "path": "loader-native-review/P2.json",
+      "size_bytes": 2463,
+      "sha256": "eacae5ab4c632a895921834d7ebe3d6ca1cc22693483de447876f308ec057a67"
+    },
+    {
+      "path": "loader-native-review/registry-consumption.json",
+      "size_bytes": 2127,
+      "sha256": "b78c8aa424fe6575bc0540504a91cfc248309740cb3408cc690187a4a9480ebd"
+    },
+    {
+      "path": "loader-native-review/review-report.md",
+      "size_bytes": 6762,
+      "sha256": "e3890f709391182035b8046ea21dc37cc0ac919a66c44d3acc84a776b283a518"
+    },
+    {
+      "path": "loader-native-review/signature.json",
+      "size_bytes": 2708,
+      "sha256": "6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8"
+    },
+    {
+      "path": "loader-native-review/wrapper.stdout",
+      "size_bytes": 513,
+      "sha256": "3e3c3d0c02fdf09d40a476faa07a69e03e4090f0a4ce7612574f76c72bdee1cd"
+    },
+    {
+      "path": "loader-live-prewrite/intent.json",
+      "size_bytes": 1312,
+      "sha256": "947791e513cc20e717e5ccaa7e0d2ece88e20f2a9bee20a1a65c34807f8ee377"
+    },
+    {
+      "path": "loader-live-prewrite/result.json",
+      "size_bytes": 426,
+      "sha256": "c645970ce60a2dda53510a0bd4b594408fe1d51b6dc6912710f2bc74a1bd1b79"
+    },
+    {
+      "path": "loader-live-prewrite/stderr.raw",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "loader-live-prewrite/stdout.raw",
+      "size_bytes": 49018,
+      "sha256": "457baa88ffd945da46b5748ce35009bf98182d22b368842fe3da7e475b78a19c"
+    },
+    {
+      "path": "loader-custody-validation.json",
+      "size_bytes": 2361,
+      "sha256": "816a9f2af07cc1f96c36480c5888c6e3d0810a0cd2c48453bf10beab52928fce"
     }
-  ]
+  ],
+  "scope": "LIMITED_ENGINEERING_ACCEPTANCES_NO_TRANSPORT_OR_ECONOMIC_ACCEPTANCE"
 }

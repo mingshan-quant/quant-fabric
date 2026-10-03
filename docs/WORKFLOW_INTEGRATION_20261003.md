@@ -4,6 +4,19 @@
 本记录只报告有身份的增量，整批仍 PARTIAL。业务时间为北京时间，UTC 原件保留。
 本轮模型实证：gpt-6.1-sol / high；速度未暴露，不冒称 Standard 已生效。
 
+## 最新现场：北京时间10月3日10:50
+
+Cloud同一任务已完成新版intake/adapter/helper/caller，最终提交d5c92d5887f9fb65d2d52e1d635de48981c82210，16件358673B，delivery-definition SHA27cd9bb1ae29cddad51bd715f9c5735f9db42798be3415cadb44fbe497b058e9。Mac逐件取得并校验，Hub只物化5个新代码文件和新binding到隔离namespace，未覆盖原冻结。
+
+Hermes第五次独立原生核验实际exit0，独立重跑9项集成测试通过2.253秒，原Root、原6件及原R14 caller/hash均重算一致。显式mocks仍不代证全部现场门。
+10:45:13.862590签署限定SOURCE24_LOADER_READ_ONLY_PREWRITE_V1，signature SHA6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8；原Registry于10:46:53.195008记录事件97c39a7e0bc17a91fa989a13584203d1c35c33b9c40a111665e270b7e9e4ebb4，授权操作者读回并验证。
+
+10:50:23.778858原API Python在Hub实际运行新版prewrite CLI，exit0、stderr空、stdout49018B SHA457baa88ffd945da46b5748ce35009bf98182d22b368842fe3da7e475b78a19c。原R14资格、全链消费证明、原资源/库存、两次实际加载及fenced recheck通过。结果明确phase_write_executed=false、transport_released=false、new_resource_consumed=false。
+
+这只证明已修复的重复加载边界与现场只读门，不是退役、运输、研究或盈利资格。原R14限定接受没有自动扩展到新文件；新binding签署也没有赋予其历史phase_write代码写入权。缺少适用的版本化退役执行入口及其独审，Source24运输新资格另留原责任。Dot已实际接收这份有身份的终态及限定剩余范围，在原Cloud任务接续，不另起主任务。
+
+证据入口：evidence/workflow-integration-20261003/loader-native-review/ 与 loader-live-prewrite/；原Hub全量记录在同名workflow-integration-20261003-r1目录。小型候选物化工具6项隔离测试通过，重复不重写、冲突保留原件、符号链接/大文件拒绝；部分旧写入保持fail-closed，未声称会自行修复。
+
 ## 已通与正式范围
 
 - SSH443持续用于本轮取证、候选运输、部署与读回；Mac不是生产调度前置。
@@ -38,7 +51,7 @@ Dot已把新反例交原Source24 Cloud任务。Cloud实际新终态：
 - 17项重入、错pin、变更字节、普通预加载/污染loader、owner漂移测试通过2.067s；
 - 是版本化工厂候选，不是生产部署或运输放行。完整原R14生产caller复现和新资格仍需接续，原Source24任务/冻结不重做。
 - 独立复核随后发现r1混合finder覆盖缺口，Cloud保留隔离sentinel负例并产出r2。已真实远端读回3401277c8911fffe7f276e5d580b322ac627c967，manifest154f8f8cce45daa596d458d5f31d7d4e55181a2e8da8913268d3222ca6062b29、factoryc367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def；16项新反例检查通过，原r1不部署。
-- 原Cloud同任务turn01a0ff76-0172-7478-a8b0-5ed248cacb4a实际已开始版本化caller/intake/adapter/helper集成，保留旧6件与其签署pin；尚非生产接受。
+- 原Cloud同任务turn01a0ff76-0172-7478-a8b0-5ed248cacb4a曾开始版本化caller/intake/adapter/helper集成；最新完成与接受范围以上方10:50原件为准，旧6件与其签署pin保留。
 - Cloud提出的唯一原engine manifest缺件已从Hub取得，37,698字节，SHA8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b。固定commit13c85f9b1f86fd8895fe478f2836d99f6709c760/handoffs/r14-runtime-reentry-20261003/original-engineering-manifest.json已远端读回，并沿Dot及原Cloud真实入口补给当前任务；不把原件发布当新grant或资格。
 
 ## Worker门与日报
@@ -63,11 +76,14 @@ Mac与Hub10项定向测试通过；同原读取上限只读对照原false、正�
 三个本轮独审一次Cron均已完成停用（91c0ab1f3937 / f28bcdafa093 / 9e69659786f8）。第4次只针对新Worker证明选择反例；已耗和费用未知保留，已知链66+4并不等于整个provider累计70次。
 
 本轮新增经济结果0、独立正证据0、盈利未证。原846笔开发负信息不重新计数。实盘仍未就绪，资金与交易硬门不变。
-实际下一责任：Worker证明选择已限定接受并自然采用；Mac保留R14收尾集成责任。Dot已接到精确commit78d3b451c51619126b4fe9249c7d11e56617498c的完整原caller和六个源绑定，并在原Source24任务发出真实接续（本次观察到cloud_threads.send_message完成、Dot仍在执行）。版本化工厂仍需完整原caller复现与新资格，不覆盖原冻结或把运输资格直接放开。Hermes保持原治理/限定独验；未部署流程不称自动施工。
+实际下一责任：Worker证明选择已限定接受并自然采用；完整原caller只读复现和新只读资格已完成。Mac保留R14写入收尾与生产集成责任；Dot已接收新原件，推进原Cloud任务的限定退役入口，Hermes负责对应适用独验。运输仍未释放，request002不得提前派发，未部署流程不称自动施工。
 
 知识：Dot已更新01的 Source24原件16nyhDk_Oo9cgW28WTSA10yPHXQBw-svP（55246B，SHA38cd9a72199ca9b7184898e9e289f32c32ebc830e61f1456b39481ff6c1fae68）并读回，不重复复制。
 本文件是Mac新范围原件；本机保存、Google上传读回、Hub托管、GitHub、Obsidian增量分别另留凭据。
 本次新Google上传及既有文件metadata读取均出现chatgpt.com/backend-api传输错误，不是OAuth失效证明，未重新授权、未绕过旧拒绝、未声称新源Google读回。此来源保存/发布义务保留，恢复条件为原连接器运输恢复。
+更晚Dot实际接棒原件报告：275719665e0197fe113f9626e021881ad5ee0955对应的上一版来源已由原01消费者发布并全文读回，Drive ID1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1，PR8评论5964426529。本Mac新目标只读仍报同backend-api传输失败；分别记消费者读回与Mac未独立读回，不把上一版发布扩为本文件更晚增量已上云。
+只读核查Hub现有NativePublicationDrive时，01源文件夹触发FOLDER_IDENTITY_MISMATCH；该发布器只适用于固定Mission根当前投影，不是01来源上传器。没有写入、重授权或放宽guard，也不把此错误当Google全服务不可用；停止该不适用尝试，保留原来源发布消费者及恢复条件。
 Obsidian人读增量QuantFabric-R2/WORKFLOW_INTEGRATION_20261003.md实际保存读回SHA86ba478e29bc27a110259efa49e0f241a0d2d2eb80ff14bdbea76b477679c462，INDEX已关联。该摘要不代证托管Mission全量同步。
 四项本轮一次Cron均真实completed/enabled=false，第4lease原生exit0，第3capacity原生exit1/error仍保留。每周固定旧ACCEPTED任务paused不自动恢复。
+第五次仅为有界one-shot systemd原生核验，已结束exit0，没有新增scheduler或重试循环；真实费用未有账单不估作已付金额。
 02受拒目标不重试/不代写，03未晋升没有后续验证的经验，手工人读镜像不代自动全量同步。

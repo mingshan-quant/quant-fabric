@@ -1,0 +1,21 @@
+{
+  "started_utc": "2026-10-03T02:50:20.320041+00:00",
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+    "--qualified-manifest",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/manifest.json",
+    "--qualified-signature",
+    "15_hub_acceptance/8bc32883fa5ec9e03338d5d58cda1389291a4a372f334798e6515378ef0621cb.253ad12b41224134977579a4102e71ce.json",
+    "--qualified-event-id",
+    "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5",
+    "--loader-binding-path",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader-binding-manifest.json",
+    "--loader-binding-sha256",
+    "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+  ],
+  "scope": "READ_ONLY_PREWRITE_NO_RETIREMENT",
+  "economic_attempt": false,
+  "automatic_retry": false
+}

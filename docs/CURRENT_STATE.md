@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-03 10:50：新加载边界独验入账及现场通过
+
+Cloud同任务最终d5c92d5887f9fb65d2d52e1d635de48981c82210的新5代码及binding已在Hub隔离物化。Hermes限定SOURCE24_LOADER_READ_ONLY_PREWRITE_V1签署SHA6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8、Registry事件97c39a7e0bc17a91fa989a13584203d1c35c33b9c40a111665e270b7e9e4ebb4均已实际读回。
+
+Hub新prewrite原CLI已exit0，原R14全链及二次加载/fenced检查通过，但phase_write=false、transport=false。原R14退休尚未写入；新只读接受不能扩为写入许可。Dot已接收此终态及原Cloud限定后继，Mac仍负责现场集成与适用独验协调。Worker自然领取门已恢复；研究运输仍未具备资格，新经济结果0、实盘未就绪，整批PARTIAL。
+
+详见[本轮限定范围和原件](WORKFLOW_INTEGRATION_20261003.md)。Google新增来源连接器运输失败，Hub固定根发布器不适用于01来源；没有绕过其文件夹guard。GitHub/Hub原件与Obsidian人读摘要分别留证，不作三端全量同步声明。以下章节按各自采样时点保留，旧待验文字不覆盖本节有身份的限定接受。
+
 ## 2026-10-03 09:48：限定签署、自然可领取与真实Cloud后继
 
 本轮模型实际gpt-6.1-sol/high，速度未暴露。整批仍PARTIAL、新经济结果0，不能把工程签署作盈利。

@@ -1,0 +1,29 @@
+{
+  "layer": "P2",
+  "review_id": "loader-native-review-loader-integration-r1-20261003",
+  "subject_manifest_sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5",
+  "scope": "SOURCE24_LOADER_READ_ONLY_PREWRITE_V1",
+  "p2_observations": [
+    {
+      "id": "P2-1-test_wall_time_differs_from_receipt",
+      "observation": "Suite wall time here was 2.253s vs the receipt's declared 0.885s (builder machine, /workspace). Same 9 tests, same OK, exit 0. Timing is environment-dependent and not a criterion."
+    },
+    {
+      "id": "P2-2-python_interpreter",
+      "observation": "Ran under /opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/python3 (Python on PATH), matching the reviewer runtime; the native capture wrapper itself uses /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python."
+    },
+    {
+      "id": "P2-3-manifest_reproducible",
+      "observation": "The unsigned manifest is deterministically reproducible: build_loader_binding.py (sha256=e893040227e08ae8895f1266fa0136de38aa1e7334b4c786c30759dac3b18597) rebuilds byte-identical 6500-byte output from the byte-pinned original engineering manifest + the five files, and refuses an existing output (exclusive create 'xb'). The suite asserts this byte equality."
+    },
+    {
+      "id": "P2-4-receipt_self_discloses_failures",
+      "observation": "receipt.json self-discloses prior failures (fixture alias mutation corrected; EXDEV cross-device rename abandoned with the old file intact; one 404 NOT_FOUND on the first publication's local-cache reference, resolved by including the already-consumed original a084a69e bytes as fixtures/source60-manifest.json). No denied/UNKNOWN write is claimed."
+    },
+    {
+      "id": "P2-5-registry_refresh_temp_note",
+      "observation": "The mission notes the original Registry refresh may fail its atomic 04_reports sibling temp inside this restricted review unit. hub_canonical_accept.py itself writes only under /opt/quant-fabric/15_hub_acceptance (acceptance record + review_snapshots), which is inside this unit's ReadWritePaths; no 04_reports temp path is required by the acceptance step. Any precise failure encountered is recorded in the review report, and the authorized original operator can consume a genuine signature separately."
+    }
+  ],
+  "p2_statement": "P2 observations are non-blocking, recorded for traceability of this review unit's environment and limits."
+}
