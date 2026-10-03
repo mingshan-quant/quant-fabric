@@ -1,0 +1,51 @@
+{
+  "schema": "quant-fabric/report-evidence-source-index/1",
+  "engineering_parent_commit": "1a917ce00f1ee6c75b7a7a8745543df16bae5e97",
+  "original_engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "rules_main_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "rules_docs_commit": "84507ad03bab768c35aae599557b4f8f47b9316a",
+  "current_sop_snapshot_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "historical_sop216_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+  "sources": [
+    {
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "repo_path": "runtime/hub/reporting_snapshot.py",
+      "local_path": "baseline/reporting_snapshot.py",
+      "blob_id": "99b755f98f910e71db4449fd73202e18823bd548",
+      "size_bytes": 68658,
+      "sha256": "f6dc69c95264076a0bff58031db74f3c37b6199befd891a9f9a4648e6e2bcfde",
+      "installed_hub_identity_verified": false
+    },
+    {
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "repo_path": "runtime/hub/reporting_dimensions.py",
+      "local_path": "baseline/reporting_dimensions.py",
+      "blob_id": "621a64070bd7876f48c93a7f3c3b5b242ecb4145",
+      "size_bytes": 40689,
+      "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841",
+      "installed_hub_identity_verified": false
+    },
+    {
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "repo_path": "runtime/hub/operating_report.py",
+      "local_path": "baseline/operating_report.py",
+      "blob_id": "008989407042ca1f60e56a59c95cc08458d619d1",
+      "size_bytes": 84577,
+      "sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69",
+      "installed_hub_identity_verified": false
+    }
+  ],
+  "original_report": {
+    "report_id": "qf-daily-20261004-bj0600",
+    "revision": 1,
+    "reported_prefix_only": "9458981cdac42b98",
+    "full_identity": "MISSING",
+    "bundle": "NOT_AVAILABLE_NOT_RECONSTRUCTED"
+  },
+  "main_snapshot": {
+    "size_bytes": 68166,
+    "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850",
+    "same_as_pr8": false
+  },
+  "production_execution": false
+}

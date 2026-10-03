@@ -1,0 +1,39 @@
+test_baseline_counters_capacity_costs_and_score_unchanged (test_evidence.Evidence.test_baseline_counters_capacity_costs_and_score_unchanged) ... ok
+test_duplicate_identity_traversal_secret_and_record_bounds_rejected (test_evidence.Evidence.test_duplicate_identity_traversal_secret_and_record_bounds_rejected) ... ok
+test_duplicate_json_keys_nan_and_oversize_fail_closed (test_evidence.Evidence.test_duplicate_json_keys_nan_and_oversize_fail_closed) ... ok
+test_estimate_cannot_be_promoted_to_paid_cost (test_evidence.Evidence.test_estimate_cannot_be_promoted_to_paid_cost) ... ok
+test_fixed_three_sources_and_prior_front_counterexample (test_evidence.Evidence.test_fixed_three_sources_and_prior_front_counterexample) ... ok
+test_generated_at_or_mtime_never_substitutes_for_arrival (test_evidence.Evidence.test_generated_at_or_mtime_never_substitutes_for_arrival) ... ok
+test_half_open_window_historical_and_postseal_are_separate (test_evidence.Evidence.test_half_open_window_historical_and_postseal_are_separate) ... ok
+test_known_source_survives_other_unreachable_original (test_evidence.Evidence.test_known_source_survives_other_unreachable_original) ... ERROR
+test_late_receipt_not_backfilled_into_seal_and_changes_only_revision_fact_identity (test_evidence.Evidence.test_late_receipt_not_backfilled_into_seal_and_changes_only_revision_fact_identity) ... ok
+test_missing_connection_is_not_zero_or_business_nonoccurrence (test_evidence.Evidence.test_missing_connection_is_not_zero_or_business_nonoccurrence) ... ok
+test_original_registry_dedupe_not_new_independent_acceptance (test_evidence.Evidence.test_original_registry_dedupe_not_new_independent_acceptance) ... ok
+test_original_scanner_and_delivery_guards_exact_ast_unchanged (test_evidence.Evidence.test_original_scanner_and_delivery_guards_exact_ast_unchanged) ... ok
+test_real_field_shape_cost_and_coverage_remain_source_reported_not_score (test_evidence.Evidence.test_real_field_shape_cost_and_coverage_remain_source_reported_not_score) ... ok
+test_same_json_front_readonly_full_render_stubs_explicit_and_budget_retained (test_evidence.Evidence.test_same_json_front_readonly_full_render_stubs_explicit_and_budget_retained) ... ok
+test_source_pin_drift_is_unverified_not_accepted (test_evidence.Evidence.test_source_pin_drift_is_unverified_not_accepted) ... ok
+test_zero_needs_explicit_bound_coverage_before_nonoccurrence (test_evidence.Evidence.test_zero_needs_explicit_bound_coverage_before_nonoccurrence) ... ok
+
+======================================================================
+ERROR: test_known_source_survives_other_unreachable_original (test_evidence.Evidence.test_known_source_survives_other_unreachable_original)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r1/test_evidence.py", line 128, in test_known_source_survives_other_unreachable_original
+    text = '\n'.join(R._owner_first_screen(self.report(value)))
+                                           ^^^^^^^^^^^^^^^^^^
+  File "/workspace/daily-report-evidence-r1/test_evidence.py", line 102, in report
+    return R.project_report(data, as_of=cutoff, generated_at=OBSERVED, revision=1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/daily-report-evidence-r1/candidate/operating_report.py", line 112, in project_report
+    result['owner_evidence'] = project(result, result.pop('owner_evidence_input', None))
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/daily-report-evidence-r1/candidate/reporting_evidence.py", line 167, in project
+    occurred, known = stamp(fact['event_at']), stamp(fact['known_at'])
+                            ~~~~^^^^^^^^^^^^
+KeyError: 'event_at'
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.164s
+
+FAILED (errors=1)

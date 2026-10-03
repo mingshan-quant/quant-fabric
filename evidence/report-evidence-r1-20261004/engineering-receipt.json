@@ -1,0 +1,74 @@
+{
+  "schema": "quant-fabric/report-evidence-engineering-receipt/1",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "candidate_version": "report-evidence-r1-20261004",
+  "branch": "codex/source24-loader-offline-20261003",
+  "created_at_utc": "2026-10-03T23:29:12Z",
+  "status": "ISOLATED_ENGINEERING_CANDIDATE_NOT_NATIVE_ACCEPTED",
+  "runtime": {
+    "cwd": "/workspace/daily-report-evidence-r1",
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.18.44",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "shell": "bash",
+    "model_routing": "NOT_EXPOSED",
+    "requested_routing": "GPT-6.1 Sol / High / Standard"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_evidence",
+    "cwd": "/workspace/daily-report-evidence-r1",
+    "exit_code": 0,
+    "tests": 18,
+    "elapsed_test_seconds": 0.144,
+    "native_shell_wall_seconds": 0.230034115,
+    "raw_output": "evidence/test-results.txt",
+    "initial_failure": "evidence/first-test-attempt.txt",
+    "initial_failure_resolution": "project missing-source fact had no event_at; catch KeyError and preserve FACT_CLOCK_NOT_BOUND; baseline unchanged",
+    "input_class": "EXPLICITLY_SYNTHETIC_OFFLINE_NO_SIGNATURE",
+    "original_report_replay": "NOT_RUN_MISSING_ORIGINAL_BUNDLE",
+    "natural_delivery": "NOT_RUN",
+    "performance": "NOT_RUN; prior 16.557s cold scan did not meet 15s; no 28x claim"
+  },
+  "unchanged_verified": {
+    "old_dimensions_and_canonical_metrics": "synthetic regression equal",
+    "scanner_and_delivery_guards": "selected original function AST equal",
+    "seven_dimensions_score": "unchanged",
+    "old_seals_and_original_reports": "not read or written; no reconstruction",
+    "snapshot_baseline": "PR8 orphan fix retained",
+    "source24_suites": "not rerun"
+  },
+  "layout_test_limit": "first-screen pure same-JSON no file IO; full layout explicitly stubs legacy _publication_status_line and _result_dispositions",
+  "native_checkpoint": {
+    "engineering_ref": "1a917ce00f1ee6c75b7a7a8745543df16bae5e97",
+    "rules_checkout": "/workspace/quant-fabric branch work clean at d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "exact_branch_docs_current_state_read": "GitHub native 404 NOT_FOUND at engineering ref; action stopped, no other route; rules docs from their separate pinned branch per source-index",
+    "docs_current_continuation_main": "PATH_MISSING",
+    "archive_or_ui_rename": "NOT_AVAILABLE_CURRENT_TOOLS"
+  },
+  "remaining_inputs": [
+    "seal.json",
+    "current.json and actual referenced revisions/0001.json + 0001.md",
+    "delivery.json",
+    "three physically installed reporting scripts bodies/SHA256 and full report source identity",
+    "real business source index with native identity/scope/selector/event and arrival clocks"
+  ],
+  "remaining_decision": "original Hermes applicable independent acceptance then original publisher adoption; B full governance cycle NOT_VERIFIED",
+  "custody_queue_owner": "Dot; Cloud did not enqueue",
+  "production_execution": false,
+  "independent_acceptance": false,
+  "economic_evidence_created": false,
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "production_modification": false,
+    "worker_run": false,
+    "new_paid_or_model_API": false,
+    "request002": false,
+    "new_task": false,
+    "self_signature": false
+  },
+  "publication": "payload commit and per-file native readback are separately bound after this fixed receipt"
+}

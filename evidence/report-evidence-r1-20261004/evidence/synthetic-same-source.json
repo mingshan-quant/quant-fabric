@@ -1,0 +1,3850 @@
+{
+  "fixture_report": {
+    "as_of": "2026-10-03T22:05:00+00:00",
+    "changes": [],
+    "corrections": [],
+    "coverage_complete": true,
+    "coverage_scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+    "current_state": {
+      "active_tasks": [],
+      "observed_at": "2026-10-03T22:05:00+00:00",
+      "programs": [],
+      "research_supply": {},
+      "workers": []
+    },
+    "gaps": [],
+    "generated_at": "2026-10-03T22:05:00+00:00",
+    "identities": {
+      "report_schema": "operating_snapshot_v3",
+      "root": {
+        "version": "SYNTHETIC"
+      }
+    },
+    "implementation_gaps": [
+      "FORMAL_ACCEPTED_AT_NOT_INTEGRATED",
+      "OTHER_RESEARCH_SCOPES_NOT_AUTHORIZED",
+      "NEXT_GOVERNANCE_RECEIPT_NOT_BOUND",
+      "SCOPED_SUBMETRIC_GAPS_EXPLICIT_IN_SEVEN_DIMENSIONS"
+    ],
+    "metrics": {
+      "account_profit_usdt": {
+        "reason": "NO_ACCOUNT_TRADE_SOURCE",
+        "value": null
+      },
+      "control_attempts_without_result": {
+        "baseline": "UNKNOWN",
+        "definition": "unique_task_claim_expired_without_result_execution_unknown",
+        "denominator": null,
+        "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+        "numerator": 0,
+        "observed_count": 0,
+        "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+        "value": 0,
+        "window": {
+          "end": "2026-10-03T22:00:00+00:00",
+          "interval": "[start,end)",
+          "start": "2026-10-02T22:00:00+00:00",
+          "timezone": "Asia/Shanghai"
+        }
+      },
+      "discovery_tasks": {
+        "baseline": "UNKNOWN",
+        "definition": "unique_task_claim_result_canonical_terminal_metadata_not_economic",
+        "denominator": null,
+        "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+        "numerator": 0,
+        "observed_count": 0,
+        "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+        "value": 0,
+        "window": {
+          "end": "2026-10-03T22:00:00+00:00",
+          "interval": "[start,end)",
+          "start": "2026-10-02T22:00:00+00:00",
+          "timezone": "Asia/Shanghai"
+        }
+      },
+      "economic_runs": {
+        "baseline": "UNKNOWN",
+        "definition": "unique_task_claim_run_by_actual_termination",
+        "denominator": null,
+        "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+        "numerator": 0,
+        "observed_count": 0,
+        "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+        "value": 0,
+        "window": {
+          "end": "2026-10-03T22:00:00+00:00",
+          "interval": "[start,end)",
+          "start": "2026-10-02T22:00:00+00:00",
+          "timezone": "Asia/Shanghai"
+        }
+      },
+      "engineering_failures": {
+        "baseline": "UNKNOWN",
+        "definition": "unique_task_claim_run_by_actual_termination",
+        "denominator": null,
+        "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+        "numerator": 0,
+        "observed_count": 0,
+        "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+        "value": 0,
+        "window": {
+          "end": "2026-10-03T22:00:00+00:00",
+          "interval": "[start,end)",
+          "start": "2026-10-02T22:00:00+00:00",
+          "timezone": "Asia/Shanghai"
+        }
+      },
+      "independently_accepted": {
+        "reason": "ACCEPTED_AT_SOURCE_NOT_INTEGRATED",
+        "value": null
+      },
+      "readonly_attestations": {
+        "baseline": "UNKNOWN",
+        "definition": "unique_task_claim_result_canonical_terminal_metadata_not_economic",
+        "denominator": null,
+        "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+        "numerator": 0,
+        "observed_count": 0,
+        "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+        "value": 0,
+        "window": {
+          "end": "2026-10-03T22:00:00+00:00",
+          "interval": "[start,end)",
+          "start": "2026-10-02T22:00:00+00:00",
+          "timezone": "Asia/Shanghai"
+        }
+      },
+      "trends": {
+        "30d": "seven_dimensions.retrospective.30d",
+        "7d": "seven_dimensions.retrospective.7d",
+        "previous_period": "seven_dimensions.dimensions"
+      }
+    },
+    "notification_required": false,
+    "owner_evidence": {
+      "as_of": "2026-10-03T22:05:00+00:00",
+      "authority": "DERIVED_READ_ONLY_NOT_NEW_ACCEPTANCE",
+      "canonical_metrics_changed": false,
+      "coverage_semantics": "KNOWN_FIELDS_OVER_EXPECTED_FIELDS_NOT_SCORE",
+      "facts": [
+        {
+          "category": "adoption",
+          "changes_canonical_metrics": false,
+          "closed_window_count_increment": false,
+          "event_at": "2026-10-03T20:00:00+00:00",
+          "fact_time_field": "event_at",
+          "id": "ADOPTION",
+          "identity": "ADOPTION",
+          "independent_signature_reverified": false,
+          "known_at": "2026-10-03T21:00:00+00:00",
+          "late_known": false,
+          "period": "CLOSED_WINDOW_SOURCE_REPORTED_FACT",
+          "reason": null,
+          "scope": "SYNTHETIC_OFFLINE_PARSE_ONLY",
+          "selectors": {
+            "event_at": [
+              "event_at"
+            ],
+            "identity": [
+              "identity"
+            ],
+            "known_at": [
+              "known_at"
+            ],
+            "value": [
+              "value"
+            ]
+          },
+          "source": {
+            "path": "04_reports/SYNTHETIC/ADOPTION.json",
+            "sha256": "71f69094744b052d525ee2c895f86cd21da3bcf996d68d812b164bb1b612166e"
+          },
+          "source_size_bytes": 191,
+          "status": "SOURCE_REPORTED",
+          "value": "SYNTHETIC_HELD_ADOPTION"
+        },
+        {
+          "category": "actual_api_cost",
+          "changes_canonical_metrics": false,
+          "closed_window_count_increment": false,
+          "event_at": "2026-10-03T20:00:00+00:00",
+          "fact_time_field": "event_at",
+          "id": "FEE",
+          "identity": "FEE",
+          "independent_signature_reverified": false,
+          "is_billed_cost": true,
+          "known_at": "2026-10-03T21:00:00+00:00",
+          "late_known": false,
+          "period": "CLOSED_WINDOW_SOURCE_REPORTED_FACT",
+          "reason": null,
+          "scope": "SYNTHETIC_OFFLINE_PARSE_ONLY",
+          "selectors": {
+            "event_at": [
+              "event_at"
+            ],
+            "identity": [
+              "identity"
+            ],
+            "is_billed_cost": [
+              "is_billed_cost"
+            ],
+            "known_at": [
+              "known_at"
+            ],
+            "unit": [
+              "unit"
+            ],
+            "value": [
+              "value"
+            ]
+          },
+          "source": {
+            "path": "04_reports/SYNTHETIC/FEE.json",
+            "sha256": "59d8d1e13c838611b6f2882bfca4d70ea0b499c26ee237bb2ba8c12b45e7b905"
+          },
+          "source_size_bytes": 208,
+          "status": "SOURCE_REPORTED",
+          "unit": "CNY",
+          "value": 3.75
+        },
+        {
+          "category": "owner_action",
+          "changes_canonical_metrics": false,
+          "closed_window_count_increment": false,
+          "coverage_complete": true,
+          "event_at": "2026-10-03T20:00:00+00:00",
+          "fact_time_field": "event_at",
+          "id": "ACTION",
+          "identity": "ACTION",
+          "independent_signature_reverified": false,
+          "known_at": "2026-10-03T21:00:00+00:00",
+          "late_known": false,
+          "period": "CLOSED_WINDOW_SOURCE_REPORTED_FACT",
+          "reason": null,
+          "scope": "SYNTHETIC_OFFLINE_PARSE_ONLY",
+          "selectors": {
+            "coverage_complete": [
+              "coverage_complete"
+            ],
+            "event_at": [
+              "event_at"
+            ],
+            "identity": [
+              "identity"
+            ],
+            "known_at": [
+              "known_at"
+            ],
+            "value": [
+              "value"
+            ]
+          },
+          "source": {
+            "path": "04_reports/SYNTHETIC/ACTION.json",
+            "sha256": "77c35a14a8bfa605412ca43fa1648b7abe87a24d5f90170ee32ffc4a290e9673"
+          },
+          "source_size_bytes": 194,
+          "status": "NO_OBSERVED_OCCURRENCE_IN_BOUND_SCOPE",
+          "value": 0
+        },
+        {
+          "category": "knowledge_coverage",
+          "changes_canonical_metrics": false,
+          "closed_window_count_increment": false,
+          "event_at": "2026-10-03T20:00:00+00:00",
+          "fact_time_field": "event_at",
+          "id": "COVERAGE",
+          "identity": "COVERAGE",
+          "independent_signature_reverified": false,
+          "known_at": "2026-10-03T21:00:00+00:00",
+          "late_known": false,
+          "period": "CLOSED_WINDOW_SOURCE_REPORTED_FACT",
+          "reason": null,
+          "scope": "SYNTHETIC_OFFLINE_PARSE_ONLY",
+          "selectors": {
+            "event_at": [
+              "event_at"
+            ],
+            "identity": [
+              "identity"
+            ],
+            "known_at": [
+              "known_at"
+            ],
+            "value": [
+              "value"
+            ]
+          },
+          "source": {
+            "path": "04_reports/SYNTHETIC/COVERAGE.json",
+            "sha256": "5763aaf1145b4a1295d492096d3caf004f37e94617244799ef4e5a32bcc9f91c"
+          },
+          "source_size_bytes": 206,
+          "status": "SOURCE_REPORTED",
+          "value": {
+            "expected": 10,
+            "known": 7
+          }
+        },
+        {
+          "category": "formal_acceptance",
+          "changes_canonical_metrics": false,
+          "closed_window_count_increment": false,
+          "event_at": "2026-10-03T20:00:00+00:00",
+          "fact_time_field": "event_at",
+          "id": "ACK",
+          "identity": "ACK",
+          "independent_signature_reverified": false,
+          "known_at": "2026-10-03T21:00:00+00:00",
+          "late_known": false,
+          "period": "CLOSED_WINDOW_SOURCE_REPORTED_FACT",
+          "reason": "CUSTODY_OR_ACK_IS_NOT_ACCEPTANCE",
+          "scope": "SYNTHETIC_OFFLINE_PARSE_ONLY",
+          "selectors": {
+            "event_at": [
+              "event_at"
+            ],
+            "identity": [
+              "identity"
+            ],
+            "known_at": [
+              "known_at"
+            ],
+            "value": [
+              "value"
+            ]
+          },
+          "source": {
+            "path": "04_reports/SYNTHETIC/ACK.json",
+            "sha256": "3c5cf9ef93780cb93a02110c0fe019dbd11dcd494b02401cb0aac8fa3acf9bc1"
+          },
+          "source_size_bytes": 166,
+          "status": "FIELD_NOT_CONNECTED",
+          "value": "ACK"
+        }
+      ],
+      "full_mission_completeness_claimed": false,
+      "owner": "original report evidence publisher",
+      "recheck_if": [
+        "real index and referenced originals available; native clocks and scope bound"
+      ],
+      "registry_semantics": "RECORDED_AT_AND_DELIVERY_EVIDENCE_DEDUPE_NOT_NEW_INDEPENDENT_VERIFICATION",
+      "schema": "quant-fabric/operating-evidence-projection/1",
+      "source": {
+        "budget_seconds": 0.2,
+        "bytes_read": 3807,
+        "distinct_sources": 6,
+        "index": {
+          "path": "04_reports/SYNTHETIC/index.json",
+          "sha256": "b285ca5caffa6210cc2dd85696df4a29214965f7d9788da613621a953e36ef18"
+        },
+        "index_size_bytes": 2842,
+        "observed_at": "2026-10-03T22:05:00+00:00",
+        "reason": "NO_EXPLICIT_EVIDENCE_INDEX",
+        "status": "READ"
+      },
+      "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+      "status": "READ",
+      "window": {
+        "end": "2026-10-03T22:00:00+00:00",
+        "interval": "[start,end)",
+        "start": "2026-10-02T22:00:00+00:00",
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "owner_operating_summary": {
+      "consumer_execution_proven": false,
+      "first_observed_barrier": {
+        "next_consumer": "UNKNOWN",
+        "reason": "PROGRAM_SOURCE_STALE_OR_UNAVAILABLE",
+        "scope": "NEXT_RESEARCH_ADMISSION",
+        "status": "UNKNOWN"
+      },
+      "global_first_barrier": "UNKNOWN",
+      "owner_action": "UNKNOWN",
+      "owner_action_reason": "NO_BOUND_RESERVED_DECISION_RECORD",
+      "program_source_age_seconds": null,
+      "real_account_orders": {
+        "reason": "NO_ACCOUNT_ORDER_SOURCE",
+        "value": null
+      },
+      "realized_account_net_usdt": {
+        "reason": "NO_ACCOUNT_TRADE_SOURCE",
+        "value": null
+      },
+      "research_level": "EXPOSED_DEVELOPMENT_NOT_INDEPENDENT_OOS_OR_LIVE",
+      "research_supply": {},
+      "schema": "owner_operating_summary_v1"
+    },
+    "report_id": "qf-daily-20261004-bj0600",
+    "reporting_health": {
+      "canonical": {
+        "error_class": null,
+        "failure_reason": null,
+        "failure_stage": null,
+        "path": null,
+        "read_budget": null,
+        "read_elapsed_ms": null,
+        "reason": null,
+        "sqlite_errorname": null,
+        "status": "READ"
+      },
+      "first_blocker": null,
+      "global_first_blocker": "UNKNOWN",
+      "global_first_blocker_reason": "CURRENT_GOVERNANCE_AND_EXECUTION_RECEIPT_JOIN_NOT_BOUND",
+      "next_action": "NEXT_NATURAL_0600_SEAL_THEN_0605_DELIVERY_AND_09_21_EVOLUTION_RECHECK",
+      "owner": "EXISTING_DAILY_REPORT_PRODUCER",
+      "schema": "reporting_source_health_v1",
+      "scope": "REPORT_SOURCE_ONLY_NOT_GLOBAL_RESEARCH_OR_BUDGET_STATE",
+      "sealed_history_policy": "PRESERVE_OLD_SEALS_AND_APPEND_ONLY_APPLICABLE_CORRECTIONS",
+      "source_identity": "4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    "revision": 1,
+    "revision_kind": "LATE_CORRECTION",
+    "scheduled_at": "2026-10-03T22:00:00+00:00",
+    "schema_version": "operating_snapshot_v3",
+    "sent_at": null,
+    "separations": {
+      "buckets": {},
+      "status": "READ"
+    },
+    "seven_dimensions": {
+      "as_of": "2026-10-03T22:05:00+00:00",
+      "batch_capacity": null,
+      "batch_capacity_source": {
+        "status": "ABSENT"
+      },
+      "capacity_observation": {
+        "historical_ingestion_clock": "UNKNOWN",
+        "is_closed_window_total": false,
+        "latest": null,
+        "observed_at": "2026-10-03T22:05:00+00:00",
+        "reason": "SAMPLE_EVENT_TIME_ONLY_NO_HISTORICAL_INGESTION_CLOCK; BRANCH_PURGE_BYTES_NOT_MOUNT_NET",
+        "whole_mount_net_change": null
+      },
+      "cost_observation": {
+        "is_billed_cost": false,
+        "is_closed_window_total": false,
+        "observed_at": "2026-10-03T22:05:00+00:00",
+        "projection": {
+          "estimated_cost_cny_derived": 80,
+          "generated_at": "2026-10-03T22:05:00+00:00",
+          "window_days": 30
+        },
+        "reason": "EXISTING_ROLLING_COUNTER_PRICE_ESTIMATE_NOT_SEALED_06_TO_06_COST_OR_BILL"
+      },
+      "development_results": [],
+      "dimensions": [
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 6,
+            "total": 9
+          },
+          "direction": "无可测变化",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "development_evaluable": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "forward_simulation_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            }
+          },
+          "name": "经济有效性",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 4,
+            "total": 7
+          },
+          "direction": "无可测变化",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "actual_economic_terminations": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "claimed_attempts": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "independent_hypothesis_supply": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "name": "有效研究产能",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 0,
+            "total": 3
+          },
+          "direction": "不可比",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "autonomous_continuation_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "owner_action_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "name": "自主接续",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 3,
+            "total": 7
+          },
+          "direction": "无可测变化",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "control_attempts_without_result": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "name": "可靠性",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 1,
+            "total": 4
+          },
+          "direction": "不可比",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "acceptor_execution_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "absolute_change": "1",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            }
+          },
+          "name": "证据质量",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 0,
+            "total": 3
+          },
+          "direction": "不可比",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "lessons_adopted_and_regression_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "retracted_claim_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "name": "学习复用",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "coverage": {
+            "known": 0,
+            "total": 5
+          },
+          "direction": "不可比",
+          "direction_scope": "MEASURED_SUBMETRICS_ONLY_NOT_WEIGHTED_SCORE",
+          "metrics": {
+            "actual_api_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "compute_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "cost_per_evaluable_result_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "name": "成本与简洁",
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        }
+      ],
+      "history_policy": "RECOMPUTED_WITH_THIS_REVISION_KNOWLEDGE_CUTOFF; OLD_REPORT_BYTES_UNCHANGED",
+      "registry_observation": {
+        "details_truncated": false,
+        "records": [
+          {
+            "acceptance_contract_errors": [],
+            "acceptance_evidence_path": "15_hub_acceptance/SYNTHETIC.json",
+            "acceptance_evidence_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "canonical_accepted": true,
+            "canonical_revalidation_required": false,
+            "delivery_identity": "SYNTHETIC_SAME_DELIVERY",
+            "event_id": "SYNTHETIC_0",
+            "event_type": "CANONICAL_ACCEPTED",
+            "manifest_path": "04_reports/SYNTHETIC/manifest.json",
+            "recorded_at": "2026-10-03T21:00:00Z",
+            "reviewed_at": "2026-10-03T20:59:00Z",
+            "source": "signed_hub_acceptance_v3"
+          },
+          {
+            "acceptance_contract_errors": [],
+            "acceptance_evidence_path": "15_hub_acceptance/SYNTHETIC.json",
+            "acceptance_evidence_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "canonical_accepted": true,
+            "canonical_revalidation_required": false,
+            "delivery_identity": "SYNTHETIC_SAME_DELIVERY",
+            "event_id": "SYNTHETIC_1",
+            "event_type": "CANONICAL_ACCEPTED",
+            "manifest_path": "04_reports/SYNTHETIC/manifest.json",
+            "recorded_at": "2026-10-03T21:00:00Z",
+            "reviewed_at": "2026-10-03T20:59:00Z",
+            "source": "signed_hub_acceptance_v3"
+          }
+        ],
+        "records_observed": 2,
+        "records_returned": 2,
+        "scope": "RECORDED_METADATA_NOT_REVERIFIED_SIGNATURES_NOT_NEW_INDEPENDENT_ACCEPTANCE",
+        "source": {
+          "first_recorded_at": "2026-09-01T00:00:00Z",
+          "last_recorded_at": "2026-10-03T21:00:00Z",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "status": "READ"
+        }
+      },
+      "retrospective": {
+        "1d": {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-10-02T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-01T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "comparison": {
+            "acceptor_execution_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_api_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_economic_terminations": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "autonomous_continuation_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "claimed_attempts": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "compute_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "control_attempts_without_result": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "cost_per_evaluable_result_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "development_evaluable": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_terminations": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "forward_simulation_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_hypothesis_supply": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "lessons_adopted_and_regression_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "owner_action_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "absolute_change": "1",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            },
+            "retracted_claim_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "coverage_complete": true,
+          "economic_coverage_complete": true,
+          "economic_results": [],
+          "event_gap_count": 0,
+          "first_canonical_commit_at": "2026-09-01T00:00:00Z",
+          "metrics": {
+            "acceptor_execution_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_api_cost_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_economic_terminations": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "denominator": 0,
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "autonomous_continuation_rate": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "claimed_attempts": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "compute_cost_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "control_attempts_without_result": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "cost_per_evaluable_result_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "development_evaluable": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_terminations": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "forward_simulation_results": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_hypothesis_supply": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "lessons_adopted_and_regression_verified": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "owner_action_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            },
+            "retracted_claim_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "observed_event_count": 0,
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "source_scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-02T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        "30d": {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-09-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-08-04T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "comparison": {
+            "acceptor_execution_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_api_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_economic_terminations": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "autonomous_continuation_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "claimed_attempts": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "compute_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "control_attempts_without_result": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "cost_per_evaluable_result_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "development_evaluable": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_terminations": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "forward_simulation_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_hypothesis_supply": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "lessons_adopted_and_regression_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "owner_action_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            },
+            "retracted_claim_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "coverage_complete": true,
+          "economic_coverage_complete": true,
+          "economic_results": [],
+          "event_gap_count": 0,
+          "first_canonical_commit_at": "2026-09-01T00:00:00Z",
+          "metrics": {
+            "acceptor_execution_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_api_cost_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_economic_terminations": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "denominator": 0,
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "autonomous_continuation_rate": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "claimed_attempts": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "compute_cost_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "control_attempts_without_result": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "cost_per_evaluable_result_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "development_evaluable": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_terminations": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "forward_simulation_results": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_hypothesis_supply": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "lessons_adopted_and_regression_verified": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "owner_action_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            },
+            "retracted_claim_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "observed_event_count": 0,
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "source_scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-09-03T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        "7d": {
+          "as_of": "2026-10-03T22:05:00+00:00",
+          "baseline_window": {
+            "end": "2026-09-26T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-09-19T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          },
+          "comparison": {
+            "acceptor_execution_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_api_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_economic_terminations": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "autonomous_continuation_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "claimed_attempts": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "compute_cost_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "control_attempts_without_result": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "cost_per_evaluable_result_cny": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "development_evaluable": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "higher",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_terminations": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "forward_simulation_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_hypothesis_supply": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "lessons_adopted_and_regression_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "absolute_change": "0",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "无可测变化",
+              "direction_basis": "lower",
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "higher",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "owner_action_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": 0,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "absolute_change": "1",
+              "baseline": 0,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            },
+            "retracted_claim_count": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "absolute_change": null,
+              "baseline": null,
+              "denominator": null,
+              "direction": "不可比",
+              "direction_basis": "NO_MONOTONIC_VALUE_JUDGMENT",
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "coverage_complete": true,
+          "economic_coverage_complete": true,
+          "economic_results": [],
+          "event_gap_count": 0,
+          "first_canonical_commit_at": "2026-09-01T00:00:00Z",
+          "metrics": {
+            "acceptor_execution_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "REGISTRY_DISCOVERY_NOTIFICATION_OR_CHECK_REPORT_IS_NOT_SIGNED_BEHAVIORAL_ACCEPTANCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_api_cost_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "ROUTE_ESTIMATES_ARE_NOT_ACTUAL_BILLED_USAGE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "actual_economic_terminations": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "admission_to_claim_mean_seconds": {
+              "denominator": 0,
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_CLAIM_COHORT",
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "seconds",
+              "value": null
+            },
+            "admission_to_evaluable": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "ADMITTED_THIS_WINDOW_AND_FINISHED_THIS_WINDOW_NOT_CROSS_COHORT_FLOW_RATIO",
+              "unit": "ratio",
+              "value": null
+            },
+            "autonomous_continuation_rate": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "ELIGIBLE_TERMINAL_AND_SUCCESSOR_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "branch_reclaimed_bytes": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "BRANCH_CUSTODY_RECEIPT_NOT_A_FILESYSTEM_NET_MEASUREMENT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "claimed_attempts": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "compute_cost_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "NO_BOUND_COMPUTE_BILLING",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "control_attempts_without_result": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "cost_per_evaluable_result_cny": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "COST_SCOPE_AND_RESULT_COHORT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "development_evaluable": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_indeterminate": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_negative": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_positive": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_net": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "development_zero_trade": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_admission": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "discovery_terminations": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_failures": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "scope_infra_excluded": "HERMES_CRON/INFRA_FAILURES_NOT_INCLUDED",
+              "unit": "count",
+              "value": 0
+            },
+            "engineering_net_change": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "DELIVERY_REPAIR_REGRESSION_ACCEPTANCE_RECEIPT_JOIN_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "forward_simulation_results": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "forward_simulation_results",
+              "unit": "count",
+              "value": null
+            },
+            "independent_hypothesis_supply": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "HYPOTHESIS_IDENTITY_ADMISSION_DECISION_NOT_IN_THIS_SOURCE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "independent_oos_results": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "independent_oos_results",
+              "unit": "count",
+              "value": null
+            },
+            "lessons_adopted_and_regression_verified": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "LESSON_ADOPTION_TO_REGRESSION_RECEIPT_JOIN_NOT_AVAILABLE",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "live_profit_usdt": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SCOPE_NOT_READ_OR_AUTHORIZED",
+              "scope": "live_profit_usdt",
+              "unit": "count",
+              "value": null
+            },
+            "new_defects": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "TASK_FAILURE_IS_NOT_DEDUPED_NEW_DEFECT",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "non_economic_failed_tasks": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 0,
+              "reason": null,
+              "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+              "unit": "count",
+              "value": 0
+            },
+            "non_economic_task_success_rate": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "TASK_ENVELOPE_ONLY_NOT_GOVERNANCE_OR_BEHAVIOR_ACCEPTANCE",
+              "unit": "ratio",
+              "value": null
+            },
+            "owner_action_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "OWNER_ACTION_PURPOSE_LEDGER_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "publication_lag_seconds": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "DESTINATION_READBACK_RECEIPTS_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recomputable_cashflow_coverage": {
+              "denominator": 0,
+              "numerator": 0,
+              "observed": null,
+              "reason": "NO_ELIGIBLE_DENOMINATOR",
+              "scope": "CASHFLOW_HASH_PRESENCE_NOT_INDEPENDENT_RECOMPUTATION",
+              "unit": "ratio",
+              "value": null
+            },
+            "recovery_verified": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESS_TASK_IS_NOT_RESTORED_BEHAVIOR_PROOF",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "recurrence_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "STABLE_INCIDENT_FAMILY_TO_REPAIR_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "registry_recorded_acceptance": {
+              "denominator": null,
+              "numerator": null,
+              "observed": 2,
+              "reason": null,
+              "scope": "REGISTRY_CONSUMPTION_TIME_NOT_ACCEPTOR_EXECUTION_TIME_NOT_NEW_SIGNATURE_VERIFICATION",
+              "unit": "count",
+              "value": 1
+            },
+            "retracted_claim_count": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "FORMAL_CLAIM_RETRACTION_TIMELINE_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "successor_wait_seconds": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "SUCCESSOR_EXECUTION_RECEIPT_NOT_BOUND",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            },
+            "worker_useful_busy_fraction": {
+              "denominator": null,
+              "numerator": null,
+              "observed": null,
+              "reason": "HEARTBEAT_OR_CLAIM_IS_NOT_USEFUL_EXECUTION_DURATION",
+              "scope": null,
+              "unit": "count",
+              "value": null
+            }
+          },
+          "observed_event_count": 0,
+          "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+          "source_scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+          "window": {
+            "end": "2026-10-03T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-09-26T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        "earliest_proven": null
+      },
+      "schema": "operating_dimensions_v1",
+      "scope": "SYNTHETIC_BOUND_SCOPE_NOT_MISSION",
+      "score": null,
+      "score_reason": "NO_WEIGHTED_SCORE"
+    },
+    "source_identity": "4444444444444444444444444444444444444444444444444444444444444444",
+    "source_observed_at": "2026-10-03T22:05:00+00:00",
+    "source_watermarks": {
+      "acceptance_registry": {
+        "first_recorded_at": "2026-09-01T00:00:00Z",
+        "last_recorded_at": "2026-10-03T21:00:00Z",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "status": "READ"
+      },
+      "canonical": {
+        "first_commit_at": "2026-09-01T00:00:00Z",
+        "scope_complete": true,
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "source_observed_at": "2026-10-03T22:05:00+00:00",
+        "status": "READ"
+      }
+    },
+    "status": "PARTIAL",
+    "window": {
+      "end": "2026-10-03T22:00:00+00:00",
+      "interval": "[start,end)",
+      "start": "2026-10-02T22:00:00+00:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "original_report945": false,
+  "production_evidence": false,
+  "synthetic": true
+}
