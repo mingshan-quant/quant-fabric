@@ -1,0 +1,142 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "candidate_version": "loader-retirement-r1",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "935b08a079b7787aa9a355590a528a091fc8b1e0",
+  "tree": "b61e05d3126f64c29dec69e37605be4994011270",
+  "files": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/retire_r14_versioned.py",
+      "size_bytes": 11722,
+      "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/test_retirement_entry.py",
+      "size_bytes": 25008,
+      "sha256": "90424611391f1f9ec36c061a2de6b6ba117b5ab98933c18aa723a74fc713f646"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/qualification-contract.json",
+      "size_bytes": 10415,
+      "sha256": "fa29e3da528c622da4de89385a218e1493466adaed85adb1fe6bdfa105a82fec"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/README.md",
+      "size_bytes": 4657,
+      "sha256": "ec88185b49df4d06928603fdadef870f1680a96c726ed300da9006fb5e5d2216"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/receipt.json",
+      "size_bytes": 15775,
+      "sha256": "fcb7947eaef67faeb37e89243327891ac0956bbfb7b2c2d0765d8b9d1210b748"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/prewrite_r14.py",
+      "size_bytes": 44387,
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/qualification_adapter34.py",
+      "size_bytes": 25275,
+      "sha256": "940ed8993b6eafe293396807413f7b4f418cdd888e301d5114e0b06716e4dab3"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/loader_custody_helper.py",
+      "size_bytes": 3192,
+      "sha256": "3f1cb0f7b036019e5ce7f97b348c5dd6a77ae160e1f15f713d1273ba10e3022d"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/prepare_native_intake34.py",
+      "size_bytes": 28676,
+      "sha256": "5722f85bed405aa91d16e84b072a2c2b0e0caf3e155b18580b016fd4c6296fa5"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/installed_sources34.py",
+      "size_bytes": 13016,
+      "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/loader-binding-manifest.json",
+      "size_bytes": 6500,
+      "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+    }
+  ],
+  "source_identity": {
+    "engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_pr8": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "SOP_2_16_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "parent_readonly_commit": "d5c92d5887f9fb65d2d52e1d635de48981c82210",
+    "fixed_original_engineering_manifest_commit": "13c85f9b1f86fd8895fe478f2836d99f6709c760",
+    "fixed_original_R14_caller_commit": "78d3b451c51619126b4fe9249c7d11e56617498c",
+    "fixed_prewrite_evidence_commit": "86a7c5eb868f704da13bdfddfc34854ca1bb6e4d"
+  },
+  "entry": {
+    "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/retire_r14_versioned.py",
+    "proposed_Hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
+    "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03",
+    "Hub_status": "PROPOSED_NEW_CANDIDATE_NOT_INSTALLED"
+  },
+  "qualification_contract": {
+    "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/qualification-contract.json",
+    "sha256": "fa29e3da528c622da4de89385a218e1493466adaed85adb1fe6bdfa105a82fec"
+  },
+  "existing_prewrite": {
+    "scope": "SOURCE24_LOADER_READ_ONLY_PREWRITE_V1",
+    "binding_sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5",
+    "signature_sha256": "6c7306a57b0740c04c6497413f668f4259d2bf0b10f5654023b6d4a8cd709cd8",
+    "registry_event_id": "97c39a7e0bc17a91fa989a13584203d1c35c33b9c40a111665e270b7e9e4ebb4",
+    "native_result_sha256": "c645970ce60a2dda53510a0bd4b594408fe1d51b6dc6912710f2bc74a1bd1b79",
+    "native_stdout_sha256": "457baa88ffd945da46b5748ce35009bf98182d22b368842fe3da7e475b78a19c",
+    "native_exit_code": 0,
+    "verification": "Fixed bytes/cross-bindings consumed, no HMAC/current-live reexecution",
+    "authorizes_retirement": false
+  },
+  "new_qualification": {
+    "required_scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+    "manifest_signature_latest_Registry": "MISSING_PENDING_ORIGINAL_MAC/HERMES",
+    "genuine_current_zero_call_resource_decision": "MISSING_NOT_FABRICATED",
+    "review_chain": "One new applicable original-Hermes accepted manifest must explicitly adopt the exact candidate and genuine resource snapshot; no Builder-created signatures or paid ticket.",
+    "historical_review_resource_reuse": false,
+    "original_mutation_CAS_rollback_and_fence_code": "EXACT_UNCHANGED_ENGINE_CA15",
+    "readonly_CLI": "UNCHANGED"
+  },
+  "tests": {
+    "command": "python -B -m unittest -v test_retirement_entry",
+    "tests": 16,
+    "seconds": 0.495,
+    "exit_code": 0,
+    "real_new_guards_and_original_filesystem_kernel": true,
+    "crypto_and_historical_material_boundaries_mocked": true,
+    "full_current_Hub_chain": false,
+    "old_prewrite_or_previous_suites_rerun": false
+  },
+  "custody_submission": "NOT_REQUESTED; existing queue and old Source24 custody preserved",
+  "untested_current_Hub_dependencies": [
+    "Applicable new immutable retirement acceptance/latest Registry and genuine resource decision, supplied by original governance",
+    "Current physical Root/Registry/H63/R14 acceptance/materials and installed unchanged accepted loader namespace/source closure",
+    "Full original fenced proof, config, 66-debit native inventory and historical/recovery input graph",
+    "Current exact ownership, quiet wrapper, all five original locks and >=4GiB recovery capacity"
+  ],
+  "remaining_recipient": "Original Mac onsite integrator and original Hermes qualification; parent/Dot custody. GitHub custody is not retirement acceptance.",
+  "production_retirement": "NOT_RUN_NO_APPLICABLE_RETIREMENT_SCOPE_OR_REAL_RESOURCE_DECISION",
+  "production_transport": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "forbidden_effects": {
+    "Cloud_live_execution": false,
+    "signing": false,
+    "Registry_write": false,
+    "resource_issue_or_reuse": false,
+    "queue_write": false,
+    "paid_calls": 0,
+    "Worker_runs": 0,
+    "request002": false,
+    "research_dispatch": false,
+    "economic_evidence": 0,
+    "deployment": false
+  }
+}
