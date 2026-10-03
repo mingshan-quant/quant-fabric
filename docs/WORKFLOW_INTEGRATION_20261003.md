@@ -4,6 +4,18 @@
 本记录只报告有身份的增量，整批仍 PARTIAL。业务时间为北京时间，UTC 原件保留。
 本轮模型实证：gpt-6.1-sol / high；速度未暴露，不冒称 Standard 已生效。
 
+## 北京时间10月3日16:39：固定导出已完成，Hub路径适配接续
+
+明山已在原Mac主会话明确批准固定51文件/696163B仅向既有私有仓库ID1400728485、原Source24分支导出。原Cloud经支持的create_tree/create_commit/非强制update_ref实际发布，payload提交d5e08e5b955f826832a003f811de78d41965a128。两份审计元数据随后提交f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d；原51份正文未变。原清单40343B/SHA7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893、原source_commit=null和旧拒绝历史保持，实际发布身份由新回证另绑定。
+
+Mac16:37:58前独立从远端取得两版及原清单，51项逐件字节、SHA256、Git blob均匹配，合计696163B。完整验证见evidence/workflow-integration-20261003/source24-fixed-export-verification-20261003.json；SHAed5578cd847e2116ecea7c1433ff3b69a4bb6006757ce307ff7f5286c864e7cb。该结论仅为工程发布身份，不是正式接受、合并、部署、经济准入或新预算。旧12:52待确认状态退出Current，历史不删除。
+
+16:39:25新SSH只读取证确认原qualified_deploy假定的三项transport-initial-r12共享路径在Hub不存在；已接受prewrite_r14和installed_sources34实际位于grammar-propagation-r4/loader-integration-r1，SHA分别ca15df1f…和c367980c…。这是候选映射缺项，未尝试生产执行，不据此推翻已接受加载器。原Cloud已真实接收同任务限定修订，turn01a100e4-f7ba-74fd-a78a-00baf62065f2在途；Mac保留现场集成责任。完整51包留Git可审计，原托管32项上限不扩大、不盲入队，待语义明确的运行闭包和依赖绑定。Dot已更新原事件/兜底停止条件，不创建第二主任务。
+
+Dot16:35前原工具回证已将本次发布及边界补入原Google01 loader同件1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j，45054B/SHAc5db5342fd427144c9831b17c0fe508e24ef5303879c4b120c261f18167530d0，版本UTC08:34:25.361Z，全文读回。其来源层次是Dot读回，不代本Mac独立Drive读取；未向Drive另传51正文，02旧拒绝及03未验证经验保持。Obsidian另列人读增量，不代全量备份。
+
+同设备16:39:25总41881894912B、已用33243410432B、可用6702841856B；未执行清理或宣称净释放，4GiB恢复底线仍满足。原运输独验/正式资格及生产采用未完成，旧退役四小时窗口已过期，不借旧grant；request002未释放，新经济结果0、独立正证据0、实盘未就绪，整批PARTIAL。
+
 ## 北京时间10月3日12:52：运输候选完成，具体导出确认待办
 
 原Cloud任务01a0fea2-92db-7268-a6ac-326d6661102f已完成transport-qualified-r1候选，真实工程turn01a0ffe3-14dd-7653-9fc5-c7de3fceaa3d已结束；不是生产运输已接受。其本地清单51份payload合计696163字节，delivery-definition SHA7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893。新限定测试、六项原部署输入及恢复界面验证是Builder证据，不能代签署或request002准入。

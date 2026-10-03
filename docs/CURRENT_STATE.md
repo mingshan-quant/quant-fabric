@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-03 16:39：具体导出成功，候选映射修订在途
+
+原Mac已收到明山固定51文件/696163B具体导出确认，原Cloud实际发布到原Source24分支，payload d5e08e5b955f826832a003f811de78d41965a128；审计元数据f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d未改原51正文。Mac逐项远端比对原7ae0a3f0清单，字节/SHA/Git blob全部一致。旧待确认退出Current，旧拒绝/消耗仍保留。
+
+运输不等于部署：16:39新Hub取证确认三项候选共享路径缺失，实际已接受加载器路径另在loader-integration-r1。原Cloud同任务已接限定映射与32项运行闭包修订，turn01a100e4-f7ba-74fd-a78a-00baf62065f2在途；Mac负责现场集成，Hermes负责后续适用独验/治理。不扩大托管上限、不用旧退役grant、不提前放行002。整批PARTIAL，新经济结果0、实盘未就绪。
+
+[本轮原件与知识覆盖](WORKFLOW_INTEGRATION_20261003.md)以及[固定包独立读回](../evidence/workflow-integration-20261003/source24-fixed-export-verification-20261003.json)。Dot已更新原持久接续和Google01同件；本Mac不冒称三端全量同步。以下历史检查点按时点保留。
+
 ## 2026-10-03 12:52：运输工程完成，固定导出确认未收到
 
 旧R14退役已独验/消费/真实写入/重放，不重做。原Cloud完成运输候选，但github.create_tree拒绝原50文件调用；本地增加一份发布状态回证后，当前待确认51文件包696163B，清单SHA7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893。拒绝后未重试或改路线，未确认创建tree、未调用create_commit/update_ref；12:50本Mac实际远端核Source24分支仍34a352b33fc35349306052db6017f6e35d7d924f。12:53原Cloud诊断终结，固定资产可恢复，当前没有导出在执行。

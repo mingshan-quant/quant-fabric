@@ -1,0 +1,22 @@
+{
+  "schema_version": "quant-fabric/source24-shared-path-preflight/1",
+  "at_utc": "2026-10-03T08:39:25.384457+00:00",
+  "at_asia_shanghai": "2026-10-03T16:39:25.384457+08:00",
+  "scope": "READ_ONLY_DEPENDENCY_MAPPING_NO_CODE_IMPORT_OR_PRODUCTION_WRITE",
+  "base": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4",
+  "paths_relative_to_base": [
+    {"path": "transport-initial-r12/assemble_transport_candidate.py", "exists": false, "physical": true},
+    {"path": "transport-initial-r12/loader-integration-r1/prewrite_r14.py", "exists": false, "physical": true},
+    {"path": "transport-initial-r12/loader-reentry-r2/installed_sources34.py", "exists": false, "physical": true},
+    {"path": "loader-integration-r1/prewrite_r14.py", "exists": true, "physical": true, "bytes": 44387, "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"},
+    {"path": "loader-integration-r1/installed_sources34.py", "exists": true, "physical": true, "bytes": 13016, "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"}
+  ],
+  "disk": {"total": 41881894912, "used": 33243410432, "available": 6702841856},
+  "ssh_exit_code": 0,
+  "resolution": "VERSIONED_CANDIDATE_REPAIR_RECEIVED_BY_ORIGINAL_CLOUD_NOT_PRODUCTION_PATCH",
+  "cloud_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "cloud_repair_turn": "01a100e4-f7ba-74fd-a78a-00baf62065f2",
+  "production_write": false,
+  "request002_release": false,
+  "new_research_budget": false
+}
