@@ -1,0 +1,15 @@
+{
+  "schema": "source24-counterexample-hub-custody-readback/1",
+  "observed_at_utc": "2026-10-03T16:53:00.858025+00:00",
+  "directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/source24-next-custody-counterexample-20261004-r1/source24-source-proof-20261003-r1",
+  "files_verified": 29,
+  "bytes_verified": 148132,
+  "index_sha256": "2092822605f36f6c62650eaf2c70c6cfd5eea03274cfd3de4d586ceb61ed8a36",
+  "production_code_changed": false,
+  "formal_acceptance": false,
+  "paid_calls": 0,
+  "Worker_runs": 0,
+  "request002_release": false,
+  "source_completed_process_id": "30131",
+  "source_evidence_commit": "88e2aebb75bc8a462415690bdeb4ce9be9643557"
+}
