@@ -1,0 +1,51 @@
+{
+  "schema": "quant-fabric/report-evidence-r2-source-index/1",
+  "branch": "codex/source24-loader-offline-20261003",
+  "engineering_parent_commit": "7fef329634480534c6216cd54bc105224d840cb7",
+  "r1_payload_commit": "90c6577fde5ef6dea2358abc5a678be2e558e7be",
+  "r1_manifest_sha256": "29f997d38703acea154aadb87fb82fc86b4e0bbcd835eec08700c3a744ea8a93",
+  "r1_payload_size_bytes": 582026,
+  "r1_payload_files": 16,
+  "r1_original_prefix": "evidence/report-evidence-r1-20261004/",
+  "original_engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "rules_main_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "rules_docs_commit": "84507ad03bab768c35aae599557b4f8f47b9316a",
+  "sop_current_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "original_pr8_reporting_source_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+  "native_installed_identity_verified": false,
+  "code_sources": [
+    {
+      "commit": "7fef329634480534c6216cd54bc105224d840cb7",
+      "path": "evidence/report-evidence-r1-20261004/candidate/operating_report.py",
+      "sha256": "4da00e0e50a57cf9279b1eb8cc7f7ffcbbd9fa9f00db5bf8639430f2e5211579",
+      "size_bytes": 85310,
+      "r2_path": "candidate/operating_report.py",
+      "operation": "THREE_FUNCTIONS_TOTAL_NARROW_DELTA"
+    },
+    {
+      "commit": "7fef329634480534c6216cd54bc105224d840cb7",
+      "path": "evidence/report-evidence-r1-20261004/candidate/reporting_dimensions.py",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "size_bytes": 41637,
+      "r2_path": "candidate/reporting_dimensions.py",
+      "operation": "BYTE_COPY"
+    },
+    {
+      "commit": "7fef329634480534c6216cd54bc105224d840cb7",
+      "path": "evidence/report-evidence-r1-20261004/candidate/reporting_evidence.py",
+      "sha256": "94a59701aa5e76a34678a951c515e601b77981d55b2f6a1b706f2f2a6bcd7cf7",
+      "size_bytes": 13541,
+      "r2_path": "candidate/reporting_evidence.py",
+      "operation": "THREE_FUNCTIONS_TOTAL_NARROW_DELTA"
+    },
+    {
+      "commit": "7fef329634480534c6216cd54bc105224d840cb7",
+      "path": "evidence/report-evidence-r1-20261004/candidate/reporting_snapshot.py",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037,
+      "r2_path": "candidate/reporting_snapshot.py",
+      "operation": "BYTE_COPY"
+    }
+  ],
+  "production_execution": false
+}

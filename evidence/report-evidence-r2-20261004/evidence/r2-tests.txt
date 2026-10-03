@@ -1,0 +1,25 @@
+test_canonical_changes_and_retrospective_metrics_still_material (test_r2.R2.test_canonical_changes_and_retrospective_metrics_still_material) ... ok
+test_estimate_stays_unknown_and_not_bill_or_payment (test_r2.R2.test_estimate_stays_unknown_and_not_bill_or_payment) ... ok
+test_firstscreen_newest_then_native_id_tiebreak (test_r2.R2.test_firstscreen_newest_then_native_id_tiebreak) ... ok
+test_firstscreen_relevance_and_counts_order_independent_readonly (test_r2.R2.test_firstscreen_relevance_and_counts_order_independent_readonly) ... ok
+test_knowledge_scalar_score_and_wrong_units_not_field_coverage (test_r2.R2.test_knowledge_scalar_score_and_wrong_units_not_field_coverage) ... ok
+test_legacy_missing_empty_and_disconnected_identity_exact (test_r2.R2.test_legacy_missing_empty_and_disconnected_identity_exact) ... ok
+test_native_bounded_zero_adoption_without_complete_not_nonoccurrence (test_r2.R2.test_native_bounded_zero_adoption_without_complete_not_nonoccurrence) ... ok
+test_native_clocks_identity_pin_failclosed_preserved (test_r2.R2.test_native_clocks_identity_pin_failclosed_preserved) ... ok
+test_native_knowledge_known_expected_fields_not_score (test_r2.R2.test_native_knowledge_known_expected_fields_not_score) ... ok
+test_new_changed_and_withdrawn_facts_detected (test_r2.R2.test_new_changed_and_withdrawn_facts_detected) ... ok
+test_only_three_bounded_functions_changed_other_code_identical (test_r2.R2.test_only_three_bounded_functions_changed_other_code_identical) ... ok
+test_order_is_irrelevant_for_all_permutations (test_r2.R2.test_order_is_irrelevant_for_all_permutations) ... ok
+test_read_and_provenance_churn_not_business_fact (test_r2.R2.test_read_and_provenance_churn_not_business_fact) ... ok
+test_real_generate_legacy_empty_r1_false_queue_r2_no_revision (test_r2.R2.test_real_generate_legacy_empty_r1_false_queue_r2_no_revision) ... ok
+test_real_generate_new_changed_removed_queue_and_binding (test_r2.R2.test_real_generate_new_changed_removed_queue_and_binding) ... ok
+test_real_generate_reorder_r1_false_queue_r2_no_revision (test_r2.R2.test_real_generate_reorder_r1_false_queue_r2_no_revision) ... ok
+test_scope_is_native_not_self_attested_by_index (test_r2.R2.test_scope_is_native_not_self_attested_by_index) ... ok
+test_unknown_and_postseal_not_closed_facts_late_known_is (test_r2.R2.test_unknown_and_postseal_not_closed_facts_late_known_is) ... ok
+test_unpaid_bill_cannot_be_called_cash_paid (test_r2.R2.test_unpaid_bill_cannot_be_called_cash_paid) ... ok
+test_zero_bill_125_calls_is_zero_bill_not_business_nonoccurrence (test_r2.R2.test_zero_bill_125_calls_is_zero_bill_not_business_nonoccurrence) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.222s
+
+OK

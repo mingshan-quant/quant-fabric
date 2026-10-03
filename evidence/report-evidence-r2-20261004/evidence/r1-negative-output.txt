@@ -1,0 +1,29 @@
+test_empty_connection_is_not_material_fact_change (__main__.R1Negatives.test_empty_connection_is_not_material_fact_change) ... FAIL
+test_index_order_is_not_material_fact_change (__main__.R1Negatives.test_index_order_is_not_material_fact_change) ... FAIL
+
+======================================================================
+FAIL: test_empty_connection_is_not_material_fact_change (__main__.R1Negatives.test_empty_connection_is_not_material_fact_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1.py", line 27, in test_empty_connection_is_not_material_fact_change
+    self.assertEqual(closed_fact_identity(report()), closed_fact_identity(report([])))
+AssertionError: '75d0f0f98e30156a32601ba52de7459079fa10be0204bf6432ab13157f0f1f1e' != 'd06beba0e3c9500c0d7b8ec16c22398810188ead46b16973c4f365a6cbc146e5'
+- 75d0f0f98e30156a32601ba52de7459079fa10be0204bf6432ab13157f0f1f1e
++ d06beba0e3c9500c0d7b8ec16c22398810188ead46b16973c4f365a6cbc146e5
+
+
+======================================================================
+FAIL: test_index_order_is_not_material_fact_change (__main__.R1Negatives.test_index_order_is_not_material_fact_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1.py", line 30, in test_index_order_is_not_material_fact_change
+    self.assertEqual(closed_fact_identity(report([a, b])), closed_fact_identity(report([b, a])))
+AssertionError: '2138c685b4e1a153da12c1b3cbeed7966709a38951e872d16bc803ad18e56e4b' != '4ad1a0e51656f52be8cb1ce1efe4f3b1434f67cdaaf4347ddd1d277f40f34656'
+- 2138c685b4e1a153da12c1b3cbeed7966709a38951e872d16bc803ad18e56e4b
++ 4ad1a0e51656f52be8cb1ce1efe4f3b1434f67cdaaf4347ddd1d277f40f34656
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+FAILED (failures=2)

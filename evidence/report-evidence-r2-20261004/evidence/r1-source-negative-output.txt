@@ -1,0 +1,59 @@
+test_index_scope_does_not_expand_native_scope (__main__.R1SourceNegatives.test_index_scope_does_not_expand_native_scope) ... FAIL
+test_scalar_score_not_field_coverage (__main__.R1SourceNegatives.test_scalar_score_not_field_coverage) ... FAIL
+test_unpaid_bill_not_cash_paid (__main__.R1SourceNegatives.test_unpaid_bill_not_cash_paid) ... FAIL
+test_window_pending_not_hidden_by_first_history (__main__.R1SourceNegatives.test_window_pending_not_hidden_by_first_history) ... FAIL
+test_zero_bill_does_not_mean_zero_business (__main__.R1SourceNegatives.test_zero_bill_does_not_mean_zero_business) ... FAIL
+
+======================================================================
+FAIL: test_index_scope_does_not_expand_native_scope (__main__.R1SourceNegatives.test_index_scope_does_not_expand_native_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1_sources.py", line 27, in test_index_scope_does_not_expand_native_scope
+    self.assertEqual(f['status'],'FIELD_NOT_CONNECTED')
+AssertionError: 'NO_OBSERVED_OCCURRENCE_IN_BOUND_SCOPE' != 'FIELD_NOT_CONNECTED'
+- NO_OBSERVED_OCCURRENCE_IN_BOUND_SCOPE
++ FIELD_NOT_CONNECTED
+
+
+======================================================================
+FAIL: test_scalar_score_not_field_coverage (__main__.R1SourceNegatives.test_scalar_score_not_field_coverage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1_sources.py", line 30, in test_scalar_score_not_field_coverage
+    self.assertEqual(f['status'],'FIELD_NOT_CONNECTED')
+AssertionError: 'SOURCE_REPORTED' != 'FIELD_NOT_CONNECTED'
+- SOURCE_REPORTED
++ FIELD_NOT_CONNECTED
+
+
+======================================================================
+FAIL: test_unpaid_bill_not_cash_paid (__main__.R1SourceNegatives.test_unpaid_bill_not_cash_paid)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1_sources.py", line 24, in test_unpaid_bill_not_cash_paid
+    self.assertNotIn('实付',line)
+AssertionError: '实付' unexpectedly found in '- 实付费用原件 80［原件报告事实（未重验）］；event_at=2026-10-03T20:00:00+00:00，本窗原件；源SHA 9128fe94e272。'
+
+======================================================================
+FAIL: test_window_pending_not_hidden_by_first_history (__main__.R1SourceNegatives.test_window_pending_not_hidden_by_first_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1_sources.py", line 18, in test_window_pending_not_hidden_by_first_history
+    self.assertIn('SYNTHETIC_REVIEW_REQUIRED',line)
+AssertionError: 'SYNTHETIC_REVIEW_REQUIRED' not found in '- Owner动作原件 OLD［原件报告事实（未重验）］；None=2026-10-03T20:00:00+00:00，历史分列；源SHA 111111111111。'
+
+======================================================================
+FAIL: test_zero_bill_does_not_mean_zero_business (__main__.R1SourceNegatives.test_zero_bill_does_not_mean_zero_business)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/daily-report-evidence-r2/reproduce_r1_sources.py", line 33, in test_zero_bill_does_not_mean_zero_business
+    self.assertEqual(f['status'],'SOURCE_REPORTED')
+AssertionError: 'NO_OBSERVED_OCCURRENCE_IN_BOUND_SCOPE' != 'SOURCE_REPORTED'
+- NO_OBSERVED_OCCURRENCE_IN_BOUND_SCOPE
++ SOURCE_REPORTED
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.005s
+
+FAILED (failures=5)

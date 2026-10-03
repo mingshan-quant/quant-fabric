@@ -1,0 +1,30 @@
+{
+  "schema": "quant-fabric/report-evidence-qualification-plan/1",
+  "candidate_version": "report-evidence-r2-20261004",
+  "construction_status": "READY_FOR_INDEPENDENT_REVIEW_NOT_SELF_ACCEPTED",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "current_report": "qf-daily-20261004-bj0600 revision1",
+  "full_report_source_identity": "MISSING; 9458981cdac42b98 is only an unverified prefix",
+  "native_inputs": [
+    "seal/current and actual revision JSON/MD/delivery originals",
+    "physical installed reporting_snapshot/reporting_dimensions/operating_report bodies and sha256",
+    "native source-index fields.scope and native known/expected FIELDS unit bindings; no index-self-defined business scope",
+    "applicable actual original publisher governance and original Hermes independent review"
+  ],
+  "compatibility": {
+    "old_missing_owner_vs_empty": "EXACT_DIGEST_EQUAL",
+    "same_facts_reorder": "EXACT_DIGEST_EQUAL",
+    "r1_nonempty_owner_request_bound_hashes": "NOT_AUTOMATICALLY_MIGRATED; originals must retain old identity and be adjudicated by applicable producer/reviewer if such actual pending items exist",
+    "known_at_source_receipt_and_provenance": "retained JSON; do not rewrite seals or original receipts",
+    "new_changed_removed_qualified_facts": "material identity remains detectable",
+    "scope_missing_or_mismatch": "source status FIELD_NOT_CONNECTED; no bounded nonoccurrence or full Mission claim"
+  },
+  "review_start_requires_its_own_future_receipt": false,
+  "builder_can_self_sign": false,
+  "recipient": "Original Hermes applicable independent review; original report publisher adoption. Dot existing custody responsibility. Mac A not reopened.",
+  "native_replay": "NOT_RUN",
+  "natural_delivery": "NOT_RUN",
+  "B_governance_cycle": "NOT_VERIFIED",
+  "paid_or_request002_authorized": false
+}

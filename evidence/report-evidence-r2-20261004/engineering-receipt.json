@@ -1,0 +1,72 @@
+{
+  "schema": "quant-fabric/report-evidence-r2-engineering-receipt/1",
+  "original_task_id": "source24-loader-offline-20261003",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "delegation_current_turn_prefix_only": "01a10426",
+  "full_current_runtime_task_id": "NOT_EXPOSED",
+  "branch": "codex/source24-loader-offline-20261003",
+  "candidate_version": "report-evidence-r2-20261004",
+  "status": "BOUNDED_OFFLINE_CANDIDATE_NOT_ACCEPTED",
+  "runtime": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.18.44",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "cwd": "/workspace/daily-report-evidence-r2",
+    "shell": "bash",
+    "model_routing": "NOT_EXPOSED"
+  },
+  "startup_condition": {
+    "first_tools_exec_command": "TypeError: tools.exec_command is not a function; environment was starting; no Shell command ran",
+    "after_ready_environment_context": "same Shell tool became available; ordinary checks succeeded; no alternate route"
+  },
+  "reproductions": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python reproduce_r1.py",
+      "exit_code": 1,
+      "tests": 2,
+      "expected_failures": 2,
+      "output": "evidence/r1-negative-output.txt"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python reproduce_r1_sources.py",
+      "exit_code": 1,
+      "tests": 5,
+      "expected_failures": 5,
+      "output": "evidence/r1-source-negative-output.txt"
+    }
+  ],
+  "regressions": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_r2",
+    "exit_code": 0,
+    "tests": 20,
+    "elapsed_test_seconds": 0.222,
+    "native_shell_wall_seconds": 0.346397345,
+    "output": "evidence/r2-tests.txt",
+    "input_class": "EXPLICIT_SYNTHETIC_OFFLINE_ONLY"
+  },
+  "scope": "Three functions in two candidate files; two runtime dependency bytes identical; all other top-level function AST equal r1",
+  "simulation_limit": "Real generate/locks/files/correction request validation in synthetic TemporaryDirectory only; collector/project_report/render_markdown explicitly substituted; no real publisher/Hub report",
+  "original_report_replay": "NOT_RUN_MISSING_ORIGINAL_BUNDLE",
+  "installed_hash_check": "NOT_RUN_MISSING_NATIVE_INSTALLED_IDENTITY",
+  "natural_delivery": "NOT_RUN",
+  "performance": "NOT_RUN_NO_15S_OR_28X_CLAIM",
+  "old_suites": "NOT_RERUN",
+  "old_seal_json": "NO_READ_NO_WRITE; synthetic seal/revision bytes invariant verified",
+  "qualification": "See qualification-plan.json; original publisher and Hermes still required",
+  "production_execution": false,
+  "independent_acceptance": false,
+  "economic_evidence_created": false,
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "production_write": false,
+    "root_governance_edit": false,
+    "queue_registration": false,
+    "model_or_paid_API": false,
+    "worker": false,
+    "request002": false,
+    "mac_restart": false,
+    "new_task": false
+  }
+}
