@@ -7,33 +7,38 @@
   "candidate_version": "loader-retirement-r1",
   "scope": "engineering_custody_only",
   "production_execution": false,
-  "commit": "935b08a079b7787aa9a355590a528a091fc8b1e0",
-  "tree": "b61e05d3126f64c29dec69e37605be4994011270",
+  "commit": "540132000de5fa270582d0e2c7b7d741f13362cb",
+  "tree": "1f2e1468f4b1bbefc19d971f1959cd8bcb8d1497",
   "files": [
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/retire_r14_versioned.py",
-      "size_bytes": 11722,
-      "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03"
+      "size_bytes": 12166,
+      "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/test_retirement_entry.py",
-      "size_bytes": 25008,
-      "sha256": "90424611391f1f9ec36c061a2de6b6ba117b5ab98933c18aa723a74fc713f646"
+      "size_bytes": 28491,
+      "sha256": "cd2246dd9cffd931a4f8ac85a9b53ccf18ca40dff29c0df66ba3bdeddff86731"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/qualification-contract.json",
-      "size_bytes": 10415,
-      "sha256": "fa29e3da528c622da4de89385a218e1493466adaed85adb1fe6bdfa105a82fec"
+      "size_bytes": 12170,
+      "sha256": "9d081a7e2b37a665b759355419e2e36e4cabae96d49b399692c4d8c79918ed2f"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/README.md",
-      "size_bytes": 4657,
-      "sha256": "ec88185b49df4d06928603fdadef870f1680a96c726ed300da9006fb5e5d2216"
+      "size_bytes": 6028,
+      "sha256": "e5ac5b6c6fadba1c9465ee760c6f2aedddce1c9406bbfffeae6a8ba45d876ae3"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/receipt.json",
-      "size_bytes": 15775,
-      "sha256": "fcb7947eaef67faeb37e89243327891ac0956bbfb7b2c2d0765d8b9d1210b748"
+      "size_bytes": 19814,
+      "sha256": "0efad5d108f3ff5eb289c8865855c0036277f67f360cabbf34ad58f6161f5af8"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/crash-window-evidence.json",
+      "size_bytes": 27952,
+      "sha256": "5ebdc4ba72b1fb7e784ec2e13689bf13cd953a57d2e844d8bfa94519056ac413"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/prewrite_r14.py",
@@ -74,17 +79,18 @@
     "parent_readonly_commit": "d5c92d5887f9fb65d2d52e1d635de48981c82210",
     "fixed_original_engineering_manifest_commit": "13c85f9b1f86fd8895fe478f2836d99f6709c760",
     "fixed_original_R14_caller_commit": "78d3b451c51619126b4fe9249c7d11e56617498c",
-    "fixed_prewrite_evidence_commit": "86a7c5eb868f704da13bdfddfc34854ca1bb6e4d"
+    "fixed_prewrite_evidence_commit": "86a7c5eb868f704da13bdfddfc34854ca1bb6e4d",
+    "parent_retirement_candidate_commit": "33359e2f72cfa5125917173ade2fda4315e00ff3"
   },
   "entry": {
     "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/retire_r14_versioned.py",
     "proposed_Hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
-    "sha256": "952100783a7691ebdb4bac2a1ac8c591d5a300c4494afa12d44de9f56f1e0c03",
+    "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c",
     "Hub_status": "PROPOSED_NEW_CANDIDATE_NOT_INSTALLED"
   },
   "qualification_contract": {
     "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-retirement-r1/qualification-contract.json",
-    "sha256": "fa29e3da528c622da4de89385a218e1493466adaed85adb1fe6bdfa105a82fec"
+    "sha256": "9d081a7e2b37a665b759355419e2e36e4cabae96d49b399692c4d8c79918ed2f"
   },
   "existing_prewrite": {
     "scope": "SOURCE24_LOADER_READ_ONLY_PREWRITE_V1",
@@ -107,14 +113,25 @@
     "readonly_CLI": "UNCHANGED"
   },
   "tests": {
-    "command": "python -B -m unittest -v test_retirement_entry",
-    "tests": 16,
-    "seconds": 0.495,
+    "focused_tests": [
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_rollback_crash_after_CAS_blocks_retirement_and_recovers_receipt_only test_retirement_entry.RetirementEntryTests.test_completed_receipt_guard_reads_config_inside_original_fences test_retirement_entry.RetirementEntryTests.test_partial_retirement_before_config_without_receipt_can_still_resume",
+        "tests": 3,
+        "seconds": 0.151,
+        "exit_code": 0
+      },
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_fresh_explicit_rollback_preserves_receipts_and_does_not_rearm test_retirement_entry.RetirementEntryTests.test_real_phase_write_holds_all_fences_and_replay_is_idempotent",
+        "tests": 2,
+        "seconds": 0.09,
+        "exit_code": 0
+      }
+    ],
+    "tests": 5,
     "exit_code": 0,
-    "real_new_guards_and_original_filesystem_kernel": true,
-    "crypto_and_historical_material_boundaries_mocked": true,
+    "full_old_suite_rerun": false,
     "full_current_Hub_chain": false,
-    "old_prewrite_or_previous_suites_rerun": false
+    "crypto_and_historical_material_boundaries_mocked": true
   },
   "custody_submission": "NOT_REQUESTED; existing queue and old Source24 custody preserved",
   "untested_current_Hub_dependencies": [
@@ -138,5 +155,25 @@
     "research_dispatch": false,
     "economic_evidence": 0,
     "deployment": false
+  },
+  "rollback_crash_window_revision": {
+    "result": "CONFIRMED_OFFLINE_AND_WRAPPER_GUARDED",
+    "constraint": "Under the original fences, completed retirement receipt plus any active config other than the disabled after-image rejects retirement before phase_write. This includes restored before-image with missing rollback receipt. Partial retirement without completed receipt still resumes. Explicit currently applicable intent-bound rollback may finish the original missing receipt; no marker or kernel change.",
+    "focused_tests": [
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_rollback_crash_after_CAS_blocks_retirement_and_recovers_receipt_only test_retirement_entry.RetirementEntryTests.test_completed_receipt_guard_reads_config_inside_original_fences test_retirement_entry.RetirementEntryTests.test_partial_retirement_before_config_without_receipt_can_still_resume",
+        "tests": 3,
+        "seconds": 0.151,
+        "exit_code": 0
+      },
+      {
+        "command": "python -B -m unittest -v test_retirement_entry.RetirementEntryTests.test_fresh_explicit_rollback_preserves_receipts_and_does_not_rearm test_retirement_entry.RetirementEntryTests.test_real_phase_write_holds_all_fences_and_replay_is_idempotent",
+        "tests": 2,
+        "seconds": 0.09,
+        "exit_code": 0
+      }
+    ],
+    "review_required": "Parent/Mac/Hermes review exact revised bytes; not accepted for execution",
+    "evidence_sha256": "5ebdc4ba72b1fb7e784ec2e13689bf13cd953a57d2e844d8bfa94519056ac413"
   }
 }
