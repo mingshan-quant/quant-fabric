@@ -1,0 +1,133 @@
+{
+  "schema": "quant-fabric/receiver-independent-final-review/1",
+  "task_id": "source24-loader-offline-20261003",
+  "recorded_at_utc": "2026-10-03T00:25:15Z",
+  "reviewed_source_commit": "379e983c538bc1dc59378c84de1f3e890b68fa5d",
+  "tree": "0be3f4cfe55781999ecf7e724ab4974161d663b5",
+  "independent_role": "Cloud read-only reviewer; Mac remains receiver author and onsite integrator",
+  "source_files": [
+    {
+      "path": "tools/hub_github_delivery.py",
+      "size_bytes": 24080,
+      "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+      "git_blob_sha": "b8a42641c463468e1dff8653fe360b8f331b8330"
+    },
+    {
+      "path": "tests/test_hub_github_delivery.py",
+      "size_bytes": 17489,
+      "sha256": "4ceb57d17914aaefa4abfa5fcb77d65e538395368695475120b2b9e21c9bca9a",
+      "git_blob_sha": "f45e9544b8d81841d978b83357cfeb082c284772"
+    },
+    {
+      "path": "deploy/hub_github/install.py",
+      "size_bytes": 13000,
+      "sha256": "17c0c87117fda353f0b86f18d912c9b2d40b84bba7b21f4d04f02ed9a366d8c2",
+      "git_blob_sha": "a2e91485bd0e722988e1590e43ecf30b0704f101"
+    },
+    {
+      "path": "tests/test_hub_github_install.py",
+      "size_bytes": 11178,
+      "sha256": "4c87caf54b074f1f7e094666c94401dd89728be8e88defcdd56df6540dc1ce82",
+      "git_blob_sha": "f1974c61db3fd18b8e5a3480404643ebce8ac0e7"
+    }
+  ],
+  "actual_runs": [
+    {
+      "cwd": "/tmp/source24-receiver-review-379e983",
+      "command": "python3 -B tests/test_hub_github_delivery.py -v",
+      "exit_code": 0,
+      "tests": 26,
+      "unittest_seconds": 16.671
+    },
+    {
+      "cwd": "/tmp/source24-receiver-review-379e983",
+      "command": "python3 -B tests/test_hub_github_install.py -v",
+      "exit_code": 0,
+      "tests": 7,
+      "unittest_seconds": 0.039
+    },
+    {
+      "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12",
+      "command": "python3 -B offline-loader-20261003/probe_receiver_final_review.py /tmp/source24-receiver-review-379e983/tools/hub_github_delivery.py /tmp/source24-fixed-delivery-definition.json /tmp/source60-final-remote-readback.json",
+      "exit_code": 0,
+      "kind": "local pinned snapshot only"
+    }
+  ],
+  "historical_evidence": {
+    "commit": "1e86734e5b47ed3cdd94a6ae058999f10a249b8c",
+    "tests": 26,
+    "unittest_seconds": 16.59,
+    "confirmed_1024_path_metadata_limit": "GIT_OUTPUT_LIMIT",
+    "superseded_by": "Final restores MAX_PATH=250; obsolete 1024 edge was not repeated."
+  },
+  "final_receiver_scope": {
+    "MAX_PATH": 250,
+    "component_limit": 255,
+    "added_prefix": "candidates/g1g2/",
+    "native_compare_base": "d40a861bde84efe97898b289c7a7dae151c19660",
+    "native_changed_files": [
+      "tools/hub_github_delivery.py",
+      "tests/test_hub_github_delivery.py"
+    ],
+    "max_files": 32,
+    "max_file_bytes": 2000000,
+    "max_total_bytes": 8000000,
+    "cache_bytes": 256000000,
+    "cycle_seconds": 45,
+    "default_minimum_poll_seconds": 300
+  },
+  "fixed_source24_packet": {
+    "commit": "c876eddbff45f901dde5e079e852dd845c897912",
+    "source_commit": "e80bd30262d423217d51553b47fbdd0227e247f1",
+    "tree": "141724acc11a3b884f9ebf32772738af3ef0a190",
+    "manifest_sha256": "63c3f483c714d7a35214a0ac3335da40457b69dbead11af43ce1ccbc35bc4a04",
+    "verified_files": 12,
+    "path_min_chars": 193,
+    "path_max_chars": 238,
+    "max_component_chars": 48,
+    "max_file_bytes": 41962,
+    "total_payload_bytes": 155467,
+    "status": "PASS_LOCAL_SNAPSHOT_STAGE_AND_RESTART_NOT_HUB_CUSTODY",
+    "backend": "Pinned snapshot adapter; native ancestry/tree metadata independently verified; temporary local stage only."
+  },
+  "guard_review": [
+    "Immutable commit/tree/file/hash/lineage and task/repository guards retained",
+    "Production execution, independent acceptance and economic evidence remain false",
+    "Installer observer/receiver CAS, unchanged live config, lock, PREPARED journal, COMMITTED receipt binding, rollback/recovery retained",
+    "Installer tests use temporary roots, fake receiver bodies and mocked runner; no real Hub writes"
+  ],
+  "judgment": {
+    "status": "ENGINEERING_READY_FOR_MAC_BOUNDED_CAS_INSTALL_OF_FINAL_RECEIVER",
+    "conditions": [
+      "Mac must check current observer/receiver/config hashes and occupancy before original CAS installer",
+      "Parent must independently read back deployment receipt before fixed Source24 custody handoff"
+    ],
+    "independent_acceptance": false,
+    "canonical_Hermes_acceptance": false,
+    "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE"
+  },
+  "source24_separate": {
+    "new_frozen_tests": 7,
+    "new_frozen_seconds": 0.038,
+    "strict_renderer": "PASS_REAL_REQUEST_EXPRESSION_V3_WITH_FROZEN_TASK_ARTIFACT",
+    "actual_registry_consumer_migration": "ABSENT",
+    "real_version_guard": "VersionDrift:supply_version:current_disk_identity before governance imports",
+    "accepted_v4_scope": "MISSING",
+    "three_new_originals": "supplied and hash-verified; no longer missing",
+    "full_initial_material_archive_proof": "NOT_ESTABLISHED; further originals/template/spec/bundle and applicable decision remain"
+  },
+  "execution": {
+    "receiver_code_edited": false,
+    "installer_code_edited": false,
+    "real_external_stage": false,
+    "production_install": false,
+    "queue_written": false,
+    "paid_calls": false,
+    "model_calls": false,
+    "production_execution": false,
+    "independent_acceptance": false,
+    "economic_evidence_created": false,
+    "runtime": "Linux / Python 3.12.14",
+    "actual_model_routing": "NOT_EXPOSED"
+  }
+}
