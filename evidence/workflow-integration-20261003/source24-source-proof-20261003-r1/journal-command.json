@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-10-03T15:55:49.042Z",
+  "ordinal": 309440,
+  "type": "event_msg",
+  "payload": {
+    "type": "item_completed",
+    "thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "turn_id": "01a10265-c3ef-7051-8349-e3afffdc486e",
+    "item": {
+      "type": "CommandExecution",
+      "id": "exec-e641771b-ea52-4606-b581-6cde1e3c1a25",
+      "process_id": "38556",
+      "command": [
+        "/bin/zsh",
+        "-lc",
+        "ssh cloud-hub-01 'journalctl -u qf-source24-no-dispatch-source-proof-20261003 --no-pager -n 8 -o short-iso; date -u +%Y-%m-%dT%H:%M:%SZ'"
+      ],
+      "cwd": "file:///Users/dengmingshan/Documents/%E9%98%BF%E9%87%8C%E4%BA%91%E5%88%86%E5%B8%83%E5%BC%8F%E9%87%8F%E5%8C%96%E9%A1%B9%E7%9B%AE%E7%BB%84",
+      "parsed_cmd": [
+        {
+          "type": "unknown",
+          "cmd": "ssh cloud-hub-01 'journalctl -u qf-source24-no-dispatch-source-proof-20261003 --no-pager -n 8 -o short-iso; date -u +%Y-%m-%dT%H:%M:%SZ'"
+        }
+      ],
+      "source": "unified_exec_startup",
+      "status": "completed",
+      "stdout": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n-- Logs begin at Fri 2026-09-18 07:06:02 CST, end at Sat 2026-10-03 23:55:48 CST. --\n2026-10-03T23:54:08+0800 cloud-hub-01 systemd[1]: Started /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py --root /opt/quant-fabric --manifest /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json --manifest-sha256 0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f.\n2026-10-03T23:54:10+0800 cloud-hub-01 systemd[1]: qf-source24-no-dispatch-source-proof-20261003.service: Succeeded.\n2026-10-03T15:55:48Z\n",
+      "stderr": "",
+      "aggregated_output": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n-- Logs begin at Fri 2026-09-18 07:06:02 CST, end at Sat 2026-10-03 23:55:48 CST. --\n2026-10-03T23:54:08+0800 cloud-hub-01 systemd[1]: Started /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py --root /opt/quant-fabric --manifest /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json --manifest-sha256 0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f.\n2026-10-03T23:54:10+0800 cloud-hub-01 systemd[1]: qf-source24-no-dispatch-source-proof-20261003.service: Succeeded.\n2026-10-03T15:55:48Z\n",
+      "exit_code": 0,
+      "duration": {
+        "secs": 4,
+        "nanos": 507232167
+      },
+      "formatted_output": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n-- Logs begin at Fri 2026-09-18 07:06:02 CST, end at Sat 2026-10-03 23:55:48 CST. --\n2026-10-03T23:54:08+0800 cloud-hub-01 systemd[1]: Started /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py --root /opt/quant-fabric --manifest /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/manifest.json --manifest-sha256 0d375862478f4dc9768245045f55fac2c0f6885cf614f3882cfbd8a26aee8a8f.\n2026-10-03T23:54:10+0800 cloud-hub-01 systemd[1]: qf-source24-no-dispatch-source-proof-20261003.service: Succeeded.\n2026-10-03T15:55:48Z\n"
+    },
+    "started_at_ms": 1791042944534,
+    "completed_at_ms": 1791042949042
+  }
+}

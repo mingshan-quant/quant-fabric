@@ -1,5 +1,11 @@
 # 当前状态与精确接棒
 
+## 2026-10-04 00:45：新16件托管收到，预准入合同反例已交原Cloud
+
+原R2/HELD正式范围不重做。新准备/owner-route同内容短路径包16件66124B已由原Hub接收，GitHub反馈567d5a31、identity a69d9dcc；这次由Mac触发，不是原Hermes已领取，也不是runtime接受。Source24源码闭包PASS后，真实migration.resolve仍因policy引用多bytes字段而exit1；旧adapter两常量修订不够。失败原件已保全，原Cloud同task/turn01a10298已实际接窄兼容返修，不争写生产、不修改冻结scope或放002。
+
+当前上级治理指针仍指到期envelope；successor12子政策有效期与旧工程receiver分别核，不能互相代证。原Hermes新scope实际claim/未耗资源尚未证，Dot沿原持久责任接办理；GitHub托管/通知ACK不代执行。Google两个原01已直接完整读回固定50039，新的实质反例待原链补记；经济新增0、整条无人研究链仍PARTIAL。详细范围及原始身份见[当前接棒](SOURCE24_NEXT_REVIEW_INTAKE_20261003.md)。
+
 ## 2026-10-03 23:59：复用R2正式范围，下一runtime独审尚未领取
 
 SOP固定Drive现已2.17，40730B/SHA a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c；AGENTS工程快照已对应，2.16保留历史。23:54真实Hub只读新进程核R2原签署/Registry/24源码闭包exit0，不重跑HELD、不新增费用或Worker。源码资格不代runtime资格。

@@ -1,0 +1,140 @@
+{
+  "Worker_runs": 0,
+  "delivery_identity": "a69d9dcc8b6e16a69ff7514538fcfab0e62ad2cceb64431ba225a3f8cc491b41",
+  "formal_acceptance": false,
+  "maximum_path_length": 88,
+  "members": [
+    {
+      "bytes": 6493,
+      "original_blob_id": "489e9f2d67312ace782890533a7da400df8e6803",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/consumed-sources.json",
+      "sha256": "d1fd3bb09ba47f3b5bf25426402095a3f66649291e559d345980763bfca9cdf3"
+    },
+    {
+      "bytes": 1512,
+      "original_blob_id": "c792b61514ea436ff936c0be3a746f73d8910eab",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/hermes-material-request.json",
+      "sha256": "d776e91ae67a9e4c995f9d0fa85fd41780cec614c75fe24332b9ea09ac200b9c"
+    },
+    {
+      "bytes": 4957,
+      "original_blob_id": "db498edc71515fd5ca300c062e86b282105ced9f",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/no-dispatch-check-plan.json",
+      "sha256": "7587850deda160681eaa9a430c7f3a2143c9d662dbb624325b4282d31455280e"
+    },
+    {
+      "bytes": 2217,
+      "original_blob_id": "fb133c8f99c2ddc7172916508bee952a54c240be",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/preparation-receipt.json",
+      "sha256": "c70e688b561a374325ea9ddc9a3a579fae0486dc58402c0ef6c57e9bb7903d74"
+    },
+    {
+      "bytes": 3867,
+      "original_blob_id": "242c1bb3401fdfc9a340f9722c35757891cda01b",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/receiver-capability.json",
+      "sha256": "093534d464a6354083cf290c5bfecf91c22e9ef2b4213896b1ce8262d23dac26"
+    },
+    {
+      "bytes": 14655,
+      "original_blob_id": "afe8885d66c5fbb6c74a3f74aa3b2de9eaf9c1ac",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/runtime-manifest.proposal.json",
+      "sha256": "49d0c0879f55ffbea6b78e58b0f4c228815fcdfad1ad594283383693a08275f9"
+    },
+    {
+      "bytes": 5410,
+      "original_blob_id": "236d6dfb5eb4dd7d3a58fd4fff64a21e3c494cfe",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/test_preparation.py",
+      "sha256": "14f4989b53a7a700e91bf929548ffea5380bd1c9be5748af9518702b06a6b376"
+    },
+    {
+      "bytes": 2018,
+      "original_blob_id": "aff5059dfb6aebf921342893c25b39a1b8b2f904",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/preparation/delivery-preparation-index.json",
+      "sha256": "42d8132367c3c91e2607ca39d7ac1dc761a653fe84792156504ca12bd2d2056d"
+    },
+    {
+      "bytes": 1737,
+      "original_blob_id": "0bf8074978282bc93ae939d5455ed57d9dc43075",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/README.md",
+      "sha256": "8c8ebc415d662b2440c9160dd0c308ec3bee9f440d98a37f67bebb0723d23bba"
+    },
+    {
+      "bytes": 2642,
+      "original_blob_id": "98751a3cef28c8b735a9e212adf365864101bf78",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/build_candidate.py",
+      "sha256": "d45f490977a4a1ec318b7d87a0f290b42dc8b14e01d34dd3e8fde049f5f08a47"
+    },
+    {
+      "bytes": 2648,
+      "original_blob_id": "d0abd3fa4513f8761ff0194112bdb6988c874075",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/consumer-owner-scope.proposal.json",
+      "sha256": "f5cb560b5f296ee17d32e3d4cb33276966a4c3890173a7a8fc0840e401fa7926"
+    },
+    {
+      "bytes": 2249,
+      "original_blob_id": "ee59bda8947e1bcdbb349b5b3ee991fd3755d6ae",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/engineering-receipt.json",
+      "sha256": "861338aef9cbf83db14912c7864af25e6e76de00163765588415256f06b43608"
+    },
+    {
+      "bytes": 4887,
+      "original_blob_id": "b28ff4a4b4bc36b25eea13e2147400073fb13dbe",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/preparation-publication-readback.json",
+      "sha256": "1a84a6a210d5a45971473183c7f7bee272b1a739ccfa5cb1b085ef901ccaebdc"
+    },
+    {
+      "bytes": 2075,
+      "original_blob_id": "26c835b84d59555a9fa5d302bb2d210c7d5b85be",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/route-candidate-definition.json",
+      "sha256": "77b67813595c65f1ba7b09e58d67eb441e668e7ac5e37a0e17853b8330bc1fd1"
+    },
+    {
+      "bytes": 7021,
+      "original_blob_id": "0ce8ae34501bd485a36e32f59dd96ac95a42b9f6",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/test_owner_route.py",
+      "sha256": "14f74fbca2045dd5c575186a9e0717bea00390a2e1d3beb05d348ad7dc3922ad"
+    },
+    {
+      "bytes": 1736,
+      "original_blob_id": "9325dcfcd16b950ec8e56efb475a9236a13b77b5",
+      "original_bytes_equal": true,
+      "path": "evidence/source24-next-review-20261003/owner-route/delivery-definition.json",
+      "sha256": "590d6263405aae6d9a1c793a9fcd798db66b239df2504311316a252cf4c3ea36"
+    }
+  ],
+  "observed_at_utc": "2026-10-03T16:12:32.392480+00:00",
+  "packet_commit": "683fbc6fe78272f18dce0a94b80a19ebf5bce7ff",
+  "paid_calls": 0,
+  "real_Hub_reception": false,
+  "request": {
+    "branch": "codex/source24-loader-offline-20261003",
+    "commit": "27e3a48cefeaae11e03b12fd52c3f89f1900ef7b",
+    "manifest_path": "evidence/source24-next-review-20261003/engineering-custody-manifest.json",
+    "manifest_sha256": "b875f6f6e2b82838ba3259dc65adffc7193a56ebf15b0dbf07442258c64e4e1e",
+    "production_execution": false,
+    "repository": "aba415319ming/quant-fabric",
+    "repository_id": 1400728485,
+    "schema": "quant-fabric/github-delivery-request/1",
+    "scope": "engineering_custody_only",
+    "task_id": "source24-next-review-custody-r1-20261003-683fbc6fe782"
+  },
+  "request002_release": false,
+  "schema": "source24-fixed-next-review-custody-validation/1",
+  "status": "EXISTING_CUSTODY_CONTRACT_PASS_NOT_HUB_RECEIVED",
+  "total_bytes": 66124
+}

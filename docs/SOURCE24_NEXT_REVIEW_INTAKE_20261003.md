@@ -1,5 +1,21 @@
 # Source24：已接收范围与下一独审边界
 
+## 2026-10-04 00:45：新托管已收，实际解析反例正在原Cloud返修
+
+本次新托管不是旧19件接收：16件/66124B，payload683fbc6，元数据27e3a48，manifest SHA b875f6f6e2b82838ba3259dc65adffc7193a56ebf15b0dbf07442258c64e4e1e。Dot控制队列a774e783保留旧R2历史；原Hub接收器00:28:42.409780实际接收，identity a69d9dcc8b6e16a69ff7514538fcfab0e62ad2cceb64431ba225a3f8cc491b41，GitHub回证567d5a31ca2587d802d28232e60b8959db03900c。触发为Mac_original_integration，不冒自然触发；状态仍为托管核验、未独立接受，不是Hermes claim。
+
+真实源闭包通过后，另一次受限只读预准入解析exit1，报consumer_migration:policy_and_effects。实际scope.policy含bytes=5261，但resolver要求精确等于只有path/sha256的policy_ref；路径、哈希、policy_id、schema和scope键集匹配。原始失败与机械条件对账见[失败原件索引](../evidence/workflow-integration-20261003/source24-source-proof-20261003-r1/resolve-failure-index.json)和[引用形状分析](../evidence/workflow-integration-20261003/source24-source-proof-20261003-r1/policy-shape-analysis.json)。这是生产工程反例，不是经济Reject；不证明后续descriptor或签署门已经通过。
+
+原Cloud同任务01a0fea2-92db-7268-a6ac-326d6661102f已实际领取turn01a10298-4c45-711d-8ea6-d47200645db7，限定版本化兼容候选、负例及资格迁移定义在途。Mac没有改已接受scope/签署/原费用，没有运行完整observer或放002。只改adapter两常量就可继续的路线已被真实反例否定；不能删严格guard、静默改旧scope或用旧签署担保新源码。
+
+资源另核：活动development_governance指针的上级envelope e1f03c8f已于北京时间9月27日04:41:29.012197到期；旧工程receiver epoch于10月2日15:27:28.466267到期且已退役。它们不能授予新runtime独审。successor12自身政策仍到10月7日21:49:29，不能据上级旧指针把当前子政策改成无效；该政策也不等于新的工程审阅额度。尚未证明原Hermes有本scope未耗资源与实际claim，Dot沿原治理办理，不以账号余额或旧intent充当授权。
+
+Google两原01已由本Mac完整读回，覆盖固定50039f8：stage98421B/SHA2fda697f…，loader83264B/SHAe8a830bb…，物理parent均01。它们尚不含本次解析失败及新托管回证；[直接读回记录](../evidence/workflow-integration-20261003/source24-source-proof-20261003-r1/google-existing-source-readback.json)分清覆盖，不复制全包、不写受拒02、不晋升03。新原件先保全Git/Hub，交原发布者增补；Obsidian只作为注明来源的人读镜像。
+
+本轮新增paid/Worker/经济结果均0。原accepted R2及HELD保留，runtime与无人研究尚未闭合。下面23:59为原检查点，新的实际领取和托管事实覆盖其相应在途描述。
+
+## 原23:59检查点
+
 同一Mission、原Mac集成者。事实截止2026-10-03 23:59:20北京时间（15:59:20UTC）。实际模型gpt-6.1-sol/high；服务速度未暴露，不将Standard请求记作生效。
 
 ## 复用，不重做

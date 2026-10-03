@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-10-03T16:41:32.274Z",
+  "ordinal": 310021,
+  "type": "event_msg",
+  "payload": {
+    "type": "item_completed",
+    "thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "turn_id": "01a10265-c3ef-7051-8349-e3afffdc486e",
+    "item": {
+      "type": "CommandExecution",
+      "id": "exec-c1f15c4a-a186-4755-bf23-8dda192c2644",
+      "process_id": "84074",
+      "command": [
+        "/bin/zsh",
+        "-lc",
+        "ssh cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B -c '\\''import json,pathlib,hashlib\nr=pathlib.Path('\\''\\'\\'''\\''/opt/quant-fabric'\\''\\'\\'''\\'');cfg=json.loads((r/'\\''\\'\\'''\\''09_configs/research_programs_v1.json'\\''\\'\\'''\\'').read_bytes());ref=cfg['\\''\\'\\'''\\''development_governance'\\''\\'\\'''\\''];p=r/ref['\\''\\'\\'''\\''path'\\''\\'\\'''\\''];raw=p.read_bytes();assert len(raw)<262144 and hashlib.sha256(raw).hexdigest()==ref['\\''\\'\\'''\\''sha256'\\''\\'\\'''\\''];v=json.loads(raw)\nprint(json.dumps({'\\''\\'\\'''\\''path'\\''\\'\\'''\\'':str(p),'\\''\\'\\'''\\''sha256'\\''\\'\\'''\\'':ref['\\''\\'\\'''\\''sha256'\\''\\'\\'''\\''],'\\''\\'\\'''\\''bytes'\\''\\'\\'''\\'':len(raw),'\\''\\'\\'''\\''keys'\\''\\'\\'''\\'':sorted(v),'\\''\\'\\'''\\''metadata'\\''\\'\\'''\\'':{k:v.get(k) for k in ('\\''\\'\\'''\\''schema_version'\\''\\'\\'''\\'','\\''\\'\\'''\\''resource_id'\\''\\'\\'''\\'','\\''\\'\\'''\\''allocation_id'\\''\\'\\'''\\'','\\''\\'\\'''\\''decision_id'\\''\\'\\'''\\'','\\''\\'\\'''\\''issued_at'\\''\\'\\'''\\'','\\''\\'\\'''\\''expires_at'\\''\\'\\'''\\'','\\''\\'\\'''\\''enabled'\\''\\'\\'''\\'','\\''\\'\\'''\\''limits'\\''\\'\\'''\\'','\\''\\'\\'''\\''budget'\\''\\'\\'''\\'','\\''\\'\\'''\\''resource_bound'\\''\\'\\'''\\'','\\''\\'\\'''\\''scope'\\''\\'\\'''\\'','\\''\\'\\'''\\''purposes'\\''\\'\\'''\\'','\\''\\'\\'''\\''authority'\\''\\'\\'''\\'','\\''\\'\\'''\\''max_native_calls'\\''\\'\\'''\\'','\\''\\'\\'''\\''model_calls'\\''\\'\\'''\\'','\\''\\'\\'''\\''remaining'\\''\\'\\'''\\'','\\''\\'\\'''\\''usage'\\''\\'\\'''\\'') if k in v}},sort_keys=True))'\\'''"
+      ],
+      "cwd": "file:///Users/dengmingshan/Documents/%E9%98%BF%E9%87%8C%E4%BA%91%E5%88%86%E5%B8%83%E5%BC%8F%E9%87%8F%E5%8C%96%E9%A1%B9%E7%9B%AE%E7%BB%84",
+      "parsed_cmd": [
+        {
+          "type": "unknown",
+          "cmd": "ssh cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B -c '\\''import json,pathlib,hashlib\nr=pathlib.Path('\\''\\'\\'''\\''/opt/quant-fabric'\\''\\'\\'''\\'');cfg=json.loads((r/'\\''\\'\\'''\\''09_configs/research_programs_v1.json'\\''\\'\\'''\\'').read_bytes());ref=cfg['\\''\\'\\'''\\''development_governance'\\''\\'\\'''\\''];p=r/ref['\\''\\'\\'''\\''path'\\''\\'\\'''\\''];raw=p.read_bytes();assert len(raw)<262144 and hashlib.sha256(raw).hexdigest()==ref['\\''\\'\\'''\\''sha256'\\''\\'\\'''\\''];v=json.loads(raw)\nprint(json.dumps({'\\''\\'\\'''\\''path'\\''\\'\\'''\\'':str(p),'\\''\\'\\'''\\''sha256'\\''\\'\\'''\\'':ref['\\''\\'\\'''\\''sha256'\\''\\'\\'''\\''],'\\''\\'\\'''\\''bytes'\\''\\'\\'''\\'':len(raw),'\\''\\'\\'''\\''keys'\\''\\'\\'''\\'':sorted(v),'\\''\\'\\'''\\''metadata'\\''\\'\\'''\\'':{k:v.get(k) for k in ('\\''\\'\\'''\\''schema_version'\\''\\'\\'''\\'','\\''\\'\\'''\\''resource_id'\\''\\'\\'''\\'','\\''\\'\\'''\\''allocation_id'\\''\\'\\'''\\'','\\''\\'\\'''\\''decision_id'\\''\\'\\'''\\'','\\''\\'\\'''\\''issued_at'\\''\\'\\'''\\'','\\''\\'\\'''\\''expires_at'\\''\\'\\'''\\'','\\''\\'\\'''\\''enabled'\\''\\'\\'''\\'','\\''\\'\\'''\\''limits'\\''\\'\\'''\\'','\\''\\'\\'''\\''budget'\\''\\'\\'''\\'','\\''\\'\\'''\\''resource_bound'\\''\\'\\'''\\'','\\''\\'\\'''\\''scope'\\''\\'\\'''\\'','\\''\\'\\'''\\''purposes'\\''\\'\\'''\\'','\\''\\'\\'''\\''authority'\\''\\'\\'''\\'','\\''\\'\\'''\\''max_native_calls'\\''\\'\\'''\\'','\\''\\'\\'''\\''model_calls'\\''\\'\\'''\\'','\\''\\'\\'''\\''remaining'\\''\\'\\'''\\'','\\''\\'\\'''\\''usage'\\''\\'\\'''\\'') if k in v}},sort_keys=True))'\\'''"
+        }
+      ],
+      "source": "unified_exec_startup",
+      "status": "completed",
+      "stdout": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n{\"bytes\": 4478, \"keys\": [\"base_policy\", \"caps\", \"child_caps\", \"delegation_id\", \"expires_at\", \"governance_decision\", \"history_policies\", \"material_descriptor\", \"material_source_policy\", \"max_children\", \"no_refill\", \"no_refund\", \"old_charges\", \"old_reserved_worker_seconds\", \"owner_source\", \"parent_limits\", \"predecessor_envelope\", \"predecessor_policy\", \"schema_version\", \"worker_manifest\"], \"metadata\": {\"expires_at\": \"2026-09-26T20:41:29.012197+00:00\", \"schema_version\": \"research_development_parent_allocation_v2\"}, \"path\": \"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json\", \"sha256\": \"e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1\"}\n",
+      "stderr": "",
+      "aggregated_output": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n{\"bytes\": 4478, \"keys\": [\"base_policy\", \"caps\", \"child_caps\", \"delegation_id\", \"expires_at\", \"governance_decision\", \"history_policies\", \"material_descriptor\", \"material_source_policy\", \"max_children\", \"no_refill\", \"no_refund\", \"old_charges\", \"old_reserved_worker_seconds\", \"owner_source\", \"parent_limits\", \"predecessor_envelope\", \"predecessor_policy\", \"schema_version\", \"worker_manifest\"], \"metadata\": {\"expires_at\": \"2026-09-26T20:41:29.012197+00:00\", \"schema_version\": \"research_development_parent_allocation_v2\"}, \"path\": \"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json\", \"sha256\": \"e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1\"}\n",
+      "exit_code": 0,
+      "duration": {
+        "secs": 5,
+        "nanos": 38391166
+      },
+      "formatted_output": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n{\"bytes\": 4478, \"keys\": [\"base_policy\", \"caps\", \"child_caps\", \"delegation_id\", \"expires_at\", \"governance_decision\", \"history_policies\", \"material_descriptor\", \"material_source_policy\", \"max_children\", \"no_refill\", \"no_refund\", \"old_charges\", \"old_reserved_worker_seconds\", \"owner_source\", \"parent_limits\", \"predecessor_envelope\", \"predecessor_policy\", \"schema_version\", \"worker_manifest\"], \"metadata\": {\"expires_at\": \"2026-09-26T20:41:29.012197+00:00\", \"schema_version\": \"research_development_parent_allocation_v2\"}, \"path\": \"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json\", \"sha256\": \"e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1\"}\n"
+    },
+    "started_at_ms": 1791045687235,
+    "completed_at_ms": 1791045692274
+  }
+}

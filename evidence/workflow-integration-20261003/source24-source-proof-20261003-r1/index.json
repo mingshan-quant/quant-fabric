@@ -17,6 +17,16 @@
       "bytes": 3703,
       "path": "source-proof.json",
       "sha256": "f5e03e778b647985512102679b27371aa624787e30782f1d41375a71c26291cb"
+    },
+    {
+      "bytes": 4820,
+      "path": "journal-command.json",
+      "sha256": "bdeb8c32962de577b87f3359745c4650528d03cfff747e7a812dd0a1b909e665"
+    },
+    {
+      "bytes": 7513,
+      "path": "intake-preflight-command.json",
+      "sha256": "62b7df3e08d992297521aa8dc052a45d4b5a537aac63c017f76f538909280a1f"
     }
   ],
   "formal_acceptance": false,

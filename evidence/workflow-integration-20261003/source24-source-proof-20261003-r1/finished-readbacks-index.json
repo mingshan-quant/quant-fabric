@@ -1,0 +1,35 @@
+{
+  "Worker_runs": 0,
+  "files": [
+    {
+      "bytes": 12087,
+      "completed_at_utc": "2026-10-03T16:45:26.778Z",
+      "path": "next-custody-live-readback-command.json",
+      "sha256": "32852297e67404c16c8247aba891af6a2ea23ad43ce154a9934b426e364dbc8f"
+    },
+    {
+      "bytes": 10660,
+      "completed_at_utc": "2026-10-03T16:38:10.995Z",
+      "path": "engineering-config-resource-command.json",
+      "sha256": "ce90ac6a3f8f00be8b1e4c2877acf6120df43fff784b137c3d3e608cbe47e637"
+    },
+    {
+      "bytes": 7538,
+      "completed_at_utc": "2026-10-03T16:41:32.274Z",
+      "path": "governance-parent-reference-command.json",
+      "sha256": "91f0660b40e88bb244f6c91755ca11078b2451e16ce69ea25d12f166fa5adfda"
+    },
+    {
+      "bytes": 9741,
+      "completed_at_utc": "2026-10-03T16:43:00.858Z",
+      "path": "governance-parent-limits-command.json",
+      "sha256": "6232c24323fbc9f522eb43fc50eb5acb7f77e09e473a7556eaef2e3251393ecd"
+    }
+  ],
+  "formal_acceptance": false,
+  "new_execution": false,
+  "new_grant": false,
+  "paid_calls": 0,
+  "request002_release": false,
+  "schema": "source24-finished-bounded-readback-custody/1"
+}

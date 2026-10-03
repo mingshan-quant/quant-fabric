@@ -1,0 +1,46 @@
+{
+  "Worker_runs": 0,
+  "files": [
+    {
+      "bytes": 5731,
+      "completed_at_utc": "2026-10-03T16:18:49.390Z",
+      "original_exit_code": 1,
+      "path": "resolve-failure-command.json",
+      "sha256": "401a8f03a1b5df76d335f1e74314cd32dc60191f49c3435c4d0ee2ab05fc1e2d"
+    },
+    {
+      "bytes": 5264,
+      "completed_at_utc": "2026-10-03T16:20:07.748Z",
+      "original_exit_code": 0,
+      "path": "policy-pointer-command.json",
+      "sha256": "074f7a8668293def3c9643f6c3633a6d6accf2c1835133a04c8254c6d627ff26"
+    },
+    {
+      "bytes": 10975,
+      "completed_at_utc": "2026-10-03T16:20:41.588Z",
+      "original_exit_code": 0,
+      "path": "migration-shape-command.json",
+      "sha256": "1148572d0d30be2966a29d2cf8834c08e0d508592499dd5cefd6e38be147f368"
+    },
+    {
+      "bytes": 3664,
+      "completed_at_utc": "2026-10-03T16:28:57.950Z",
+      "original_exit_code": 0,
+      "path": "next-custody-command.json",
+      "sha256": "521e9b1d6c8d4e0a266dff2296ffe96e0435e5cb32ec8798c118135991e63133"
+    },
+    {
+      "bytes": 7373,
+      "completed_at_utc": "2026-10-03T16:29:57.093Z",
+      "original_exit_code": 0,
+      "path": "live-resolver-condition-command.json",
+      "sha256": "cd224b37311795c6d1a0ad20589766f7c53d6e2b5b98a88d34e7cbb7eceb9462"
+    }
+  ],
+  "formal_acceptance": false,
+  "new_execution": false,
+  "paid_calls": 0,
+  "request002_release": false,
+  "schema": "source24-existing-resolution-failure-custody/1",
+  "status": "SOURCE_CLOSURE_PASS_RESOLVE_FAIL"
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "source24-existing-google-source-readback/1",
+  "files": [
+    {
+      "key": "stageDrive",
+      "id": "1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1",
+      "filename": "20261003_Mac协作整合阶段原件_275719665e01.md",
+      "bytes": 98421,
+      "sha256": "2fda697f7706113667ff309408b061aa4835e4de0864179f72e7b3be601f9cf2",
+      "modified_time": "2026-10-03T16:13:07.097Z",
+      "parent_ids": [
+        "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      ],
+      "readback_kind": "complete_text",
+      "fixed_source_commit": "50039f828f47e4048fad95f604c4c55e757e6aa2",
+      "claim_source": "Direct approved Drive connector readback; not new custody or resolve failure archive"
+    },
+    {
+      "key": "loaderDrive",
+      "id": "1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j",
+      "filename": "20261003_Source24_loader重入r1_r2_来源增量.json",
+      "bytes": 83264,
+      "sha256": "e8a830bbb2ede7408231fedc7eb5c4564bf84582cf49ffe4686da2d0872a90e4",
+      "modified_time": "2026-10-03T16:14:19.063Z",
+      "parent_ids": [
+        "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+      ],
+      "readback_kind": "complete_stored_file_base64",
+      "fixed_source_commit": "50039f828f47e4048fad95f604c4c55e757e6aa2",
+      "claim_source": "Direct approved Drive connector readback; not new custody or resolve failure archive"
+    }
+  ],
+  "new_file_created": false,
+  "current_resolution_failure_or_new_custody_archived": false
+}

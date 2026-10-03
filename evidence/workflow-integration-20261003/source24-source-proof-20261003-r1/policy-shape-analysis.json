@@ -1,0 +1,31 @@
+{
+  "Worker_runs": 0,
+  "actual_resolution_exit_code": 1,
+  "candidate_fix_tested": false,
+  "conditions": {
+    "exact_scope_fields": true,
+    "same_policy_id": true,
+    "same_policy_reference": false,
+    "same_schema": true,
+    "transport_effects_branch": true
+  },
+  "extra_scope_policy_fields": [
+    "bytes"
+  ],
+  "extra_values": {
+    "bytes": 5261
+  },
+  "formal_acceptance": false,
+  "interpretation": "Exact reference shape rejects matching path/hash with bytes metadata.",
+  "live_migration_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+    "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+  },
+  "next_layers_not_proven": "Later descriptors, source binding and signature still need applicable review.",
+  "observation_sha256": "1148572d0d30be2966a29d2cf8834c08e0d508592499dd5cefd6e38be147f368",
+  "paid_calls": 0,
+  "production_change": false,
+  "request002_release": false,
+  "same_common_values": true,
+  "schema": "source24-preserved-policy-reference-counterexample/1"
+}

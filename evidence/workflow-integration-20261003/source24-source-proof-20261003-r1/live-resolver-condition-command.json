@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-10-03T16:29:57.093Z",
+  "ordinal": 309815,
+  "type": "event_msg",
+  "payload": {
+    "type": "item_completed",
+    "thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "turn_id": "01a10265-c3ef-7051-8349-e3afffdc486e",
+    "item": {
+      "type": "CommandExecution",
+      "id": "exec-c6a511dd-fcdc-428b-9b8f-4ac8cb6c0b2e",
+      "process_id": "71917",
+      "command": [
+        "/bin/zsh",
+        "-lc",
+        "ssh cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B -c '\\''from pathlib import Path\np=Path('\\''\\'\\'''\\''/opt/quant-fabric/10_scripts/research_supply_migration.py'\\''\\'\\'''\\'')\nlines=p.read_text().splitlines()\nprint('\\''\\'\\'''\\''\\n'\\''\\'\\'''\\''.join('\\''\\'\\'''\\''%d:%s'\\''\\'\\'''\\''%(i+1,lines[i]) for i in range(247,273)))'\\'''"
+      ],
+      "cwd": "file:///Users/dengmingshan/Documents/%E9%98%BF%E9%87%8C%E4%BA%91%E5%88%86%E5%B8%83%E5%BC%8F%E9%87%8F%E5%8C%96%E9%A1%B9%E7%9B%AE%E7%BB%84",
+      "parsed_cmd": [
+        {
+          "type": "unknown",
+          "cmd": "ssh cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B -c '\\''from pathlib import Path\np=Path('\\''\\'\\'''\\''/opt/quant-fabric/10_scripts/research_supply_migration.py'\\''\\'\\'''\\'')\nlines=p.read_text().splitlines()\nprint('\\''\\'\\'''\\''\\n'\\''\\'\\'''\\''.join('\\''\\'\\'''\\''%d:%s'\\''\\'\\'''\\''%(i+1,lines[i]) for i in range(247,273)))'\\'''"
+        }
+      ],
+      "source": "unified_exec_startup",
+      "status": "completed",
+      "stdout": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n248:    fields = {\"schema_version\", \"policy\", \"policy_id\", \"original_descriptors\",\n249:              \"replacement_descriptors\", \"original_source_pins\", \"replacement_source_pins\", \"effects\"}\n250:    if expression:\n251:        fields |= {\"expression_capability\", \"renderer_revision\"}\n252:    if prompt_projection:\n253:        fields |= {\"expression_capability\", \"renderer_projection\", \"reopen_basis\"}\n254:    if transport:\n255:        fields |= {\"source_authority\", \"prior_rejection\"}\n256:    layout = 'proposal_layout_resume' in scope\n257:    reviewed_terminal = 'reviewed_terminal_transition' in scope\n258:    if reviewed_terminal:\n259:        require(layout and expression, 'reviewed_terminal_requires_existing_layout')\n260:        fields |= {'reviewed_terminal_transition'}\n261:    if layout:\n262:        require(expression,'layout_requires_explicit_arithmetic')\n263:        fields |= {'proposal_layout_resume','historical_expression_migration'}\n264:    require(set(scope) == fields\n265:            and scope[\"schema_version\"] == value[\"schema_version\"] and scope[\"policy\"] == policy_ref\n266:            and scope[\"policy_id\"] == policy[\"policy_id\"]\n267:            and (transport or scope[\"effects\"] == scope_effects(scope)),\n268:            \"policy_and_effects\")\n269:    if transport:\n270:        source_pins = accepted_source60(root, scope[\"source_authority\"])\n271:        transport_source_binding(policy, scope, source_pins)\n272:        require(scope[\"original_source_pins\"] == source_pins\n273:                and scope[\"effects\"] == {\n",
+      "stderr": "",
+      "aggregated_output": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n248:    fields = {\"schema_version\", \"policy\", \"policy_id\", \"original_descriptors\",\n249:              \"replacement_descriptors\", \"original_source_pins\", \"replacement_source_pins\", \"effects\"}\n250:    if expression:\n251:        fields |= {\"expression_capability\", \"renderer_revision\"}\n252:    if prompt_projection:\n253:        fields |= {\"expression_capability\", \"renderer_projection\", \"reopen_basis\"}\n254:    if transport:\n255:        fields |= {\"source_authority\", \"prior_rejection\"}\n256:    layout = 'proposal_layout_resume' in scope\n257:    reviewed_terminal = 'reviewed_terminal_transition' in scope\n258:    if reviewed_terminal:\n259:        require(layout and expression, 'reviewed_terminal_requires_existing_layout')\n260:        fields |= {'reviewed_terminal_transition'}\n261:    if layout:\n262:        require(expression,'layout_requires_explicit_arithmetic')\n263:        fields |= {'proposal_layout_resume','historical_expression_migration'}\n264:    require(set(scope) == fields\n265:            and scope[\"schema_version\"] == value[\"schema_version\"] and scope[\"policy\"] == policy_ref\n266:            and scope[\"policy_id\"] == policy[\"policy_id\"]\n267:            and (transport or scope[\"effects\"] == scope_effects(scope)),\n268:            \"policy_and_effects\")\n269:    if transport:\n270:        source_pins = accepted_source60(root, scope[\"source_authority\"])\n271:        transport_source_binding(policy, scope, source_pins)\n272:        require(scope[\"original_source_pins\"] == source_pins\n273:                and scope[\"effects\"] == {\n",
+      "exit_code": 0,
+      "duration": {
+        "secs": 4,
+        "nanos": 563916083
+      },
+      "formatted_output": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n248:    fields = {\"schema_version\", \"policy\", \"policy_id\", \"original_descriptors\",\n249:              \"replacement_descriptors\", \"original_source_pins\", \"replacement_source_pins\", \"effects\"}\n250:    if expression:\n251:        fields |= {\"expression_capability\", \"renderer_revision\"}\n252:    if prompt_projection:\n253:        fields |= {\"expression_capability\", \"renderer_projection\", \"reopen_basis\"}\n254:    if transport:\n255:        fields |= {\"source_authority\", \"prior_rejection\"}\n256:    layout = 'proposal_layout_resume' in scope\n257:    reviewed_terminal = 'reviewed_terminal_transition' in scope\n258:    if reviewed_terminal:\n259:        require(layout and expression, 'reviewed_terminal_requires_existing_layout')\n260:        fields |= {'reviewed_terminal_transition'}\n261:    if layout:\n262:        require(expression,'layout_requires_explicit_arithmetic')\n263:        fields |= {'proposal_layout_resume','historical_expression_migration'}\n264:    require(set(scope) == fields\n265:            and scope[\"schema_version\"] == value[\"schema_version\"] and scope[\"policy\"] == policy_ref\n266:            and scope[\"policy_id\"] == policy[\"policy_id\"]\n267:            and (transport or scope[\"effects\"] == scope_effects(scope)),\n268:            \"policy_and_effects\")\n269:    if transport:\n270:        source_pins = accepted_source60(root, scope[\"source_authority\"])\n271:        transport_source_binding(policy, scope, source_pins)\n272:        require(scope[\"original_source_pins\"] == source_pins\n273:                and scope[\"effects\"] == {\n"
+    },
+    "started_at_ms": 1791044992528,
+    "completed_at_ms": 1791044997092
+  }
+}

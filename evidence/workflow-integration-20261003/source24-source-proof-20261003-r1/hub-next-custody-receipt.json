@@ -1,0 +1,18 @@
+{
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "27e3a48cefeaae11e03b12fd52c3f89f1900ef7b",
+  "delivery_identity": "a69d9dcc8b6e16a69ff7514538fcfab0e62ad2cceb64431ba225a3f8cc491b41",
+  "economic_evidence_created": false,
+  "independent_acceptance": false,
+  "manifest_sha256": "b875f6f6e2b82838ba3259dc65adffc7193a56ebf15b0dbf07442258c64e4e1e",
+  "packet_commit": "683fbc6fe78272f18dce0a94b80a19ebf5bce7ff",
+  "producer": "cloud-hub-01",
+  "production_execution": false,
+  "received_at_utc": "2026-10-03T16:28:42.409780+00:00",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-github-custody-receipt/1",
+  "status": "STAGED_VERIFIED_NOT_ACCEPTED",
+  "task_id": "source24-next-review-custody-r1-20261003-683fbc6fe782",
+  "verified_files": 16
+}

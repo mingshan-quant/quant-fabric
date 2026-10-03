@@ -1,0 +1,161 @@
+{
+  "actual_pre_admission_resolve_exit": 1,
+  "bytes_total": 148132,
+  "files": [
+    {
+      "bytes": 15156,
+      "path": "completed-command.json",
+      "sha256": "57a3094f92d6a300f26819999ffcebdd8c9943e0efc61f99a280f9f77120db70"
+    },
+    {
+      "bytes": 2796,
+      "path": "diagnostics/analyze_policy_reference.py",
+      "sha256": "46deb381d763d5f63f7906cfa6ceb47fff94abb76d724a6fcd716b1bc3897ab8"
+    },
+    {
+      "bytes": 2708,
+      "path": "diagnostics/collect_finished_observations.py",
+      "sha256": "35bbdb4d08885cb05d31b1b71b500aa555afb3b02fa5b7fb187230474e1fc542"
+    },
+    {
+      "bytes": 4034,
+      "path": "diagnostics/collect_resolution_failure.py",
+      "sha256": "d6b4c6f63b4c5f5ebb919020b7190b5a382955aa03bb9b7b6c85a329be3e53e8"
+    },
+    {
+      "bytes": 4517,
+      "path": "diagnostics/collect_source_proof.py",
+      "sha256": "f273e0155e24dd86f30167d52d8d6acb3e334f0e84be05373c5d79e08d775077"
+    },
+    {
+      "bytes": 3491,
+      "path": "diagnostics/pre_admission_resolve_probe.py",
+      "sha256": "3ca4b2fcbcd8f5600c3b9d09948cec6907454d7b3239c80f1ca6ff708cfdd062"
+    },
+    {
+      "bytes": 3570,
+      "path": "diagnostics/probe_review_intake.py",
+      "sha256": "566f26e6d1543102e1ac01445f09e1e283d2f0e9de276552a7b165bd2c2d147a"
+    },
+    {
+      "bytes": 3724,
+      "path": "diagnostics/validate_next_custody.py",
+      "sha256": "88372129ce89123181eeec0ee2673a7c974e2e67473768d727b700b783d02d9b"
+    },
+    {
+      "bytes": 10660,
+      "path": "engineering-config-resource-command.json",
+      "sha256": "ce90ac6a3f8f00be8b1e4c2877acf6120df43fff784b137c3d3e608cbe47e637"
+    },
+    {
+      "bytes": 1142,
+      "path": "finished-readbacks-index.json",
+      "sha256": "e3c30a5f873112e73f315532b7f4845bb760210001334d524514c3e2ecbfaefb"
+    },
+    {
+      "bytes": 1420,
+      "path": "google-existing-source-readback.json",
+      "sha256": "e8bc79727526b9e80b6c43b7e52d8c0a5627955279f488dc72519259515dcd1e"
+    },
+    {
+      "bytes": 9741,
+      "path": "governance-parent-limits-command.json",
+      "sha256": "6232c24323fbc9f522eb43fc50eb5acb7f77e09e473a7556eaef2e3251393ecd"
+    },
+    {
+      "bytes": 7538,
+      "path": "governance-parent-reference-command.json",
+      "sha256": "91f0660b40e88bb244f6c91755ca11078b2451e16ce69ea25d12f166fa5adfda"
+    },
+    {
+      "bytes": 821,
+      "path": "hub-next-custody-receipt.json",
+      "sha256": "fe164543a38913e309747da1c7ad42bffe027e2b9d666580dc335ba3e26081a2"
+    },
+    {
+      "bytes": 1064,
+      "path": "index.json",
+      "sha256": "396bab7aa87dc4e68d8c8432fb957e091458c4133f1dc9a0e2d559ffbe1d06e6"
+    },
+    {
+      "bytes": 7513,
+      "path": "intake-preflight-command.json",
+      "sha256": "62b7df3e08d992297521aa8dc052a45d4b5a537aac63c017f76f538909280a1f"
+    },
+    {
+      "bytes": 1735,
+      "path": "intake-preflight.json",
+      "sha256": "4537a80620f847e808865a7fc4fc0d04067fab4f5f038ba305d5838c392904f2"
+    },
+    {
+      "bytes": 4820,
+      "path": "journal-command.json",
+      "sha256": "bdeb8c32962de577b87f3359745c4650528d03cfff747e7a812dd0a1b909e665"
+    },
+    {
+      "bytes": 7373,
+      "path": "live-resolver-condition-command.json",
+      "sha256": "cd224b37311795c6d1a0ad20589766f7c53d6e2b5b98a88d34e7cbb7eceb9462"
+    },
+    {
+      "bytes": 10975,
+      "path": "migration-shape-command.json",
+      "sha256": "1148572d0d30be2966a29d2cf8834c08e0d508592499dd5cefd6e38be147f368"
+    },
+    {
+      "bytes": 3664,
+      "path": "next-custody-command.json",
+      "sha256": "521e9b1d6c8d4e0a266dff2296ffe96e0435e5cb32ec8798c118135991e63133"
+    },
+    {
+      "bytes": 12087,
+      "path": "next-custody-live-readback-command.json",
+      "sha256": "32852297e67404c16c8247aba891af6a2ea23ad43ce154a9934b426e364dbc8f"
+    },
+    {
+      "bytes": 6222,
+      "path": "next-custody-validation.json",
+      "sha256": "c1facc71d2f7fe256214bcf1b84b1cfdf7fee7be9e155c89a902fe7c19f5da71"
+    },
+    {
+      "bytes": 5264,
+      "path": "policy-pointer-command.json",
+      "sha256": "074f7a8668293def3c9643f6c3633a6d6accf2c1835133a04c8254c6d627ff26"
+    },
+    {
+      "bytes": 1237,
+      "path": "policy-shape-analysis.json",
+      "sha256": "fc08de21f0709b0513aca4d07d50450f77d8e8a73e91d96b5ebe17caf7a4e2c1"
+    },
+    {
+      "bytes": 5731,
+      "path": "resolve-failure-command.json",
+      "sha256": "401a8f03a1b5df76d335f1e74314cd32dc60191f49c3435c4d0ee2ab05fc1e2d"
+    },
+    {
+      "bytes": 1501,
+      "path": "resolve-failure-index.json",
+      "sha256": "039f1483cf1f40b5841cf88da0b8952870cbdd7af6aebd93feff3cb0e789a987"
+    },
+    {
+      "bytes": 3703,
+      "path": "source-proof.json",
+      "sha256": "f5e03e778b647985512102679b27371aa624787e30782f1d41375a71c26291cb"
+    },
+    {
+      "bytes": 3925,
+      "path": "ssh-output.txt",
+      "sha256": "ef04fcc91f8ba5d81a1517dc2e07d19710fae1679944f672558dbbc790ea46c8"
+    }
+  ],
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "new_Worker_runs": 0,
+  "new_custody_feedback_commit": "567d5a31ca2587d802d28232e60b8959db03900c",
+  "new_formal_acceptance": false,
+  "new_paid_calls": 0,
+  "production_code_changed": false,
+  "request002_release": false,
+  "schema": "source24-counterexample-and-next-custody-builder-index/1",
+  "source_closure_pass": true,
+  "status": "PARTIAL_SCOPED_CLOUD_REPAIR_RECEIVED_HERMES_NEW_CLAIM_UNPROVEN"
+}
