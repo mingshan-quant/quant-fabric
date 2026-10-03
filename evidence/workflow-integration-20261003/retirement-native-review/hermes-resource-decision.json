@@ -1,0 +1,44 @@
+{
+  "schema": "quant-fabric/hermes-native-resource-decision/1",
+  "reviewer": "cloud-hub-01 / Hermes",
+  "decision": "APPROVE_EXACT_ZERO_ECONOMIC_RETIREMENT",
+  "scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "authority_source": "OWNER_RECEIVED_FULL.md ordinary same-Mission engineering delegation (2026-10-02/03); no new economic budget; no funds, budget reset or canonical change",
+  "role_separation": {
+    "builder": "OpenAI Codex / Codex Cloud (BUILDER_PROPOSAL_NOT_HERMES; no Hermes decision or signature issued)",
+    "independent_decision_maker": "cloud-hub-01 / Hermes (this file; actual governance adoption, not repetition of the Builder proposal)",
+    "self_acceptance": false,
+    "manual_signing_key_read": false,
+    "builder_self_signature": false
+  },
+  "verified_rationale": {
+    "wrapper": "Installed NEW wrapper retire_r14_versioned.py sha256 c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c equals the declared candidate/entry pin; its guards are new and confined to authority/resource/replay.",
+    "engine_and_accepted_files": "Engine prewrite_r14.py ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab unchanged; all five accepted loader files + binder byte-identical; original R14 limited accepted scope and signature d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c unchanged. Read-only signature does not authorize new retirement, as enforced by the wrapper.",
+    "config_cas": "Live 09_configs/research_settlement_receiver.json digest ed3b86024504af8c9a1d19a53b962ee5919f4fca33ff7a427af0cc462d6b0919 and engine-encoded enabled=false digest 105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd match the proposal; engine and prepare encoders agree; target epoch successor11-terminal-r7-20261001 is the expired spent receiver epoch.",
+    "root": "active_root_sha256 30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619 equals actual root bytes and current_root_package.json.",
+    "delivery": "delivery-definition.json independently re-verified: 12/12 payload rows exact; original qualification manifest 3510f3ac... and signature d198df85... byte-exact.",
+    "tests": "python -B -m unittest -v test_retirement_entry: Ran 19 tests, OK, exit 0, 2.100s; crash-window and fail-closed cases pass; crypto/historical boundaries are explicit mocks, not production evidence.",
+    "reversibility": "Mutation is one owned-config-only rollback path (restore_config_only) that preserves history and Registry; spent epoch, no economic effect."
+  },
+  "limits": {
+    "retirements": 1,
+    "spent_epochs": 1,
+    "owned_config_only_rollbacks": 1,
+    "paid_calls": 0,
+    "Worker_runs": 0,
+    "resource_window_hours": 4,
+    "automatic_retry": false,
+    "refill": false,
+    "refund": false,
+    "resource_reuse": false,
+    "new_allocation": false,
+    "transport_release": false,
+    "economic_allocation": false,
+    "production_write_performed_in_this_review": false,
+    "registry_mutation_in_this_review": false
+  },
+  "express_signature_scope": "This decision qualifies only the exact installed wrapper c772bbcc and its single-event zero-economic resource for event a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be. It is NOT project-wide, NOT economic, NOT a production-transport release, and NOT an allocation to successor12 research. Source24 V2 release and the current active successor12 policy are separate and unchanged.",
+  "limits_of_evidence": "Authority for this review is the fresh active root and actualRoot bytes plus the Owner same-Mission engineering delegation. Runtime prerequisites (fresh current signature/latest Registry under real crypto, physical locks, >=4GiB recovery, exact ownership) are not exercised here and remain required at execution by the original operator/Mac integrator. The prewrite exit0 at 02:50:23Z is prior evidence, not current authority.",
+  "created_at_utc": "2026-10-03T03:51:30Z"
+}

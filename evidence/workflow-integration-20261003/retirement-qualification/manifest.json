@@ -1,0 +1,144 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "builder": "OpenAI Codex / Codex Cloud",
+  "candidate_sources": {
+    "loader_retirement_r1": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
+      "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
+    }
+  },
+  "economic_allocation": false,
+  "files": [
+    {
+      "bytes": 12166,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
+      "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
+    },
+    {
+      "bytes": 44387,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+    },
+    {
+      "bytes": 6500,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader-binding-manifest.json",
+      "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+    },
+    {
+      "bytes": 3038,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/qualification/current-20261003-r1/resource-decision.json",
+      "sha256": "b72e7b99a9c794e1da77bdacaa3788e4f730a771d40795221ccf5253686e7d49"
+    },
+    {
+      "bytes": 3994,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/retirement-native-review/hermes-resource-decision.json",
+      "sha256": "cec866b181f4908e2f89858f3f183f6dece2a1d3881ab34aaa5837149a9cb564"
+    }
+  ],
+  "loader_retirement_r1": {
+    "actions": [
+      "RETIRE_EXHAUSTED_EXACT_EPOCH",
+      "ROLLBACK_OWNED_CONFIG_ONLY"
+    ],
+    "candidate": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
+      "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
+    },
+    "config_after_sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+    "config_before_sha256": "ed3b86024504af8c9a1d19a53b962ee5919f4fca33ff7a427af0cc462d6b0919",
+    "engine": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+    },
+    "event_id": "a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be",
+    "loader_binding": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader-binding-manifest.json",
+      "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+    },
+    "original_qualification": {
+      "manifest": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/manifest.json",
+        "sha256": "3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70"
+      },
+      "registry_event_id": "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5",
+      "signature": {
+        "path": "15_hub_acceptance/8bc32883fa5ec9e03338d5d58cda1389291a4a372f334798e6515378ef0621cb.253ad12b41224134977579a4102e71ce.json",
+        "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+      }
+    },
+    "resource_decision": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/qualification/current-20261003-r1/resource-decision.json",
+      "sha256": "b72e7b99a9c794e1da77bdacaa3788e4f730a771d40795221ccf5253686e7d49"
+    },
+    "resource_snapshot": {
+      "actions": [
+        "RETIRE_EXHAUSTED_EXACT_EPOCH",
+        "ROLLBACK_OWNED_CONFIG_ONLY"
+      ],
+      "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "automatic_retry": false,
+      "candidate": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/retire_r14_versioned.py",
+        "sha256": "c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c"
+      },
+      "config_after_sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+      "config_before_sha256": "ed3b86024504af8c9a1d19a53b962ee5919f4fca33ff7a427af0cc462d6b0919",
+      "created_at": "2026-10-03T03:51:55.553222+00:00",
+      "decision_evidence": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/retirement-native-review/hermes-resource-decision.json",
+        "sha256": "cec866b181f4908e2f89858f3f183f6dece2a1d3881ab34aaa5837149a9cb564"
+      },
+      "economic_allocation": false,
+      "event_id": "a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be",
+      "expires_at": "2026-10-03T07:51:55.553222+00:00",
+      "issued_by": "cloud-hub-01 / Hermes",
+      "limits": {
+        "Worker_runs": 0,
+        "owned_config_rollbacks": 1,
+        "paid_calls": 0,
+        "retirements": 1
+      },
+      "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+      "new_allocation": false,
+      "original_qualification": {
+        "manifest": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/qualification/manifest.json",
+          "sha256": "3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70"
+        },
+        "registry_event_id": "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5",
+        "signature": {
+          "path": "15_hub_acceptance/8bc32883fa5ec9e03338d5d58cda1389291a4a372f334798e6515378ef0621cb.253ad12b41224134977579a4102e71ce.json",
+          "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+        }
+      },
+      "refill": false,
+      "refund": false,
+      "resource_id": "exact-r14-retirement-20261003-r1",
+      "resource_reuse": false,
+      "rollback_intent": null,
+      "schema_version": "source24_exact_r14_retirement_resource_v1",
+      "status": "AUTHORIZED",
+      "targets": {
+        "active_config": "09_configs/research_settlement_receiver.json",
+        "completion": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/completion.json",
+        "owned": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/receiver-terminal-r14",
+        "registration": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/registration-result.json"
+      },
+      "transport_release": false
+    },
+    "rollback_intent": null,
+    "targets": {
+      "active_config": "09_configs/research_settlement_receiver.json",
+      "completion": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/completion.json",
+      "owned": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/receiver-terminal-r14",
+      "registration": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/registration-result.json"
+    }
+  },
+  "manifest_id": "CODEX-QUANT-ROOT-ASCENT-20260909/exact-r14-retirement-20261003-r1",
+  "new_allocation": false,
+  "production_execution": true,
+  "registry_role": "CURRENT_FROZEN_DELIVERY",
+  "resource_reuse": false,
+  "scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+  "transport_release": false
+}

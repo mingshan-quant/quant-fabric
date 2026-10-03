@@ -1,0 +1,30 @@
+[
+  {
+    "acceptance_evidence_path": "/opt/quant-fabric/15_hub_acceptance/b295b44967723eae2b736de7c6a637547de9d59d2572849ded8b9355623bae1d.a4807587e1344159888ef34d5e0d0acb.json",
+    "acceptance_evidence_sha256": "f0af053bf6f254ff21580f11db3c15745605c988c1b4de0798d070a0d95092fc",
+    "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "canonical_accepted": true,
+    "canonical_decision": "ACCEPTED_WITH_NOTES",
+    "canonical_revalidation_required": false,
+    "delivery_id": "CODEX-QUANT-ROOT-ASCENT-20260909/exact-r14-retirement-20261003-r1",
+    "delivery_identity": "b295b44967723eae2b736de7c6a637547de9d59d2572849ded8b9355623bae1d",
+    "engineering_value_assessment_path": "",
+    "engineering_value_assessment_sha256": "",
+    "event_id": "ffc0c2e5b1edbd3a1fc6f01434aff19e34b6bba9336cffd4a558a1fbd8970aee",
+    "event_type": "CANONICAL_ACCEPTED",
+    "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/qualification/current-20261003-r1/manifest.json",
+    "manifest_sha256": "f5713cf1350bd0bce4dcc1cd1c49e3d23ec31c1bf161bae586d2a639a9e02977",
+    "p0_snapshot_sha256": "189e936634e4130b8e65de952c4f21dc7216f443e19be428951356028784a4fe",
+    "p1_snapshot_sha256": "67a61a42db957a64ed21ae6fa8dc3074c62a71722fa4392ca2a4ef223577705a",
+    "p2_snapshot_sha256": "6aa28dc68af53134d2fee3d2a62729c820a7d88e4838824055dcab128a0d66b2",
+    "recorded_at": "2026-10-03T03:52:53.453482+00:00",
+    "registry_role": "CURRENT_FROZEN_DELIVERY",
+    "reviewed_at": "2026-10-03T03:52:04.751357+00:00",
+    "reviewed_by": "cloud-hub-01 / Hermes",
+    "schema_version": "canonical_delivery_registry_v1",
+    "source": "signed_hub_acceptance_v3",
+    "status": "CANONICAL_ACCEPTED",
+    "supersedes_delivery_identity": null,
+    "suppress_duplicate": true
+  }
+]

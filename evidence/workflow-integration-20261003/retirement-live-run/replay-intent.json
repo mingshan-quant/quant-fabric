@@ -1,0 +1,14 @@
+{
+  "before": {
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/receiver-terminal-r14/retire_epoch_r14.py": "f3961a84fe0323286938cf7e43b2b86a0a1b8a9dcc44872b91cb3f322420163c",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/receiver-terminal-r14/retirement-intent.json": "01d37f79b1d2468c1127bc431fd05eb97dc642884c62d5727616ca72e29d84fd",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/receiver-terminal-r14/retirement-receipt.json": "0f9c72cb80551f5b3729ca2f7975c387c226c79b9f6f5018efe11d3e4e8a80a9",
+    "09_configs/research_settlement_receiver.json": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+    "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/completion.json": "3d59937c0f9387a09b59d03a19e344a073de1253731cd3530d65ea1e1e1db5bd",
+    "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/registration-result.json": "729e38edaa8c7bbf4b4b55280200a32b40c0f27f2b0e819bd4a5eddef8cf82f7",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "created_utc": "2026-10-03T03:58:12.539607+00:00",
+  "initial_result_sha256": "88a7fdf9c14efd1ff0ce8f3620212d5dd8a66a1231a73c1f4f498cb1360bcbf3",
+  "scope": "ONE_SUCCESSFUL_EVENT_IDEMPOTENT_REPLAY_NOT_AUTOMATIC_RETRY"
+}

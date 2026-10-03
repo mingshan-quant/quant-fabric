@@ -1,0 +1,69 @@
+{
+  "schema": "research-reservation-custody/1",
+  "observed_utc": "2026-10-03T04:04:06.701136+00:00",
+  "current_policy": {
+    "enabled": true,
+    "initial_material": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+    },
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "semantic_policy_sha256": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+  "policy_file_sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+  "file_and_semantic_hash_distinction": "DIFFERENT_ENCODINGS_NOT_IDENTITY_DRIFT",
+  "expires_at": "2026-10-07T13:49:29Z",
+  "caps": {
+    "max_concurrent_executions": 1,
+    "max_economic_executions": 1,
+    "max_model_seconds": 300,
+    "max_proposals": 2,
+    "max_task_seconds": 1800
+  },
+  "registration_proofs": [
+    {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/registration-intent.json",
+      "sha256": "641f88fbdec331d2a150b0797b8928d1a4d5ee548f0f5e78803cbb92eeb1f403",
+      "bytes": 31534
+    },
+    {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/publication.json",
+      "sha256": "729e38edaa8c7bbf4b4b55280200a32b40c0f27f2b0e819bd4a5eddef8cf82f7",
+      "bytes": 1137
+    }
+  ],
+  "requests": [
+    {
+      "sequence": 1,
+      "task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+      "request_sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+      "reservation": "counts_even_if_never_executed",
+      "visible_publication": false,
+      "publication_intent": false,
+      "economic_allocation": false,
+      "decision_sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "decision_status": "PROPOSAL_REJECTED",
+      "reason": "proposal_interface:declared_features_not_executed:basis_mean,basis_std",
+      "source_task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+      "source_commit_seq": 5463,
+      "observed_model_requests": 1,
+      "observed_wire_requests": 1,
+      "usage": {
+        "cache_read_tokens": 256,
+        "completion_tokens": 1558,
+        "prompt_tokens": 8897,
+        "reasoning_tokens": 0,
+        "total_tokens": 10455
+      },
+      "economic_evidence": false
+    }
+  ],
+  "reservation_rows": 1,
+  "new_grant": false,
+  "admission_authority": false,
+  "remaining_admission_requires_original_runtime_verifiers": true,
+  "protected_outcome_read": false,
+  "automatic_refill": false,
+  "task_dispatch": false
+}

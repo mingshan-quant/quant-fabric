@@ -1,0 +1,36 @@
+{
+  "layer": "P1",
+  "reviewer": "cloud-hub-01 / Hermes",
+  "scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+  "decision_class": "GUARD_AND_FAILCLOSED_COVERAGE",
+  "claim": "Only the new wrapper authority/resource/replay guards and the original CAS/fences are in scope. Original mutation/CAS/rollback/proof/inventory/fence code is untouched; the wrapper adds pre/post-fenced authority checks, a distinct-scope/resource check, and a completed-receipt replay guard.",
+  "wrapper_guards_verified": [
+    {"id": "distinct_scope", "statement": "Manifest must carry scope=SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1, registry_role=CURRENT_FROZEN_DELIVERY, production_execution=true, transport_release/economic_allocation/resource_reuse/new_allocation=false, active_root==registry root, candidate_sources={loader_retirement_r1:candidate}; the accepted READONLY prewrite scope is explicitly rejected as retirement authority", "result": "PASS"},
+    {"id": "exact_binding", "statement": "signed loader_retirement_r1 block must equal engine path+sha, loader binding, original qualification triple, event, four targets, both actions, and config before/after digests computed from live bytes; each signed file row must match exactly one ref", "result": "PASS"},
+    {"id": "distinct_resource", "statement": "resource_decision ref must equal the sibling resource-decision.json and must differ from the already-spent review revision; signed resource snapshot must equal the on-disk resource; resource schema/mission/issuer/status/root/event/limits/window re-checked", "result": "PASS"},
+    {"id": "zero_bounds", "statement": "resource limits must be exactly retirements=1, owned_config_rollbacks=1, paid_calls=0, Worker_runs=0 (ints) and all reuse/refill/refund/economic/transport/auto-retry flags false, with created<=now<expires", "result": "PASS"},
+    {"id": "recheck_under_fences", "statement": "authorize() is re-run inside the original five-fence block and must return an identical authority snapshot; fenced elapsed <=15s or no write; explicit owned rollback-intent ref required and unchanged for replay", "result": "PASS"},
+    {"id": "replay_guard", "statement": "Completed retirement receipt + any active config other than the disabled after-image rejects retirement before phase_write (inside original fences); partial retirement without completed receipt still resumes; explicit currently-applicable intent-bound rollback may finish the missing receipt; no new durable marker or kernel change", "result": "PASS"}
+  ],
+  "failclosed_cases_exercised": [
+    "expired resource and paid/reused limits block phase",
+    "fixed engine pin rejects drift before import",
+    "missing signed resource file row blocks phase",
+    "non-accepted registry and newer registry event block phase",
+    "inventory missing debit + intent drift rejected before phase",
+    "resource drift after original fenced recheck blocks phase",
+    "real CAS rejects change before replace, retains partial history",
+    "real partial config write resumes using owned signed intent",
+    "real phase write holds all fences, replay idempotent",
+    "rollback requires signed exact existing intent and receipt",
+    "accepted read-only scope is not retirement authority",
+    "capacity floor unchanged and config conflict stops initial write"
+  ],
+  "mock_boundary": {
+    "real": "original acceptance/latest-ledger parser, append/CAS/write/partial-replay/rollback, five real flock operations, 66-debit inventory comparison, engine byte pin",
+    "explicit_mocks": "Root cryptographic signature verification, historical R14 qualification/proof/inventory/material/service boundaries, synthetic LIVE material pin, statvfs capacity",
+    "production_evidence": false,
+    "statement": "Mocks are explicit test seams; synthetic signature-shaped JSON is not acceptance and is not production evidence. Production bytes and the original 4GiB recovery floor are unchanged."
+  },
+  "p1_verdict": "GUARDS_PRESENT_AND_FAILCLOSED_TESTS_PASS"
+}

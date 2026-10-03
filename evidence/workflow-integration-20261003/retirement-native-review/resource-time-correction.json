@@ -1,0 +1,15 @@
+{
+  "schema": "engineering-review-time-correction/1",
+  "resource_file": "retirement-review-resource.json",
+  "resource_sha256": "82018d0773d17349d3c6b0ce617dadef4ca765a96508d320da7328a67403d953",
+  "field": "created_utc",
+  "original_value": "2026-10-03T03:55:00Z",
+  "finding": "Builder authoring timestamp was prepopulated and is not an actual dispatch timestamp.",
+  "actual_native_session_id": "20261003_114954_d82722",
+  "actual_native_exit": 0,
+  "actual_phase_resource_created_utc": "2026-10-03T03:51:55.553222+00:00",
+  "actual_phase_resource_issuer": "cloud-hub-01 / Hermes",
+  "phase_resource_sha256": "b72e7b99a9c794e1da77bdacaa3788e4f730a771d40795221ccf5253686e7d49",
+  "effect": "Native review limits did not use this authoring timestamp as a validity window; genuine retirement resource has its own actual four-hour window. Original hashed source retained.",
+  "original_changed": false
+}

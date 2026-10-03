@@ -1,0 +1,23 @@
+{
+  "layer": "P0",
+  "reviewer": "cloud-hub-01 / Hermes",
+  "scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+  "reviewed_at_utc": "2026-10-03T03:51:14Z",
+  "decision_class": "HARD_GATE_VERIFICATION",
+  "claim": "The exact new retirement wrapper and the exact zero-economic single-event resource are independently verified against installed bytes; nothing here proves economic value, transport, or project-wide authority.",
+  "checks": [
+    {"id": "wrapper_pin", "statement": "Installed wrapper sha256 equals declared candidate/entry c772bbcc3c8a4eb7775f122b313b7807dbb8d3cb6877ae3b09a0d6258f48729c; delivery-definition entry sha matches; freeze/qualification ENTRY_PIN matches", "result": "PASS"},
+    {"id": "engine_unchanged", "statement": "Engine prewrite_r14.py sha256 ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab unchanged; wrapper pins it by sha before exec (<=131072B bound)", "result": "PASS"},
+    {"id": "accepted_loader_files_unchanged", "statement": "All five accepted loader files + binder byte-identical to delivery-definition/binding-inputs: prewrite_r14.py ca15df1f, qualification_adapter34.py 940ed899, loader_custody_helper.py 3f1cb0f7, prepare_native_intake34.py 5722f85b, installed_sources34.py c367980c, loader-binding-manifest.json f38a2de0", "result": "PASS"},
+    {"id": "config_cas_bytes", "statement": "Installed 09_configs/research_settlement_receiver.json sha256 ed3b86024504af8c9a1d19a53b962ee5919f4fca33ff7a427af0cc462d6b0919 == proposal config_before_sha256; engine canonical encode(dict(config,enabled=False)) digest 105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd == proposal config_after_sha256 == prepare-formatter digest (no encoder divergence)", "result": "PASS"},
+    {"id": "exact_spent_epoch", "statement": "config enabled=true and receiving_epoch.epoch_id=successor11-terminal-r7-20261001 (expired OLD receiver epoch); target event a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be matches engine EVENT/CONTROL", "result": "PASS"},
+    {"id": "active_root", "statement": "active_root_sha256 30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619 == actual 00_root_seed/distributed_quant_self_operating_root_v9.txt == current_root_package.json sha256", "result": "PASS"},
+    {"id": "original_qualification_refs", "statement": "Original R14 qualification manifest 3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70 and accepted signature d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c exist and are byte-exact as pinned (unchanged limited accepted scope)", "result": "PASS"},
+    {"id": "delivery_12_files", "statement": "delivery-definition.json independently re-verified: 12/12 payload rows size+sha256 exact (6 retirement leaf from custody, 6 loader-integration from installed namespace)", "result": "PASS"},
+    {"id": "focused_suite", "statement": "python -B -m unittest -v test_retirement_entry from the loader-retirement-r1 Cloud custody dir: Ran 19 tests, OK, exit 0, 2.100s (within one native session, 360s)", "result": "PASS"},
+    {"id": "zero_economic_zero_agent", "statement": "Resource is single-event zero-economic: retirements=1, owned_config_rollbacks=1, paid_calls=0, Worker_runs=0; refill/refund/reuse/new_allocation/economic_allocation/transport_release/automatic_retry all false; no queue/research/QQ/mail/Worker action in review", "result": "PASS"},
+    {"id": "builder_not_self_authorized", "statement": "resource-proposal.json status=PROPOSED_NOT_AUTHORIZED, issued_by=BUILDER_PROPOSAL_NOT_HERMES; no Builder signature, no lease Aug-criteria/full-graph/full-DB copy; adoption is Hermes' own independent decision", "result": "PASS"}
+  ],
+  "blocking_findings": [],
+  "p0_verdict": "NO_P0_BLOCKER_OBSERVED"
+}

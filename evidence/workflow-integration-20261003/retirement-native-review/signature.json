@@ -1,0 +1,32 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "criteria_path": "",
+  "criteria_sha256": "",
+  "decision": "ACCEPTED_WITH_NOTES",
+  "delivery_id": "CODEX-QUANT-ROOT-ASCENT-20260909/exact-r14-retirement-20261003-r1",
+  "delivery_identity": "b295b44967723eae2b736de7c6a637547de9d59d2572849ded8b9355623bae1d",
+  "engineering_value_assessment_path": "",
+  "engineering_value_assessment_sha256": "",
+  "judge_runtime_attestation_path": "",
+  "judge_runtime_attestation_sha256": "",
+  "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-retirement-r1/qualification/current-20261003-r1/manifest.json",
+  "manifest_sha256": "f5713cf1350bd0bce4dcc1cd1c49e3d23ec31c1bf161bae586d2a639a9e02977",
+  "notes": [
+    "Scope-qualified acceptance of exactly the installed retirement wrapper c772bbcc and the single-event zero-economic resource for event a2848155...d686be; not project-wide, not economic, not production-transport.",
+    "No production write in this review; freeze helper reports production_executed=false, registry_consumed=false; runtime signature/latest-Registry/locks/4GiB remain required at execution by the original operator/Mac integrator.",
+    "Affects only this spent engineering receiver epoch registration/completion and enabled=false CAS; Source24 V2 release and active successor12 policy unchanged."
+  ],
+  "p0_snapshot_path": "/opt/quant-fabric/15_hub_acceptance/review_snapshots/b295b44967723eae2b736de7c6a637547de9d59d2572849ded8b9355623bae1d.p0.json",
+  "p0_snapshot_sha256": "189e936634e4130b8e65de952c4f21dc7216f443e19be428951356028784a4fe",
+  "p1_snapshot_path": "/opt/quant-fabric/15_hub_acceptance/review_snapshots/b295b44967723eae2b736de7c6a637547de9d59d2572849ded8b9355623bae1d.p1.json",
+  "p1_snapshot_sha256": "67a61a42db957a64ed21ae6fa8dc3074c62a71722fa4392ca2a4ef223577705a",
+  "p2_snapshot_path": "/opt/quant-fabric/15_hub_acceptance/review_snapshots/b295b44967723eae2b736de7c6a637547de9d59d2572849ded8b9355623bae1d.p2.json",
+  "p2_snapshot_sha256": "6aa28dc68af53134d2fee3d2a62729c820a7d88e4838824055dcab128a0d66b2",
+  "review_id": "a4807587e1344159888ef34d5e0d0acb",
+  "review_independence_state": "LEGACY_ACCEPTANCE_CONTRACT",
+  "reviewed_at": "2026-10-03T03:52:04.751357+00:00",
+  "reviewed_by": "cloud-hub-01 / Hermes",
+  "schema_version": "canonical_delivery_acceptance_v3",
+  "signature": "69c212ce7e178bca3caea4bc747180de0d9005c963e120307cdb06ae6dc9e134",
+  "signature_algorithm": "HMAC-SHA256"
+}

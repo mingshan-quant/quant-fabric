@@ -1,0 +1,66 @@
+{
+  "schema": "research-active-resource-preflight/1",
+  "observed_utc": "2026-10-03T03:24:47.893251+00:00",
+  "active_policy_reference": {
+    "enabled": true,
+    "initial_material": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+    },
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "policy": {
+    "policy_id": "economic-loop-c01-finite-governed-successor-12",
+    "enabled": true,
+    "finite_allocation": {
+      "decision_id": "receiver-epoch-terminal-r7-successor12-finite-decision-01",
+      "resource_id": "economic-loop-c01-finite-successor12-reservation-20261001T134929Z",
+      "schema_version": "research_finite_allocation_v1"
+    },
+    "expires_at": "2026-10-07T13:49:29Z",
+    "budget": {
+      "max_concurrent_executions": 1,
+      "max_economic_executions": 1,
+      "max_model_seconds": 300,
+      "max_proposals": 2,
+      "max_task_seconds": 1800
+    },
+    "resource_bound": {
+      "maximum_reserved_worker_seconds": 2400
+    },
+    "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+    "no_automatic_budget_refill": true,
+    "no_automatic_economic_retry": true,
+    "no_real_funds": true,
+    "research_only": true
+  },
+  "request_directory_members": [
+    {
+      "directory": "001",
+      "members": [
+        "decision.json",
+        "request.json"
+      ]
+    }
+  ],
+  "supply_projection": {
+    "status": "PROPOSAL_REJECTED",
+    "generated_at": "2026-10-01T14:15:44.811783+00:00",
+    "policy_id": "economic-loop-c01-finite-governed-successor-12",
+    "policy_sha256": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+    "task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+    "decision_reference": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/decision.json",
+    "next_consumer": "existing Hermes governance and observer_candidate_bridge; bounded supply state consumed in current report/knowledge"
+  },
+  "old_settlement_receiver": {
+    "sha256": "ed3b86024504af8c9a1d19a53b962ee5919f4fca33ff7a427af0cc462d6b0919",
+    "enabled": true,
+    "expires_at": "2026-10-02T07:27:28.466267+00:00",
+    "native_max_calls": 63
+  },
+  "classification": "ACTIVE_RESEARCH_POLICY_NOT_THE_EXPIRED_ENGINEERING_RECEIVER; REMAINING_SPEND_NOT_INFERRED_FROM_DIRECTORY_COUNT",
+  "new_grant": false,
+  "protected_outcome_read": false,
+  "task_dispatch": false
+}

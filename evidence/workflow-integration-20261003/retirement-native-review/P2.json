@@ -1,0 +1,18 @@
+{
+  "layer": "P2",
+  "reviewer": "cloud-hub-01 / Hermes",
+  "scope": "SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1",
+  "decision_class": "NOTES_AND_EXPRESS_LIMITS",
+  "notes": [
+    {"id": "review_is_not_execution", "statement": "This review authorizes a future operator-run retirement; it performs no production write. freeze helper reports production_executed=false, registry_consumed=false; the wrapper is never invoked here; no funds, budget reset, canonical change, Worker run, research dispatch, QQ/mail, or transport release."},
+    {"id": "production_execution_semantics", "statement": "The signed retirement manifest declares registry_role=CURRENT_FROZEN_DELIVERY and production_execution=true because the spent-epoch config CAS is a real installed-path production mutation. This is expressly limited to scope SOURCE24_LOADER_EXACT_R14_RETIREMENT_V1 (one spent engineering receiver registration/completion + enabled=false CAS) and is NOT project-wide, economic, or production-transport acceptance."},
+    {"id": "transport_and_research_untouched", "statement": "Affects only this spent engineering receiver epoch registration/completion and enabled=false CAS. Source24 V2 release and current active successor12 research/financial allocation are separate and unchanged; transport_release=false, economic_allocation=false."},
+    {"id": "commit_identity_note", "statement": "delivery-definition.json (custody copy at the r72 path, sha256 e09083268f3b31a918ccd811902d82a203e0811238a36f317193dbf335eda0cf) pins commit 540132000de5fa270582d0e2c7b7d741f13362cb, while the mission cites Cloud latest commit 34a352b. The binding that was independently reconciled is per-file bytes: 12/12 rows exact. The r72 definition sha also differs from the earlier stage PIN 27cd9bb1ae29cddad51bd715f9c5735f9db42798be3415cadb44fbe497b058e9 for the pre-revision custody copy. The qualification path pins only the commit and per-file hashes, not the definition sha."},
+    {"id": "install_vs_custody_wording", "statement": "The delivery README states the namespace is 'a NEW candidate namespace, not an observed production installation'. The mission states Hub installed the new wrapper; the actual on-disk installed wrapper sha equals the declared pin c772bbcc. Recorded as a documentation-state note, not a byte conflict."},
+    {"id": "prior_evidence_not_authority", "statement": "The READONLY prewrite live result.json + stdout.raw exit0 at 02:50:23Z is prior evidence only, not current authority; it cannot authorize this retirement, and the prewrite was not rerun."},
+    {"id": "authority_and_window_limits", "statement": "Resource window is 4h from Hermes decision time (single event, no retry, no refill, no refund); expiry is not self-renewing and a post-expiry partial failure needs an original governance recovery decision. One owned-config-only rollback is permitted, preserving history and Registry."},
+    {"id": "executor_boundary", "statement": "Execution requires the original operator/Mac onsite integrator plus this fresh signed retirement manifest and latest Registry; runtime requires an explicit owned rollback-intent ref for rollback. Runtime checks (current signature/latest Registry/window under real crypto, physical locks, >=4GiB recovery) were not exercised here."},
+    {"id": "acceptance_layers_separate", "statement": "Engineering PASS, resource AUTHORIZED, Hub acceptance signature, and any runtime Registry consumption are recorded separately. No lease Aug-criteria, full graph, or full DB copy; no manual signing-key read; no Builder self-signature."}
+  ],
+  "p2_verdict": "NOTES_RECORDED_NO_SCOPE_BROADENING"
+}
