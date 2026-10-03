@@ -1,0 +1,51 @@
+{
+  "Hermes_actual_claim": "NOT_PROVEN",
+  "Hermes_material_request_sent": false,
+  "Registry_write": false,
+  "Standard": "NO_TOOL_FIELD_NOT_ASSUMED",
+  "Worker_runs": 0,
+  "actual_model_route": "NOT_EXPOSED",
+  "applicable_runtime_resource": "UNKNOWN_NOT_SUPPLIED",
+  "custody_queue_write_this_turn": false,
+  "deploy": false,
+  "economic_executions": 0,
+  "environment": {
+    "Hub_root_exists": false,
+    "Mac_access": false,
+    "Python": "3.12.14",
+    "credentials_inspected": false,
+    "cwd": "/workspace",
+    "kernel": "Linux 6.18.44 x86_64",
+    "rules_checkout_HEAD": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_checkout_branch": "work"
+  },
+  "held_switch_resource": "ONCE_CONSUMED_NOT_REUSABLE",
+  "merge": false,
+  "next_owner": "Dot coordinates actual original Hermes receipt/claim and existing supported Hub executor/resource; local artifacts/comments are not execution.",
+  "observed_at_utc": "2026-10-03T15:03:54.795516+00:00",
+  "paid_calls": 0,
+  "production_runtime_qualified": "FIXED_RECEIPT_FALSE; LIVE_NOT_READ",
+  "production_write": false,
+  "published_evidence_reused": [
+    "131975a27e4dbed539dc6d5c46eee570d7e63415",
+    "6936682e1dcc51004b06c0af64b9b32795812fa3",
+    "69760754ce41cbedb4ccb11c5f9b358597ecdc84"
+  ],
+  "remote_publish_this_turn": false,
+  "request002_release": false,
+  "runtime_proof": "UNKNOWN_NOT_RUN",
+  "runtime_signature": "UNKNOWN_NOT_SUPPLIED",
+  "same_mission": true,
+  "same_original_task": true,
+  "schema": "source24-runtime-preparation-builder-receipt/1",
+  "state": "LOCAL_PREPARATION_COMPLETE_NOT_DELIVERED_TO_HERMES",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "validation": {
+    "command": "python -B test_preparation.py",
+    "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1",
+    "exit_code": 0,
+    "reported_runtime_seconds": 0.008,
+    "test_scope": "new isolated metadata preparation counterexamples only; not old loader suites, full I/MC parity, fresh Hub source loading or signature validation",
+    "tests": 8
+  }
+}

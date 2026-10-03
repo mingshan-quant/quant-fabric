@@ -1,0 +1,96 @@
+{
+  "SOP_2_16_local_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+  "SOP_2_17": {
+    "full_text_read_this_turn": false,
+    "read_status": "NOT_RETRIED_PREVIOUSLY_DENIED_ORIGINAL; user supplied increments followed",
+    "reported_bytes": 40730,
+    "reported_modified": "2026-10-03T14:44:38.065Z",
+    "reported_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c"
+  },
+  "Standard": "NOT_EXPOSED_NO_TOOL_FIELD",
+  "actual_route": "NOT_EXPOSED",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "r2_source_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+  "requested_route": "GPT-6.1 Sol / High",
+  "schema": "source24-runtime-preparation-sources/1",
+  "sources": [
+    {
+      "blob_id": "a1794f9c64a9b4de4a14945a103ba2d438d56b73",
+      "commit": "131975a27e4dbed539dc6d5c46eee570d7e63415",
+      "repo_path": "evidence/workflow-integration-20261003/held-switch-execution-20261003-r1/index.json",
+      "sha256": "e6f0c79896cbfc7d1035330bafa1eaf5cd8394b911144fd55aa9b9e79065f22d",
+      "use": "fixed_receipt_reference; not fresh Hub verification"
+    },
+    {
+      "blob_id": "1f10baa610b61c5afe4f1e0dd37a6811f4a7ce1e",
+      "commit": "131975a27e4dbed539dc6d5c46eee570d7e63415",
+      "repo_path": "evidence/workflow-integration-20261003/held-switch-execution-20261003-r1/deployment.json",
+      "sha256": "9303d6ad16a459748fb679d05ef5f822cfe20172af500d11f3904210e02c2240",
+      "use": "fixed_receipt_reference; not fresh Hub verification"
+    },
+    {
+      "blob_id": "5928de918500bf4ebeb770518ad86788bd6309ac",
+      "commit": "131975a27e4dbed539dc6d5c46eee570d7e63415",
+      "repo_path": "evidence/workflow-integration-20261003/held-switch-execution-20261003-r1/consumer_migration.json",
+      "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+      "use": "fixed_receipt_reference; not fresh Hub verification"
+    },
+    {
+      "blob_id": "56b8d1101fc8ff8a92792c99459d744062350c16",
+      "commit": "131975a27e4dbed539dc6d5c46eee570d7e63415",
+      "repo_path": "docs/HELD_SWITCH_EXECUTION_20261003.md",
+      "sha256": "77123b24152dbde557215ee3610546fb55eec2dd161818508979c45e35a14784",
+      "use": "fixed_receipt_reference; not fresh Hub verification"
+    },
+    {
+      "blob_id": "2381a2731fa1b289b886ddbacc4017e555f6017c",
+      "commit": "6936682e1dcc51004b06c0af64b9b32795812fa3",
+      "repo_path": "evidence/workflow-integration-20261003/held-switch-execution-20261003-r1/dot-independent-readback.json",
+      "sha256": "6553e4753f9facdc2d8ca69fac8494fff5a002ae95a7d9a5c31702eaf7dd5007",
+      "use": "actual GitHub read this preparation turn"
+    },
+    {
+      "blob_id": "1dd3f4f080190daa00d01a595b3e6e2c84cf9f7b",
+      "commit": "69760754ce41cbedb4ccb11c5f9b358597ecdc84",
+      "repo_path": "evidence/workflow-integration-20261003/held-switch-execution-20261003-r1/knowledge-and-next-receiver.json",
+      "sha256": "979cedfb33a9407f82be948bde532bfe44555e0eb59d2104560e35e36c00cb9a",
+      "use": "actual GitHub read this preparation turn"
+    },
+    {
+      "blob_id": "f0cc4e60be7e38dc0fd1c36ab0804ef73ce334ee",
+      "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+      "repo_path": "tools/hub_github_delivery.py",
+      "sha256": "4be244e3abcd23e3dd1e054abd04128dd631192783dbffd3d01ffb5a46d64976",
+      "use": "actual GitHub read this preparation turn"
+    },
+    {
+      "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+      "hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_development_supply.py",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_development_supply.py",
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "use": "existing frozen implementation reused through R2; local bytes match source index"
+    },
+    {
+      "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+      "hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "use": "existing frozen implementation reused through R2; local bytes match source index"
+    },
+    {
+      "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+      "hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "use": "existing frozen implementation reused through R2; local bytes match source index"
+    },
+    {
+      "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+      "hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+      "use": "existing frozen implementation reused through R2; local bytes match source index"
+    }
+  ],
+  "task_identity": "source24-loader-offline-20261003"
+}

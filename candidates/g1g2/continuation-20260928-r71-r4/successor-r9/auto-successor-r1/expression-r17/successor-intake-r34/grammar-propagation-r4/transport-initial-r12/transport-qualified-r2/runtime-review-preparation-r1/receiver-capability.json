@@ -1,0 +1,101 @@
+{
+  "Cloud": {
+    "GitHub_read": "SUCCEEDED_NATIVE",
+    "Hermes_tool": "NOT_EXPOSED",
+    "Hub_root_exists": false,
+    "Mac_access": false,
+    "authenticated_Hub_executor": "NOT_PROVEN",
+    "credential_inspection": false,
+    "cwd": "/workspace",
+    "shell": "AVAILABLE"
+  },
+  "GitHub_bridge": {
+    "Hermes_review_dispatch": false,
+    "MAX_FILES": 32,
+    "control_branch": "codex/hub-deliveries",
+    "live_receiver_configuration_this_turn": "NOT_READ",
+    "production_execution": false,
+    "queue_write_this_turn": false,
+    "request_path": "docs/hub-delivery-requests.json",
+    "result": "STAGED_VERIFIED_NOT_ACCEPTED",
+    "scope": "engineering_custody_only",
+    "source_code_commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "source_code_path": "tools/hub_github_delivery.py"
+  },
+  "actual_consumer_route_question": {
+    "bridge_sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+    "hardcoded_adapter_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/independent-review/pending-reconcile-r1/owner/pending_decision_adapter.py",
+    "live_branch_execution": "NOT_RUN",
+    "new_frozen_owner_adapter_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py",
+    "source_location": "observer_candidate_bridge.py:5588-5598",
+    "status": "STATIC_PATH_MISMATCH_REQUIRES_BOUNDED_REVIEW; service health does not exercise future admission branch"
+  },
+  "minimal_gap": "No exposed authenticated interface shown to hand a specific zero-execution review request to original Hermes. Existing GitHub bridge only stages bytes. Dot must coordinate a real original receiver claim and a suitable existing execution capability/resource; no new bridge or credentials are proposed.",
+  "original_Hermes_entry": {
+    "applicable_resource": "UNKNOWN",
+    "capture": "r71-integration/native-capture-r4/native_run.py",
+    "old_launch_transport_r2_review_intent": "SPENT_DO_NOT_REUSE",
+    "path": "06_services/hermes/hermes-agent/venv/bin/hermes chat",
+    "provenance": "Provided by original onsite integration/Dot, not live verified by Cloud",
+    "runtime_review_actual_claim": "NOT_PROVEN",
+    "startup": "existing controlled systemd"
+  },
+  "pinned_API_owner": {
+    "Hermes_review_endpoint_in_this_source": false,
+    "live_endpoint_access": "NOT_ATTEMPTED",
+    "matches_frozen_owner_scope": true,
+    "repo_path": "runtime/api/main.py",
+    "routes": [
+      {
+        "method": "get",
+        "path": "/health"
+      },
+      {
+        "method": "post",
+        "path": "/api/node/credential/activate"
+      },
+      {
+        "method": "post",
+        "path": "/api/node/register"
+      },
+      {
+        "method": "post",
+        "path": "/api/node/heartbeat"
+      },
+      {
+        "method": "post",
+        "path": "/api/task/claim"
+      },
+      {
+        "method": "post",
+        "path": "/api/task/result"
+      },
+      {
+        "method": "post",
+        "path": "/api/evidence/upload"
+      },
+      {
+        "method": "get",
+        "path": "/api/package/{filename}"
+      },
+      {
+        "method": "get",
+        "path": "/api/research-artifact/{filename}"
+      },
+      {
+        "method": "get",
+        "path": "/api/research-artifact/private/{revision}/{filename}"
+      },
+      {
+        "method": "get",
+        "path": "/api/admin/v8-core"
+      },
+      {
+        "method": "get",
+        "path": "/api/admin/summary"
+      }
+    ],
+    "sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167"
+  },
+  "schema": "source24-runtime-review-receiver-capability/1"
+}
