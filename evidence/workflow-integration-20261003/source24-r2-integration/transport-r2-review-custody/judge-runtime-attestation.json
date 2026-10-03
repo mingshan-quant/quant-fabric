@@ -1,0 +1,23 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "builder_issued_acceptance": false,
+  "criteria": {
+    "bytes": 1914,
+    "path": "/opt/quant-fabric/04_reports/v9_r2_compatibility_repair_criteria_20260825.json",
+    "sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956"
+  },
+  "current_runtime": {
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged"
+  },
+  "independence_limit": "V9 frozen criteria plus unchanged original signer; no heterogeneous or cryptographic separation claimed",
+  "judge_runtime_mutated_after_criteria_freeze": true,
+  "observed_utc": "2026-10-03T10:15:31.191780+00:00",
+  "schema": "quant-fabric/judge-runtime-observation/1",
+  "signer": {
+    "bytes": 13617,
+    "path": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py",
+    "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d"
+  },
+  "source": "fresh deterministic operator observation, subject to independent Hermes checking"
+}

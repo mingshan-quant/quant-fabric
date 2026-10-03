@@ -1,0 +1,78 @@
+{
+  "schema": "quant-fabric/independent-review-p2-unproven/1",
+  "review_id": "source24-r2-mapping-review-20261003-r1",
+  "status": "UNPROVEN_OR_UNEXERCISED",
+  "principle": "A mapping review cannot lower the native drycheck. The drycheck correctly demands a future actual held-scope acceptance; it stays UNMET here by design.",
+  "unresolved": [
+    {
+      "id": "U1",
+      "item": "Full held-switch manifest + signature + latestRegistry with CURRENT snapshots",
+      "state": "NOT_SUPPLIED",
+      "why": "qualification.json fields for actor/resource/current receiver SHA are intentionally absent/null; required_signed_file_rows=27, real_qualification_supplied=false",
+      "owner": "original governance/integrator"
+    },
+    {
+      "id": "U2",
+      "item": "A current Hermes EXACT-PURPOSE engineering resource decision for SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH",
+      "state": "NOT_ISSUED",
+      "why": "the retained drycheck requires resource.status=AUTHORIZED, mission CODEX-QUANT-ROOT-ASCENT-20260909, issued_by 'cloud-hub-01 / Hermes', an unexpired window and a purpose block whose namespace/deployer_sha256 name the R2 deployer; a retirement or spent-review resource must not satisfy it",
+      "owner": "original Hermes engineering resource authority - NOT granted in this read-only review"
+    },
+    {
+      "id": "U3",
+      "item": "Real Root/HMAC/latest-Registry acceptance reader execution on the Hub",
+      "state": "MOCKED_IN_SUPPLIED_TESTS_NOT_EXERCISED",
+      "why": "I ran no acceptance path; only the retained source shape was inspected",
+      "owner": "onsite integrator at held-switch time"
+    },
+    {
+      "id": "U4",
+      "item": "Real service stop/drain/restart/readiness, live four-lock acquisition, byte CAS, recovery",
+      "state": "NOT_EXERCISED",
+      "why": "explicitly excluded from this read-only review and impossible inside the readonly sandbox",
+      "owner": "onsite integrator"
+    },
+    {
+      "id": "U5",
+      "item": "Real Source60 factory.installed/recheck against actual Hub source/owner preimages",
+      "state": "NOT_EXERCISED",
+      "why": "an existing external platform obligation checked by retained code; my probe loaded the factory module only",
+      "owner": "onsite integrator"
+    },
+    {
+      "id": "U6",
+      "item": "Judgement independence",
+      "state": "LIMITED",
+      "why": "judge runtime mutated after the August freeze; no heterogeneous or cryptographic separation is claimed",
+      "owner": "V10 design concern - unchanged"
+    },
+    {
+      "id": "U7",
+      "item": "Registry consumption of any signature produced by this review",
+      "state": "PENDING_OPERATOR_CONSUMPTION",
+      "why": "acceptance-signed != registry-consumed; the readonly sandbox may prevent refresh and I will not widen it or alter permissions",
+      "owner": "original operator / governance chain"
+    },
+    {
+      "id": "U8",
+      "item": "Residual effect of removing R1 construction-only requirements (assemble.py, inputs/index.json, assemble_transport_candidate.py) from required_code",
+      "state": "ACCEPTED_BY_DESIGN_BUT_MUST_BE_CONFIRMED_AT_FULL_QUALIFICATION",
+      "why": "runtime_plan imports only bindings and does not import the historical capture wrapper; full qualification must still confirm no adopted runtime path depends on them",
+      "owner": "onsite integrator at full qualification"
+    },
+    {
+      "id": "U9",
+      "item": "GitHub custody feedback receipt a2c47028... (19 files, STAGED_VERIFIED_NOT_ACCEPTED, received 2026-10-03T10:17:07Z)",
+      "state": "REPORTED_BY_OPERATOR_NOT_INDEPENDENTLY_VERIFIED_HERE",
+      "why": "outside the bounded read budget of this continuation; recorded as a separate custody chain, not confused with the older 19-file d68cf bundle",
+      "owner": "custody chain"
+    },
+    {
+      "id": "U10",
+      "item": "Runtime-v4 qualification, research admission, material reopen and initial transport admission",
+      "state": "HELD_FALSE",
+      "why": "runtime_qualified=false, request002_release=false, new_allocation=false, initial_transport_admission_enabled=false, material_reopen_admission_enabled=false"
+    }
+  ],
+  "no_false_receipt": "No future signature, registry event or receipt is asserted as already existing. One incomplete earlier native run in this session (exit 0, ended before executing this probe) is preserved and its native cost retained; it produced no acceptance and is not counted as evidence."
+}

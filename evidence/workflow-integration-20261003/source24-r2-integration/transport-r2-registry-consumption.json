@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-10-03T10:27:10.778950+00:00",
+  "selected": [
+    {
+      "acceptance_evidence_path": "/opt/quant-fabric/15_hub_acceptance/b54b229ff8d0ddf42f4c42ac121d729707ae6ba90bebc44f369431551de7ffb9.bb3b49626f3a4aa396793bb47034dd06.json",
+      "acceptance_evidence_sha256": "ea4d083bf907e4ff9036caae4a621907a5efbd9ef7223364a8a282dc480170c6",
+      "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "canonical_accepted": true,
+      "canonical_decision": "ACCEPTED_WITH_NOTES",
+      "canonical_revalidation_required": false,
+      "delivery_id": "source24-r2-mapping-review-20261003-r1",
+      "delivery_identity": "b54b229ff8d0ddf42f4c42ac121d729707ae6ba90bebc44f369431551de7ffb9",
+      "engineering_value_assessment_path": "",
+      "engineering_value_assessment_sha256": "",
+      "event_id": "bd2e046ac0d28006587d4fd3b06aceef7464bc1ade7975542d11bcba4fa02e64",
+      "event_type": "CANONICAL_ACCEPTED",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/transport-r2-review-custody/manifest.json",
+      "manifest_sha256": "dae2a8d08b31442008fc404d8757ad296c404d36752f8d3ca0bd53558d9356aa",
+      "p0_snapshot_sha256": "f1b22bc9917d2b23d6b83b8ec337eaed64e618ce9e85fdf0070f911ef60d43b5",
+      "p1_snapshot_sha256": "069cc0704e7b1ff293fb91f7f6b396bd25f8e86f3f97047b0a25763cb5e88300",
+      "p2_snapshot_sha256": "d5f7ecd88e1659aa74e3fd503e26485a173a464352e97d497321cc87e6e433cb",
+      "recorded_at": "2026-10-03T10:27:10.662797+00:00",
+      "registry_role": "CURRENT_FROZEN_DELIVERY",
+      "reviewed_at": "2026-10-03T10:24:38.065348+00:00",
+      "reviewed_by": "cloud-hub-01 / Hermes",
+      "schema_version": "canonical_delivery_registry_v1",
+      "source": "signed_hub_acceptance_v3",
+      "status": "CANONICAL_ACCEPTED",
+      "supersedes_delivery_identity": null,
+      "suppress_duplicate": true
+    }
+  ],
+  "source": "original Registry.refresh; not Builder-issued acceptance",
+  "state_fingerprint": "4f1593756d4300e60d48ef74b1999fb3e0841464034d8c672d5ba17e238de7c0"
+}

@@ -1,0 +1,74 @@
+{
+  "manifest_hub_rows": 19,
+  "manifest_external_rows": 8,
+  "cd_repo_rows": 19,
+  "cd_sha_set_equals_manifest_hub_sha_set": true,
+  "signed_paths": {
+    "status": "OK",
+    "count": 27,
+    "all_under_root": false
+  },
+  "wrong_physical_path_rejected": true,
+  "wrong_physical_path_error": "ValueError: transport_mapping:signed_actual_path:04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor",
+  "retained_functions": {
+    "status": "OK",
+    "sites": {
+      "review_path": 1,
+      "signed_paths": 1,
+      "purpose_namespace": 1,
+      "deployer_path": 1,
+      "live_build": 1,
+      "cas_path": 1
+    },
+    "total": 6
+  },
+  "native_helpers": {
+    "status": "OK",
+    "factory_file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+    "factory_sha_ok": true,
+    "service_owners": [
+      "quant-fabric-self-operating-daemon.service",
+      "cloud-hub-api.service",
+      "cloud-hub-api-tls.service"
+    ],
+    "retained_out": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted",
+    "quiet_bound_not_called": true
+  },
+  "runtime_plan_build": {
+    "status": "OK",
+    "scope_schema": "research_supply_consumer_migration_v4_initial_transport",
+    "source_pins": 24,
+    "replacement_pins": 24,
+    "changed": [
+      "research_development_supply.py",
+      "research_material_projection.py",
+      "research_supply_migration.py"
+    ],
+    "launchers": 4,
+    "launcher_targets": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+      "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+      "/etc/cron.d/quant-fabric-research-observer",
+      "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+    ],
+    "descriptors": [
+      "consumer_version",
+      "material_contract",
+      "proposal_interface"
+    ],
+    "owner_entrypoints": [
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/runtime_probe.py",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/runtime_probe.py",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime_probe.py",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime_probe.py",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/finite-migration-r13/runtime_probe.py",
+      "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn",
+      "/opt/quant-fabric/10_scripts/observer_candidate_bridge.py",
+      "/opt/quant-fabric/10_scripts/self_operating_daemon.py"
+    ],
+    "registry_before_sha": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf",
+    "adapter_is_payload_pending_decision_adapter": true
+  }
+}

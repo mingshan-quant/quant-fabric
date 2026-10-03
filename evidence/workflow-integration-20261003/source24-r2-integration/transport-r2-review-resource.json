@@ -1,0 +1,28 @@
+{
+  "schema": "same-mission-bounded-native-review-resource/1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "basis": "Current human instruction: real R2 reception and applicable independent Hermes review; existing ordinary same-Mission engineering delegation",
+  "issuer": "BUILDER_DISPATCH_CONFIGURATION_NOT_HERMES_GOVERNANCE_GRANT",
+  "old_native_debits_retained": 66,
+  "prior_incremental_native_sessions": 6,
+  "limits": {
+    "native_sessions": 1,
+    "max_turns": 32,
+    "run_seconds": 480,
+    "capture_timeout_seconds": 510,
+    "memory_mib": 768,
+    "cpu_quota_percent": 40,
+    "parallel": 1,
+    "automatic_retries": 0,
+    "economic_runs": 0,
+    "Worker_runs": 0,
+    "new_external_paid_services": 0
+  },
+  "existing_provider_usage": "Bounded existing Hermes DeepSeek review; native cost separate from candidate zero-paid-call held-switch limits; actual usage recorded by native runtime",
+  "held_code_switch_grant": false,
+  "new_research_allocation": false,
+  "request002_release": false,
+  "real_funds": false,
+  "no_refill_or_refund": true
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "same-mission-bounded-native-review-resource/1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "basis": "Explicit same-contract engineering continuation of incomplete independent review; not automatic retry or new research allocation",
+  "issuer": "BUILDER_DISPATCH_CONFIGURATION_NOT_HERMES_GOVERNANCE_GRANT",
+  "resume_session_id": "20261003_181604_ca1c52",
+  "old_native_debits_retained": 66,
+  "prior_incremental_native_sessions": 7,
+  "prior_review_result": "exit0 but no signed decision: 30 observed tool calls, probe2 saved, probe not run; all raw evidence retained",
+  "limits": {
+    "native_sessions": 1,
+    "max_turns": 12,
+    "run_seconds": 240,
+    "capture_timeout_seconds": 270,
+    "memory_mib": 768,
+    "cpu_quota_percent": 40,
+    "parallel": 1,
+    "automatic_retries": 0,
+    "economic_runs": 0,
+    "Worker_runs": 0,
+    "new_external_paid_services": 0
+  },
+  "held_code_switch_grant": false,
+  "new_research_allocation": false,
+  "request002_release": false,
+  "real_funds": false,
+  "no_refill_or_refund": true
+}

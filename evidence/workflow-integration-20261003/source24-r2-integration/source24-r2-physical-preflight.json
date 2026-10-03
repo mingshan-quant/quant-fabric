@@ -1,0 +1,125 @@
+{
+  "schema": "quant-fabric/source24-r2-physical-preflight/1",
+  "at_utc": "2026-10-03T10:07:39.276484+00:00",
+  "host": "cloud-hub-01",
+  "definition_sha256": "d4d874aba00d405b331106f76a080d4ad3ab0a356e7c198d7c1b1039bd683963",
+  "source_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+  "source_tree": "4d2901c54ad2ce8451dd77b91f71e17d21b06305",
+  "file_count": 19,
+  "total_bytes": 270173,
+  "existing_code_dependencies": [
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/deploy_accepted.py",
+      "expected_sha256": "1db585acab20a92ea7434bf071f043ac1003c1256442c71508f25ffe021f3a45",
+      "exists": true,
+      "bytes": 10158,
+      "sha256": "1db585acab20a92ea7434bf071f043ac1003c1256442c71508f25ffe021f3a45",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/deploy_accepted.py",
+      "expected_sha256": "259ee3bc6f15e1c0fb99c84ea851cf31fff6375c799e3b534541ff6fc27bac73",
+      "exists": true,
+      "bytes": 21460,
+      "sha256": "259ee3bc6f15e1c0fb99c84ea851cf31fff6375c799e3b534541ff6fc27bac73",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/retained/deploy_accepted.py",
+      "expected_sha256": "2565b1c8f6f1b108313e9724cc7db698f2278bbb7e304526dc22589973ef25fa",
+      "exists": true,
+      "bytes": 26067,
+      "sha256": "2565b1c8f6f1b108313e9724cc7db698f2278bbb7e304526dc22589973ef25fa",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/retained/legacy_terminal_guard.py",
+      "expected_sha256": "63ad6614908e757bf8a644da4deb4e1d5826f824ba380d9c86cf46bc61a654ef",
+      "exists": true,
+      "bytes": 3432,
+      "sha256": "63ad6614908e757bf8a644da4deb4e1d5826f824ba380d9c86cf46bc61a654ef",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/deploy.py",
+      "expected_sha256": "00f05b65fb58a7bedf9b08a882b060c369c9a49ccec3fa35f58385a24bad012e",
+      "exists": true,
+      "bytes": 14531,
+      "sha256": "00f05b65fb58a7bedf9b08a882b060c369c9a49ccec3fa35f58385a24bad012e",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+      "expected_sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def",
+      "exists": true,
+      "bytes": 13016,
+      "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+      "expected_sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab",
+      "exists": true,
+      "bytes": 44387,
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab",
+      "physical": true,
+      "matches": true
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/common.py",
+      "expected_sha256": "0877d9977c39d49300d6a92ad1ac344ba22aa7a8be71a8205a194435a69663a3",
+      "exists": true,
+      "bytes": 9843,
+      "sha256": "0877d9977c39d49300d6a92ad1ac344ba22aa7a8be71a8205a194435a69663a3",
+      "physical": true,
+      "matches": true
+    }
+  ],
+  "all_eight_dependencies_match": true,
+  "receiver": {
+    "identity": {
+      "exists": true,
+      "bytes": 10631,
+      "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+      "physical": true
+    },
+    "enabled": false,
+    "policy_id": null,
+    "task_id": null
+  },
+  "root": {
+    "exists": true,
+    "bytes": 3236,
+    "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+    "physical": true
+  },
+  "registry": {
+    "exists": true,
+    "bytes": 9882,
+    "sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf",
+    "physical": true
+  },
+  "github_receiver": {
+    "schema": "quant-fabric/hub-github-receiver-config/1",
+    "enabled": true,
+    "state_dir": "/opt/quant-fabric/11_packages/github-delivery",
+    "reports_dir": "/opt/quant-fabric/04_reports/github_delivery_custody",
+    "control_branch": null,
+    "request_path": "docs/hub-delivery-requests.json",
+    "allowed_branch": null,
+    "allowed_branch_prefix": null,
+    "minimum_poll_seconds": 300,
+    "production_execution": false
+  },
+  "active_native_reviews": [],
+  "df_bytes": "Filesystem       1B-blocks        Used  Available Use% Mounted on\n/dev/vda3      41881894912 33256607744 6689644544  84% /\n",
+  "production_writes": false,
+  "candidate_executed": false,
+  "independent_acceptance": "NOT_IMPLIED"
+}

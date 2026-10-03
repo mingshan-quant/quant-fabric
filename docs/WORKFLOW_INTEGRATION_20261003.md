@@ -4,6 +4,16 @@
 本记录只报告有身份的增量，整批仍 PARTIAL。业务时间为北京时间，UTC 原件保留。
 本轮模型实证：gpt-6.1-sol / high；速度未暴露，不冒称 Standard 已生效。
 
+## 北京时间10月3日18:27：R2新包接收与限定独审消费
+
+本轮按当前明山直接消息和固定Drive SOP-2.16现场全文核验接续，不新建主项目。源代码68386f09ac205e72d3711801a564179b721f03c8保持，元数据bcbf7dd仅是原检查点；后来00f6094为版本化托管定义，未改19正文/270173B。原task_id已绑定旧d68cf包，不能换新manifest；由Dot管控、同Cloud任务实际写入单槽CAS，control264a37f1...保留旧包历史，guard/MAX32/250路径限制未改。
+
+18:17:07Hub真实回证identity a2c47028...、GitHub反馈6ec25d1...已由Mac远端读回，STAGED_VERIFIED_NOT_ACCEPTED；不是旧19或4件元数据。接收器本轮一次Main调用，不冒充自然observer触发。候选19仅物化至04_reports的新/保留候选namespace；8共享代码18:07:39逐项实际路径/hash全匹配，live入口未覆盖。
+
+Hermes初次原生30工具调用后exit0但无P0/P1/P2/裁决，保留未完成和费用；沿同会话20261003_181604_ca1c52限定12轮接完真实探针、独立证据与原签署。续会话native_exit0而capture wrapper65/result_available=false，不伪造完整最终文本；独立decision、P0/P1/P2、signer_exit0和真实15_hub_acceptance记录分别存在。18:24:38签署SOURCE24_R2_MAPPING_REVIEW_ONLY，18:27:10原Registry事件bd2e046ac0d28006587d4fd3b06aceef7464bc1ade7975542d11bcba4fa02e64消费。范围只含工程映射，不授予held-switch/runtime-v4/002/新研究预算。
+
+具体原件、27路径与6AST/24pins/4前像读测、未完依赖、模型实际采用及原责任下一接收见[SOURCE24_R2_RECEPTION_20261003.md](SOURCE24_R2_RECEPTION_20261003.md)。整批PARTIAL，经济新增0，实盘未就绪。新状态按原01消费者更新；Google读回、Obsidian摘要和生产采用分别验证，不用归档概括所有层。
+
 ## 北京时间10月3日16:39：固定导出已完成，Hub路径适配接续
 
 明山已在原Mac主会话明确批准固定51文件/696163B仅向既有私有仓库ID1400728485、原Source24分支导出。原Cloud经支持的create_tree/create_commit/非强制update_ref实际发布，payload提交d5e08e5b955f826832a003f811de78d41965a128。两份审计元数据随后提交f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d；原51份正文未变。原清单40343B/SHA7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893、原source_commit=null和旧拒绝历史保持，实际发布身份由新回证另绑定。

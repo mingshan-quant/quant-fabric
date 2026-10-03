@@ -1,0 +1,172 @@
+{
+  "schema": "quant-fabric/independent-review-p0-raw-facts/1",
+  "review_id": "source24-r2-mapping-review-20261003-r1",
+  "session": "20261003_181604_ca1c52",
+  "acceptor": "original independent cloud-hub-01 / Hermes engineering acceptor (did not implement R2)",
+  "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "scope_is_not": "SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH",
+  "observed_utc": "2026-10-03T10:23:51Z",
+  "mode": "READ_ONLY_NONMUTATING_PROBE",
+  "production_execution": false,
+  "economic_executions": 0,
+  "worker_tasks": 0,
+  "held_code_switch_grant": false,
+  "new_research_allocation": false,
+  "request002_release": false,
+
+  "artifact_identity_measured_by_me": {
+    "review_manifest_path": "transport-r2-review-custody/manifest.json",
+    "review_manifest_sha256": "dae2a8d08b31442008fc404d8757ad296c404d36752f8d3ca0bd53558d9356aa",
+    "custody_definition_sha256": "a3adb6629b647aebbd453e151fbee76aba502cf96ff19d1f70002a43b5bd305c",
+    "sop_2_16_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "v9_r2_criteria_sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956",
+    "signer_path": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py",
+    "signer_sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+    "signer_matches_judge_attestation": true,
+    "source_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+    "source_tree": "4d2901c54ad2ce8451dd77b91f71e17d21b06305",
+    "metadata_commit": "00f6094acbde151f476a4598955020bd6d470785"
+  },
+
+  "row_hash_recompute": {
+    "method": "independent sha256 recompute of every manifest row against the real physical Hub path (root=/opt/quant-fabric)",
+    "declared_rows": 27,
+    "runtime_candidate_rows": 19,
+    "existing_physical_dependency_rows": 8,
+    "rows_matched": 27,
+    "rows_mismatched": 0,
+    "verdict": "ALL_27_ROWS_MATCH_ACTUAL_PHYSICAL_BYTES"
+  },
+
+  "custody_namespace_equivalence": {
+    "finding": "custody-definition.json 'files' rows carry GIT repo-relative paths (candidates/...), while review manifest rows carry HUB-relative paths (04_reports/...).",
+    "cd_repo_rows": 19,
+    "manifest_hub_rows": 19,
+    "sha_set_identical": true,
+    "conclusion": "The 19 custodial files are one and the same file set expressed in two namespaces. The earlier CD 0/19 'MISMATCH' in this session was MY probe resolving repo paths in the Hub namespace (probe defect), NOT missing/changed bytes on the Hub. Corrected namespace alone, without changing any formula."
+  },
+
+  "probe2_execution": {
+    "command": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/09_configs/hermes/cache/scratch/r2_review_probe2.py",
+    "cwd": "transport-initial-r12/transport-qualified-r2",
+    "exit_code": 0,
+    "stdout_preserved": "transport-r2-native-review/probe2.stdout",
+    "stderr_preserved": "transport-r2-native-review/probe2.stderr",
+    "stderr_empty": true,
+    "called": [
+      "bindings.signed_paths(root, review_manifest)",
+      "qualified_deploy.retained_functions(root)",
+      "qualified_deploy.native_helpers(root)",
+      "runtime_plan.build(root)"
+    ],
+    "explicitly_not_called": [
+      "deployer.main",
+      "deployer.drycheck",
+      "deployer.transact",
+      "phase_write",
+      "apply-held",
+      "rollback",
+      "restart"
+    ]
+  },
+
+  "physical_path_binding": {
+    "bindings_signed_paths": "OK",
+    "expected_rows_validated": 27,
+    "every_row_existed_at_its_exact_physical_path_with_exact_sha256": true,
+    "wrong_physical_path_with_identical_bytes_rejected": true,
+    "rejection_error": "ValueError: transport_mapping:signed_actual_path:<path>",
+    "rejection_method": "substituted a repo/historical path (loader-reentry-r2) for the real bound path (loader-integration-r1) keeping the identical hash; validation failed as required"
+  },
+
+  "ast_mapping_site_audit": {
+    "source_extracted": "transport-qualified-r1/qualified_deploy.py",
+    "source_pin_enforced_before_extraction": "e197695d68598bc1cf8381fb862043188fb09c482a5897d46d49b7ac2510e784",
+    "sites_exactly_six": true,
+    "sites": {
+      "review_path": 1,
+      "signed_paths": 1,
+      "purpose_namespace": 1,
+      "deployer_path": 1,
+      "live_build": 1,
+      "cas_path": 1
+    },
+    "unexpected_source_shape_fails_closed": true,
+    "retained_set_required_exactly": [
+      "require", "sha", "encode", "raw", "checked", "load", "held_registry", "acceptance",
+      "drycheck", "lock_paths", "guarded_recovery", "transact"
+    ]
+  },
+
+  "retained_guard_inspection_manual": {
+    "authority_reader": "acceptance()/load() use the original PINS['common'] pending-consumer-r8/deployment/common.py (0877d997...) - Root/HMAC/latest-Registry actor implementation retained, not reimplemented",
+    "four_locks": "lock_paths() retains /run/lock/quant-fabric-research-observer.lock, 14_ledgers/.research_development_supply.lock, 14_ledgers/.research_program_admission.lock, 09_configs/research_settlement_receiver_state/.lock",
+    "exclusive_attempt": "transact() requires attempt JSON absent -> no automatic retry",
+    "byte_cas": "atomic_exact from prewrite_r14.py (ca15df1f...); registry written LAST after code readback",
+    "guarded_recovery": "guarded_recovery() extracted from deployment/deploy.py (00f05b65...) with single-function shape check",
+    "registry_last_order": "require(raw(REGISTRY)==plan['before']) -> cas -> readback -> restart -> re-readback",
+    "exact_held_scope_string_preserved": "SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH"
+  },
+
+  "native_helpers_facts": {
+    "factory_physical_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+    "factory_sha256_verified": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def",
+    "retained_owner_module": "rollout-r18/retained/deploy_accepted.py via rollout-r18/deploy_accepted.py retained_helpers()",
+    "service_owners_exact": [
+      "quant-fabric-self-operating-daemon.service",
+      "cloud-hub-api.service",
+      "cloud-hub-api-tls.service"
+    ],
+    "quiescence_function_bound_not_invoked": true,
+    "modules_exec_loaded_read_only": ["rollout-r18/deploy_accepted.py", "layout-resume-r24/deploy_accepted.py", "loader-integration-r1/installed_sources34.py"],
+    "import_time_side_effects_found_by_static_ast_scan": "none (only __name__=='__main__' guards, which cannot fire under module load)"
+  },
+
+  "runtime_plan_build_facts": {
+    "status": "OK",
+    "scope_schema": "research_supply_consumer_migration_v4_initial_transport",
+    "original_source_pins": 24,
+    "replacement_source_pins": 24,
+    "changed_set_exactly_three": [
+      "research_development_supply.py",
+      "research_material_projection.py",
+      "research_supply_migration.py"
+    ],
+    "launchers": 4,
+    "launcher_targets": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+      "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+      "/etc/cron.d/quant-fabric-research-observer",
+      "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+    ],
+    "live_launcher_preimages_matched_frozen_plan": true,
+    "replacement_descriptors": ["consumer_version", "material_contract", "proposal_interface"],
+    "owner_entrypoints": 10,
+    "owner_adapter_is_r2_payload": true,
+    "registry_before_sha256": "6837422a22f3ba437bf7f9bdd7da902794841496a8500f7d03922b6283b725bf",
+    "prior_rejection_refs_read_not_rebuilt": true
+  },
+
+  "defect_found_and_repaired_by_r2": {
+    "finding": "The frozen R1 deployer transport-qualified-r1/qualified_deploy.py lists required_code path R4/'loader-reentry-r2/installed_sources34.py'.",
+    "hub_reality": "loader-reentry-r2/installed_sources34.py does NOT exist on the real Hub.",
+    "repair": "R2 bindings maps the factory to R4/'loader-integration-r1/installed_sources34.py', which exists and hashes c367980c... (identical accepted bytes).",
+    "consequence": "R1 held candidate as written would fail its own signed required-code check on the real Hub; the R2 mapping is a genuine physical-path repair, not a byte change."
+  },
+
+  "operator_supplied_not_independently_reprobed": {
+    "receiver_enabled": false,
+    "receiver_config_sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+    "active_root_contract_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "root_pointer_file_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+    "root_pointer_is_not_active_contract": true,
+    "eight_dependency_match_preflight_utc": "2026-10-03T10:07:39Z",
+    "cloud_offline_receipt": "8 mapping tests PASS exit 0, 0.29s, env Linux-6.12/3.12.14, crypto/service/resource seams mocked",
+    "github_custody_feedback": "receipts/a2c47028d25e4010fd04378030e849ac76f5d62857918ca698282acf8619593c.json 19 files received 2026-10-03T10:17:07Z STAGED_VERIFIED_NOT_ACCEPTED",
+    "note": "These rows are read from supplied custody/preflight/feedback artifacts; they were not re-measured by this read-only probe. They are NOT treated as independent proof of receiver/root state."
+  },
+
+  "probe_builder_artifacts_not_defects": {
+    "all_under_root_false": "My probe returned Path objects built from manifest-relative strings, so the values are relative, not absolute; the check returns false by construction. It is NOT a finding about the bound paths, all of which resolved and read successfully at their exact physical locations."
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "quant-fabric/independent-review-p1-adjudication/1",
+  "review_id": "source24-r2-mapping-review-20261003-r1",
+  "criteria": {
+    "path": "/opt/quant-fabric/04_reports/v9_r2_compatibility_repair_criteria_20260825.json",
+    "sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956",
+    "unchanged": true
+  },
+  "scope_under_review": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "decision": "ACCEPTED_WITH_NOTES",
+  "decision_meaning": "The R2 physical-path mapping, six-site adapter and reconstructed plan are factually established for THIS LIMITED SCOPE only.",
+
+  "four_separated_statuses": {
+    "mapping_review": "PASS_FOR_LIMITED_SCOPE_ONLY",
+    "full_held_switch_qualification": "NOT_GRANTED_NOT_ASSESSED_AS_ACCEPTED",
+    "deployment": "NOT_PERFORMED_FALSE",
+    "runtime_v4": "NOT_QUALIFIED_FALSE"
+  },
+
+  "scope_boundary": {
+    "statement": "This review is NOT SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH and MUST NEVER satisfy that deployer's exact-scope guard.",
+    "heavy_scope_string_retained_where_it_belongs": "the retained deployer still requires scope == 'SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH'; my review manifest declares 'SOURCE24_R2_MAPPING_REVIEW_ONLY' and therefore can never satisfy it",
+    "nothing_inferable": [
+      "no held switch granted",
+      "no engineering resource/grant issued",
+      "no runtime-v4 acceptance",
+      "no economic, budget or request002 effect"
+    ],
+    "unsigned_input_not_a_signed_manifest": "qualification-construction.json is inspected as an unsigned, NOT_SUBMITTABLE construction input; it is not a signed manifest and cannot be consumed as one"
+  },
+
+  "adjudication_rows": [
+    {
+      "id": "A1",
+      "claim": "The 19 runtime candidate files and 8 existing physical dependencies are bound to exact Hub paths and hashes (27 rows).",
+      "verdict": "SUPPORTED",
+      "basis": "27/27 independently recomputed sha256 equal to manifest; custody-definition 19 repo rows carry the identical sha set in git namespace"
+    },
+    {
+      "id": "A2",
+      "claim": "A byte-identical file at a wrong physical path cannot satisfy the binding.",
+      "verdict": "SUPPORTED",
+      "basis": "signed_paths rejected a repo/historical path substitution carrying the identical hash, with error transport_mapping:signed_actual_path"
+    },
+    {
+      "id": "A3",
+      "claim": "The versioned adapter changes exactly six mapping sites and nothing else structurally.",
+      "verdict": "SUPPORTED",
+      "basis": "live AST extraction over the frozen R1 deployer returned exactly one hit per counted site: review_path, signed_paths, purpose_namespace, deployer_path, live_build, cas_path; the whole-source SHA pin is enforced before extraction and an unexpected shape fails closed"
+    },
+    {
+      "id": "A4",
+      "claim": "Original authority reader, four locks, exclusive attempt, byte CAS, Registry-last order and guarded recovery are preserved.",
+      "verdict": "SUPPORTED (by source inspection of the retained functions; live execution is a HELD-SWITCH obligation, not a mapping obligation)",
+      "basis": "manual read of retained acceptance/held_registry/lock_paths/guarded_recovery/transact plus PINS pins to the original common.py and deployment/deploy.py"
+    },
+    {
+      "id": "A5",
+      "claim": "The R2 mapping points at the actual physical accepted loader/factory.",
+      "verdict": "SUPPORTED",
+      "basis": "native_helpers resolved the factory to loader-integration-r1/installed_sources34.py with sha c367980c... and the exact original three service owners; the R1 path it replaces is absent from the Hub"
+    },
+    {
+      "id": "A6",
+      "claim": "The frozen plan can be reconstructed from existing Hub artifacts without historical capture/fixtures.",
+      "verdict": "SUPPORTED",
+      "basis": "runtime_plan.build succeeded: 24 pins, exactly three permitted replacements, four live launcher preimages matching the frozen plan, replacement descriptors, registry-before = 6837422a..., request001 refs read and never rebuilt"
+    },
+    {
+      "id": "A7",
+      "claim": "19 runtime members are the full engineering archive / old custody counts are this package.",
+      "verdict": "REJECTED",
+      "basis": "README, source-index and offline-receipt all state 19-member runtime subset vs 51-member/696163-byte archive (definition 7ae0a3f0..., metadata f3fce5f3..., payload d5e08e5b...); this package is the 19-member custody version, not the 51-member archive and not a new research identity"
+    },
+    {
+      "id": "A8",
+      "claim": "Supporting tests constitute production/runtime proof.",
+      "verdict": "REJECTED",
+      "basis": "offline-receipt marks crypto acceptance, service restart and runtime resource boundary as mocked/explicitly untested; my probe does not exercise them either"
+    }
+  ],
+
+  "independence_statement": {
+    "context": "separate implementation context from the R2 builder; unchanged original signer and unchanged frozen criteria",
+    "judge_runtime_attestation": "judge_runtime_mutated_after_criteria_freeze = true",
+    "claim_made": "NONE",
+    "explicit_non_claims": [
+      "no heterogeneous trust separation",
+      "no cryptographic independence",
+      "no claim that V9-R2 solved trust separation"
+    ]
+  },
+
+  "what_my_review_did_not_do": [
+    "no production code switch or file write outside review deliverables",
+    "no service restart, stop, drain or readiness action",
+    "no four-lock acquisition, CAS or recovery invocation",
+    "no old receiver restore or enable",
+    "no Worker task, paid research, model/economic execution toward the candidate",
+    "no request002 release, epoch replenish or financial permission",
+    "no secret/key read by the reviewer (the original signer reads its own key when signing)"
+  ],
+
+  "limitation_of_this_acceptance": "ACCEPTED_WITH_NOTES here means the mapping claim is factually established. It is explicitly NOT acceptance of the held code switch, NOT runtime qualification, NOT deployment, NOT a profitability or economic claim, and NOT a new research allocation."
+}

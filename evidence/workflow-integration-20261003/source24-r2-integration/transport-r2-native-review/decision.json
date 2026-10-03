@@ -1,0 +1,72 @@
+{
+  "schema": "quant-fabric/independent-review-decision/1",
+  "review_id": "source24-r2-mapping-review-20261003-r1",
+  "session": "20261003_181604_ca1c52",
+  "manifest": "transport-r2-review-custody/manifest.json",
+  "manifest_sha256": "dae2a8d08b31442008fc404d8757ad296c404d36752f8d3ca0bd53558d9356aa",
+  "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "scope_is_not": "SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH",
+  "decision": "ACCEPTED_WITH_NOTES",
+  "decided_by": "original independent cloud-hub-01 / Hermes engineering acceptor (not the R2 implementer)",
+  "observed_utc": "2026-10-03T10:23:51Z",
+
+  "statuses": {
+    "mapping_review": {"state": "ACCEPTED_WITH_NOTES", "limited_to": "SOURCE24_R2_MAPPING_REVIEW_ONLY"},
+    "full_held_switch_qualification": {"state": "NOT_GRANTED", "detail": "requires exact-scope manifest/signature/latestRegistry, current snapshots, and a current exact-purpose engineering resource decision"},
+    "deployment": {"state": "NOT_PERFORMED", "production_written": false},
+    "runtime_v4": {"state": "NOT_QUALIFIED", "runtime_qualified": false},
+    "research_admission": {"state": "HELD", "new_research_allocation": false, "request002_release": false},
+    "economic": {"economic_executions": 0, "worker_tasks": 0, "paid_calls": 0, "profitability_claim": false}
+  },
+
+  "verified_facts": [
+    "27/27 manifest rows recomputed and matched at their exact physical Hub paths",
+    "custody-definition 19 repo rows carry the identical sha set as the 19 Hub rows (namespace-only difference)",
+    "signed_paths validated all 27 rows and rejected a byte-identical wrong physical path",
+    "AST extraction found exactly six mapping sites and enforces the frozen R1 deployer SHA first",
+    "retained authority reader, four locks, exclusive attempt, byte CAS, Registry-last and guarded recovery preserved in source",
+    "factory resolved to loader-integration-r1/installed_sources34.py (c367980c...); the R1 required path loader-reentry-r2/... is absent on the Hub, so R2 repairs a real path defect",
+    "runtime_plan.build succeeded: 24 pins, exactly 3 permitted replacements, 4 live launcher preimages matching the frozen plan, frozen registry-before"
+  ],
+
+  "notes": [
+    "The 19-member runtime custody subset is NOT the 51-member/696163-byte engineering archive; old custody counts must not be inferred as this package.",
+    "qualification-construction.json is unsigned and NOT_SUBMITTABLE; inspected as an input, never as a signed manifest.",
+    "Supplied 8 mapping tests are supporting evidence only; crypto acceptance, service restart and runtime resource boundary were mocked.",
+    "Independence is limited: the judge runtime mutated after the August freeze; no heterogeneous or cryptographic separation is claimed.",
+    "This acceptance is NOT the code-switch grant and must not be consumed as SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH.",
+    "Registry consumption of any signature is a separate later operator step: signed != consumed != deployed."
+  ],
+
+  "next_receiver": {
+    "responsibility": "original governance / onsite integrator (sole Main-Mac integrator) and the original responsible consumer chain",
+    "remaining_for_full_held_switch_qualification": [
+      "a current Hermes exact-purpose engineering resource decision naming the R2 deployer namespace and SHA",
+      "full held-switch manifest with 27 signed file rows, original signature and latestRegistry with current snapshots",
+      "onsite verification of actual platform data, current receiver and live launcher/source preimages",
+      "then, separately, runtime-v4 qualification and research admission"
+    ],
+    "explicitly_not_issued_here": "no code-switch grant, no resource decision, no deployment authorization"
+  },
+
+  "reproducibility": {
+    "probe": "transport-r2-native-review/probe2.stdout (exit 0), probe2.stderr (empty), probe2.exit",
+    "p0": "transport-r2-native-review/P0.json",
+    "p1": "transport-r2-native-review/P1.json",
+    "p2": "transport-r2-native-review/P2.json",
+    "criteria": "/opt/quant-fabric/04_reports/v9_r2_compatibility_repair_criteria_20260825.json (4a52042c...)",
+    "judge_runtime_attestation": "transport-r2-review-custody/judge-runtime-attestation.json"
+  },
+
+  "native_runtime_identity": {
+    "requested": "deepseek / deepseek-flash / reasoning high",
+    "observable_actual": "HERMES_INFERENCE_PROVIDER=deepseek, HERMES_INFERENCE_MODEL=deepseek-flash, HERMES_MODEL=deepseek-flash (env-observable); actual provider routing NOT independently exposed",
+    "sandbox_unit": "qf-native-transport-r2-review-20261003.service (root filesystem read-only)",
+    "native_model_usage_is_not_zero_cost_and_not_a_research_allocation": true
+  },
+
+  "preserved_incomplete_earlier_run": {
+    "note": "An earlier native run in this same session exited 0 but terminated before executing the probe, producing no review artifacts.",
+    "disposition": "preserved and its cost retained; it is not counted as evidence and was not re-run as a paid retry"
+  }
+}

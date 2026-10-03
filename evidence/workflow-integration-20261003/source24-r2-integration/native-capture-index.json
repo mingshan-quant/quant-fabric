@@ -1,0 +1,145 @@
+{
+  "native_invocations": 2,
+  "no_complete_native_final_result_claim": true,
+  "no_cost_refund": true,
+  "objects": [
+    {
+      "bytes": 124,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/execution.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "3451a98dcb34632288e77e29b4a143661d989b4e30aad9cc34ecc1f2c596579a"
+    },
+    {
+      "bytes": 960,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/manifest.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "51188babec6af9d74b5ee8f4e4509876fdf82f20c41f94eb54251c92406fab61"
+    },
+    {
+      "bytes": 16,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/process.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "c5660f9688dec32e4b4792d9412149201afa65cc188d3646b55f3350e477f8e2"
+    },
+    {
+      "authority": "capture_only_not_acceptance",
+      "bytes": 1460,
+      "execution": {
+        "error": null,
+        "native_exit_code": 0,
+        "origin": "observed_process",
+        "raw_complete": true,
+        "reason": "exited",
+        "wrapper_signal": null
+      },
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/receipt.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "result_available": true,
+      "session_id": "20261003_181604_ca1c52",
+      "sha256": "5ceafd32ce9972be687535af615ea2acf9422a9bfece814da2714f2a52703bb5"
+    },
+    {
+      "bytes": 269,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/result.jsonl",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "78fb82b4b7f96e1f1a50ede599e4d51a56f6b164a35e19e835e578b6051e4e24"
+    },
+    {
+      "bytes": 36,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/stderr.raw",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "3695db2fcb954022ccb69c1ee2023e90373554d11666b0aa02f7cd1befa07d7e"
+    },
+    {
+      "bytes": 146895,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/stdout.raw",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "f34ac352fa270e9c4f82a6e97ffb52c62b3943efb1a886fe287312a7c8f76c69"
+    },
+    {
+      "bytes": 544,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/summary.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "5233640f659754f50ac41d639e7400b6cb43f9346ce0464e71b6750a1e867001"
+    },
+    {
+      "bytes": 160,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/attempts.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "181419b2691b61ee680f521a657855570dfa133fea5faed3212bc5ffc9478f8d"
+    },
+    {
+      "bytes": 0,
+      "path": "transport-r2-native-review/capture/85ac932b75301cb2281f1ffc6413ccc11b051efd7d18bc482e17bc3b911e3a67/lock",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 124,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/execution.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "3451a98dcb34632288e77e29b4a143661d989b4e30aad9cc34ecc1f2c596579a"
+    },
+    {
+      "bytes": 967,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/manifest.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "f924b880498ff24ae5d175cd9eca4904a5b5d7ac00ef02eb62da01b8b1bae805"
+    },
+    {
+      "bytes": 16,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/process.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "93bdbdcccbaa1d2488a8cca1bcdaa0fd33e8177165e2233eea39a55b27d4048b"
+    },
+    {
+      "authority": "capture_only_not_acceptance",
+      "bytes": 1347,
+      "execution": {
+        "error": null,
+        "native_exit_code": 0,
+        "origin": "observed_process",
+        "raw_complete": true,
+        "reason": "exited",
+        "wrapper_signal": null
+      },
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/receipt.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "result_available": false,
+      "session_id": "20261003_181604_ca1c52",
+      "sha256": "1dad888eba7313f023713091aa8d6bb2e6ceaa4ecbaa754b3e37ea8d80a216aa"
+    },
+    {
+      "bytes": 163,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/stderr.raw",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "a9ac4958e53f64d6917b024fcb655c59277191e06e4bd4801310e7d2ebf9a39d"
+    },
+    {
+      "bytes": 178160,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/stdout.raw",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "06bc9b87dc10ff9d21739781da085a7bb889aee76e339ac548f311541f313393"
+    },
+    {
+      "bytes": 573,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/19abc626732b5448ecf4ad42312907904a1286d45055a46d16eeffdded72c382/summary.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "265f1dea23a5652cafc3bd997ae0c2607e7ff327a10b242f4273e26f27b5c0d3"
+    },
+    {
+      "bytes": 160,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/attempts.json",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "23a9db73b7dbee47dd89b31281645e69242e8d7df34222388f114e37069adc0c"
+    },
+    {
+      "bytes": 0,
+      "path": "transport-r2-native-review-continuation-r1/capture/bffd52b5a9554fb3bc46a07eb09b71f89eec65b3a10ee142a72c6b34e872b2e2/lock",
+      "raw_location": "original Hub report; not copied into GitHub",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "paid_research_runs": 0,
+  "same_Hermes_session": "20261003_181604_ca1c52"
+}

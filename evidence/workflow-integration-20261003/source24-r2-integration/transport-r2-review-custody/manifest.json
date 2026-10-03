@@ -1,0 +1,186 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "candidate_materialization_only": true,
+  "construction_started_at": "2026-10-03T10:11:28.601234+00:00",
+  "construction_time_semantics": "THIS_REVIEW_MANIFEST_ASSEMBLY_NOT_FIRST_CODE_EDIT",
+  "custody_definition_sha256": "a3adb6629b647aebbd453e151fbee76aba502cf96ff19d1f70002a43b5bd305c",
+  "custody_task_id": "source24-transport-qualified-r2-20261003",
+  "deployment": false,
+  "economic_evidence": false,
+  "engineering_value_gate_required": false,
+  "files": [
+    {
+      "bytes": 3112,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py",
+      "sha256": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c"
+    },
+    {
+      "bytes": 68335,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_development_supply.py",
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "bytes": 55893,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "bytes": 39376,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "bytes": 947,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/consumer-migration.conf",
+      "sha256": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71"
+    },
+    {
+      "bytes": 1068,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/quant-fabric-research-observer",
+      "sha256": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7"
+    },
+    {
+      "bytes": 1557,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/run-tls.sh",
+      "sha256": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b"
+    },
+    {
+      "bytes": 1412,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/launchers-v2/run.sh",
+      "sha256": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508"
+    },
+    {
+      "bytes": 18367,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/qualified_deploy.py",
+      "sha256": "e197695d68598bc1cf8381fb862043188fb09c482a5897d46d49b7ac2510e784"
+    },
+    {
+      "bytes": 15815,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/assembly-plan.json",
+      "sha256": "de900a2c782a8e0a6dfd2344786fd093aa613018bb8210c3a9d2cf44ea256d15"
+    },
+    {
+      "bytes": 9727,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+      "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+    },
+    {
+      "bytes": 2648,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187"
+    },
+    {
+      "bytes": 3382,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_version.json",
+      "sha256": "b84896898d33d4f4a9cd287c79687b8554b91d8ccbd8dacc67130bfdda816a29"
+    },
+    {
+      "bytes": 1735,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/material_contract.json",
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08"
+    },
+    {
+      "bytes": 3114,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/proposal_interface.json",
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670"
+    },
+    {
+      "bytes": 4539,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/bindings.py",
+      "sha256": "cde94a8a6ae4187cfb8ad528278ee70c83370582dc93fe8fa5f3994bf22e304d"
+    },
+    {
+      "bytes": 4892,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/qualified_deploy.py",
+      "sha256": "5efe845d024c327dcd892181691bcf4ddbab2b9fa798115b248f3623ee42437c"
+    },
+    {
+      "bytes": 7364,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime_plan.py",
+      "sha256": "25daaf0755edfdf6cf2209195c22a69ea01f122e8c0c9ce5394b2a0afe293b44"
+    },
+    {
+      "bytes": 26890,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/source-index.json",
+      "sha256": "ed2e3fb1b4e686c3806ecb0b1134bcc03e66497092fb1bff63d48fb17c42335d"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/deploy_accepted.py",
+      "sha256": "1db585acab20a92ea7434bf071f043ac1003c1256442c71508f25ffe021f3a45"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/deploy_accepted.py",
+      "sha256": "259ee3bc6f15e1c0fb99c84ea851cf31fff6375c799e3b534541ff6fc27bac73"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/retained/deploy_accepted.py",
+      "sha256": "2565b1c8f6f1b108313e9724cc7db698f2278bbb7e304526dc22589973ef25fa"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/retained/legacy_terminal_guard.py",
+      "sha256": "63ad6614908e757bf8a644da4deb4e1d5826f824ba380d9c86cf46bc61a654ef"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/deploy.py",
+      "sha256": "00f05b65fb58a7bedf9b08a882b060c369c9a49ccec3fa35f58385a24bad012e"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+      "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+    },
+    {
+      "existing_shared_dependency": true,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/common.py",
+      "sha256": "0877d9977c39d49300d6a92ad1ac344ba22aa7a8be71a8205a194435a69663a3"
+    }
+  ],
+  "frozen_review_criteria_required": true,
+  "manifest_id": "source24-r2-mapping-review-20261003-r1",
+  "metadata_commit": "00f6094acbde151f476a4598955020bd6d470785",
+  "new_research_allocation": false,
+  "old_consumption_and_rejections_retained": true,
+  "production_execution": false,
+  "qualification_scope_not_granted": "SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH",
+  "registry_role": "CURRENT_FROZEN_DELIVERY",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "request002_release": false,
+  "resource_grant": false,
+  "schema_version": "source24_r2_mapping_review_v1",
+  "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "source_commit": "68386f09ac205e72d3711801a564179b721f03c8",
+  "source_tree": "4d2901c54ad2ce8451dd77b91f71e17d21b06305",
+  "support_references": [
+    {
+      "bytes": 10569,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/transport-r2-review-custody/test_mapping.py",
+      "sha256": "b4b684e1e86ba577e75cb056e39f0f7814e01f8df165c962d91bc8bb7f3ff938"
+    },
+    {
+      "bytes": 6397,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/transport-r2-review-custody/README.md",
+      "sha256": "aa88197c7cd558e14c262fc0fd7053f87790c5713bc67e3590cade6c3c207aec"
+    },
+    {
+      "bytes": 3917,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/transport-r2-review-custody/offline-receipt.json",
+      "sha256": "055927e5a4c4038e577778e95e45c175fcd3553d07686896e65880bca8b661b1"
+    },
+    {
+      "bytes": 26811,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/transport-r2-review-custody/qualification-construction.json",
+      "sha256": "c498f560aa63deb0509915a4154082437eafa5f037c81a83b99cc7b40ad36bf4"
+    }
+  ]
+}

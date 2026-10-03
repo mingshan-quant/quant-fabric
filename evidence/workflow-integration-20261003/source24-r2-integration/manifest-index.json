@@ -1,0 +1,163 @@
+{
+  "economic_result_delta": 0,
+  "engineering_acceptance_scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY",
+  "files": [
+    {
+      "bytes": 3469,
+      "path": "R2_OWNER_RECEIVED_20261003.md",
+      "sha256": "07f9dfabc2dade23001039386cece4817a9119910e2cb46d08032aebd5ca7abc"
+    },
+    {
+      "bytes": 3371,
+      "path": "inspect_transport_r2.py",
+      "sha256": "4bb20887c4a169b45d31740bec024afc42761cb2dd6d5eb503df481f8004f484"
+    },
+    {
+      "bytes": 4761,
+      "path": "launch_transport_r2_review.py",
+      "sha256": "c862cd648a8f4b4c3ecac373d606c04153147cf7634eb4868b8f7d482102a5df"
+    },
+    {
+      "bytes": 4891,
+      "path": "launch_transport_r2_review_finish.py",
+      "sha256": "52d79322551a3a82ea5b6a017460117c089c849887ab672189f5c01dc79bf585"
+    },
+    {
+      "bytes": 2245,
+      "path": "materialize_transport_r2.py",
+      "sha256": "8db79bbfe8a081d31dfaa3cb262ba4b37b8519906ddea37caca44b7baec4e200"
+    },
+    {
+      "bytes": 7970,
+      "path": "native-capture-index.json",
+      "sha256": "08c6719374e585310ec8cc3a0b53536773f8979ddb570da4c8ecebe9bcb35bd5"
+    },
+    {
+      "bytes": 4976,
+      "path": "prepare_transport_r2_review.py",
+      "sha256": "ac235a70c27b167df46a94501734f92aeb58190ce1c75d3bf1c6867ec924f1c1"
+    },
+    {
+      "bytes": 808,
+      "path": "source24-r2-hub-custody-receipt.json",
+      "sha256": "0eca23893daf0c108e85056fe13c8a8199010c710e774a49bdd86f3b2e81f8fe"
+    },
+    {
+      "bytes": 5561,
+      "path": "source24-r2-physical-preflight.json",
+      "sha256": "e3d5efc77546b303f833ae1c730407c7804e0d1ce2b07d645b9d47604ec0d944"
+    },
+    {
+      "bytes": 9654,
+      "path": "transport-r2-native-review/P0.json",
+      "sha256": "f1b22bc9917d2b23d6b83b8ec337eaed64e618ce9e85fdf0070f911ef60d43b5"
+    },
+    {
+      "bytes": 6098,
+      "path": "transport-r2-native-review/P1.json",
+      "sha256": "069cc0704e7b1ff293fb91f7f6b396bd25f8e86f3f97047b0a25763cb5e88300"
+    },
+    {
+      "bytes": 4475,
+      "path": "transport-r2-native-review/P2.json",
+      "sha256": "d5f7ecd88e1659aa74e3fd503e26485a173a464352e97d497321cc87e6e433cb"
+    },
+    {
+      "bytes": 5019,
+      "path": "transport-r2-native-review/decision.json",
+      "sha256": "69145a8d15647601241420c2c156b4f8395a8d72bce7b4e9516e6cef58457558"
+    },
+    {
+      "bytes": 14,
+      "path": "transport-r2-native-review/probe2.exit",
+      "sha256": "f39772ad9478f543250cad69e6675984e73aef0db97e7e24e61dd28a04965aab"
+    },
+    {
+      "bytes": 0,
+      "path": "transport-r2-native-review/probe2.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3887,
+      "path": "transport-r2-native-review/probe2.stdout",
+      "sha256": "4e7ee65603ea154cd51d4431d9cd2a34b5b0a67c032cc2ddd691efc05070ed03"
+    },
+    {
+      "bytes": 7796,
+      "path": "transport-r2-native-review/review-report.md",
+      "sha256": "f7b29859fb30e1ea82d2a606a27b2b15b3d842b5a4ba7a303f12966fdcdd0639"
+    },
+    {
+      "bytes": 2653,
+      "path": "transport-r2-native-review/signature.json",
+      "sha256": "ea4d083bf907e4ff9036caae4a621907a5efbd9ef7223364a8a282dc480170c6"
+    },
+    {
+      "bytes": 14,
+      "path": "transport-r2-native-review/signer.exit",
+      "sha256": "c4a26a0f1de6268f148b54d8cb8810bfa2ceea1bd70c03f9b58cd726d8fb6ebf"
+    },
+    {
+      "bytes": 377,
+      "path": "transport-r2-native-review/signer.stdout",
+      "sha256": "17d085ac64c1d778fa7adb9733980dbf6cb90fc07cefaf640e6fd0084fd3eda0"
+    },
+    {
+      "bytes": 2171,
+      "path": "transport-r2-registry-consumption.json",
+      "sha256": "bf7403c3bfc916357c50f9f3ac36d8eb38969e6a4fe69251914b6156e3f23848"
+    },
+    {
+      "bytes": 3674,
+      "path": "transport-r2-review-continuation-request.txt",
+      "sha256": "5512c390522100bf54fee989d6d230b060886a9b372618af9163e4233091def7"
+    },
+    {
+      "bytes": 1103,
+      "path": "transport-r2-review-continuation-resource.json",
+      "sha256": "c87127c2b8ad67b5d8956d103f86cbf2c449047b1b74347ea813ee5d9c62c867"
+    },
+    {
+      "bytes": 33539,
+      "path": "transport-r2-review-custody/custody-definition.json",
+      "sha256": "a3adb6629b647aebbd453e151fbee76aba502cf96ff19d1f70002a43b5bd305c"
+    },
+    {
+      "bytes": 1115,
+      "path": "transport-r2-review-custody/judge-runtime-attestation.json",
+      "sha256": "d3b311782cf9399da3acf59485afb3d85c406ab91811fffa51cbf9f1c23d4e15"
+    },
+    {
+      "bytes": 10231,
+      "path": "transport-r2-review-custody/local-verification.json",
+      "sha256": "b0b7a6fd9772b829e4b21a129f6577da6c687d93819990ae0645d79605fa5a51"
+    },
+    {
+      "bytes": 12317,
+      "path": "transport-r2-review-custody/manifest.json",
+      "sha256": "dae2a8d08b31442008fc404d8757ad296c404d36752f8d3ca0bd53558d9356aa"
+    },
+    {
+      "bytes": 7220,
+      "path": "transport-r2-review-custody/materialization.stdout",
+      "sha256": "074d1f9fd4e1ae3a90716cba727e4f7cd96e6bd06af4adfa5a42c8e2422a9f2e"
+    },
+    {
+      "bytes": 422,
+      "path": "transport-r2-review-custody/receiver-operator-trigger.stdout",
+      "sha256": "675256f02c9b7a4702cd44dce18f9fa2a536277d6fc2e7b38d4b8d7341f167b5"
+    },
+    {
+      "bytes": 6623,
+      "path": "transport-r2-review-request.txt",
+      "sha256": "07353e35973fd05512723b79587f7f11812a2de3944226116af13fdd6bcda8ae"
+    },
+    {
+      "bytes": 1113,
+      "path": "transport-r2-review-resource.json",
+      "sha256": "56422cae529e9b7ab24f4c757be2504df02679da2a9c21c16114c7fa2c5bbf38"
+    }
+  ],
+  "production_deployed": false,
+  "schema": "source24-r2-integration-evidence-index/1"
+}
