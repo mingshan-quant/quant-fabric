@@ -1,0 +1,91 @@
+{
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_mapping",
+      "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2",
+      "exit_code": 0,
+      "reported_seconds": 0.29,
+      "result": "PASS",
+      "scope": "R2-only new mapping counterexamples; real pinned original helper code in temporary physical layout; OS service/acceptance seams explicitly mocked",
+      "tests": 8
+    },
+    {
+      "command": "git status --short",
+      "cwd": "/workspace/quant-fabric",
+      "exit_code": 0,
+      "meaning": "Selected rules checkout remains clean",
+      "output": ""
+    }
+  ],
+  "custody": {
+    "MAX_FILES": 32,
+    "existing_shared_code": 8,
+    "full_engineering_archive": 51,
+    "guard_changed": false,
+    "owned_runtime_members": 19,
+    "queue_written": false,
+    "signed_file_rows": 27,
+    "subset_not_full_archive": true
+  },
+  "explicit_untested": [
+    "Real Root/HMAC/current canonical Registry successful acceptance",
+    "Real Source60 factory.installed/recheck on Hub and current source/owner preimages",
+    "Actual current engineering actor/resource and receiver hash",
+    "Actual service stop/drain/restart/readiness; existing production lock acquisition and CAS/recovery",
+    "New independent runtime qualification, real 48+48 material replay and transport deployment"
+  ],
+  "historical_preservation": {
+    "definition_sha256": "7ae0a3f03f05cd94113cbae08850e03d7a5d0142ca51a2875064515a56b6f893",
+    "historical_refusal_and_success_unchanged": true,
+    "local_payload_matched": 51,
+    "total_bytes": 696163
+  },
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "not_run": {
+    "Hub_probe": true,
+    "Worker": true,
+    "deployment_main": true,
+    "merge": true,
+    "model_API": true,
+    "new_allocation": true,
+    "old_test_suites": true,
+    "paid_calls": true,
+    "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+    "request001_regeneration": true,
+    "request002_release": true
+  },
+  "runtime_identity": {
+    "actual_routing": "NOT_EXPOSED",
+    "checkout": "/workspace/quant-fabric",
+    "checkout_branch": "work",
+    "materialization": "/workspace/source24-pr4-offline",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "requested_routing": "GPT-6.1 Sol / High / Standard",
+    "shell": "bash",
+    "workspace": "/workspace"
+  },
+  "schema": "quant-fabric/source24-mapping-offline-receipt/2",
+  "sources": {
+    "engineering_not_assumed_merged": true,
+    "engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "hub_paths": "Fresh physical path/hash observations supplied by Mac delegation; Cloud did not probe Hub",
+    "immutable_r1_payload_commit": "d5e08e5b955f826832a003f811de78d41965a128",
+    "prechange_branch_commit": "f3fce5f3808f69e7545a6218c0d5a8240bcd6d5d",
+    "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_pr8_initial": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "sop_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+  },
+  "task_id": "source24-loader-offline-20261003",
+  "test_cases": [
+    "actual_CAS_pin_drift_rejects_before_attempt_even_with_valid_shadow",
+    "actual_accepted_factory_and_signed_rows_use_rootR4_no_shadow_loader",
+    "byte_identical_shadow_cannot_satisfy_actual_signed_loader_path",
+    "explicit_git_construction_mapping_matches_runtime_artifact_plan",
+    "live_artifact_plan_needs_no_construction_capture_or_pure_assembler",
+    "qualification_path_and_original_signature_reader_bind_actual_R4",
+    "real_default_CAS_reads_actual_accepted_path_under_original_fences",
+    "runtime_subset_has_19_members_and_keeps_full51_archive_explicit"
+  ]
+}
