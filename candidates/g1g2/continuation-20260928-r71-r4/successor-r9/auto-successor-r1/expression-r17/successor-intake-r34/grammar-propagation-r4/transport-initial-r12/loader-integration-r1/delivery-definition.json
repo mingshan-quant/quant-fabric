@@ -7,8 +7,8 @@
   "candidate_version": "loader-integration-r1",
   "scope": "engineering_custody_only",
   "production_execution": false,
-  "commit": "b9f3512f339c259262b14d026fd2451692aff887",
-  "tree": "58704fa6676f98b27a07251ed673c5cf592e6d0d",
+  "commit": "447f3b27d53cdbfeed4b5c41d9d0b9f4817270e7",
+  "tree": "08baec4b253fd1c1ab4d8ad968b12ce702afabc2",
   "files": [
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/installed_sources34.py",
@@ -42,8 +42,8 @@
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/test_versioned_integration.py",
-      "size_bytes": 19768,
-      "sha256": "1b9abf315850d9e5a00028bee71fed0f88a9f3a7e36db7c51d385b51602b0871"
+      "size_bytes": 19726,
+      "sha256": "b6380d5dc97d96541efd1c87da0097c977a84838b2062ff618d84d2ec94a0f22"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/loader-binding-manifest.json",
@@ -67,13 +67,13 @@
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/README.md",
-      "size_bytes": 4334,
-      "sha256": "6505c0a203f173d91fe85acb9e8bbeee27f64f5d384605d2d2974574e03ca173"
+      "size_bytes": 4725,
+      "sha256": "2497f7ee2e9b3f3ab35aa5a3e6bbe9d6fb577f751e2d0a91df34645c8e48eabc"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/receipt.json",
-      "size_bytes": 15164,
-      "sha256": "53ae4ae111c6215d1329fbaa1c26e5e9eadbad6782ae65b84a06298d06e204b9"
+      "size_bytes": 16776,
+      "sha256": "aeffec55462cc59845f506b346af8857f2054dc6119fb9fc055783559f14ffaf"
     },
     {
       "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-reentry-r1/fixtures/research_consumer_bootstrap.py",
@@ -86,7 +86,7 @@
       "sha256": "f6f23b0c188b51298848a94823890efd3d7ffc90cae4047e7bbc4723b9fb3d70"
     },
     {
-      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/source60-manifest.json",
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1/fixtures/source60-manifest.json",
       "size_bytes": 70698,
       "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6"
     }
@@ -138,7 +138,7 @@
   "tests": {
     "command": "python -B -m unittest -v test_versioned_integration",
     "tests": 9,
-    "seconds": 0.935,
+    "seconds": 0.885,
     "exit_code": 0,
     "authorities_and_historical_materials_mocked": true,
     "actual_r2_and_original_loader": true,
@@ -166,5 +166,7 @@
     "request002": false,
     "deployment": false,
     "self_signing": false
-  }
+  },
+  "supersedes_incomplete_definition_commit": "06b098c5fbf4c31ae472e8299bb34264dbe1528b",
+  "packaging_correction": "Original Source60 manifest now included in candidate fixtures; 404 local-cache reference removed, first immutable publication retained. No code/authority scope expansion."
 }
