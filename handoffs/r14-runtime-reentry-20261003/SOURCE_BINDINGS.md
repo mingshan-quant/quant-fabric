@@ -25,3 +25,11 @@ applicable caller/integration qualification, not a replacement of frozen origina
 R14 limited signature and original consumer verification are now real; a previous
 claim that the original H66 must itself produce ACCEPTED text was disproven by
 the unchanged consumer and actual later Hermes signature. Old H66 refusal stays.
+# Original engineering manifest supplement
+
+The existing helper pins `8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b`.
+`original-engineering-manifest.json` is the unchanged 37,698-byte Hub original at
+`04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/manifest.json`.
+Mac SSH retrieval and local SHA256 agree. It supplies the actual
+`finite_receiver_source_binding_v2` to versioned integration; publication is not
+a new resource grant, replacement acceptance, or permission to execute retirement.
