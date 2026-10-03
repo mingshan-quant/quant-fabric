@@ -1,0 +1,231 @@
+{
+  "schema": "quant-fabric/source24-versioned-loader-integration/1",
+  "version": "loader-integration-r1",
+  "recorded_at_utc": "2026-10-03T02:17:17Z",
+  "task_id": "source24-loader-offline-20261003",
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "generation": "g1g2-ascent-20260926",
+  "continuation": "Same existing Cloud task, explicitly delegated versioned integration after r2; no new admission, grant or resource.",
+  "setup": {
+    "assigned_environment": "quant-fabric-recovery-20261003",
+    "assigned_saved_config": "da433677-37a6-4798-a40b-7a38896306b7~asenvcfg_16ab866dff0c8191bd2947b30755c758",
+    "assigned_published_version": "3a1f79ff-83b7-4ed8-8c3d-e79ea062a5a6~cecfgver_6ac01bfe821c8191ab43588cc162b1c8",
+    "requested_routing": "GPT-6.1 Sol / High / Standard",
+    "actual_routing": "NOT_EXPOSED",
+    "runtime": "Linux 6.18.44 x86_64 / Python 3.12.14",
+    "shell": "WORKING",
+    "checkout": "/workspace/quant-fabric, branch work, d2c32a38ead77a7671b15984ce6178fd3017841a, clean",
+    "materialization": "/workspace/source24-pr4-offline (not a Git checkout)",
+    "publication": "Native authorized GitHub object/ref tools; shell Git credential unavailable in earlier checkpoint, not retried or changed."
+  },
+  "baselines": {
+    "engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "rules_pr8": "a4da6086e2c1337e1ac2b70cc0add9838c5e7707",
+    "later_helpers_and_rules_pr8": "e7361ca4578c548e306336ddd170182600a8e989",
+    "SOP_2_16_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "engineering_rules_differ": true,
+    "pr4_merge_into_main_not_assumed": true,
+    "source_branch_parent": "3401277c8911fffe7f276e5d580b322ac627c967"
+  },
+  "original_sources": {
+    "source_commit": "e7361ca4578c548e306336ddd170182600a8e989",
+    "modules": [
+      {
+        "repo_path": "runtime/hub/research_consumer_bootstrap.py",
+        "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+      },
+      {
+        "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/finite-migration-r13/receiver-compat/receiver_identity21.py",
+        "sha256": "f6f23b0c188b51298848a94823890efd3d7ffc90cae4047e7bbc4723b9fb3d70"
+      },
+      {
+        "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/installed_sources34.py",
+        "sha256": "a081b52fd99382d35b872b694dca514cc9e5f22e3c70e44ead7abbc61242b211"
+      },
+      {
+        "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/prepare_native_intake34.py",
+        "sha256": "0f75998470fea3d005501e9b240923d6f60731ed5229fc6c2eda3e7427d9324b"
+      },
+      {
+        "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/qualification_adapter34.py",
+        "sha256": "cb147bba055a33475df598b606f816e2eabbfeeb19af1e6f122c9f69ea0a180a"
+      },
+      {
+        "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/registration-recovery-r10/candidate/recover_registered_custody_r10.py",
+        "sha256": "cecb84c4def7f5d0497eba7d6d4413617eee05c69eaa838bdc514d81118598d4"
+      }
+    ],
+    "verification": "Repo source bytes pinned; Mac SOURCE_BINDINGS reports fresh Hub hashes matching. Cloud did not read live Hub."
+  },
+  "fixed_originals": {
+    "engineering": {
+      "commit": "13c85f9b1f86fd8895fe478f2836d99f6709c760",
+      "repo_path": "handoffs/r14-runtime-reentry-20261003/original-engineering-manifest.json",
+      "size_bytes": 37698,
+      "sha256": "8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b",
+      "git_blob_sha": "e41307f7143405f6c4698856a59e68a33bd9e300",
+      "scope": "finite_receiver_source_binding_v2 copied unchanged; no historical repinning"
+    },
+    "caller": {
+      "commit": "78d3b451c51619126b4fe9249c7d11e56617498c",
+      "repo_path": "handoffs/r14-runtime-reentry-20261003/retire_epoch_r14.py",
+      "size_bytes": 43457,
+      "sha256": "f3961a84fe0323286938cf7e43b2b86a0a1b8a9dcc44872b91cb3f322420163c",
+      "git_blob_sha": "b9eba554e024a73e629032aae0b64cf03cd534be"
+    },
+    "bindings": {
+      "commit": "78d3b451c51619126b4fe9249c7d11e56617498c",
+      "repo_path": "handoffs/r14-runtime-reentry-20261003/SOURCE_BINDINGS.md",
+      "sha256": "cd812235d1c9ceed8f977858aa4503272fe2f6fd46947adc19a3d5fff43e311f"
+    }
+  },
+  "r14_independent_evidence": {
+    "commit": "61af666567cc65bb3eb46c4e12ad5511ae0dd0f6",
+    "files": [
+      {
+        "path": "evidence/workflow-integration-20261003/r14-independent-acceptance.json",
+        "sha256": "d198df85e744110165f766250f262636e73f952ea42f07f5b62f31f95cb4cb0c"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/registry-event.json",
+        "sha256": "23c7101891dcb78481517b2bd4103377d1cd272ed3dbbea0e951d03cd6e25427"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/actor-receipt.json",
+        "sha256": "6fa1016d1f55033fc9f52b5f4321a709ce4e0665fcbe72d0c5c749f96fed9445"
+      },
+      {
+        "path": "evidence/workflow-integration-20261003/r14-original-consumption.json",
+        "sha256": "a6594ec50ed7273b540ed155ea9dc3ae10f0a8f9a06c22164e833c6885dd46e8"
+      }
+    ],
+    "observed_decision": "ACCEPTED_WITH_NOTES",
+    "observed_registry_event_id": "138770fa49f7069198b1ca21ef66c89c80981658807749dd4178c59267960fb5",
+    "observed_manifest_sha256": "3510f3ac715176b64248e2f2c66f2f935feff6a62ad36c2e8cc6da7fc8dc4b70",
+    "verification": "All bytes/SHA and receipt-event-signature cross-bindings checked, with explicit /opt/quant-fabric relative/absolute normalization. HMAC keys/live execution not reverified. Native consumption exit0/successtrue is separate from historical review exit1.",
+    "scope": "Existing EXACT_POST_REGISTRATION_TERMINAL_ONLY acceptance excludes Source24/request002/transport/economics; does not accept r2 or this new integration."
+  },
+  "candidate": {
+    "repo_namespace": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1",
+    "proposed_hub_namespace": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1",
+    "hub_namespace_status": "EXPLICIT NEW CANDIDATE DESTINATION PROPOSAL; not an observed installation or replacement of occupied original R14 paths",
+    "files": {
+      "installed_sources34.py": {
+        "size_bytes": 13016,
+        "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+      },
+      "prepare_native_intake34.py": {
+        "size_bytes": 28676,
+        "sha256": "5722f85bed405aa91d16e84b072a2c2b0e0caf3e155b18580b016fd4c6296fa5"
+      },
+      "qualification_adapter34.py": {
+        "size_bytes": 25275,
+        "sha256": "940ed8993b6eafe293396807413f7b4f418cdd888e301d5114e0b06716e4dab3"
+      },
+      "loader_custody_helper.py": {
+        "size_bytes": 3192,
+        "sha256": "3f1cb0f7b036019e5ce7f97b348c5dd6a77ae160e1f15f713d1273ba10e3022d"
+      },
+      "prewrite_r14.py": {
+        "size_bytes": 44387,
+        "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+      },
+      "build_loader_binding.py": {
+        "size_bytes": 3864,
+        "sha256": "e893040227e08ae8895f1266fa0136de38aa1e7334b4c786c30759dac3b18597"
+      },
+      "loader-binding-manifest.json": {
+        "size_bytes": 6500,
+        "sha256": "f38a2de010c07d506658d55e2a2faa19dfb80d31bfb36dd94a0017ee7343eac5"
+      },
+      "test_versioned_integration.py": {
+        "size_bytes": 19768,
+        "sha256": "1b9abf315850d9e5a00028bee71fed0f88a9f3a7e36db7c51d385b51602b0871"
+      }
+    },
+    "deltas": [
+      "Exact unchanged r2 factory c367, with original bootstrap/identity required unchanged.",
+      "New intake: exactly one original factory pin substitution a081 -> c367; all other bytes identical.",
+      "New adapter: retain original accepted engineering and original named six scope refs; check original adapter cb147 at historical location; new separate _loader_binding requires original unchanged _accepted before selecting new intake, exact five files/current bytes, self identity and r2 pin, old source binding unchanged, no production/transport/resource effects; recheck acceptance/body afterward.",
+      "New helper delegates historical refs and checks to byte-pinned original custody helper; only original_authority routes through new fixed adapter, with original engineering/H63 signature/event checks retained.",
+      "New caller: original exact_scope/recheck/proof/inventory/locks functions AST identical; load_helper routes through new fixed helper; CLI requires new binding ref and stops after fenced recheck with no phase_write or rollback. Compile the checked helper body directly, avoiding unchecked re-read/bytecode write.",
+      "Build unsigned proposal from byte-pinned original manifest and new five files, no acceptance receipt required to construct it."
+    ],
+    "interface": "Read-only pre-write gate integration. Legacy prepare/register interfaces in copied adapter lack required binding and fail closed. Legacy retirement/write helper functions remain unchanged in caller copy but are never invoked by CLI; no import-call authorization implied."
+  },
+  "tests": {
+    "cwd": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/loader-integration-r1",
+    "command": "python -B -m unittest -v test_versioned_integration",
+    "tests": 9,
+    "unittest_seconds": 0.935,
+    "exit_code": 0,
+    "assertions": [
+      "Real caller load_helper -> exact new helper -> new adapter -> new intake -> hash-pinned exact r2 factory -> original bootstrap/identity loader twice; same finder and active module, no reinstall.",
+      "Actual unchanged caller exact_scope and recheck bodies both reach real loader route under explicit R14 material seams, then stop on unavailable real R14 materials.",
+      "Nonaccepted new binding stops before new intake/factory selection; changed old scope and drifted new bytes fail closed.",
+      "Conflicting overlapping finder on second integration entry is rejected by actual r2 guard.",
+      "Unsigned proposal deterministic and constructible without its own future receipt.",
+      "All original caller functions except load_helper/main AST unchanged; CLI success and recheck rejection both trap any retirement/write API call."
+    ],
+    "mocked_boundaries": [
+      "Root/Registry acceptance and identity.original/authority_registry",
+      "Missing original A1/template/old module materials and H63 child bytes",
+      "factory.installed's actual /opt and accepted Source24 material boundary ONLY; actual install_source_loader/bootstrap/identity.install_loader retained",
+      "R14 physical/hash/inventory/fences and main planning boundaries explicitly mocked for control-flow tests"
+    ],
+    "not_claimed": "No full signed-Hub replay, real current 24-source closure qualification, complete R14 pre-write passage, or production retirement. Synthetic signature-shaped parser objects are not acceptance.",
+    "old_r1_r2_or_31_9_7_suites_rerun": false,
+    "prior_attempts": [
+      "Initial 8-case run: 0.731s, one fixture alias mutation failure; corrected synthetic deep copy, 8 pass 0.722s.",
+      "Added actual caller-entry case: 9 pass 1.417s.",
+      "After comment/import-body changes, /tmp archive rename failed EXDEV (old file intact); builder exclusive output correctly refused existing stale proposal; 9-case run failed only stale proposal hash comparison 0.899s.",
+      "Stopped cross-device move; retained local unsigned draft on same filesystem; regenerated proposal without changing any accepted original. Final 9 pass 0.935s. Draft is local only, excluded from delivery."
+    ]
+  },
+  "static_checks": {
+    "original_adapter_accepted_AST": "UNCHANGED",
+    "other_adapter_functions_except_runtime_AST": "UNCHANGED",
+    "intake_change": "EXACT_ONE_PIN_SUBSTITUTION",
+    "factory": "EXACT_R2_UNCHANGED",
+    "command": "Targeted Python AST/byte comparison against /tmp/source24-reentry-exact at fixed e7361 sources",
+    "exit_code": 0
+  },
+  "remaining": {
+    "research_gap_reduced": "New independently accept-able versioned route now selects c367 r2 instead of old a081 across intake/adapter/helper/caller and reaches both real loader entries; fixed engineering original gap closed.",
+    "new_integration_acceptance": "PENDING_APPLICABLE_INDEPENDENT_ACCEPTANCE_OF_NEW_BINDING_BY_ORIGINAL_HERMES",
+    "real_full_chain": "NOT_RUN. Original Root/Registry/H63 accepted materials, real six scope files incl A1/template, physical current 24-source installation/owners, baseline/config/resource/native inventory and original R14 proof/fence inputs require original Mac integration and independent verification.",
+    "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+    "formal_transport": "CANDIDATE_NOT_SUBMITTABLE; separate real transport v4 scope/required originals/Hermes acceptance still absent",
+    "decision_and_recipient": "Parent/Dot custody plus original Mac onsite integrator; original Hermes applicable independent acceptance. No self-signature or reuse of spent/expired resource."
+  },
+  "preserved": {
+    "old_source24_delivery": "219e8ec0c6ea4d231b6d473712cf102b19c83c39",
+    "old_queue_control": "c2bfe7dda0ed372b0a96e45ea8cf0ebe4d42268c",
+    "old_queue_delivery_identity": "d68cf1ddcb596568f722841f3b8d88b972f1f3b0faebb131b5f8af17851f0b5a",
+    "queue_writes": false,
+    "frozen_original_manifests_and_references": "UNCHANGED",
+    "r1_r2_deliveries": "UNCHANGED",
+    "request001": "BYTES/SEMANTICS UNCHANGED; not regenerated",
+    "source24_production_replacement_contract": "Exactly 24 sources; only the original three permitted transport replacements remain; integration candidate is separate proposed files, not extra production replacements.",
+    "row_and_limits_contract": "48 OHLCV + 48 feature rows; 27000 UTF-8 transport and 30000 argv UTF-16 checks unchanged.",
+    "migration_order": "Replacement pins/applicable signed receipt before import, then _QF_VERIFIED_SOURCE_SHA; unchanged."
+  },
+  "execution": {
+    "new_cloud_task": false,
+    "production_execution": false,
+    "full_R14_run": false,
+    "retirement": false,
+    "live_Hub_writes": false,
+    "configuration_or_registry_writes": false,
+    "queue_writes": false,
+    "deployment": false,
+    "Worker_runs": 0,
+    "paid_calls": 0,
+    "economic_evidence": false,
+    "request002": false,
+    "independent_acceptance": false,
+    "PR": "NOT_ATTEMPTED_AGAIN_AFTER_PREVIOUS_GRAPHQL_FORBIDDEN"
+  }
+}

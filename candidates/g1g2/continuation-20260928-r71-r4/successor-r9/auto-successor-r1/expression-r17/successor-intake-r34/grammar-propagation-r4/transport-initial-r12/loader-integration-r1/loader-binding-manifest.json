@@ -1,0 +1,97 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "builder": "OpenAI Codex",
+  "candidate_deployed": false,
+  "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "economic_acceptance": false,
+  "files": [
+    {
+      "bytes": 13016,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+      "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+    },
+    {
+      "bytes": 3192,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader_custody_helper.py",
+      "sha256": "3f1cb0f7b036019e5ce7f97b348c5dd6a77ae160e1f15f713d1273ba10e3022d"
+    },
+    {
+      "bytes": 28676,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prepare_native_intake34.py",
+      "sha256": "5722f85bed405aa91d16e84b072a2c2b0e0caf3e155b18580b016fd4c6296fa5"
+    },
+    {
+      "bytes": 44387,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+    },
+    {
+      "bytes": 25275,
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/qualification_adapter34.py",
+      "sha256": "940ed8993b6eafe293396807413f7b4f418cdd888e301d5114e0b06716e4dab3"
+    }
+  ],
+  "loader_integration_files": {
+    "caller": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prewrite_r14.py",
+      "sha256": "ca15df1fbaf50418a4221d49e152425b47ddd830b80be5f26d209e18c987deab"
+    },
+    "custody_helper": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/loader_custody_helper.py",
+      "sha256": "3f1cb0f7b036019e5ce7f97b348c5dd6a77ae160e1f15f713d1273ba10e3022d"
+    },
+    "intake_helper": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/prepare_native_intake34.py",
+      "sha256": "5722f85bed405aa91d16e84b072a2c2b0e0caf3e155b18580b016fd4c6296fa5"
+    },
+    "qualification_adapter": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/qualification_adapter34.py",
+      "sha256": "940ed8993b6eafe293396807413f7b4f418cdd888e301d5114e0b06716e4dab3"
+    },
+    "source_factory": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+      "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+    }
+  },
+  "manifest_id": "CODEX-QUANT-ROOT-ASCENT-20260909/source24-loader-integration-r1",
+  "new_allocation": false,
+  "original_engineering_manifest": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/manifest.json",
+    "sha256": "8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b"
+  },
+  "original_source_binding": {
+    "a1_qualification": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/a1-qualification.json",
+      "sha256": "b62169c7de769eddb3f838d38dc3baa2642a0163eb2d8b56aa527d183dae3383"
+    },
+    "intake_helper": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/prepare_native_intake34.py",
+      "sha256": "0f75998470fea3d005501e9b240923d6f60731ed5229fc6c2eda3e7427d9324b"
+    },
+    "policy_template": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/policy-template.json",
+      "sha256": "9e5afaaf7d607f11d6441b970478fab73272d322744ab486e61130451d987148"
+    },
+    "qualification_adapter": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/qualification_adapter34.py",
+      "sha256": "cb147bba055a33475df598b606f816e2eabbfeeb19af1e6f122c9f69ea0a180a"
+    },
+    "source_factory": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/installed_sources34.py",
+      "sha256": "a081b52fd99382d35b872b694dca514cc9e5f22e3c70e44ead7abbc61242b211"
+    },
+    "source_manifest": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime-review/manifest.json",
+      "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6"
+    }
+  },
+  "production_execution": false,
+  "registry_role": "CURRENT_FROZEN_DELIVERY",
+  "resource_grant": false,
+  "resource_reuse": false,
+  "schema_version": "qf_scoped_builder_delivery_v1",
+  "scope": "SOURCE24_LOADER_READ_ONLY_PREWRITE_V1",
+  "status": "PROPOSED_UNSIGNED",
+  "task_id": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "transport_release": false
+}
