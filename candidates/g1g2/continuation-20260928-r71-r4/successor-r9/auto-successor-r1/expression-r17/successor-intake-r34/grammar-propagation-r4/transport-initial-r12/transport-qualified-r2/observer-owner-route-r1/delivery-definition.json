@@ -1,0 +1,51 @@
+{
+  "Source24_24_source_closure_unchanged": true,
+  "candidate_identity": "observer-owner-route-r1-20261003",
+  "engineering_branch": "codex/source24-loader-offline-20261003",
+  "files": [
+    {
+      "bytes": 1737,
+      "path": "README.md",
+      "sha256": "8c8ebc415d662b2440c9160dd0c308ec3bee9f440d98a37f67bebb0723d23bba"
+    },
+    {
+      "bytes": 2642,
+      "path": "build_candidate.py",
+      "sha256": "d45f490977a4a1ec318b7d87a0f290b42dc8b14e01d34dd3e8fde049f5f08a47"
+    },
+    {
+      "bytes": 2648,
+      "path": "consumer-owner-scope.proposal.json",
+      "sha256": "f5cb560b5f296ee17d32e3d4cb33276966a4c3890173a7a8fc0840e401fa7926"
+    },
+    {
+      "bytes": 2249,
+      "path": "engineering-receipt.json",
+      "sha256": "861338aef9cbf83db14912c7864af25e6e76de00163765588415256f06b43608"
+    },
+    {
+      "bytes": 4887,
+      "path": "preparation-publication-readback.json",
+      "sha256": "1a84a6a210d5a45971473183c7f7bee272b1a739ccfa5cb1b085ef901ccaebdc"
+    },
+    {
+      "bytes": 2075,
+      "path": "route-candidate-definition.json",
+      "sha256": "77b67813595c65f1ba7b09e58d67eb441e668e7ac5e37a0e17853b8330bc1fd1"
+    },
+    {
+      "bytes": 7021,
+      "path": "test_owner_route.py",
+      "sha256": "14f74fbca2045dd5c575186a9e0717bea00390a2e1d3beb05d348ad7dc3922ad"
+    }
+  ],
+  "independently_accepted": false,
+  "original_51_payload_unchanged": true,
+  "original_seven_preparation_payload_unchanged": true,
+  "parent_preparation_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b",
+  "production_execution": false,
+  "same_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "schema": "source24-observer-owner-route-local-delivery/1",
+  "scope": "engineering_candidate_only",
+  "total_bytes": 23259
+}

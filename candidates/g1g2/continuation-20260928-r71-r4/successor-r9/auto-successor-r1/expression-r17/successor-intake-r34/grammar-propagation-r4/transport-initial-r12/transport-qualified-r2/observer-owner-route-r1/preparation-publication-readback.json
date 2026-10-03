@@ -1,0 +1,79 @@
+{
+  "schema": "source24-preparation-publication-readback/1",
+  "payload_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b",
+  "parent": "00f6094acbde151f476a4598955020bd6d470785",
+  "tree": "598a93962b4a1527fec456b68342e12f5d24189d",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_members": 7,
+  "total_bytes": 39111,
+  "manifest_sha256": "42d8132367c3c91e2607ca39d7ac1dc761a653fe84792156504ca12bd2d2056d",
+  "member_readback": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/consumed-sources.json",
+      "match": true,
+      "blob_id": "489e9f2d67312ace782890533a7da400df8e6803",
+      "expected_sha256": "d1fd3bb09ba47f3b5bf25426402095a3f66649291e559d345980763bfca9cdf3",
+      "bytes": 6493,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/hermes-material-request.json",
+      "match": true,
+      "blob_id": "c792b61514ea436ff936c0be3a746f73d8910eab",
+      "expected_sha256": "d776e91ae67a9e4c995f9d0fa85fd41780cec614c75fe24332b9ea09ac200b9c",
+      "bytes": 1512,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/no-dispatch-check-plan.json",
+      "match": true,
+      "blob_id": "db498edc71515fd5ca300c062e86b282105ced9f",
+      "expected_sha256": "7587850deda160681eaa9a430c7f3a2143c9d662dbb624325b4282d31455280e",
+      "bytes": 4957,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/preparation-receipt.json",
+      "match": true,
+      "blob_id": "fb133c8f99c2ddc7172916508bee952a54c240be",
+      "expected_sha256": "c70e688b561a374325ea9ddc9a3a579fae0486dc58402c0ef6c57e9bb7903d74",
+      "bytes": 2217,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/receiver-capability.json",
+      "match": true,
+      "blob_id": "242c1bb3401fdfc9a340f9722c35757891cda01b",
+      "expected_sha256": "093534d464a6354083cf290c5bfecf91c22e9ef2b4213896b1ce8262d23dac26",
+      "bytes": 3867,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/runtime-manifest.proposal.json",
+      "match": true,
+      "blob_id": "afe8885d66c5fbb6c74a3f74aa3b2de9eaf9c1ac",
+      "expected_sha256": "49d0c0879f55ffbea6b78e58b0f4c228815fcdfad1ad594283383693a08275f9",
+      "bytes": 14655,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/test_preparation.py",
+      "match": true,
+      "blob_id": "236d6dfb5eb4dd7d3a58fd4fff64a21e3c494cfe",
+      "expected_sha256": "14f4989b53a7a700e91bf929548ffea5380bd1c9be5748af9518702b06a6b376",
+      "bytes": 5410,
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/runtime-review-preparation-r1/delivery-preparation-index.json",
+      "match": true,
+      "blob_id": "aff5059dfb6aebf921342893c25b39a1b8b2f904",
+      "expected_sha256": "42d8132367c3c91e2607ca39d7ac1dc761a653fe84792156504ca12bd2d2056d",
+      "source_commit": "1d7c096fc01c2d1e803208b43c696ecd56d6b16b"
+    }
+  ],
+  "native_terminal": "create_tree/commit/ref success; remote ref and all eight UTF-8 blobs exact-match; nonforce",
+  "prepublication_metadata_fields_preserved": true,
+  "Hermes_received": false,
+  "Hub_queue_written": false
+}
