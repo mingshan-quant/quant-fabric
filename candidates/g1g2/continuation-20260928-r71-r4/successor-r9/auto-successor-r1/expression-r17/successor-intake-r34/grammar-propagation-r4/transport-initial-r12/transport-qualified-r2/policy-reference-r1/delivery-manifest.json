@@ -1,0 +1,70 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-policy-reference-r1-custody",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "original_task_id": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "3de8b2fcacb2e008895768da3f9c45486c646ec8",
+  "tree": "8130cd776277f90f73d8abea8d8e951f6c9ed02f",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 10,
+  "total_bytes": 101918,
+  "files": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/README.md",
+      "size_bytes": 2797,
+      "sha256": "f27238ef625e57b4639e04af1cab3584cf69b98008dd9bd76af2bf809e311cb4"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/build_review.py",
+      "size_bytes": 8973,
+      "sha256": "da6e61ff007b10a8d42e1a98a3e8ac96eba64db8e5503b3047546f1bb5c9b7ae"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/candidate/research_supply_migration.py",
+      "size_bytes": 40229,
+      "sha256": "fa115249b75138f82eafc6d19864c4c1bb6c60b296535d23a6afcef01f8ab72d"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/engineering-receipt.json",
+      "size_bytes": 6073,
+      "sha256": "4b95757a3f1129260b776a629f8572cb7140fc8bcfe81edded96b1d41a541b20"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/qualification-migration-definition.json",
+      "size_bytes": 9033,
+      "sha256": "30e35e5728ba9c7ccfed5694db575831d95a2d05738e5930df6b841af5641363"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/consumer_version.json",
+      "size_bytes": 3382,
+      "sha256": "69821bee27ac8faa83b630f05e1a77601ec1bf67fde91a120f09d8b2c2a165fc"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/material_contract.json",
+      "size_bytes": 1735,
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/proposal_interface.json",
+      "size_bytes": 3114,
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/scope.json",
+      "size_bytes": 9778,
+      "sha256": "06fe0f386df4e89add7b05e77161bb9d9a585cd91c60734dad352174f2f5ea35"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/test_reference.py",
+      "size_bytes": 16804,
+      "sha256": "3a67026b4cb1f98a03fa17dd4f5bb35f378efe5206e824c8d57a01dbb734cca7"
+    }
+  ],
+  "qualification": "UNSIGNED_ENGINEERING_CANDIDATE; no new scope acceptance or runtime adoption",
+  "original51_and16_payload_unchanged": true,
+  "queue_registered": false
+}
