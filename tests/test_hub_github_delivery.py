@@ -178,9 +178,9 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'DUPLICATE_PATH'):
             d.validate_packet(self.git, self.doc)
 
-    def test_authorized_candidate_long_path_is_custody_only(self):
-        name = 'candidates/g1g2/' + ('bounded-scope/' * 20) + 'example.py'
-        self.assertGreater(len(name), 250)
+    def test_authorized_candidate_path_is_custody_only(self):
+        name = 'candidates/g1g2/' + ('bounded-scope/' * 15) + 'example.py'
+        self.assertLessEqual(len(name), 250)
         self.assertEqual(d.safe_path(name), name)
         target = self.repo/name
         target.parent.mkdir(parents=True)
@@ -203,6 +203,7 @@ class DeliveryTests(unittest.TestCase):
                      'candidates/g1g2/.hidden/a.py', 'candidates/g1g2/secrets/a.json',
                      'candidates/g1g2/a.db', 'candidates/g1g2/a.pem',
                      'candidates/g1g2/' + 'a'*256 + '.py',
+                     'candidates/g1g2/' + 'a/'*120 + 'a.py',
                      'candidates/g1g2/' + 'a/'*510 + 'a.py'):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 d.safe_path(name)

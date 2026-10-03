@@ -28,7 +28,7 @@ MAX_FILES = 32
 CACHE_LIMIT = 256_000_000
 PREFIXES = ('tools/', 'tests/', 'docs/', 'deploy/', 'runtime/', 'evidence/',
             'candidates/g1g2/')
-MAX_PATH = 1024
+MAX_PATH = 250
 SCHEMAS = ('quant-fabric/cloud-engineering-packet/1', 'quant-fabric/hub-engineering-manifest/1')
 
 
