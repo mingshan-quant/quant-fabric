@@ -1,0 +1,115 @@
+{
+  "schema": "quant-fabric/bounded-sdk-custody/1",
+  "observed_at_utc": "2026-10-04T23:08:46.046146+00:00",
+  "receiver": "MAC_ONSITE_SSH_INTEGRATOR_HUB_STAGING",
+  "receipts": [
+    {
+      "payload_commit": "23cab5d6db1529ea9e12f1291e590e0d974b5ddb",
+      "metadata_commit": "f003def002def80cc0f84ce34cf6277559940106",
+      "manifest_sha256": "4186f4086f6c39d2240097a9b0422ae650f891595e56b323e5ee0cc3efe90cac",
+      "files": [
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/COMPATIBILITY.md",
+          "size_bytes": 4183,
+          "sha256": "5c861e2913cd007c3237b139a94b42dfce05b8c51c050aa76d324320a8b0675f"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/engineering_adapter.py",
+          "size_bytes": 23997,
+          "sha256": "03c8a92c2949deb88950c78230b59b9d030a5ebdb441b85987612432d47877f1"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/funding_contract.py",
+          "size_bytes": 234,
+          "sha256": "3e0350d02fa0693a535e99f0011a0da84e283534e5cce9850f8abb23fab79bb8"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/old-counterexample.json",
+          "size_bytes": 547,
+          "sha256": "9805b0a50cec48aefd641affeb9c265cbbff171bc91b0b022018eba41ac4833f"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/runtime_entry.py",
+          "size_bytes": 4619,
+          "sha256": "936fec50ba6d04fd453595c6191e06620cd087928360eaef16b19c698caea47d"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/sdk_executor.py",
+          "size_bytes": 15089,
+          "sha256": "b3c9f7414dc2c9ec3d279961338103aca5e5d51eba04ab062ccf8edea41247e8"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/test_terminal_stop.py",
+          "size_bytes": 3197,
+          "sha256": "099962235cd2e539f5608141c4a0ebd744fb5a5544c5ba4334a9919486070b35"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/tests-first-path-error.txt",
+          "size_bytes": 775,
+          "sha256": "13e9e7117cf9206ead27db000e1c2a13c4be7a63b8d0d6c63ed5ded59b2fac6f"
+        },
+        {
+          "path": "evidence/sdk-terminal-stop-r3-20261005/tests-terminal-stop.txt",
+          "size_bytes": 720,
+          "sha256": "4cd303fb1de2b1ec1676743de5daccc9a45c5895342ac8b114b296271f02bf46"
+        }
+      ],
+      "all_match": true,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-terminal-stop-r3-20261005"
+    },
+    {
+      "payload_commit": "df9e0e71bdebd90632e872b9d801c6bd49ac57d5",
+      "metadata_commit": "46a5045b362b5412a3b018a4cc3096e8351e05e4",
+      "manifest_sha256": "4433627551d92e8b792dcae08bb2c3691b124ca0ba315fcd5ce316a073e8f080",
+      "files": [
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/INSTALLATION.md",
+          "size_bytes": 6612,
+          "sha256": "c400f4fe09bd3b576182a1b1070425906af209c2326fba458e7e199541f83b09"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/environment_binding.py",
+          "size_bytes": 3974,
+          "sha256": "332fbd19f2d38a2829abc87c8ff7b55c632e72c07a77f6f4d64a955d4d0c54e1"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/environment_probe.py",
+          "size_bytes": 1636,
+          "sha256": "bcfdfd3be0ad216efe6199a9357a07e853c9b19e998ddba17b1fe2b84b1b2bb4"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/qualification-binding.json",
+          "size_bytes": 1301,
+          "sha256": "92bdad045ffd5bdb849add2866d7d2bacfc72acff8c5d8f1c03bd06de2a770b5"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/sdk_executor.py",
+          "size_bytes": 16259,
+          "sha256": "cd6d7f93c1a9180ab4d091248a685dc5cfd68da2682bd1cea3bb77bbbbeefaa9"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/test_install_binding.py",
+          "size_bytes": 5439,
+          "sha256": "c5b77b388129f20829b74855692d9215afd84e18c5ba936a06539c39d5d90c72"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/tests-install-binding-final.txt",
+          "size_bytes": 842,
+          "sha256": "51e2cf60ec374a334ebdf9fb6eafe8cff74a99bbf7049aa2e9f3bf18e5c8f847"
+        },
+        {
+          "path": "evidence/sdk-install-binding-r4-20261005/tests-install-binding.txt",
+          "size_bytes": 842,
+          "sha256": "e4602e544ae69b3140f82ed09f04ff41ed871dbd916ca5bb72438f6e73b242ae"
+        }
+      ],
+      "all_match": true,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-install-binding-r4-20261005"
+    }
+  ],
+  "custody_only": true,
+  "hermes_claim": false,
+  "financial_allocation": false,
+  "canonical_acceptance": false,
+  "production_adoption": false
+}

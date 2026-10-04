@@ -1,0 +1,130 @@
+{
+  "schema": "quant-fabric/installed-getter-observation/1",
+  "actual_module": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+  "module_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+  "actual_config_path": "/opt/quant-fabric/09_configs/hermes/config.yaml",
+  "config_sha256": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+  "getter_return_type": "dict",
+  "cache_present_after_import_before_getter": true,
+  "yaml_opens_during_import": [
+    {
+      "path": "/opt/quant-fabric/09_configs/hermes/config.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/09_configs/hermes/config.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/email/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/discord/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/whatsapp/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/mattermost/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/photon/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/buzz/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/feishu/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/slack/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes…32 tokens truncated…/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/dingtalk/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/wecom/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/teams/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/a2a/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/sms/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/matrix/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/raft/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/simplex/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/homeassistant/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/line/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/telegram/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/ntfy/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    },
+    {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/platforms/google_chat/plugin.yaml",
+      "mode": "r",
+      "flags": 524288
+    }
+  ],
+  "yaml_opens_during_getter": [],
+  "provider_calls": 0,
+  "credential_values_exported": false,
+  "production_adoption_or_signature": false
+}

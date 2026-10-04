@@ -1,0 +1,68 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "source24-sdk-install-binding-r4-20261005-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commit": "df9e0e71bdebd90632e872b9d801c6bd49ac57d5",
+  "tree": "4513d2e8404374068d85008417677370d183c4b2",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 8,
+  "total_bytes": 36905,
+  "files": [
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/INSTALLATION.md",
+      "size_bytes": 6612,
+      "sha256": "c400f4fe09bd3b576182a1b1070425906af209c2326fba458e7e199541f83b09"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/environment_binding.py",
+      "size_bytes": 3974,
+      "sha256": "332fbd19f2d38a2829abc87c8ff7b55c632e72c07a77f6f4d64a955d4d0c54e1"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/environment_probe.py",
+      "size_bytes": 1636,
+      "sha256": "bcfdfd3be0ad216efe6199a9357a07e853c9b19e998ddba17b1fe2b84b1b2bb4"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/qualification-binding.json",
+      "size_bytes": 1301,
+      "sha256": "92bdad045ffd5bdb849add2866d7d2bacfc72acff8c5d8f1c03bd06de2a770b5"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/sdk_executor.py",
+      "size_bytes": 16259,
+      "sha256": "cd6d7f93c1a9180ab4d091248a685dc5cfd68da2682bd1cea3bb77bbbbeefaa9"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/test_install_binding.py",
+      "size_bytes": 5439,
+      "sha256": "c5b77b388129f20829b74855692d9215afd84e18c5ba936a06539c39d5d90c72"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/tests-install-binding-final.txt",
+      "size_bytes": 842,
+      "sha256": "51e2cf60ec374a334ebdf9fb6eafe8cff74a99bbf7049aa2e9f3bf18e5c8f847"
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/tests-install-binding.txt",
+      "size_bytes": 842,
+      "sha256": "e4602e544ae69b3140f82ed09f04ff41ed871dbd916ca5bb72438f6e73b242ae"
+    }
+  ],
+  "queue_registered": false,
+  "qualification_status": "FINANCIAL_HELD_ACTUAL_ENVIRONMENT_QUALIFICATION_PENDING",
+  "native_or_economic_permission": false,
+  "parent_runtime_reference": {
+    "commit": "23cab5d6db1529ea9e12f1291e590e0d974b5ddb",
+    "namespace": "evidence/sdk-terminal-stop-r3-20261005",
+    "files": [
+      "engineering_adapter.py",
+      "runtime_entry.py",
+      "funding_contract.py"
+    ]
+  }
+}

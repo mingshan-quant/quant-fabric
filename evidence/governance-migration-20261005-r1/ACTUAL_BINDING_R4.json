@@ -1,0 +1,74 @@
+{
+  "python": "06_services/hermes/hermes-agent/venv/bin/python",
+  "installation": "06_services/hermes/hermes-agent",
+  "home": "09_configs/hermes",
+  "config": {
+    "path": "09_configs/hermes/config.yaml",
+    "sha256": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5"
+  },
+  "python_source": {
+    "path": "06_services/hermes/hermes-agent/venv/bin/python",
+    "sha256": "c0b74b270ea823c760917e64fbde1945e67ba739d97fa716a48a5b69e6505d62"
+  },
+  "installation_sources": [
+    {
+      "path": "06_services/hermes/hermes-agent/run_agent.py",
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+    },
+    {
+      "path": "06_services/hermes/hermes-agent/agent/__init__.py",
+      "sha256": "4b8495cff6ef2502e6cf2f42e384670d5da7a9cfe7d155e4b52fe971afc4c362"
+    },
+    {
+      "path": "06_services/hermes/hermes-agent/agent/process_bootstrap.py",
+      "sha256": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40"
+    },
+    {
+      "path": "06_services/hermes/hermes-agent/hermes_cli/__init__.py",
+      "sha256": "d05c98cd44e22781497a20cd968af0d9b8962406b909f1889168c624545b229e"
+    },
+    {
+      "path": "06_services/hermes/hermes-agent/hermes_cli/config.py",
+      "sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace"
+    },
+    {
+      "path": "09_configs/hermes/config.yaml",
+      "sha256": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5"
+    }
+  ],
+  "python_environment": {
+    "venv_root": "06_services/hermes/hermes-agent/venv",
+    "pyvenv_config": {
+      "path": "06_services/hermes/hermes-agent/venv/pyvenv.cfg",
+      "sha256": "a31a82e770f5fda705c7e48a31c4d221edc09c815b3d1d809ef21a350354678f"
+    },
+    "qualification": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/ACTUAL_ENVIRONMENT_R4.json",
+      "sha256": "2663339966a26748e4caecf37d1151fb3137f5ca4704056b286a6464b0b31d7f"
+    },
+    "dependencies": {
+      "httpx": {
+        "path": "06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/httpx/__init__.py",
+        "sha256": "0ac6997bac998f4ac783adf6d8058a587193315afdb718047c3e4fdff46bcfad"
+      },
+      "openai": {
+        "path": "06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/openai/__init__.py",
+        "sha256": "7fcfeb79b49b8b9604bc0d2337e8a313a9158e89103feebe488b2bfeb0286bb2"
+      },
+      "dotenv": {
+        "path": "06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/dotenv/__init__.py",
+        "sha256": "6e163e88aeb0c0765a996208e9e482b820165d435d9f64d016610eb97494ed23"
+      },
+      "yaml": {
+        "path": "06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/yaml/__init__.py",
+        "sha256": "b19dfcc333d6a75dfd73073901164507252f271b41d3b5f7d85510033a0547a7"
+      }
+    },
+    "versions": {
+      "httpx": "0.28.1",
+      "openai": "2.24.0",
+      "dotenv": "1.2.2",
+      "yaml": "6.0.3"
+    }
+  }
+}

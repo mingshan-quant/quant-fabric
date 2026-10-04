@@ -1,0 +1,67 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "source24-sdk-terminal-stop-r3-20261005-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commit": "23cab5d6db1529ea9e12f1291e590e0d974b5ddb",
+  "tree": "7063794ff83dfe5489f706ca63a0f9c86dcf1b74",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 9,
+  "total_bytes": 53361,
+  "files": [
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/COMPATIBILITY.md",
+      "size_bytes": 4183,
+      "sha256": "5c861e2913cd007c3237b139a94b42dfce05b8c51c050aa76d324320a8b0675f"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/engineering_adapter.py",
+      "size_bytes": 23997,
+      "sha256": "03c8a92c2949deb88950c78230b59b9d030a5ebdb441b85987612432d47877f1"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/funding_contract.py",
+      "size_bytes": 234,
+      "sha256": "3e0350d02fa0693a535e99f0011a0da84e283534e5cce9850f8abb23fab79bb8"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/old-counterexample.json",
+      "size_bytes": 547,
+      "sha256": "9805b0a50cec48aefd641affeb9c265cbbff171bc91b0b022018eba41ac4833f"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/runtime_entry.py",
+      "size_bytes": 4619,
+      "sha256": "936fec50ba6d04fd453595c6191e06620cd087928360eaef16b19c698caea47d"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/sdk_executor.py",
+      "size_bytes": 15089,
+      "sha256": "b3c9f7414dc2c9ec3d279961338103aca5e5d51eba04ab062ccf8edea41247e8"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/test_terminal_stop.py",
+      "size_bytes": 3197,
+      "sha256": "099962235cd2e539f5608141c4a0ebd744fb5a5544c5ba4334a9919486070b35"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/tests-first-path-error.txt",
+      "size_bytes": 775,
+      "sha256": "13e9e7117cf9206ead27db000e1c2a13c4be7a63b8d0d6c63ed5ded59b2fac6f"
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/tests-terminal-stop.txt",
+      "size_bytes": 720,
+      "sha256": "4cd303fb1de2b1ec1676743de5daccc9a45c5895342ac8b114b296271f02bf46"
+    }
+  ],
+  "queue_registered": false,
+  "qualification_status": "FINANCIAL_HELD_RUNTIME_SOURCE_BODY_AND_MAC_QUALIFICATION_PENDING",
+  "native_or_economic_permission": false,
+  "exact_new_terminal": "text_response(finish_reason=stop)",
+  "raw_terminal_preserved": true,
+  "independent_provider_stop_required": true
+}
