@@ -1,0 +1,29 @@
+{
+  "schema": "quant-fabric/controlled-live-source-custody/1",
+  "observed_at_utc": "2026-10-04T01:52:34.297280+00:00",
+  "files": [
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/controlled-live-source-20261004-r1/live-handoff-audit-20261004-r1.json",
+      "bytes": 28526,
+      "sha256": "d5f4a1e97e4d56057aa9a26a5480411caa3b4dbfbcdf8b744bdf125c0bceaa47"
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/controlled-live-source-20261004-r1/missing-live-bindings-20261004-r1.json",
+      "bytes": 522642,
+      "sha256": "10b779b27d6b57b416ececb0488052b1c2777d615de2316c15e0fc153643dd40"
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/controlled-live-source-20261004-r1/collect_live_handoff_20261004.py",
+      "bytes": 4845,
+      "sha256": "d7f50c4ad73e40641c4fbc97e57456ffc20858e0f47b5e8c0131e284e4af911d"
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/controlled-live-source-20261004-r1/collect_missing_bindings_20261004.py",
+      "bytes": 4444,
+      "sha256": "5b0207aab3d3ac56806519231e86a2b0c2969e01833a67953797de05b383bf52"
+    }
+  ],
+  "accepted": false,
+  "production_changed": false,
+  "economic_execution": false
+}

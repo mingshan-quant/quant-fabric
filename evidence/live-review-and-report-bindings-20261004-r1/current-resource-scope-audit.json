@@ -1,0 +1,99 @@
+{
+  "schema": "quant-fabric/current-resource-scope-audit/1",
+  "observed_at_utc": "2026-10-04T01:50:12.692310+00:00",
+  "read_only": true,
+  "references": [
+    {
+      "label": "parent-envelope",
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "bytes": 4478,
+      "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1",
+      "keys": [
+        "base_policy",
+        "caps",
+        "child_caps",
+        "delegation_id",
+        "expires_at",
+        "governance_decision",
+        "history_policies",
+        "material_descriptor",
+        "material_source_policy",
+        "max_children",
+        "no_refill",
+        "no_refund",
+        "old_charges",
+        "old_reserved_worker_seconds",
+        "owner_source",
+        "parent_limits",
+        "predecessor_envelope",
+        "predecessor_policy",
+        "schema_version",
+        "worker_manifest"
+      ],
+      "selected": {
+        "caps": {
+          "max_economic_runs": 6,
+          "max_proposals": 12,
+          "max_worker_seconds": 14400
+        },
+        "expires_at": "2026-09-26T20:41:29.012197+00:00",
+        "schema_version": "research_development_parent_allocation_v2"
+      }
+    },
+    {
+      "label": "successor12-policy",
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "bytes": 5261,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "keys": [
+        "asset",
+        "batch_id",
+        "budget",
+        "canonical_floor",
+        "consumer_version",
+        "continuation",
+        "enabled",
+        "expires_at",
+        "finite_allocation",
+        "material_contract",
+        "mission_source",
+        "model_consumption",
+        "no_automatic_budget_refill",
+        "no_automatic_economic_retry",
+        "no_automatic_promotion",
+        "no_real_funds",
+        "not_before",
+        "old_allocations_modified",
+        "owner_contract",
+        "policy_id",
+        "prompt_contract",
+        "proposal_interface",
+        "research_only",
+        "research_profile",
+        "resource_bound",
+        "review_consumer",
+        "risk_limits",
+        "sample_class",
+        "schema_version",
+        "sop_source",
+        "stop_conditions",
+        "template",
+        "worker_identity",
+        "worker_version"
+      ],
+      "selected": {
+        "budget": {
+          "max_concurrent_executions": 1,
+          "max_economic_executions": 1,
+          "max_model_seconds": 300,
+          "max_proposals": 2,
+          "max_task_seconds": 1800
+        },
+        "expires_at": "2026-10-07T13:49:29Z",
+        "policy_id": "economic-loop-c01-finite-governed-successor-12",
+        "schema_version": "research_development_supply_v1"
+      }
+    }
+  ]
+}
+

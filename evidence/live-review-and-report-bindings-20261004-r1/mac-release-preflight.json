@@ -1,0 +1,55 @@
+{
+  "schema": "quant-fabric/mac-local-release-preflight/1",
+  "observed_at_utc": "2026-10-04T01:54:00Z",
+  "scope": "This turn local work only; not full Mission acceptance",
+  "cleanup": {
+    "object": "detached documentation worktree",
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/docs-only-review",
+    "head": "19cfa630cf577a1a07f9d3ae259e55b2503e3ba5",
+    "clean_worktree_before": true,
+    "remote_readback": true,
+    "independent_docs_review": "GO_LIMITED_DOCS_DELTA",
+    "removal_exit_code": 0,
+    "pre_removal_du_kib": 159420,
+    "nominal_allocated_bytes_removed": 163246080,
+    "filesystem_net_free_bytes": "NOT_MEASURED_CONCURRENT_ACTIVITY",
+    "hub_release_bytes": 0,
+    "unique_assets_deleted": false
+  },
+  "controlled_raw_sources": {
+    "receipt": "controlled-live-source-custody.json",
+    "files": 4,
+    "bytes": 560457,
+    "all_exact_readback": true,
+    "storage": "controlled Hub report path; not GitHub raw database export"
+  },
+  "local_obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/LIVE_REVIEW_BINDINGS_20261004.md",
+    "sha256": "c7bd6345243a27f39fa814cf1e4e06a8dae67aa81386e6606cc82a732289ed7f",
+    "index_sha256": "96f8663fae18181db38bd25b96ce291b0af0b6d7f9536a1fa4269529e4d4300a",
+    "coverage": "human readable current increment only; not full managed Mission/all knowledge"
+  },
+  "environment_disposition": {
+    "quant_fabric": "PRESERVE_PENDING_ID_DEPENDENCY_PROOF",
+    "quant_fabric_recovery_20261003": "PRESERVE_REAL_CLOUD_TASK_AND_RECOVERY",
+    "base_environment": "PRESERVE_PLATFORM_ROLE_NOT_VERIFIED",
+    "management": "No supported environment API exposed; Computer Use Codex-app access refused, not bypassed"
+  },
+  "native_calls_started_by_this_turn": 0,
+  "new_worker_tasks_dispatched_by_this_turn": 0,
+  "new_economic_evidence": 0,
+  "A": "LOCAL_UNIQUE_SOURCE_PRESERVATION_SATISFIED_PENDING_CURRENT_RECEIPTS_PUSH",
+  "B": "NOT_PROVEN_NEW_ENGINEERING_REQUEST_CLAIM_RESOURCE_AND_RESULT_CONSUMPTION",
+  "active_receivers": [
+    {
+      "actor": "original Cloud",
+      "thread_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+      "responsibility": "source24 sole code writer and report r3/intake candidate"
+    },
+    {
+      "actor": "original Dot",
+      "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+      "responsibility": "original cross-end and knowledge publisher"
+    }
+  ]
+}
