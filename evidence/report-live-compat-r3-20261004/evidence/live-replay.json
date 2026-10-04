@@ -1,0 +1,58 @@
+{
+  "schema": "quant-fabric/report-closed-original-replay/1",
+  "input_commit": "477572d866d40365dc6258ad54759bc0a624594c",
+  "input_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+  "input_files": 6,
+  "input_bytes": 306525,
+  "source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6",
+  "versions": {
+    "live": {
+      "closed_fact_identity": "c2ef338b23551d0bfdc638759386076cfc5f8f4c25e6c60f7ff42abbc9f6ad1f",
+      "rendered_md_sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+      "exact_original_md": true,
+      "read_ready": true
+    },
+    "pr8": {
+      "closed_fact_identity": "c2ef338b23551d0bfdc638759386076cfc5f8f4c25e6c60f7ff42abbc9f6ad1f",
+      "rendered_md_sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+      "exact_original_md": true,
+      "read_ready": true
+    },
+    "r2": {
+      "closed_fact_identity": "c2ef338b23551d0bfdc638759386076cfc5f8f4c25e6c60f7ff42abbc9f6ad1f",
+      "rendered_md_sha256": "521e205dd7c27e1d44c82794822b3d76a68833cee0f2d90140f6951f15dbea97",
+      "exact_original_md": false,
+      "read_ready": true,
+      "without_actual_delivery_copy_ready": false
+    },
+    "r3": {
+      "closed_fact_identity": "c2ef338b23551d0bfdc638759386076cfc5f8f4c25e6c60f7ff42abbc9f6ad1f",
+      "rendered_md_sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+      "exact_original_md": true,
+      "read_ready": true
+    }
+  },
+  "delivery_observation": {
+    "status": "SENT",
+    "transport_success": true,
+    "delivered": null,
+    "verified": null
+  },
+  "originals_changed": false,
+  "collector_calls": 0,
+  "sender_calls": 0,
+  "child_calls": 0,
+  "actual_delivery_copy_provenance": {
+    "source_commit": "477572d866d40365dc6258ad54759bc0a624594c",
+    "source_path": "evidence/live-review-and-report-bindings-20261004-r1/report-originals/revisions/0001.md",
+    "reported_physical_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/delivery_message.md",
+    "bytes": 4272,
+    "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+    "basis": "original Mac fresh same-task message; no duplicate source export; isolated fixture only"
+  },
+  "report_runtime_delta": "TWO_DISPLAY_FUNCTIONS_ONLY; existing r2 getter already authenticates the real legacy delivery pair; r3 also reproduces the exact old MD directly",
+  "raw_collector_replay": "NOT_RUN_RAW_522642B_NOT_INCLUDED",
+  "natural_delivery": "NOT_RUN; existing SENT receipt is not end-to-end verified",
+  "performance_15s": "NOT_TESTED",
+  "production_execution": false
+}

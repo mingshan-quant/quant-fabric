@@ -1,0 +1,89 @@
+{
+  "schema": "quant-fabric/report-evidence-r2-source-index/1",
+  "original_task_id": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "revision": "report-live-compat-r3-20261004",
+  "input_commit": "477572d866d40365dc6258ad54759bc0a624594c",
+  "input_namespace": "evidence/live-review-and-report-bindings-20261004-r1",
+  "input_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+  "source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6",
+  "identities": [
+    {
+      "kind": "live",
+      "name": "operating_report.py",
+      "size_bytes": 84577,
+      "sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69"
+    },
+    {
+      "kind": "PR8",
+      "name": "operating_report.py",
+      "size_bytes": 84577,
+      "sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69"
+    },
+    {
+      "kind": "r2",
+      "name": "operating_report.py",
+      "size_bytes": 85780,
+      "sha256": "d024237dafe4b74444a4a70597b7138b027103214b612e687bc523c0138a523c"
+    },
+    {
+      "kind": "live",
+      "name": "reporting_snapshot.py",
+      "size_bytes": 68166,
+      "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850"
+    },
+    {
+      "kind": "PR8",
+      "name": "reporting_snapshot.py",
+      "size_bytes": 68658,
+      "sha256": "f6dc69c95264076a0bff58031db74f3c37b6199befd891a9f9a4648e6e2bcfde"
+    },
+    {
+      "kind": "r2",
+      "name": "reporting_snapshot.py",
+      "size_bytes": 69037,
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24"
+    },
+    {
+      "kind": "live",
+      "name": "reporting_dimensions.py",
+      "size_bytes": 40689,
+      "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841"
+    },
+    {
+      "kind": "PR8",
+      "name": "reporting_dimensions.py",
+      "size_bytes": 40689,
+      "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841"
+    },
+    {
+      "kind": "r2",
+      "name": "reporting_dimensions.py",
+      "size_bytes": 41637,
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1"
+    },
+    {
+      "kind": "r2",
+      "name": "reporting_evidence.py",
+      "size_bytes": 15597,
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6"
+    }
+  ],
+  "sampling_qualification": "Mac installed-code identity at 2026-10-04T01:12:08.222769Z does not prove code executed at seal generation 2026-10-03T22:00Z",
+  "known_distinction": "live snapshot68166B/3d00.., PR8 original68658B/f6dc.., r2 candidate69037B/e327.. are distinct; no installed-candidate claim",
+  "source_refs": {
+    "live_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "live_prefix": "runtime/hub/",
+    "PR8_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "PR8_prefix": "runtime/hub/",
+    "r2_commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+    "r2_prefix": "evidence/report-evidence-r2-20261004/candidate/"
+  },
+  "dependencies_retained_from_r2": [
+    "reporting_snapshot.py",
+    "reporting_dimensions.py",
+    "reporting_evidence.py"
+  ],
+  "historical_files_not_exported_again": true,
+  "production_execution": false
+}

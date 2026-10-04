@@ -1,0 +1,7 @@
+{
+  "chunk_id": "1e16d9",
+  "wall_time_seconds": 0.278274088,
+  "exit_code": 1,
+  "original_token_count": 353,
+  "output": "/workspace/report-live-compat-r3/candidate/operating_report.py:308: SyntaxWarning: 'str' object is not callable; perhaps you missed a comma?\n  lines.append(f\"- Registry按同交付身份＋验收证据去重 {_text(accepted.get('value'), 16)}（登记事件口径）；源末条 {_front_time(registry.get('last_recorded_at'))}。\"\nTraceback (most recent call last):\n  File \"/workspace/report-live-compat-r3/replay_live.py\", line 60, in <module>\n    print(json.dumps(replay(), ensure_ascii=False, indent=2))\n                     ^^^^^^^^\n  File \"/workspace/report-live-compat-r3/replay_live.py\", line 27, in replay\n    rendered = module.render_markdown(report).encode()\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/report-live-compat-r3/candidate/operating_report.py\", line 542, in render_markdown\n    lines[5:5] = _owner_first_screen(report)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/report-live-compat-r3/candidate/operating_report.py\", line 308, in _owner_first_screen\n    lines.append(f\"- Registry按同交付身份＋验收证据去重 {_text(accepted.get('value'), 16)}（登记事件口径）；源末条 {_front_time(registry.get('last_recorded_at'))}。\"\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: 'str' object is not callable\n"
+}

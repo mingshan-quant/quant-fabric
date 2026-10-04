@@ -1,0 +1,15 @@
+test_byte_drift_and_identity_drift_fail_closed (test_live_compat.LiveCompatibility.test_byte_drift_and_identity_drift_fail_closed) ... ok
+test_fact_identity_unchanged_and_true_synthetic_fact_remains_material (test_live_compat.LiveCompatibility.test_fact_identity_unchanged_and_true_synthetic_fact_remains_material) ... ok
+test_generate_existing_real_seal_no_recollection_no_revision_no_send (test_live_compat.LiveCompatibility.test_generate_existing_real_seal_no_recollection_no_revision_no_send) ... ok
+test_live_and_pr8_sealed_md_exact_but_snapshot_source_not_identical (test_live_compat.LiveCompatibility.test_live_and_pr8_sealed_md_exact_but_snapshot_source_not_identical) ... ok
+test_only_two_display_functions_changed_no_getter_or_fact_guard_delta (test_live_compat.LiveCompatibility.test_only_two_display_functions_changed_no_getter_or_fact_guard_delta) ... ok
+test_package_pointer_seal_revision_delivery_exact_identity (test_live_compat.LiveCompatibility.test_package_pointer_seal_revision_delivery_exact_identity) ... ok
+test_pointer_traversal_rejected (test_live_compat.LiveCompatibility.test_pointer_traversal_rejected) ... ok
+test_r2_existing_getter_accepts_actual_bound_delivery_and_rejects_missing_copy (test_live_compat.LiveCompatibility.test_r2_existing_getter_accepts_actual_bound_delivery_and_rejects_missing_copy) ... ok
+test_r3_direct_old_json_to_md_exact_with_original_getter (test_live_compat.LiveCompatibility.test_r3_direct_old_json_to_md_exact_with_original_getter) ... ok
+test_r3_new_owner_layer_keeps_r2_presentation (test_live_compat.LiveCompatibility.test_r3_new_owner_layer_keeps_r2_presentation) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.765s
+
+OK

@@ -1,0 +1,62 @@
+{
+  "schema": "quant-fabric/report-evidence-qualification-plan/1",
+  "candidate_version": "report-live-compat-r3-20261004",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "candidate_delta_from_r2": [
+    "operating_report._owner_first_screen",
+    "operating_report._compact_operating_markdown"
+  ],
+  "guard_functions_unchanged": [
+    "read_ready",
+    "closed_fact_identity",
+    "generate",
+    "_validate_request",
+    "_queue_correction",
+    "delivery/locks/intent/UNKNOWN"
+  ],
+  "native_replay": "CLOSED_JSON_TO_MD_AND_GETTER_PASS; RAW_COLLECTOR_NOT_RUN",
+  "new_owner_layer": "Exact r2 presentation retained when owner_evidence field exists",
+  "historical_delivery_guard": "Original r2 getter already accepts supplied bound delivery pair; no additional custody gate or exception",
+  "actual_installed_mapping": [
+    {
+      "target": "10_scripts/operating_report.py",
+      "candidate": "candidate/operating_report.py",
+      "preimage_sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69"
+    },
+    {
+      "target": "10_scripts/reporting_snapshot.py",
+      "source_commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "source_path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037,
+      "installed_identity": "NOT_THIS_CANDIDATE; do not silently mix live/PR8/r2"
+    },
+    {
+      "target": "10_scripts/reporting_dimensions.py",
+      "source_commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "source_path": "evidence/report-evidence-r2-20261004/candidate/reporting_dimensions.py",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "size_bytes": 41637,
+      "installed_identity": "NOT_THIS_CANDIDATE; do not silently mix live/PR8/r2"
+    },
+    {
+      "target": "10_scripts/reporting_evidence.py",
+      "source_commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "source_path": "evidence/report-evidence-r2-20261004/candidate/reporting_evidence.py",
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+      "size_bytes": 15597,
+      "installed_identity": "NOT_THIS_CANDIDATE; do not silently mix live/PR8/r2"
+    }
+  ],
+  "adoption_requirements": [
+    "original Hermes applicable independent review",
+    "original Mac CAS plan binding full four-module closure and actual current preimages/current Root",
+    "lock/intent/recovery plus existing publisher/notification role separation",
+    "natural seal/delivery and 15s performance checks remain separate"
+  ],
+  "future_receipt_required_for_construction": false,
+  "existing_delivery": "SENT/success=true; delivered/verified=null",
+  "root_qualification": "Not signed or accepted by this engineering delivery",
+  "request002": false
+}
