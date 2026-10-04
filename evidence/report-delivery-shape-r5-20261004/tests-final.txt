@@ -1,0 +1,10 @@
+test_object_type_counterexamples_in_exact_and_fallback_paths (test_object_boundaries.ObjectBoundaries.test_object_type_counterexamples_in_exact_and_fallback_paths) ... ok
+test_only_main_binding_helper_changed_no_expanded_catch (test_object_boundaries.ObjectBoundaries.test_only_main_binding_helper_changed_no_expanded_catch) ... ok
+test_original_two_uncaught_attribute_errors_reproduced (test_object_boundaries.ObjectBoundaries.test_original_two_uncaught_attribute_errors_reproduced) ... ok
+test_real_pair_no_receipt_and_original_historical_fallback_stay_ready (test_object_boundaries.ObjectBoundaries.test_real_pair_no_receipt_and_original_historical_fallback_stay_ready) ... ok
+test_two_exact_regressions_return_none_without_artifact_write (test_object_boundaries.ObjectBoundaries.test_two_exact_regressions_return_none_without_artifact_write) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.505s
+
+OK

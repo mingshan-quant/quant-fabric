@@ -1,0 +1,31 @@
+{
+  "original_task_id": "source24-loader-offline-20261003",
+  "base_payload": "9fdfaee77d43926e455dd9e44eb7077421d8d98b",
+  "base_metadata": "b11cdd529ffbe4eab22da406ee938b596258c61e",
+  "base_candidate_sha256": "32513deac50394b6156e4a8e962c02d0ccb52c70efeb330204ffeacc209a3722",
+  "fixed_input_commit": "477572d866d40365dc6258ad54759bc0a624594c",
+  "fixed_input_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+  "changes": [
+    "_main_delivery_bound: reject non-object delivery before .get",
+    "_main_delivery_bound: reject non-object artifact before .get"
+  ],
+  "no_expanded_exception_catch": true,
+  "test_command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_object_boundaries > tests-final.txt 2>&1",
+  "test_chunk": "fc5ca6",
+  "exit": 0,
+  "tests": 5,
+  "coverage": "two original AttributeErrors reproduced; 24 non-object variants in direct/fallback branches rejected; original pair/no receipt/historical fallback ready; only one helper AST changed",
+  "original_md_bytes": 4272,
+  "original_md_sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+  "old_tests_r3_r4_not_rerun": true,
+  "Shell_preexecution_failure": {
+    "condition": "exec-server rejected request (-32603): No such file or directory (os error 2)",
+    "cause": "requested new candidate cwd before creation",
+    "command_executed": false,
+    "route_unchanged": true
+  },
+  "production_execution": false,
+  "old_payload_overwritten": false,
+  "queue_registered": false,
+  "remaining": "original independent qualification and onsite CAS; no natural send/performance proof"
+}
