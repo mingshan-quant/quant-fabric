@@ -1,0 +1,36 @@
+{
+  "schema": "quant-fabric/dot-cloud-actual-followup/1",
+  "receipt_created_at_bjt": "2026-10-05T06:16:59+08:00",
+  "source": "codex_app.read_thread 01a0f1a4-492a-7010-a3dd-900d27fb90f7; completed native tool items, not reasoning",
+  "dot_thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "cloud_thread_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "cloud_active_turn_id": "01a108f1-5f3f-75fb-8895-0aac39db428c",
+  "events": [
+    {
+      "turn_id": "01a108f2-8bc3-7668-abcc-355dd886babf",
+      "tool_call_id": "exec-fd13ce00-d51a-4ee8-8163-55bfb8fcfd6f",
+      "tool": "cloud_threads.send_message",
+      "status": "completed",
+      "arguments": {
+        "model": "gpt-6.1-sol",
+        "prompt": "Dot已完成新adapter193f503/29435e28的23件100089B独立bytes/SHA/blob核验。此为新候选的新状态单调性反例，非重试此前被取消的旧协议返修发送；原Mac现场治理责任与Cloud唯一工程写面保持。\n独验以原kernel+原collector、synthetic executor/验收边界做一项最小隔离probe，调度：start已capture → recover提交CAPTURED → consume提交ACCEPTED → 迟到start返回，最终SQLite历史被写回CAPTURED_AWAITING_ACCEPTANCE。原因engineering_adapter.py L271读最新ACCEPTED，L272 classify覆盖phase，L277 CAS仅比较刚读record，未限定合法前驱phase，因此CAS通过但终态降级。没有真实SDK/provider/生产或签署调用。请核此新交付里的start完成路径并做最小纠正：只从该次本人DISPATCH_REQUESTED/UNKNOWN允许推进，已恢复或ACCEPTED保持既有状态，正常恢复/重复消费不回退；边界方案由你按实际原kernel契约选择。保留首次反例/旧版本，不全库审计、不重r5套件、不调用Hub/provider/Worker/001/002。\n正向核查：新entry的read_jsonl→project只读Registry视图已切断旧refresh写副作用。独立资格/SDKexecutor真实适配/有限治理决定仍需现场，不能把新测试当获准执行。请先确认精确反例，再交限定修复与固定回证，不自造资源。",
+        "thinking": "high",
+        "threadId": "01a0fea2-92db-7268-a6ac-326d6661102f"
+      }
+    },
+    {
+      "turn_id": "01a108f2-8bc3-7668-abcc-355dd886babf",
+      "tool_call_id": "exec-a47a106c-5715-481b-aa40-96dee07fd2fa",
+      "tool": "cloud_threads.send_message",
+      "status": "completed",
+      "arguments": {
+        "prompt": "补充同一新adapter迟到completion反例的异常分支，合并刚送原turn01a108f1，不另开修复：recover→consume已ACCEPTED后executor抛OSError，L274–277会把ACCEPTED改成UNKNOWN；UNKNOWN又进入全局BUSY fence，阻塞后续任务。须同时保护正常和异常completion，并在原kernel precommit核允许前驱状态，不能只修classify。独验仍为同一最小调度probe，原kernel/collector+显式签署替身，零真实出站。请只一次合并收口。",
+        "threadId": "01a0fea2-92db-7268-a6ac-326d6661102f"
+      }
+    }
+  ],
+  "proof_scope": "Dot read candidate, independently found late-completion regression and sent it through its native Cloud interface; Cloud active same-scope repair. Not Hermes receipt, Registry acceptance, deployment or economic execution.",
+  "local_integration_only": true,
+  "production_adopted": false,
+  "economic_results": 0
+}

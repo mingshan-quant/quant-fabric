@@ -1,0 +1,23 @@
+# 本次限定独立复核
+
+复核者：Schrodinger / 01a108ad-9e1a-75a2-aa18-50f1607f3ff7。未参与Cloud193f候选实现；只读源码、无provider、无生产或签署写入。此记录是技术复核原生答复的忠实整理，不是Hermes裁决或Registry接受。
+
+## 当前候选身份
+
+payload193f503ae2b11e0845294b9215f8cd8c24680d06 / metadata29435e28afea5f5f764fbd1cc4ef421f3c7328f8。
+23件100089B，manifest9b845d76b0c176e11012861e35a9f8da2720a0c5fe2187f77fff15b238f7c8e5；现场逐件暂存核对见cloud-adapter-reception.json。
+
+结论：HELD，不投产。Dots两项独立竞态反例适用于当前代码：start迟到成功可将ACCEPTED降为CAPTURED_AWAITING_ACCEPTANCE，迟到异常可降为UNKNOWN；CAS比较新读状态未限制合法前驱。
+
+另一个P2：过期但未dispatch的CLAIMED不能start或recover终结，却一直占BUSY并发栅栏。修复须以CAS及未dispatch证明终结，不退款、不补票，也不释放不确定UNKNOWN。
+
+资源资格缺口：签署、Registry、Root与治理run关联不独自证明上级库存和实际分配。原账本记录与有权办理入口要绑定；资源对象的技术接受不代证可支出资源。未来target签署与资源分开这一点已正确，不是所有阶段自举循环。
+
+原Cloud同turn01a108f1-5f3f-75fb-8895-0aac39db428c实际接收上述返修和SDK executor补齐；Mac不竞争修改候选。当前本轮未重新跑旧23项套件，旧作者测试仅保留原覆盖；新产物须按受影响范围复核。
+
+## 现场交叉验证
+
+生产kernel SHA20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97、签署器SHAb8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d于本轮SSH原入口读取一致。
+原签署器同delivery_identity的P0/P1/P2快照路径会覆盖；此为源码反例，未实际覆盖历史。真实新签署前必须保护历史快照及独验身份，不由Builder调用签署器自行通过。
+
+两次原生治理不完整已早保全，原输入/费用/失败不改。没有新grant、没有正式签署、没有新经济Result；未用模拟资源去激活生产。

@@ -1,0 +1,28 @@
+{
+  "observed_at_utc": "2026-10-04T21:58:39.602436+00:00",
+  "source": {
+    "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "bytes": 16420,
+    "sha256": "a420c22f1392032a53b6f83fd8ef67a5fa2da37b012dc3e662e1b8dfb043c881"
+  },
+  "worker": {
+    "node_id": "local-01",
+    "last_seen": "2026-10-04T21:58:37.810253+00:00",
+    "worker_version": "1.1.23.132",
+    "source_hash": "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa",
+    "runtime_source_hash": "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa",
+    "package_identity_status": "release_manifest_proof",
+    "canonical_authoritative": true,
+    "registration_authority_reason": "heartbeat_runtime_package_identity_proven_desired",
+    "canonical_runtime_observed_at": "2026-10-04T21:58:38.799723+00:00",
+    "canonical_runtime_freshness_proven": true,
+    "latest_observation_authoritative": true,
+    "latest_observation_authority_reason": "heartbeat_runtime_package_identity_proven_desired",
+    "identity_conflict": false,
+    "current_task": "",
+    "current_claim_id": "",
+    "worker_generation": "ab6b4f5063394c76ad632dd8ccda4af6",
+    "disk_free_gb": 54.5
+  },
+  "new_economic_execution_proven": false
+}

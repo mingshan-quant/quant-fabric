@@ -17,3 +17,11 @@ native_governance_probe.py只演示当前现役AIAgent的单进程实例、结�
 13项Builder隔离tests通过，独立者以mock transport再跑5项通过；只覆盖budget和transport边界。attempt-01源码按实际native-start的SHA精确重建后保存，注明事后字节恢复，不冒称启动前preimage。随后两个native真实请求都不完整，原始native-start/result/outbound保留在runtime-evidence列出的Hub路径，仅共享去消息/推理内容后的身份摘要；不把其片段当治理成功。
 
 本次两请求的现场纠错帽已耗尽，不自动重启、扩大或退款。当前上级治理新合同/有效分配/正式签署仍待真实办理。新经济结果0。
+
+## 后续现场接收与独立反例
+
+cloud-adapter-reception.json：Cloud193f503/29435e2的23件100089B已在Hub逐件实收。INDEPENDENT_QUALIFICATION.md给出状态降级、过期未启动claim和真实资源记录的限定缺口；当前资格HELD，不投产。
+
+DOT_CLOUD_FOLLOWUP_RECEIPT.json记录Dots两次原生completed委派，原Cloud实际同turn01a108f1接收返修；这是有效工程后继，不是Hermes正式领取、Registry签署或经济循环。WORKER_LIVE_RECHECK.json只证明最新运行身份及无当前task，不冒研究执行。
+
+Google01本轮完整Owner委托：1gbaXK0yhYxn0ekGXdwBvFJcFIzUHJQEZ，5736B、SHA860e942d4276dbb68434feb22490b405510c7b4fdc004750f520a40c9330d752，完整下载读回同内容。SOP执行快照为2.17，不改Drive权威。原受拒02、403目标、首页原PR拒绝不重试或绕路。
