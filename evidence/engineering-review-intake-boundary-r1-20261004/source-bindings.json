@@ -1,0 +1,96 @@
+{
+  "schema": "quant-fabric/engineering-review-source-feasibility-index/1",
+  "original_engineering_task": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "engineering_parent": "d23a01553cfb486d12bb97e24dd6c2732b512830",
+  "original_engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "source_pr8_commits": [
+    "88e2aebb75bc8a462415690bdeb4ce9be9643557",
+    "ebe9c588e5f11a709602c637306358fb1bc654ae"
+  ],
+  "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "rules_docs": "84507ad03bab768c35aae599557b4f8f47b9316a",
+  "current_sop_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "sources": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/native-run/native_run.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "d14170471909ad377f85019b151d72df777c923d",
+      "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+      "size_bytes": 31277,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "ea6112931c4fd8af6cbcf7a2284121aa3c6aee24",
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "size_bytes": 70644,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/qualify_receiver34_r2.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "3eef5cfb037ec7728e9c24d21f2359851985d855",
+      "sha256": "ecb22faae4db4c3c92738faedec1ac9091b7c15c61a617176d7ffaac938fd46f",
+      "size_bytes": 10458,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "tools/hub_github_delivery.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "b8a42641c463468e1dff8653fe360b8f331b8330",
+      "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+      "size_bytes": 24080,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/resource_runtime.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "44e539e00a51ea42810303810f98a887d6a11792",
+      "sha256": "25a2aef9a0ebcddb034c6e034b9950f6f56f28500126d63e827ce67352a10f30",
+      "size_bytes": 15952,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/resource_runtime_r18.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "4903d9bb8b9bcd1430be5fbdc5976155dc206cb4",
+      "sha256": "a59dc83a647163c8c6fbe98b9e1a5f8329476d8246765dcd46a5c4a5e49644ea",
+      "size_bytes": 16075,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/choices-compat-r16/operating_resource.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "fa1f86202cad991e4bf8174d2ebd4eb9bbb39f91",
+      "sha256": "b0d68e61cc504158039bdfa64774ffbabc026f3e86bfcb75cea0f502f07fbf50",
+      "size_bytes": 28888,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "evidence/workflow-integration-20261003/source24-r2-integration/launch_transport_r2_review.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "963b8525642835a86cfb192a8c501e7f06abb1b0",
+      "sha256": "c862cd648a8f4b4c3ecac373d606c04153147cf7634eb4868b8f7d482102a5df",
+      "size_bytes": 4761,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "evidence/workflow-integration-20261003/source24-r2-integration/transport-r2-review-resource.json",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "e4265b00d07e1f4d2d9df854284c76df78a4fce9",
+      "sha256": "56422cae529e9b7ab24f4c757be2504df02679da2a9c21c16114c7fa2c5bbf38",
+      "size_bytes": 1113,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    }
+  ],
+  "inflight_check": {
+    "engineering_ref": "d23a01553cfb486d12bb97e24dd6c2732b512830",
+    "github_branch_search_review": "0 results; not proof no other work exists",
+    "scope": "pinned source trees and original engineering branch; not actual full-Hub scan"
+  },
+  "r2_daily_unchanged": true,
+  "runtime_model_routing": "NOT_EXPOSED",
+  "production_execution": false
+}

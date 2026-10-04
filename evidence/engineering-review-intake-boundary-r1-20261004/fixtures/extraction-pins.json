@@ -1,0 +1,28 @@
+[
+  {
+    "fixture": "settlement_contract.py",
+    "source": "bounded_receiver_resource34_r2.py",
+    "source_sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+    "source_size_bytes": 70644,
+    "functions": {
+      "require": "8e66a172647b8ca19bcf2c86bf3e45552fc9333dc24d3cc6a3382ee3f106c6ef",
+      "encoded": "d8eaa7df4569a7febae05a42d58c627e983cfe94d794956db6ddaf731ab3e920",
+      "epoch_contract": "946ce3380abcac91bd393c689903624129883c6b07bdf29a5a2540757b3be2ca",
+      "epoch_limits": "5a4373618b5995b25a6704cf77513ebd35c1931ad1ec2e7bd2386863cc9d9a50"
+    }
+  },
+  {
+    "fixture": "custody_contract.py",
+    "source": "hub_github_delivery.py",
+    "source_sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+    "source_size_bytes": 24080,
+    "functions": {
+      "require": "d55fd87a5a18f3670381b0a05eec51919353f513d8d0c6276c8fe289a99284fc",
+      "pin": "9d62f01c0767ff6a5d8abd5007adc9b5f31b7256428cc6117e707c29b3e9ee8a",
+      "task": "ced1db2e1b8353ae093e818f0ae9bc2fe200212ac417bc2dd1d9da7b5987d7eb",
+      "branch": "281ae802a1219377e008e366934a90c3e8fe344c3011db8c9b6529cf54deabd2",
+      "safe_path": "285eff07eb8103a7e4ca22f67b689007f32b255ef815c74f86e9e4033ec71c97",
+      "request": "9d223e62bc1746d45c538b2838a164bb94ad0b153560e7163b908edfd32db3fc"
+    }
+  }
+]

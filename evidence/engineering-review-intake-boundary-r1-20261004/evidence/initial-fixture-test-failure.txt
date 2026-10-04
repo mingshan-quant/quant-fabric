@@ -1,0 +1,32 @@
+test_capture_authorization_label_is_not_a_global_resource_consumption (test_boundaries.Boundaries.test_capture_authorization_label_is_not_a_global_resource_consumption) ... ok
+test_collect_live_wrapper_refuses_and_does_not_invent_result (test_boundaries.Boundaries.test_collect_live_wrapper_refuses_and_does_not_invent_result) ... ok
+test_duplicate_native_results_are_issues_not_two_accepted_results (test_boundaries.Boundaries.test_duplicate_native_results_are_issues_not_two_accepted_results) ... ok
+test_existing_capture_lock_refuses_concurrent_attempt (test_boundaries.Boundaries.test_existing_capture_lock_refuses_concurrent_attempt) ... ok
+test_existing_custody_request_is_not_an_engineering_command_permission (test_boundaries.Boundaries.test_existing_custody_request_is_not_an_engineering_command_permission) ... ERROR
+test_pure_fixture_functions_exact_and_capture_original_pin (test_boundaries.Boundaries.test_pure_fixture_functions_exact_and_capture_original_pin) ... ok
+test_reference_label_does_not_validate_a_governance_grant (test_boundaries.Boundaries.test_reference_label_does_not_validate_a_governance_grant) ... ok
+test_restart_missing_termination_evidence_never_automatically_retries (test_boundaries.Boundaries.test_restart_missing_termination_evidence_never_automatically_retries) ... ok
+test_same_attempt_refused_even_with_another_label (test_boundaries.Boundaries.test_same_attempt_refused_even_with_another_label) ... ok
+test_same_label_refused_for_a_second_attempt_in_same_run (test_boundaries.Boundaries.test_same_label_refused_for_a_second_attempt_in_same_run) ... ok
+test_settlement_epoch_rejects_engineering_custody_event (test_boundaries.Boundaries.test_settlement_epoch_rejects_engineering_custody_event) ... ok
+test_settlement_resource_limits_are_not_an_arbitrary_review_pool (test_boundaries.Boundaries.test_settlement_resource_limits_are_not_an_arbitrary_review_pool) ... ok
+test_unknown_recovery_repeat_is_capture_only_and_retry_remains_fenced (test_boundaries.Boundaries.test_unknown_recovery_repeat_is_capture_only_and_retry_remains_fenced) ... ok
+
+======================================================================
+ERROR: test_existing_custody_request_is_not_an_engineering_command_permission (test_boundaries.Boundaries.test_existing_custody_request_is_not_an_engineering_command_permission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/engineering-review-receiver-r1/bundle/test_boundaries.py", line 108, in test_existing_custody_request_is_not_an_engineering_command_permission
+    self.assertEqual(C.request(request,[request['branch']]),request)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-review-receiver-r1/bundle/fixtures/custody_contract.py", line 52, in request
+    safe_path(doc.get('manifest_path'))
+  File "/workspace/engineering-review-receiver-r1/bundle/fixtures/custody_contract.py", line 30, in safe_path
+    require(isinstance(value, str) and len(value) <= MAX_PATH and '\\' not in value and '\x00' not in value
+                                                     ^^^^^^^^
+NameError: name 'MAX_PATH' is not defined
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.018s
+
+FAILED (errors=1)

@@ -1,0 +1,6 @@
+Native command: PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_boundaries
+Native Shell chunk: 1afd82
+Exit code: 0
+Ran 13 tests in 0.022s
+OK
+Summary transcribed from actual native terminal result; original failure retained separately.

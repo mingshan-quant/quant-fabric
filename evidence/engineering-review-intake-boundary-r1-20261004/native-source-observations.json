@@ -1,0 +1,222 @@
+{
+  "schema": "quant-fabric/existing-readonly-source-observations/1",
+  "source": "Selected nonsecret stdout already published in fixed PR8; not fresh Cloud Hub execution",
+  "paid_calls_by_this_collector": 0,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "observations": [
+    {
+      "source": "engineering-config-resource-command.json",
+      "source_blob_id": "20e12758a6f2f829622530407456537263b3cb64",
+      "source_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "native_command_exit_code": 0,
+      "observed_at": "2026-10-03T16:38:10.995Z",
+      "rows": [
+        {
+          "keys": [
+            "acceptor_invocation",
+            "authorization",
+            "choices_contract",
+            "eligible_predecessors",
+            "enabled",
+            "engineering_manifest",
+            "evidence_index",
+            "expires_at",
+            "governance_invocation",
+            "include_registered_descendants",
+            "intake_helper",
+            "max_events",
+            "native_query_transport",
+            "operating_resource_guard",
+            "operating_resource_revision",
+            "pinned_inputs",
+            "policy_template",
+            "qualification_adapter",
+            "receiving_epoch",
+            "relay",
+            "release",
+            "repair_instructions",
+            "reports",
+            "research_feedback",
+            "runner",
+            "schema_version"
+          ],
+          "path": "/opt/quant-fabric/09_configs/research_settlement_receiver.json",
+          "selected": {
+            "authorization": {
+              "automatic_paid_retries": 0,
+              "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+              "native_max_calls": 63,
+              "parallel": 1,
+              "per_native_seconds": 240,
+              "research_caps": "Selected by genuine Hermes decision; original F/independent signature gates",
+              "scope": "Existing authorized finite Hermes governance, not research allocation",
+              "source": {
+                "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/RECEIVED.md",
+                "sha256": "ad833bc90c05879a5a3b1c53ed99d0e48d5560533f041cea1db7060f5c7671a9"
+              }
+            },
+            "enabled": false,
+            "expires_at": "2026-10-02T07:27:28.466267+00:00",
+            "operating_resource_guard": {
+              "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+              "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3"
+            },
+            "operating_resource_revision": {
+              "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+              "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d"
+            }
+          },
+          "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd"
+        },
+        {
+          "keys": [
+            "development_governance",
+            "development_supply",
+            "programs",
+            "schema_version"
+          ],
+          "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+          "selected": {},
+          "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774"
+        }
+      ]
+    },
+    {
+      "source": "governance-parent-reference-command.json",
+      "source_blob_id": "fba3adc0e23e7c1b632281ce0036519974af5f0a",
+      "source_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "native_command_exit_code": 0,
+      "observed_at": "2026-10-03T16:41:32.274Z",
+      "rows": [
+        {
+          "bytes": 4478,
+          "keys": [
+            "base_policy",
+            "caps",
+            "child_caps",
+            "delegation_id",
+            "expires_at",
+            "governance_decision",
+            "history_policies",
+            "material_descriptor",
+            "material_source_policy",
+            "max_children",
+            "no_refill",
+            "no_refund",
+            "old_charges",
+            "old_reserved_worker_seconds",
+            "owner_source",
+            "parent_limits",
+            "predecessor_envelope",
+            "predecessor_policy",
+            "schema_version",
+            "worker_manifest"
+          ],
+          "metadata": {
+            "expires_at": "2026-09-26T20:41:29.012197+00:00",
+            "schema_version": "research_development_parent_allocation_v2"
+          },
+          "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+          "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+        }
+      ]
+    },
+    {
+      "source": "governance-parent-limits-command.json",
+      "source_blob_id": "10a973eec5ea499be3ab5ddec357d4c6cb671f6f",
+      "source_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "native_command_exit_code": 0,
+      "observed_at": "2026-10-03T16:43:00.858Z",
+      "rows": [
+        {
+          "caps": {
+            "max_economic_runs": 6,
+            "max_proposals": 12,
+            "max_worker_seconds": 14400
+          },
+          "child_caps": {
+            "max_economic_runs": 1,
+            "max_proposals": 2
+          },
+          "expires_at": "2026-09-26T20:41:29.012197+00:00",
+          "governance_decision": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/governance-correction/decision.json",
+            "sha256": "14b9924b99e1ff441959e9f90de6dd360d9e8200baa89a4df0bebc13b5f3bbbf"
+          },
+          "max_children": 6,
+          "new_grant": false,
+          "no_refill": true,
+          "no_refund": true,
+          "old_charges": {
+            "economic_runs": 3,
+            "proposals": 9
+          },
+          "owner_source": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/OWNER.received.txt",
+            "sha256": "17a978966deabb85f2bf33a8aed9c89071a11941a3ae5e81d0b657530335c0e6"
+          },
+          "paid_call": false,
+          "parent_limits": {
+            "concurrency": 1,
+            "expires_at": "2026-09-26T20:41:29.012197+00:00",
+            "max_children": 6,
+            "max_economic_runs": 6,
+            "max_model_calls": 12,
+            "max_model_seconds": 300,
+            "max_output_tokens_per_call": 8192,
+            "max_proposals": 12,
+            "max_task_seconds": 1800,
+            "max_total_worker_seconds": 14400,
+            "not_before": "2026-09-20T18:39:24Z"
+          },
+          "parent_reference": {
+            "enabled": true,
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+            "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+          }
+        }
+      ]
+    }
+  ],
+  "intake_preflight": {
+    "Worker_runs": 0,
+    "bridge_sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+    "bridge_still_names_old_adapter": true,
+    "current_adapter_contains_installed_supply_pin": false,
+    "current_adapter_sha256": "84a4b57ad3605d980d2cfd0b4eda6a6602373337826ea0004e31adf58a79db10",
+    "formal_acceptance": false,
+    "github_production_execution": false,
+    "github_receiver_enabled": true,
+    "hermes_original_delivery_job": {
+      "enabled": true,
+      "id": "d786d873fc34",
+      "last_run_at": "2026-10-03T23:49:53.168072+08:00",
+      "name": "codex-window-and-delivery-observer",
+      "next_run_at": "2026-10-03T23:59:53.168072+08:00",
+      "no_agent": true,
+      "schedule": {
+        "display": "every 10m",
+        "kind": "interval",
+        "minutes": 10
+      },
+      "script": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py"
+    },
+    "historical_review_resource": {
+      "dispatch_intent_exists": true,
+      "issuer": "BUILDER_DISPATCH_CONFIGURATION_NOT_HERMES_GOVERNANCE_GRANT",
+      "resource_sha256": "56422cae529e9b7ab24f4c757be2504df02679da2a9c21c16114c7fa2c5bbf38",
+      "scope": "SOURCE24_R2_MAPPING_REVIEW_ONLY"
+    },
+    "installed_supply_sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+    "new_hermes_claim_by_this_probe": false,
+    "observed_at_utc": "2026-10-03T15:59:20.748431+00:00",
+    "paid_calls": 0,
+    "replacement_adapter_contains_installed_supply_pin": true,
+    "replacement_adapter_sha256": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c",
+    "request002_release": false,
+    "research_settlement_receiver_enabled": false,
+    "runtime_review_manifest_exists": false,
+    "schema": "source24-live-engineering-intake-preflight/1"
+  }
+}

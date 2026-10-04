@@ -1,0 +1,56 @@
+{
+  "schema": "quant-fabric/bounded-existing-source-request/1",
+  "purpose": "Finish original engineering-review admission/resource/claim/result-consumption contract; NOT a grant or budget request",
+  "recipient": "Dot / original Hermes / existing authorized Hub source custodian; no new Mac task or restart",
+  "requests": [
+    {
+      "id": "existing_notification_entry",
+      "physical_path": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "sha256": "NOT_PUBLISHED_IN_SUPPLIED_FIXED_SOURCES",
+      "hash_source": "source24 intake-preflight gives job path but does not hash or copy script",
+      "need": "raw nonsecret source bytes and actual SHA256/size; full original relative imports/callable names and their explicit pins, if any",
+      "scope": "existing script only; no arbitrary Hub search",
+      "max_bytes": 262144
+    },
+    {
+      "id": "original_review_resource_consumer_contract",
+      "physical_path": "NOT_EXPOSED; must come from actual existing entry reference, do not invent a path",
+      "sha256": "NOT_EXPOSED",
+      "need": "exact original callable/file path and code/pin that validates an applicable engineering-review scope/resource before native_run; its request-to-qualification/Root/Registry/resource/consume binding, lifecycle/readback contract and negative behavior",
+      "if_none_exists": "report NONE_EXISTS; do not relabel settlement guard or Builder dispatch configuration as an applicable contract",
+      "max_bytes": 262144
+    },
+    {
+      "id": "existing_job_row_binding",
+      "physical_path": "/opt/quant-fabric/09_configs/hermes/cron/jobs.json",
+      "sha256": "NOT_PUBLISHED_IN_SUPPLIED_FIXED_SOURCES",
+      "need": "SHA256/size for original file plus ONLY job id d786d873fc34 fields id/name/enabled/no_agent/script/schedule and existing referenced source pins; no full jobs/config export",
+      "already_known": "every10m/no_agent notification ACK; do not repeat a production probe merely for this package"
+    }
+  ],
+  "do_not_export": [
+    ".env contents",
+    "credentials or bearer tokens",
+    "signing/private keys",
+    "full model prompt/session databases",
+    "entire cron/config files",
+    "financial ledgers/unique economic originals"
+  ],
+  "not_requested": [
+    "N native calls",
+    "new grant",
+    "resource/budget reset",
+    "paid service/provider quote",
+    "new scheduler or trigger",
+    "Mac restart",
+    "deployment"
+  ],
+  "known_sources_not_requested_again": {
+    "native_run.py": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+    "bounded_receiver_resource34_r2.py": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+    "operating_resource.py": "b0d68e61cc504158039bdfa64774ffbabc026f3e86bfcb75cea0f502f07fbf50"
+  },
+  "future_receipt_is_not_construction_prerequisite": true,
+  "blocked_dependency": "original contract SOURCE, not requirement to pre-create the reviewer own future signature/resource decision",
+  "production_execution": false
+}
