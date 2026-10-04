@@ -1,0 +1,79 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-intake-collect-reason-r5-custody",
+  "original_task_id": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "00b191ab5b5c5bfd254c1abf49e81a18cfe1fa57",
+  "tree": "3c52536ea2e115e1208d5c5922ea709f0ae4674d",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 11,
+  "total_bytes": 122242,
+  "files": [
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/candidate/engineering_review_receiver.py",
+      "size_bytes": 33506,
+      "sha256": "51d01bb211c5a3f5d6198a6b26f5fd6df617a54e0fb0f5c971f195b6476396d9"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/test_collect_outcomes.py",
+      "size_bytes": 15871,
+      "sha256": "4b0fb36ba306784b8de8ed3fc1bcb4975bd23c88f5e1435bdb5d09f5d0445945"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/tests-first.txt",
+      "size_bytes": 1674,
+      "sha256": "77ccbe742b3899328e49f3f1a2281d5fbbfa68d4aa7f2d5c1c79a7ed4f19f5ba"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/tests-final.txt",
+      "size_bytes": 1733,
+      "sha256": "edc521a45457eb65cd276799ec70603d1d8e1df5af6a9821109b6990d9293230"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/counterexample-outcomes.json",
+      "size_bytes": 21032,
+      "sha256": "b48f98a7a7b55bfac3a326d15c68735d7071fe9461bb59e2d21b9f0475e28973"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/README.md",
+      "size_bytes": 3514,
+      "sha256": "3fa52f8293a5bc4ad37206ac8753299da3142979bea291028725bd20ef983268"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/source-index.json",
+      "size_bytes": 9933,
+      "sha256": "6993d6aea2a84e1fecf15ef30b6f45b664025931d13613d813046d0d2dbebc6e"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/applicability-conflict.json",
+      "size_bytes": 5171,
+      "sha256": "f38a97636721a2c632be969407c2dc554ec472b4ce698de75cabb2fba1e7771a"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/qualification-migration-definition.json",
+      "size_bytes": 14069,
+      "sha256": "343d00c59367b95e1144ccff3fff99582fe04863382d0368765d3f6e5dd1e436"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/engineering-receipt.json",
+      "size_bytes": 3433,
+      "sha256": "9dac2ec1649fbdc3c949ce35f6ff449dcc6776ce5a71d6e3b97f3ec32eaf00fc"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+      "size_bytes": 12306,
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762"
+    }
+  ],
+  "new_payload_files": 10,
+  "new_payload_bytes": 109936,
+  "unchanged_borrowed_files": 1,
+  "queue_registered": false,
+  "runtime_required_candidate_files": 2,
+  "original_runtime_dependencies": "source-index.json and qualification-migration-definition.json; original capture/guard/Root/Registry/CLI and resource/backend governance remain separate actual dependencies, not installed or granted by this custody package.",
+  "backend_status": "CURRENT_GENERIC_FRESH_START_IMPOSSIBLE_UNDER_REPORTED_IMMUTABLE_EXPIRED_OLD_UPPER_WITHOUT_COST_SCOPE",
+  "qualification_status": "NOT_VERIFIED; collector tests only, existing-claim front boundaries doubled; original-governance versioned adaptation/resource and independent entry/runtime acceptance required."
+}
