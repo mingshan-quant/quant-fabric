@@ -1,0 +1,105 @@
+{
+  "schema": "quant-fabric/sdk-terminal-compatibility-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "23cab5d6db1529ea9e12f1291e590e0d974b5ddb",
+  "payload_tree": "7063794ff83dfe5489f706ca63a0f9c86dcf1b74",
+  "total_files": 9,
+  "total_bytes": 53361,
+  "files": [
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/COMPATIBILITY.md",
+      "size_bytes": 4183,
+      "sha256": "5c861e2913cd007c3237b139a94b42dfce05b8c51c050aa76d324320a8b0675f",
+      "blob_id": "6ff224db394c94e82ef2cc6acabbfea555233ca3",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/engineering_adapter.py",
+      "size_bytes": 23997,
+      "sha256": "03c8a92c2949deb88950c78230b59b9d030a5ebdb441b85987612432d47877f1",
+      "blob_id": "46d3ba3d3e8e039b414b23831bfdf5c8e43ddaa8",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/funding_contract.py",
+      "size_bytes": 234,
+      "sha256": "3e0350d02fa0693a535e99f0011a0da84e283534e5cce9850f8abb23fab79bb8",
+      "blob_id": "d1432d55f8bf117a75cd111375de78bd8663c9de",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/old-counterexample.json",
+      "size_bytes": 547,
+      "sha256": "9805b0a50cec48aefd641affeb9c265cbbff171bc91b0b022018eba41ac4833f",
+      "blob_id": "795f8d4cff0f66dff9010d286d7a7b9121c73b4a",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/runtime_entry.py",
+      "size_bytes": 4619,
+      "sha256": "936fec50ba6d04fd453595c6191e06620cd087928360eaef16b19c698caea47d",
+      "blob_id": "cd731d39ec3b79a71baff82459995519960fedb7",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/sdk_executor.py",
+      "size_bytes": 15089,
+      "sha256": "b3c9f7414dc2c9ec3d279961338103aca5e5d51eba04ab062ccf8edea41247e8",
+      "blob_id": "670c50598df32cf77294732d850b6fd893fa891f",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/test_terminal_stop.py",
+      "size_bytes": 3197,
+      "sha256": "099962235cd2e539f5608141c4a0ebd744fb5a5544c5ba4334a9919486070b35",
+      "blob_id": "e7087c4ac3ea35a5e40a5b83a0a4a0c7a9bc2fba",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/tests-first-path-error.txt",
+      "size_bytes": 775,
+      "sha256": "13e9e7117cf9206ead27db000e1c2a13c4be7a63b8d0d6c63ed5ded59b2fac6f",
+      "blob_id": "e08c7c01bdc8bb059f2d3b224bebaf0a4d4e08bb",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-terminal-stop-r3-20261005/tests-terminal-stop.txt",
+      "size_bytes": 720,
+      "sha256": "4cd303fb1de2b1ec1676743de5daccc9a45c5895342ac8b114b296271f02bf46",
+      "blob_id": "9ff1fea15c35244019be9dcd9cd784ae838cb255",
+      "exact_bytes": true
+    }
+  ],
+  "all_exact": true,
+  "native_payload_terminal": "CONFIRMED_SUCCESS_CREATE_TREE_CREATE_COMMIT_NONFORCE_REF_UPDATE_EXACT_READBACK",
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_terminal_stop",
+    "tests": 4,
+    "exit_code": 0,
+    "seconds": 0.008,
+    "chunk": "324674",
+    "output": "evidence/sdk-terminal-stop-r3-20261005/tests-terminal-stop.txt",
+    "scope": "synthetic predicate/hashed-slice only; no SDK imported"
+  },
+  "first_test": {
+    "inner_exit_code": 1,
+    "outer_output_read_exit_code": 0,
+    "reason": "wrong cwd; module import failed before test execution",
+    "output": "evidence/sdk-terminal-stop-r3-20261005/tests-first-path-error.txt"
+  },
+  "SDK_actual_qualification": "Mac reported fake Provider installed SDK observation; Cloud did not read Hub summary",
+  "SDK_installed_source_body": "exact Git397320214 path requested; NOT_READ",
+  "financial_admission": "HELD",
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "paid_native_calls": 0,
+  "Hub_invoked": false,
+  "Worker_runs": 0,
+  "signatures_created": false,
+  "queue_registered": false,
+  "merge": false,
+  "deploy": false,
+  "request001_002": false,
+  "actual_model_routing": "NOT_EXPOSED"
+}
