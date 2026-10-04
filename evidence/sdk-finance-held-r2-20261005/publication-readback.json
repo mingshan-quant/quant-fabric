@@ -1,0 +1,100 @@
+{
+  "schema": "quant-fabric/held-boundary-publication-readback/2",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "c5e5da2898d7772a13644cf96bc5a0ba9be6b93f",
+  "payload_tree": "a9cf697a172d0eaed4a89118849c9b9646fcc689",
+  "total_files": 9,
+  "total_bytes": 56999,
+  "files": [
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/BOUNDARY.md",
+      "size_bytes": 7417,
+      "sha256": "3cf274dda61125d3928a0a4f970ec80767cbfaa09de710c4506f6b79aad14bc1",
+      "blob_id": "36ae8cc40ddb5793f1654ce62ad250099c606419",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/engineering_adapter.py",
+      "size_bytes": 23961,
+      "sha256": "2be73f70322e2747ffe439e37b271ffd8037b1c8b366e66949bd13e677142281",
+      "blob_id": "032aa325db019a7fd9a5cb82cc55af0c58a55c75",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/funding_contract.py",
+      "size_bytes": 234,
+      "sha256": "3e0350d02fa0693a535e99f0011a0da84e283534e5cce9850f8abb23fab79bb8",
+      "blob_id": "d1432d55f8bf117a75cd111375de78bd8663c9de",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/local-checkpoint.json",
+      "size_bytes": 1366,
+      "sha256": "98e8df69ad4fba87d69cfcaa0d39c4a45efafc2bd809b42466614cfe2af9e5f4",
+      "blob_id": "9e27b088fdc22d9127690edd37bd75d0369e8973",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/runtime_entry.py",
+      "size_bytes": 4619,
+      "sha256": "c6477d5be15ed93d13d7775f4c5bb3a596010d55cb1ec3cd76f6f804318cb755",
+      "blob_id": "9f1f40da562e8837a35c305647839e6cebac3619",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/sdk_executor.py",
+      "size_bytes": 15053,
+      "sha256": "59886523d5f790576ee2b3b2988cb3a9edfeb885f8ab2e6de8e682440de193bb",
+      "blob_id": "6a8f86bdfc8891445d2eafcb34646db309b40f3e",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/test_protection.py",
+      "size_bytes": 3058,
+      "sha256": "c174ebf15104f47e77b802112737853c4e8ba36efd3488a3cd734d32d7982d96",
+      "blob_id": "019f3f677b99e2358c259d47ef16f7749029bd02",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/tests-protection-final.txt",
+      "size_bytes": 711,
+      "sha256": "c5fb635e7ef987cdff8b5221f7e6d123967e65f83f7fe920468d12b9e5f57398",
+      "blob_id": "01179348baee0680da486d1fe2eedfdd7925affd",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/tests-protection.txt",
+      "size_bytes": 580,
+      "sha256": "aab904a0f254c0fcbb08eb7fa91ddbe0ee109e630c5d143f72d191a132a5a1e8",
+      "blob_id": "53de9a419b5faec12e61a7cf8dd10df2ad94c7be",
+      "exact_bytes": true
+    }
+  ],
+  "all_exact": true,
+  "native_payload_terminal": "CONFIRMED_SUCCESS_CREATE_TREE_CREATE_COMMIT_NONFORCE_REF_UPDATE_EXACT_READBACK",
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_protection",
+    "tests": 5,
+    "exit_code": 0,
+    "seconds": 0.007,
+    "chunk": "661984",
+    "output": "evidence/sdk-finance-held-r2-20261005/tests-protection-final.txt",
+    "scope": "financial refusal + physical import identity only; SDK/authority not executed"
+  },
+  "financial_authority": "HELD",
+  "actual_upper_available_funds": "NOT_VERIFIED",
+  "financial_independent_qualification": "NOT_PROVIDED",
+  "snapshot_overwrite_condition": "OPEN_ORIGINAL_ACCEPTOR",
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "paid_native_calls": 0,
+  "Hub_invoked": false,
+  "Worker_runs": 0,
+  "signatures_created": false,
+  "queue_registered": false,
+  "merge": false,
+  "deploy": false,
+  "request001_002": false,
+  "actual_model_routing": "NOT_EXPOSED"
+}

@@ -1,0 +1,68 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "source24-sdk-finance-held-r2-20261005-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commit": "c5e5da2898d7772a13644cf96bc5a0ba9be6b93f",
+  "tree": "a9cf697a172d0eaed4a89118849c9b9646fcc689",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 9,
+  "total_bytes": 56999,
+  "files": [
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/BOUNDARY.md",
+      "size_bytes": 7417,
+      "sha256": "3cf274dda61125d3928a0a4f970ec80767cbfaa09de710c4506f6b79aad14bc1"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/engineering_adapter.py",
+      "size_bytes": 23961,
+      "sha256": "2be73f70322e2747ffe439e37b271ffd8037b1c8b366e66949bd13e677142281"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/funding_contract.py",
+      "size_bytes": 234,
+      "sha256": "3e0350d02fa0693a535e99f0011a0da84e283534e5cce9850f8abb23fab79bb8"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/local-checkpoint.json",
+      "size_bytes": 1366,
+      "sha256": "98e8df69ad4fba87d69cfcaa0d39c4a45efafc2bd809b42466614cfe2af9e5f4"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/runtime_entry.py",
+      "size_bytes": 4619,
+      "sha256": "c6477d5be15ed93d13d7775f4c5bb3a596010d55cb1ec3cd76f6f804318cb755"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/sdk_executor.py",
+      "size_bytes": 15053,
+      "sha256": "59886523d5f790576ee2b3b2988cb3a9edfeb885f8ab2e6de8e682440de193bb"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/test_protection.py",
+      "size_bytes": 3058,
+      "sha256": "c174ebf15104f47e77b802112737853c4e8ba36efd3488a3cd734d32d7982d96"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/tests-protection-final.txt",
+      "size_bytes": 711,
+      "sha256": "c5fb635e7ef987cdff8b5221f7e6d123967e65f83f7fe920468d12b9e5f57398"
+    },
+    {
+      "path": "evidence/sdk-finance-held-r2-20261005/tests-protection.txt",
+      "size_bytes": 580,
+      "sha256": "aab904a0f254c0fcbb08eb7fa91ddbe0ee109e630c5d143f72d191a132a5a1e8"
+    }
+  ],
+  "queue_registered": false,
+  "qualification_status": "HELD_NO_ADOPTED_FINANCIAL_AUTHORITY_OR_CURRENT_STOCK_INTERFACE",
+  "native_or_economic_permission": false,
+  "previous_payloads_unchanged": [
+    "193f503ae2b11e0845294b9215f8cd8c24680d06",
+    "2119ecf99dd70723a501590d185cc66de3e3c6ad"
+  ]
+}
