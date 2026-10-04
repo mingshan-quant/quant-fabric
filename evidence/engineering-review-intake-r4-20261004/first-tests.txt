@@ -1,0 +1,59 @@
+test_candidate_rejects_other_purpose_names_and_roles (test_original_contracts.Contracts.test_candidate_rejects_other_purpose_names_and_roles) ... ok
+test_complete_local_catalog_uses_original_source_bytes_and_does_not_claim_authority (test_original_contracts.Contracts.test_complete_local_catalog_uses_original_source_bytes_and_does_not_claim_authority) ... ok
+test_complete_original_argv_template_query_and_authorization (test_original_contracts.Contracts.test_complete_original_argv_template_query_and_authorization) ... ok
+test_fixed_intent_identity_configuration_and_time (test_original_contracts.Contracts.test_fixed_intent_identity_configuration_and_time) ... ok
+test_legacy_and_epoch_full_original_invocation_and_candidate_parser (test_original_contracts.Contracts.test_legacy_and_epoch_full_original_invocation_and_candidate_parser) ... ok
+test_only_one_receiver_role_literal_changed_and_real_root_still_refuses (test_original_contracts.Contracts.test_only_one_receiver_role_literal_changed_and_real_root_still_refuses) ... ok
+test_pure_epoch_limits_event_and_main_freeze_contracts (test_original_contracts.Contracts.test_pure_epoch_limits_event_and_main_freeze_contracts) ... ok
+test_r3_role_conjunction_is_unsatisfiable_and_preserved (test_original_contracts.Contracts.test_r3_role_conjunction_is_unsatisfiable_and_preserved) ... FAIL
+test_role_control_run_wrapper_bounds_and_unique_roles (test_original_contracts.Contracts.test_role_control_run_wrapper_bounds_and_unique_roles) ... FAIL
+
+======================================================================
+FAIL: test_r3_role_conjunction_is_unsatisfiable_and_preserved (test_original_contracts.Contracts.test_r3_role_conjunction_is_unsatisfiable_and_preserved)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 45, in test_r3_role_conjunction_is_unsatisfiable_and_preserved
+    self.reject(epoch,'r3 qualification role rejected by original guard',lambda f:f.purposes['qualification'].update(role='qualification'),
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 34, in reject
+    self.run_case(epoch,run)
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 25, in run_case
+    f=Fixture(directory,epoch);return tracked(lambda:fn(f))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-review-intake-r4/original_contract_probe.py", line 36, in tracked
+    try:return call()
+               ^^^^^^
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 25, in <lambda>
+    f=Fixture(directory,epoch);return tracked(lambda:fn(f))
+                                                     ^^^^^
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 33, in run
+    else:self.fail('unexpected acceptance: '+name)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpected acceptance: r3 qualification role rejected by original guard
+
+======================================================================
+FAIL: test_role_control_run_wrapper_bounds_and_unique_roles (test_original_contracts.Contracts.test_role_control_run_wrapper_bounds_and_unique_roles)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 67, in test_role_control_run_wrapper_bounds_and_unique_roles
+    for name,mutate in mutations:self.reject(epoch,name,mutate,lambda f:f.roles())
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 34, in reject
+    self.run_case(epoch,run)
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 25, in run_case
+    f=Fixture(directory,epoch);return tracked(lambda:fn(f))
+                                      ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-review-intake-r4/original_contract_probe.py", line 36, in tracked
+    try:return call()
+               ^^^^^^
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 25, in <lambda>
+    f=Fixture(directory,epoch);return tracked(lambda:fn(f))
+                                                     ^^^^^
+  File "/workspace/engineering-review-intake-r4/test_original_contracts.py", line 33, in run
+    else:self.fail('unexpected acceptance: '+name)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unexpected acceptance: role_governance
+
+----------------------------------------------------------------------
+Ran 9 tests in 5.645s
+
+FAILED (failures=2)

@@ -1,0 +1,698 @@
+[
+  {
+    "branch": "legacy",
+    "mutation": "candidate_other_purpose",
+    "rejected": true,
+    "condition": "engineering_review:original_qualification_only",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "candidate_role_qualification",
+    "rejected": true,
+    "condition": "engineering_review:original_qualification_only",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "candidate_other_purpose",
+    "rejected": true,
+    "condition": "engineering_review:original_qualification_only",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "candidate_role_qualification",
+    "rejected": true,
+    "condition": "engineering_review:original_qualification_only",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "extra_invocation_field",
+    "rejected": true,
+    "condition": "receiver_resource34:invocation_fields",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "automatic_false",
+    "rejected": true,
+    "condition": "receiver_resource34:invocation_fields",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "template_ref",
+    "rejected": true,
+    "condition": "receiver_resource34:original_template_ref",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "run_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "attempt_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "argv_authorization",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "exact_target",
+    "rejected": true,
+    "condition": "receiver_resource34:qualification_exact_target",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "query_input",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "query_both",
+    "rejected": true,
+    "condition": "receiver_resource34:one_versioned_query_input",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "duplicate_flag",
+    "rejected": true,
+    "condition": "receiver_resource34:duplicate_native_option",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "duplicate_property",
+    "rejected": true,
+    "condition": "receiver_resource34:duplicate_native_option",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "approval_bypass",
+    "rejected": true,
+    "condition": "receiver_resource34:no_approval_bypass",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "request_pin",
+    "rejected": true,
+    "condition": "receiver_resource34:request_custody",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "request_empty",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_literal_request",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "request_nul",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_literal_request",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "request_oversize",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_literal_request",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "task_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "source_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "state_dir",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "extra_invocation_field",
+    "rejected": true,
+    "condition": "receiver_resource34:invocation_fields",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "automatic_false",
+    "rejected": true,
+    "condition": "receiver_resource34:invocation_fields",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "template_ref",
+    "rejected": true,
+    "condition": "receiver_resource34:original_template_ref",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "run_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "attempt_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "argv_authorization",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "exact_target",
+    "rejected": true,
+    "condition": "receiver_resource34:qualification_exact_target",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "query_input",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "query_both",
+    "rejected": true,
+    "condition": "receiver_resource34:one_versioned_query_input",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "duplicate_flag",
+    "rejected": true,
+    "condition": "receiver_resource34:duplicate_native_option",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "duplicate_property",
+    "rejected": true,
+    "condition": "receiver_resource34:duplicate_native_option",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "approval_bypass",
+    "rejected": true,
+    "condition": "receiver_resource34:no_approval_bypass",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "request_pin",
+    "rejected": true,
+    "condition": "receiver_resource34:request_custody",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "request_empty",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_literal_request",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "request_nul",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_literal_request",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "request_oversize",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_literal_request",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "task_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "source_id",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "state_dir",
+    "rejected": true,
+    "condition": "receiver_resource34:complete_original_argv",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "frozen_main_request",
+    "rejected": true,
+    "condition": "receiver_resource34:request_custody",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "directory",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "intent",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "unit",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "status",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "value_fields",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "configuration_body",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "configuration_bytes",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "received_pin",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "economic_allocation",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "intent_future",
+    "rejected": true,
+    "condition": "receiver_resource34:intent_time",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "intent_naive",
+    "rejected": true,
+    "condition": "receiver_resource34:intent_time",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "directory",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "intent",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "unit",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "status",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "value_fields",
+    "rejected": true,
+    "condition": "receiver_resource34:fixed_native_identity",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "configuration_body",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "configuration_bytes",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "received_pin",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "economic_allocation",
+    "rejected": true,
+    "condition": "receiver_resource34:frozen_exact_configuration",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "intent_future",
+    "rejected": true,
+    "condition": "receiver_resource34:intent_time",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "intent_naive",
+    "rejected": true,
+    "condition": "receiver_resource34:intent_time",
+    "production_execution": false
+  },
+  {
+    "mode": "legacy",
+    "original_roles": "PASS_SYNTHETIC",
+    "full_original_invocation": "PASS_SYNTHETIC",
+    "candidate_binding_and_full_invocation_parser": "PASS_SYNTHETIC",
+    "role": "acceptor",
+    "purpose_name": "qualification",
+    "target_manifest": {
+      "path": "04_reports/SYNTHETIC/original-resource-manifest.json",
+      "sha256": "3e026ae8062abf5fc7c4b4d74ce2e1a5d6ffae9c5ae4d58911215da145072277"
+    },
+    "guard_ROOT_unchanged": "/opt/quant-fabric",
+    "authority": "NOT_TESTED_NOT_GRANTED",
+    "native_calls": 0,
+    "positive": true
+  },
+  {
+    "mode": "epoch",
+    "original_roles": "PASS_SYNTHETIC",
+    "full_original_invocation": "PASS_SYNTHETIC",
+    "candidate_binding_and_full_invocation_parser": "PASS_SYNTHETIC",
+    "role": "acceptor",
+    "purpose_name": "qualification",
+    "target_manifest": {
+      "path": "04_reports/SYNTHETIC/original-resource-manifest.json",
+      "sha256": "6bd2380822c328ab272d2746d801a4b4ddb123ee7fe057caf75065f6f0931191"
+    },
+    "guard_ROOT_unchanged": "/opt/quant-fabric",
+    "authority": "NOT_TESTED_NOT_GRANTED",
+    "native_calls": 0,
+    "positive": true
+  },
+  {
+    "branch": "legacy",
+    "mutation": "r3 qualification role rejected by original guard",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "r3 qualification role rejected by original guard",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "mutation": "r3 requires role qualification; original two branches require role acceptor",
+    "rejected": true,
+    "old_candidate_sha256": "2f89e57acbe1969c9d4f122756d1370d8a7e0f303e18a3ee48d8c5cb7d8e5a05",
+    "scope": "exact original whole role block + old candidate binding stage"
+  },
+  {
+    "branch": "legacy",
+    "mutation": "role_governance",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "role_arbitrary",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "run",
+    "rejected": true,
+    "condition": "receiver_resource34:separate_qualification_control",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "control",
+    "rejected": true,
+    "condition": "receiver_resource34:separate_qualification_control",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "wrapper",
+    "rejected": true,
+    "condition": "receiver_resource34:separate_qualification_control",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "max_turns",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "seconds",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "timeout",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "bool_bound",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "extra_field",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "missing_governance",
+    "rejected": true,
+    "condition": "receiver_resource34:only_three_purposes",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "wrong_other_role",
+    "rejected": true,
+    "condition": "receiver_resource34:bounded_purpose",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "role_governance",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "role_arbitrary",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "run",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "control",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "wrapper",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "max_turns",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "seconds",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "timeout",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "bool_bound",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "extra_field",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "missing_governance",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_three_purposes",
+    "production_execution": false
+  },
+  {
+    "branch": "epoch",
+    "mutation": "wrong_other_role",
+    "rejected": true,
+    "condition": "receiver_resource34:epoch_exact_role_control",
+    "production_execution": false
+  },
+  {
+    "branch": "legacy",
+    "mutation": "synthetic cost upper fails exact immutable original upper SHA",
+    "rejected": true,
+    "condition": "immutable_upper_preimage",
+    "authority": "NOT_GRANTED"
+  },
+  {
+    "branch": "epoch",
+    "mutation": "synthetic cost upper fails exact immutable original upper SHA",
+    "rejected": true,
+    "condition": "epoch_original_owner_upper",
+    "authority": "NOT_GRANTED"
+  },
+  {
+    "branch": "legacy",
+    "mutation": "qualification control already has event",
+    "rejected": true,
+    "condition": "receiver_resource34:separate_qualification_control",
+    "production_execution": false
+  }
+]

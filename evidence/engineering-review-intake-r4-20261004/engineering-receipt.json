@@ -1,0 +1,83 @@
+{
+  "original_task_id": "source24-loader-offline-20261003",
+  "revision": "engineering-review-intake-r4-20261004",
+  "actual_execution": "OFFLINE_ENGINEERING_AND_TESTS_EXECUTED",
+  "production_execution": false,
+  "runtime_identity": {
+    "shell": "bash",
+    "python": "3.12.14",
+    "kernel": "6.18.44",
+    "machine": "x86_64",
+    "actual_model_routing": "NOT_EXPOSED"
+  },
+  "engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "current_sop_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "source_delta": "exactly one constant role qualification -> acceptor in original_resource_bindings; purpose name and target unchanged",
+  "commands": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python original_contract_probe.py > first-contract-probe.txt 2>&1",
+      "cwd": "/workspace/engineering-review-intake-r4",
+      "chunk_id": "8413ab",
+      "exit_code": 0,
+      "scope": "two positive synthetic full original invocation/parser combinations; not full authorization",
+      "intermediate_output_preserved_locally": true
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_original_contracts > first-tests.txt 2>&1",
+      "cwd": "/workspace/engineering-review-intake-r4",
+      "chunk_id": "b567dd",
+      "exit_code": 1,
+      "tests": 9,
+      "failures": 2,
+      "cause": "fixture mutations targeted a separate purpose object for legacy roles; decoded context used thereafter",
+      "failure_exported": true
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_original_contracts > tests-final.txt 2>&1",
+      "cwd": "/workspace/engineering-review-intake-r4",
+      "chunk_id": "c05d26",
+      "exit_code": 0,
+      "tests": 10,
+      "seconds": 8.018,
+      "rejection_records": 95,
+      "positive_combinations": 2
+    },
+    {
+      "chunk_id": "cb1d3b",
+      "exit_code": 0,
+      "scope": "bounded AST audit adds 28 exact authority/host boundary calls to original-contract-audit; exact upper selected statement rejection annotations preserve separate scope"
+    }
+  ],
+  "catalog": {
+    "source_require_predicates": 190,
+    "synthetic_pass_observed": 43,
+    "synthetic_reject_observed": 23,
+    "separate_exact_upper_rejects": 2,
+    "authority_boundary_calls": 28,
+    "full_authorization": "NOT_VERIFIED"
+  },
+  "full_validate_positive": false,
+  "guard_ROOT_changed": false,
+  "guard_source_changed": false,
+  "validate_reserve_invocation_submission_positive_stubs": false,
+  "direct_original_invocation_called_in_temp": true,
+  "direct_original_reserve_submission_quiet_called": false,
+  "native_or_provider_calls": 0,
+  "Hub_probes": 0,
+  "Worker_runs": 0,
+  "signed_acceptances_created": 0,
+  "queue_registered": false,
+  "economic_execution": false,
+  "old_suites_not_repeated": [
+    "report r5 59 parent results",
+    "old report r3/r4",
+    "receiver r2 35",
+    "receiver r3 11"
+  ],
+  "source_inventory": "source-index.json",
+  "runtime_migration": "qualification-migration-definition.json",
+  "unchanged_original_packages": true,
+  "state_journal": "existing r2 own noncanonical journal retained, no reset/retry/refund/new global ledger",
+  "onsite_integrator": "Original Mac; no live Mac/Hub action required for this offline construction"
+}

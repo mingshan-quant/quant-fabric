@@ -1,0 +1,15 @@
+test_candidate_rejects_other_purpose_names_and_roles (test_original_contracts.Contracts.test_candidate_rejects_other_purpose_names_and_roles) ... ok
+test_complete_local_catalog_uses_original_source_bytes_and_does_not_claim_authority (test_original_contracts.Contracts.test_complete_local_catalog_uses_original_source_bytes_and_does_not_claim_authority) ... ok
+test_complete_original_argv_template_query_and_authorization (test_original_contracts.Contracts.test_complete_original_argv_template_query_and_authorization) ... ok
+test_fixed_intent_identity_configuration_and_time (test_original_contracts.Contracts.test_fixed_intent_identity_configuration_and_time) ... ok
+test_legacy_and_epoch_full_original_invocation_and_candidate_parser (test_original_contracts.Contracts.test_legacy_and_epoch_full_original_invocation_and_candidate_parser) ... ok
+test_only_one_receiver_role_literal_changed_and_real_root_still_refuses (test_original_contracts.Contracts.test_only_one_receiver_role_literal_changed_and_real_root_still_refuses) ... ok
+test_pure_epoch_limits_event_and_main_freeze_contracts (test_original_contracts.Contracts.test_pure_epoch_limits_event_and_main_freeze_contracts) ... ok
+test_r3_role_conjunction_is_unsatisfiable_and_preserved (test_original_contracts.Contracts.test_r3_role_conjunction_is_unsatisfiable_and_preserved) ... ok
+test_role_control_run_wrapper_bounds_and_unique_roles (test_original_contracts.Contracts.test_role_control_run_wrapper_bounds_and_unique_roles) ... ok
+test_synthetic_upper_cannot_satisfy_real_immutable_original_permission (test_original_contracts.Contracts.test_synthetic_upper_cannot_satisfy_real_immutable_original_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 8.018s
+
+OK
