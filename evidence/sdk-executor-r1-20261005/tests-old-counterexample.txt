@@ -1,0 +1,62 @@
+test_late_error_keeps_accepted (test_late_completion.Tests.test_late_error_keeps_accepted) ... FAIL
+test_late_success_keeps_accepted (test_late_completion.Tests.test_late_success_keeps_accepted) ... FAIL
+test_transaction_race_keeps_accepted (test_late_completion.Tests.test_transaction_race_keeps_accepted) ... ERROR
+
+======================================================================
+ERROR: test_transaction_race_keeps_accepted (test_late_completion.Tests.test_transaction_race_keeps_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/sdk-executor-r1/test_late_completion.py", line 35, in test_transaction_race_keeps_accepted
+    self.assertEqual(self.f.engine.start(claim['work'])['phase'],'ACCEPTED');self.assertEqual(self.f.calls,1)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-adapter-r1/engineering_adapter.py", line 277, in start
+    self.publish('engineering-completion:'+work,done,lambda c: need(latest(events(c),work) == current,'completion_cas'))
+  File "/workspace/sdk-executor-r1/test_late_completion.py", line 33, in raced
+    return publish(ident,record,guard)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-adapter-r1/engineering_adapter.py", line 92, in publish
+    return self.kernel.submit_command(ident, 'engineering_native_v1',
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/quant-fabric/runtime/hub/v8_canonical_kernel.py", line 205, in submit_command
+    precommit_check(conn)
+  File "/workspace/engineering-adapter-r1/engineering_adapter.py", line 277, in <lambda>
+    self.publish('engineering-completion:'+work,done,lambda c: need(latest(events(c),work) == current,'completion_cas'))
+                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/engineering-adapter-r1/engineering_adapter.py", line 22, in need
+    raise ValueError('engineering_adapter:' + why)
+ValueError: engineering_adapter:completion_cas
+
+======================================================================
+FAIL: test_late_error_keeps_accepted (test_late_completion.Tests.test_late_error_keeps_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/sdk-executor-r1/test_late_completion.py", line 27, in test_late_error_keeps_accepted
+    def test_late_error_keeps_accepted(self):self.late(True)
+                                             ^^^^^^^^^^^^^^^
+  File "/workspace/sdk-executor-r1/test_late_completion.py", line 24, in late
+    result=self.f.engine.start(claim['work']);self.assertEqual(result['phase'],'ACCEPTED');self.assertEqual(A.latest(self.f.engine.history(),claim['work'])['phase'],'ACCEPTED')
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'UNKNOWN' != 'ACCEPTED'
+- UNKNOWN
++ ACCEPTED
+
+
+======================================================================
+FAIL: test_late_success_keeps_accepted (test_late_completion.Tests.test_late_success_keeps_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/sdk-executor-r1/test_late_completion.py", line 26, in test_late_success_keeps_accepted
+    def test_late_success_keeps_accepted(self):self.late(False)
+                                               ^^^^^^^^^^^^^^^^
+  File "/workspace/sdk-executor-r1/test_late_completion.py", line 24, in late
+    result=self.f.engine.start(claim['work']);self.assertEqual(result['phase'],'ACCEPTED');self.assertEqual(A.latest(self.f.engine.history(),claim['work'])['phase'],'ACCEPTED')
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'CAPTURED_AWAITING_ACCEPTANCE' != 'ACCEPTED'
+- CAPTURED_AWAITING_ACCEPTANCE
++ ACCEPTED
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.097s
+
+FAILED (failures=2, errors=1)

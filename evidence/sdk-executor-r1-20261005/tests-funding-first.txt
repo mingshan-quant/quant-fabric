@@ -1,0 +1,23 @@
+test_bounded_sdk_log_and_early_save_no_overwrite (test_sdk_executor.Tests.test_bounded_sdk_log_and_early_save_no_overwrite) ... ok
+test_capture_uses_original_lock_reservation_finalizer_and_exact_path (test_sdk_executor.Tests.test_capture_uses_original_lock_reservation_finalizer_and_exact_path) ... ok
+test_completed_is_not_provider_finish (test_sdk_executor.Tests.test_completed_is_not_provider_finish) ... ok
+test_configuration_requires_physical_source_before_sdk_import (test_sdk_executor.Tests.test_configuration_requires_physical_source_before_sdk_import) ... ok
+test_http_observation_wraps_original_guard_and_preserves_stream (test_sdk_executor.Tests.test_http_observation_wraps_original_guard_and_preserves_stream) ... ok
+test_provider_json_and_sse_observations (test_sdk_executor.Tests.test_provider_json_and_sse_observations) ... ok
+test_real_length_shapes_remain_failed_even_if_sdk_completed (test_sdk_executor.Tests.test_real_length_shapes_remain_failed_even_if_sdk_completed) ... ok
+test_unknown_multiple_and_oversize_observation (test_sdk_executor.Tests.test_unknown_multiple_and_oversize_observation) ... ok
+test_late_error_keeps_accepted (test_late_completion.Tests.test_late_error_keeps_accepted) ... ok
+test_late_success_keeps_accepted (test_late_completion.Tests.test_late_success_keeps_accepted) ... ok
+test_transaction_race_keeps_accepted (test_late_completion.Tests.test_transaction_race_keeps_accepted) ... ok
+test_financial_signature_rejected (test_funding_contract.Tests.test_financial_signature_rejected) ... ok
+test_initial_governance_does_not_need_own_future_capture (test_funding_contract.Tests.test_initial_governance_does_not_need_own_future_capture) ... ok
+test_missing_financial_allocation_is_not_technical_go (test_funding_contract.Tests.test_missing_financial_allocation_is_not_technical_go) ... ok
+test_missing_or_changed_original_registration (test_funding_contract.Tests.test_missing_or_changed_original_registration) ... ok
+test_same_upper_cannot_refill_changed_target (test_funding_contract.Tests.test_same_upper_cannot_refill_changed_target) ... ok
+test_source_drift_in_upper_fails_before_claim (test_funding_contract.Tests.test_source_drift_in_upper_fails_before_claim) ... ok
+test_technical_acceptance_v1_cannot_authorize_new_spending (test_funding_contract.Tests.test_technical_acceptance_v1_cannot_authorize_new_spending) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.281s
+
+OK

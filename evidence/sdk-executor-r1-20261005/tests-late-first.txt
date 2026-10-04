@@ -1,0 +1,8 @@
+test_late_error_keeps_accepted (test_late_completion.Tests.test_late_error_keeps_accepted) ... ok
+test_late_success_keeps_accepted (test_late_completion.Tests.test_late_success_keeps_accepted) ... ok
+test_transaction_race_keeps_accepted (test_late_completion.Tests.test_transaction_race_keeps_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.097s
+
+OK

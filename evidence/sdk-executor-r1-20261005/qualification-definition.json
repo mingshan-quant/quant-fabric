@@ -1,0 +1,41 @@
+{
+  "schema": "quant-fabric/sdk-executor-qualification-definition/1",
+  "production_execution": false,
+  "scope": "engineering_candidate_only",
+  "new_resource_schema": "quant-fabric/engineering-native-resource/2",
+  "financial_allocation_schema": "quant-fabric/engineering-financial-allocation/1",
+  "inventory_backend": "original v8 canonical kernel commands/commits; candidate engineering_resource_inventory_v1 registration",
+  "allocation_backend": "original kernel engineering_funding_allocation_v1 registration",
+  "financial_decision_owner": "original cloud-hub-01 / Hermes; actual Owner bounded spending if no authorized available balance",
+  "initial_request_purpose": "INITIAL_GOVERNANCE_ONLY",
+  "initial_requires_own_future_capture": false,
+  "prior_real_financial_authorization_required": true,
+  "ordinary_prior_complete_governance_capture_required": true,
+  "legacy_v1": "read/recovery only; no fresh spending",
+  "expiry_terminal": "EXPIRED_UNSTARTED without refund",
+  "remaining_actual_inputs": [
+    "real applicable unspent stock/Owner financial decision and original issuer registrations",
+    "scope-specific genuine independent acceptance and current Root/Registry",
+    "actual installed source/path/interpreter/dependency pins and runtime SDK observation qualification"
+  ],
+  "sdk_execution_permitted": false,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "runtime_identity": {
+    "python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64",
+    "routing": "NOT_EXPOSED"
+  },
+  "active_runtime_files": [
+    "sdk_executor.py",
+    "engineering_adapter.py",
+    "funding_contract.py",
+    "runtime_entry.py"
+  ],
+  "referenced_runtime_dependencies": {
+    "guard_bridge": "193f503ae2b11e0845294b9215f8cd8c24680d06:evidence/engineering-adapter-r1-20261005/guard_bridge.py",
+    "wrapper": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+    "kernel": "397320214806c49cb86ce6758f7906faaadc6626:runtime/hub/v8_canonical_kernel.py"
+  }
+}

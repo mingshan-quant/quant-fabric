@@ -1,0 +1,48 @@
+{
+  "sources": [
+    {
+      "path": "evidence/governance-migration-20261005-r1/OWNER_REQUEST_SOURCE.json",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "blob_id": "3b15a3614f6bd1351f394406e61ad4532bbdf8e3",
+      "size_bytes": 5736,
+      "sha256": "860e942d4276dbb68434feb22490b405510c7b4fdc004750f520a40c9330d752",
+      "included_in_payload": false
+    },
+    {
+      "path": "evidence/governance-migration-20261005-r1/SOP-2.17_EXECUTION_SNAPSHOT.txt",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "blob_id": "3cb4502dc91c21c140a7f1ac34a98f7836d0286a",
+      "size_bytes": 40730,
+      "sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+      "included_in_payload": false
+    },
+    {
+      "path": "evidence/governance-migration-20261005-r1/runtime-evidence.json",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "blob_id": "b14cd273c4c3789dab6983c31cd05802238145ab",
+      "size_bytes": 14319,
+      "sha256": "aeebf174f3fcad2c03c48b5c28c6edf321827651f38d944eaa73d5f1e5ee9f61",
+      "included_in_payload": false
+    },
+    {
+      "path": "evidence/governance-migration-20261005-r1/native_governance_probe.py",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "blob_id": "f24bec6cf5984b593d70e81feade7870a0a56aa5",
+      "size_bytes": 5798,
+      "sha256": "f25a242ce9ed88d23a37200d10a9ef20617715ef2a2e098636adace0a0a05303",
+      "included_in_payload": false
+    },
+    {
+      "path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "blob_id": "902683c30676af95506e5296a21d97a4a256ba87",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "included_in_payload": false
+    }
+  ],
+  "original_adapter_payload": "193f503ae2b11e0845294b9215f8cd8c24680d06",
+  "original_adapter_metadata": "29435e28afea5f5f764fbd1cc4ef421f3c7328f8",
+  "shared_runtime_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+  "source_identity_is_not_runtime_acceptance": true
+}
