@@ -1,0 +1,95 @@
+{
+  "schema": "quant-fabric/engineering-protocol-source-index/1",
+  "original_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "engineering_branch": "codex/source24-loader-offline-20261003",
+  "parent": "4af248576d415321522b819343f5565183548311",
+  "inflight": {
+    "head_after_4af": "NO_LATER_REMOTE_HEAD_OBSERVED",
+    "unpublished_other_actor_work": "NOT_EXPOSED",
+    "scope": "new independent protocol candidate only"
+  },
+  "sources": [
+    {
+      "path": "runtime/hub/hub_canonical_accept.py",
+      "git_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "blob": "33ad7875b57974fe438eb950304f6f81bda4a969",
+      "size_bytes": 13617,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+      "read_exact": true,
+      "installed_path": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py",
+      "fresh_installed_identity": "NOT_SUPPLIED"
+    },
+    {
+      "path": "runtime/hub/canonical_delivery_registry.py",
+      "git_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "blob": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+      "size_bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "read_exact": true
+    },
+    {
+      "path": "runtime/hub/active_root_contract.py",
+      "git_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "blob": "466c8274501679fcb200e0def8a18dea59cd6ab5",
+      "size_bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "read_exact": true
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/live-contract-bindings.json",
+      "git_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "blob": "be50e5a573ee362501409eafda307c862b57d8fe",
+      "scope": "previous bounded Mac observation; no new governance grant"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r5-20261005/candidate/engineering_review_receiver.py",
+      "git_commit": "4af248576d415321522b819343f5565183548311",
+      "sha256": "51d01bb211c5a3f5d6198a6b26f5fd6df617a54e0fb0f5c971f195b6476396d9",
+      "scope": "read specific association/admission sections only; not retested or re-exported"
+    }
+  ],
+  "candidate_contract": {
+    "old_upper_or_qualification_dependency": false,
+    "old_upper_immutable": true,
+    "canonical_UUID_preserved": true,
+    "acceptor_or_registry_schema_change": false,
+    "new_queue_or_scheduler": false,
+    "result_binding": "existing signed P2 hash -> exact task/source/claim/run/target/capture link",
+    "admission_adapter": "NOT_IMPLEMENTED_PENDING_REAL_V9_DECLARED_INTERFACES",
+    "fresh_start_authority": "actual original Hermes finite engineering decision/resource, not Owner text/Builder fields"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_result_binding > tests-first.txt 2>&1",
+    "cwd": "/workspace/engineering-protocol-r1",
+    "chunk": "bdc57a",
+    "exit_code": 0,
+    "total": 8,
+    "seconds": 0.02,
+    "scope": "synthetic authority boundary; parser/association/read-only replay only",
+    "old_suites_run": false
+  },
+  "read_conditions": [
+    {
+      "chunk": "1157d5",
+      "exit_code": 2,
+      "condition": "known local 09_configs/v9_r2_compatibility_contract.json absent; read-only source sections succeeded; no guessed production read"
+    },
+    {
+      "chunk": "3c7901",
+      "exit_code": 1,
+      "condition": "optional local originals directory/name probe absent; no writes or route change"
+    }
+  ],
+  "production_execution": false,
+  "Hub_calls": 0,
+  "native_paid_calls": 0,
+  "Worker_runs": 0,
+  "signatures_created": 0,
+  "grant_created": false,
+  "queue_changes": 0,
+  "merge": false,
+  "deploy": false,
+  "request001_002": false,
+  "actual_model_routing": "NOT_EXPOSED",
+  "business_timezone": "Asia/Shanghai"
+}

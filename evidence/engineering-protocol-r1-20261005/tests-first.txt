@@ -1,0 +1,13 @@
+test_abnormal_capture_and_identity_are_rejected (test_result_binding.ResultBinding.test_abnormal_capture_and_identity_are_rejected) ... ok
+test_bad_signature_or_registry_row_is_not_associated (test_result_binding.ResultBinding.test_bad_signature_or_registry_row_is_not_associated) ... ok
+test_current_root_and_old_review_time_fail_closed (test_result_binding.ResultBinding.test_current_root_and_old_review_time_fail_closed) ... ok
+test_each_link_identity_mismatch_is_unassociated (test_result_binding.ResultBinding.test_each_link_identity_mismatch_is_unassociated) ... ok
+test_old_p2_without_new_link_is_not_fabricated_or_adopted (test_result_binding.ResultBinding.test_old_p2_without_new_link_is_not_fabricated_or_adopted) ... ok
+test_pin_drift_and_snapshot_escape_fail_closed (test_result_binding.ResultBinding.test_pin_drift_and_snapshot_escape_fail_closed) ... ok
+test_unknown_and_failed_phases_cannot_be_promoted (test_result_binding.ResultBinding.test_unknown_and_failed_phases_cannot_be_promoted) ... ok
+test_uuid_is_distinct_and_collect_only_replay_is_read_only (test_result_binding.ResultBinding.test_uuid_is_distinct_and_collect_only_replay_is_read_only) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.020s
+
+OK
