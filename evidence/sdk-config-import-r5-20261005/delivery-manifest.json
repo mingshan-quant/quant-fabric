@@ -94,7 +94,7 @@
     "cwd": "/workspace/sdk-config-import-r5"
   },
   "engineering_baseline": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a; existing original candidate branch",
-  "rules_baseline": "main d2c32a38ead77a7671b15984ce6178fd3017841a and PR8 rules; SOP2.16 snapshot f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+  "rules_baseline": "Historical construction baseline: main d2c32a38ead77a7671b15984ce6178fd3017841a and PR8 rules; SOP2.16 snapshot f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e. Actual current operating rules: SOP2.17, as reported by the original Mac integrator in this same-task 2026-10-05 metadata correction; no new SOP2.17 source/hash verification claimed here. Historical baseline is not the current SOP. This correction does not change payload, qualification or financial authority.",
   "historical_paid_probe_cost": "UNKNOWN",
   "historical_two_probe_allowance": "SPENT",
   "remaining_acceptance": "Mac actual bound environment and independent scoped qualification; real applicable authority/resource inventory/allocation/cost and installation acceptance before adoption"
