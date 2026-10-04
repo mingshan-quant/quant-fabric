@@ -1,0 +1,19 @@
+# 本次治理迁移：现场集成源码与有限回证
+
+本目录由Mac现场集成者维护，原Cloud写面在engineering-protocol-r1/admission候选，互不覆盖。它不是生产部署、接受签署或机器grant。
+
+入口：FRESH_FINDINGS.md；原委托工具读回OWNER_REQUEST_SOURCE.json；共享SOP执行副本保持Drive完整身份a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c。当前模型gpt-6.1-sol/high来自本轮实际turn_context，Standard未取得证据，不声称已生效。
+
+## 真实wrapper接口，非模拟生产后端
+
+outbound_budget.BudgetGuard(directory, marker, maximum=1).install()在一个隔离Hermes进程安装HTTPX0.28.1最终单请求检查。marker为GOVERNANCE_REQUEST_SHA256:<本次完整prompt字节sha>。安装在AIAgent构造前；此进程不接工具、不异步外发，不作为OS沙箱。
+
+BudgetGuard.reserve在最终body/route校验和传输类资格成立后、出站前原子保留一次；guard.sent表示请求出站保留数，不是成功模型调用、精确账单或有效决定。outbound.jsonl写最终请求body SHA/大小/帽，不写凭据。只有固定的当前Hermes_SharedTransport原生类及其HTTPTransport内核被允许；process_bootstrap源码SHA32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40。
+
+native_governance_probe.py只演示当前现役AIAgent的单进程实例、结果早保全及不完整exit2；它不办理正式分配、独立验收/签署，不是长期接收器。不要把这个演示直接塞进旧r5 guard或作为新受保护review入口；正式接入需要真实finite资源、原kernel/collector与正确P2关联。
+
+## 证据覆盖
+
+13项Builder隔离tests通过，独立者以mock transport再跑5项通过；只覆盖budget和transport边界。attempt-01源码按实际native-start的SHA精确重建后保存，注明事后字节恢复，不冒称启动前preimage。随后两个native真实请求都不完整，原始native-start/result/outbound保留在runtime-evidence列出的Hub路径，仅共享去消息/推理内容后的身份摘要；不把其片段当治理成功。
+
+本次两请求的现场纠错帽已耗尽，不自动重启、扩大或退款。当前上级治理新合同/有效分配/正式签署仍待真实办理。新经济结果0。

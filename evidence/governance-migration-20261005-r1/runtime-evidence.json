@@ -1,0 +1,253 @@
+{
+  "cutoff_utc": "2026-10-04T21:46:55.734477+00:00",
+  "cutoff_bjt": "2026-10-05T05:46:55.734477+08:00",
+  "native": [
+    {
+      "directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1",
+      "economic_result": false,
+      "grant": false,
+      "native-start.json_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/native-start.json",
+        "bytes": 2206,
+        "sha256": "32df8097a5fe435f657c06d097caf3006e242cd67dff1a2b22d4ec559cd904d4"
+      },
+      "start": {
+        "observed_at_utc": "2026-10-04T21:19:24.129491+00:00",
+        "session_id": "20261005_051924_886498",
+        "request_sha256": "ee60310ddb02cce89add246c7cb4c08b186a9b7d2dbc7abb15a15a6e55483898",
+        "model": "deepseek-flash",
+        "reasoning_config": {
+          "effort": "max"
+        },
+        "tool_count": 0,
+        "max_iterations": 1,
+        "max_output_tokens": 8192,
+        "run_budget_seconds": 150,
+        "source_identities": {
+          "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/native_governance_probe.py": "8a6df8fa63afb740cdb20b36a47ca597f449b6e9d0a795c0dc8f49e5b401f31c",
+          "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/outbound_budget.py": "94db0c4848ed8e258ee37c90481a053832b87e452e90ceac8453e9928df9526d",
+          "/opt/quant-fabric/09_configs/hermes/config.yaml": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+          "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+          "/opt/quant-fabric/00_root_seed/current_root_package.json": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+          "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+        }
+      },
+      "actual_outbound_reservations": 0
+    },
+    {
+      "directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/inspection-02",
+      "economic_result": false,
+      "grant": false,
+      "actual_outbound_reservations": 0
+    },
+    {
+      "directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02",
+      "economic_result": false,
+      "grant": false,
+      "native-start.json_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/native-start.json",
+        "bytes": 2228,
+        "sha256": "7b4de879a3eeb1249be22b1d663ce615b0632a9d95111c8554908017f94696ca"
+      },
+      "native-result.json_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/native-result.json",
+        "bytes": 6485,
+        "sha256": "26f8156dbd7dece9fa89b49f3a7748abe3405b8fd5248c99b808fa5857a437f0"
+      },
+      "outbound.jsonl_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/outbound.jsonl",
+        "bytes": 291,
+        "sha256": "37a239e164cefcdc57be6bcf3a1fd76c60b704c5026b8759fa52f76fdd08c962"
+      },
+      "start": {
+        "observed_at_utc": "2026-10-04T21:37:31.337602+00:00",
+        "session_id": "20261005_053731_de1911",
+        "request_sha256": "ee60310ddb02cce89add246c7cb4c08b186a9b7d2dbc7abb15a15a6e55483898",
+        "model": "deepseek-flash",
+        "reasoning_config": {
+          "effort": "max"
+        },
+        "tool_count": 0,
+        "max_iterations": 1,
+        "max_output_tokens": 8192,
+        "run_budget_seconds": 150,
+        "source_identities": {
+          "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/native_governance_probe.py": "0fa4fdaef7598f5c4c5319ea94fdffb3cd7678bdca9462f345c1e53c3be43d4e",
+          "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/outbound_budget.py": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+          "/opt/quant-fabric/09_configs/hermes/config.yaml": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+          "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+          "/opt/quant-fabric/00_root_seed/current_root_package.json": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+          "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+        }
+      },
+      "terminal": {
+        "completed": false,
+        "failed": false,
+        "partial": false,
+        "interrupted": false,
+        "turn_exit_reason": "max_iterations_reached(1/1)",
+        "api_calls": 1,
+        "cost_status": "unknown",
+        "cost_source": "none",
+        "session_id": "20261005_053731_de1911",
+        "turn_id": "20261005_053731_de1911:onsite-governance-migration-20261005-r1:ad64d014",
+        "served_model": null,
+        "model": "deepseek-flash",
+        "provider": "deepseek"
+      },
+      "captured_message_count": 4,
+      "length_fragment_count": 0,
+      "completed_at_utc": "2026-10-04T21:38:10.783920+00:00",
+      "actual_outbound_reservations": 1
+    },
+    {
+      "directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03",
+      "economic_result": false,
+      "grant": false,
+      "native-start.json_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/native-start.json",
+        "bytes": 2229,
+        "sha256": "61d36d2023fd8d412ee7f254fcb3d04155386f5909b781abc1f2ccb12c14243a"
+      },
+      "native-result.json_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/native-result.json",
+        "bytes": 65962,
+        "sha256": "17baf6e697d96b6be50fde52cbd0905ae22dfb783b492e1033e8b30a810adf92"
+      },
+      "outbound.jsonl_reference": {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/outbound.jsonl",
+        "bytes": 291,
+        "sha256": "3c45e20c93dd5b446350ff7039f24f74e0267f0197983f1d22f5dd79ff4fd63e"
+      },
+      "start": {
+        "observed_at_utc": "2026-10-04T21:43:29.525120+00:00",
+        "session_id": "20261005_054329_9b7853",
+        "request_sha256": "ee60310ddb02cce89add246c7cb4c08b186a9b7d2dbc7abb15a15a6e55483898",
+        "model": "deepseek-flash",
+        "reasoning_config": {
+          "effort": "high"
+        },
+        "tool_count": 0,
+        "max_iterations": 1,
+        "max_output_tokens": 8192,
+        "run_budget_seconds": 150,
+        "source_identities": {
+          "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/native_governance_probe.py": "f25a242ce9ed88d23a37200d10a9ef20617715ef2a2e098636adace0a0a05303",
+          "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/outbound_budget.py": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+          "/opt/quant-fabric/09_configs/hermes/config.yaml": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+          "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+          "/opt/quant-fabric/00_root_seed/current_root_package.json": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+          "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+        }
+      },
+      "terminal": {
+        "completed": false,
+        "failed": false,
+        "partial": false,
+        "interrupted": false,
+        "turn_exit_reason": "max_iterations_reached(1/1)",
+        "api_calls": 1,
+        "cost_status": "unknown",
+        "cost_source": "none",
+        "session_id": "20261005_054329_9b7853",
+        "turn_id": "20261005_054329_9b7853:onsite-governance-migration-20261005-r1:bcb1088f",
+        "served_model": null,
+        "model": "deepseek-flash",
+        "provider": "deepseek"
+      },
+      "captured_message_count": 5,
+      "length_fragment_count": 1,
+      "completed_at_utc": "2026-10-04T21:44:10.028837+00:00",
+      "actual_outbound_reservations": 1
+    }
+  ],
+  "research": {
+    "policy": {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "bytes": 5261,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    "policy_id": "economic-loop-c01-finite-governed-successor-12",
+    "expires_at": "2026-10-07T13:49:29Z",
+    "budget": {
+      "max_concurrent_executions": 1,
+      "max_economic_executions": 1,
+      "max_model_seconds": 300,
+      "max_proposals": 2,
+      "max_task_seconds": 1800
+    },
+    "remaining_is_not_qualified_admission": true,
+    "rounds": [
+      {
+        "status": "PROPOSAL_REJECTED",
+        "reason": "proposal_interface:declared_features_not_executed:basis_mean,basis_std",
+        "resolved_at": "2026-10-01T14:15:28.637701+00:00",
+        "source": {
+          "task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+          "claim_id": "0495c1eb490442c29f33373c67c17e54",
+          "commit_seq": 5463,
+          "path": "/opt/quant-fabric/03_evidence/inbox/2026-10-01T14-07-20_local-01_5cb19cae0906_deepseek_harness_real_research_local-01_20261001T140714Z.json",
+          "sha256": "4acbf3494ff177fff56f306cea8cd2a8855f312ab46adcd3a583d3517ec6cf2a"
+        },
+        "economic_evidence": false
+      }
+    ]
+  },
+  "worker_snapshot": {
+    "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "online_not_inferred_from_old_heartbeat": true,
+    "reference": {
+      "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+      "bytes": 16416,
+      "sha256": "53b74f8246ff2d9181f8083acd726d0fbf788dcf7b2a97c74f226600e2f0f9fd"
+    },
+    "top_level_keys": [
+      "event",
+      "generated_at",
+      "updated_at",
+      "source",
+      "active_worker_nodes",
+      "retired_worker_nodes_excluded",
+      "workers"
+    ]
+  },
+  "systemd": {
+    "argv": [
+      "systemctl",
+      "show",
+      "qf-onsite-governance-probe-20261005-r1.service",
+      "qf-onsite-governance-inspection-20261005-r1.service",
+      "qf-onsite-governance-inspection2-20261005-r1.service",
+      "qf-onsite-governance-probe-20261005-r2.service",
+      "qf-onsite-governance-probe-20261005-r3.service",
+      "hermes-gateway-cloud-hub.service",
+      "cloud-hub-api.service",
+      "quant-fabric-self-operating-daemon.service",
+      "-p",
+      "Id",
+      "-p",
+      "ActiveState",
+      "-p",
+      "MainPID",
+      "-p",
+      "Result",
+      "-p",
+      "ExecMainStatus"
+    ],
+    "exit_code": 0,
+    "stdout": "MainPID=0\nResult=timeout\nExecMainStatus=15\nId=qf-onsite-governance-probe-20261005-r1.service\nActiveState=failed\n\nMainPID=0\nResult=timeout\nExecMainStatus=15\nId=qf-onsite-governance-inspection-20261005-r1.service\nActiveState=failed\n\nMainPID=0\nResult=timeout\nExecMainStatus=15\nId=qf-onsite-governance-inspection2-20261005-r1.service\nActiveState=failed\n\nMainPID=0\nResult=success\nExecMainStatus=0\nId=qf-onsite-governance-probe-20261005-r2.service\nActiveState=inactive\n\nMainPID=0\nResult=exit-code\nExecMainStatus=2\nId=qf-onsite-governance-probe-20261005-r3.service\nActiveState=failed\n\nMainPID=2237631\nResult=success\nExecMainStatus=0\nId=hermes-gateway-cloud-hub.service\nActiveState=active\n\nMainPID=3118965\nResult=success\nExecMainStatus=0\nId=cloud-hub-api.service\nActiveState=active\n\nMainPID=3119026\nResult=success\nExecMainStatus=0\nId=quant-fabric-self-operating-daemon.service\nActiveState=active\n",
+    "stderr": ""
+  },
+  "filesystem": {
+    "mount": "/",
+    "total_bytes": 41881894912,
+    "used_bytes": 33290768384,
+    "available_bytes": 6655483904,
+    "reserved_free_bytes": 1935642624,
+    "total_inodes": 2608144,
+    "free_inodes": 2206766
+  },
+  "no_acceptance_signed": true,
+  "no_machine_grant_created": true,
+  "no_economic_dispatch": true
+}
