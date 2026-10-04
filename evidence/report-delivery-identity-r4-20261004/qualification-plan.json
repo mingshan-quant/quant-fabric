@@ -1,0 +1,31 @@
+{
+  "scope": "ENGINEERING_CANDIDATE_ONLY",
+  "production_execution": false,
+  "change": [
+    "read_ready binds existing MAIN to its own immutable revision and source even if current renderer matches",
+    "current revision pointer names and integer identity",
+    "existing correction request/state validators reused for historical renderer custody"
+  ],
+  "compatibility": [
+    "no receipt required for pre-send artifact readiness",
+    "old MAIN revision permitted alongside newer current report",
+    "missing delivery_message copy allowed in exact-renderer path; an existing copy must match its MAIN body",
+    "READY is artifact readiness, not recipient or transport acceptance"
+  ],
+  "migration": [
+    "Original Hermes independent technical review of exact new candidate and runtime dependencies",
+    "Mac single onsite CAS against actual installed operating_report source and preserve preimage",
+    "Existing job/sender/Root/Registry/resource unchanged; existing_only controlled replay before adoption"
+  ],
+  "untested": [
+    "actual Hub installation/CAS",
+    "new natural schedule and send",
+    "native recipient verification",
+    "raw collector replay"
+  ],
+  "remaining_real_inputs": [
+    "applicable independent qualification/acceptance",
+    "fresh onsite runtime CAS/source identity"
+  ],
+  "target_future_acceptance_not_a_construction_precondition": true
+}

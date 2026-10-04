@@ -1,0 +1,25 @@
+{
+  "type": "SYNTHETIC_OFFLINE_OVERLAY_ON_FIXED_REAL_REPORT",
+  "old_versions": [
+    "r2",
+    "r3"
+  ],
+  "observed": "Changing delivery.source_identity alone leaves both READY; covered by reproducible test",
+  "new_candidate": "rejects wrong/unknown report/source/revision in exact and historical-renderer branches",
+  "first_test": {
+    "native_chunk": "04f0d2",
+    "test_process_exit": 1,
+    "outer_shell_exit": 0,
+    "reason": "19 assertions incorrectly counted creation of existing generation.lock as artifact mutation",
+    "full_output_preserved_local": "evidence/first-test-local-full.txt",
+    "implementation_not_changed_for_this_test_fix": true
+  },
+  "final_test": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_delivery_identity > evidence/tests-final.txt 2>&1",
+    "native_chunk": "c0f997",
+    "exit_code": 0,
+    "tests": 8
+  },
+  "no_model_or_send_calls": true,
+  "model_routing": "NOT_EXPOSED"
+}

@@ -1,0 +1,13 @@
+test_fixed_original_no_message_copy_unchanged_and_no_new_revision (test_delivery_identity.DeliveryIdentity.test_fixed_original_no_message_copy_unchanged_and_no_new_revision) ... ok
+test_main_artifact_pin_and_optional_message_drift_rejected (test_delivery_identity.DeliveryIdentity.test_main_artifact_pin_and_optional_message_drift_rejected) ... ok
+test_missing_delivery_does_not_invent_receipt_or_block_report_pair (test_delivery_identity.DeliveryIdentity.test_missing_delivery_does_not_invent_receipt_or_block_report_pair) ... ok
+test_new_current_source_keeps_bound_previous_main_revision (test_delivery_identity.DeliveryIdentity.test_new_current_source_keeps_bound_previous_main_revision) ... ok
+test_only_getter_and_bound_helpers_differ_fact_and_sender_unchanged (test_delivery_identity.DeliveryIdentity.test_only_getter_and_bound_helpers_differ_fact_and_sender_unchanged) ... ok
+test_original_counterexample_preserved_r2_and_r3_still_ready (test_delivery_identity.DeliveryIdentity.test_original_counterexample_preserved_r2_and_r3_still_ready) ... ok
+test_orphan_correction_intent_cannot_be_renderer_custody (test_delivery_identity.DeliveryIdentity.test_orphan_correction_intent_cannot_be_renderer_custody) ... ok
+test_report_source_revision_unknown_mismatch_fail_closed_both_renderer_branches (test_delivery_identity.DeliveryIdentity.test_report_source_revision_unknown_mismatch_fail_closed_both_renderer_branches) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.848s
+
+OK
