@@ -1,0 +1,65 @@
+{
+  "schema": "quant-fabric/live-source-hub-custody/1",
+  "observed_at_utc": "2026-10-04T01:37:27.873958+00:00",
+  "actor": "original Mac integrator SSH443/scp",
+  "directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/live-review-and-report-bindings-20261004-r1",
+  "source_commit": "fb2cb9a433dea326d695f795a1313c2b8d03ed49",
+  "package_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+  "manifest_payloads_checked": 6,
+  "all_received_files": [
+    {
+      "path": "delegation-recovery-binding.json",
+      "bytes": 7844,
+      "sha256": "687854279e5091b0e9d28ac1567fc9932cd0d5611db5bed8f720f69dea6458b5"
+    },
+    {
+      "path": "live-contract-bindings.json",
+      "bytes": 8825,
+      "sha256": "8ec8ebcda85f58d632c9070fccbbdebcf62358582de79b9a86774417744b2781"
+    },
+    {
+      "path": "owner-source-reception.json",
+      "bytes": 610,
+      "sha256": "d1b0fa0391b8d818f6c490b89d509b5388b86e8c491c3468c0fddb1c2663fdb3"
+    },
+    {
+      "path": "owner-source.md",
+      "bytes": 6885,
+      "sha256": "e430e08c7b401aafbff92f02bf69b6ba8d87469e0b8c09dfac7a3071c90c2e5f"
+    },
+    {
+      "path": "report-originals/current.json",
+      "bytes": 397,
+      "sha256": "44e1697f2f00f3ca2bc14f7272d8441077bc20038bfa3639789e983a9ac9f9c3"
+    },
+    {
+      "path": "report-originals/delivery.json",
+      "bytes": 1646,
+      "sha256": "774a7a5258230871d7e317b2728235902c9540bdb6541f0661a67a384ef4a8b3"
+    },
+    {
+      "path": "report-originals/revisions/0001.json",
+      "bytes": 290970,
+      "sha256": "42c5650942fd43d72153de84060298d4c2d551971e62c8c84d9b8ec8fc26b943"
+    },
+    {
+      "path": "report-originals/revisions/0001.md",
+      "bytes": 4272,
+      "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f"
+    },
+    {
+      "path": "report-originals/seal.json",
+      "bytes": 415,
+      "sha256": "f2839fe1961e24fc3ee508bbfe6450e5f631a258f1e06c02e7150e28174f2d64"
+    },
+    {
+      "path": "source-manifest.json",
+      "bytes": 1269,
+      "sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0"
+    }
+  ],
+  "accepted": false,
+  "production_write": false,
+  "economic_dispatch": false,
+  "native_review_started": false
+}

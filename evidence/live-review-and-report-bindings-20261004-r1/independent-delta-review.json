@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/independent-delta-review-reception/1",
+  "reviewer": "Leibniz / 01a10476-8232-7e92-9fac-372b502d9cb0",
+  "participated_in_implementation": false,
+  "mode": "Read-only local fixed Git objects and isolated checks; no production or external messages",
+  "docs_scope": {
+    "reviewed_head": "19cfa630cf577a1a07f9d3ae259e55b2503e3ba5",
+    "payload": "514fb27500e3fc28ec183164f5e0f64696ea3666",
+    "verdict": "GO_LIMITED_DOCS_DELTA",
+    "checks": [
+      "5 document byte counts/SHA256/Git blobs match current payload",
+      "Old readback.json remains byte-for-byte history for34e payload",
+      "Relayed MacA statements explicitly not reverified; B not verified",
+      "Main-base delta contains only7 documentation/JSON receipt paths",
+      "Worktree clean and diff --check passes"
+    ],
+    "CURRENT_STATE_bytes": 8000,
+    "CURRENT_STATE_sha256": "fe30f4f190c746846bde469c3667cb7607a0da9db151f0b6b790e9011857d151",
+    "default_main_adoption": false,
+    "canonical_acceptance": false
+  },
+  "withdrawn_native_launcher_scope": {
+    "historical_head": "fb2cb9a433dea326d695f795a1313c2b8d03ed49",
+    "withdrawal_head": "4fb5f5d315560b2de14c9c222001e9486cd6d108",
+    "verdict": "WITHDRAWN_NOT_QUALIFIED",
+    "identified_gaps": [
+      "Builder config does not establish applicable unspent operating grant/costcap",
+      "Output path scope needs validation",
+      "Cross-directory duplicate dispatch protection not established",
+      "Sandbox write scope too broad for technical-only review",
+      "UNKNOWN replay must not return0 as success"
+    ],
+    "finding_resolution": "Removed from executable tree, not claimed fixed",
+    "remote_spending_or_dispatch_independently_verified": false
+  },
+  "formal_Hermes_signature": false,
+  "Registry_consumption": false,
+  "economic_evidence": false
+}
