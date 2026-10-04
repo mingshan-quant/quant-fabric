@@ -1,0 +1,38 @@
+{
+  "schema": "quant-fabric/post-handoff-state/1",
+  "observation_scope": "latest available native Dot snapshot after send and bounded wait",
+  "source_delivery_commit": "0c56fd5a07411177ab5af6bd03d1ee47e5f89eda",
+  "custody_reception_commit": "ae5955359652e4e3fbabc3b8250f543ef1706c21",
+  "dot": {
+    "thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "latest_turn": "01a10872-8515-77e8-9589-71139d139dc7",
+    "latest_turn_status": "interrupted",
+    "latest_thread_status": "idle",
+    "turns_seen_after_delivery": [
+      "01a10870-eaa6-7096-a330-97451d9cfacd",
+      "01a10872-8515-77e8-9589-71139d139dc7"
+    ],
+    "interruption_cause": "NOT_PROVEN",
+    "native_governance_completion_proven": false,
+    "actual_Hermes_new_claim_proven": false,
+    "do_not_infer_no_work_from_no_final_reply": true
+  },
+  "cloud": {
+    "original_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "limited_repair_status": "completed",
+    "exact_repair_head": "4af248576d415321522b819343f5565183548311",
+    "technical_independent_tests": 17,
+    "technical_failures": 0,
+    "formal_Hermes_acceptance": false,
+    "production_deployed": false
+  },
+  "responsibility": {
+    "Mac": "onsite integration retained; source files durable and no forwarding process required",
+    "Dot": "original governance/resource/publication continuation; received but no completed new governance proof",
+    "Hermes": "canonical owner and applicable independent intake, not replaced by Russell or Builder"
+  },
+  "overall_status": "PARTIAL",
+  "new_economic_results": 0,
+  "next_condition": "Applicable current engineering source/resource version and original qualified Hermes intake; preserve old frozen resource, failed calls and fees",
+  "repeated_Owner_login_or_permission_toggle_needed": false
+}
