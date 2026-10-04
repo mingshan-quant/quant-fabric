@@ -1,0 +1,225 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "engineering-review-intake-boundary-r1-20261004-custody-1",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+  "payload_tree": "a02154db46a7f8e7d5503f105ec30a189e6442da",
+  "status": "REMOTE_12_OF_12_BYTES_AND_BLOB_IDS_MATCH",
+  "verified_files": 12,
+  "total_bytes": 75052,
+  "read_at_utc": "2026-10-04 00:22:52 UTC",
+  "files": [
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/FEASIBILITY.md",
+      "size_bytes": 6722,
+      "sha256": "eaad5aa833c41e57598ff61d48302f069dd07ad76c35e994c8c1554ebb340f43",
+      "blob_id": "0b9099961f830d1875221c0ced23b962a62bb05d",
+      "remote_blob_id": "0b9099961f830d1875221c0ced23b962a62bb05d",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/FEASIBILITY.md",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/engineering-receipt.json",
+      "size_bytes": 2507,
+      "sha256": "6bbc94827fe2184c5e7a97ddc40f0627a7ea665c06e6c03c8d884c14cc5e537b",
+      "blob_id": "2f42407fe24568eea57acc27a6cd526c080c77c7",
+      "remote_blob_id": "2f42407fe24568eea57acc27a6cd526c080c77c7",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/engineering-receipt.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/evidence/initial-fixture-test-failure.txt",
+      "size_bytes": 3316,
+      "sha256": "81dd9baa51e7213d72a5dcf4756e7da4db952db1024703f7bd0b9b0f92a62b1a",
+      "blob_id": "56e2c855aeb1c17caeba5eefa29dda43f7947bd2",
+      "remote_blob_id": "56e2c855aeb1c17caeba5eefa29dda43f7947bd2",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/evidence/initial-fixture-test-failure.txt",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/evidence/test-results.txt",
+      "size_bytes": 240,
+      "sha256": "d79961a2b2347092447c1acee38887584d72d57b920e09a84718fd5b81c7b92f",
+      "blob_id": "9d9c194c149015d87f49122ae76c5c04ce91681d",
+      "remote_blob_id": "9d9c194c149015d87f49122ae76c5c04ce91681d",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/evidence/test-results.txt",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/custody_contract.py",
+      "size_bytes": 2550,
+      "sha256": "e9171752f34a8ebb0be4b5112ec95da6decbd8ee5beac66c2a48e01ae40897bc",
+      "blob_id": "c7cda21c0126c092a93bfc0ee7c07342309c54a1",
+      "remote_blob_id": "c7cda21c0126c092a93bfc0ee7c07342309c54a1",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/custody_contract.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/extraction-pins.json",
+      "size_bytes": 1337,
+      "sha256": "a49eb65f0855be3e011ceab5ffd05d3cdf817ef7af48edde09e9827d90275952",
+      "blob_id": "968e6c18c5d93cdc703e11207eee12bd396d5a73",
+      "remote_blob_id": "968e6c18c5d93cdc703e11207eee12bd396d5a73",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/extraction-pins.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/native_run.py",
+      "size_bytes": 31277,
+      "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+      "blob_id": "d14170471909ad377f85019b151d72df777c923d",
+      "remote_blob_id": "d14170471909ad377f85019b151d72df777c923d",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/native_run.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/settlement_contract.py",
+      "size_bytes": 2064,
+      "sha256": "98d79f1c63f979b8f6dd5d02c34087c38bb8d2bdb3d8e3ee81e380a28bc43d38",
+      "blob_id": "5fb179039da0e28e852687ab903790d7d6e94598",
+      "remote_blob_id": "5fb179039da0e28e852687ab903790d7d6e94598",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/fixtures/settlement_contract.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/missing-contracts.json",
+      "size_bytes": 3030,
+      "sha256": "f4ba54c57d55aba08302c79839cc99e2a06c35701e246104b055dda4fdce04ca",
+      "blob_id": "d6a788ac92d944c805377c69c85d8bd7bfcc5e9c",
+      "remote_blob_id": "d6a788ac92d944c805377c69c85d8bd7bfcc5e9c",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/missing-contracts.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/native-source-observations.json",
+      "size_bytes": 9133,
+      "sha256": "032429eea7677f642b12312deb2f32421c9188e1c5340a4d535d30ea9d7ecd0c",
+      "blob_id": "e1d22174cc47e1d0837ad7dcf90c61f2b795aa20",
+      "remote_blob_id": "e1d22174cc47e1d0837ad7dcf90c61f2b795aa20",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/native-source-observations.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/source-bindings.json",
+      "size_bytes": 5061,
+      "sha256": "7373e32e8d97d39db527edf05f3a3f2ae449a45cdb97f812543b6b75774bd91a",
+      "blob_id": "5e4c2cc1f47f01d92b620afadb855b4e5526c3e4",
+      "remote_blob_id": "5e4c2cc1f47f01d92b620afadb855b4e5526c3e4",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/source-bindings.json",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-boundary-r1-20261004/test_boundaries.py",
+      "size_bytes": 7815,
+      "sha256": "e48f45b4324357b7e65fa1ceceb6349de13dd386f7c5b11daac932a126a319db",
+      "blob_id": "4bb978abd1b68a9f9244271ddd8c15c7c0ed55b3",
+      "remote_blob_id": "4bb978abd1b68a9f9244271ddd8c15c7c0ed55b3",
+      "byte_exact_match": true,
+      "read_source": {
+        "commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+        "path": "evidence/engineering-review-intake-boundary-r1-20261004/test_boundaries.py",
+        "tool": "github.fetch_file"
+      },
+      "sha256_verified_by_exact_byte_equality": true
+    }
+  ],
+  "native_operations": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "a02154db46a7f8e7d5503f105ec30a189e6442da"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "53ec39d8d8a9317c53611e6633ec207f425080e5"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "production_execution": false,
+  "formal_acceptance": false,
+  "actual_Hermes_claim": false,
+  "Hub_received": "NOT_CHECKED_NOT_CLAIMED"
+}
