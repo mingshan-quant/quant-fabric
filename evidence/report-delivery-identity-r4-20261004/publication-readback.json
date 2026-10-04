@@ -1,0 +1,47 @@
+{
+  "payload_commit": "9fdfaee77d43926e455dd9e44eb7077421d8d98b",
+  "tree": "77cacaf5a2d04370396e8e069bfc1f3f2e3f76cf",
+  "native_update_ref": {
+    "success": true,
+    "force": false
+  },
+  "members": [
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/candidate/operating_report.py",
+      "blob_id": "ea5661c5df004965a2589036d9d289b48309d655",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/test_delivery_identity.py",
+      "blob_id": "184332342b772b21afaacac12c13674a0230cade",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/evidence/tests-final.txt",
+      "blob_id": "107487f2740fde7c9dbc8deec77bace74e9b1aa9",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/source-index.json",
+      "blob_id": "6eee20e1c53de5023786620dd68fb839fda73611",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/qualification-plan.json",
+      "blob_id": "87878b98e59a1bddb83c86627d3d203b364cbccd",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/counterexample-receipt.json",
+      "blob_id": "86176a437d8ae59da1a534b8c40af793667780b2",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/README.md",
+      "blob_id": "f672e20258e1fa462c451e0c3d44d2a3d48001bc",
+      "exact_bytes": true
+    }
+  ],
+  "verified_files": 7,
+  "production_execution": false
+}

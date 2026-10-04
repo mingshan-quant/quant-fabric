@@ -1,0 +1,53 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-report-delivery-identity-r4-custody",
+  "original_task_id": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "9fdfaee77d43926e455dd9e44eb7077421d8d98b",
+  "tree": "77cacaf5a2d04370396e8e069bfc1f3f2e3f76cf",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 7,
+  "total_bytes": 105071,
+  "files": [
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/candidate/operating_report.py",
+      "sha256": "32513deac50394b6156e4a8e962c02d0ccb52c70efeb330204ffeacc209a3722",
+      "size_bytes": 89528
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/test_delivery_identity.py",
+      "sha256": "b08f6ca3d042498d69abe16849ca7c085c0881bd4712a8389df2fc8287c1a1de",
+      "size_bytes": 6418
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/evidence/tests-final.txt",
+      "sha256": "bc99c16a89abd95486f7dec31fec83a20dae657af02af6bb3045f3b14fbcee70",
+      "size_bytes": 1524
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/source-index.json",
+      "sha256": "82872b03a2ff5bc4864525e24ec843382bf0412f7a92abc281dab5f4a24a3770",
+      "size_bytes": 4070
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/qualification-plan.json",
+      "sha256": "5a763499eb82c59e17689169ce7605f653663182ce05cf0817b687967d9c22cd",
+      "size_bytes": 1383
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/counterexample-receipt.json",
+      "sha256": "aecd6a2694e4b12d95b2ee49bbae031274ccfbf0adfcf9fa4df1db278053f311",
+      "size_bytes": 945
+    },
+    {
+      "path": "evidence/report-delivery-identity-r4-20261004/README.md",
+      "sha256": "4a3c4345b743decfccc427c2023c62ddbcc39655b058383e390f4bc10641d774",
+      "size_bytes": 1203
+    }
+  ],
+  "review_dependencies": "Original fixed r3/R2 helpers and closed originals referenced in source-index; not copied, not new historical report bodies",
+  "queue_registered": false
+}
