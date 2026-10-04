@@ -1,0 +1,34 @@
+{
+  "schema": "quant-fabric/engineering-adapter-qualification-migration/1",
+  "purpose": "ENGINEERING_CANDIDATE_ONLY_NOT_GRANT",
+  "backend": "existing v8_canonical_kernel.submit_command; existing SQLite and tasks/results projections; no new queue/database",
+  "resource_contract": "quant-fabric/engineering-native-resource/1",
+  "decision_contract": "quant-fabric/hermes-engineering-decision/1",
+  "request_contract": "quant-fabric/engineering-native-request/1",
+  "required_real_inputs": [
+    "complete signed and canonically consumed applicable Hermes decision/current Root Registry acceptance",
+    "finite unspent engineering resource, actual provider/model/currency/cost/output/time limits",
+    "source-qualified SDK executor implementing preflight/capture_path/run_captured with bridged actual guard in same process",
+    "original native capture final event with actual SDK completed/failed/finish_reason/turn_exit_reason",
+    "installed kernel/CLI source identity and independent qualification"
+  ],
+  "old_upper": "a7537630 dedicated research receiver expired2026-10-02T07:27:28Z, lacks native_review_cost_bound; neither extended nor repurposed",
+  "p2_review_id": "canonical acceptance UUID is independent of native run ID; signed source/result binding associates them",
+  "terminal_requirement": {
+    "completed": true,
+    "failed": false,
+    "finish_reason": "stop",
+    "turn_exit_reason": [
+      "completed",
+      "end_turn",
+      "stop"
+    ]
+  },
+  "construction_review_requires_own_future_signature": false,
+  "start_requires_actual_current_resource_acceptance": true,
+  "production_execution": false,
+  "automatic_retry": false,
+  "economic_execution": false,
+  "actual_cost_default": null,
+  "actual_cost_status": "UNKNOWN"
+}

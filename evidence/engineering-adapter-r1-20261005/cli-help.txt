@@ -1,0 +1,23 @@
+usage: runtime_entry.py [-h] --root ROOT --capture-path CAPTURE_PATH --action
+                        {check,admit,start,recover,consume}
+                        [--request-ref REQUEST_REF] [--grant-ref GRANT_REF]
+                        [--acceptance-ref ACCEPTANCE_REF] [--work WORK]
+                        [--receipt-ref RECEIPT_REF]
+                        [--binding-path BINDING_PATH]
+
+Explicit invocation by existing Hermes machinery; no scheduler or queue.
+Source verification precedes import. This file is a candidate and is never
+executed against the Hub by Cloud. --check performs authenticated reads only.
+
+options:
+  -h, --help            show this help message and exit
+  --root ROOT
+  --capture-path CAPTURE_PATH
+                        exact installed original capture path relative to Root
+  --action {check,admit,start,recover,consume}
+  --request-ref REQUEST_REF
+  --grant-ref GRANT_REF
+  --acceptance-ref ACCEPTANCE_REF
+  --work WORK
+  --receipt-ref RECEIPT_REF
+  --binding-path BINDING_PATH

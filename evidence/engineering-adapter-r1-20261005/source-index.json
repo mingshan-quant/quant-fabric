@@ -1,0 +1,66 @@
+{
+  "schema": "quant-fabric/engineering-adapter-source-index/1",
+  "repository_id": 1400728485,
+  "sources": [
+    {
+      "repository_path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "included_in_payload": false,
+      "installed_verification": "Mac reported five original sources matched; kernel installed identity NOT_VERIFIED; wrapper actual transport compatibility reported by Mac"
+    },
+    {
+      "repository_path": "runtime/hub/research_development_finite_allocation.py",
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "size_bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "included_in_payload": false,
+      "installed_verification": "Mac reported five original sources matched; kernel installed identity NOT_VERIFIED; wrapper actual transport compatibility reported by Mac"
+    },
+    {
+      "repository_path": "runtime/hub/research_development_governance.py",
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "size_bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "included_in_payload": false,
+      "installed_verification": "Mac reported five original sources matched; kernel installed identity NOT_VERIFIED; wrapper actual transport compatibility reported by Mac"
+    },
+    {
+      "repository_path": "runtime/hub/research_development_operational_allocation.py",
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "size_bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "included_in_payload": false,
+      "installed_verification": "Mac reported five original sources matched; kernel installed identity NOT_VERIFIED; wrapper actual transport compatibility reported by Mac"
+    },
+    {
+      "repository_path": "runtime/hub/safe_task_ingestion.py",
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "size_bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "included_in_payload": false,
+      "installed_verification": "Mac reported five original sources matched; kernel installed identity NOT_VERIFIED; wrapper actual transport compatibility reported by Mac"
+    },
+    {
+      "repository_path": "runtime/hub/v8_canonical_kernel.py",
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "size_bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "included_in_payload": false,
+      "installed_verification": "Mac reported five original sources matched; kernel installed identity NOT_VERIFIED; wrapper actual transport compatibility reported by Mac"
+    }
+  ],
+  "p2_binding": {
+    "commit": "233ad3503c4e7b05ea55f4de79c975a541d46bd0",
+    "path": "evidence/engineering-protocol-r1-20261005/canonical_result_binding.py",
+    "sha256": "4eb8c328d0d03ca61c640a55579f7854e62adf64c2e5cfe5230d73651c083a70",
+    "included_in_payload": false
+  },
+  "alias_reads": "runtime/hub/finite_allocation.py and operational_allocation.py returned native isError:true; actual research_development_* names resolved by bounded listing; no invented HTTP status",
+  "native_capture": {
+    "local_path": "candidates/g1g2/continuation-20260928-r71-r4/native-run/native_run.py",
+    "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975"
+  },
+  "production_execution": false
+}

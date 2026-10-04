@@ -1,0 +1,22 @@
+test_after_start_commit_unknown_write_return_never_relaunches (test_adapter.AdapterTests.test_after_start_commit_unknown_write_return_never_relaunches) ... ok
+test_boolean_nonfinite_limits_and_economic_scope_are_rejected (test_adapter.AdapterTests.test_boolean_nonfinite_limits_and_economic_scope_are_rejected) ... ok
+test_claim_start_and_replay_use_original_kernel_and_collector (test_adapter.AdapterTests.test_claim_start_and_replay_use_original_kernel_and_collector) ... ok
+test_concurrent_start_cas_launches_once (test_adapter.AdapterTests.test_concurrent_start_cas_launches_once) ... ok
+test_cost_model_and_pin_drift_fail_closed (test_adapter.AdapterTests.test_cost_model_and_pin_drift_fail_closed) ... ok
+test_global_target_and_resource_cannot_be_reset_by_new_ids (test_adapter.AdapterTests.test_global_target_and_resource_cannot_be_reset_by_new_ids) ... ok
+test_individually_length_incomplete_missing_terminal_facts_and_missing_decision_fail_closed (test_adapter.AdapterTests.test_individually_length_incomplete_missing_terminal_facts_and_missing_decision_fail_closed) ... ok
+test_live_sdk_length_incomplete_max_iterations_exit_zero_is_not_success_and_cost_not_zero (test_adapter.AdapterTests.test_live_sdk_length_incomplete_max_iterations_exit_zero_is_not_success_and_cost_not_zero) ... ok
+test_missing_provider_enforcer_never_dispatches (test_adapter.AdapterTests.test_missing_provider_enforcer_never_dispatches) ... ok
+test_missing_signature_expiry_and_false_scope_fail_before_kernel_claim (test_adapter.AdapterTests.test_missing_signature_expiry_and_false_scope_fail_before_kernel_claim) ... ok
+test_registry_original_projection_is_read_only_and_refusal_is_durable_without_claim (test_adapter.AdapterTests.test_registry_original_projection_is_read_only_and_refusal_is_durable_without_claim) ... ok
+test_second_provider_outbound_is_denied_not_idempotent_permission (test_adapter.AdapterTests.test_second_provider_outbound_is_denied_not_idempotent_permission) ... ok
+test_signed_p2_link_is_consumed_via_original_kernel_without_review_uuid_equality (test_adapter.AdapterTests.test_signed_p2_link_is_consumed_via_original_kernel_without_review_uuid_equality) ... ok
+test_single_original_governance_run_cannot_refill_via_new_decision_file (test_adapter.AdapterTests.test_single_original_governance_run_cannot_refill_via_new_decision_file) ... ok
+test_terminal_timeout_zero_fails_and_drifted_capture_path_cannot_recover (test_adapter.AdapterTests.test_terminal_timeout_zero_fails_and_drifted_capture_path_cannot_recover) ... ok
+test_unknown_recovery_after_expiry_never_restarts (test_adapter.AdapterTests.test_unknown_recovery_after_expiry_never_restarts) ... ok
+test_wrong_decision_or_builder_only_output_does_not_authorize (test_adapter.AdapterTests.test_wrong_decision_or_builder_only_output_does_not_authorize) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.418s
+
+OK
