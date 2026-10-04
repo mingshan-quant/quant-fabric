@@ -1,0 +1,15 @@
+{
+  "schema": "quant-fabric/native-owner-source-reception/1",
+  "source_kind": "original native response_item role=user",
+  "source_timestamp_utc": "2026-10-04T00:58:06.150Z",
+  "source_session": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "file": "evidence/live-review-and-report-bindings-20261004-r1/owner-source.md",
+  "bytes": 6885,
+  "sha256": "e430e08c7b401aafbff92f02bf69b6ba8d87469e0b8c09dfac7a3071c90c2e5f",
+  "read_bound_bytes": 8388608,
+  "model_current": "gpt-6.1-sol",
+  "reasoning_current": "high",
+  "speed_standard": "NOT_EXPOSED",
+  "same_mission": true,
+  "platform_refusals_preserved": true
+}
