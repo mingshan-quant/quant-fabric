@@ -1,0 +1,15 @@
+{
+  "schema": "quant-fabric/knowledge-source-readback/1",
+  "layer": "01",
+  "source_file": "R5_CLOSEOUT.md",
+  "source_commit": "3c5ceb2d59478f2634ffe70b73971dce567314c2",
+  "file_id": "1i9lB7duXxlf9Wpomp9Rjmb7NgXFhlIWA",
+  "url": "https://drive.google.com/file/d/1i9lB7duXxlf9Wpomp9Rjmb7NgXFhlIWA/view",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "bytes": 4199,
+  "sha256": "d5cb0425665dd0f0e7322e1cbe3f8fe08e5f2d981af14862ecf607ffb2bab134",
+  "modified_at_utc": "2026-10-04T23:32:09.844Z",
+  "full_raw_download_and_cmp": true,
+  "rejected_02_target_touched": false,
+  "promoted_03": false
+}
