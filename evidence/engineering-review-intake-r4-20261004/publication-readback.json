@@ -1,0 +1,187 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "91e7d59795fe929f5146b5f09beeddcd193080f5",
+  "payload_tree": "e59a04d589551d9763eaf60307d24f682c7830b8",
+  "parent_commit": "2686e3da1f2f4dbbca21d02bd5d9e28ec2f5c454",
+  "members": [
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/candidate/engineering_review_receiver.py",
+      "sha256": "0f487bcab4fe22dcce5b6f63b77b7053b921249adf927e9e57405cfc67eed6ff",
+      "size_bytes": 33460,
+      "blob_id": "cd237f79b96893d5fb7db0589b1b16bcf4c976e8",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/byte_graph_probe.py",
+      "sha256": "cfef45eb9554ff9173bc31644816047636d10beb24d44e7d843f88c58f5b0a3e",
+      "size_bytes": 12060,
+      "blob_id": "b6ace2321349471bc2f868581178136fe24cef23",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/original_contract_probe.py",
+      "sha256": "d81546dc6b3f562fd7a0cbe95ff7b9eaec3217f2563c0040faabf595dbd1b993",
+      "size_bytes": 15957,
+      "blob_id": "d2c7ead86726c4b0feb7da48ec7e96f4ee76e9b5",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/test_original_contracts.py",
+      "sha256": "4874fa3ebc4ff93a0ae60aa5c4b91ce759bb9f604f6345b1057d9c2b60771761",
+      "size_bytes": 14028,
+      "blob_id": "6ef8dbce10e4441bc22d1796209ac4daa70f8f31",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/tests-final.txt",
+      "sha256": "22dcb38ba5be4062b1894688347f8a8c977bf0f2815bd9eafa25a1a0e865e784",
+      "size_bytes": 1777,
+      "blob_id": "9be3853676ffa4b1ddeaea7861548beb68f313d9",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/first-tests.txt",
+      "sha256": "eb244dde54d0538c9b42beb221b11c205b0b3cdd2f16fdfd785529db0b21f1d9",
+      "size_bytes": 4801,
+      "blob_id": "c780590f2a4a98b044729ad005c3dbb03b42118b",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/counterexample-outcomes.json",
+      "sha256": "d61e2f763d85d27de098fef4b38ea4da56a76552bbd7a52a0abe57d561a0365b",
+      "size_bytes": 18847,
+      "blob_id": "a0f446002c7611d935f601fe045bad2e14385e27",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/original-contract-audit.json",
+      "sha256": "061ea4345cddda06ce4eddbef4612b92fd76832122a1251699e72eca6121b33f",
+      "size_bytes": 176388,
+      "blob_id": "c5b83f7abc71bc0f6557ecf2656472df5f66af86",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/source-index.json",
+      "sha256": "b8ccbcf61396a899c877acb8b1889f6bbc3626dec756bc71134d4bf348aa2ee5",
+      "size_bytes": 8264,
+      "blob_id": "1612da17e1234c76437ea8ec5d1104d5f63dacaa",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/qualification-migration-definition.json",
+      "sha256": "d46478f2655d31dada1b6c49e3f1a9c40200ac11818e3618777f891dfca1954c",
+      "size_bytes": 12822,
+      "blob_id": "1d69e640ecb80da920b3c0cd44a63128ad1c2ec6",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/engineering-receipt.json",
+      "sha256": "b6e296a5508aa6d8d31685254401ca172431b2f3cdb9974aff31946f0f2ac778",
+      "size_bytes": 3354,
+      "blob_id": "cfa307c066b448a3d92a02c14c298e226487c4dd",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/README.md",
+      "sha256": "bf47dd77a4882d73151e595e4d967698d17d3bed2bf0cd1c39ad7c7d03b5d36a",
+      "size_bytes": 4114,
+      "blob_id": "76d81f3f163b1de04cae639a79db63932458fb9c",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762",
+      "size_bytes": 12306,
+      "blob_id": "967d9b3414f2b37c10a0eebb0072da2efcb04f69",
+      "exact_bytes": true,
+      "new_payload": false
+    }
+  ],
+  "verified_files": 13,
+  "total_bytes": 318178,
+  "new_payload_files": 12,
+  "new_payload_bytes": 305872,
+  "native_create_tree": {
+    "sha": "e59a04d589551d9763eaf60307d24f682c7830b8",
+    "isError": false
+  },
+  "native_create_commit": {
+    "sha": "91e7d59795fe929f5146b5f09beeddcd193080f5",
+    "isError": false
+  },
+  "native_update_ref": {
+    "success": true,
+    "force": false
+  },
+  "diff": [
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/README.md",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/byte_graph_probe.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/candidate/engineering_review_receiver.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/counterexample-outcomes.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/engineering-receipt.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/first-tests.txt",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/original-contract-audit.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/original_contract_probe.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/qualification-migration-definition.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/source-index.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/test_original_contracts.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/tests-final.txt",
+      "status": "added"
+    }
+  ],
+  "production_execution": false,
+  "Hub_invoked": false,
+  "native_model_calls": 0,
+  "independent_acceptance": false,
+  "queue_registered": false,
+  "source_proof_scope": "full original invocation and role checks plus candidate parser with synthetic files; all 190 local reachable predicates indexed; original validate/real authority still unverified",
+  "metadata_commit": "RECORDED_IN_FINAL_NATIVE_TERMINAL_AFTER_METADATA_COMMIT_NOT_SELF_REFERENCED"
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-intake-role-r4-custody",
+  "original_task_id": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "91e7d59795fe929f5146b5f09beeddcd193080f5",
+  "tree": "e59a04d589551d9763eaf60307d24f682c7830b8",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 13,
+  "total_bytes": 318178,
+  "files": [
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/candidate/engineering_review_receiver.py",
+      "size_bytes": 33460,
+      "sha256": "0f487bcab4fe22dcce5b6f63b77b7053b921249adf927e9e57405cfc67eed6ff"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/byte_graph_probe.py",
+      "size_bytes": 12060,
+      "sha256": "cfef45eb9554ff9173bc31644816047636d10beb24d44e7d843f88c58f5b0a3e"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/original_contract_probe.py",
+      "size_bytes": 15957,
+      "sha256": "d81546dc6b3f562fd7a0cbe95ff7b9eaec3217f2563c0040faabf595dbd1b993"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/test_original_contracts.py",
+      "size_bytes": 14028,
+      "sha256": "4874fa3ebc4ff93a0ae60aa5c4b91ce759bb9f604f6345b1057d9c2b60771761"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/tests-final.txt",
+      "size_bytes": 1777,
+      "sha256": "22dcb38ba5be4062b1894688347f8a8c977bf0f2815bd9eafa25a1a0e865e784"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/first-tests.txt",
+      "size_bytes": 4801,
+      "sha256": "eb244dde54d0538c9b42beb221b11c205b0b3cdd2f16fdfd785529db0b21f1d9"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/counterexample-outcomes.json",
+      "size_bytes": 18847,
+      "sha256": "d61e2f763d85d27de098fef4b38ea4da56a76552bbd7a52a0abe57d561a0365b"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/original-contract-audit.json",
+      "size_bytes": 176388,
+      "sha256": "061ea4345cddda06ce4eddbef4612b92fd76832122a1251699e72eca6121b33f"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/source-index.json",
+      "size_bytes": 8264,
+      "sha256": "b8ccbcf61396a899c877acb8b1889f6bbc3626dec756bc71134d4bf348aa2ee5"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/qualification-migration-definition.json",
+      "size_bytes": 12822,
+      "sha256": "d46478f2655d31dada1b6c49e3f1a9c40200ac11818e3618777f891dfca1954c"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/engineering-receipt.json",
+      "size_bytes": 3354,
+      "sha256": "b6e296a5508aa6d8d31685254401ca172431b2f3cdb9974aff31946f0f2ac778"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r4-20261004/README.md",
+      "size_bytes": 4114,
+      "sha256": "bf47dd77a4882d73151e595e4d967698d17d3bed2bf0cd1c39ad7c7d03b5d36a"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+      "size_bytes": 12306,
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762"
+    }
+  ],
+  "new_payload_files": 12,
+  "new_payload_bytes": 305872,
+  "unchanged_borrowed_files": 1,
+  "queue_registered": false,
+  "runtime_required_candidate_files": 2,
+  "original_runtime_dependencies": "source-index.json and qualification-migration-definition.json. Original Root/Registry/guard/capture/CLI and real resource originals are separate identities, not newly installed or granted by this custody bundle.",
+  "qualification_status": "NOT_VERIFIED; original purpose qualification/role acceptor byte contract repaired. Full original resource authority/runtime applicability not proved."
+}
