@@ -1,0 +1,45 @@
+{
+  "schema": "quant-fabric/actual-closeout-reception/1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "source_commit": "f5c003e157a7ab47501bd8fe25bd23233c6031ef",
+  "thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "host": "durable",
+  "turn": "01a1094b-86a0-7174-8fe1-b5742716411c",
+  "turn_status": "interrupted",
+  "actual_actions": [
+    {
+      "tool": "codex_apps/cloud_threads.read",
+      "arguments": {
+        "limit": 2,
+        "threadId": "01a10811-9227-73d5-94dc-fcefa5d9007c"
+      },
+      "status": "completed"
+    },
+    {
+      "tool": "codex_apps/github.fetch",
+      "arguments": {
+        "url": "https://github.com/aba415319ming/quant-fabric/blob/f5c003e157a7ab47501bd8fe25bd23233c6031ef/evidence/governance-migration-20261005-r1/R5_CLOSEOUT.md"
+      },
+      "status": "completed"
+    },
+    {
+      "tool": "codex_apps/cloud_threads.list_environments",
+      "arguments": {},
+      "status": "completed"
+    }
+  ],
+  "dots_read_fixed_closeout": true,
+  "hermes_claim": false,
+  "formal_decision": false,
+  "registry_consumption": false,
+  "new_financial_allocation": false,
+  "resource_check": "Original engineering funding source/current disposable balance not bound; search did not prove absence. Existing valid upper can delegate without per-child Owner reapproval.",
+  "next_responsibility": "Original Dots coordination and Hub/Hermes governance; no live Hermes claim proven.",
+  "undeployed_candidate_background_execution": false,
+  "new_economic_results": 0,
+  "mac_forwarding_dependency": false,
+  "mac_safe_exit": true,
+  "mac_independent_new_governance_to_research_proven": false,
+  "hub_custody_receipt": "FROZEN_HUB_RECEIPT.json",
+  "scope": "Tool completion proves actual fixed commit fetch; interrupted turn/sleep not formal processing or grant."
+}

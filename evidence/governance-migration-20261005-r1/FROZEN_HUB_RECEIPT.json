@@ -1,0 +1,15 @@
+{
+  "schema": "quant-fabric/frozen-closeout-custody/1",
+  "cutoff_utc": "2026-10-04T23:40:46.517173+00:00",
+  "receiver": "Mac onsite integrator via authenticated SSH443",
+  "location": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/closeout-r5-f5c003e",
+  "git_commit": "f5c003e157a7ab47501bd8fe25bd23233c6031ef",
+  "manifest_sha256": "a738b5bae1b6afa0cde1b753b556f38c3d88c985d5ebf6beb66ebee3324de523",
+  "verified_files": 56,
+  "verified_body_bytes": 259463,
+  "hermes_claim": false,
+  "formal_acceptance": false,
+  "financial_allocation": false,
+  "production_adoption": false,
+  "new_economic_results": 0
+}
