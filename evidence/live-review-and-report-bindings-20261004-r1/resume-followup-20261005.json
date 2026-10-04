@@ -1,0 +1,63 @@
+{
+  "schema": "quant-fabric/resume-custody-and-followup/1",
+  "source_commit": "4d492b06a82b3476a8b0482a0e494b3f5d9a7bae",
+  "hub_custody": {
+    "observed_at_utc": "2026-10-04T19:18:18.888597+00:00",
+    "target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/resume-20261005-4d492b0",
+    "files": 16,
+    "all_hashes_and_bytes_match": true,
+    "receipt_sha256": "810f4d6490f3c3e8bc3ab04ec31ca0e4f2ef2feb0854d6a027c07ae3d9f718d3",
+    "accepted": false
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "sha256": "843530f667293bb88a27be3b8ac5401cf18dbbdb010dd86f7426e3a29e33027a",
+    "coverage": "human-readable increment only, not full backup"
+  },
+  "google": {
+    "stage_id": "1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1",
+    "last_metadata_size": 138895,
+    "last_modified_utc": "2026-10-04T01:37:18.846Z",
+    "new_increment_readback": false,
+    "publisher": "original Dot / original archive_intake_source_correction responsibility"
+  },
+  "cloud": {
+    "thread_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "turn_id": "01a10853-6fd8-7739-8287-2b98041013ad",
+    "latest_observed_status": "inProgress",
+    "shell_execution_of_this_repair_observed": false,
+    "new_repair_commit_observed": false,
+    "prior_verified_head": "8b9dbcc19e3b03006c9b97c6218f0e3743f851f6"
+  },
+  "dot": {
+    "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "latest_observed_turn": "01a1085b-dce1-7612-82cd-992e9137bf35",
+    "latest_observed_status": "interrupted",
+    "cause": "NOT_PROVEN",
+    "archive_child": "01a1046b-4ebd-7415-ad7e-43feff9d204f",
+    "child_actual_publication_of_this_increment": false
+  },
+  "codex_resource_read": {
+    "ordinaryUsageAllowed": true,
+    "usedPercent": 8,
+    "windowDurationMins": 10080,
+    "scope": "signed-in Codex account only; not DeepSeek/Jev monetary grant, not project inventory"
+  },
+  "A_mac_safe_exit": {
+    "fixed_increment_remote_preserved": true,
+    "local_runtime_forwarder_required": false,
+    "scope": "local asset custody / no continuous Mac transport; onsite integration duty retained"
+  },
+  "B_no_mac_end_to_end": {
+    "complete": false,
+    "missing": [
+      "applicable engineering resource/source-version migration",
+      "Hermes independent signature and Registry consumption",
+      "real Worker research result and result-driven successor"
+    ]
+  },
+  "economic_evidence_delta": 0,
+  "paid_Hermes_calls_by_this_integrator": 0,
+  "worker_dispatch_by_this_integrator": 0,
+  "formal_acceptance_created_by_this_integrator": false
+}
