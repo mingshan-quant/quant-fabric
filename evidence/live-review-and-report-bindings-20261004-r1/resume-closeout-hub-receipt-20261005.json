@@ -1,0 +1,55 @@
+{
+  "schema": "quant-fabric/closeout-source-custody-readback/1",
+  "observed_at_utc": "2026-10-04T19:41:58.588592+00:00",
+  "source_commit": "429d7fd6668cd91ae5b7ff173197c8d3e6f4959f",
+  "metadata_commit": "0c56fd5a07411177ab5af6bd03d1ee47e5f89eda",
+  "target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/resume-closeout-20261005-429d7fd",
+  "file_count": 8,
+  "total_bytes": 26603,
+  "files": [
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/CLOSEOUT_20261005.md",
+      "size_bytes": 4345,
+      "sha256": "bc2388e11d46229bc854c55d0bb43c4e03ca74f057b4602ed2c6ad693a0d79fe"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/intake-r5-exact-readback.json",
+      "size_bytes": 3406,
+      "sha256": "b8d8f6fc7ae5e0d7d9b61da76f744bdb03c4a57b07399a6109f0d626a404cca9"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/intake-r5-independent-review.md",
+      "size_bytes": 5711,
+      "sha256": "1559169b309a4f1e135c055aba2bf3b5dc3624ca4b1ce13858324a359987aef5"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/intake-r5-independent-tests.txt",
+      "size_bytes": 3032,
+      "sha256": "edce06b1b93fe07dc8c5b5c8f64e83a2b5850154d0d0b07aa772fdcc1c09e3cf"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/resume-google-readback-20261005.json",
+      "size_bytes": 1532,
+      "sha256": "31e639d951a5d9a7d4edcdc1b94c0b20f851428165b80fddae84b14b962ec4be"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/resume-hub-custody-20261005.json",
+      "size_bytes": 3908,
+      "sha256": "810f4d6490f3c3e8bc3ab04ec31ca0e4f2ef2feb0854d6a027c07ae3d9f718d3"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/resume-followup-20261005.json",
+      "size_bytes": 2728,
+      "sha256": "7056786f62c6c50fb957f9a2dd34d74bd7c91ee8b8213ddbd78c492c5fdd1301"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/resume-closeout-manifest-20261005.json",
+      "size_bytes": 1941,
+      "sha256": "007fa003c273dd469a84e82e97e8bbdf32d9dc0ab965a0d4043a97bdb5239eec"
+    }
+  ],
+  "all_hashes_and_bytes_match": true,
+  "accepted": false,
+  "production_changed": false,
+  "economic_execution": false
+}

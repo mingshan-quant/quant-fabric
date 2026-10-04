@@ -1,0 +1,50 @@
+{
+  "schema": "quant-fabric/resume-delivery-reception/1",
+  "observed_at_utc": "2026-10-04T19:43:01Z",
+  "source_commit": "429d7fd6668cd91ae5b7ff173197c8d3e6f4959f",
+  "metadata_commit": "0c56fd5a07411177ab5af6bd03d1ee47e5f89eda",
+  "cloud_repair": {
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "turn": "01a10853-6fd8-7739-8287-2b98041013ad",
+    "status": "completed",
+    "head": "4af248576d415321522b819343f5565183548311",
+    "independent_scope": "collector existing-claim terminal semantics only",
+    "independent_tests": 17,
+    "independent_failures": 0,
+    "formal_Hermes_acceptance": false,
+    "production": false
+  },
+  "dot_reception": {
+    "thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "send_tool_ack": true,
+    "observed_turn": "01a10870-eaa6-7096-a330-97451d9cfacd",
+    "observed_status": "inProgress",
+    "new_native_Hermes_claim_proven": false,
+    "new_resource_registered_proven": false,
+    "role": "original governance and publication coordination; no duplicate task"
+  },
+  "hub_custody": {
+    "target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/resume-closeout-20261005-429d7fd",
+    "observed_at_utc": "2026-10-04T19:41:58.588592+00:00",
+    "file_count": 8,
+    "total_bytes": 26603,
+    "all_match": true,
+    "production_changed": false,
+    "accepted": false
+  },
+  "google_closeout": {
+    "id": "1gVDzQb6UNOWb0slsz3CREhO0_dftr4xm",
+    "url": "https://drive.google.com/file/d/1gVDzQb6UNOWb0slsz3CREhO0_dftr4xm/view",
+    "bytes": 4345,
+    "sha256": "bc2388e11d46229bc854c55d0bb43c4e03ca74f057b4602ed2c6ad693a0d79fe",
+    "same_content_readback": true,
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "coverage": "new source/limited-review closeout index; raw tests and hash manifest on GitHub/Hub, not full archive"
+  },
+  "economic_result_delta": 0,
+  "independent_positive_delta": 0,
+  "A_assets_preserved_no_local_forwarder": true,
+  "B_no_mac_full_chain": false,
+  "current_blocker": "frozen legacy upper/guard incompatible with current generic engineering review; source-version governance and actual applicable resources not yet proven",
+  "owner_new_login_or_permission_toggle_needed": false
+}
