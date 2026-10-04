@@ -1,0 +1,40 @@
+{
+  "artifact": {
+    "generated_at": "2026-10-03T22:00:15.233655+00:00",
+    "json_sha256": "42c5650942fd43d72153de84060298d4c2d551971e62c8c84d9b8ec8fc26b943",
+    "md_sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+    "seal_sha256": "f2839fe1961e24fc3ee508bbfe6450e5f631a258f1e06c02e7150e28174f2d64",
+    "source_observed_at": "2026-10-03T22:00:02.969013+00:00"
+  },
+  "attempted_at": "2026-10-03T22:05:33.187436+00:00",
+  "deadline_at": "2026-10-03T22:10:00+00:00",
+  "destination_identity": "9ed501a3c9bb5d81c9e1ebf92d6dd9ec9e434704699a4d0c0c91406aca89dc62",
+  "job_id": "fa3182fe5911",
+  "kind": "MAIN",
+  "late_start": false,
+  "message_sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+  "report_id": "qf-daily-20261004-bj0600",
+  "revision": 1,
+  "scheduled_at": "2026-10-03T22:05:00+00:00",
+  "sent_at": "2026-10-03T22:05:38.271497+00:00",
+  "source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6",
+  "status": "SENT",
+  "transport_deadline_seconds": 30,
+  "transport_receipt": {
+    "delivered": null,
+    "message_id": "ROBOT1.0_kW7AgN2eQMLi7QRa9eW-QqU6eDIbS9h5DcYFWQGvA1hMBg.lH5uG.IX0u5CGC39Ibr2lgAkm7ozm2f46ATG9mctG81ovPjw88HwjHppK6Gc!",
+    "skipped": null,
+    "status": null,
+    "success": true,
+    "unverified": null,
+    "verification_status": null,
+    "verified": null
+  },
+  "transport_receipt_sha256": "a404daeda50a34207326605649ea3f2c71f0265c91f93b84c5427a35fbd6f09a",
+  "window": {
+    "end": "2026-10-03T22:00:00+00:00",
+    "interval": "[start,end)",
+    "start": "2026-10-02T22:00:00+00:00",
+    "timezone": "Asia/Shanghai"
+  }
+}

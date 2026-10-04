@@ -1,0 +1,12 @@
+{
+  "json": {
+    "path": "revisions/0001.json",
+    "sha256": "42c5650942fd43d72153de84060298d4c2d551971e62c8c84d9b8ec8fc26b943"
+  },
+  "md": {
+    "path": "revisions/0001.md",
+    "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f"
+  },
+  "report_id": "qf-daily-20261004-bj0600",
+  "source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6"
+}

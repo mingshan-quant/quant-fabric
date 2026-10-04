@@ -1,0 +1,211 @@
+{
+  "schema": "quant-fabric/missing-live-binding-reception/1",
+  "observed_at_utc": "2026-10-04T01:12:08.222769+00:00",
+  "actor": "original Mac integrator via authenticated SSH443",
+  "read_only": true,
+  "installed_bindings": [
+    {
+      "requested_path": "/opt/quant-fabric/10_scripts/canonical_delivery_notification_dispatch.py",
+      "resolved_path": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "is_symlink": true,
+      "bytes": 11855,
+      "sha256": "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "resolved_path": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "is_symlink": false,
+      "bytes": 11855,
+      "sha256": "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py",
+      "resolved_path": "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py",
+      "is_symlink": false,
+      "bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/10_scripts/active_root_contract.py",
+      "resolved_path": "/opt/quant-fabric/10_scripts/active_root_contract.py",
+      "is_symlink": false,
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    }
+  ],
+  "active_root": {
+    "selector": "load_active_root(ROOT)",
+    "loader": {
+      "requested_path": "/opt/quant-fabric/10_scripts/active_root_contract.py",
+      "resolved_path": "/opt/quant-fabric/10_scripts/active_root_contract.py",
+      "is_symlink": false,
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    "pointer": {
+      "requested_path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "resolved_path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "is_symlink": false,
+      "bytes": 3236,
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d"
+    },
+    "selected_object": {
+      "requested_path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "resolved_path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "is_symlink": false,
+      "bytes": 8267,
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+    },
+    "declared_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "hash_matches": true
+  },
+  "job_binding": {
+    "containing_file": {
+      "requested_path": "/opt/quant-fabric/09_configs/hermes/cron/jobs.json",
+      "resolved_path": "/opt/quant-fabric/09_configs/hermes/cron/jobs.json",
+      "is_symlink": false,
+      "bytes": 71502,
+      "sha256": "845afa95e371b6a328524505977bd3458fe18a29b1b515e9e21fa4ff2cf9a5e4"
+    },
+    "row": [
+      {
+        "id": "d786d873fc34",
+        "name": "codex-window-and-delivery-observer",
+        "enabled": true,
+        "no_agent": true,
+        "script": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+        "schedule": {
+          "display": "every 10m",
+          "kind": "interval",
+          "minutes": 10
+        },
+        "last_run_at": "2026-10-04T09:10:37.779896+08:00",
+        "last_status": "ok",
+        "next_run_at": "2026-10-04T09:20:37.779896+08:00"
+      }
+    ]
+  },
+  "jobs_summary": {
+    "total": 43,
+    "enabled_agent_job_ids": [
+      "157960a3d7e7"
+    ]
+  },
+  "report_binding": {
+    "report_id": "qf-daily-20261004-bj0600",
+    "source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6",
+    "json_hash_match": true,
+    "md_hash_match": true
+  },
+  "notifier_call_graph": {
+    "main": [
+      "refresh",
+      "confirmed_identities",
+      "hermes send",
+      "acknowledge_notification",
+      "refresh"
+    ],
+    "refresh": [
+      "discover_new",
+      "consume_acceptances",
+      "project"
+    ],
+    "claim_native_review": false,
+    "applicable_review_resource_consumer": false,
+    "claim_absence_scope": "Exact installed notifier -> Registry refresh; not a claim of all-system absence",
+    "existing_signed_result_consumer": "consume_acceptances validates previously signed acceptance; not review production"
+  },
+  "source_body_transfer_reason": "Only the three actual installed reporting scripts and five real selected report originals; notifier/Registry matched known Git bodies so metadata only.",
+  "report_originals": [
+    {
+      "requested_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/seal.json",
+      "resolved_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/seal.json",
+      "is_symlink": false,
+      "bytes": 415,
+      "sha256": "f2839fe1961e24fc3ee508bbfe6450e5f631a258f1e06c02e7150e28174f2d64",
+      "package_path": "report-originals/seal.json"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/current.json",
+      "resolved_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/current.json",
+      "is_symlink": false,
+      "bytes": 397,
+      "sha256": "44e1697f2f00f3ca2bc14f7272d8441077bc20038bfa3639789e983a9ac9f9c3",
+      "package_path": "report-originals/current.json"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/delivery.json",
+      "resolved_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/delivery.json",
+      "is_symlink": false,
+      "bytes": 1646,
+      "sha256": "774a7a5258230871d7e317b2728235902c9540bdb6541f0661a67a384ef4a8b3",
+      "package_path": "report-originals/delivery.json"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/revisions/0001.json",
+      "resolved_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/revisions/0001.json",
+      "is_symlink": false,
+      "bytes": 290970,
+      "sha256": "42c5650942fd43d72153de84060298d4c2d551971e62c8c84d9b8ec8fc26b943",
+      "package_path": "report-originals/revisions/0001.json"
+    },
+    {
+      "requested_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/revisions/0001.md",
+      "resolved_path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261004-bj0600/revisions/0001.md",
+      "is_symlink": false,
+      "bytes": 4272,
+      "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f",
+      "package_path": "report-originals/revisions/0001.md"
+    }
+  ],
+  "report_source_bindings": [
+    {
+      "requested_path": "/opt/quant-fabric/10_scripts/operating_report.py",
+      "resolved_path": "/opt/quant-fabric/10_scripts/operating_report.py",
+      "is_symlink": false,
+      "bytes": 84577,
+      "sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69",
+      "existing_git_source": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/operating_report.py",
+        "exact_live_match": true
+      }
+    },
+    {
+      "requested_path": "/opt/quant-fabric/10_scripts/reporting_snapshot.py",
+      "resolved_path": "/opt/quant-fabric/10_scripts/reporting_snapshot.py",
+      "is_symlink": false,
+      "bytes": 68166,
+      "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850",
+      "existing_git_source": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/reporting_snapshot.py",
+        "exact_live_match": true
+      }
+    },
+    {
+      "requested_path": "/opt/quant-fabric/10_scripts/reporting_dimensions.py",
+      "resolved_path": "/opt/quant-fabric/10_scripts/reporting_dimensions.py",
+      "is_symlink": false,
+      "bytes": 40689,
+      "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841",
+      "existing_git_source": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/reporting_dimensions.py",
+        "exact_live_match": true
+      }
+    }
+  ],
+  "raw_collector_input": {
+    "sha256": "10b779b27d6b57b416ececb0488052b1c2777d615de2316c15e0fc153643dd40",
+    "bytes": 522642,
+    "storage": "original Mac/Hub controlled evidence; do not duplicate full embedded sources"
+  },
+  "stages": {
+    "new_native_review_started": false,
+    "independent_acceptance": false,
+    "production_deployment": false,
+    "new_research_allocation": false,
+    "request002_released": false
+  }
+}

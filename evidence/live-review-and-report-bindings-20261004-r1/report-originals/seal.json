@@ -1,0 +1,14 @@
+{
+  "authority": "DERIVED_REPORT_ID_NOT_CANONICAL",
+  "immutable": true,
+  "report_id": "qf-daily-20261004-bj0600",
+  "schedule_lag_seconds": 2.969013,
+  "scheduled_at": "2026-10-03T22:00:00+00:00",
+  "sealed_at": "2026-10-03T22:00:02.969013+00:00",
+  "window": {
+    "end": "2026-10-03T22:00:00+00:00",
+    "interval": "[start,end)",
+    "start": "2026-10-02T22:00:00+00:00",
+    "timezone": "Asia/Shanghai"
+  }
+}

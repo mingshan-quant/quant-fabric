@@ -1,0 +1,41 @@
+{
+  "schema": "quant-fabric/live-contract-source-package/1",
+  "observed_at_utc": "2026-10-04T01:12:08.222769+00:00",
+  "repository_id": 1400728485,
+  "files": [
+    {
+      "path": "live-contract-bindings.json",
+      "bytes": 8825,
+      "sha256": "8ec8ebcda85f58d632c9070fccbbdebcf62358582de79b9a86774417744b2781"
+    },
+    {
+      "path": "report-originals/current.json",
+      "bytes": 397,
+      "sha256": "44e1697f2f00f3ca2bc14f7272d8441077bc20038bfa3639789e983a9ac9f9c3"
+    },
+    {
+      "path": "report-originals/delivery.json",
+      "bytes": 1646,
+      "sha256": "774a7a5258230871d7e317b2728235902c9540bdb6541f0661a67a384ef4a8b3"
+    },
+    {
+      "path": "report-originals/revisions/0001.json",
+      "bytes": 290970,
+      "sha256": "42c5650942fd43d72153de84060298d4c2d551971e62c8c84d9b8ec8fc26b943"
+    },
+    {
+      "path": "report-originals/revisions/0001.md",
+      "bytes": 4272,
+      "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f"
+    },
+    {
+      "path": "report-originals/seal.json",
+      "bytes": 415,
+      "sha256": "f2839fe1961e24fc3ee508bbfe6450e5f631a258f1e06c02e7150e28174f2d64"
+    }
+  ],
+  "read_only_collection": true,
+  "acceptance": false,
+  "production_execution": false,
+  "economic_runs": 0
+}
