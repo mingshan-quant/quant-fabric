@@ -1,0 +1,59 @@
+{
+  "schema": "quant-fabric/independent-report-identity-review/1",
+  "reviewer": "Leibniz / 01a10476-8232-7e92-9fac-372b502d9cb0",
+  "participated_in_implementation": false,
+  "head": "b11cdd529ffbe4eab22da406ee938b596258c61e",
+  "payload": "9fdfaee77d43926e455dd9e44eb7077421d8d98b",
+  "namespace": "evidence/report-delivery-identity-r4-20261004",
+  "verdict": "GO_LIMITED_REPORT_DELIVERY_IDENTITY_REPAIR",
+  "manifest": {
+    "files": 7,
+    "bytes": 105071,
+    "all_hashes_bytes_and_git_blobs_match": true
+  },
+  "candidate_sha256": "32513deac50394b6156e4a8e962c02d0ccb52c70efeb330204ffeacc209a3722",
+  "tests": {
+    "r4": 8,
+    "r3": 10,
+    "additional_negatives": 44,
+    "all_passed": true
+  },
+  "negative_coverage": [
+    "source/report/revision mismatch",
+    "UNKNOWN",
+    "boolean/noninteger revision",
+    "missing fields",
+    "exact and historical renderer branches"
+  ],
+  "positive_coverage": [
+    "actual fixed binding",
+    "pre-send absence of receipt",
+    "legacy MAIN and new current coexisting"
+  ],
+  "ast_changes": {
+    "added": [
+      "_main_delivery_bound"
+    ],
+    "changed": [
+      "read_ready",
+      "_correction_delivery_bound"
+    ],
+    "renderers_fact_identity_generation_and_seal_unchanged": true
+  },
+  "old_md": {
+    "bytes": 4272,
+    "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f"
+  },
+  "originals_and_r3_history_unchanged": true,
+  "network_or_database_or_production_or_sender_calls": 0,
+  "not_verified": [
+    "complete correction sender chain",
+    "natural delivery",
+    "performance",
+    "live CAS deployment"
+  ],
+  "formal_Hermes_signature": false,
+  "Registry_consumption": false,
+  "production_accepted": false,
+  "economic_evidence": false
+}

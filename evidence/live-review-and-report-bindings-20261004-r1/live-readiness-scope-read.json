@@ -1,0 +1,162 @@
+{
+  "schema": "quant-fabric/live-readiness-scope-read/1",
+  "observed_at_utc": "2026-10-04T02:01:18.422914+00:00",
+  "read_only": true,
+  "objects": [
+    {
+      "path": "04_reports/live_small_readiness.json",
+      "bytes": 2266,
+      "sha256": "38a534777729859c19a0060d8670f4fc8814fb023f9e89f8b16bb1050c38a10c",
+      "content": {
+        "assessment_date": "2026-06-02T02:41:09.186407+00:00",
+        "version": "2.0",
+        "status": "WITHDRAWN_ALL_CANDIDATES",
+        "live_canary": {
+          "tier": "L_futures",
+          "state": "RUNNING",
+          "trades": 0,
+          "uptime_hours": 7.5,
+          "pipeline_verified": true
+        },
+        "dry_run": {
+          "HBS": {
+            "closed_trades": 0,
+            "open_trades": 1,
+            "net_pnl": 0
+          },
+          "PTP_fixed": {
+            "closed_trades": 1,
+            "net_pnl": -4.62,
+            "verdict": "FEE_EROSION"
+          }
+        },
+        "external_scout_v1": {
+          "Strategy003": {
+            "trades": 12,
+            "wr": 100,
+            "verdict": "PROMOTE_CROSS_PAIR"
+          },
+          "Strategy004": {
+            "trades": 14,
+            "wr": 92.86,
+            "verdict": "PROMOTE_CROSS_PAIR"
+          }
+        },
+        "strongest_candidates": [
+          "Strategy003 (external, 100% WR, 12t) — needs cross-pair",
+          "Strategy004 (external, 92.9% WR, 14t) — needs cross-pair",
+          "HourBasedStrategy (backtest +6.785 90d, dry-run 1 open) — needs 20+ closed",
+          "PTP_v3 (backtest +2.50, 62.5% WR) — needs dry-run deployment"
+        ],
+        "blockers": [
+          "Strategy005: net -1.666, WR 14.3%, PF 0.47 — NO",
+          "No strategy has 20+ fee-positive dry-run trades",
+          "Live canary 0 trades in 70h+",
+          "FreqAI backtest only, no dry-run",
+          "BbandRsi evidence not yet parsed",
+          "Strategy003 3 trades too thin"
+        ],
+        "gates": [
+          "external_cross_pair",
+          "external_cross_tf",
+          "fee_sustainability",
+          "20+_dry_run_trades",
+          "live_canary_first_fill",
+          "明山_live_small_auth"
+        ],
+        "expired_at": "2026-06-05T00:26:09.220713+00:00",
+        "expired_reason": "Superseded by new evidence on 2026-06-04T23:06 UTC. Strategy005 went from +0.142/25%WR to -0.703/16.7%WR. External strategies (Strategy003/004) high-WR mirage debunked (net negative after fee). All candidates need re-evaluation.",
+        "current_verdict": "ALL CANDIDATES WITHDRAWN. FreqAI backtest strongest but needs cross-pair + dry-run. Strategy005 net negative. No live_small activation under any current evidence.",
+        "withdrawn_at": "2026-06-05T00:47:49.373015+00:00",
+        "withdrawn_reason": "Strategy005 deteriorated to 7 closed/-1.666/14.3%WR/PF0.47. No strategy meets minimum live_small evidence threshold (20+ fee-positive dry-run trades, WR≥30%, PF>1.0)."
+      }
+    },
+    {
+      "path": "04_reports/live_readiness_gaps_v3_20260922.json",
+      "bytes": 4007,
+      "sha256": "ca5c7fb426dd8d567a30104bf6010690d658e441981f1c4687f320e81d82d3a6",
+      "content": {
+        "schema": "live_readiness_gaps_v3",
+        "generated_at": "2026-09-21T17:48:02.682189+00:00",
+        "note": "supersedes v1 wording; removes any 'principle consent pending' framing; G2/G3 start from EXISTING explicit records; missing VALUES listed as configuration gaps only; no guessing, no account-mode switching",
+        "reused_explicit_records": {
+          "live_small_envelope_2026-08-20": {
+            "source": "Owner conditional authorization (standing) + USER profile",
+            "values": [
+              "BNB/USDT:USDT perpetual",
+              "isolated margin",
+              "trial size 50-100 U",
+              "margin per trade 20-50 U",
+              "leverage 2-5x candidate"
+            ],
+            "meaning": "reuse as the established paper/sim configuration baseline and as the binding candidate when live activation is considered"
+          },
+          "account_facts": {
+            "multiAssetsMargin": true,
+            "account_mode": "CROSS",
+            "candidate_configs": "isolated",
+            "adapter_requirement": "CROSS",
+            "conflict": "account mode vs candidate configs — resolution requires an account/config decision; NOT auto-switched"
+          }
+        },
+        "gaps": [
+          {
+            "id": "G1_strategy_evidence",
+            "missing": "合格的、成本后为正且经独立验证的策略证据（当前 0；三次 R10 与 r9 三子全负）——门槛本身，不用工程通过替代",
+            "owner": "研究线"
+          },
+          {
+            "id": "G2_account_binding",
+            "missing": "账户/配置绑定的实操决定：在既有明确配置基线（上面复用段）与账户 CROSS 事实之间选定绑定方式；涉及真实账户模式时只记录缺口，不自动切换",
+            "owner": "账户决策（明山）"
+          },
+          {
+            "id": "G3_risk_values",
+            "missing": "真值上缺失的具体数值：单日最大亏损限额；（其他值——单笔保证金/杠杆/试盘总额——已有明确记录可直接复用，不重新猜）",
+            "owner": "明山（一个数值即可）"
+          },
+          {
+            "id": "G4_reconciliation",
+            "missing": "订单/成交对账来源未接线（NO_ACCOUNT_ORDER_SOURCE）＋真实执行证明（授权后）；软件准备可先行",
+            "owner": "准备（权限内）＋授权后执行"
+          },
+          {
+            "id": "G5_scope",
+            "missing": "授权范围记录闭合（gates 0/6）",
+            "owner": "治理链"
+          }
+        ],
+        "principle_consent": "不再作为缺口类别出现（已获批准）；实盘缺口仅剩：证据阈值、绑定决定、一个缺失数值、对账接线、范围闭合",
+        "in_authority_now": "研究/仿真/软件/对账准备继续；本载荷不委派通用 Agent 自主买卖/开启真钱/代管账户",
+        "additional_existing_records_20260921": {
+          "canary_plumbing_config": {
+            "path": "09_configs/freqtrade/config_live_canary_L_futures.json",
+            "capital_limit": 100,
+            "daily_loss_limit": 10,
+            "note": "plumbing canary only, NOT profit live_small — reusable precedent, not the live_small authorization"
+          },
+          "authorization_scope_draft": {
+            "path": "09_configs/authorization_scope/authorization_scope_default_draft.json",
+            "capital_limit": 0,
+            "daily_loss_limit": 0,
+            "mode": "simulation_only",
+            "leverage_range": [
+              "simulation_only"
+            ],
+            "note": "draft scope locked at 0/0 sim-only; lifting requires real-mode values (config gap, not principle)"
+          },
+          "reused_baseline": "LIVE_SMALL envelope (BNB/USDT isolated; 50-100U trial; 20-50U/trade; 2-5x) remains the established candidate baseline"
+        },
+        "G3_refined": "可复用：金丝雀 100/10（金丝雀域）、授权草稿 0/0（sim-only）、LIVE_SMALL 信封值；真实缺失：实盘模式 capital_limit/daily_loss_limit 的最终数值与账户绑定（配置缺口；不猜、不自动切模式）",
+        "r55_update": {
+          "G1": "no qualifying strategy; successor line paused at constructibility (M1/M2); child-05 observation not promoted",
+          "G2": "unchanged (binding decision, owner)",
+          "G3": "unchanged (single missing daily-loss value; margin/leverage/trial size reusable)",
+          "G4": "tool ready (synthetic non-empty self-test PASS; real closed-loop awaits first actual fill)",
+          "G5": "draft 0/0 sim-only unchanged"
+        }
+      }
+    }
+  ],
+  "scope_note": "Fresh file identity only. Content assessment dates are historical; current account mode/risk values and complete financial readiness were not reprobed. Historical canary rules are not live_small permission."
+}

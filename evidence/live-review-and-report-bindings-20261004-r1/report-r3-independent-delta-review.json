@@ -1,0 +1,50 @@
+{
+  "schema": "quant-fabric/independent-report-delta-review/1",
+  "reviewer": "Leibniz / 01a10476-8232-7e92-9fac-372b502d9cb0",
+  "participated_in_implementation": false,
+  "payload_commit": "a9fad928786deaee18d2ac5688deb4502f7492a0",
+  "scope": "Two display functions, fixed original binding and isolated sealed report replay",
+  "verdict": "GO_LIMITED_REPORT_DISPLAY_DELTA",
+  "tests": 10,
+  "tests_passed": 10,
+  "originals": 6,
+  "original_bytes": 306525,
+  "full_source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6",
+  "ast_changed": [
+    "operating_report._owner_first_screen",
+    "operating_report._compact_operating_markdown"
+  ],
+  "ast_guards_unchanged": true,
+  "original_md": {
+    "bytes": 4272,
+    "sha256": "7ffa0c46debcb4da3251ed19b1ea4b187660b6b2147623acc3bba4f9af40008f"
+  },
+  "negative_cases_rejected": [
+    "fixed original byte drift",
+    "current identity drift",
+    "path traversal"
+  ],
+  "inherited_counterexample": {
+    "input": "temporary delivery.json.source_identity changed only",
+    "observed": "r2 and r3 read_ready still READY",
+    "introduced_by_display_delta": false,
+    "boundary": "READY does not prove all delivery semantic identity fields",
+    "original_cloud_receiving": "Sent once on original thread; no production write"
+  },
+  "not_verified": [
+    "live collector raw replay",
+    "natural delivery",
+    "15s performance",
+    "Hermes formal signature",
+    "Registry consumption"
+  ],
+  "side_effects": {
+    "network": 0,
+    "databases": 0,
+    "external_subprocesses": 0,
+    "collector": 0,
+    "sender": 0
+  },
+  "production_accepted": false,
+  "economic_evidence": false
+}

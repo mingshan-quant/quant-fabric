@@ -1,0 +1,86 @@
+{
+  "schema": "quant-fabric/resume-evidence-manifest/1",
+  "repository_id": 1400728485,
+  "original_mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "files": [
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/google-current-readback.json",
+      "bytes": 1552,
+      "sha256": "bea0b7249ca4bfce6c5407620f4e10e84fdb7fe7fcb84518bf12398719b568d7"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/live-readiness-scope-read.json",
+      "bytes": 8061,
+      "sha256": "7c9c767a672e4212c290511e48e7b23341efbe91d0a5ac4de7cb44561d58381a"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/report-r3-hub-custody-readback.json",
+      "bytes": 4286,
+      "sha256": "d8e8f6762bface8bed32e7d6e8913683a1c717f79650fa82dce8bd8e72fd3fa6"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/report-r3-independent-delta-review.json",
+      "bytes": 1668,
+      "sha256": "736f2691c6e7316fa2b081d6e7087fd218c689609a2909fb8576838cf4b0312b"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/report-r4-independent-delta-review.json",
+      "bytes": 1738,
+      "sha256": "74ce5a5046d2486a8b9052769e93cd2858e56b7b69efab6abdb8200c2057b805"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/resume-live-20261005.json",
+      "bytes": 10672,
+      "sha256": "1e20bfbc95aac87d598f951d6696a1f7e1f24ec3580d8580551cf13c4e9d6d85"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/review-applicability-20261005.json",
+      "bytes": 1061,
+      "sha256": "37b37c3c7e88ba0895f2699f8102ea1ab9958faa9868545f6b39fc5c1e468c16"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/bridge-natural-replay-20261005.json",
+      "bytes": 6504,
+      "sha256": "9c8142dafd76a029f538ab857cde84dc47029ca03de78535ee1f26ccf3085703"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/worker-live-20261005.json",
+      "bytes": 2338,
+      "sha256": "108561953d23a24b3b62a3651df7bd7f4b4759669db7828f0ab1b25d771e15ad"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/RESUME_20261005.md",
+      "bytes": 4517,
+      "sha256": "54413b771d7a384a0e4ecdbfb663a9e3b03f753f1441ac146f83bf749ee6184c"
+    },
+    {
+      "path": "tools/engineering_review_applicability.py",
+      "bytes": 4153,
+      "sha256": "ecfb57cceb1946b6b1657dcfc7fe9ecb6f9ea58a523906be9613da56993f28f2"
+    },
+    {
+      "path": "tests/test_engineering_review_applicability.py",
+      "bytes": 3488,
+      "sha256": "916409407f8fdce64359c591f0a08b101976aebb58dd752198f2afef6f5b2f50"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/intake-r4-independent/review-tests.txt",
+      "bytes": 4550,
+      "sha256": "1dd5958643aaec2134495caabf173ade3ee9001c524f60242296764307d1bd35"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/intake-r4-independent/review.json",
+      "bytes": 1911,
+      "sha256": "d7794ba5f5eec1902c4f7295fc6711be748a48818c14f6b07d413566ecdc0875"
+    },
+    {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/intake-r4-independent/test_independent_review.py",
+      "bytes": 8022,
+      "sha256": "845a93a575ad2aa16b06bef276a35ebf03d29419a6bbdf68fe43d5be05f553b6"
+    }
+  ],
+  "total_bytes": 64521,
+  "independent_accepted": false,
+  "production_deployed": false,
+  "economic_evidence_created": false
+}

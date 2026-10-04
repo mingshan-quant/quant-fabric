@@ -1,0 +1,24 @@
+{
+  "schema": "quant-fabric/independent-intake-review/1",
+  "reviewer": "Russell / 01a1084b-40bd-75b1-b223-addcdcee4d94",
+  "implementation_participation": false,
+  "reviewed_commit": "8b9dbcc19e3b03006c9b97c6218f0e3743f851f6",
+  "scope": "original role/argv compatibility and isolated existing-claim collection transitions",
+  "verdict": "NO_RUNTIME_GO_P2_COUNTEREXAMPLE",
+  "tests": {"total": 18, "passed": 16, "failed": 2, "exit_code": 1, "seconds": 5.613},
+  "counterexamples": [
+    {"execution_reason": "timeout", "native_exit_code": 0, "capture_exit_code": 124, "actual_phase": "CAPTURED_AWAITING_ACCEPTANCE", "expected_phase": "CAPTURE_FAILED"},
+    {"execution_reason": "interrupted", "wrapper_signal": 15, "native_exit_code": 0, "capture_exit_code": 143, "actual_phase": "CAPTURED_AWAITING_ACCEPTANCE", "expected_phase": "CAPTURE_FAILED"}
+  ],
+  "introduced_by_r4_role_patch": false,
+  "direct_false_acceptance_or_authority_bypass_proven": false,
+  "test_source_sha256": "845a93a575ad2aa16b06bef276a35ebf03d29419a6bbdf68fe43d5be05f553b6",
+  "test_output_sha256": "1dd5958643aaec2134495caabf173ade3ee9001c524f60242296764307d1bd35",
+  "source_transfer": "original exact text returned by reviewer; main independently hashed both files",
+  "reproduction": "Original pinned r4 byte_graph_probe/original_contract_probe with exact original guard/native source environment; python3 -m unittest -v test_original_contracts test_independent_review",
+  "authority_note": "Recovery harness deliberately isolates authorize/native_resource; no applicability or grant is established. Real capture collection is used; submit/reserve/execute/network are forbidden.",
+  "no_network_model_worker_signature_or_production_calls": true,
+  "formal_Hermes_signature": false,
+  "Registry_consumption": false,
+  "next_receiver": "original Cloud 01a0fea2-92db-7268-a6ac-326d6661102f / turn01a10853-6fd8-7739-8287-2b98041013ad"
+}

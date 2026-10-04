@@ -1,0 +1,40 @@
+{
+  "schema": "quant-fabric/google-current-source-readback/1",
+  "assembled_at_utc": "2026-10-04T02:20:26Z",
+  "stage": {
+    "id": "1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1",
+    "bytes": 138895,
+    "sha256": "b21a86b4a15ea007970e8df1714d3580a19cd73cddec2157fc46973e9f211704",
+    "modified_time": "2026-10-04T01:37:18.846Z",
+    "verified_full_text": true,
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "scope": "existing477572/90cb inputs indexed; no claim all later current sources uploaded"
+  },
+  "loader": {
+    "id": "1a0JqMHkzCxfQyZ-elpjaqPnY9zk9xi5j",
+    "bytes": 108615,
+    "modified_at_utc": "2026-10-04T01:40:44.711Z",
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "metadata_verified_by_mac": true,
+    "prior_full_readback": {
+      "actor": "original Dot",
+      "bytes": 108615,
+      "sha256": "399b9aaab40e0890a66194dd7570a49b83608e1c30badc5f9987f3967f367bd3"
+    },
+    "mac_raw_file_reference": {
+      "result": "HTTP_403",
+      "retried": false,
+      "alternate_route_or_inline_base64_used_after_refusal": false,
+      "complete_raw_readback_by_mac": false
+    }
+  },
+  "new_current_receipts": {
+    "hub_custody": "GitHub+Hub verified",
+    "docs_review": "GitHub saved",
+    "native_withdrawal": "GitHub saved / existing loader01 updated by original publisher",
+    "mac_obsidian": "human-readable limited increment verified",
+    "latest_r3_custody_and_r4_review": "pending original publisher increment, not claimed Google complete"
+  },
+  "protected02_retried": false,
+  "whole_hub_database_exported": false
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "quant-fabric/engineering-review-applicability/1",
+  "observed_at_utc": "2026-10-04T19:03:56.452576+00:00",
+  "status": "INCOMPATIBLE_FROZEN_RESOURCE_CONTRACT",
+  "reasons": [
+    "ORIGINAL_UPPER_HAS_NO_CANDIDATE_REQUIRED_COST_PERMISSION",
+    "ORIGINAL_UPPER_ABSOLUTE_WINDOW_EXPIRED",
+    "LEGACY_RECEIVER_DISABLED"
+  ],
+  "current_candidate_can_use_this_legacy_upper": false,
+  "research_child_in_date": true,
+  "research_child_budget_is_engineering_review_budget": false,
+  "resource_inventory_and_cost_quote": "NOT_CHECKED_BY_THIS_CLASSIFIER",
+  "ordinary_owner_delegation_missing": "NOT_INFERRED",
+  "next_receiver": "original Dot / Cloud / Hermes governance chain",
+  "next_action": "versioned original-governance compatibility decision; preserve old upper and debits",
+  "effects": {
+    "grant": false,
+    "claim": false,
+    "native_call": false,
+    "signature": false,
+    "deployment": false,
+    "economic_execution": false
+  },
+  "scope": "SSH-observed selected fields, not full source authentication or full guard qualification"
+}

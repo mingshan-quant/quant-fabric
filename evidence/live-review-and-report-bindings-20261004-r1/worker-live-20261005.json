@@ -1,0 +1,82 @@
+{
+  "observed_at_utc": "2026-10-04T19:12:02.641422+00:00",
+  "read_only": true,
+  "14_ledgers/latest_node_state.json": {
+    "bytes": 16420,
+    "sha256": "4891432a2d845d75927f230b836d3b4759f9eb7f646ab77f8031a124f7449873",
+    "top_level_keys": [
+      "event",
+      "generated_at",
+      "updated_at",
+      "source",
+      "active_worker_nodes",
+      "retired_worker_nodes_excluded",
+      "workers"
+    ],
+    "selected": {
+      "generated_at": "2026-10-04T19:11:00.516785+00:00",
+      "updated_at": "2026-10-04T19:11:00.516797+00:00"
+    },
+    "local-01": {
+      "node_id": "local-01",
+      "hostname": "华为笔记本",
+      "worker_version": "1.1.23.132",
+      "last_seen": "2026-10-04T19:10:59.603155+00:00",
+      "current_task": "",
+      "canonical_authoritative": true,
+      "status": "medium"
+    }
+  },
+  "14_ledgers/durable_worker_autonomy_state.json": {
+    "bytes": 6698,
+    "sha256": "2f5414f9f3a10b60f96581d50ddf3b08f3fb0aced2c4edb5fa60ed110c50996a",
+    "top_level_keys": [
+      "schema_version",
+      "event",
+      "generated_at",
+      "status",
+      "canonical_closure_eligible",
+      "hub_canonical_review_required",
+      "desired_worker_identity",
+      "topology",
+      "workers",
+      "lease_continuity_proofs",
+      "update_proofs",
+      "startup_governance_proofs",
+      "supervisor_recovery_proofs",
+      "upgrade_intervention_state",
+      "node_credential_isolation",
+      "active_control_plane_owner",
+      "wait_classification",
+      "truth_semantics",
+      "engineering_value_metrics",
+      "trading_hard_gates",
+      "state_fingerprint"
+    ],
+    "selected": {
+      "generated_at": "2026-10-04T19:12:02.140803+00:00",
+      "status": "DURABLE_AUTONOMY_PROVEN"
+    },
+    "local-01": {
+      "node_id": "local-01",
+      "worker_version": "1.1.23.132",
+      "heartbeat_timestamp": "2026-10-04T19:11:00.511678+00:00",
+      "current_task": "",
+      "canonical_authoritative": true
+    }
+  },
+  "14_ledgers/worker_immunity_state.json": {
+    "bytes": 781,
+    "sha256": "00a0e0e80be1e240294d28b73621c134e722d905719583e4cc871ee336c8ac7f",
+    "top_level_keys": [
+      "updated_at",
+      "state_key",
+      "last_evidence_path",
+      "last_evidence_hash",
+      "last_result_at"
+    ],
+    "selected": {
+      "updated_at": "2026-10-04T19:05:40.460323+00:00"
+    }
+  }
+}

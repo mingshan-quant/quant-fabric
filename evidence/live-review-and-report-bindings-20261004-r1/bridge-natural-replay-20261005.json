@@ -1,0 +1,135 @@
+{
+  "observed_at_utc": "2026-10-04T19:09:54.950557+00:00",
+  "read_only": true,
+  "bridge_latest": {
+    "path": "11_packages/github-delivery/latest.json",
+    "bytes": 487,
+    "sha256": "49f30ac5409cf5a4a7c1ce50b93692cd52f80d212b4eeb26650336113a8fb167",
+    "body": {
+      "attempt_epoch": 1791140401.7230055,
+      "control_commit": "500cfa174565d23797aece4c789b0ba1a008f94b",
+      "deliveries": [
+        {
+          "delivery_identity": "7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df",
+          "feedback_commit": "01ade16e2c0dbc35ea394fbd54357f66ad989ccc",
+          "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+        }
+      ],
+      "economic_evidence_created": false,
+      "production_execution": false,
+      "status": "COMPLETED",
+      "trigger": "hub_cognitive_observer"
+    }
+  },
+  "bridge_receipt": {
+    "path": "04_reports/github_delivery_custody/7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df/receipt.json",
+    "bytes": 823,
+    "sha256": "c2b7e276869734b79269680b97f96107ee740468985d989512f872d14fe72822",
+    "body": {
+      "branch": "codex/source24-loader-offline-20261003",
+      "commit": "d05e1dcfbccb7923e419bc038943fa31662d2cd2",
+      "delivery_identity": "7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df",
+      "economic_evidence_created": false,
+      "independent_acceptance": false,
+      "manifest_sha256": "446bc66a1e8cda02ea6a6f77d423c64952d56454c87d9a590fd9b453875bc545",
+      "packet_commit": "a9fad928786deaee18d2ac5688deb4502f7492a0",
+      "producer": "cloud-hub-01",
+      "production_execution": false,
+      "received_at_utc": "2026-10-04T02:13:10.244088+00:00",
+      "repository": "aba415319ming/quant-fabric",
+      "repository_id": 1400728485,
+      "schema": "quant-fabric/hub-github-custody-receipt/1",
+      "status": "STAGED_VERIFIED_NOT_ACCEPTED",
+      "task_id": "source24-loader-offline-20261003-report-live-r3-custody",
+      "verified_files": 15
+    }
+  },
+  "bridge_config": {
+    "path": "09_configs/github-delivery/receiver.json",
+    "bytes": 666,
+    "sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+    "body": {
+      "schema": "quant-fabric/hub-github-receiver-config/1",
+      "enabled": true,
+      "production_execution": false,
+      "minimum_poll_seconds": 300,
+      "identity_file": "/opt/quant-fabric/09_configs/github-delivery/quant-fabric-ed25519",
+      "known_hosts_file": "/opt/quant-fabric/09_configs/github-delivery/github_known_hosts",
+      "state_dir": "/opt/quant-fabric/11_packages/github-delivery",
+      "reports_dir": "/opt/quant-fabric/04_reports/github_delivery_custody",
+      "request_branch": "codex/hub-deliveries",
+      "request_path": "docs/hub-delivery-requests.json",
+      "allowed_source_branches": [
+        "codex/cloud-engineering-step4"
+      ],
+      "allowed_source_branch_prefixes": [
+        "codex/"
+      ]
+    }
+  },
+  "actual_resource_references": {
+    "operating_resource_guard": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3"
+    },
+    "operating_resource_revision": {
+      "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+      "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d"
+    },
+    "qualification_adapter": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/qualification_adapter34.py",
+      "sha256": "cb147bba055a33475df598b606f816e2eabbfeeb19af1e6f122c9f69ea0a180a"
+    },
+    "runner": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/research_settlement_runner_r36.py",
+      "sha256": "a9d80f7575c42fb5f3b013bd07cf255a10707f1bfe96bda05cfbb3873b7390c2"
+    }
+  },
+  "actual_guard_source": [
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+      "bytes": 70644,
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "declared_sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "constraints": [
+        {
+          "line": 32,
+          "text": "UPPER_SHA = 'a75376301801979e2eb145f72bedf210e90f19d110360081d62e91fad2e3ad1e'"
+        },
+        {
+          "line": 254,
+          "text": "            and created <= now and created < deadline <= upper_deadline"
+        },
+        {
+          "line": 954,
+          "text": "            and times[0] <= now and times[0] < times[1] <= ceiling"
+        }
+      ]
+    },
+    {
+      "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+      "bytes": 5848,
+      "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d",
+      "declared_sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d",
+      "selected": {
+        "schema_version": "receiver_epoch_resource_r7_v1",
+        "expires_at": "2026-10-02T07:27:28.466267+00:00",
+        "upper_config": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/active-config.preimage.json",
+          "sha256": "a75376301801979e2eb145f72bedf210e90f19d110360081d62e91fad2e3ad1e"
+        },
+        "limits": {
+          "additional_calls": 3,
+          "global_total": 63,
+          "historical_debits": 60,
+          "paid_retries": 0,
+          "parallel": 1
+        },
+        "manifest": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/manifest.json",
+          "sha256": "8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b"
+        }
+      }
+    }
+  ]
+}
