@@ -1,0 +1,126 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "source24-sdk-executor-r1-20261005-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commit": "2119ecf99dd70723a501590d185cc66de3e3c6ad",
+  "tree": "55a5ed861b378da0d640d85aaebda346996b7d2b",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 21,
+  "total_bytes": 100845,
+  "files": [
+    {
+      "path": "evidence/sdk-executor-r1-20261005/README.md",
+      "size_bytes": 10633,
+      "sha256": "235df577e1be20626d16f6ca20bf309703b59c99843ab84ceb885f53a98e812e"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/engineering_adapter.py",
+      "size_bytes": 23726,
+      "sha256": "c474f36e07a369f9cfd428e2bd063141d96342ab07e369bea3166c626ec09d14"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/funding_contract.py",
+      "size_bytes": 4664,
+      "sha256": "0739afd7dccac0f35f072eb63b9db5af6d88e82330b130c28e91e0412a08aaaa"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/qualification-definition.json",
+      "size_bytes": 2039,
+      "sha256": "4ff4fa7c1a7009f2c8cdd6099ecd9b549b0d803dbb5b4fe6ed254141e7c3cb23"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/runtime_entry.py",
+      "size_bytes": 4619,
+      "sha256": "7aa37b4b134cf9f54c3514746a1eb2c24f018eb9a7ce1a8067f20ff948feb750"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/sdk_executor.py",
+      "size_bytes": 12614,
+      "sha256": "d350a4d813cb391da7432c5d141d61ca7094467dfc69ea9fe71c57648a8450ee"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/source-index.json",
+      "size_bytes": 2113,
+      "sha256": "c51fae540aa2417973da2bd4f65f355c6117b558f587df022819506cebf14c3a"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/synthetic_funding_fixture.py",
+      "size_bytes": 2954,
+      "sha256": "25f55d478a5e62b9eff25175f89e1b62bfea8783e8060623e9aa9a6f77aa3602"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/test_expire_unstarted.py",
+      "size_bytes": 2940,
+      "sha256": "bbfd84398a812a6741ee4de254bb8ca9ccf70d8ca147ce3561eefc796cfb8965"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/test_funding_contract.py",
+      "size_bytes": 3401,
+      "sha256": "3150719222e43c6541a58bf010fe9b9dd70ff070e06958a4f34cc8c639ce0c08"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/test_late_completion.py",
+      "size_bytes": 2367,
+      "sha256": "9590f26854307544ff27541478152fd3aea7d228fd6f8bfddb942729e874181f"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/test_sdk_executor.py",
+      "size_bytes": 6935,
+      "sha256": "6987195f4f52e55a005a3876201d0861929bd513360681266b8f48ccf2fbd401"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-final-v2.txt",
+      "size_bytes": 2730,
+      "sha256": "59d4c80c33e857a591982d71e244af247c3780aaea1c540e3c57b11412e4e927"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-final-v3.txt",
+      "size_bytes": 3178,
+      "sha256": "742f90fd394f7d07fa4c6febbec3e4272d1b2ea24c805007d78cd7bb276739d1"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-final-v4.txt",
+      "size_bytes": 3414,
+      "sha256": "f31856dd14d86136c39d2265c2e575e51aaa3a3083f29feff2ceeb417586b1fd"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-final.txt",
+      "size_bytes": 2472,
+      "sha256": "30fb5f6a976ba65bf69774e32a575dce5d3ff0c1f99ae2b827ec6af34f96a66f"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-funding-first.txt",
+      "size_bytes": 2472,
+      "sha256": "8e3351e6cae5126ac9b198d5ac13a3b3f0a57c7a6766b0c652f7daf37c6d914a"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-late-first.txt",
+      "size_bytes": 408,
+      "sha256": "32adf148a2deb37b550868a838d47b85069ed1d3e9e3d94bda975368b4007eea"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-old-counterexample.txt",
+      "size_bytes": 4104,
+      "sha256": "9d2e48c00ea28a5d664635ef5fef8788509f52699f3b77c639b5aabc356a162e"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-sdk-first.txt",
+      "size_bytes": 1531,
+      "sha256": "6d7e0225e72c0c84055db2b5cf5f86c73913458ad0cc90fa048faa52ec09ee03"
+    },
+    {
+      "path": "evidence/sdk-executor-r1-20261005/tests-v2-first.txt",
+      "size_bytes": 1531,
+      "sha256": "e36e9932d89e19e66802506323ff1bd403203bebf61cc910dddbd751351f3c0a"
+    }
+  ],
+  "queue_registered": false,
+  "qualification_status": "NOT_QUALIFIED_NOT_FUNDED_NOT_INSTALLED",
+  "native_or_economic_permission": false,
+  "original_23_payload": "193f503ae2b11e0845294b9215f8cd8c24680d06",
+  "original_23_unchanged": true
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "quant-fabric/installed-python-invocation-observation/1",
+  "observed_at_utc": "2026-10-04 22:41:05 UTC",
+  "source": "read-only SSH443: readlink -f, sha256sum, stat; each interpreter -c import sys/importlib.util only",
+  "invocation": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+  "resolved_binary": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+  "binary_sha256": "c0b74b270ea823c760917e64fbde1945e67ba739d97fa716a48a5b69e6505d62",
+  "venv": {
+    "executable": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+    "prefix": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv",
+    "base_prefix": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205"
+  },
+  "base": {
+    "executable": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+    "prefix": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205",
+    "find_spec": {
+      "httpx": false,
+      "openai": false,
+      "dotenv": false,
+      "yaml": false
+    }
+  },
+  "conclusion": "The resolved binary is inside Root, not a path escape. Calling it directly is not equivalent to using the venv invocation; candidate argv.resolve() loses the actual dependency environment.",
+  "financial_or_canonical_authority": false,
+  "environment_modified": false
+}
