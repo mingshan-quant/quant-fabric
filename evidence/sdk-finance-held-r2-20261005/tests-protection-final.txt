@@ -1,0 +1,10 @@
+test_exact_physical_bindings_without_importing_fixture (test_protection.Tests.test_exact_physical_bindings_without_importing_fixture) ... ok
+test_fresh_resource_rejects_before_any_reads (test_protection.Tests.test_fresh_resource_rejects_before_any_reads) ... ok
+test_loaded_package_search_path_mismatch_rejected (test_protection.Tests.test_loaded_package_search_path_mismatch_rejected) ... ok
+test_pinned_A_imported_B_rejected (test_protection.Tests.test_pinned_A_imported_B_rejected) ... ok
+test_resolved_B_with_stale_loaded_A_rejected (test_protection.Tests.test_resolved_B_with_stale_loaded_A_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.007s
+
+OK

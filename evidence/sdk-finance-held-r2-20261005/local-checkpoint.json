@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/financial-authority-held-boundary/2",
+  "production_execution": false,
+  "fresh_financial_admission": "HELD_UNCONDITIONAL",
+  "financial_verifier": "NOT_ADOPTED_NOT_AUTHORITY",
+  "upper_available_balance": "NOT_VERIFIED",
+  "upstream_atomic_reserve_interface": "NOT_PROVIDED_OR_ADOPTED",
+  "independent_financial_qualification": "NOT_PROVIDED",
+  "future_own_governance_capture_required_for_initial": false,
+  "snapshot_overwrite_condition": "OPEN_ORIGINAL_ACCEPTOR_397320214_OS_REPLACE",
+  "source_parent_payload": "2119ecf99dd70723a501590d185cc66de3e3c6ad",
+  "source_parent_metadata": "efa988ffcca1a4e58bd5d88b011f0745943b2563",
+  "SDK_physical_import_scope": [
+    "run_agent",
+    "agent",
+    "agent.process_bootstrap",
+    "hermes_cli",
+    "hermes_cli.config"
+  ],
+  "tests": {
+    "tests": 5,
+    "exit_code": 0,
+    "seconds": 0.007,
+    "output": "tests-protection-final.txt"
+  },
+  "initial_shell_creation": {
+    "native_condition": "exec-server rejected request (-32603): No such file or directory (os error 2)",
+    "cause": "new requested cwd did not yet exist",
+    "command_executed": false,
+    "written": false,
+    "corrective_setup_chunk": "e60ce1",
+    "same_route": true
+  },
+  "paid_calls": 0,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "signatures_created": false,
+  "queue_registered": false
+}
