@@ -1,0 +1,34 @@
+{
+  "schema": "quant-fabric/knowledge-readback/1",
+  "observed_at_utc": "2026-10-04T19:35:00Z",
+  "scope": "source increment only; not full knowledge backup, no 02 writes or 03 promotion",
+  "new_source": {
+    "id": "1Sz4eoD-VHMYmmrhfXJAc7f8wfRyWtBlj",
+    "url": "https://drive.google.com/file/d/1Sz4eoD-VHMYmmrhfXJAc7f8wfRyWtBlj/view",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "file_name": "20261005_Mac恢复取证与旧资源适用性_4d492b06.md",
+    "source_commit": "4d492b06a82b3476a8b0482a0e494b3f5d9a7bae",
+    "source_path": "evidence/live-review-and-report-bindings-20261004-r1/RESUME_20261005.md",
+    "bytes": 4517,
+    "sha256": "54413b771d7a384a0e4ecdbfb663a9e3b03f753f1441ac146f83bf749ee6184c",
+    "readback_full_text": true,
+    "exact_local_equal": true,
+    "modified_at_utc": "2026-10-04T19:32:43.282Z",
+    "writer": "Mac integrator own new source index; original shared stage not rewritten"
+  },
+  "shared_stage": {
+    "id": "1PbDOaMPupBRZOJBxPr79sO_N2xvm0MX1",
+    "bytes": 150010,
+    "sha256": "f07e36cc2071d4290093ed981605355ae193f4b7120298aa5099c2dd91b23d25",
+    "modified_at_utc": "2026-10-04T19:25:12.264Z",
+    "contains_commit_4d492b06": true,
+    "contains_commit_dce69184": false,
+    "full_text_readback": true,
+    "writer": "original Dot publisher",
+    "coverage": "prior sources plus 4d492b06; not this later Cloud repair or full package"
+  },
+  "existing_denied_targets": {
+    "loader_raw_download_403": "not retried",
+    "shared_02": "not retried or delegated"
+  }
+}

@@ -1,0 +1,24 @@
+test_existing_origin_exit_complete_result_start_guards_are_retained (test_collect_outcomes.CollectOutcomes.test_existing_origin_exit_complete_result_start_guards_are_retained) ... ok
+test_normal_exited_zero_retains_capture_only_then_collect_only_replay (test_collect_outcomes.CollectOutcomes.test_normal_exited_zero_retains_capture_only_then_collect_only_replay) ... ok
+test_old_r4_two_counterexamples_use_actual_collector_but_misclassify (test_collect_outcomes.CollectOutcomes.test_old_r4_two_counterexamples_use_actual_collector_but_misclassify) ... ok
+test_other_abnormal_unknown_or_missing_reason_is_never_normal_capture (test_collect_outcomes.CollectOutcomes.test_other_abnormal_unknown_or_missing_reason_is_never_normal_capture) ... ok
+test_replay_all_existing_durable_phases_never_reserve_or_native_start (test_collect_outcomes.CollectOutcomes.test_replay_all_existing_durable_phases_never_reserve_or_native_start) ... ok
+test_sigterm_interrupted_exit_zero_is_failed_with_real_capture_143 (test_collect_outcomes.CollectOutcomes.test_sigterm_interrupted_exit_zero_is_failed_with_real_capture_143) ... ok
+test_source_ast_only_adds_exited_reason_and_preserves_capture_bytes (test_collect_outcomes.CollectOutcomes.test_source_ast_only_adds_exited_reason_and_preserves_capture_bytes) ... ok
+test_timeout_exit_zero_is_failed_with_real_capture_124 (test_collect_outcomes.CollectOutcomes.test_timeout_exit_zero_is_failed_with_real_capture_124) ... ok
+test_unknown_exit_missing_manifest_and_existing_failure_do_not_retry (test_collect_outcomes.CollectOutcomes.test_unknown_exit_missing_manifest_and_existing_failure_do_not_retry) ... ok
+test_acyclic_construction_and_separate_admission (test_independent_review.IndependentReview.test_acyclic_construction_and_separate_admission) ... ok
+test_exit_unknown_stays_unknown_even_with_complete_result (test_independent_review.IndependentReview.test_exit_unknown_stays_unknown_even_with_complete_result) ... ok
+test_interrupted_zero_exit_counterexample (test_independent_review.IndependentReview.test_interrupted_zero_exit_counterexample) ... ok
+test_no_manifest_existing_unknown_never_resubmits (test_independent_review.IndependentReview.test_no_manifest_existing_unknown_never_resubmits) ... ok
+test_success_capture_is_not_acceptance (test_independent_review.IndependentReview.test_success_capture_is_not_acceptance) ... ok
+test_timeout_zero_exit_counterexample (test_independent_review.IndependentReview.test_timeout_zero_exit_counterexample) ... ok
+test_unknown_cannot_enter_result_acceptance (test_independent_review.IndependentReview.test_unknown_cannot_enter_result_acceptance) ... ok
+test_unstubbed_native_resource_refuses_temporary_root (test_independent_review.IndependentReview.test_unstubbed_native_resource_refuses_temporary_root) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.066s
+
+OK
+COUNTEREXAMPLE interrupted: native run exit=143; receiver=CAPTURE_FAILED
+COUNTEREXAMPLE timeout: native run exit=124; receiver=CAPTURE_FAILED
