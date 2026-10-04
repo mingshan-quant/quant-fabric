@@ -1,0 +1,100 @@
+{
+  "schema": "quant-fabric/engineering-review-source-revision-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "d07e2c539eac95dc13f6e09f5af7b4780e631a1b",
+  "payload_tree": "be19b50f133c3dd2f2a300903d0910e2781c2fa3",
+  "parent_commit": "8de5859a909ded788f26bc1297ee605a7edab7c3",
+  "matching_members": 3,
+  "total_bytes": 17191,
+  "members": [
+    {
+      "path": "evidence/engineering-review-intake-source-update-r2-20261004/FEASIBILITY_REVISION.md",
+      "size_bytes": 4007,
+      "sha256": "e7498066f7d8ba6dc98b579a547ae2dfe840f7b70b2609facb03b9b8de2b16b9",
+      "blob_sha": "191e67500e53484dfdb676b6cf97f56f58eba977",
+      "exact_content_match": true,
+      "actual_source_commit": "d07e2c539eac95dc13f6e09f5af7b4780e631a1b"
+    },
+    {
+      "path": "evidence/engineering-review-intake-source-update-r2-20261004/missing-contracts.json",
+      "size_bytes": 5466,
+      "sha256": "3630209ff2c70190c72fa39c47b5cac18db3e629baa4a5fd94090f588cf125db",
+      "blob_sha": "85a7d1c5549d8de1a33a4ac709a35a560b706b6f",
+      "exact_content_match": true,
+      "actual_source_commit": "d07e2c539eac95dc13f6e09f5af7b4780e631a1b"
+    },
+    {
+      "path": "evidence/engineering-review-intake-source-update-r2-20261004/source-bindings.json",
+      "size_bytes": 7718,
+      "sha256": "b1f96ca903538bf8b38ef70527db52805e9ea6c958f1e13a7f87cb6c945be15d",
+      "blob_sha": "389139bf67f1afa1f87f291bcec37f399bb34931",
+      "exact_content_match": true,
+      "actual_source_commit": "d07e2c539eac95dc13f6e09f5af7b4780e631a1b"
+    }
+  ],
+  "compare": {
+    "source": "8de5859a909ded788f26bc1297ee605a7edab7c3",
+    "target": "d07e2c539eac95dc13f6e09f5af7b4780e631a1b",
+    "all_added_under": "evidence/engineering-review-intake-source-update-r2-20261004",
+    "files": [
+      {
+        "path": "evidence/engineering-review-intake-source-update-r2-20261004/FEASIBILITY_REVISION.md",
+        "status": "added"
+      },
+      {
+        "path": "evidence/engineering-review-intake-source-update-r2-20261004/missing-contracts.json",
+        "status": "added"
+      },
+      {
+        "path": "evidence/engineering-review-intake-source-update-r2-20261004/source-bindings.json",
+        "status": "added"
+      }
+    ],
+    "old_paths_changed": false
+  },
+  "native_terminal": {
+    "create_tree": "SUCCEEDED",
+    "create_commit": "SUCCEEDED",
+    "update_ref": {
+      "success": true,
+      "force": false
+    },
+    "readback": "ALL_3_EXACT"
+  },
+  "ordinary_shell": {
+    "status": "PASS",
+    "chunk_id": "f7af9d",
+    "actual_checkout": "/workspace/quant-fabric branch work; clean",
+    "runtime": "Linux x86_64 6.18.44 / Bash / Python3.12.14"
+  },
+  "verification_time": "2026-10-04 00:54:02 UTC",
+  "original_boundary": {
+    "payload_commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+    "metadata_commit": "8de5859a909ded788f26bc1297ee605a7edab7c3",
+    "manifest_sha256": "4a6e3fe7349293fa9549917acd6278e06c0947a767fa537af9a162281a70cbd2",
+    "changed": false
+  },
+  "source_pin_verification": {
+    "commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "files": 5,
+    "byte_sha_and_blob_matches": 5,
+    "static_only": true,
+    "imports": 0,
+    "entries_executed": 0
+  },
+  "boundaries": {
+    "engineering_tests": "NOT_RUN",
+    "actual_Hub_identity": "NOT_VERIFIED",
+    "claim_or_resource_consumption": "NOT_PERFORMED",
+    "B_closed": false,
+    "production_execution": false,
+    "old_packages_changed": false,
+    "source_bodies_exported": 0,
+    "paid_calls": 0,
+    "Worker_runs": 0,
+    "request002": false,
+    "scheduler_or_queue_mutation": false
+  },
+  "actual_routing": "NOT_EXPOSED"
+}

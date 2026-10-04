@@ -1,0 +1,35 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-b-source-revision-r2-custody",
+  "original_task_id": "source24-loader-offline-20261003",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "d07e2c539eac95dc13f6e09f5af7b4780e631a1b",
+  "tree": "be19b50f133c3dd2f2a300903d0910e2781c2fa3",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 3,
+  "total_bytes": 17191,
+  "files": [
+    {
+      "path": "evidence/engineering-review-intake-source-update-r2-20261004/FEASIBILITY_REVISION.md",
+      "size_bytes": 4007,
+      "sha256": "e7498066f7d8ba6dc98b579a547ae2dfe840f7b70b2609facb03b9b8de2b16b9"
+    },
+    {
+      "path": "evidence/engineering-review-intake-source-update-r2-20261004/missing-contracts.json",
+      "size_bytes": 5466,
+      "sha256": "3630209ff2c70190c72fa39c47b5cac18db3e629baa4a5fd94090f588cf125db"
+    },
+    {
+      "path": "evidence/engineering-review-intake-source-update-r2-20261004/source-bindings.json",
+      "size_bytes": 7718,
+      "sha256": "b1f96ca903538bf8b38ef70527db52805e9ea6c958f1e13a7f87cb6c945be15d"
+    }
+  ],
+  "purpose": "Correct historical-source availability assessment only; original B package is immutable; no engineering claim, runtime approval, grant/resource creation or queue registration",
+  "queue_registered": false,
+  "historical_source_bodies_exported": 0
+}
