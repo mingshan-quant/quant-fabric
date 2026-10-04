@@ -1,0 +1,28 @@
+{
+  "schema": "quant-fabric/native-review-preparation-withdrawal/1",
+  "historical_candidate_commit": "fb2cb9a433dea326d695f795a1313c2b8d03ed49",
+  "paths_removed_from_current_tree": [
+    "tools/launch_scoped_native_review.py",
+    "tests/test_scoped_native_review.py"
+  ],
+  "reason": "The one-shot candidate checked Builder dispatch configuration, not an authenticated, applicable, unspent operating resource and cost cap. A capture authorization_ref string does not grant spending authority. Existing provider use is not zero cost.",
+  "isolated_tests": {
+    "eventual_passes": 7,
+    "initial_fixture_failure": "Mac /var temporary path resolves through /private/var; fixed only the isolated fixture path",
+    "scope": "Launch/replay mechanics only; not operating authorization or production acceptance"
+  },
+  "actual_native_launches": 0,
+  "new_provider_calls": 0,
+  "new_Worker_dispatches": 0,
+  "Registry_mutations": 0,
+  "old_debits_or_grants_modified": false,
+  "historical_candidate_preserved_in_git": true,
+  "next_required_binding": [
+    "Original governance applicable engineering resource and unspent limits",
+    "Actual current provider/model configuration",
+    "Bounded cost accounting and stable request/claim identity"
+  ],
+  "Cloud_candidate_work_continues": true,
+  "current_report_readback_and_source_custody_continues": true,
+  "this_is_not_an_Owner_authorization_request": true
+}
