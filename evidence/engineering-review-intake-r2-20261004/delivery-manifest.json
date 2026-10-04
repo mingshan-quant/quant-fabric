@@ -1,0 +1,65 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-engineering-intake-r2-custody",
+  "original_task_id": "source24-loader-offline-20261003",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "2025b314de1665efc4f0fdb258beb4ab6c436d5f",
+  "tree": "d047552c7e469328d8b1b88957b645aec4f54d65",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 9,
+  "total_bytes": 107551,
+  "files": [
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/engineering_review_receiver.py",
+      "sha256": "3fdf56d4c72ea6ba8d93d3225523b44fcb268056b949848bdee6592357c804f7",
+      "size_bytes": 31828
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762",
+      "size_bytes": 12306
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/test_intake.py",
+      "sha256": "840ea46d8aaf591b2cb0e1f69aa4961927894b211933a0bd0d948f7dacc32bdc",
+      "size_bytes": 34041
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/evidence-tests-final.txt",
+      "sha256": "3c9bef5836588c0adbc284ef1ab5c5894d22218095e42952feb2f3831a58a3fa",
+      "size_bytes": 5449
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/evidence-first-ast-fixture-failure.txt",
+      "sha256": "9b284c459b998317ee92362c85c7afcf33d8111701f98668435329c0587148aa",
+      "size_bytes": 6203
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/source-index.json",
+      "sha256": "0695a7ee52d72acc1cba2769c7e980cd6d620884d030c1a65acbc3acd7ad8cb8",
+      "size_bytes": 6252
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/qualification-migration-definition.json",
+      "sha256": "0ef3855f4b22fe5e5c5388fdfea9c43f9311525f6a48182c0f10ef12ffdd97f6",
+      "size_bytes": 5740
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/engineering-receipt.json",
+      "sha256": "2119ad693c54cf053886eb0cf2a8ab212052dc609064989ae6a1e535b5a83f5d",
+      "size_bytes": 2278
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/README.md",
+      "sha256": "3900a0404bbadfa05c30645cb9f575274668177224da96a1649c65687b1fbe97",
+      "size_bytes": 3454
+    }
+  ],
+  "runtime_candidate_files": 2,
+  "borrowed_runtime_sources": "Original exact pins/prospective mappings in source-index and qualification-migration-definition; not copied. Applicability/fee/runtime qualification remains NOT_RUN.",
+  "queue_registered": false
+}
