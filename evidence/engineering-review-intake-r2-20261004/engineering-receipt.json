@@ -1,0 +1,54 @@
+{
+  "original_task_id": "source24-loader-offline-20261003",
+  "runtime_identity": {
+    "cwd": "/workspace",
+    "shell": "bash",
+    "python": "3.12.14",
+    "system": "Linux x86_64 6.18.44",
+    "requested_model": "GPT-6.1 Sol / High / Standard",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "final_safe_test": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_intake > evidence-tests-final.txt 2>&1",
+    "cwd": "/workspace/engineering-review-intake-r2",
+    "native_chunk": "372e6f",
+    "test_exit": 0,
+    "shell_exit": 0,
+    "tests": 35,
+    "seconds": 2.48
+  },
+  "test_boundaries": [
+    "all subprocess.run/Popen calls blocked",
+    "synthetic Registry acceptance boundary and resource context are labeled, never real acceptance or grants",
+    "actual pinned native capture parser/reserve/collect/finalize and original physical/lock helpers run only inside TemporaryDirectory",
+    "real default Registry rejects unsigned permission and original resource validator rejects synthetic revision",
+    "submit_original is stubbed; no actual invocation/provider/model child starts"
+  ],
+  "failures_preserved": [
+    {
+      "native_chunk": "d6c5a2",
+      "exit": 1,
+      "stage": "initial 16-test candidate",
+      "reason": "claim recovery missing capture directory: corrected precheck",
+      "full_original_stdout_not_recovered": true
+    },
+    {
+      "native_chunk": "6e62e1",
+      "exit": 1,
+      "stage": "33-test candidate AST verification",
+      "reason": "test expected nested meta key in actual source readback; corrected direct sha256 field",
+      "saved": "evidence-first-ast-fixture-failure.txt"
+    }
+  ],
+  "superseded_initial_implementation": "Initial local direct-capture execution candidate was not published or dispatched; final candidate submits only the original guard-validated complete sandbox argv.",
+  "actual_native_calls": 0,
+  "actual_paid_calls": 0,
+  "actual_worker_calls": 0,
+  "actual_economic_runs": 0,
+  "signatures_written": 0,
+  "production_changes": 0,
+  "new_tasks": 0,
+  "control_queue_changes_by_receiver_revision": 0,
+  "PR_creation": "NOT_ATTEMPTED_HISTORICAL_NATIVE_GRAPHQL_FORBIDDEN",
+  "report_r4_independent_result": "Leibniz GO_LIMITED reported by Mac; not full delivery or runtime acceptance"
+}

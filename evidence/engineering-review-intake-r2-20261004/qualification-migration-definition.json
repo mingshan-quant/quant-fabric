@@ -1,0 +1,76 @@
+{
+  "kind": "ENGINEERING_CANDIDATE_REVIEW_PLAN_NOT_GRANT_OR_RUNTIME_ACCEPTANCE",
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_execution": false,
+  "candidate_runtime_members": [
+    {
+      "repository_candidate": "candidate/engineering_review_receiver.py",
+      "prospective_physical_path": "10_scripts/engineering_review_receiver.py",
+      "size_bytes": 31828,
+      "sha256": "3fdf56d4c72ea6ba8d93d3225523b44fcb268056b949848bdee6592357c804f7",
+      "installed": false
+    },
+    {
+      "repository_candidate": "candidate/canonical_delivery_notification_dispatch.py",
+      "prospective_physical_path": "09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "size_bytes": 12306,
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762",
+      "installed": false
+    }
+  ],
+  "existing_physical_source_dependencies": [
+    {
+      "path": "10_scripts/active_root_contract.py",
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "10_scripts/canonical_delivery_registry.py",
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/native-capture-r4/native_run.py",
+      "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975"
+    },
+    {
+      "path": "SUPPLIED_BY_APPLICABLE_ORIGINAL_NATIVE_RESOURCE_EXACT_GUARD_REFERENCE",
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "guessed_Hub_prefix": false
+    }
+  ],
+  "source_path_mapping": [
+    "Repo candidates/native-run is not a guessed Hub prefix; only CAPTURE_PATH is used at runtime",
+    "Original notifier alias resolves to actual 09_configs script; do not install a second 10_scripts notifier body",
+    "Original Root, Registry and guard remain original identities; no duplicate Root or large helper/control copy",
+    "Capture state/task/source/run/attempt/auth IDs come from the original guard-validated complete argv, not from the receiver own claim path"
+  ],
+  "bootstrap_and_stage_order": [
+    "Unsigned code/fixtures/this plan can be constructed and independently technically reviewed now; no future target signature is required",
+    "Mac/Hermes original governance must establish an applicable, unspent, in-date native resource and a compatible original resource adapter/cost scope; actual old immutable resource/source constraints still apply",
+    "Independent accepted entry configuration binds receiver/notifier/capture/CLI sources, target/request bytes, limits and exact original resource references. Builder engineering_review_dispatch is configuration, not a grant",
+    "Before original reserve/claim: current Root and real Registry acceptance; original guard validate plus full invocation; original upper provider/model/currency/cost cap; current bounded price/free-service evidence and resource-specific remaining balance",
+    "Original guard global reserve must return True. Persist reservation/claim, recheck sources/current authority/price/invocation and hold original resource lock before submitting its unmodified complete systemd argv",
+    "No writable Root/ledger/acceptance/global Hermes home: strict sandbox permits only original request/output subtree, PrivateTmp and original state read-only. Template or sandbox incompatibility rejects; no quiet broadening",
+    "UNKNOWN/reservation without native manifest/submission interruption is never retried or refunded. Later existing trigger tick collects original manifest and result only, including after expiry; no new scheduler or invented delegation entry",
+    "Only real current Registry signed target acceptance for the frozen native run review ID and after claim can change CAPTURED_AWAITING_ACCEPTANCE to ACCEPTED",
+    "Mac single onsite integrator handles original locks/CAS/preimage/recovery and independent applicable qualification before installing any production hook"
+  ],
+  "actual_resource_compatibility_limit": "The pinned resource guard is the legacy finite receiver/epoch API with immutable upper and Source34/epoch contracts. Its positive applicability to a new generic engineering review/cost scope has NOT been proven. Filling Builder fields or accepting arbitrary signatures does not migrate those originals. If its original upper lacks the required engineering cost binding or its frozen invocation is broader, this candidate refuses; a separately reviewed original-governance adapter/source-version migration is necessary, not a fabricated grant or silent source-pin update.",
+  "actual_resource_inputs_supplied": false,
+  "actual_dispatch": 0,
+  "actual_acceptance": 0,
+  "production_status": "NOT_RUN_NO_APPLICABLE_ACCEPTED_ENGINEERING_RESOURCE_AND_RUNTIME_QUALIFICATION",
+  "untested_real_dependencies": [
+    "fresh applicable original native resource/remaining debit inventory/provider and monetary cap",
+    "compatible original guard/source/sandbox contract and actual permission acceptance",
+    "real provider result and result-review ID/signature publication through original Hermes",
+    "onsite symlink/locks/CAS/recovery/source loader compatibility and natural job integration",
+    "end-to-end notification/report delivery"
+  ],
+  "unchanged_boundaries": [
+    "no new scheduler/canonical/grant schema",
+    "no Writer to signatures/control queue/resource inventory outside original guard",
+    "Old65/66 and expired/spent tickets retained; no native/economic/Worker calls by Cloud",
+    "Source24 closure/research policy/current engineering old package unchanged",
+    "no merge/deploy/001 regeneration/002 release"
+  ]
+}
