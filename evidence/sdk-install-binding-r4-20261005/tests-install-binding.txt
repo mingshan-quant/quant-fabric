@@ -1,0 +1,10 @@
+test_actual_base_prefix_or_missing_dependencies_rejected (test_install_binding.Tests.test_actual_base_prefix_or_missing_dependencies_rejected) ... ok
+test_environment_source_pin_and_r3_terminal_remain_exact (test_install_binding.Tests.test_environment_source_pin_and_r3_terminal_remain_exact) ... ok
+test_fixed_hash_must_belong_to_actual_B_not_any_A_copy (test_install_binding.Tests.test_fixed_hash_must_belong_to_actual_B_not_any_A_copy) ... ok
+test_home_config_exact_path_and_actual_getter_read (test_install_binding.Tests.test_home_config_exact_path_and_actual_getter_read) ... ok
+test_venv_invocation_preserved_while_binary_resolve_is_pinned (test_install_binding.Tests.test_venv_invocation_preserved_while_binary_resolve_is_pinned) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.010s
+
+OK

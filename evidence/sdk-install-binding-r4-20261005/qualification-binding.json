@@ -1,0 +1,34 @@
+{
+  "schema": "quant-fabric/sdk-installation-binding-candidate/4",
+  "parent_payload": "23cab5d6db1529ea9e12f1291e590e0d974b5ddb",
+  "parent_metadata": "f003def002def80cc0f84ce34cf6277559940106",
+  "financial_admission": "HELD_UNCHANGED_PINNED_R3_ADAPTER",
+  "actual_Mac_observation": {
+    "source": "delegation read-only SSH observation; Cloud did not execute site Python",
+    "venv_invocation": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+    "resolved_binary": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+    "binary_sha256": "c0b74b270ea823c760917e64fbde1945e67ba739d97fa716a48a5b69e6505d62",
+    "base_dependencies_found": {
+      "httpx": false,
+      "openai": false,
+      "dotenv": false,
+      "yaml": false
+    }
+  },
+  "environment_probe": "IMPLEMENTED_NOT_EXECUTED_ON_HUB",
+  "actual_qualified_environment_record": "NOT_SUPPLIED",
+  "installed_sdk_body": "EXACT_GIT_PATH_PENDING_NOT_READ",
+  "tests": {
+    "tests": 5,
+    "exit_code": 0,
+    "seconds": 0.006,
+    "chunk": "642c1f",
+    "output": "tests-install-binding-final.txt"
+  },
+  "production_execution": false,
+  "paid_calls": 0,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "queue_registered": false,
+  "signature_created": false
+}
