@@ -1,0 +1,13 @@
+{
+  "schema": "quant-fabric/r5-custody/1",
+  "observed_at_utc": "2026-10-04T23:25:45.983654+00:00",
+  "payload_commit": "63f43da68a2eaa545d7c6a0e84fc2946a63b9994",
+  "metadata_commit": "4336df3d25d8e50f09c3240fb95c05d0e537e8b7",
+  "manifest_sha256": "23eee95028d456e4fe8e37d855c299df7bf3d5a0f96554998c448f4903753035",
+  "all_11_files_match": true,
+  "receiver": "MAC_ONSITE_SSH_INTEGRATOR_HUB_STAGING",
+  "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-config-import-r5-20261005",
+  "financial_admission": false,
+  "canonical_acceptance": false,
+  "production_adoption": false
+}

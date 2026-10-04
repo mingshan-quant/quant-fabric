@@ -1,0 +1,53 @@
+{
+  "schema": "quant-fabric/installed-r5-qualification/1",
+  "observed_at_utc": "2026-10-04T23:23:36.480172+00:00",
+  "verifier_source": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/verify_r5_onsite.py",
+    "sha256": "bad420d84bededd067c7dc178f338a67072edd9e6dd44a25ff94938d0a220f8d"
+  },
+  "candidate_source": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-config-import-r5-20261005/sdk_executor.py",
+    "sha256": "b3c05af9b16cbcc5a19d9aeb63088ed94d1adfa30305a63812facf4475c1f3db"
+  },
+  "environment_source": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-config-import-r5-20261005/environment_binding.py",
+    "sha256": "9e957a1effe14a0041050f7ca985fd8ba35d32340511c386387c9c61a395d5be"
+  },
+  "actual_binding": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/ACTUAL_BINDING_R4.json",
+    "sha256": "bbad4792a9bd69351e614f136767a3a4623587800fa8b843b9ce6651b8344745"
+  },
+  "cold_import_observed_and_correct_getter": true,
+  "same_process_witnessed_hot_cache": true,
+  "final_loaded_dependency_origins_versions": true,
+  "installed_agent_module_imported": true,
+  "AIAgent_run_executed": false,
+  "original_event_replay": [
+    {
+      "original_source": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/SDK_ZERO_NETWORK_STOP.json",
+        "sha256": "ee0840163e5732855d08f4e5f31d5fd60d90ba61866dde23af3482f5de767767"
+      },
+      "session_id": "20261005_063221_591f8d",
+      "original_exit_code": 2,
+      "r5_exit_code": 0,
+      "original_unchanged": true
+    },
+    {
+      "original_source": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/SDK_ZERO_NETWORK_LENGTH.json",
+        "sha256": "bca94b8cd75dbc2baeeed408ae0946d65cf600a778b1cdc3d4587cb7027e0e7c"
+      },
+      "session_id": "20261005_063525_e651bc",
+      "original_exit_code": 2,
+      "r5_exit_code": 2,
+      "original_unchanged": true
+    }
+  ],
+  "provider_calls": 0,
+  "explicit_credential_dotenv_loaded": false,
+  "config_values_exported": false,
+  "finance_held": true,
+  "production_adoption": false,
+  "canonical_signature_or_effect": false
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "quant-fabric/native-resource-check-reception/1",
+  "parent_dot_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "native_checkers": [
+    {
+      "thread_id": "01a10811-9227-73d5-94dc-fcefa5d9007c",
+      "turns": [
+        {
+          "id": "01a10938-fb16-7396-bdf3-e40a521c709a",
+          "status": "completed",
+          "final_messages": [
+            "已实际读取新固定阶段页。以下清单可交原 Hermes 沿原责任链办理：\n\n接收者：cloud-hub-01 / Hermes，继续承担 V9 的 formal issuer、decision owner 和 canonical owner。Mac仅负责现场取证与集成，不接管治理或研究决定\n\n1. 定位适用上级授权\n   给出真实原件路径/来源ID、SHA、授权主体、工程用途、接收者、provider/model、币种、总帽、期限及可委派范围。已有工程委托不补造金额；本轮查源未找到可直接用于此次 DeepSeek/Hermes 调用的明确额度原件，也未证明这种额度不存在\n\n2. 对账实际可分配资源\n   绑定上述授权对应的稳定资源ID、当前库存版本、已耗/已预留/撤销及跨消费者占用，说明此次有限预留由哪个现有有权入口原子办理。账户余额、generic kernel已有行或新候选schema均不能单独作资源证明；不另造财务账本\n\n3. 在既有权限内直接办\n   现有有效上级若已覆盖此次用途和费用，由原 Hermes 按其委派规则分配、留证并组织适用独验，不要求每个子任务重新找Owner批准。普通只读取证、候选返修和无新增付费的资格工作可继续；当前新支出HELD、签署快照覆盖风险及未满足资格仍须保留\n\n4. 仅将真正缺失的决定交Owner\n   只有已证无适用额度、超帽、过期或用途不覆盖时，才合并提出新增/调整授权。请求一次列清：一项具体服务、实际接收者、provider/model、用途、可靠费用上限与币种、调用/输出/时长限制、期限及原额度为何不能覆盖。尚缺当前费用依据时，先取得费率和请求上界，不能填猜测金额\n\n5. 明确可消费的返回结果\n   返回“现有额度可分配 / 确需Owner新增决定 / 缺哪件原件”之一，并附原件引用、办理者、下一条件。实际资源接受和登记成立后再解除对应HELD；两次旧不完整探针、理论2.07/4.14 CNY帽、旧工程票及successor12研究票均不得代用\n\n补充：历史USD5与USD0.10只涉及TypeSafe/Jev限定实验，不能转成此次DeepSeek治理预算；历史R11/R48研究来源也不补工程资金帽。当前没有足够输入生成数值完整的新支出请求\n\n来源：[本轮现场阶段页](https://github.com/aba415319ming/quant-fabric/blob/3568103f3a2229f43d4a62c3ce1bec2fb9e7c2bc/evidence/governance-migration-20261005-r1/STAGE_RETURN.md)、[Jev原用途及付费来源限制](https://drive.google.com/file/d/1CqLIo4rDi_C32OiLQyjHdHQObVty9Qdx/view)\n\n此为办理清单，未发送给Hermes、未实施或新增授权"
+          ]
+        }
+      ]
+    },
+    {
+      "thread_id": "01a1084c-ac1c-7692-a69b-ee33a034d06a",
+      "turns": [
+        {
+          "id": "01a10937-8380-70cd-8deb-f89877cf1a10",
+          "status": "completed",
+          "final_messages": [
+            "本增量是阶段来源归档、现场状态及失败日志补证；缓存资格尚未通过，没有新增资源决定或正式签署\n\n- head：[3568103f3a2229f43d4a62c3ce1bec2fb9e7c2bc](https://github.com/aba415319ming/quant-fabric/commit/3568103f3a2229f43d4a62c3ce1bec2fb9e7c2bc)\n- 单父935c5d174d82a43fee7d69862ef5f6f838e26005；5新增件12526B\n- Hub feedback仍01ade16e2c0dbc35ea394fbd54357f66ad989ccc\n\n新增事实\n- R4日志固定首次资格exit2、第二次exit1；两个getter诊断进程Succeeded。诊断成功不等于候选资格通过，没有新增R4 PASS回证\n- 23:13:05Z现场快照：三个原服务active，Worker132心跳23:12:33、身份一致、task/claim均空；没有新研究执行\n- Google01阶段来源ID 1WlIaAYQUvTHaScPYhjsZ9l0yDLmIzco6，回证所列4639B及SHA与本提交STAGE_RETURN.md实算一致。仅核Git中的回读记录，未另访Drive\n- Obsidian仅有限人读镜像，明确非全证据备份、下游采用未证\n- 阶段页确认原Cloud01a10929继续窄返修；资源请求有人核查，不等于有权分配。新支出HELD、实际旧费用UNKNOWN、两次不完整探针不重跑\n\n精确身份，目录均为evidence/governance-migration-20261005-r1/\n\n- STAGE_RETURN.md，4639B  \nf2dc36d5110f3eeee6f99d928c6a9f7a10690d4035437e884b355008cfb4a9ae\n- KNOWLEDGE_R4_READBACK.json，616B  \nffd3afd11caf65bf2ac43c9a905952cfa18daeee167df13bccea8d64680cdc78\n- LIVE_STATE_0713.json，1130B  \n7c40338c0b7144b84e57eb79805c2b75a38c7c1cac0898d88c8314e801d11f44\n- OBSIDIAN_R4_COVERAGE.json，538B  \n7769eab7ebf0036b21e4b2a0a7475655a37f194dc8038883a8992e5831eace69\n- R4_RUNTIME_JOURNALS.json，5603B  \n3a96cd71f48226231489994f72a0293cb841b943d17eedcb2cbb520c0771d1cf\n\n下一接收者仍是已领取的原Cloud同turn；旧A保持，正式治理决定／有效资源登记／签署／B均未完成。未重包、测试或写入"
+          ]
+        }
+      ]
+    }
+  ],
+  "hermes_new_claim": false,
+  "new_machine_resource_grant": false
+}

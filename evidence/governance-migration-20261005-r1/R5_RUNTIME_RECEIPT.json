@@ -1,0 +1,28 @@
+{
+  "schema": "quant-fabric/installed-qualification-runtime-receipt/1",
+  "launch_command": "systemd-run --wait --pipe --unit=qf-sdk-r5-binding-20261005 --property=PrivateNetwork=yes --property=ProtectSystem=strict --property=ReadWritePaths=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1 --property=MemoryMax=268435456 --property=CPUQuota=50% --property=TasksMax=64 --property=RuntimeMaxSec=60 --setenv=PYTHONDONTWRITEBYTECODE=1 /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/verify_r5_onsite.py",
+  "observed_outer_exit_code": 0,
+  "service_seconds": 5.004,
+  "requested_PrivateNetwork": true,
+  "requested_ProtectSystem": "strict",
+  "api_calls": 0,
+  "notes": "Strict filesystem denied startup async completion restore writing live state.db. Full startup/recovery NOT qualified. Do not weaken isolation to remove warning.",
+  "journal_records": [
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f653;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade5fbe645b;t=65d0c0dc1a192;x=b4d7e8ba7f268cb7",
+      "__REALTIME_TIMESTAMP": "1791156212048274",
+      "__MONOTONIC_TIMESTAMP": "11950205330523",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "Started /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/verify_r5_onsite.py."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f656;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade600ac429;t=65d0c0e0e0160;x=5429763022c111c4",
+      "__REALTIME_TIMESTAMP": "1791156217053536",
+      "__MONOTONIC_TIMESTAMP": "11950210335785",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-sdk-r5-binding-20261005.service: Succeeded."
+    }
+  ]
+}
