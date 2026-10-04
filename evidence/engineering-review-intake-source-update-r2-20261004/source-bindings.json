@@ -1,0 +1,190 @@
+{
+  "schema": "quant-fabric/engineering-review-source-assessment-revision/2",
+  "original_task_id": "source24-loader-offline-20261003",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "previous_boundary": {
+    "namespace": "evidence/engineering-review-intake-boundary-r1-20261004",
+    "payload_commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+    "metadata_commit": "8de5859a909ded788f26bc1297ee605a7edab7c3",
+    "files": {
+      "FEASIBILITY.md": {
+        "sha256": "eaad5aa833c41e57598ff61d48302f069dd07ad76c35e994c8c1554ebb340f43",
+        "size_bytes": 6722
+      },
+      "missing-contracts.json": {
+        "sha256": "f4ba54c57d55aba08302c79839cc99e2a06c35701e246104b055dda4fdce04ca",
+        "size_bytes": 3030
+      },
+      "delivery-manifest.json": {
+        "sha256": "4a6e3fe7349293fa9549917acd6278e06c0947a767fa537af9a162281a70cbd2",
+        "size_bytes": 5991
+      }
+    },
+    "original_bytes_unchanged": true
+  },
+  "sources": [
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/delivery-reliability/evidence/initial/10_scripts/canonical_delivery_notification_dispatch.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "87356ede78cf55efc08d4f8d79c549f3f57aa41d",
+      "size_bytes": 11855,
+      "sha256": "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061",
+      "native_installed_identity": "NOT_VERIFIED",
+      "role": "HISTORICAL_INITIAL_NOTIFIER"
+    },
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/delivery-reliability/evidence/initial/10_scripts/canonical_delivery_registry.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "fcfb83c358b84f6ab506e6708c0e61d2183842d9",
+      "size_bytes": 53178,
+      "sha256": "0461dbc3cb243adf37a12d738d05dd34ffb0f9d26621f648f4d8bf88c1d63510",
+      "native_installed_identity": "NOT_VERIFIED",
+      "role": "HISTORICAL_INITIAL_REGISTRY"
+    },
+    {
+      "path": "runtime/hub/canonical_delivery_registry.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+      "size_bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "native_installed_identity": "NOT_VERIFIED",
+      "role": "PUBLISHED_RUNTIME_REGISTRY_SOURCE"
+    },
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/research/notification-r2-candidate/deploy.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "f1e7703c42a3b34be5e55b08d56096faf9d77f87",
+      "size_bytes": 7645,
+      "sha256": "f8c4e2d4ec1582244d4905d2ab3e108efde29bf1f0e826a3652d8c9ac0022e16",
+      "native_installed_identity": "NOT_VERIFIED",
+      "role": "HISTORICAL_ALIAS_DEPLOY_SOURCE_NOT_EXECUTED"
+    },
+    {
+      "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/knowledge/partial-handoff-discovery/source/canonical_delivery_notification_dispatch.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "c05e11e80fb988d3b55c2b4e59912268267d1d64",
+      "size_bytes": 6791,
+      "sha256": "5d066bbd75de158151e2a95f1edbb05306991f901dc0a7c39aa17812122a924f",
+      "native_installed_identity": "NOT_VERIFIED",
+      "role": "HISTORICAL_PRECHANGE_NOTIFIER_CAS_SOURCE"
+    }
+  ],
+  "static_findings": {
+    "notifier_main_line": 178,
+    "notifier_imports": [
+      "refresh",
+      "acknowledge_notification"
+    ],
+    "notifier_subprocess_operation": "hermes send; not a review chat claim",
+    "registry_functions": {
+      "root_sha256": {
+        "line": 162,
+        "calls": [
+          "load_active_root"
+        ]
+      },
+      "acceptance_contract_errors": {
+        "line": 420,
+        "calls": [
+          "Path",
+          "all",
+          "bool",
+          "errors.append",
+          "expected_acceptance_signature",
+          "hmac.compare_digest",
+          "isinstance",
+          "manifest_path.is_absolute",
+          "path_is_within",
+          "payload.get",
+          "set",
+          "sha256_file",
+          "snapshot_path.is_absolute",
+          "snapshot_path.is_file",
+          "sorted",
+          "str",
+          "valid_sha256",
+          "valid_utc_timestamp"
+        ]
+      },
+      "consume_acceptances": {
+        "line": 1043,
+        "calls": [
+          "Path",
+          "acceptance_already_consumed",
+          "acceptance_contract_errors",
+          "acceptance_paths",
+          "append_event",
+          "assessment.get",
+          "assessment_path.is_absolute",
+          "assessment_path.is_file",
+          "contract_errors.append",
+          "contract_errors.extend",
+          "identity.get",
+          "int",
+          "manifest.is_absolute",
+          "manifest.is_file",
+          "manifest.resolve",
+          "manifest_identity",
+          "manifest_payload.get",
+          "manifest_role",
+          "path_is_within",
+          "payload.get",
+          "read_json",
+          "read_jsonl",
+          "set",
+          "sha256_file",
+          "sorted",
+          "stable_hash",
+          "str",
+          "v9_r2_review_control_errors"
+        ]
+      },
+      "refresh": {
+        "line": 1256,
+        "calls": [
+          "LOCK.open",
+          "LOCK.parent.mkdir",
+          "any",
+          "atomic_json",
+          "consume_acceptances",
+          "discover_new",
+          "fcntl.flock",
+          "initialize",
+          "lock.fileno",
+          "project",
+          "read_jsonl",
+          "row.get",
+          "str"
+        ]
+      }
+    },
+    "alias_source": "10_scripts/canonical_delivery_notification_dispatch.py -> 09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py required by historical deployment guard, NOT current-read proof",
+    "historical_BASE_sha256": "5d066bbd75de158151e2a95f1edbb05306991f901dc0a7c39aa17812122a924f",
+    "historical_BASE_source_bytes": 6791
+  },
+  "verification_mode": "SHA256/byte counts + AST/call/alias static checks; no module imported or entry executed",
+  "old_13_tests": "NOT_RERUN",
+  "fresh_Hub_identity": "NOT_CHECKED",
+  "assessment_correction": {
+    "historical_notifier": "SOURCE_AVAILABLE_INSTALLED_IDENTITY_NOT_VERIFIED",
+    "already_signed_result_consumer": "SOURCE_AVAILABLE_INSTALLED_IDENTITY_NOT_VERIFIED",
+    "new_engineering_claim_and_resource_lifecycle": "EXISTING_INTERFACE_BINDING_NOT_SUPPLIED; Git absence is not proof of NONE_EXISTS",
+    "automatic_independent_review": "NOT_ESTABLISHED_BY_NOTIFICATION_REFRESH",
+    "prior_wrong_turn": "Previous final response returned completed policy-reference and window naming instead of this source-assessment revision. That response does not establish this task completion; retained as negative evidence.",
+    "supersedes_only": "r1 claims that notifier/source bytes and signed-result consumer contract are entirely unavailable; historical evidence and original 13-test results are not changed"
+  },
+  "this_revision_checks": {
+    "source_fetch": "five exact files from ebe9c588e5f11a709602c637306358fb1bc654ae through native github_fetch_file",
+    "source_sha_byte_check_shell_chunk": "04d643",
+    "static_call_review_shell_chunk": "e1ef6a",
+    "modules_imported": 0,
+    "entries_executed": 0,
+    "engineering_tests": "NOT_RUN; old 13/15/12-file checks not repeated for this revision",
+    "Hub_reads": 0,
+    "actual_model_routing": "NOT_EXPOSED"
+  },
+  "production_execution": false
+}

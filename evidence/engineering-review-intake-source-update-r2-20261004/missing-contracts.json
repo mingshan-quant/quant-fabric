@@ -1,0 +1,103 @@
+{
+  "schema": "quant-fabric/bounded-existing-source-request/2",
+  "supersedes": {
+    "namespace": "evidence/engineering-review-intake-boundary-r1-20261004",
+    "payload_commit": "53ec39d8d8a9317c53611e6633ec207f425080e5",
+    "metadata_commit": "8de5859a909ded788f26bc1297ee605a7edab7c3",
+    "files": {
+      "FEASIBILITY.md": {
+        "sha256": "eaad5aa833c41e57598ff61d48302f069dd07ad76c35e994c8c1554ebb340f43",
+        "size_bytes": 6722
+      },
+      "missing-contracts.json": {
+        "sha256": "f4ba54c57d55aba08302c79839cc99e2a06c35701e246104b055dda4fdce04ca",
+        "size_bytes": 3030
+      },
+      "delivery-manifest.json": {
+        "sha256": "4a6e3fe7349293fa9549917acd6278e06c0947a767fa537af9a162281a70cbd2",
+        "size_bytes": 5991
+      }
+    },
+    "original_bytes_unchanged": true,
+    "correction": "Historical notifier and signed-acceptance consumer source is available; remaining need is installed binding and engineering request/admission/resource/claim start interface."
+  },
+  "purpose": "Original B engineering-review lifecycle binding, not grant/budget/receiver creation",
+  "recipient": "Dot / original Hermes / existing authorized Hub source custodian; no new Mac task or restart",
+  "known_source_index": "evidence/engineering-review-intake-source-update-r2-20261004/source-bindings.json",
+  "requests": [
+    {
+      "id": "installed_notifier_identity",
+      "known_paths": [
+        "/opt/quant-fabric/10_scripts/canonical_delivery_notification_dispatch.py",
+        "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py"
+      ],
+      "need": [
+        "requested_path",
+        "resolved_path",
+        "is_symlink",
+        "sha256",
+        "size_bytes",
+        "observation_time_utc",
+        "original source custodian/evidence identity"
+      ],
+      "known_notifier_sha256": [
+        "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061",
+        "5d066bbd75de158151e2a95f1edbb05306991f901dc0a7c39aa17812122a924f"
+      ],
+      "note": "Historical alias guard requires 10_scripts symlink resolve to the 09_configs file; this is not a fresh installed-path proof."
+    },
+    {
+      "id": "installed_registry_and_active_root_identity",
+      "known_paths": [
+        "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py",
+        "/opt/quant-fabric/10_scripts/active_root_contract.py"
+      ],
+      "need": "Actual resolved path/hash/size for installed Registry and active-root contract code; metadata for the root object selected by the existing installed loader, including resolved path/hash/size and existing selector binding. No guessed active root pathname or new selector schema.",
+      "known_registry_sha256": [
+        "0461dbc3cb243adf37a12d738d05dd34ffb0f9d26621f648f4d8bf88c1d63510",
+        "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+      ],
+      "active_root_contract": "Read existing loader's binding; no Cloud import, execution or signing-key export."
+    },
+    {
+      "id": "single_existing_job_row",
+      "job_id": "d786d873fc34",
+      "known_name": "codex-window-and-delivery-observer",
+      "source_file": "/opt/quant-fabric/09_configs/hermes/cron/jobs.json",
+      "need": "Only this row's id/name/enabled/no_agent/script/schedule/existing source binding; containing file size/hash and observation provenance. Do not export full jobs/config.",
+      "historical_observation": "every10m/no_agent; current identity/enabled/schedule not fresh-verified by Cloud",
+      "changes_requested": false
+    },
+    {
+      "id": "engineering_claim_resource_start_edge",
+      "status": "NOT_SUPPLIED",
+      "need": "Actual callable(s), file/resolved path/hash/size and bounded nonsecret existing interface shape connecting engineering request -> qualification -> applicable resource validation/reservation/debit -> native start/claim; identify ordering, idempotency, exclusivity, expiry/scope validation, UNKNOWN recovery and actual result-consumer binding. References must come from the existing installed entry/call graph, not an invented receiver or grant.",
+      "if_none_exists": "NONE_EXISTS only with qualified onsite observation, scope/time/original custodian and exact inspected entry/call references; absence from Git is insufficient.",
+      "source_body_max_bytes_each": 262144
+    }
+  ],
+  "export_rule": "Supply installed metadata first. If hash/size match one of the fixed indexed source bodies, do not retransmit it. Only unmatched actually used code/direct dependency requires bounded nonsecret source plus provenance; no broad search or copies.",
+  "resolved_dependencies": {
+    "historical_notifier_source": "AVAILABLE",
+    "historical_alias_and_BASE_source": "AVAILABLE",
+    "already_signed_acceptance_registry_consumer_source": "AVAILABLE; notifier refresh consumes existing signed acceptance; does not produce review/acceptance"
+  },
+  "do_not_export": [
+    "environment values",
+    "credentials/tokens",
+    "signing/private keys",
+    "full jobs/config",
+    "session databases",
+    "financial ledgers or unique economic originals"
+  ],
+  "not_requested": [
+    "future reviewer own signature as construction prerequisite",
+    "new grant/resource/budget/schema/receiver",
+    "scheduler changes",
+    "Mac restart/task",
+    "paid/Worker/001/002",
+    "production probe/deployment"
+  ],
+  "future_receipt_is_not_construction_prerequisite": true,
+  "production_execution": false
+}
