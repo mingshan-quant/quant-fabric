@@ -1,0 +1,73 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "233ad3503c4e7b05ea55f4de79c975a541d46bd0",
+  "payload_tree": "0d933f721cdffc13588af76faae422a2d09be3b7",
+  "files": [
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/canonical_result_binding.py",
+      "size_bytes": 4946,
+      "sha256": "4eb8c328d0d03ca61c640a55579f7854e62adf64c2e5cfe5230d73651c083a70",
+      "blob_id": "d35eef618fc78f89c877dbed5e8d34f380cf1591",
+      "exact_bytes": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/test_result_binding.py",
+      "size_bytes": 7108,
+      "sha256": "61aadf585e307dafe0678fe0153c10c9f95b74b4fe073a7e6428dd6cbe874c12",
+      "blob_id": "eb7a044e77d62513053c14d1047336f634089dd4",
+      "exact_bytes": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/tests-first.txt",
+      "size_bytes": 1270,
+      "sha256": "f1d5aeee975107d4d10af51fb3163197b2ee8aedde5d7869c22e65649d811c57",
+      "blob_id": "5c0fc4f22e4f3de707dc701610bd59f53a2d0e6e",
+      "exact_bytes": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/PROTOCOL.md",
+      "size_bytes": 7784,
+      "sha256": "4a5b5694101d20085270dfd1cc196e0bb2f29bdfa27160310276e92a62d6ee91",
+      "blob_id": "3f209a121a86a2a33d0d269c9c29266ed36babcc",
+      "exact_bytes": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/source-index.json",
+      "size_bytes": 3855,
+      "sha256": "e57ea113789cee5485ff45c56c97e6bb31cb4669a44326a383a33a41489cb331",
+      "blob_id": "fb16084e5afdbfd4fd52cea7ce6728b8c4923911",
+      "exact_bytes": true,
+      "isError": false
+    }
+  ],
+  "total_files": 5,
+  "total_bytes": 24963,
+  "all_exact": true,
+  "native_payload_terminal": "CONFIRMED_SUCCESS_CREATE_TREE_CREATE_COMMIT_NONFORCE_REF_UPDATE_EXACT_READBACK",
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_result_binding > tests-first.txt 2>&1",
+    "chunk": "bdc57a",
+    "exit_code": 0,
+    "tests": 8,
+    "seconds": 0.02,
+    "authority_boundary": "SYNTHETIC_DOUBLED_NOT_SIGNATURE_OR_RESOURCE_PROOF"
+  },
+  "old_suites_rerun": false,
+  "new_scheduler": false,
+  "new_queue": false,
+  "Hub_invoked": false,
+  "paid_native_calls": 0,
+  "Worker_runs": 0,
+  "signature_or_grant_created": false,
+  "merge": false,
+  "deploy": false,
+  "request001_002": false,
+  "qualification": "NOT_ACCEPTED_OR_INSTALLED",
+  "runtime_source_gaps": "PROTOCOL.md bounded live sources section",
+  "actual_model_routing": "NOT_EXPOSED"
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "source24-engineering-protocol-r1-20261005-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commit": "233ad3503c4e7b05ea55f4de79c975a541d46bd0",
+  "tree": "0d933f721cdffc13588af76faae422a2d09be3b7",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 5,
+  "total_bytes": 24963,
+  "files": [
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/canonical_result_binding.py",
+      "size_bytes": 4946,
+      "sha256": "4eb8c328d0d03ca61c640a55579f7854e62adf64c2e5cfe5230d73651c083a70"
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/test_result_binding.py",
+      "size_bytes": 7108,
+      "sha256": "61aadf585e307dafe0678fe0153c10c9f95b74b4fe073a7e6428dd6cbe874c12"
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/tests-first.txt",
+      "size_bytes": 1270,
+      "sha256": "f1d5aeee975107d4d10af51fb3163197b2ee8aedde5d7869c22e65649d811c57"
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/PROTOCOL.md",
+      "size_bytes": 7784,
+      "sha256": "4a5b5694101d20085270dfd1cc196e0bb2f29bdfa27160310276e92a62d6ee91"
+    },
+    {
+      "path": "evidence/engineering-protocol-r1-20261005/source-index.json",
+      "size_bytes": 3855,
+      "sha256": "e57ea113789cee5485ff45c56c97e6bb31cb4669a44326a383a33a41489cb331"
+    }
+  ],
+  "queue_registered": false,
+  "qualification_status": "NOT_QUALIFIED_FIRST_ROUND_PROTOCOL_AND_READONLY_ASSOCIATION_CANDIDATE",
+  "resource_admission_adapter": "NOT_IMPLEMENTED_PENDING_REAL_V9_DECLARED_INTERFACES",
+  "native_or_economic_permission": false
+}
