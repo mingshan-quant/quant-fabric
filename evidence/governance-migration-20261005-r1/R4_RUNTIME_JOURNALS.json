@@ -1,0 +1,85 @@
+{
+  "source_command": "journalctl -u qf-sdk-r4-binding-20261005.service -u qf-sdk-r4-binding-20261005-r2.service -u qf-config-import-observation-20261005.service -u qf-config-import-observation-20261005-r2.service -n 90 --no-pager -o json --output-fields=__REALTIME_TIMESTAMP,_SYSTEMD_UNIT,MESSAGE",
+  "records": [
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f043;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade140e55e9;t=65d0bc211931f;x=2fb7ee2a0fea30e4",
+      "__REALTIME_TIMESTAMP": "1791154942219039",
+      "__MONOTONIC_TIMESTAMP": "11948935501289",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "Started /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/verify_r4_onsite.py."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f044;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade140f51e5;t=65d0bc2128f1c;x=f67c77c33a40a263",
+      "__REALTIME_TIMESTAMP": "1791154942283548",
+      "__MONOTONIC_TIMESTAMP": "11948935565797",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-sdk-r4-binding-20261005.service: Main process exited, code=exited, status=2/INVALIDARGUMENT"
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f045;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade140f6225;t=65d0bc2129f5c;x=581ce915fba6834d",
+      "__REALTIME_TIMESTAMP": "1791154942287708",
+      "__MONOTONIC_TIMESTAMP": "11948935569957",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-sdk-r4-binding-20261005.service: Failed with result 'exit-code'."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f068;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade14da8551;t=65d0bc2ddc288;x=704b4d514491f641",
+      "__REALTIME_TIMESTAMP": "1791154955600520",
+      "__MONOTONIC_TIMESTAMP": "11948948882769",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "Started /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/verify_r4_onsite.py."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f069;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade14ebc58b;t=65d0bc2ef02c1;x=c682349e36ac5936",
+      "__REALTIME_TIMESTAMP": "1791154956731073",
+      "__MONOTONIC_TIMESTAMP": "11948950013323",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-sdk-r4-binding-20261005-r2.service: Main process exited, code=exited, status=1/FAILURE"
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f06a;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade14ebe5d3;t=65d0bc2ef230b;x=e592ec8ded181a70",
+      "__REALTIME_TIMESTAMP": "1791154956739339",
+      "__MONOTONIC_TIMESTAMP": "11948950021587",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-sdk-r4-binding-20261005-r2.service: Failed with result 'exit-code'."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f121;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade195eb774;t=65d0bc761f4aa;x=95e64adfdc5294d9",
+      "__REALTIME_TIMESTAMP": "1791155031372970",
+      "__MONOTONIC_TIMESTAMP": "11949024655220",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "Started /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/diagnose_getter_binding.py."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f122;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade1969c731;t=65d0bc76d0467;x=c1b9436fccd9c549",
+      "__REALTIME_TIMESTAMP": "1791155032097895",
+      "__MONOTONIC_TIMESTAMP": "11949025380145",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-config-import-observation-20261005.service: Succeeded."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f17f;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade1d262f59;t=65d0bcb296c90;x=d83c6cce6a016f6b",
+      "__REALTIME_TIMESTAMP": "1791155094776976",
+      "__MONOTONIC_TIMESTAMP": "11949088059225",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "Started /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/diagnose_getter_binding.py."
+    },
+    {
+      "__CURSOR": "s=da8d708bc9894f8e87eb6ffb2f77f058;i=80f184;b=a60ade8fb8d345c6be5b4dfb27be0937;m=ade1d333681;t=65d0bcb3673b8;x=f6a39258f8de8c36",
+      "__REALTIME_TIMESTAMP": "1791155095630776",
+      "__MONOTONIC_TIMESTAMP": "11949088913025",
+      "_BOOT_ID": "a60ade8fb8d345c6be5b4dfb27be0937",
+      "_SYSTEMD_UNIT": "init.scope",
+      "MESSAGE": "qf-config-import-observation-20261005-r2.service: Succeeded."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "quant-fabric/knowledge-source-readback/1",
+  "layer": "01",
+  "source": "STAGE_RETURN.md",
+  "file_id": "1WlIaAYQUvTHaScPYhjsZ9l0yDLmIzco6",
+  "url": "https://drive.google.com/file/d/1WlIaAYQUvTHaScPYhjsZ9l0yDLmIzco6/view",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "bytes": 4639,
+  "sha256": "f2dc36d5110f3eeee6f99d928c6a9f7a10690d4035437e884b355008cfb4a9ae",
+  "metadata_modified_at_utc": "2026-10-04T23:15:29.917Z",
+  "full_byte_download_and_cmp": true,
+  "native_output_messages_or_secrets_published": false,
+  "shared_02_target_touched": false,
+  "experience_promoted_to_03": false
+}

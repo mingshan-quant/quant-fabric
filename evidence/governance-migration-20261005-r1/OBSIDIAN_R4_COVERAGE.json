@@ -1,0 +1,10 @@
+{
+  "schema": "quant-fabric/local-summary-mirror/1",
+  "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+  "sha256_after_readback": "04b6e811bc61eeb561b64e1f2ac38fcc914a6aa7e03df3fe4136041620091290",
+  "coverage": "07:16 bounded human summary plus preserved earlier checkpoints",
+  "actual_readback": true,
+  "full_evidence_backup": false,
+  "downstream_agent_adoption_proven": false,
+  "google_source_id": "1WlIaAYQUvTHaScPYhjsZ9l0yDLmIzco6"
+}
