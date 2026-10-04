@@ -1,0 +1,101 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-sdk-config-import-r5-custody-20261005",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "63f43da68a2eaa545d7c6a0e84fc2946a63b9994",
+  "tree": "43e3e64fb6176e64926c29db11cbdb7ae88fb38f",
+  "files": [
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/CONFIG_IMPORT.md",
+      "size_bytes": 3595,
+      "sha256": "d69d5ecdeab689a5e697e7eb8cc12322df0bad9fb32fb3ac2ca1e25792f3320f"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/environment_binding.py",
+      "size_bytes": 8313,
+      "sha256": "9e957a1effe14a0041050f7ca985fd8ba35d32340511c386387c9c61a395d5be"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/old-counterexample.json",
+      "size_bytes": 441,
+      "sha256": "6e82e217d62a2ed0fa391bc5d1ceece82bd7061a12a2839b7b2f4cb68b180bb9"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/qualification-binding.json",
+      "size_bytes": 1448,
+      "sha256": "7249f0b24c8fd635b0ba33885e438b82929bfde7689681ae0475ae411749b66b"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/sdk_executor.py",
+      "size_bytes": 16868,
+      "sha256": "b3c05af9b16cbcc5a19d9aeb63088ed94d1adfa30305a63812facf4475c1f3db"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/source-index.json",
+      "size_bytes": 2495,
+      "sha256": "b85f89d68a9f79dfc6ceef8d4a57807b75faa4a541d4b205895639f68f929901"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/test_config_import.py",
+      "size_bytes": 6020,
+      "sha256": "a871e6133483c81693428c257589b7083834052acb5ab57c954584073bb5b6d7"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/tests-config-import-final-v2.txt",
+      "size_bytes": 1066,
+      "sha256": "26a34e6fcc535b2803b509a28507bbaef4dade8a9462febb2d73bb00e00487ac"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/tests-config-import-final-v3.txt",
+      "size_bytes": 1066,
+      "sha256": "f50a957230ce8d43e80229c84f3c5902782fea0ee735d0f3337a090e234e9bd3"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/tests-config-import-final.txt",
+      "size_bytes": 1066,
+      "sha256": "803d0e6ebb94e2467572a3aa150e5ccfc8544806fc98e6d7049bbacef9d90c0e"
+    },
+    {
+      "path": "evidence/sdk-config-import-r5-20261005/tests-config-import-first.txt",
+      "size_bytes": 1066,
+      "sha256": "700191ee506948ed841a203d0ba8d5bfa1dbf6ea48da6218d5a229f1a11af6fb"
+    }
+  ],
+  "file_count": 11,
+  "total_bytes": 43444,
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_config_import",
+    "working_directory": "/workspace/sdk-config-import-r5",
+    "exit_code": 0,
+    "tests": 7,
+    "seconds": 0.011,
+    "shell_chunk": "03b047",
+    "sdk_launched": false,
+    "provider_calls": 0,
+    "old_suites_rerun": false
+  },
+  "source_identity": "source-index.json",
+  "actual_environment_status": "SUPPLIED_AND_READ_R4_CACHE_QUALIFICATION_FAILED",
+  "r5_onsite_qualification": "NOT_RUN",
+  "financial_admission": "HELD_NO_ADOPTED_AUTHORITY_BACKEND",
+  "synthetic_fixture_qualification": false,
+  "future_signature_required_to_construct": false,
+  "queue_registration": false,
+  "actual_routing": "NOT_EXPOSED",
+  "runtime_identity": {
+    "shell": "bash",
+    "cloud_python": "3.12.14",
+    "machine": "Linux x86_64",
+    "cwd": "/workspace/sdk-config-import-r5"
+  },
+  "engineering_baseline": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a; existing original candidate branch",
+  "rules_baseline": "main d2c32a38ead77a7671b15984ce6178fd3017841a and PR8 rules; SOP2.16 snapshot f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+  "historical_paid_probe_cost": "UNKNOWN",
+  "historical_two_probe_allowance": "SPENT",
+  "remaining_acceptance": "Mac actual bound environment and independent scoped qualification; real applicable authority/resource inventory/allocation/cost and installation acceptance before adoption"
+}
