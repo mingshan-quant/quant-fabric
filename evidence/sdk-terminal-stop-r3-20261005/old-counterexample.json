@@ -1,0 +1,12 @@
+{
+  "schema": "quant-fabric/sdk-terminal-compatibility-counterexample/1",
+  "source_payload": "c5e5da2898d7772a13644cf96bc5a0ba9be6b93f",
+  "origin": "synthetic direct predicate replay of Mac observed normal SDK reason; NOT SDK/provider execution",
+  "raw_turn_exit_reason": "text_response(finish_reason=stop)",
+  "completed": true,
+  "failed": false,
+  "independent_provider_finish_reason": "stop",
+  "old_result_event_exit": 2,
+  "old_engine_terminal": "engineering_adapter:sdk_terminal_incomplete_or_unknown",
+  "production_execution": false
+}
