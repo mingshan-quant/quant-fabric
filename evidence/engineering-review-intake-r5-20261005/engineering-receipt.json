@@ -1,0 +1,91 @@
+{
+  "original_task_id": "source24-loader-offline-20261003",
+  "revision": "engineering-review-intake-r5-20261005",
+  "engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "current_sop_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "runtime_identity": {
+    "shell": "bash",
+    "python": "3.12.14",
+    "kernel": "6.18.44",
+    "machine": "x86_64",
+    "actual_model_routing": "NOT_EXPOSED",
+    "client_date": "2026-10-05",
+    "client_timezone": "Asia/Shanghai"
+  },
+  "delta": "one e.get(reason)==exited conjunct in handle terminal classification; all other AST unchanged",
+  "commands": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_collect_outcomes > tests-first.txt 2>&1",
+      "cwd": "/workspace/engineering-review-intake-r5",
+      "chunk_id": "de5add",
+      "exit_code": 1,
+      "condition": "SyntaxError expected colon: multiline test-only if lacked parentheses; no tests ran; retained tests-first.txt"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_collect_outcomes > tests-final.txt 2>&1",
+      "cwd": "/workspace/engineering-review-intake-r5",
+      "chunk_id": "faa03f",
+      "exit_code": 0,
+      "tests": 9,
+      "seconds": 0.687,
+      "scope": "synthetic seeded existing claims, genuine pinned collector/finalizer/parser/lock; admission/resource/invocation projection doubled, no auth proof"
+    },
+    {
+      "chunk_id": "8b47e1",
+      "exit_code": 0,
+      "records": 36,
+      "old_r4_actual_collector_bug_reproductions": 2,
+      "replay_records": 31,
+      "all_recorded_reserve_execute_submit_window_alive_calls": 0
+    }
+  ],
+  "rules_read_conditions": [
+    {
+      "chunk_id": "f9e19a",
+      "exit_code": 2,
+      "condition": "local rules-main lacks docs/CURRENT_CONTINUATION.md and docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md; CURRENT_STATE/OPERATING_BOUNDARIES read successfully",
+      "resolution": "optional continuation absent; R72 handoff read via exact engineering PR4 290b0b8 GitHub file, blob b854e9242370e5c8e81e9b3a8fce521d2fac5d89; no Drive retry or production route change"
+    }
+  ],
+  "full_live_authorization_tested": false,
+  "front_boundaries_doubled": [
+    "authorize",
+    "native_resource",
+    "qualified_invocation projection"
+  ],
+  "actual_original_capture_functions_used": [
+    "arguments",
+    "validate_limits",
+    "identity",
+    "locked_run",
+    "collect",
+    "finalize",
+    "analyze/Lines",
+    "exit_code"
+  ],
+  "forbidden_runtime_boundaries": [
+    "resource reserve",
+    "capture reserve/execute",
+    "submit_original",
+    "original_submission_window",
+    "alive",
+    "subprocess.run/Popen"
+  ],
+  "no_fake_signatures_or_accepted_rows": true,
+  "native_provider_calls": 0,
+  "Worker_runs": 0,
+  "Hub_probes": 0,
+  "native_process_probes": 0,
+  "signed_acceptances_created": 0,
+  "queue_registered": false,
+  "merge_deploy": false,
+  "001_002_actions": false,
+  "production_execution": false,
+  "actual_offline_engineering": true,
+  "old_r3_r4_report_and_custody_bytes_preserved": true,
+  "old_suites_rerun": false,
+  "independent_review_output_status": "reported cases used; original independent output not yet supplied/read",
+  "backend_status": "UNSAT_CURRENT_FRESH_START_UNDER_IMMUTABLE_EXPIRED_OLD_UPPER_WITHOUT_COST_SCOPE",
+  "current_resources_not_activated": true
+}

@@ -1,0 +1,14 @@
+test_existing_origin_exit_complete_result_start_guards_are_retained (test_collect_outcomes.CollectOutcomes.test_existing_origin_exit_complete_result_start_guards_are_retained) ... ok
+test_normal_exited_zero_retains_capture_only_then_collect_only_replay (test_collect_outcomes.CollectOutcomes.test_normal_exited_zero_retains_capture_only_then_collect_only_replay) ... ok
+test_old_r4_two_counterexamples_use_actual_collector_but_misclassify (test_collect_outcomes.CollectOutcomes.test_old_r4_two_counterexamples_use_actual_collector_but_misclassify) ... ok
+test_other_abnormal_unknown_or_missing_reason_is_never_normal_capture (test_collect_outcomes.CollectOutcomes.test_other_abnormal_unknown_or_missing_reason_is_never_normal_capture) ... ok
+test_replay_all_existing_durable_phases_never_reserve_or_native_start (test_collect_outcomes.CollectOutcomes.test_replay_all_existing_durable_phases_never_reserve_or_native_start) ... ok
+test_sigterm_interrupted_exit_zero_is_failed_with_real_capture_143 (test_collect_outcomes.CollectOutcomes.test_sigterm_interrupted_exit_zero_is_failed_with_real_capture_143) ... ok
+test_source_ast_only_adds_exited_reason_and_preserves_capture_bytes (test_collect_outcomes.CollectOutcomes.test_source_ast_only_adds_exited_reason_and_preserves_capture_bytes) ... ok
+test_timeout_exit_zero_is_failed_with_real_capture_124 (test_collect_outcomes.CollectOutcomes.test_timeout_exit_zero_is_failed_with_real_capture_124) ... ok
+test_unknown_exit_missing_manifest_and_existing_failure_do_not_retry (test_collect_outcomes.CollectOutcomes.test_unknown_exit_missing_manifest_and_existing_failure_do_not_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.687s
+
+OK

@@ -1,0 +1,86 @@
+{
+  "kind": "REAL_OLD_BACKEND_APPLICABILITY_CONFLICT_NOT_RESOURCE_GRANT",
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_execution": false,
+  "Mac_fresh_SSH_report": {
+    "source_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "original_message_locator": "NOT_EXPOSED; current delegated input only",
+    "original_upper": {
+      "sha256": "a75376301801979e2eb145f72bedf210e90f19d110360081d62e91fad2e3ad1e",
+      "size_bytes": 15149,
+      "expires_at": "2026-10-02T07:27:28Z",
+      "reported_authorization_summary": {
+        "maximum_native_calls": 6,
+        "per_native_seconds": 240,
+        "parallel": 1
+      },
+      "native_review_cost_bound_present": false,
+      "raw_authorization_field_names": "NOT_SUPPLIED_IN_DELEGATION"
+    },
+    "Cloud_direct_upper_body_read": false,
+    "original_bytes_or_review_output_requested_again": false
+  },
+  "Cloud_pinned_source_check": {
+    "guard": {
+      "size_bytes": 70644,
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3"
+    },
+    "receiver": {
+      "size_bytes": 33506,
+      "sha256": "51d01bb211c5a3f5d6198a6b26f5fd6df617a54e0fb0f5c971f195b6476396d9"
+    },
+    "guard_predicates": [
+      {
+        "function": "validate",
+        "first_line": 245,
+        "last_line": 246,
+        "original_call": "require(physical(root, revision['upper_config']['path']).is_relative_to(root / '04_reports')\n            and revision['upper_config']['sha256'] == UPPER_SHA, 'immutable_upper_preimage')",
+        "sha256": "e1dc710783cde27e859e71f344b93c13d1cba729beb9cfe6fcd387f0390ec6ba"
+      },
+      {
+        "function": "validate",
+        "first_line": 253,
+        "last_line": 255,
+        "original_call": "require(all(t.tzinfo is not None for t in (created, deadline, upper_deadline))\n            and created <= now and created < deadline <= upper_deadline\n            and (observe or now < deadline), 'bounded_existing_upper')",
+        "sha256": "529420b43143aac63bd4ae45a9a7865cddc679957cd36adf61821158c336b192"
+      },
+      {
+        "function": "validate_epoch",
+        "first_line": 945,
+        "last_line": 949,
+        "original_call": "require(revision['upper_config']['sha256'] == UPPER_SHA\n            and revision['owner_source'] == upper['authorization']['source'] == OWNER_REF\n            and upper['authorization']['mission'] == MISSION\n            and upper['authorization']['parallel'] == 1\n            and upper['authorization']['automatic_paid_retries'] == 0, 'epoch_original_owner_upper')",
+        "sha256": "5eb8c7b22f30cd7165e295127249e47d58eca063f46137d99caa2e278a563537"
+      },
+      {
+        "function": "validate_epoch",
+        "first_line": 953,
+        "last_line": 955,
+        "original_call": "require(all(t.tzinfo is not None for t in times + [ceiling])\n            and times[0] <= now and times[0] < times[1] <= ceiling\n            and (observe or now < times[1]), 'epoch_absolute_window')",
+        "sha256": "cfd4bff03b4ffe2f170ee6adb25f6f135fcdc8527ac3cd019f3a5a5df54176d7"
+      }
+    ],
+    "receiver_predicates": [
+      {
+        "function": "original_resource_bindings",
+        "first_line": 254,
+        "last_line": 257,
+        "original_call": "require(type(cap) is dict and set(cap) == {'provider','model','currency','maximum_cost'}\n            and all(cap.get(k) == bound[k] for k in ('provider','model','currency'))\n            and type(cap['maximum_cost']) in (int,float) and math.isfinite(cap['maximum_cost'])\n            and cap['maximum_cost'] >= 0, 'original_upper_cost_permission_missing')",
+        "sha256": "5aab88f5b7bc6526c5ddb44b7b13156ccfacc950b55c90f4fc7196abc8d07aa3"
+      }
+    ]
+  },
+  "temporal_constraint": "Fresh start requires now < resource_deadline <= fixed upper expiry; reported upper expiry precedes current client date and actual Cloud clock, so no fresh deadline can satisfy both. observe/recovery is not a new start authorization.",
+  "as_of_client_date": "2026-10-05",
+  "Cloud_clock_checkpoint_UTC": "2026-10-04T19:21:39Z",
+  "cost_constraint": "The immutable reported upper lacks the required native_review_cost_bound. Adding it changes the SHA, rejected by both old guard branches. This conflict is not solved by waiting to fill Builder config fields.",
+  "startup_status": "UNSAT_FOR_CURRENT_GENERIC_ENGINEERING_REVIEW_UNDER_PINNED_OLD_BACKEND",
+  "continued_owner_delegation": "Not negated by expired finite engineering resource; applicable native start still needs real original governance. Research policy is a distinct object and not an engineering-native cost grant.",
+  "required_follow_on": "Original-governance versioned backend/source adaptation with genuine finite scope/resource/cost evidence, independent accepted entry/runtime qualification, exact mappings/locks/CAS/recovery. This task does not implement or authorize those broader changes.",
+  "forbidden_remedies": [
+    "overwrite immutable old upper",
+    "extend expired old ticket",
+    "new arbitrary resource id to bypass old inventory/deadline",
+    "Builder config or self-signature as resource authority"
+  ],
+  "old_resources_and_consumption_preserved": true
+}
