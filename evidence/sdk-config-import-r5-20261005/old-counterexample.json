@@ -1,0 +1,9 @@
+{
+  "schema": "quant-fabric/import-cache-counterexample/1",
+  "old_payload": "df9e0e71bdebd90632e872b9d801c6bd49ac57d5",
+  "origin": "synthetic same-file import-before-getter replay, not actual SDK execution",
+  "old_getter_boundary": "sdk_environment:config_not_observed_or_drift",
+  "real_parent_evidence": "935c5d174d82a43fee7d69862ef5f6f838e26005:INSTALLED_GETTER_CACHE_R4.json",
+  "provider_calls": 0,
+  "production_execution": false
+}

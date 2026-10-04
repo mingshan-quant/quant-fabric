@@ -1,0 +1,27 @@
+{
+  "schema": "quant-fabric/sdk-config-import-qualification/5",
+  "candidate_status": "CANDIDATE_NOT_SITE_QUALIFIED",
+  "actual_environment_and_binding": "SUPPLIED_AND_READ",
+  "r4_onsite_result": "FAILED_CONFIG_NOT_OBSERVED_OR_DRIFT",
+  "r5_onsite_result": "NOT_RUN",
+  "source_index": "source-index.json",
+  "original_environment_source_commit": "935c5d174d82a43fee7d69862ef5f6f838e26005",
+  "fixed_getter_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+  "fixed_home_config_sha256": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+  "financial_admission": "HELD_NO_ADOPTED_AUTHORITY_BACKEND",
+  "capture_or_governance_decision": "NOT_PRODUCED",
+  "historical_paid_probe_cost": "UNKNOWN",
+  "historical_paid_probe_count": 2,
+  "historical_probe_allowance": "SPENT",
+  "cloud_sdk_execution": false,
+  "cloud_provider_calls": 0,
+  "production_execution": false,
+  "actual_r5_dependency_or_cache_qualification": false,
+  "remaining": [
+    "Mac actual bound venv cold-import/hot-getter and final loaded dependency qualification",
+    "Independent scoped technical acceptance",
+    "Real applicable governance authority/resource inventory/allocation/finite cost and adopted authoritative backend; no fixture or technical signature substitutes funding authority",
+    "Applicable installation Root/Registry acceptance before adoption"
+  ],
+  "future_signature_required_to_construct_candidate": false
+}

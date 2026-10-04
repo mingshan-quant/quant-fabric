@@ -1,0 +1,12 @@
+test_cold_import_read_then_hot_getter_and_repeat_valid (test_config_import.Tests.test_cold_import_read_then_hot_getter_and_repeat_valid) ... ok
+test_loaded_dependency_shadow_after_path_change_rejected (test_config_import.Tests.test_loaded_dependency_shadow_after_path_change_rejected) ... ok
+test_other_config_or_no_read_cannot_seed_witness (test_config_import.Tests.test_other_config_or_no_read_cannot_seed_witness) ... ok
+test_plugin_reads_do_not_seed_or_confuse_actual_config (test_config_import.Tests.test_plugin_reads_do_not_seed_or_confuse_actual_config) ... ok
+test_source_and_file_drift_rejected (test_config_import.Tests.test_source_and_file_drift_rejected) ... ok
+test_stop_and_length_predicates_and_environment_pin (test_config_import.Tests.test_stop_and_length_predicates_and_environment_pin) ... ok
+test_unknown_prior_cache_and_changed_witnessed_cache_refused (test_config_import.Tests.test_unknown_prior_cache_and_changed_witnessed_cache_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.013s
+
+OK

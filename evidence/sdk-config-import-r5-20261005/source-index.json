@@ -1,0 +1,56 @@
+{
+  "schema": "quant-fabric/config-import-source-index/5",
+  "read_via": "native GitHub exact commit",
+  "sources": [
+    {
+      "commit": "935c5d174d82a43fee7d69862ef5f6f838e26005",
+      "path": "evidence/governance-migration-20261005-r1/ACTUAL_ENVIRONMENT_R4.json",
+      "blob_id": "a315a12884637678541c06deedffe802e9c65eb8",
+      "size_bytes": 1989,
+      "sha256": "2663339966a26748e4caecf37d1151fb3137f5ca4704056b286a6464b0b31d7f",
+      "included_in_payload": false
+    },
+    {
+      "commit": "935c5d174d82a43fee7d69862ef5f6f838e26005",
+      "path": "evidence/governance-migration-20261005-r1/ACTUAL_BINDING_R4.json",
+      "blob_id": "dede36411a37709ff10144c9fdb63444abb3e97a",
+      "size_bytes": 3212,
+      "sha256": "bbad4792a9bd69351e614f136767a3a4623587800fa8b843b9ce6651b8344745",
+      "included_in_payload": false
+    },
+    {
+      "commit": "935c5d174d82a43fee7d69862ef5f6f838e26005",
+      "path": "evidence/governance-migration-20261005-r1/INSTALLED_GETTER_CACHE_R4.json",
+      "blob_id": "6f2dbbc57ba05a43d7a26f963483604f6abe5404",
+      "size_bytes": 5105,
+      "sha256": "8db2ab96e34738a3ddbdcfafd45ae34926354616ec9841355fb0d19b01c90a5f",
+      "included_in_payload": false
+    },
+    {
+      "commit": "935c5d174d82a43fee7d69862ef5f6f838e26005",
+      "path": "evidence/governance-migration-20261005-r1/R4_QUALIFICATION_FAILURE.md",
+      "blob_id": "204d284d77179b54c23716cf37c1bacd09777849",
+      "size_bytes": 2122,
+      "sha256": "87415a0f6314d7f17afef8215b770baee11e675b883a8e544513a4d709bbd844",
+      "included_in_payload": false
+    },
+    {
+      "commit": "935c5d174d82a43fee7d69862ef5f6f838e26005",
+      "path": "evidence/governance-migration-20261005-r1/INDEPENDENT_R3_R4_REVIEW.md",
+      "blob_id": "a2779e00231564dce1109b94f9624874b94de682",
+      "size_bytes": 1411,
+      "sha256": "fede9ee989c603191591a00796d74f98d1b2f8da3686904748092276caa1d988",
+      "included_in_payload": false
+    }
+  ],
+  "installed_run_agent_source": {
+    "repository": "actual Hermes installation Git, not quant-fabric",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "run_agent.py",
+    "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+    "identity_verified_by": "Mac installation Git object and working file comparison, fixed evidence935c5d1",
+    "Cloud_source_body_read": false
+  },
+  "environment_and_loading_objects": "SUPPLIED_AND_READ_R4_NARROW_QUALIFICATION_FAILED",
+  "production_execution": false
+}
