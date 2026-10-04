@@ -1,0 +1,136 @@
+{
+  "original_task_id": "source24-loader-offline-20261003",
+  "engineering_branch": "codex/source24-loader-offline-20261003",
+  "engineering_parent": "73f2805d9c6c74d9c25504d7c20392dd0689d440",
+  "original_engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "current_sop_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "actual_routing": "NOT_EXPOSED",
+  "original_native_resource_sources": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/native-run/native_run.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "d14170471909ad377f85019b151d72df777c923d",
+      "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+      "size_bytes": 31277,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "ea6112931c4fd8af6cbcf7a2284121aa3c6aee24",
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "size_bytes": 70644,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/qualify_receiver34_r2.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "3eef5cfb037ec7728e9c24d21f2359851985d855",
+      "sha256": "ecb22faae4db4c3c92738faedec1ac9091b7c15c61a617176d7ffaac938fd46f",
+      "size_bytes": 10458,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "tools/hub_github_delivery.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "b8a42641c463468e1dff8653fe360b8f331b8330",
+      "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+      "size_bytes": 24080,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/resource_runtime.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "44e539e00a51ea42810303810f98a887d6a11792",
+      "sha256": "25a2aef9a0ebcddb034c6e034b9950f6f56f28500126d63e827ce67352a10f30",
+      "size_bytes": 15952,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/resource_runtime_r18.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "4903d9bb8b9bcd1430be5fbdc5976155dc206cb4",
+      "sha256": "a59dc83a647163c8c6fbe98b9e1a5f8329476d8246765dcd46a5c4a5e49644ea",
+      "size_bytes": 16075,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/choices-compat-r16/operating_resource.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "fa1f86202cad991e4bf8174d2ebd4eb9bbb39f91",
+      "sha256": "b0d68e61cc504158039bdfa64774ffbabc026f3e86bfcb75cea0f502f07fbf50",
+      "size_bytes": 28888,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "evidence/workflow-integration-20261003/source24-r2-integration/launch_transport_r2_review.py",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "963b8525642835a86cfb192a8c501e7f06abb1b0",
+      "sha256": "c862cd648a8f4b4c3ecac373d606c04153147cf7634eb4868b8f7d482102a5df",
+      "size_bytes": 4761,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    },
+    {
+      "path": "evidence/workflow-integration-20261003/source24-r2-integration/transport-r2-review-resource.json",
+      "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "blob_id": "e4265b00d07e1f4d2d9df854284c76df78a4fce9",
+      "sha256": "56422cae529e9b7ab24f4c757be2504df02679da2a9c21c16114c7fa2c5bbf38",
+      "size_bytes": 1113,
+      "installed_runtime_identity": "NOT_FRESHLY_READ_BY_CLOUD"
+    }
+  ],
+  "notifier_original": {
+    "path": "archive/mac-source/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/delivery-reliability/evidence/initial/10_scripts/canonical_delivery_notification_dispatch.py",
+    "git_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "blob_id": "87356ede78cf55efc08d4f8d79c549f3f57aa41d",
+    "size_bytes": 11855,
+    "sha256": "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061",
+    "native_installed_identity": "NOT_VERIFIED",
+    "role": "HISTORICAL_INITIAL_NOTIFIER"
+  },
+  "fresh_binding_evidence": {
+    "commit": "477572d866d40365dc6258ad54759bc0a624594c",
+    "path": "evidence/live-review-and-report-bindings-20261004-r1/live-contract-bindings.json",
+    "source_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+    "scope": "Mac fixed observation of notifier/Registry/current Root/symlink/existing job; not a new governance grant"
+  },
+  "existing_recovery": {
+    "commit": "90cb33bf0090502c4c7b6819ddb32279c44e1cce",
+    "path": "evidence/live-review-and-report-bindings-20261004-r1/delegation-recovery-binding.json",
+    "sha256": "687854279e5091b0e9d28ac1567fc9932cd0d5611db5bed8f720f69dea6458b5",
+    "source_sha256": "20f0c4ca2603e6438261ba5253a0199cbb5a48bda38e5a7a8ec76b61cfafd688",
+    "scope": "existing 30-minute native delegate terminal/handled-ledger recovery only; no GitHub intake or signature. No fabricated native delegate IDs registered."
+  },
+  "withdrawn_launcher": {
+    "historical": "fb2cb9a433dea326d695f795a1313c2b8d03ed49",
+    "withdrawn": "4fb5f5d315560b2de14c9c222001e9486cd6d108",
+    "source_bodies_not_reexported": true,
+    "not_used_as_grant_or_entrypoint": true
+  },
+  "Hub_probes_by_this_revision": 0,
+  "revision": "ACYCLIC_BINDING_REPAIR_R3",
+  "positive_scope": "REAL_BYTE_PATH_AND_PROJECTION_STAGE_ONLY_NOT_RESOURCE_AUTHORIZATION",
+  "r2_fixed_source": {
+    "commit": "2025b314de1665efc4f0fdb258beb4ab6c436d5f",
+    "metadata_commit": "73c03f86c4014c92fee59cbe94363c8dac3989e1",
+    "path": "evidence/engineering-review-intake-r2-20261004/candidate/engineering_review_receiver.py",
+    "sha256": "3fdf56d4c72ea6ba8d93d3225523b44fcb268056b949848bdee6592357c804f7",
+    "size_bytes": 31828
+  },
+  "unchanged_notifier": {
+    "commit": "2025b314de1665efc4f0fdb258beb4ab6c436d5f",
+    "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+    "blob_id": "967d9b3414f2b37c10a0eebb0072da2efcb04f69",
+    "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762",
+    "size_bytes": 12306,
+    "copied_by_this_revision": false,
+    "prospective_physical_path": "09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+    "installed": false
+  },
+  "historical_report_custody": {
+    "feedback_commit": "01ade16e2c0dbc35ea394fbd54357f66ad989ccc",
+    "receipt_sha256": "c2b7e276869734b79269680b97f96107ee740468985d989512f872d14fe72822",
+    "scope": "r3 manual custody only; not native acceptance; not repeated"
+  }
+}

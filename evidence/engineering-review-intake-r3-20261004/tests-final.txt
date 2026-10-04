@@ -1,0 +1,16 @@
+test_actual_guard_root_gate_not_claimed_as_later_contract_verification (test_byte_graph.ByteGraph.test_actual_guard_root_gate_not_claimed_as_later_contract_verification) ... ok
+test_admission_cannot_impersonate_original_manifest_or_retarget_role (test_byte_graph.ByteGraph.test_admission_cannot_impersonate_original_manifest_or_retarget_role) ... ok
+test_balance_wrong_revision_no_upper_cap_insufficient_or_expired_fail_closed (test_byte_graph.ByteGraph.test_balance_wrong_revision_no_upper_cap_insufficient_or_expired_fail_closed) ... ok
+test_late_admission_or_balance_pin_drift_does_not_mutate_original_resource (test_byte_graph.ByteGraph.test_late_admission_or_balance_pin_drift_does_not_mutate_original_resource) ... ok
+test_legacy_and_epoch_construct_and_parse_once_in_finite_order (test_byte_graph.ByteGraph.test_legacy_and_epoch_construct_and_parse_once_in_finite_order) ... ok
+test_old_balance_in_configuration_shape_rejected (test_byte_graph.ByteGraph.test_old_balance_in_configuration_shape_rejected) ... ok
+test_only_binding_protocol_changed_not_native_claim_capture_or_result_stages (test_byte_graph.ByteGraph.test_only_binding_protocol_changed_not_native_claim_capture_or_result_stages) ... ok
+test_original_config_self_reference_and_wrong_resource_path_still_reject (test_byte_graph.ByteGraph.test_original_config_self_reference_and_wrong_resource_path_still_reject) ... ok
+test_original_projection_rejects_modified_manifest_body_without_disabling_pin (test_byte_graph.ByteGraph.test_original_projection_rejects_modified_manifest_body_without_disabling_pin) ... ok
+test_r2_balance_cycle_reproduced_with_original_projection_and_old_exact_cost_guard (test_byte_graph.ByteGraph.test_r2_balance_cycle_reproduced_with_original_projection_and_old_exact_cost_guard) ... ok
+test_r2_mutual_admission_resource_pin_cycle_reproduced_with_actual_reads (test_byte_graph.ByteGraph.test_r2_mutual_admission_resource_pin_cycle_reproduced_with_actual_reads) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.683s
+
+OK

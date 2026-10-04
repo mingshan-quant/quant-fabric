@@ -1,0 +1,125 @@
+{
+  "kind": "ENGINEERING_CANDIDATE_REVIEW_PLAN_NOT_GRANT_OR_RUNTIME_ACCEPTANCE",
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_execution": false,
+  "candidate_runtime_members": [
+    {
+      "repository_candidate": "candidate/engineering_review_receiver.py",
+      "prospective_physical_path": "10_scripts/engineering_review_receiver.py",
+      "sha256": "2f89e57acbe1969c9d4f122756d1370d8a7e0f303e18a3ee48d8c5cb7d8e5a05",
+      "size_bytes": 33465,
+      "installed": false
+    },
+    {
+      "commit": "2025b314de1665efc4f0fdb258beb4ab6c436d5f",
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+      "blob_id": "967d9b3414f2b37c10a0eebb0072da2efcb04f69",
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762",
+      "size_bytes": 12306,
+      "copied_by_this_revision": false,
+      "prospective_physical_path": "09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "installed": false
+    }
+  ],
+  "existing_physical_source_dependencies": [
+    {
+      "path": "10_scripts/active_root_contract.py",
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "10_scripts/canonical_delivery_registry.py",
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/native-capture-r4/native_run.py",
+      "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975"
+    },
+    {
+      "path": "SUPPLIED_BY_APPLICABLE_ORIGINAL_NATIVE_RESOURCE_EXACT_GUARD_REFERENCE",
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "guessed_Hub_prefix": false
+    }
+  ],
+  "source_path_mapping": [
+    "Repo candidates/native-run is not a guessed Hub prefix; only CAPTURE_PATH is used at runtime",
+    "Original notifier alias resolves to actual 09_configs script; do not install a second 10_scripts notifier body",
+    "Original Root, Registry and guard remain original identities; no duplicate Root or large helper/control copy",
+    "Capture state/task/source/run/attempt/auth IDs come from the original guard-validated complete argv, not from the receiver own claim path"
+  ],
+  "bootstrap_and_stage_order": [
+    "Unsigned code/fixtures/this plan can be constructed and independently technically reviewed now; no future target signature is required",
+    "Mac/Hermes original governance must establish an applicable, unspent, in-date native resource and a compatible original resource adapter/cost scope; actual old immutable resource/source constraints still apply",
+    "Independently accepted supplemental entry A pins exact original R, original M, post-freeze B, candidate sources and complete invocation. A is not M and is not a grant. Existing original qualification role must apply to target M; the target review future acceptance is not needed to construct its originals.",
+    "Before reserve/claim: original current Root/Registry A acceptance; unchanged guard.validate(R), original M/C/projection/path and full invocation; qualification target M only; genuine original upper provider/model/currency/cost cap; current bounded Q and resource-specific B bound to full R.",
+    "Original guard global reserve must return True. Persist reservation/claim, recheck sources/current authority/price/invocation and hold original resource lock before submitting its unmodified complete systemd argv",
+    "No writable Root/ledger/acceptance/global Hermes home: strict sandbox permits only original request/output subtree, PrivateTmp and original state read-only. Template or sandbox incompatibility rejects; no quiet broadening",
+    "UNKNOWN/reservation without native manifest/submission interruption is never retried or refunded. Later existing trigger tick collects original manifest and result only, including after expiry; no new scheduler or invented delegation entry",
+    "Only real current Registry signed target acceptance for the frozen native run review ID and after claim can change CAPTURED_AWAITING_ACCEPTANCE to ACCEPTED",
+    "Mac single onsite integrator handles original locks/CAS/preimage/recovery and independent applicable qualification before installing any production hook"
+  ],
+  "actual_resource_compatibility_limit": "The pinned resource guard is the legacy finite receiver/epoch API with immutable upper and Source34/epoch contracts. Its positive applicability to a new generic engineering review/cost scope has NOT been proven. Filling Builder fields or accepting arbitrary signatures does not migrate those originals. If its original upper lacks the required engineering cost binding or its frozen invocation is broader, this candidate refuses; a separately reviewed original-governance adapter/source-version migration is necessary, not a fabricated grant or silent source-pin update.",
+  "actual_resource_inputs_supplied": false,
+  "actual_dispatch": 0,
+  "actual_acceptance": 0,
+  "production_status": "NOT_RUN_NO_APPLICABLE_ACCEPTED_ENGINEERING_RESOURCE_AND_RUNTIME_QUALIFICATION",
+  "untested_real_dependencies": [
+    "fresh applicable original native resource/remaining debit inventory/provider and monetary cap",
+    "compatible original guard/source/sandbox contract and actual permission acceptance",
+    "real provider result and result-review ID/signature publication through original Hermes",
+    "onsite symlink/locks/CAS/recovery/source loader compatibility and natural job integration",
+    "end-to-end notification/report delivery"
+  ],
+  "unchanged_boundaries": [
+    "no new scheduler/canonical/grant schema",
+    "no Writer to signatures/control queue/resource inventory outside original guard",
+    "Old65/66 and expired/spent tickets retained; no native/economic/Worker calls by Cloud",
+    "Source24 closure/research policy/current engineering old package unchanged",
+    "no merge/deploy/001 regeneration/002 release"
+  ],
+  "revision": "ACYCLIC_ORIGINAL_RESOURCE_BINDING_R3",
+  "admission_contract": {
+    "A": "Separately accepted supplemental technical entry, request.permission_manifest, never original resource grant",
+    "M": "native_resource.resource_manifest {path,sha256}; equals original context.revision.manifest; distinct from A",
+    "R": "native_resource.revision_ref {path,sha256}; read by unchanged real guard.validate before binding stage",
+    "C": "Original configuration: native_review_cost_bound exactly provider/model/currency/maximum_cost/quote; no balance",
+    "B": "A.engineering_review_dispatch.cost_balance {path,sha256,size_bytes}; B.resource_revision must equal full R ref",
+    "target": "request.target_manifest must equal M by path/sha256; qualification role only, not generic review",
+    "freeze_order": [
+      "prior code/request inputs",
+      "U",
+      "Q",
+      "C",
+      "M",
+      "R",
+      "B",
+      "A"
+    ],
+    "guard_schema_changed": false,
+    "original_projection_changed": false,
+    "original_resource_manifest_overwritten": false,
+    "future_target_acceptance_required_to_construct": false
+  },
+  "specific_unsupplied_inputs": {
+    "original_upper_config": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/active-config.preimage.json",
+      "sha256": "a75376301801979e2eb145f72bedf210e90f19d110360081d62e91fad2e3ad1e",
+      "required_field": "authorization.native_review_cost_bound {provider,model,currency,maximum_cost}",
+      "field_applicability": "NOT_PROVEN_FROM_REAL_UPPER_BODY; synthetic U does not satisfy original immutable hash"
+    },
+    "configuration": "genuine C native_review_argv and cost spec; original receiving/source/upper projection must pass in entirety",
+    "revision_manifest": "original M/R/C complete immutable originals plus independent appropriate qualification; no new resource ID substitutes inventory",
+    "balance": "genuine dated B.resource_revision={path,sha256} of finalized R, available_for_resource and provider/model/currency; supplied synthetic B is not accounting",
+    "quote": "genuine current Q bounded worst-case price, or verified free-service evidence if maximum_cost=0",
+    "entry_acceptance": "real current Root/Registry supplemental A acceptance for compatible receiver/notifier/capture/CLI, original M target and invocation",
+    "guard_compatibility": "legacy immutable upper/source and original role/template/sandbox must actually permit intended qualification. If incompatible, independent original-governance source-version migration is required; this revision does not authorize it"
+  },
+  "compatibility_findings": {
+    "r2_cycles": "Reproduced with actual byte readers, original projections and exact old cost statement; earlier stubbed r2 positive tests do not prove applicability",
+    "r3_byte_stage": "Legacy and epoch selected original path/projection + candidate binding stages PASS with synthetic documents",
+    "full_original_authorization": "NOT_TESTED_POSITIVE; actual_root rejection is only first guard stage",
+    "cost_contract": "synthetic U/Q/B only parser branches; no assertion immutable real upper contains new cost authorization",
+    "generic_engineering_dispatch": "NOT_SUPPORTED; original qualification target M only",
+    "state_migration": "retain original r2 own noncanonical claim journal and UNKNOWN recovery; do not reset/debit/refund/retry existing claims. Original resource remains sole global reservation authority"
+  },
+  "review_receiver_required_qualification": "Independent technical and applicable original-governance review of this candidate byte protocol, live source mappings, full original guard applicability and strict sandbox/CAS/recovery. No self-signing or manufactured future receipts."
+}

@@ -1,0 +1,84 @@
+{
+  "original_task_id": "source24-loader-offline-20261003",
+  "revision": "engineering-review-intake-r3-20261004",
+  "production_execution": false,
+  "runtime_identity": {
+    "shell": "bash",
+    "python": "3.12.14",
+    "system": "Linux",
+    "kernel": "6.18.44",
+    "machine": "x86_64",
+    "actual_model_routing": "NOT_EXPOSED"
+  },
+  "engineering_baseline": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "current_sop_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+  "working_checkout": {
+    "path": "/workspace/quant-fabric",
+    "branch": "work",
+    "clean": true,
+    "used_for_rules_only": true
+  },
+  "commands": [
+    {
+      "cwd": "/workspace/engineering-review-intake-r3",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_byte_graph > tests-final.txt 2>&1",
+      "chunk_id": "ef1565",
+      "exit_code": 0,
+      "tests": 11,
+      "seconds": 0.683,
+      "positive_scope": "selected original byte/path/projection + binding stage, not full resource authorization"
+    },
+    {
+      "cwd": "/workspace/engineering-review-intake-r3",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python byte_graph_probe.py > byte-graph-evidence.json",
+      "chunk_id": "5319ce",
+      "exit_code": 0,
+      "cases": [
+        "legacy",
+        "epoch"
+      ],
+      "same_scope_as_tests": true
+    }
+  ],
+  "prior_conditions_retained": [
+    {
+      "command": "PYTHONDONTWRITECODE=1 python byte_graph_probe.py > byte-graph-evidence.json",
+      "chunk_id": "68909f",
+      "exit_code": 0,
+      "note": "misspelled bytecode suppression variable; repeated with correct variable for fixed evidence; no cache exported"
+    },
+    {
+      "chunk_id": "569231",
+      "exit_code": 1,
+      "condition": "read-only cat /workspace/engineering-review-intake-r2/source-bindings.json: No such file or directory",
+      "resolution": "actual already existing source-index.json read; no mutation or unknown result"
+    }
+  ],
+  "no_positive_stubs": [
+    "validate",
+    "reserve",
+    "invocation",
+    "submission_window"
+  ],
+  "unchanged_production_stages": "AST-equivalent r2 qualification invocation/global reserve/claim/capture/recovery/result consumers; actual guard bytes/ROOT unchanged",
+  "old_tests_not_repeated": [
+    "r2 35",
+    "r4 8",
+    "r3 report10"
+  ],
+  "native_model_calls": 0,
+  "Worker_runs": 0,
+  "signed_acceptances_created": 0,
+  "provider_calls": 0,
+  "Hub_probes": 0,
+  "queue_registered": false,
+  "runtime_status": "NOT_RUN_NO_APPLICABLE_ACCEPTED_ENGINEERING_RESOURCE_AND_RUNTIME_QUALIFICATION",
+  "preserved": [
+    "original 51 payload and 7ae definition",
+    "previous 16 custody files",
+    "all old report and receiver identities",
+    "001/002/Old65/66 spent resource originals",
+    "root/governance/control queues"
+  ]
+}

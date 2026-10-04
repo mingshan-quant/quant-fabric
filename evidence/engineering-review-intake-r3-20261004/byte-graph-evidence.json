@@ -1,0 +1,146 @@
+{
+  "scope": "REAL_PINNED_BYTES_AND_SELECTED_ORIGINAL_CHECKS_ONLY_WITH_SYNTHETIC_DOCUMENTS",
+  "original_source_reference": {
+    "commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "blob_id": "ea6112931c4fd8af6cbcf7a2284121aa3c6aee24"
+  },
+  "cases": [
+    {
+      "mode": "legacy",
+      "construction_order": [
+        "U",
+        "Q",
+        "C",
+        "M",
+        "R",
+        "B",
+        "A"
+      ],
+      "original_guard_source_sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "original_selected_statement_ranges": [
+        {
+          "first_line": 231,
+          "last_line": 231,
+          "sha256": "28f275d0eab79392694d4d8e2e069ce7e3768187e3a4fd1150a30ff9da98a685"
+        },
+        {
+          "first_line": 256,
+          "last_line": 256,
+          "sha256": "878661f8fd6deb912a2ba94ed4a2888869237f76b9a94d1faee83601f39b9305"
+        },
+        {
+          "first_line": 257,
+          "last_line": 259,
+          "sha256": "bff7e48d0422fe003bbbc90520d25c2490a1f865cb3ab2fafdfba8eb7f5497d2"
+        },
+        {
+          "first_line": 260,
+          "last_line": 260,
+          "sha256": "9b9c81cb06773c9d9b0fa23d69a650a6c6b87c50ed773b688b4a79687b8d7df0"
+        },
+        {
+          "first_line": 261,
+          "last_line": 263,
+          "sha256": "6122e7dc52ad8c2de371f79284f9f0dc02887cf924efc0d92a5d905e36116d8b"
+        }
+      ],
+      "pins": {
+        "C": {
+          "path": "04_reports/SYNTHETIC/configuration.json",
+          "sha256": "2486234961d01213dd711e8b6ad18e789ccf389718c57a9d418690960b968207"
+        },
+        "M": {
+          "path": "04_reports/SYNTHETIC/original-resource-manifest.json",
+          "sha256": "c4f07c4ac8a4f54105cd055da3b9bb15fa4bc2e7b11f929cc25f4ef877af89d2"
+        },
+        "R": {
+          "path": "09_configs/research_settlement_receiver_state/resource-revisions/receiver-source-r34-r2/revision.json",
+          "sha256": "74694deae54f0d3c9721ca9982115be249d6e3ed15a08f6f4ad64d6f72840c5a"
+        },
+        "B": {
+          "path": "04_reports/SYNTHETIC/balance.json",
+          "sha256": "51d0a61ff161509add79eb31fbd9d0a043f4ab945eac8424933ee5199eda03e6",
+          "size_bytes": 473
+        },
+        "A": {
+          "path": "04_reports/SYNTHETIC/late-technical-admission.json",
+          "sha256": "bdc2db4e953d4489a31a5c69b43d4487ed6f99cd1e88f68cd811718ed94cc92d",
+          "size_bytes": 2519
+        }
+      },
+      "original_checked_and_projection_stage": "PASS",
+      "candidate_original_resource_and_cost_binding_stage": "PASS",
+      "authority_scope": "NOT_TESTED_NOT_GRANTED",
+      "guard_ROOT_unchanged": "/opt/quant-fabric",
+      "guard_validate_positive_stub": false,
+      "native_or_signature_calls": 0,
+      "production_execution": false
+    },
+    {
+      "mode": "epoch",
+      "construction_order": [
+        "U",
+        "Q",
+        "C",
+        "M",
+        "R",
+        "B",
+        "A"
+      ],
+      "original_guard_source_sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "original_selected_statement_ranges": [
+        {
+          "first_line": 937,
+          "last_line": 938,
+          "sha256": "55467c2aeddfa02e3a49e4ff2b0b2f31668bcd90bdd3d762dda556c1c3fb8ee7"
+        },
+        {
+          "first_line": 956,
+          "last_line": 956,
+          "sha256": "878661f8fd6deb912a2ba94ed4a2888869237f76b9a94d1faee83601f39b9305"
+        },
+        {
+          "first_line": 957,
+          "last_line": 957,
+          "sha256": "5824a5fbb1f8a268e590d9545adee881bfe4334c4e5f14b8c188b7657babf99c"
+        },
+        {
+          "first_line": 958,
+          "last_line": 962,
+          "sha256": "754fb41ca11da13ac73dc087535682c4ac6efea7fb33e04b28ad69816c173571"
+        }
+      ],
+      "pins": {
+        "C": {
+          "path": "04_reports/SYNTHETIC/configuration.json",
+          "sha256": "6051160fdfd671cab6e6d010b780ee8e1a0b84b720c2917f4cb99ef562fa3fc3"
+        },
+        "M": {
+          "path": "04_reports/SYNTHETIC/original-resource-manifest.json",
+          "sha256": "a527253fd579e6b2713f91f2add48829ed0aac85824e6be87b5e7ec31a117244"
+        },
+        "R": {
+          "path": "09_configs/research_settlement_receiver_state/resource-revisions/SYNTHETIC-byte-epoch/revision.json",
+          "sha256": "e15437416d68ed51383e05b2e504e44c760b86b8200ad3faba7be2fa7ed30514"
+        },
+        "B": {
+          "path": "04_reports/SYNTHETIC/balance.json",
+          "sha256": "0d7f2fa2faadbda98953bbfa657a0dee5d34be5d8958eca591d2109bcdcf48e1",
+          "size_bytes": 471
+        },
+        "A": {
+          "path": "04_reports/SYNTHETIC/late-technical-admission.json",
+          "sha256": "3c2b6992cf661ff78d93575bdf555a6b965aec024ed1d0e76459d89d70f59f77",
+          "size_bytes": 2517
+        }
+      },
+      "original_checked_and_projection_stage": "PASS",
+      "candidate_original_resource_and_cost_binding_stage": "PASS",
+      "authority_scope": "NOT_TESTED_NOT_GRANTED",
+      "guard_ROOT_unchanged": "/opt/quant-fabric",
+      "guard_validate_positive_stub": false,
+      "native_or_signature_calls": 0,
+      "production_execution": false
+    }
+  ]
+}
