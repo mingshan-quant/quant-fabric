@@ -1,0 +1,151 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "d165330615576251915334f1f6381584740cf87d",
+  "payload_tree": "ca5b48f4bdd9d6fc1e057a84c1edaf9621984e61",
+  "parent_commit": "73f2805d9c6c74d9c25504d7c20392dd0689d440",
+  "members": [
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/candidate/engineering_review_receiver.py",
+      "sha256": "2f89e57acbe1969c9d4f122756d1370d8a7e0f303e18a3ee48d8c5cb7d8e5a05",
+      "size_bytes": 33465,
+      "blob_id": "200ab65a552f4b632f053b7b633b6ee391c7f225",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/byte_graph_probe.py",
+      "sha256": "b302d66192432a86c5ef86d17dcbe807c0ab1fbb14698f1fd8185df649329101",
+      "size_bytes": 12065,
+      "blob_id": "f8ae3227eceb25c4a59703715756e306f4b307da",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/test_byte_graph.py",
+      "sha256": "5273fb5c59e3e71f648a4bb9e8fdf4b669d70d8cc0500788b3e5a104c338130b",
+      "size_bytes": 11295,
+      "blob_id": "4a7697fc946623c1f843feb49bea3ccf96b656f6",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/tests-final.txt",
+      "sha256": "ebded72a690b0efaf3953e3fadfac3bd48455db7c745126cd997b233dfda311f",
+      "size_bytes": 2060,
+      "blob_id": "369879ddd369ae4eef9b2b895f26b64e96089a99",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/byte-graph-evidence.json",
+      "sha256": "8c13735273ac96caf877f67b3fa61b47381b76ec69edade5a95f695c9a2b8568",
+      "size_bytes": 5153,
+      "blob_id": "59871802a41dafc2ae492798b32323b0f3259a25",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/source-index.json",
+      "sha256": "3fa3fe2eab5c4ac8de599dbc612852865a31ff9aaa4cf0f5908f23dfa0d2c340",
+      "size_bytes": 7556,
+      "blob_id": "1fe9ccf08434adcff0c8991123af4a56aa63bf8d",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/qualification-migration-definition.json",
+      "sha256": "5bab524c44175c63ae3832b9f1f196cd5e604eb5e88a61a85e7297fce3db5fbe",
+      "size_bytes": 9916,
+      "blob_id": "31b729561bc56b9810b49322b2bfb977ac56cc9d",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/engineering-receipt.json",
+      "sha256": "89920cf2256eae110962fa4114f7a631d48b455415316669b0fbe315e0b2af94",
+      "size_bytes": 2865,
+      "blob_id": "f495d43ca815b7961f0c248620530ee8a0826d98",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/README.md",
+      "sha256": "5d455bf20511f9088e9ace74d2b14c8683610f3d8f0a5fac5bb79cda9d76edfb",
+      "size_bytes": 3839,
+      "blob_id": "4a50d9d43745d648ff8c7fa620a3272ddb9b3624",
+      "exact_bytes": true,
+      "new_payload": true
+    },
+    {
+      "path": "evidence/engineering-review-intake-r2-20261004/candidate/canonical_delivery_notification_dispatch.py",
+      "sha256": "92e3a497ea2a594a486188115ceaf9a2384a00d9eb4b60049b0dcb60a78dd762",
+      "size_bytes": 12306,
+      "blob_id": "967d9b3414f2b37c10a0eebb0072da2efcb04f69",
+      "exact_bytes": true,
+      "new_payload": false
+    }
+  ],
+  "verified_files": 10,
+  "total_bytes": 100520,
+  "new_payload_files": 9,
+  "new_payload_bytes": 88214,
+  "native_create_tree": {
+    "sha": "ca5b48f4bdd9d6fc1e057a84c1edaf9621984e61",
+    "isError": false
+  },
+  "native_create_commit": {
+    "sha": "d165330615576251915334f1f6381584740cf87d",
+    "isError": false
+  },
+  "native_update_ref": {
+    "success": true,
+    "force": false
+  },
+  "diff": [
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/README.md",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/byte-graph-evidence.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/byte_graph_probe.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/candidate/engineering_review_receiver.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/engineering-receipt.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/qualification-migration-definition.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/source-index.json",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/test_byte_graph.py",
+      "status": "added"
+    },
+    {
+      "path": "evidence/engineering-review-intake-r3-20261004/tests-final.txt",
+      "status": "added"
+    }
+  ],
+  "production_execution": false,
+  "Hub_invoked": false,
+  "native_model_calls": 0,
+  "independent_acceptance": false,
+  "source_proof_scope": "pinned byte readers and selected original path/projection checks with synthetic documents; NOT full original resource authorization",
+  "queue_registered": false,
+  "metadata_commit": "RECORDED_IN_FINAL_NATIVE_TERMINAL_AFTER_METADATA_COMMIT_NOT_SELF_REFERENCED"
+}
