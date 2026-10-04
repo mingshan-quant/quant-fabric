@@ -1,0 +1,92 @@
+{
+  "schema": "quant-fabric/sdk-install-binding-readback/4",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "df9e0e71bdebd90632e872b9d801c6bd49ac57d5",
+  "payload_tree": "4513d2e8404374068d85008417677370d183c4b2",
+  "total_files": 8,
+  "total_bytes": 36905,
+  "files": [
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/INSTALLATION.md",
+      "size_bytes": 6612,
+      "sha256": "c400f4fe09bd3b576182a1b1070425906af209c2326fba458e7e199541f83b09",
+      "blob_id": "8732ac93306d296b70946f2e28a13a822864c28d",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/environment_binding.py",
+      "size_bytes": 3974,
+      "sha256": "332fbd19f2d38a2829abc87c8ff7b55c632e72c07a77f6f4d64a955d4d0c54e1",
+      "blob_id": "884d27d99c51bb023641ad837f920763074fff75",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/environment_probe.py",
+      "size_bytes": 1636,
+      "sha256": "bcfdfd3be0ad216efe6199a9357a07e853c9b19e998ddba17b1fe2b84b1b2bb4",
+      "blob_id": "69810a6e42a83b3e72468116440723515d857c15",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/qualification-binding.json",
+      "size_bytes": 1301,
+      "sha256": "92bdad045ffd5bdb849add2866d7d2bacfc72acff8c5d8f1c03bd06de2a770b5",
+      "blob_id": "66e40573ecc91335714901b546fc7fee16237f5d",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/sdk_executor.py",
+      "size_bytes": 16259,
+      "sha256": "cd6d7f93c1a9180ab4d091248a685dc5cfd68da2682bd1cea3bb77bbbbeefaa9",
+      "blob_id": "01d491f970187e0361732c84e49511885ed84062",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/test_install_binding.py",
+      "size_bytes": 5439,
+      "sha256": "c5b77b388129f20829b74855692d9215afd84e18c5ba936a06539c39d5d90c72",
+      "blob_id": "d483ae2e0982d52f7b709fd2d5b47866d71bc1f0",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/tests-install-binding-final.txt",
+      "size_bytes": 842,
+      "sha256": "51e2cf60ec374a334ebdf9fb6eafe8cff74a99bbf7049aa2e9f3bf18e5c8f847",
+      "blob_id": "47179179cf812f224011e078fa70b41b7c492faf",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/sdk-install-binding-r4-20261005/tests-install-binding.txt",
+      "size_bytes": 842,
+      "sha256": "e4602e544ae69b3140f82ed09f04ff41ed871dbd916ca5bb72438f6e73b242ae",
+      "blob_id": "a8c95bcbe48662e083c94f731f98c7e04ebbf2b3",
+      "exact_bytes": true
+    }
+  ],
+  "all_exact": true,
+  "native_payload_terminal": "CONFIRMED_SUCCESS_CREATE_TREE_CREATE_COMMIT_NONFORCE_REF_UPDATE_EXACT_READBACK",
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_install_binding",
+    "tests": 5,
+    "exit_code": 0,
+    "seconds": 0.006,
+    "chunk": "642c1f",
+    "output": "evidence/sdk-install-binding-r4-20261005/tests-install-binding-final.txt",
+    "scope": "synthetic identities/files and mocked actual prefixes/specs; no interpreter or SDK executed"
+  },
+  "actual_environment_probe": "NOT_RUN_ON_HUB",
+  "SDK_source_body": "NOT_READ_EXACT_GIT_PATH_PENDING",
+  "financial_admission": "HELD_UNCHANGED_PINNED_R3_ADAPTER",
+  "paid_calls": 0,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "Hub_invoked": false,
+  "Worker_runs": 0,
+  "signatures_created": false,
+  "queue_registered": false,
+  "merge": false,
+  "deploy": false,
+  "request001_002": false,
+  "actual_model_routing": "NOT_EXPOSED"
+}
