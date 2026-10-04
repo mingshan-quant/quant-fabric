@@ -1,0 +1,48 @@
+{
+  "payload_commit": "7997a1a506c56ef6919e174e40be23fed68c04c5",
+  "tree": "0958940f5695889acac677a43500260bcbd91c33",
+  "parent": "73c03f86c4014c92fee59cbe94363c8dac3989e1",
+  "members": [
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/candidate/operating_report.py",
+      "sha256": "02386a8195b1a71f54a549341e6299e6b8bd3599a33be330f037189c44eaaaab",
+      "size_bytes": 89651,
+      "blob_id": "48d65149d66864e71ab15843e78f7c141fd0dafd",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/test_object_boundaries.py",
+      "sha256": "b05340d2f24c68b444cd51318723346428b8d262604bdf34ea67ebbb91baf4ee",
+      "size_bytes": 4365,
+      "blob_id": "188ff0da43c75b03619989dca2fc3819142945dc",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/tests-final.txt",
+      "sha256": "8e7143267a5199acc392949d2ddc0583c1affa5e971dba8f99f7c25e6f292fb7",
+      "size_bytes": 951,
+      "blob_id": "023333ebf7b2b690c7d037ce098e7251231fa84e",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/engineering-receipt.json",
+      "sha256": "2a395052cd8a61752a4d02d90468443612bd7b1032d74afe20a2abbc68ace54a",
+      "size_bytes": 1626,
+      "blob_id": "9218a7efc9d95314d167a727d402ef19870c9819",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/README.md",
+      "sha256": "0663f34cb7caf8f849c7ccc2d60c78cd4bba3f52ace39b4f9fb2c4167a38cbe3",
+      "size_bytes": 943,
+      "blob_id": "2ca5fdbf281925d4470682dc6d8c2184173a1f63",
+      "exact_bytes": true
+    }
+  ],
+  "native_update_ref": {
+    "success": true,
+    "force": false
+  },
+  "production_execution": false,
+  "queue_registered": false
+}

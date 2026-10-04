@@ -1,0 +1,43 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-loader-offline-20261003-report-object-r5-custody",
+  "original_task_id": "source24-loader-offline-20261003",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "7997a1a506c56ef6919e174e40be23fed68c04c5",
+  "tree": "0958940f5695889acac677a43500260bcbd91c33",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "total_files": 5,
+  "total_bytes": 97536,
+  "files": [
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/candidate/operating_report.py",
+      "sha256": "02386a8195b1a71f54a549341e6299e6b8bd3599a33be330f037189c44eaaaab",
+      "size_bytes": 89651
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/test_object_boundaries.py",
+      "sha256": "b05340d2f24c68b444cd51318723346428b8d262604bdf34ea67ebbb91baf4ee",
+      "size_bytes": 4365
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/tests-final.txt",
+      "sha256": "8e7143267a5199acc392949d2ddc0583c1affa5e971dba8f99f7c25e6f292fb7",
+      "size_bytes": 951
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/engineering-receipt.json",
+      "sha256": "2a395052cd8a61752a4d02d90468443612bd7b1032d74afe20a2abbc68ace54a",
+      "size_bytes": 1626
+    },
+    {
+      "path": "evidence/report-delivery-shape-r5-20261004/README.md",
+      "sha256": "0663f34cb7caf8f849c7ccc2d60c78cd4bba3f52ace39b4f9fb2c4167a38cbe3",
+      "size_bytes": 943
+    }
+  ],
+  "queue_registered": false,
+  "source_dependency_index": "engineering-receipt.json and fixed r4/r3 replay sources; no old source originals copied"
+}
