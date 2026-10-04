@@ -1,0 +1,203 @@
+{
+  "schema": "quant-fabric/engineering-publication-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "193f503ae2b11e0845294b9215f8cd8c24680d06",
+  "payload_tree": "dbf0bfa0bb2bbba66c15b9990d097a1da226ff05",
+  "total_files": 23,
+  "total_bytes": 100089,
+  "files": [
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/README.md",
+      "size_bytes": 12293,
+      "sha256": "adc017c998b9064d0694bc92ae0fbcb682351158f150a89779e778e0d6225535",
+      "blob_id": "e81342f6af6ed272f3708251e79e22fc481173d5",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/cli-help.txt",
+      "size_bytes": 1013,
+      "sha256": "de23cc4fb31db58e98188cb7b296c2083f2d59fda9e65f94a73d9289c090fc33",
+      "blob_id": "6ca9c698ff608de9f7eaf6b8a4bbec4bc8ba7e65",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/engineering_adapter.py",
+      "size_bytes": 20110,
+      "sha256": "f5b6f5b615908f1b760aa057b4c1272829d8ea4e17f1b04949e961448e0a22e6",
+      "blob_id": "3028a66316fc64a50b868444a86694177cadda77",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/guard_bridge.py",
+      "size_bytes": 1992,
+      "sha256": "8aea0ca93078885f3d84217526bb9db6c771ad76391a8686f75eeb64e67d3193",
+      "blob_id": "a748ad75a4f225bf714192fb97dd7dba25f16663",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/local-evidence.json",
+      "size_bytes": 1656,
+      "sha256": "b3a9523355754be33ac3ad8f36790b25f48dc0d4215421d8214826c4f82d82c6",
+      "blob_id": "693dcf08e8d41bbfca4a326145a061b7b08e7f0c",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/qualification-migration.json",
+      "size_bytes": 1755,
+      "sha256": "9a3919adec7661e4a9a00c737aa651d83d26cb178452c9d42c953bca46f099d5",
+      "blob_id": "d48db48a3bc8c0a354039344ca3c59ed0a54ba89",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/runtime_entry.py",
+      "size_bytes": 4264,
+      "sha256": "eb24fecc93825444133f6ff9eeaa3bc6b30b0675fce94e3567c3d6876f6a5efa",
+      "blob_id": "422afe089eba452c89db63e2407d138c6c33094a",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/source-index.json",
+      "size_bytes": 3647,
+      "sha256": "52c28932ebb3638798d7f2529998a090ba3122a509da458e82af640cc3728371",
+      "blob_id": "9eca28392feb6cd6106b62e046448a487c38aa3b",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/test_adapter.py",
+      "size_bytes": 20280,
+      "sha256": "aebd99bb507188777ba3f9bbc6ff50c4497a65f98b0059e0bc9c0424bb0468c0",
+      "blob_id": "138c53e3385704edacd5d9d72b6343c3c3f7242c",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/test_guard_bridge.py",
+      "size_bytes": 2749,
+      "sha256": "b04b24f9816a75495ee2b0da62d61297119481a330a4ed3e01c25bc53d1fe830",
+      "blob_id": "8c35dc3054459a2e3095280cb1ec0777bd9c652c",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-fifth.txt",
+      "size_bytes": 2492,
+      "sha256": "15506d88170e197a0ec501540214f093addc8a42ab584db139ee914815d168f9",
+      "blob_id": "1c454fd53ef6d977c77bd62852d0b050705436b1",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-final-v2.txt",
+      "size_bytes": 2492,
+      "sha256": "63d2fd9cff60ff270bc6ab9f13a4e156f92f643953ffc35b9cc43698d7fd30d6",
+      "blob_id": "9ae25ec1d6d6b6d29662fc63c20a253ab9ad1997",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-final-v3.txt",
+      "size_bytes": 2492,
+      "sha256": "39a3bd4cccc6036b0e1121e9f84a544e5c86244e0c6b9e3b5b251a63d8cb6032",
+      "blob_id": "75de84db285393aa2268c2702fcf760d4c33d628",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-final-v4.txt",
+      "size_bytes": 2492,
+      "sha256": "e628e67a6a6d1c4a301f96b93f4f0261644e7a545cca59a357a06ce64bdbe428",
+      "blob_id": "e665c6c1e68e3cbf0b0ece5f5040494aa38f27b3",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-final.txt",
+      "size_bytes": 2492,
+      "sha256": "ce05d82dcc855ed0a72aa46ca1fb5d0e3aeefa0c384d6429b0da73c7ec6ce93c",
+      "blob_id": "0acbed6a48af377bfe8d359855a8fd1b93cb471f",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-first.txt",
+      "size_bytes": 2787,
+      "sha256": "6fe40978f1f3be4f4c54b63914b7768a41dbc10d7a7ee75e5fcbccae6522017e",
+      "blob_id": "90571d7cf3807308c571ea268c1573dc044de4be",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-fourth.txt",
+      "size_bytes": 2218,
+      "sha256": "d5f57fe346887745060eb4dfd9d82026bb9b9d5cc74035fba91a90f1f6cb513f",
+      "blob_id": "642926e3445e29f533de28f3294ff45e42d82e86",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-guard-bridge.txt",
+      "size_bytes": 774,
+      "sha256": "66a630e108098b50f468c73854e88fb92ce2cf6ecf3648e4aec9ab596e555217",
+      "blob_id": "85ca5d18a759118b0a5adb2d2655435c9394f473",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-publication-final.txt",
+      "size_bytes": 2926,
+      "sha256": "0469d7341d4b5017921bdf38e37073c5e7fe6266da0d3a70db2345de9bcecffa",
+      "blob_id": "c1d174336befd53c19b9669ed6bb0c87b33ef85d",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-sdk-final.txt",
+      "size_bytes": 2926,
+      "sha256": "f974a755b2e83a24e12ea0ca2c849bb7246092597132d9f39b7c0ed2a0ef6883",
+      "blob_id": "68b019736dc735134de6a5047d6255df8b850144",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-sdk-first.txt",
+      "size_bytes": 2926,
+      "sha256": "db5615ccbb0d2bc4b09ab339cd3963d28208c9e9b8d37498ed1afb1723a1d242",
+      "blob_id": "744d35900775638c942cbafc730603661511760c",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-second.txt",
+      "size_bytes": 1298,
+      "sha256": "936332ede4993c6ceb03c6aae9ee270c62c8fce46110ed14e1ca7a29dc54f32c",
+      "blob_id": "b358070de50bade2df9feb1f5fa588b337397ecf",
+      "match": true
+    },
+    {
+      "path": "evidence/engineering-adapter-r1-20261005/tests-third.txt",
+      "size_bytes": 2015,
+      "sha256": "c42f31a31d54d0c2b382af81bc906159e579c456b020892390e867fa05b2fa50",
+      "blob_id": "2d481cde393ae4ab45a1db1c0d8810c4ace8581c",
+      "match": true
+    }
+  ],
+  "all_exact": true,
+  "native_payload_terminal": "CONFIRMED_SUCCESS_CREATE_TREE_CREATE_COMMIT_NONFORCE_REF_UPDATE_EXACT_READBACK",
+  "tests": {
+    "adapter": {
+      "tests": 17,
+      "exit_code": 0,
+      "seconds": 0.418,
+      "output": "evidence/engineering-adapter-r1-20261005/tests-publication-final.txt"
+    },
+    "actual_wrapper_bridge": {
+      "tests": 6,
+      "exit_code": 0,
+      "seconds": 0.019,
+      "output": "evidence/engineering-adapter-r1-20261005/tests-guard-bridge.txt"
+    },
+    "authority": "SYNTHETIC_DOUBLED_NOT_SIGNATURE_RESOURCE_OR_PROVIDER_EXECUTION_PROOF"
+  },
+  "kernel": "original pinned source, isolated actual SQLite/CAS/outbox",
+  "capture": "original pinned source, isolated reserve/finalize; subprocess forbidden",
+  "wrapper": "actual pinned BudgetGuard.reserve, mocked request only",
+  "paid_native_calls": 0,
+  "Hub_invoked": false,
+  "Worker_runs": 0,
+  "merge": false,
+  "deploy": false,
+  "request001_002": false,
+  "signature_or_grant_created": false,
+  "qualification": "NOT_ACCEPTED_NOT_INSTALLED",
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "actual_model_routing": "NOT_EXPOSED"
+}
