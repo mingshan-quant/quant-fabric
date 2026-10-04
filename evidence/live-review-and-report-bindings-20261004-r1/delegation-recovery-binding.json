@@ -1,0 +1,45 @@
+{
+  "schema": "quant-fabric/delegation-recovery-binding/1",
+  "observed_at_utc": "2026-10-04T01:21:52.950947+00:00",
+  "read_only": true,
+  "source": {
+    "path": "/opt/quant-fabric/10_scripts/delegation_continuity_check.py",
+    "bytes": 4639,
+    "sha256": "20f0c4ca2603e6438261ba5253a0199cbb5a48bda38e5a7a8ec76b61cfafd688",
+    "body": "#!/usr/bin/env python3\n\"\"\"Delegation continuity checker (R43).\n\nDurable guarantee for subagent delegations: every terminal delegation must be\neither consumed (marked handled) by a live session, or surfaced so a recovery\nagent takes over.  Deterministic, stdlib only, no LLM.\n\nModes:\n  --mode scan     update the state file; print one alert line iff any pending\n                  (unhandled terminal older than the threshold, age>60m)\n  --mode monitor  print ONLY stable lines \"<id>:<status>:fresh|old\" for every\n                  unhandled terminal delegation (for a cron monitor gate);\n                  also refreshes the state file\n  --mode mark     --id <delegation_id> --disposition <text>   append a handled event\n\nA delegation is terminal when its live transcript ends with\n\"final | [end] status=<status>\".  Unhandled = terminal and no handled event in\n14_ledgers/delegation_continuity.jsonl.\n\"\"\"\nimport argparse, json, re, time\nfrom pathlib import Path\n\nROOT = Path(\"/opt/quant-fabric\")\nLIVE_DEFAULT = ROOT / \"09_configs/hermes/cache/delegation/live\"\nLEDGER = ROOT / \"14_ledgers/delegation_continuity.jsonl\"\nSTATE = ROOT / \"04_reports/delegation_continuity_state.json\"\nTERMINAL = re.compile(r\"final\\s+\\|\\s+(?:end\\s+)?status=(\\w+)\")\n\ndef latest_terminal(text):\n    m = None\n    for m2 in TERMINAL.finditer(text):\n        m = m2\n    return m.group(1) if m else None\n\ndef handled_map():\n    out = {}\n    if LEDGER.exists():\n        for line in LEDGER.read_text(errors=\"replace\").splitlines():\n            line = line.strip()\n            if not line:\n                continue\n            try:\n                d = json.loads(line)\n            except ValueError:\n                continue\n            if d.get(\"event\") == \"handled\" and d.get(\"delegation_id\"):\n                out[d[\"delegation_id\"]] = d\n    return out\n\ndef collect(live_dir, threshold_min):\n    now = time.time()\n    handled = handled_map()\n    entries = []\n    for d in sorted(live_dir.glob(\"deleg*\")):\n        log = d / \"task-0.log\"\n        if not log.is_file():\n            continue\n        try:\n            text = log.read_text(errors=\"replace\")\n            mtime = log.stat().st_mtime\n        except OSError:\n            continue\n        terminal = latest_terminal(text)\n        if not terminal:\n            continue\n        age_min = round((now - mtime) / 60.0, 1)\n        h = handled.get(d.name)\n        entries.append({\"delegation_id\": d.name, \"terminal\": terminal,\n                        \"last_activity_age_min\": age_min, \"handled\": bool(h),\n                        \"disposition\": (h or {}).get(\"disposition\"),\n                        \"handled_at\": (h or {}).get(\"at\")})\n    return entries\n\ndef main():\n    ap = argparse.ArgumentParser()\n    ap.add_argument(\"--mode\", choices=[\"scan\", \"monitor\", \"mark\"], default=\"scan\")\n    ap.add_argument(\"--live-dir\", default=str(LIVE_DEFAULT))\n    ap.add_argument(\"--threshold-min\", type=float, default=60.0)\n    ap.add_argument(\"--id\")\n    ap.add_argument(\"--disposition\", default=\"\")\n    args = ap.parse_args()\n\n    if args.mode == \"mark\":\n        if not args.id or not args.disposition:\n            raise SystemExit(\"mark requires --id and --disposition\")\n        event = {\"event\": \"handled\", \"delegation_id\": args.id,\n                 \"disposition\": args.disposition,\n                 \"at\": time.strftime(\"%Y-%m-%dT%H:%M:%S+00:00\", time.gmtime()),\n                 \"by\": \"cloud-hub-01/hermes\"}\n        with LEDGER.open(\"a\", encoding=\"utf-8\") as fh:\n            fh.write(json.dumps(event, ensure_ascii=False) + \"\\n\")\n        print(json.dumps(event, ensure_ascii=False))\n        return 0\n\n    entries = collect(Path(args.live_dir), args.threshold_min)\n    pending = [e for e in entries if not e[\"handled\"]]\n    old = [e for e in pending if e[\"last_activity_age_min\"] >= args.threshold_min]\n    state = {\"schema\": \"delegation_continuity_state_v1\",\n             \"as_of\": time.strftime(\"%Y-%m-%dT%H:%M:%S+00:00\", time.gmtime()),\n             \"threshold_min\": args.threshold_min,\n             \"delegations\": entries,\n             \"pending_unhandled\": [e[\"delegation_id\"] for e in pending],\n             \"pending_old\": [e[\"delegation_id\"] for e in old]}\n    STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1))\n    if args.mode == \"monitor\":\n        for e in pending:\n            cls = \"old\" if e[\"last_activity_age_min\"] >= args.threshold_min else \"fresh\"\n            print(f\"{e['delegation_id']}:{e['terminal']}:{cls}\")\n        return 0\n    if old:\n        print(\"DELEGATION_CONTINUITY_PENDING \" + \",\".join(e[\"delegation_id\"] for e in old))\n    return 0\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+  },
+  "job": [
+    {
+      "id": "157960a3d7e7",
+      "name": "delegation-continuity",
+      "enabled": true,
+      "no_agent": false,
+      "script": null,
+      "schedule": {
+        "kind": "interval",
+        "minutes": 30,
+        "display": "every 30m"
+      },
+      "prompt": "你是委托连续性恢复代理（cloud-hub-01／Hermes）。monitor 输出发生了变化，说明出现了「未处理的委托终态」。步骤：1) 读 /opt/quant-fabric/04_reports/delegation_continuity_state.json：只处理 pending_unhandled 中「old」类（age≥60 分钟）的条目；对「fresh」类一律不动作、不标记（可能有活跃父会话正在消费，下一 tick 再查）——消除与父会话的双重接管。2) 对每个待处理 id：读转录 /opt/quant-fabric/09_configs/hermes/cache/delegation/live/<id>/task-0.log 还原原始简报与部分发现；若转录首行含 SYNTHETIC 标注（测试夹具）：直接以 no_action:synthetic_test_fixture 处理，不重派。3) 正常条目：若简报自包含、可重执行、且目的尚未被更晚委托满足：用 delegate_task 重派有界替代（复核类：优先 execute_code、第 4 次调用前先写输出文件、≤8–10 调用、显式预算；同等权限＋独立验收、不得自验）；否则记录具体原因。4) 用 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python /opt/quant-fabric/10_scripts/delegation_continuity_check.py --mode mark --id <id> --disposition '<remediated:<委托ID>|no_action:<原因>|superseded_by:<委托ID>>' 标记 handled。disposition 只陈述已消费/已替代/未动作的事实，绝不写成功结论——handled 仅表示已接管消费，不代表任务成功。5) 不发送聊天消息、不改其他台账；无待办只输出 NO_PENDING。",
+      "model": null,
+      "provider": null,
+      "last_run_at": "2026-10-04T09:20:33.234040+08:00",
+      "last_status": "ok",
+      "next_run_at": "2026-10-04T09:50:33.234040+08:00"
+    }
+  ],
+  "jobs_identity": {
+    "bytes": 71627,
+    "sha256": "7aa6e29f0b3d94878893d76b2550fdb79e92e86a869b61fd0212453689098923"
+  },
+  "state": {
+    "path": "/opt/quant-fabric/04_reports/delegation_continuity_state.json",
+    "bytes": 12620,
+    "sha256": "d7401c2572711aa1aa0ded291015b42b9c9ea559383a4341c2bfae15d734800f",
+    "as_of": "2026-10-04T01:20:33+00:00",
+    "pending_unhandled": [],
+    "pending_old": [],
+    "handled_count": 16
+  },
+  "scope": "Existing original Hermes delegation terminal recovery only; not a new GitHub engineering request claimant. No re-dispatch or resource grant performed."
+}
