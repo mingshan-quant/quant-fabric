@@ -1,0 +1,77 @@
+{
+  "schema": "quant-fabric/independent-r8-onsite-harness-review/1",
+  "candidate_metadata_commit": "62a12d1947f46f29bda2cab8fcdd514032f4ed7b",
+  "harness_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/sdk-r8-onsite-20261005/verify_effective_os_and_r8.py",
+  "harness_sha256": "deb968f01b6063aa4d12e6e654a4792cc388727a54ba01e99caa0cc6612838c4",
+  "decision": "HELD_AS_OS_QUALIFICATION_PREDICATE",
+  "findings": [
+    {
+      "priority": "P2",
+      "source": "verify_effective_os_and_r8.py",
+      "lines": [
+        145,
+        147,
+        161,
+        166
+      ],
+      "claim": "Candidate identity is printed as constants, not checked against actual manifest and runtime files before executing. Readonly does not prove correct bytes.",
+      "minimal_fix": "Validate actual manifest hash and three runtime file hashes/locations before import, and preserve their refs in receipt."
+    },
+    {
+      "priority": "P2",
+      "source": "verify_effective_os_and_r8.py",
+      "lines": [
+        168,
+        178
+      ],
+      "claim": "After native_code=0, destination write failure produces HELD_ONSITE_EXCEPTION but return code stays0.",
+      "confirmed_by": "Mock-only execution of unchanged copied harness, no SDK/syscalls; status HELD_ONSITE_EXCEPTION and return_code0.",
+      "minimal_fix": "Reset failure exit code in exception branch, and let final scoped success predicate govern code."
+    },
+    {
+      "priority": "P2",
+      "source": "verify_effective_os_and_r8.py",
+      "lines": [
+        53,
+        61,
+        66,
+        79,
+        115,
+        116
+      ],
+      "claim": "IPv4/IPv6 socket refusal does not test AF_UNIX external endpoints. ENOENT accepts missing masked file; any SQLite error accepts invalid/nonexistent DB, so preseeded valid canary baselines required. Inherited-FD predicate checks only09_configs prefix.",
+      "minimal_fix": "Bind external baseline existence/validity; add intended AF_UNIX OS denial or effective masks; use known synthetic positive/negative SQLite cases before audit; close/allowlist inherited FDs rather than one production-prefix test."
+    },
+    {
+      "priority": "P2",
+      "source": "qualify_isolated_import.py",
+      "lines": [
+        46,
+        52,
+        107,
+        140
+      ],
+      "claim": "SDK stdout/stderr are redirected to in-memory buffers, then only hashes/counts persisted; journal receives final metadata, not original buffered logs. This does not satisfy os-preconditions original stdout/stderr/warning evidence requirement.",
+      "minimal_fix": "Preserve bounded original import output/warnings in new isolation home or bounded journal output; keep failures/denials, not just hashes."
+    }
+  ],
+  "additional_scoped_requirements": [
+    "External unit-properties evidence must bind same effective process; RestrictAddressFamilies=AF_UNIX still permits Unix sockets unless endpoints or operations denied.",
+    "Check actual readonly mounts for /tmp,/var/tmp,/run,/dev/shm, not only their requested properties; current mount checks only installation/candidate/canary/parent.",
+    "Fresh owned parent and clean secret-free launch environment must exist before Python startup; in-script environment clear is not equivalent.",
+    "Effective nobody/noCaps declaration should be reconciled with recorded uid/gid and all applicable capability sets; script only asserts uid nonzero and CapEff0.",
+    "Successful fresh empty ProcessRegistry/async_delegations schema is not full AIAgent startup or historical recovery."
+  ],
+  "review_actions": {
+    "real_harness_executed": false,
+    "local_mock_only": true,
+    "provider_calls": 0,
+    "network_calls": 0,
+    "hub_access": false,
+    "candidate_edits": false,
+    "production_writes": false
+  },
+  "financial_admission": "HELD",
+  "canonical_acceptance": false,
+  "hermes_signature": false
+}

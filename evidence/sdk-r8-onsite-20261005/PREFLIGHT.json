@@ -1,0 +1,29 @@
+{
+  "cutoff_utc": "2026-10-05T06:32:27.737355+00:00",
+  "unit": "qf-sdk-r8-onsite-20261005-r1.service",
+  "host_net": "net:[4026531994]",
+  "host_mount": "mnt:[4026531840]",
+  "candidate_verified_files": 10,
+  "candidate_verified_bytes": 33266,
+  "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+  "actual_python": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+  "sources": {
+    "run_agent.py": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+    "hermes_constants.py": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+    "model_tools.py": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509",
+    "tools/registry.py": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc",
+    "tools/process_registry.py": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957",
+    "tools/async_delegation.py": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319",
+    "hermes_cli/config.py": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+    "hermes_cli/env_loader.py": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9",
+    "hermes_cli/_early_recovery.py": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14",
+    "agent/process_bootstrap.py": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40",
+    "hermes_cli/sqlite_util.py": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79"
+  },
+  "new_state_parent": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/isolated-state",
+  "uid": 65534,
+  "mode": "0o700",
+  "existing_permissions_modified": false,
+  "production_writes": false,
+  "new_provider_calls": 0
+}

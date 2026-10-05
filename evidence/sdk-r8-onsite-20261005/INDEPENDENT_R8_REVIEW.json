@@ -1,0 +1,67 @@
+{
+  "schema": "quant-fabric/independent-r8-readonly-review/1",
+  "reviewed_metadata_commit": "62a12d1947f46f29bda2cab8fcdd514032f4ed7b",
+  "manifest_payload_commit": "d1ed837ac044a1ea5f00e554499c5e1f9d3ef613",
+  "manifest_payload_tree": "380e3053c89d3dff4f070f060e957da29a530e02",
+  "manifest_sha256": "91fd69f1cf5db20a4253bcbc063797388f1f99ec01536caceb17603ae0a4b908",
+  "payload_files": 10,
+  "payload_bytes": 33266,
+  "payload_sizes_hashes_verified": true,
+  "metadata_only_changes": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": {
+    "engineering_files": [
+      "qualify_isolated_import.py",
+      "isolation_boundary.py",
+      "official-source-pins.json"
+    ],
+    "externally_required": [
+      "Linux systemd/procfs runtime and effective OS receipt",
+      "Actual pinned original venv/installed SDK and dependency source identities",
+      "Fresh owned writable parent, cold process/clean launch environment and no production handles",
+      "Same-process OS-native synthetic access/network/SQLite canaries"
+    ]
+  },
+  "decision": "CONDITIONAL_NARROW_OBSERVER_ONLY_OS_QUALIFICATION_NOT_VERIFIED",
+  "local_tests": {
+    "platform": "macOS",
+    "python": "3.13.3",
+    "command": "TMPDIR=/private/tmp PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest -v test_dirfd_open test_attach_output",
+    "passed": 5,
+    "failed": 1,
+    "exit_code": 1,
+    "linux_sdk_qualification": false,
+    "known_failure": "absolute-home fdopen calls Boundary.path(int), which requires /proc/self/fd; macOS lacks it"
+  },
+  "local_output_extra_check": {
+    "writelines_excess_latched": true,
+    "not_a_new_defect": true
+  },
+  "necessary_conditions": [
+    "PrivateNetwork alone does not isolate pathname AF_UNIX sockets. If RestrictAddressFamilies=AF_UNIX allows them, externally reachable endpoints must be inaccessible or connect/send syscalls denied by OS. Python socket audit is not the proof.",
+    "OS canaries must bypass software checks; standard guarded SQLite ATTACH refusal is not proof that native SQLite outside access is blocked by OS.",
+    "Demonstrate both outside write denial and secret-like synthetic read denial; read-only mounts alone permit reads.",
+    "Effective OS constraints must apply before Python startup, with secrets/loader-injection environment and inherited production descriptors excluded before exec.",
+    "Only newly owned parent writable, nowhere else; bind canary/unit/effective uid-gid-capabilities/network/mount evidence to the exact process and source identities."
+  ],
+  "unsupported_claims": [
+    "AIAgent construction or run",
+    "Historical task/completion recovery",
+    "Production config qualification",
+    "Full transitive/native dependency sandboxing from Python audit",
+    "Financial authority or canonical acceptance"
+  ],
+  "execution_boundaries": {
+    "provider_calls": 0,
+    "installed_sdk_imported": false,
+    "hub_access": false,
+    "production_writes": false,
+    "candidate_edits": false,
+    "external_network_calls": false
+  },
+  "financial_admission": "HELD",
+  "hermes_signature": false,
+  "evidence_note": "Local synthetic tests only. Planned actual OS isolation not inspected or operated. Any future onsite evidence must preserve original stdout/stderr/denials/warnings."
+}
