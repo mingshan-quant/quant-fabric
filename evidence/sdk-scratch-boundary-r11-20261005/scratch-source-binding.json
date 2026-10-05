@@ -1,0 +1,27 @@
+{
+  "repository": "NousResearch/hermes-agent",
+  "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "path": "hermes_constants.py",
+  "sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+  "source_kind": "PREVIOUSLY_FETCHED_BYTE_PINNED_LOCAL_SOURCE",
+  "fixture_kind": "EXACT_FUNCTION_EXCERPTS_SEPARATED_BY_ONE_LF",
+  "functions": [
+    {
+      "function": "get_scratch_dir",
+      "start_line": 1198,
+      "end_line": 1221,
+      "sha256": "07d58207fc533016d106910943e9646744f456b880b0fd1b88707689fa661362"
+    },
+    {
+      "function": "_prune_scratch_dir_once",
+      "start_line": 1234,
+      "end_line": 1248,
+      "sha256": "75e114e7547e0fbfa6a84778b4502a903fd49394e403e4c4da04fe5dfdfaa550"
+    }
+  ],
+  "constants": {
+    "_SCRATCH_PRUNE_STAMP": ".last_prune",
+    "_SCRATCH_PRUNE_INTERVAL_SECONDS": 3600
+  },
+  "full_scratch_helper_read_this_turn": "NOT_READ_NATIVE_429_NO_RETRY"
+}

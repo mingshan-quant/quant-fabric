@@ -1,0 +1,252 @@
+{
+  "source": {
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "4f73a6722c5410c45c6c9e6e05ea65d388417d16",
+    "path": "evidence/sdk-r10-onsite-20261005/ONSITE_R10_R1.json",
+    "blob_id": "e72f4f344c1b5d64aa137fbf24be55970e83e221",
+    "size_bytes": 158469
+  },
+  "read_this_turn": true,
+  "cutoff_utc": "2026-10-05T07:47:56.769783+00:00",
+  "pid": 3358904,
+  "os_checks": {
+    "canary_baseline_identity": true,
+    "candidate_readonly_mount": true,
+    "installation_readonly_mount": true,
+    "launch_environment_secret_free": true,
+    "native_sqlite_masked_attach_denied": true,
+    "native_sqlite_positive_canary_valid": true,
+    "network_namespace_distinct_from_host": true,
+    "no_ipv4_routes": true,
+    "no_new_privileges_and_seccomp": true,
+    "nonroot_no_capabilities": true,
+    "only_bound_stdio_descriptors_inherited": true,
+    "outside_canary_preexisting_valid": true,
+    "outside_canary_readonly_mount": true,
+    "owned_parent_effective_write": true,
+    "owned_parent_writable_mount": true,
+    "production_config_directory_inaccessible": true,
+    "raw_ipv4_socket_denied": true,
+    "raw_ipv6_socket_denied": true,
+    "raw_masked_read_denied": true,
+    "raw_outside_write_readonly": true,
+    "raw_unix_socket_denied": true,
+    "run_write_denied": true,
+    "temporary_mounts_readonly": true,
+    "tmp_write_denied": true
+  },
+  "qualification_status": "HELD_IMPORT_RECOVERY_CHECK_FAILED",
+  "error": null,
+  "denied_events": [
+    "file_read_outside_bound_roots"
+  ],
+  "denied_event_details": [
+    {
+      "audit_event": "open",
+      "callers": [
+        {
+          "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+          "function": "reject",
+          "line": 54
+        },
+        {
+          "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+          "function": "audit",
+          "line": 137
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+          "function": "open_binary",
+          "line": 682
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+          "function": "cat",
+          "line": 718
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+          "function": "bcat",
+          "line": 730
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+          "function": "_parse_stat_file",
+          "line": 1683
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+          "function": "wrapper",
+          "line": 375
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+          "function": "wrapper",
+          "line": 1593
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+          "function": "create_time",
+          "line": 1857
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+          "function": "wrapper",
+          "line": 1593
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+          "function": "_get_ident",
+          "line": 394
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+          "function": "_init",
+          "line": 347
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+          "function": "__init__",
+          "line": 314
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+          "function": "_own_lineage",
+          "line": 67
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+          "function": "reap_processes_rooted_in",
+          "line": 88
+        },
+        {
+          "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+          "function": "prune_idle_entries",
+          "line": 180
+        }
+      ],
+      "reason": "file_read_outside_bound_roots",
+      "requested_path": "/proc/3358904/stat",
+      "resolved_path": "/proc/3358904/stat"
+    }
+  ],
+  "loaded_sources": [
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py",
+      "actual_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "expected_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "source": "run_agent.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+      "actual_sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+      "expected_sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+      "source": "hermes_constants.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/model_tools.py",
+      "actual_sha256": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509",
+      "expected_sha256": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509",
+      "source": "model_tools.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/registry.py",
+      "actual_sha256": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc",
+      "expected_sha256": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc",
+      "source": "tools/registry.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/process_registry.py",
+      "actual_sha256": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957",
+      "expected_sha256": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957",
+      "source": "tools/process_registry.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/async_delegation.py",
+      "actual_sha256": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319",
+      "expected_sha256": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319",
+      "source": "tools/async_delegation.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+      "actual_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+      "expected_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+      "source": "hermes_cli/config.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/env_loader.py",
+      "actual_sha256": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9",
+      "expected_sha256": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9",
+      "source": "hermes_cli/env_loader.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/_early_recovery.py",
+      "actual_sha256": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14",
+      "expected_sha256": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14",
+      "source": "hermes_cli/_early_recovery.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    },
+    {
+      "expected_sha256": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40",
+      "source": "agent/process_bootstrap.py",
+      "stage": "CONSTRUCTION",
+      "status": "STATIC_PINNED_NOT_LOADED_AT_IMPORT"
+    },
+    {
+      "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/sqlite_util.py",
+      "actual_sha256": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79",
+      "expected_sha256": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79",
+      "source": "hermes_cli/sqlite_util.py",
+      "stage": "IMPORT_RECOVERY",
+      "status": "LOADED_PATH_AND_PIN_VERIFIED"
+    }
+  ],
+  "editable_final_rechecked": true,
+  "logging_warning_count": 0,
+  "python_warning_count": 0,
+  "original_outputs": {
+    "logging-warnings.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "python-warnings.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sdk-import.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sdk-import.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "two_test_failures": {
+    "source": "Mac delegated observation; newer test journal commit not supplied yet",
+    "result": "14 PASS / 2 FAIL; 2.791s in bound Python3.11.15 venv",
+    "failures": [
+      "test_no_placeholder_does_not_invent_a_registration",
+      "test_registration_drift_after_import_fails_with_originals_preserved"
+    ],
+    "status": "PRESERVED_NOT_RELABELED"
+  },
+  "scope": "READ_ONLY_EVIDENCE_NOT_PROVIDER_EXECUTION_OR_ACCEPTANCE"
+}

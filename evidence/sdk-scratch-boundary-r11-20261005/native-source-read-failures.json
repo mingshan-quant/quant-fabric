@@ -1,0 +1,53 @@
+{
+  "requested_repository": "NousResearch/hermes-agent",
+  "requested_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "actions": {
+    "scratch": {
+      "path": "hermes_constants_scratch.py",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "GitHub API error 429: {\"message\":\"gitmon refuses to schedule us: fail-fast:network For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"429\"}"
+          }
+        ],
+        "structuredContent": {
+          "error": "GitHub API error 429: {\"message\":\"gitmon refuses to schedule us: fail-fast:network For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"429\"}",
+          "error_code": "RATE_LIMITED",
+          "error_data": {
+            "message": "gitmon refuses to schedule us: fail-fast:network For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).",
+            "documentation_url": "https://docs.github.com/rest/repos/contents#get-repository-content",
+            "status": "429"
+          }
+        },
+        "isError": true
+      }
+    },
+    "constants": {
+      "path": "hermes_constants.py",
+      "start_line": 1160,
+      "end_line": 1290,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "GitHub API error 429: {\"message\":\"gitmon refuses to schedule us: fail-fast:network For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"429\"}"
+          }
+        ],
+        "structuredContent": {
+          "error": "GitHub API error 429: {\"message\":\"gitmon refuses to schedule us: fail-fast:network For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"429\"}",
+          "error_code": "RATE_LIMITED",
+          "error_data": {
+            "message": "gitmon refuses to schedule us: fail-fast:network For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service).",
+            "documentation_url": "https://docs.github.com/rest/repos/contents#get-repository-content",
+            "status": "429"
+          }
+        },
+        "isError": true
+      }
+    }
+  },
+  "disposition": "STOPPED_NO_RETRY_NO_ALTERNATE_ROUTE",
+  "constants_used": "Already present byte-pinned local source from earlier task, not a re-fetch",
+  "scratch_helper_used": "NOT_READ_THIS_TURN_NOT_IMPLEMENTED_OR_PATCHED"
+}
