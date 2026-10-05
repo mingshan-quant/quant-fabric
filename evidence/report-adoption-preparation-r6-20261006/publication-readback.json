@@ -1,0 +1,150 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+  "payload_tree": "7cd7fece125ab8963e6a46945b965f13781c845e",
+  "read_tool": "github.fetch_file",
+  "matched_files": 11,
+  "total_bytes": 132679,
+  "files": [
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/README.md",
+      "size_bytes": 2887,
+      "sha256": "703483c41eb85b67bc3c9c470a20591439f9f690b341920ed7e90fc5dfe05af0",
+      "blob_id": "2db237f9a6516b67df5c9bf4956127c7de07b39c",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/README.md",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/candidate/operating_report.py",
+      "size_bytes": 91477,
+      "sha256": "170a84effb4b9f9ae074f7bb11b08cc5e6d52efc50a0220d5755e7060c893435",
+      "blob_id": "703e2603a2ffd82cec990527d1dd72c844d8b595",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/candidate/operating_report.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+      "size_bytes": 8687,
+      "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+      "blob_id": "5ee7d87cdbc1e146536f9cc83d6de77811f0e8df",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/engineering-receipt.json",
+      "size_bytes": 2563,
+      "sha256": "f0a3050ea8efc35ad25bc414b5b9b71eef514b67b150704b903addad116688e6",
+      "blob_id": "10689ec5c8675f482c7a2f121af7c4c7d9a85ea7",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/engineering-receipt.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/onsite-handoff.json",
+      "size_bytes": 2554,
+      "sha256": "58e83b1f9bdc088bf6662444b38af325917a858fb8412322c2e537426f2df490",
+      "blob_id": "2af0817018496bea2794aefbee433df6afce53ca",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/onsite-handoff.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/source-index.json",
+      "size_bytes": 2998,
+      "sha256": "c49bc5952d135ac411147c433860790dea18a9653ec0911a52dd5f71f8abc9a8",
+      "blob_id": "847fb28f13fad20662fce6173b95c4289ba9eb8d",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/source-index.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/test_adoption.py",
+      "size_bytes": 13636,
+      "sha256": "781f030940fb131ea3a3d06fd78838f2dde46dbaf3f72b910526a93786268da2",
+      "blob_id": "e1951ad3c35ad43749fb8c4c09dd62f20fd92ed0",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/test_adoption.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/tests-compatibility-failure.txt",
+      "size_bytes": 2063,
+      "sha256": "353a9103c157bac679c7f4418e2694a7e68f210ccda26a6fe885e7742a17c93c",
+      "blob_id": "dde7fe3e306c5423c248bb3b66869bb416af178c",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/tests-compatibility-failure.txt",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/tests-final.txt",
+      "size_bytes": 1615,
+      "sha256": "4ec9173afbdd560c1a058eef30253a391a406191890533ed7f37e8b111395528",
+      "blob_id": "75491dffb31709050d3d13ac930be76d116b102b",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/tests-final.txt",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/tests-initial.txt",
+      "size_bytes": 1918,
+      "sha256": "5ee75918bbef69c4836ea1ffc936657c188709aba2c5c847810c04b13f2b6217",
+      "blob_id": "0dac8a204775f0d865c3551eeb39b036c9278c52",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/tests-initial.txt",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-adoption-preparation-r6-20261006/tests-lock-fixture-failure.txt",
+      "size_bytes": 2281,
+      "sha256": "27e36218ef63c2aa7d779a4f69a7c9b479c5d691c7cfac8c7c6593972064e3a6",
+      "blob_id": "bdf6810be9eecf5a6eda3e56bf21f679629a7946",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+        "path": "evidence/report-adoption-preparation-r6-20261006/tests-lock-fixture-failure.txt",
+        "tool": "github.fetch_file"
+      }
+    }
+  ],
+  "native_create_tree": "SUCCESS_CONFIRMED",
+  "native_create_commit": "SUCCESS_CONFIRMED",
+  "native_update_ref": "SUCCESS_TRUE_FORCE_FALSE",
+  "runtime_and_production_acceptance": "NOT_CLAIMED",
+  "metadata_commit": "SEPARATE_SUBSEQUENT_COMMIT_NOT_PAYLOAD_COMMIT",
+  "remaining_dependencies": "evidence/report-adoption-preparation-r6-20261006/onsite-handoff.json"
+}
