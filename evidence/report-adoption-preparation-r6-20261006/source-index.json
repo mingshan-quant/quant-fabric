@@ -1,0 +1,63 @@
+{
+  "base": {
+    "metadata_commit": "73f2805d9c6c74d9c25504d7c20392dd0689d440",
+    "path": "evidence/report-delivery-shape-r5-20261004/candidate/operating_report.py",
+    "payload_commit": "7997a1a506c56ef6919e174e40be23fed68c04c5",
+    "sha256": "02386a8195b1a71f54a549341e6299e6b8bd3599a33be330f037189c44eaaaab"
+  },
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_execution": false,
+  "runtime_closure": {
+    "candidate_adoption": "NOT_PERFORMED",
+    "installed_generator_reported_sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69",
+    "new_members": [
+      "candidate/operating_report.py",
+      "candidate/reporting_front.py"
+    ],
+    "repository_paths_are_not_physical_runtime_paths": true,
+    "retained_exact_git_dependencies": [
+      {
+        "blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+        "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+        "path": "evidence/report-evidence-r2-20261004/candidate/reporting_dimensions.py",
+        "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+        "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+        "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+        "size_bytes": 41637
+      },
+      {
+        "blob_id": "a4d6d4690040272cb44a4909071628e0f2ee98c3",
+        "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+        "path": "evidence/report-evidence-r2-20261004/candidate/reporting_evidence.py",
+        "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+        "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+        "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+        "size_bytes": 15597
+      },
+      {
+        "blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+        "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+        "path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+        "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+        "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+        "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+        "size_bytes": 69037
+      }
+    ]
+  },
+  "schema": "quant-fabric/report-adoption-source-index/1",
+  "test_dependencies": {
+    "original_input_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+    "original_input_namespace": "evidence/live-review-and-report-bindings-20261004-r1",
+    "original_report_inputs_commit": "477572d866d40365dc6258ad54759bc0a624594c",
+    "r3_harness": "evidence/report-live-compat-r3-20261004/replay_support.py",
+    "r3_source_index_commit": "a9fad928786deaee18d2ac5688deb4502f7492a0",
+    "test_portability_env": [
+      "QF_REPORT_R3",
+      "QF_REPORT_R5",
+      "QF_R2_REPORT_CODE",
+      "QF_LIVE_INPUTS"
+    ]
+  },
+  "work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation"
+}

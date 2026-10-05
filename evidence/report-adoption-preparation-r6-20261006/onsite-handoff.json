@@ -1,0 +1,57 @@
+{
+  "finance_or_research_authority_created": false,
+  "minimal_originals_for_same_source_replay": [
+    {
+      "expected_sha256": "5cecf0593da5cc6750d9cb673004bc2083cad50e4f5439af587b95123f378d0e",
+      "relative_report_path": "revisions/0001.json"
+    },
+    {
+      "expected_sha256": "50491ce65d8849c277e2876d1de44c3e76fc8777af9157faadea92b08d401863",
+      "relative_report_path": "revisions/0001.md"
+    },
+    {
+      "expected_sha256": "NOT_SUPPLIED",
+      "relative_report_path": "current.json"
+    },
+    {
+      "expected_sha256": "NOT_SUPPLIED",
+      "relative_report_path": "seal.json"
+    },
+    {
+      "expected_sha256": "NOT_SUPPLIED",
+      "relative_report_path": "delivery.json"
+    },
+    {
+      "expected_sha256": "NOT_SUPPLIED_VERIFY_ORIGINAL_DO_NOT_INVENT",
+      "relative_report_path": "delivery_message.md"
+    }
+  ],
+  "recipient": "Original Mac onsite integrator; applicable independent reviewer and Hermes governance",
+  "replay_checks": [
+    "Verify bytes/SHA and current/seal/report/revision/source binding before candidate import",
+    "Use temp fixture; collector/native_sender/subprocess forbidden; show candidate first_screen from original JSON separately, do not rewrite sealed MD",
+    "If old MD differs from new renderer, require original same-identity MAIN delivery body witness; missing or mismatched witness rejects",
+    "Qualify complete five-module closure at real resolved module paths; JSON provenance file hash does not prove actual runtime loading",
+    "Independently qualify generation/read-only collection and clock/source relationships at next existing natural generator entry",
+    "After seal use applicable append-only new revision; no historical resend and no second scheduler"
+  ],
+  "reported_latest_identity_not_cloud_verified": {
+    "delivered": null,
+    "json": {
+      "sha256": "5cecf0593da5cc6750d9cb673004bc2083cad50e4f5439af587b95123f378d0e",
+      "size_bytes": 290978
+    },
+    "markdown": {
+      "sha256": "50491ce65d8849c277e2876d1de44c3e76fc8777af9157faadea92b08d401863",
+      "size_bytes": 4279
+    },
+    "report_id": "qf-daily-20261006-bj0600",
+    "revision": 1,
+    "sent_at": "2026-10-05T22:05:39Z",
+    "source_identity": "0305e6a4ee2f4016043a792ae005a730a186bcb135f6d43c4d7f2e320324ebcb",
+    "verified": null
+  },
+  "schema": "quant-fabric/report-adoption-onsite-handoff/1",
+  "scope": "Read-only same-source replay and qualified future adoption preparation; not permission to send or deploy",
+  "work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation"
+}

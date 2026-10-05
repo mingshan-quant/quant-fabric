@@ -1,0 +1,24 @@
+test_estimate_and_bytes_keep_raw_values (test_adoption.Adoption.test_estimate_and_bytes_keep_raw_values) ... ok
+test_five_json_items_match_short_render_and_preserve_input (test_adoption.Adoption.test_five_json_items_match_short_render_and_preserve_input) ... ok
+test_generation_code_drift_rejected_before_revision_or_pointer (test_adoption.Adoption.test_generation_code_drift_rejected_before_revision_or_pointer) ... ok
+test_occupied_control_functions_unchanged (test_adoption.Adoption.test_occupied_control_functions_unchanged) ... ok
+test_old_original_sealed_pair_remains_ready_without_rewrite (test_adoption.Adoption.test_old_original_sealed_pair_remains_ready_without_rewrite) ... FAIL
+test_planned_consumer_or_wrong_receipt_is_not_handoff (test_adoption.Adoption.test_planned_consumer_or_wrong_receipt_is_not_handoff) ... ok
+test_real_generate_abi_synthetic_seal_revision_and_no_repeat_collection (test_adoption.Adoption.test_real_generate_abi_synthetic_seal_revision_and_no_repeat_collection) ... ok
+test_same_json_summary_tamper_fails (test_adoption.Adoption.test_same_json_summary_tamper_fails) ... ok
+test_unknown_is_not_zero_and_scope_is_not_all_mission (test_adoption.Adoption.test_unknown_is_not_zero_and_scope_is_not_all_mission) ... ok
+test_watermark_code_and_clock_fail_closed (test_adoption.Adoption.test_watermark_code_and_clock_fail_closed) ... ok
+
+======================================================================
+FAIL: test_old_original_sealed_pair_remains_ready_without_rewrite (test_adoption.Adoption.test_old_original_sealed_pair_remains_ready_without_rewrite)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/report-adoption-preparation-r6/test_adoption.py", line 164, in test_old_original_sealed_pair_remains_ready_without_rewrite
+    self.assertEqual(before,{str(p.relative_to(folder)):p.read_bytes() for p in folder.rglob('*') if p.is_file()})
+AssertionError: {'delivery.json': b'{\n  "artifact": {\n   [317239 chars]}\n'} != {'generation.lock': b'', 'delivery.json': b[317263 chars]}\n'}
+Diff is 501369 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.866s
+
+FAILED (failures=1)
