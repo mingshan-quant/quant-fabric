@@ -1,0 +1,106 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-recovery-snapshot-r6-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "b6a82bb7399f4e245e0c55a547d889bacc82235c",
+  "tree": "e921892fff4f13be6fbeef2c45b7a99778916cf8",
+  "files": [
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/DELIVERY.md",
+      "size_bytes": 5428,
+      "sha256": "d3e79f99cb801532074d3d910efd6776e89d8f1c8a87fc672d95292f5647360a"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/hub_canonical_accept.py",
+      "size_bytes": 15403,
+      "sha256": "b88e2a3789928f859b90247dd7c57b966fce9271fcff3102b40920d25b011baa"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/recovery-source-gap.json",
+      "size_bytes": 1173,
+      "sha256": "b5354f622225f40951cfa44be1564982280d3cb98df05f9e181cc0814fe4ab53"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/registry_contract_excerpt.py",
+      "size_bytes": 7019,
+      "sha256": "760c987145c191889c33f8faa0d776643342f286329bfd363605aeb6c46cb759"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/snapshot-counterexample.json",
+      "size_bytes": 1067,
+      "sha256": "86dacb25c8e21dbe1a8655a96c187a7222be987e51448770d5667900a575413f"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/source-index.json",
+      "size_bytes": 1861,
+      "sha256": "22a2000878ed2443701c0cf79e39a324333c9b3eaf253283bd83e2ef246e8426"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/test_snapshot_versions.py",
+      "size_bytes": 7147,
+      "sha256": "9df96cd1b94424fc8ba58d3a93010fd4b04e323e8f9316e25d1bed21db29f065"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/tests-snapshot-registry.txt",
+      "size_bytes": 1302,
+      "sha256": "35874eb23ef877e947343a521866cb90edcfa77e2f1ef89869691b965aaa904c"
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/tests-snapshot.txt",
+      "size_bytes": 956,
+      "sha256": "4c74fc824cd9a593e76b5a05cac3766daffef1519a7c439807dc8c3f055221a3"
+    }
+  ],
+  "file_count": 9,
+  "total_bytes": 41356,
+  "production_execution": false,
+  "actual_routing": "NOT_EXPOSED",
+  "engineering_baseline": {
+    "original": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "prior_candidate": "63f43da68a2eaa545d7c6a0e84fc2946a63b9994",
+    "prior_metadata": "6752f0c4d93a3f04466fd6832adc5eeea61d0629"
+  },
+  "rules_baseline": {
+    "historical": "SOP2.16 snapshot f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "actual_current": "SOP2.17 per original Mac same-task fixed efce0336 R5 closeout; no new SOP body/hash verification claimed"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_snapshot_versions",
+    "working_directory": "/workspace/sdk-recovery-snapshot-r6",
+    "tests": 8,
+    "exit_code": 0,
+    "seconds": 0.041,
+    "shell_chunk": "aa6707",
+    "provider_calls": 0,
+    "sdk_imported": false,
+    "acceptor_main_executed": false,
+    "real_key_used": false,
+    "synthetic_signature": "isolated parser test only; not acceptance",
+    "historical_suites_rerun": false
+  },
+  "counterexample": "snapshot-counterexample.json",
+  "source_index": "source-index.json",
+  "recovery_status": "BLOCKED_FIXED_INSTALLED_ENTRY_SOURCE_BODY_NOT_AVAILABLE",
+  "recovery_required_source": "recovery-source-gap.json",
+  "snapshot_status": "OFFLINE_TESTED_CANDIDATE_NOT_SITE_QUALIFIED",
+  "financial_admission": "HELD_NO_ADOPTED_AUTHORITY_BACKEND",
+  "historical_two_probes": "SPENT_INCOMPLETE_COST_UNKNOWN",
+  "remaining_acceptance": {
+    "next_actor": "Original Mac onsite integrator; Dot custody; applicable independent Hermes review",
+    "required_inputs": [
+      "Installation Git f97608f178d1ffeca59860195ab7da295f7c8e5f run_agent.py SHA244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33 to trace supported isolated recovery",
+      "Actual acceptor drift/isolated qualification and genuine legacy/new review consumer checks",
+      "Applicable Root/Registry independent acceptance and authorized installation; no automatic adoption",
+      "Actual financial authority inventory/allocation and finite cost; engineering work is not a grant"
+    ]
+  },
+  "queue_registration": false,
+  "merge": false,
+  "deploy": false,
+  "request001": false,
+  "request002": false
+}

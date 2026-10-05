@@ -1,0 +1,76 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "b6a82bb7399f4e245e0c55a547d889bacc82235c",
+  "tree": "e921892fff4f13be6fbeef2c45b7a99778916cf8",
+  "files": [
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/DELIVERY.md",
+      "size_bytes": 5428,
+      "sha256": "d3e79f99cb801532074d3d910efd6776e89d8f1c8a87fc672d95292f5647360a",
+      "blob_id": "06facb234dc9795195b9b8215a8956294b795e5f",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/hub_canonical_accept.py",
+      "size_bytes": 15403,
+      "sha256": "b88e2a3789928f859b90247dd7c57b966fce9271fcff3102b40920d25b011baa",
+      "blob_id": "132ca296c71ab133c621987a807bdc74d546dba6",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/recovery-source-gap.json",
+      "size_bytes": 1173,
+      "sha256": "b5354f622225f40951cfa44be1564982280d3cb98df05f9e181cc0814fe4ab53",
+      "blob_id": "662c1a8d7dfe243b2f0796ef1e8428d34340b081",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/registry_contract_excerpt.py",
+      "size_bytes": 7019,
+      "sha256": "760c987145c191889c33f8faa0d776643342f286329bfd363605aeb6c46cb759",
+      "blob_id": "505fa62a79b875b5f7ff90430b63ea55d977a9f4",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/snapshot-counterexample.json",
+      "size_bytes": 1067,
+      "sha256": "86dacb25c8e21dbe1a8655a96c187a7222be987e51448770d5667900a575413f",
+      "blob_id": "d688c3761632799a740b2eb710bcd3a54a4ad863",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/source-index.json",
+      "size_bytes": 1861,
+      "sha256": "22a2000878ed2443701c0cf79e39a324333c9b3eaf253283bd83e2ef246e8426",
+      "blob_id": "7413aec70e186ce35c10b33b2fcc8920a7f86798",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/test_snapshot_versions.py",
+      "size_bytes": 7147,
+      "sha256": "9df96cd1b94424fc8ba58d3a93010fd4b04e323e8f9316e25d1bed21db29f065",
+      "blob_id": "ec8cf9bedbdafaa5b26d2fbec9786a148a542a6b",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/tests-snapshot-registry.txt",
+      "size_bytes": 1302,
+      "sha256": "35874eb23ef877e947343a521866cb90edcfa77e2f1ef89869691b965aaa904c",
+      "blob_id": "1ddf854397045a0d80b56777ab92d13a0f72b9cd",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-snapshot-r6-20261005/tests-snapshot.txt",
+      "size_bytes": 956,
+      "sha256": "4c74fc824cd9a593e76b5a05cac3766daffef1519a7c439807dc8c3f055221a3",
+      "blob_id": "3f545a7334eb41a083f259611ea59f6c007a9796",
+      "content_exact": true
+    }
+  ],
+  "matched_files": 9,
+  "total_bytes": 41356,
+  "read_via": "native github_fetch_file exact payload commit; exact UTF-8 bytes against hashed local files",
+  "production_execution": false
+}
