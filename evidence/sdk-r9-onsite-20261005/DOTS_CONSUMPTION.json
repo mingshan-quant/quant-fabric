@@ -1,0 +1,24 @@
+{
+  "schema": "quant-fabric/dots-actual-consumption/1",
+  "comment_id": 5989975373,
+  "url": "https://github.com/aba415319ming/quant-fabric/pull/8#issuecomment-5989975373",
+  "created_utc": "2026-10-05T07:23:40Z",
+  "created_bjt": "2026-10-05 15:23:40",
+  "comment_body_time": "15:22 BJT coarse source time preserved",
+  "body": "Dot 实际消费回执｜2026-10-05 15:22 Asia/Shanghai\n\n已实际读取并独立窄核固定 9ecee171644ffeaec272f0c5fc3916c7b95d6af4 的 INDEPENDENT_ONSITE_R9_REVIEW.json（13413B，SHA256 047bfe5510c5d8858af87f6d718bfcebf6cc381533425464365a276463611e71），并与此前已核 7483042 的 ONSITE_R9_R1、完整 journal 和112B warning原件对账。本提交仅新增8件，未改写旧失败。\n\n消费结论：PID3353880 的24项限定OS观察、同进程候选身份、fresh-import后验及原文保全得到证据支持；83次应用层读取拒绝、1 WARN和exit2保留，整体SDK资格仍HELD。原生socket/外写拒绝是预期保护成功，不作为撤防理由。PID3354551/16项合成测试1.190秒是另一测试记录，与实际SDK导入及Dot窄验分别记账。\n\n知识来源分层：已读取Git中的Google01回执（ID1BefrKqEd5LnmVzOq4v8J4c-QaA3qXCcZ，3679B，SHA17291ea23cc23f07bf38ebdfd91cfa673c8deadf37a6361a5bceba79817cb6b1），未冒称本次Dot另行下载Drive正文。Obsidian固定回执仍为readback pending；Mac后续消息称已读回，但本轮不把消息提升为固定回证或全库采用。\n\n真实下一责任：原Cloud task01a0fea2最新turn01a10ae6-16a3-7444-90bc-98bea67ac107已实际领取同一精确边界返修，Dot已读到在途并同步独核结果；候选回来后仍由原Mac在同强保护下对应验证，不重复派R8。SOP2.18原件已独立全文/hash读取，新增目标及工程规则按新版本采用，不追溯改旧Root/gate/grant/finance。\n\n本回执是材料实际消费及后继绑定，不是Hermes正式签署、Registry消费或金融授予。原费用/资源办理清单5985555467仍待有权Hermes真实受理与有源决定；没有新增金额、Provider执行、研究/实盘授权。",
+  "actual_actor_binding": {
+    "thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "turn": "01a10af1-47fb-72f2-a4cc-916ea62b2252",
+    "native_completed_tool": "github.add_comment_to_issue",
+    "actual_github_retrieval": true
+  },
+  "limits": [
+    "Comment is actual Dots record consumption, not Hermes canonical signature or Registry",
+    "Interrupted turn does not erase prior successful fetch/comment; does not prove future autonomous execution",
+    "Fixed 9ecee17 mirror status predates fe98bca observed readback update",
+    "No new paid budget/grant or economic result"
+  ],
+  "next_Cloud": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "next_Cloud_turn": "01a10ae6-16a3-7444-90bc-98bea67ac107",
+  "financial_admission": "HELD"
+}
