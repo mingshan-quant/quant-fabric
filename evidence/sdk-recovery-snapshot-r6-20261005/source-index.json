@@ -1,0 +1,45 @@
+{
+  "schema": "quant-fabric/recovery-snapshot-source-index/1",
+  "sources": [
+    {
+      "commit": "efce0336ea8956ff71a8d290237ff8c504647954",
+      "path": "evidence/governance-migration-20261005-r1/R5_RUNTIME_RECEIPT.json",
+      "size_bytes": 2263,
+      "sha256": "1b06ae88f99b165aea3f85f9a0d4558f5a3ba002cf44077c3b5a77d0b15dedf8",
+      "read_via": "native exact GitHub fetch_file",
+      "included_in_payload": false
+    },
+    {
+      "commit": "efce0336ea8956ff71a8d290237ff8c504647954",
+      "path": "evidence/governance-migration-20261005-r1/ONSITE_R5_QUALIFICATION.json",
+      "size_bytes": 2844,
+      "sha256": "f85d9b3f7780695b799b1975981b2af6d4f35879e40478c61567388648b748ed",
+      "read_via": "native exact GitHub fetch_file",
+      "included_in_payload": false
+    },
+    {
+      "commit": "efce0336ea8956ff71a8d290237ff8c504647954",
+      "path": "evidence/governance-migration-20261005-r1/R5_CLOSEOUT.md",
+      "size_bytes": 4199,
+      "sha256": "d5cb0425665dd0f0e7322e1cbe3f8fe08e5f2d981af14862ecf607ffb2bab134",
+      "read_via": "native exact GitHub fetch_file",
+      "included_in_payload": false
+    },
+    {
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "path": "runtime/hub/hub_canonical_accept.py",
+      "size_bytes": 13617,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+      "included_in_payload": false
+    },
+    {
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "path": "runtime/hub/canonical_delivery_registry.py",
+      "size_bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "blob_id": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+      "included_in_payload": "selected unchanged contract functions/constants excerpt only",
+      "excerpt_path": "registry_contract_excerpt.py"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "quant-fabric/snapshot-overwrite-counterexample/1",
+  "source_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+  "source_path": "runtime/hub/hub_canonical_accept.py",
+  "source_sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+  "original_same_delivery_snapshot_overwritten": true,
+  "synthetic_old_sha256": "b84c9c790be5f8e99a82dc8539f46cc85728114b03a1d0aaf814da53dca3f77e",
+  "synthetic_new_sha256": "aa6b66c934f39490999f9798ff884c45b6e1c0af1bc6d2cfd9879cb9c3588dd5",
+  "changed_original_functions": [
+    "copy_snapshot",
+    "main"
+  ],
+  "new_function": "snapshot_destinations",
+  "all_other_function_AST_equal": true,
+  "main_delta": "content-version snapshot destinations and expected source SHA argument only",
+  "real_key_or_signature_used": false,
+  "main_invoked": false,
+  "production_execution": false,
+  "first_diagnostic_attempt": {
+    "chunk": "969feb",
+    "exit_code": 1,
+    "error": "AST extraction test harness omitted Any; no candidate/runtime executed",
+    "corrected_harness": "Any=object"
+  }
+}

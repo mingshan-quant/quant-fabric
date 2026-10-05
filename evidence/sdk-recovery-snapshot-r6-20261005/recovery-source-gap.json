@@ -1,0 +1,22 @@
+{
+  "schema": "quant-fabric/sdk-recovery-source-gap/1",
+  "observed_problem": "Actual R5 import attempts async delegation completion restore; live state.db write denied by strict filesystem",
+  "actual_evidence_commit": "efce0336ea8956ff71a8d290237ff8c504647954",
+  "full_startup_recovery_qualification": "HELD_NOT_QUALIFIED",
+  "supported_isolated_state_path": "NOT_YET_SOURCE_CONFIRMED",
+  "requested_exact_source": {
+    "repository": "actual Hermes installation Git, not quant-fabric",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "run_agent.py",
+    "actual_entry": "/opt/quant-fabric/06_services/hermes/hermes-agent/run_agent.py",
+    "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+    "Cloud_source_body_read": false
+  },
+  "next_actor": "Mac fixed-source custody; original Cloud continues source-led recovery candidate once supplied",
+  "new_helper_request": "NONE until the fixed entry source identifies it",
+  "financial_admission": "HELD_NO_ADOPTED_AUTHORITY_BACKEND",
+  "provider_calls": 0,
+  "production_execution": false,
+  "production_readonly_protection": "UNCHANGED",
+  "warning_suppressed": false
+}

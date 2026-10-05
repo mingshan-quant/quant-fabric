@@ -1,0 +1,11 @@
+test_conflicting_destination_never_overwritten (test_snapshot_versions.SnapshotVersions.test_conflicting_destination_never_overwritten) ... ok
+test_existing_legacy_snapshot_is_never_targeted (test_snapshot_versions.SnapshotVersions.test_existing_legacy_snapshot_is_never_targeted) ... ok
+test_identical_concurrent_replay_is_idempotent (test_snapshot_versions.SnapshotVersions.test_identical_concurrent_replay_is_idempotent) ... ok
+test_new_p2_keeps_old_signed_version_and_v3_fields (test_snapshot_versions.SnapshotVersions.test_new_p2_keeps_old_signed_version_and_v3_fields) ... ok
+test_source_drift_and_invalid_json_leave_no_destination (test_snapshot_versions.SnapshotVersions.test_source_drift_and_invalid_json_leave_no_destination) ... ok
+test_symlink_destination_refused (test_snapshot_versions.SnapshotVersions.test_symlink_destination_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.043s
+
+OK
