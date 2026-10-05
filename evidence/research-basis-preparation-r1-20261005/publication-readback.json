@@ -1,0 +1,142 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "payload_commit": "b1be49200ee21de5dfc9c48e3a7dc48383cd21d0",
+  "payload_tree": "94f426f1ff6640c172921fdb55bfe98ccd3ee6d9",
+  "branch": "codex/source24-loader-offline-20261003",
+  "source": "Native GitHub fixed-commit fetch_file",
+  "matched_members": 11,
+  "matched_bytes": 71806,
+  "files": [
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/PREPARATION.md",
+      "size_bytes": 8547,
+      "sha256": "e93e0f33732f6e1e0678e56246b323e4800ab85127c8a9d3e2e5ff3d42b50fa4",
+      "blob_id": "d22f8c9e8329329457d02711b01d4d383dc3eccd",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/input-identity.json",
+      "size_bytes": 13486,
+      "sha256": "ac639e19d3638bce633b107bd0de88ee7728a1c1b721c56474b24e26066885fc",
+      "blob_id": "ed9e6dab50cab29e80f7762ca1404e859c1f7ce9",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/compiler-core-evidence.json",
+      "size_bytes": 758,
+      "sha256": "d530205d8d56145f659a2aaca0e1759741b946078bbea39990c6c6989bf9f592",
+      "blob_id": "ca46663d04b49e06707e9cf31a957c76ce64e454",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/feature-fragment.json",
+      "size_bytes": 2449,
+      "sha256": "de4e7826ab6561a50ca6751f0862dda8b2c4ee055614dea02bdc311a5d3330b8",
+      "blob_id": "f9418d686509e5f93a953a47873ce8ff0c70c984",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/prepared-features.json",
+      "size_bytes": 8596,
+      "sha256": "1a756f424ef6c166c92b845859036a6766eb93a51c88749106f9033574b7e677",
+      "blob_id": "ad584a2b48f0133e56508e90320b895380dccf18",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/result.json",
+      "size_bytes": 1318,
+      "sha256": "104990a798b930a33b9ac9e3778d91a3b62fcf1c83dd297c2f6196f2360486fb",
+      "blob_id": "fb3624bf939e7b4b782b687ef70fafc50804cc2d",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/prepare_basis.py",
+      "size_bytes": 10357,
+      "sha256": "1b718b9108fbd731e41fa35d26a66e7f791a7ceed941c031cee7901ac6dbedd1",
+      "blob_id": "ee37c6a8a4b04c35aeaaa2ede0667c90bb753683",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/preview.json",
+      "size_bytes": 14246,
+      "sha256": "f786bdcbddc8fa0805b586fd263a9ea9ba8d108cddbbaf65441625d440bbb731",
+      "blob_id": "c53f29fe8c8e8d5b277a405ddfc98d3138286513",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/probe_compiler.py",
+      "size_bytes": 2829,
+      "sha256": "44f2f838a56a44d22de77b192c974841ca102208bdca1f23e29f7d1bce6903dc",
+      "blob_id": "072d1f14bb67f4f22e83dd1e0de08523fec61cdc",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/test-evidence.json",
+      "size_bytes": 1983,
+      "sha256": "fb59ac103d908d4a718f82c0e169b7330e7cefec54a48b8e440b59d1b609427e",
+      "blob_id": "154fdc9a474c92eae2c6876076218c02f73e5937",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/test_basis_preparation.py",
+      "size_bytes": 7237,
+      "sha256": "446c4e3b3aff4404aac0409f809bc95459beb11e3762a79b52ed1e679923ca05",
+      "blob_id": "bc445a62c19edf0997ecbb6aa9baaa4236073760",
+      "exact_utf8_match": true,
+      "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    }
+  ],
+  "native_terminals": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "94f426f1ff6640c172921fdb55bfe98ccd3ee6d9"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "b1be49200ee21de5dfc9c48e3a7dc48383cd21d0"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "publication_scope": "engineering_custody_only_PREPARATION_ONLY",
+  "production_execution": false,
+  "formal_research_admission": false,
+  "metadata_commit": "Separate subsequent commit identified in terminal record; not a rewrite of payload source"
+}

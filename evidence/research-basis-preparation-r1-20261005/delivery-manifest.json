@@ -1,0 +1,171 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-basis-preparation-r1-custody-20261005",
+  "task_id_meaning": "Versioned custody identity within the same original Cloud task; no new task created",
+  "scope": "engineering_custody_only",
+  "preparation_status": "PREPARATION_ONLY",
+  "commit": "b1be49200ee21de5dfc9c48e3a7dc48383cd21d0",
+  "tree": "94f426f1ff6640c172921fdb55bfe98ccd3ee6d9",
+  "files": [
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/PREPARATION.md",
+      "size_bytes": 8547,
+      "sha256": "e93e0f33732f6e1e0678e56246b323e4800ab85127c8a9d3e2e5ff3d42b50fa4"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/input-identity.json",
+      "size_bytes": 13486,
+      "sha256": "ac639e19d3638bce633b107bd0de88ee7728a1c1b721c56474b24e26066885fc"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/compiler-core-evidence.json",
+      "size_bytes": 758,
+      "sha256": "d530205d8d56145f659a2aaca0e1759741b946078bbea39990c6c6989bf9f592"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/feature-fragment.json",
+      "size_bytes": 2449,
+      "sha256": "de4e7826ab6561a50ca6751f0862dda8b2c4ee055614dea02bdc311a5d3330b8"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/prepared-features.json",
+      "size_bytes": 8596,
+      "sha256": "1a756f424ef6c166c92b845859036a6766eb93a51c88749106f9033574b7e677"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/output/result.json",
+      "size_bytes": 1318,
+      "sha256": "104990a798b930a33b9ac9e3778d91a3b62fcf1c83dd297c2f6196f2360486fb"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/prepare_basis.py",
+      "size_bytes": 10357,
+      "sha256": "1b718b9108fbd731e41fa35d26a66e7f791a7ceed941c031cee7901ac6dbedd1"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/preview.json",
+      "size_bytes": 14246,
+      "sha256": "f786bdcbddc8fa0805b586fd263a9ea9ba8d108cddbbaf65441625d440bbb731"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/probe_compiler.py",
+      "size_bytes": 2829,
+      "sha256": "44f2f838a56a44d22de77b192c974841ca102208bdca1f23e29f7d1bce6903dc"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/test-evidence.json",
+      "size_bytes": 1983,
+      "sha256": "fb59ac103d908d4a718f82c0e169b7330e7cefec54a48b8e440b59d1b609427e"
+    },
+    {
+      "path": "evidence/research-basis-preparation-r1-20261005/test_basis_preparation.py",
+      "size_bytes": 7237,
+      "sha256": "446c4e3b3aff4404aac0409f809bc95459beb11e3762a79b52ed1e679923ca05"
+    }
+  ],
+  "file_count": 11,
+  "total_bytes": 71806,
+  "production_execution": false,
+  "goal_address": {
+    "primary": "G1.1",
+    "impact": "G1.2",
+    "new_economic_results": 0,
+    "new_mechanisms": 0
+  },
+  "input_identity": "input-identity.json; lawful retained Source60 request SHA45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba, 72372B; all48+48 source rows explicitly extracted in preview.json",
+  "contamination": {
+    "material_role": "REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION",
+    "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+    "historical_as_of_availability": "NOT_PROVEN_BY_RETAINED_ARCHIVE"
+  },
+  "consumer": {
+    "parent_lineage": "mechanism_c455219decb555dbfe27",
+    "contract": "deterministic_hypothesis_dsl_v3",
+    "renderer_sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+    "prepared_artifact": "output/feature-fragment.json",
+    "next": "Original Hermes supply/materializer and proposal interface, then genuinely admitted original Windows Worker/Harness/Freqtrade",
+    "adopted_by_consumer": false,
+    "formal_admission": false
+  },
+  "results": {
+    "rows_ohlcv": 48,
+    "rows_mark": 48,
+    "finite_causal_basis": 47,
+    "finite_current_full90_z": 0,
+    "finite_legacy_min36_z_diagnostic_only": 11,
+    "missing_rows_for_first_full_z": 44,
+    "old_240_startup_preview_shortfall": 192,
+    "tests": 16,
+    "tests_passed": 16,
+    "tests_skipped": 0,
+    "parameter_searches": 0,
+    "no_backtest_or_return_estimate": true
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64",
+    "shell": "bash",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "actual_model_routing": "NOT_EXPOSED",
+    "requested_model": "GPT-6.1 Sol / High"
+  },
+  "rules": {
+    "actual_current": "SOP2.18",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "snapshot_size_bytes": 48365,
+    "source_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "source_path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "historical_repo_navigation": "Local main AGENTS/STATE/BOUNDARIES references SOP2.16; latest direct delegation and exact2.18 are applied"
+  },
+  "engineering_baseline": {
+    "prior_branch_head": "b37e19431297ca2c516241dfc3c345f15c7d834c",
+    "original_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "main_checkout": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "supplied_pr8": "4cfd156a900e3be4d6d2d8421828347b33f5b18a"
+  },
+  "selected_commands": "test-evidence.json",
+  "remote_input_limit": "Five specified original source locators returned native404 NOT_FOUND; reads STOPPED, no retries or alternate fetch. New package readback does not prove those locators.",
+  "remaining_real_inputs": [
+    "Original bound archive/manifest/task and complete history incl240 warmup; exact original paths/hashes in input-identity.json",
+    "Signed actual funding and real cost/execution inputs for any net evaluation",
+    "Original model response only if exact rejected001 repair is desired; not claimed here"
+  ],
+  "formal_conditions": [
+    "Actual applicable Hermes governance decision and verified genuinely unspent original resources; not old2/1 declaration",
+    "Current transport/runtime/source/data qualification and real signals/risk with independent acceptance",
+    "Existing formal Windows Worker/Harness/Freqtrade admission and result consumer"
+  ],
+  "not_prerequisites_for_this_preparation": [
+    "Provider/paid governance or SDK/billing qualification",
+    "Future candidate's own signature/receipt"
+  ],
+  "guards": {
+    "provider_calls": 0,
+    "AIAgent_calls": 0,
+    "Worker_runs": 0,
+    "formal_001_002_requests": 0,
+    "resource_reservations": 0,
+    "production_writes": 0,
+    "financial_admission": "HELD_UNCHANGED",
+    "old_fees": "UNKNOWN_UNCHANGED",
+    "HF_downloads": 0,
+    "denied_review_target_read": false,
+    "queue_writes": 0,
+    "merge": false,
+    "deploy": false,
+    "root_or_signature_changes": false
+  },
+  "delivery_limits": {
+    "MAX_FILES32": true,
+    "MAX_BYTES_8MB": true,
+    "MAX_PATH250": true
+  },
+  "self_excluded": true,
+  "metadata_commit": "Separate subsequent metadata commit; fixed payload identity retained"
+}
