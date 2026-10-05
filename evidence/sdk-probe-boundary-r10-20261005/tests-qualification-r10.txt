@@ -1,0 +1,7 @@
+test_actual_interface_retains_probes_and_enoent_observations_without_admission (test_qualification_probes.QualificationProbes.test_actual_interface_retains_probes_and_enoent_observations_without_admission) ... ok
+test_registration_drift_after_import_fails_with_originals_preserved (test_qualification_probes.QualificationProbes.test_registration_drift_after_import_fails_with_originals_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.978s
+
+OK

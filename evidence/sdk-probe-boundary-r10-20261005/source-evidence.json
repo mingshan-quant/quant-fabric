@@ -1,0 +1,215 @@
+{
+  "schema": "quant-fabric/sdk-probe-boundary-r10-sources/1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "same_task": true,
+  "goal_address": {
+    "primary": "G2.3",
+    "impact": "O1.3"
+  },
+  "rules": {
+    "version": "SOP2.18",
+    "source_drive_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "repository_copy_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "blob": "a0f3c2b37defa62ab57c51a50b34fcc32035ff32",
+    "size_bytes": 48365,
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "local_path": "/workspace/r10-SOP2.18.md",
+    "hash_verified_shell": "482055; reconfirmed 65bdf0",
+    "read_record_utc": "2026-10-05T07:29:41.473756+00:00",
+    "adopted": "New navigation, RUN/EVOLVE, layered Git adoption, error classification and positive/negative equivalent-protection validation; current explicit ordinary engineering delegation",
+    "historical_rules": "SOP2.16 f5675939 / prior R9 current2.17 retained, not rewritten",
+    "copy_correction": {
+      "first_local_sha": "c4bb42b85bcfe1092cf100e021496d3fa57040e890393cfd39532e3cfafa28e2",
+      "reason": "Local apply_patch copy appended one extra LF; removing exactly that byte matched the remote-original SHA and byte count",
+      "remote_original_modified": false
+    },
+    "unchanged_authority": "No Root/gate/grant/finance or historical acceptance changes"
+  },
+  "R9": {
+    "commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "payload_commit": "62631cd0cf971c2f57b75746baf1ccd52f319579",
+    "metadata_commit": "b3af45735fe6b69294e0da6b041d3acc5548dfbd",
+    "receipt_path": "evidence/sdk-r9-onsite-20261005/ONSITE_R9_R1.json",
+    "receipt_blob": "aed46020810999915947fdbf192afe1515a498b9",
+    "cutoff": "2026-10-05T07:06:46.455029+00:00",
+    "pid": 3353880,
+    "status": "HELD_ACTUAL_NATIVE_IMPORT_RECOVERY_FAILED",
+    "error": null,
+    "loaded_source_pins_verified": 10,
+    "construction_pin_static_unloaded": "agent/process_bootstrap.py",
+    "denied": {
+      "/proc/1/cgroup": 77,
+      "/proc/stat": 3,
+      "new_isolated_home/.env": 1,
+      "registered editable placeholder": 2
+    },
+    "warning": {
+      "path": "evidence/sdk-r9-onsite-20261005/logging-warnings.log",
+      "blob": "93b7261960b0e695d935427cc2a9ed90ad8cef77",
+      "size_bytes": 112,
+      "sha256": "33e8c2c340287782e48b387b640023ce93e2211892b99cb6847e863b4928b7fe",
+      "original_text_preserved_in_R9": true
+    },
+    "OS_checks": 24,
+    "OS_checks_all_true": true,
+    "old_failure_immutable": true
+  },
+  "postflight": {
+    "commit": "fe98bcaf2438019e6a2811ae8e60e7f453810f2d",
+    "path": "evidence/sdk-r9-onsite-20261005/ISOLATED_POSTFLIGHT_R1.json",
+    "blob": "828d92a55532ebc7ffa9b9eec81ccc514fb7bc3c",
+    "env_exists": false,
+    "home_mode": "0700",
+    "home_owner": 65534,
+    "config_sha256": "d1fd2169c727d0924d9d8a8d6decf151904b36a3ae5ad97c44ae98b88ae68f95",
+    "production_secret_opened": false
+  },
+  "sources": [
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "hermes_platform/host/runtime.py",
+      "blob": "bcc7edbdd35c59cdb302cf1f37d64d24a5063734",
+      "lines": [
+        41,
+        45,
+        53,
+        58,
+        63
+      ],
+      "finding": "_read_proc catches OSError, not the original BoundaryViolation RuntimeError; cgroup and source-explicit self/mountinfo fallback are readonly container probes",
+      "fixture": "fixture-host-runtime.py",
+      "fixture_sha256": "fd760a3f044d6201aa5b543d0166de11f27e2da6a700839623ebd67ce1037d6a"
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "hermes_cli/config.py",
+      "sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+      "lines": [
+        540,
+        2035,
+        2254,
+        2273
+      ],
+      "finding": "Readonly getter still ensures synthetic home; secure-dir policy invokes container detection"
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "hermes_cli/config_home.py",
+      "blob": "a08a85afc3b92f8da76f6f7d8ac038438a98e437",
+      "lines": [
+        27,
+        44,
+        55,
+        61,
+        64
+      ],
+      "finding": "initialize_home delegates secure_dir; no new allowlist needed"
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "tools/approval.py",
+      "blob": "627c7c92c2be132dc783d5e7af7a174071470fc1",
+      "lines": [
+        397,
+        401,
+        408,
+        418,
+        434,
+        444
+      ],
+      "finding": "Missing command_allowlist maps to empty set; getter failure causes original WARN; no approval flag or empty synthetic policy override introduced",
+      "fixture": "fixture-approval-read.py",
+      "fixture_kind": "Source function excerpt with standalone separators"
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "agent/secret_scope.py",
+      "blob": "ca7f9357c1312171a3b0c28d8f053b874ed469b3",
+      "lines": [
+        332,
+        346,
+        357
+      ],
+      "finding": "load_env_file native absent/unreadable OSError maps to empty dict, not permission to read a real credential"
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "hermes_cli/_startup_fast.py",
+      "blob": "d4fe0818d5d0beeb3f749c82994b7ca166977eb0",
+      "lines": [
+        103,
+        108
+      ],
+      "finding": "is_container_startup_environment also uses exact /proc/1/cgroup; static caller reference, not proof of the 77 actual caller stacks"
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "pyproject.toml",
+      "blob": "1a98d5528c88ddc3d4e32439d3e8322487ce31bc",
+      "lines": [
+        428,
+        607
+      ],
+      "finding": "Declared build setuptools83 and agent/hermes_cli/tools package anchors; not proof of an actual installed generator version"
+    },
+    {
+      "repository": "pypa/setuptools",
+      "ref": "v83.0.0",
+      "path": "setuptools/command/editable_wheel.py",
+      "blob": "6f44f1364349c55d0dd808127bc3131ff1e69788",
+      "lines": [
+        540,
+        541,
+        547,
+        825,
+        857,
+        859,
+        888,
+        895,
+        899
+      ],
+      "finding": "Generated _path_hook and exact PATH_PLACEHOLDER are virtual import entries, not relative filenames",
+      "fixture": "fixture-editable-template.txt",
+      "fixture_sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9",
+      "fixture_kind": "Decoded exact upstream _FINDER_TEMPLATE string; generated only into explicitly synthetic test roots"
+    }
+  ],
+  "attribution_limits": [
+    "R9 did not retain caller stacks; warning/config/container chain is static source corroboration, not a recovered actual stack",
+    "Mac reports psutil proc/stat CPU/time callers; exact three observed stacks not independently proved here",
+    "R10 editable file hash is observed from actual preloaded module and rechecked after imports; not an invented fixed original SHA"
+  ],
+  "stopped_optional_source_read": {
+    "tool": "github.fetch_file",
+    "repository": "NousResearch/hermes-agent",
+    "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "security_audit_startup.py",
+    "start_line": 60,
+    "end_line": 88,
+    "observed_result": "isError=true",
+    "native_body": "NOT_PRESERVED_BY_ORCHESTRATOR",
+    "retry": false,
+    "alternate_route": false,
+    "used_as_verified_source": false
+  },
+  "policy_mapping": {
+    "/proc/1/cgroup": "Exact readonly kernel probe observed77",
+    "/proc/stat": "Exact readonly kernel CPU probe observed3",
+    "/proc/self/mountinfo": "Source-explicit container fallback, not observed in R9; bound to this process resolved mountinfo only",
+    "new-home/.env": "lstat-proven absence -> raise ENOENT; no native open resumes; present/broken-link/write remains refused",
+    "editable_placeholder": "Exact sys.path/_path_hook/module source/global/code/installation-anchor registration observed; absence -> ENOENT only, no relative filesystem open"
+  },
+  "financial_admission": "HELD",
+  "provider_calls": 0,
+  "full_installed_sdk_import_by_cloud": false,
+  "production_execution": false,
+  "actual_cloud_routing": "NOT_EXPOSED"
+}
