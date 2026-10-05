@@ -1,0 +1,169 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-isolated-recovery-r7-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "15255f3aeffcf39b5a67a4da9392db4e39ae9175",
+  "tree": "14eb30ee45d4b112b8fab7e3600d70d8ca00a1e3",
+  "files": [
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/ISOLATED_RECOVERY.md",
+      "size_bytes": 6440,
+      "sha256": "f41533230166a31d52ec14a947949c943014f2f3de2f51b77e713d172a7222ee"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/fifo-delta.json",
+      "size_bytes": 579,
+      "sha256": "bfad8bfc3dc85c9a48f51bb34ca6b5f9e63d45982741208fd08cf0415cea2810"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/hub_canonical_accept.py",
+      "size_bytes": 15419,
+      "sha256": "334a2e6f1b2281f74c8b9979cd5692f6ae9ccb90526d1a72494957def2be3f5d"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/isolation_boundary.py",
+      "size_bytes": 4412,
+      "sha256": "ec07aeeb824a38a29cc64d9aca17f85d0846eac9ba02a72a2301c4db94f66df6"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/native_home_excerpt.py",
+      "size_bytes": 1668,
+      "sha256": "8853677210f321abf7dcafd6e96b5b902aa60d102c4d3f5a6c044a01b6dbd0ca"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/official-source-pins.json",
+      "size_bytes": 1094,
+      "sha256": "304434da63f2406a334c2ee9e31058079ccced220cd34f3fd2f57b548d9a9aca"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/qualify_isolated_import.py",
+      "size_bytes": 9119,
+      "sha256": "bcd3ac06f4eeaf933d7d09793b33b56a0aeb4ed3308e860d61c774a354fa1786"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/source-index.json",
+      "size_bytes": 3149,
+      "sha256": "ceaa5706474003c97d829f8b8dbbd35bbeba8a540d9d5dac9bc1b1668f2dac50"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/test_fifo_boundary.py",
+      "size_bytes": 2050,
+      "sha256": "8c1127b9041b0bb647364e572583ee7b58c2b42fd91b1d3bbbeed214b394af8f"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/test_isolation_boundary.py",
+      "size_bytes": 6556,
+      "sha256": "c93cb56c5d3eff8eb8656d07f0f13b073f0238d5976767b335915d6bd52b5ae6"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-native-home.txt",
+      "size_bytes": 1169,
+      "sha256": "0be547c85ae0986d87aadd84ab4546bea0b31a94d50f4db3a92f3711c7e11a77"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-parent-bound.txt",
+      "size_bytes": 252,
+      "sha256": "d99c5915e6cd79f9c9056463973a5152eb4dfab49f3f5e802a93d34dac7d665d"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-preflight-final.txt",
+      "size_bytes": 248,
+      "sha256": "c86ccac2a3e020bf0c4cde90fef21c55f60ab382d16e19b18c7cef5ceae7cc2d"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-preflight-held.txt",
+      "size_bytes": 248,
+      "sha256": "997fe6371b8d5cca7a60860761439904cae74a5f68d474a6cf321bc81dbc061c"
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-r7-first.txt",
+      "size_bytes": 1278,
+      "sha256": "8a0075e9cbd1b03d8b62726d2cbc4fe2e5b9cee91b5ec92afcf7e618c8ec1e80"
+    }
+  ],
+  "file_count": 15,
+  "total_bytes": 53681,
+  "production_execution": false,
+  "actual_routing": "NOT_EXPOSED",
+  "rules": {
+    "actual_current": "SOP2.17 per same-task fixed R5 closeout efce0336; new SOP body/hash not reread",
+    "historical": "SOP2.16 f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+  },
+  "engineering_baseline": {
+    "original": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "r5": "63f43da68a2eaa545d7c6a0e84fc2946a63b9994",
+    "r6": "b6a82bb7399f4e245e0c55a547d889bacc82235c"
+  },
+  "source_index": "source-index.json",
+  "official_source_gap": "RESOLVED_90983_BYTES_SHA244da863_MATCH",
+  "runtime_identity": {
+    "shell": "bash",
+    "cloud_python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "tests": {
+    "distinct_checks": 11,
+    "commands": [
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_fifo_boundary test_isolation_boundary",
+        "tests": 8,
+        "exit_code": 0,
+        "seconds": 0.334,
+        "shell_chunk": "0b3747"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_isolation_boundary",
+        "tests": 7,
+        "exit_code": 0,
+        "seconds": 0.324,
+        "shell_chunk": "eb5248",
+        "note": "Adds official home-path function case; FIFO not rerun"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_isolation_boundary.IsolationBoundary.test_preflight_rejection_reports_held_without_sdk",
+        "tests": 1,
+        "exit_code": 0,
+        "seconds": 0.082,
+        "shell_chunk": "93cc84"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_isolation_boundary.IsolationBoundary.test_parent_outside_fixed_roots_cannot_create_state",
+        "tests": 1,
+        "exit_code": 0,
+        "seconds": 0.074,
+        "shell_chunk": "2b9675"
+      }
+    ],
+    "old_r5_or_r6_suites_rerun": false,
+    "cloud_installed_sdk_import": false,
+    "cloud_provider_calls": 0,
+    "synthetic_database_and_config": true
+  },
+  "sdk_candidate_scope": "NATIVE_IMPORT_AND_FRESH_HOME_RECOVERY_QUALIFICATION_ONLY_NO_AIAgent",
+  "full_sdk_startup_recovery": "NOT_RUN_NOT_QUALIFIED",
+  "onsite_r7_qualification": "NOT_RUN",
+  "snapshot_delta": "Only O_NONBLOCK added to original R6 descriptor open; immediate fstat preserved",
+  "financial_admission": "HELD_NO_ADOPTED_AUTHORITY_BACKEND",
+  "historical_two_probes": "SPENT_INCOMPLETE_COST_UNKNOWN",
+  "provider_or_grant_permission": false,
+  "future_signature_required_to_construct": false,
+  "queue_registration": false,
+  "merge": false,
+  "deploy": false,
+  "request001": false,
+  "request002": false,
+  "remaining": {
+    "next_receiver": "Original Mac onsite integrator; Dot existing custody; applicable independent Hermes review",
+    "inputs": [
+      "Fixed actual-bound-venv PrivateNetwork/ProtectSystem receipt for the isolated entry; retain warnings and denials",
+      "Actual newly pinned helper identity/drift and independent narrowly scoped technical review",
+      "Applicable Root/Registry/installation and real finite funding authority before adoption; financial HELD unchanged"
+    ],
+    "no_longer_missing": "Official exact run_agent.py body"
+  }
+}

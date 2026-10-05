@@ -1,0 +1,118 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "15255f3aeffcf39b5a67a4da9392db4e39ae9175",
+  "tree": "14eb30ee45d4b112b8fab7e3600d70d8ca00a1e3",
+  "files": [
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/ISOLATED_RECOVERY.md",
+      "size_bytes": 6440,
+      "sha256": "f41533230166a31d52ec14a947949c943014f2f3de2f51b77e713d172a7222ee",
+      "blob_id": "01b4c286818ca6172eb10775888b8c373cf97990",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/fifo-delta.json",
+      "size_bytes": 579,
+      "sha256": "bfad8bfc3dc85c9a48f51bb34ca6b5f9e63d45982741208fd08cf0415cea2810",
+      "blob_id": "b73188ce3e7f1fb9e1f3f45166c4448262fa1c25",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/hub_canonical_accept.py",
+      "size_bytes": 15419,
+      "sha256": "334a2e6f1b2281f74c8b9979cd5692f6ae9ccb90526d1a72494957def2be3f5d",
+      "blob_id": "6b83783850fcab544cb4c41c37009bf0fe5e0272",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/isolation_boundary.py",
+      "size_bytes": 4412,
+      "sha256": "ec07aeeb824a38a29cc64d9aca17f85d0846eac9ba02a72a2301c4db94f66df6",
+      "blob_id": "72b2d1dc390645bdd16035014ba545a6fda9fdc5",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/native_home_excerpt.py",
+      "size_bytes": 1668,
+      "sha256": "8853677210f321abf7dcafd6e96b5b902aa60d102c4d3f5a6c044a01b6dbd0ca",
+      "blob_id": "5545dc4a03c299105277f3ef7f2c8844c947045f",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/official-source-pins.json",
+      "size_bytes": 1094,
+      "sha256": "304434da63f2406a334c2ee9e31058079ccced220cd34f3fd2f57b548d9a9aca",
+      "blob_id": "78b8cde675c75a1e35b4570333a034334da80c9d",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/qualify_isolated_import.py",
+      "size_bytes": 9119,
+      "sha256": "bcd3ac06f4eeaf933d7d09793b33b56a0aeb4ed3308e860d61c774a354fa1786",
+      "blob_id": "d8948111e19643cfe0de9f62af8cb26c2e50d6a9",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/source-index.json",
+      "size_bytes": 3149,
+      "sha256": "ceaa5706474003c97d829f8b8dbbd35bbeba8a540d9d5dac9bc1b1668f2dac50",
+      "blob_id": "5fe8245b1f7494dedc14da39a51bf072b15fb604",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/test_fifo_boundary.py",
+      "size_bytes": 2050,
+      "sha256": "8c1127b9041b0bb647364e572583ee7b58c2b42fd91b1d3bbbeed214b394af8f",
+      "blob_id": "60e35a04075eb6fe5fa25207acb2c784aa684161",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/test_isolation_boundary.py",
+      "size_bytes": 6556,
+      "sha256": "c93cb56c5d3eff8eb8656d07f0f13b073f0238d5976767b335915d6bd52b5ae6",
+      "blob_id": "d9fd196a7070d4a6a0591b73eab2ab315d5d9d46",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-native-home.txt",
+      "size_bytes": 1169,
+      "sha256": "0be547c85ae0986d87aadd84ab4546bea0b31a94d50f4db3a92f3711c7e11a77",
+      "blob_id": "843cba4d060fdb127747456182e7a4741dcd1488",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-parent-bound.txt",
+      "size_bytes": 252,
+      "sha256": "d99c5915e6cd79f9c9056463973a5152eb4dfab49f3f5e802a93d34dac7d665d",
+      "blob_id": "b819c32d11461d6f50ae5f58a4d28039a685340f",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-preflight-final.txt",
+      "size_bytes": 248,
+      "sha256": "c86ccac2a3e020bf0c4cde90fef21c55f60ab382d16e19b18c7cef5ceae7cc2d",
+      "blob_id": "48157cc873001bb2df594d01b2f1c7f28d027c76",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-preflight-held.txt",
+      "size_bytes": 248,
+      "sha256": "997fe6371b8d5cca7a60860761439904cae74a5f68d474a6cf321bc81dbc061c",
+      "blob_id": "a87124c2822ae8bcc4b4d7512a4cdb6eac41bca9",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-recovery-isolation-r7-20261005/tests-r7-first.txt",
+      "size_bytes": 1278,
+      "sha256": "8a0075e9cbd1b03d8b62726d2cbc4fe2e5b9cee91b5ec92afcf7e618c8ec1e80",
+      "blob_id": "008e228b9a2801ded800a10937a7d3997b0b6f28",
+      "content_exact": true
+    }
+  ],
+  "matched_files": 15,
+  "total_bytes": 53681,
+  "read_via": "native github_fetch_file exact payload commit; exact UTF-8 content against hashed local files",
+  "production_execution": false
+}
