@@ -1,0 +1,122 @@
+{
+  "schema": "quant-fabric/github-exact-payload-readback/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+  "payload_tree": "5ca8d5e4f7ee16258922b98bd3a914697dbde36b",
+  "source": "Native github.fetch_file at exact payload commit; frozen local UTF-8 contents matched exactly, hence bytes/SHA256; blob IDs from native results",
+  "matched_files": 15,
+  "total_bytes": 74253,
+  "files": [
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/R10_INCREMENT.md",
+      "size_bytes": 7092,
+      "sha256": "05ae340420be58edec684b99b655196171bdc5f02c3cf08b16ecf4ce39443584",
+      "blob": "acaf9e6e39ea24c580ebc5e3f0fc7fc8a277495b",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/editable_observation.py",
+      "size_bytes": 2347,
+      "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac",
+      "blob": "39b51f0878ea466e3379276a385b4fbd2709d4da",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-approval-read.py",
+      "size_bytes": 1430,
+      "sha256": "b225b726f6d064d0c6be9d40277808cfc938ae59e39a590d361f82d187902026",
+      "blob": "57746ba43f98b8ffbcd7bd0fa32fefdf34114926",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-editable-template.txt",
+      "size_bytes": 3332,
+      "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9",
+      "blob": "f8c025163549f4eceb56efc6073bcd96768dff1b",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-host-runtime.py",
+      "size_bytes": 2245,
+      "sha256": "fd760a3f044d6201aa5b543d0166de11f27e2da6a700839623ebd67ce1037d6a",
+      "blob": "bcc7edbdd35c59cdb302cf1f37d64d24a5063734",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py",
+      "size_bytes": 11824,
+      "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6",
+      "blob": "f677d58175637f9e1a8848a3c0f7a78a6ded96fa",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+      "blob": "98aa4e155e90e20028c83d66fd57b40693189f90",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+      "blob": "43f9b699c2faea90a082482c7bd04149181f0bcf",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py",
+      "size_bytes": 14003,
+      "sha256": "ad7525779f0ea24c8f3c044aa1633434c2d40ca6135944bb3578a0cabc5903c8",
+      "blob": "104b177038d4bd9894d299d75ccd125c678161cc",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/source-evidence.json",
+      "size_bytes": 8667,
+      "sha256": "97d53ef38e9e0bc3b2e61d9a137d3a8e01aa20d563da393bfaca4d3d511aebd6",
+      "blob": "5073aa435e3cf9e40c28c0e3afea72de75f9aee4",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/test_editable_observation.py",
+      "size_bytes": 3233,
+      "sha256": "23030bfe94af9a970151580c15aa7148fa76771d55a0048cf6e8657eba044060",
+      "blob": "85932cde4f76c1156a977a15b28d04f18b60edef",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/test_probe_compatibility.py",
+      "size_bytes": 9003,
+      "sha256": "39718cc3cfb642fe8f96852adb7e7d41116742890f1f0e86e24c378c7d9cb5ce",
+      "blob": "a134f833e7d2f7c6853ef733eb39c0dbec9173cf",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/test_qualification_probes.py",
+      "size_bytes": 4968,
+      "sha256": "16e5b54dc1c5dca758aa85fec830c2feef614106f676b35c71de6dcadaae5532",
+      "blob": "864d7be23b689117ec80c4a2feb40ea8c7d7e57f",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/tests-qualification-r10.txt",
+      "size_bytes": 502,
+      "sha256": "9eb627de68d09bbc9c0086c8eb7260dc265ce8beb7ca5146e26ae735b4d386a4",
+      "blob": "5b31b66f6fb902bcf1b2f1633fbee7623653dafd",
+      "exact_utf8_content_equal": true
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/tests-r10.txt",
+      "size_bytes": 2487,
+      "sha256": "fa6c75622c54ea66c204d0a8da93cecf6c75163dc75b9e662fa95300cf084db5",
+      "blob": "75162599c0627bd2a5f3a0c55455b8d9e154cdc0",
+      "exact_utf8_content_equal": true
+    }
+  ],
+  "ref_readback": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+  "native_payload_ref_terminal": "SUCCESS_TRUE",
+  "production_execution": false,
+  "hermes_acceptance": false
+}
