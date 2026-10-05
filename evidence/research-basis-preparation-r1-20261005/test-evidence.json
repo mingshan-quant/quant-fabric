@@ -1,0 +1,49 @@
+{
+  "commands": [
+    {
+      "command": "python -B prepare_basis.py --preview preview.json --output output",
+      "cwd": "/workspace/research-basis-preparation-r1",
+      "exit_code": 0,
+      "result": "48 OHLCV +48 mark preserved;47 causal basis;0 full-window z;11 legacy partial diagnostic only",
+      "shell_chunk": "c64467"
+    },
+    {
+      "cases": 16,
+      "command": "QF_PREPARATION_DSL_SOURCE=/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/deterministic_hypothesis_dsl.py python -B -m unittest -v test_basis_preparation",
+      "cwd": "/workspace/research-basis-preparation-r1",
+      "exit_code": 0,
+      "result": "All16 PASS;includes4 exact pinned renderer/core cases, plus synthetic counterexamples",
+      "seconds": 0.785,
+      "shell_chunk": "35d824",
+      "skipped": 0
+    }
+  ],
+  "completed_at_utc": "2026-10-05T19:20:15.240511+00:00",
+  "financial_admission": "HELD_UNCHANGED",
+  "originals_unchanged": true,
+  "prior_failed_read_native_conditions": "input-identity.json",
+  "runtime": {
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "model_routing": "NOT_EXPOSED",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]"
+  },
+  "side_effect_scope": {
+    "AIAgent_calls": 0,
+    "HF_downloads": 0,
+    "Worker_runs": 0,
+    "economic_results": 0,
+    "formal_research_requests": 0,
+    "production_writes": 0,
+    "provider_calls": 0,
+    "rejected_review_contents_read": false,
+    "resource_reservations": 0
+  },
+  "status": "PREPARATION_ONLY",
+  "unexecuted": [
+    "Full materializer/proposal admission",
+    "Full Freqtrade generated strategy or execution",
+    "Full original archive and funding events",
+    "OOS/live/economic evaluation"
+  ]
+}

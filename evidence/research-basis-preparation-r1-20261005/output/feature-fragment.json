@@ -1,0 +1,92 @@
+{
+  "consumer_schema": "deterministic_hypothesis_dsl_v3",
+  "feature_age_bars": {
+    "basis_value": 1,
+    "basis_z90_full_prior": 91,
+    "futures_lag1": 1,
+    "mark_lag1": 1
+  },
+  "features": [
+    {
+      "name": "futures_lag1",
+      "source": {
+        "column": "close",
+        "kind": "candle",
+        "lag_buckets": 1
+      },
+      "transforms": []
+    },
+    {
+      "name": "mark_lag1",
+      "source": {
+        "column": "mark_close",
+        "kind": "informative",
+        "lag_buckets": 1
+      },
+      "transforms": []
+    },
+    {
+      "name": "basis_value",
+      "source": {
+        "feature": "futures_lag1",
+        "kind": "feature"
+      },
+      "transforms": [
+        {
+          "feature": "mark_lag1",
+          "op": "divide",
+          "zero_denominator_policy": "propagate_missing_no_fill"
+        },
+        {
+          "op": "subtract",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "name": "basis_z90_full_prior",
+      "source": {
+        "feature": "basis_value",
+        "kind": "feature"
+      },
+      "transforms": [
+        {
+          "baseline_lag": 1,
+          "min_periods": 90,
+          "op": "rolling_z",
+          "window": 90
+        }
+      ]
+    }
+  ],
+  "first_finite_z_minimum_input_rows": 92,
+  "formal_startup_candle_count": "UNSET_HERMES_ADMISSION_REQUIRED",
+  "mechanism_relation": "IMPLEMENTATION_PREPARATION_OF_EXISTING_BASIS_FAMILY",
+  "not_an_execution_contract": true,
+  "parameter_origin": "window90 from exact inherited parent, min_periods90 from current full-window contract; no tuning",
+  "parent_lineage": "mechanism_c455219decb555dbfe27",
+  "runtime_inputs": {
+    "data_quality": {
+      "missing_value_policy": "propagate_missing_no_fill",
+      "schema_version": "feature_sidecar_data_quality_v2",
+      "sidecar_payload_schema": "quant_fabric_feature_sidecar_v2"
+    },
+    "informative_columns": [
+      "mark_close"
+    ],
+    "informative_pairs": [
+      {
+        "candle_type": "mark",
+        "fmt": "mark_{column}",
+        "method_name": "populate_informative_0",
+        "pair": "BTC/USDT:USDT",
+        "timeframe": "1h"
+      }
+    ],
+    "sidecar_fields": []
+  },
+  "schema": "quant-fabric/research-feature-preparation/1",
+  "semantic_difference_from_parent": "Parent min_periods36 is kept only as a diagnostic, not silently translated as an identical admitted strategy",
+  "status": "PREPARATION_ONLY",
+  "trading_signals_provided": false
+}

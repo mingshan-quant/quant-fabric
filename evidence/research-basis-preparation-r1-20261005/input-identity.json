@@ -1,0 +1,217 @@
+{
+  "cost_definitions": {
+    "consumer_feedback_semantics": {
+      "funding_pnl": "signed_funding_added_once",
+      "identity": "observed_inputs_not_labels;improvement_allowed_not_new_mechanism",
+      "native_profit_abs": "price+funding-fees;native_rounding",
+      "net_after_slippage": "native_minus_baseline_slippage",
+      "price_pnl": "price_only",
+      "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+      "scope": "negative_is_valid_not_fabrication;not_family_impossibility;not_OOS_or_live",
+      "stress_net": "native-alternative_stress;not_double_slippage",
+      "version": "development_cost_and_observed_inputs_v3"
+    },
+    "fees_funding_slippage_current_values": "UNKNOWN_NOT_SUPPLIED",
+    "historical_parent_only_not_new_fee_observation": {
+      "fee_per_side": 0.0005,
+      "funding": "native_actual_settlements_signed",
+      "leverage": 1.0,
+      "slippage_per_side": 0.0005,
+      "stake_amount_usdt": 100.0,
+      "stress_slippage_per_side": 0.001,
+      "version": "actual-notional-fee-funding-slippage-v1"
+    },
+    "local_provider_dispatches": 0,
+    "net_result_computed": false
+  },
+  "engineering_head_before_work": "b37e19431297ca2c516241dfc3c345f15c7d834c",
+  "initial_material": {
+    "authority_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/successor-allocation-01/OWNER.2026-09-22.received.txt",
+      "sha256": "056b640e970e9bc683280bbdb15ef6db27f94f99510ce6ff6c56ae0e349a3c11"
+    },
+    "expires_at": "2026-10-07T13:49:29Z",
+    "material_fingerprint": "4b20051d9b8d3adcdc7c78c58a931522e8939c286d2a0fb93d33c776e03bf04f",
+    "material_role": "REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION",
+    "policy_reference": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    "policy_sha256": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+    "projection_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/projection.json",
+      "sha256": "dac8be339f8f89ab10e021f1986aca9896a4c0141047ec8639671c02278f2779"
+    },
+    "schema_version": "research_supply_initial_material_v1",
+    "source_inputs": {
+      "bundle": {
+        "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+        "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+      },
+      "manifest": {
+        "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+        "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+      },
+      "task": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+        "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+      }
+    },
+    "specification_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/specification.json",
+      "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95"
+    }
+  },
+  "inputs": [
+    {
+      "basename": "request.json",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/request001/request.json",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+      "size_bytes": 72372
+    },
+    {
+      "basename": "decision.json",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/request001/decision.json",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "size_bytes": 4048
+    },
+    {
+      "basename": "initial-material.json",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/initial-material.json",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c",
+      "size_bytes": 2217
+    },
+    {
+      "basename": "deterministic_hypothesis_dsl.py",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/deterministic_hypothesis_dsl.py",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    },
+    {
+      "basename": "research_proposal_interface.py",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_proposal_interface.py",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941
+    },
+    {
+      "basename": "research_material_contract.py",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_material_contract.py",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "size_bytes": 14367
+    },
+    {
+      "basename": "research_development_materializer.py",
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_development_materializer.py",
+      "read_kind": "LEGALLY_RETAINED_LOCAL_BYTE_PINNED_SOURCE",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    {
+      "local_path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/candidate/research_material_projection.py",
+      "sha256": "32e1686f7bdc152f623ab282291b93968825d1581fb231efd79228b505f7e66d",
+      "size_bytes": 55738,
+      "used": "normalized_numbers/canonical row-hash definition inspected; no module executed"
+    }
+  ],
+  "latest_supplied_pr8_commit": "4cfd156a900e3be4d6d2d8421828347b33f5b18a",
+  "mechanism_dedup": {
+    "candidate_id": "economic-loop-btc-turnover-20260919-throttle12",
+    "checked_scope": "This exact parent math and original request001 rejection; not a global mechanism census",
+    "classification": "IMPLEMENTATION_PREPARATION_SAME_FAMILY_NOT_NEW_MECHANISM",
+    "exact_old_hypothesis_repaired": false,
+    "existing_lineage": "mechanism_c455219decb555dbfe27",
+    "new_mechanisms": 0,
+    "original_rejected_response_hub_path": "/opt/quant-fabric/03_evidence/inbox/2026-10-01T14-07-20_local-01_5cb19cae0906_deepseek_harness_real_research_local-01_20261001T140714Z.json",
+    "original_rejected_response_local": "NOT_SUPPLIED",
+    "original_rejected_response_sha256": "4acbf3494ff177fff56f306cea8cd2a8855f312ab46adcd3a583d3517ec6cf2a",
+    "parameters_searched": 0,
+    "request_context_development_results": 0,
+    "request_context_previous_proposals": 0,
+    "selected_parent_source_sha256": "ce3fe7fda3092591baa1b704ab4c764e46f2d6996f3ece70f14545af05af45a6"
+  },
+  "not_found_native_conditions": [
+    {
+      "action": "STOPPED_NO_RETRY_NO_ALTERNATE_SOURCE_FETCH",
+      "error_code": "NOT_FOUND",
+      "message": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+      "native_isError": true,
+      "path": "receipts/source60-supplement-20261003/request001/request.json",
+      "record_kind": "Exact observed condition transcribed from this turn, not new tool execution",
+      "ref": "4cfd156a900e3be4d6d2d8421828347b33f5b18a",
+      "tool": "github_fetch_file"
+    },
+    {
+      "action": "STOPPED_NO_RETRY_NO_ALTERNATE_SOURCE_FETCH",
+      "error_code": "NOT_FOUND",
+      "message": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+      "native_isError": true,
+      "path": "receipts/source60-supplement-20261003/request001/decision.json",
+      "record_kind": "Exact observed condition transcribed from this turn, not new tool execution",
+      "ref": "4cfd156a900e3be4d6d2d8421828347b33f5b18a",
+      "tool": "github_fetch_file"
+    },
+    {
+      "action": "STOPPED_NO_RETRY_NO_ALTERNATE_SOURCE_FETCH",
+      "error_code": "NOT_FOUND",
+      "message": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+      "native_isError": true,
+      "path": "receipts/source60-supplement-20261003/initial-material.json",
+      "record_kind": "Exact observed condition transcribed from this turn, not new tool execution",
+      "ref": "4cfd156a900e3be4d6d2d8421828347b33f5b18a",
+      "tool": "github_fetch_file"
+    },
+    {
+      "action": "STOPPED_NO_RETRY_NO_ALTERNATE_SOURCE_FETCH",
+      "error_code": "NOT_FOUND",
+      "message": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+      "native_isError": true,
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/deterministic_hypothesis_dsl.py",
+      "record_kind": "Exact observed condition transcribed from this turn, not new tool execution",
+      "ref": "b37e19431297ca2c516241dfc3c345f15c7d834c",
+      "tool": "github_fetch_file"
+    },
+    {
+      "action": "STOPPED_NO_RETRY_NO_ALTERNATE_SOURCE_FETCH",
+      "error_code": "NOT_FOUND",
+      "message": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+      "native_isError": true,
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_proposal_interface.py",
+      "record_kind": "Exact observed condition transcribed from this turn, not new tool execution",
+      "ref": "b37e19431297ca2c516241dfc3c345f15c7d834c",
+      "tool": "github_fetch_file"
+    }
+  ],
+  "old_rejection": {
+    "reason": "proposal_interface:declared_features_not_executed:basis_mean,basis_std",
+    "resolved_at": "2026-10-01T14:15:28.637701+00:00",
+    "status": "PROPOSAL_REJECTED",
+    "validator_changed": false,
+    "validator_existing_correct": true
+  },
+  "remote_source_readback": "NOT_CONFIRMED_PATH_MISSING_404; stopped reads, using already-lawfully-retained byte-pinned local inputs",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "routing_actual": "NOT_EXPOSED",
+  "routing_requested": "GPT-6.1 Sol / High",
+  "rules": {
+    "actual_current": "SOP2.18",
+    "environment_is_config_template_not_engineering_task": true,
+    "local_repo_AGENTS_historical_baseline": "main d2c32a38ead77a7671b15984ce6178fd3017841a references SOP2.16; latest explicit delegation/SOP2.18 governs this bounded preparation",
+    "snapshot_local": "/workspace/r10-SOP2.18.md",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "snapshot_size_bytes": 48365,
+    "source_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "source_path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "task_window": "TASK-Source24-loader-validation"
+  },
+  "source60_delivery_definition_commit": "a2b706aa3ba27528e1e1b1ca1871ac4ac70539dd",
+  "source60_readme_custody_date_utc": "2026-10-02T23:04:51Z",
+  "source60_receipts_not_in_pr8_at_supplied_commit": true,
+  "status": "PREPARATION_ONLY"
+}

@@ -1,0 +1,21 @@
+{
+  "actual_rows": 48,
+  "basis_finite": 47,
+  "exact_basis_matches_stdlib_reference": true,
+  "executed_methods": [
+    "_source_series",
+    "_transform",
+    "populate_indicators"
+  ],
+  "full_prior_z_finite": 0,
+  "full_strategy_imported": false,
+  "generated_method_ast_sha256": "e57f845a7b80b1158de3e12f19c081aa3777cf8187d414b9a601439cfd5968ee",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3",
+  "proposal_interface_admission": "NOT_RUN",
+  "renderer_sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+  "runtime_consumer": "Only original rendered feature methods in an isolated plain object; Worker/Freqtrade full deployment not run",
+  "signals_executed": false,
+  "status": "PREPARATION_ONLY",
+  "synthetic_envelope_only": true
+}

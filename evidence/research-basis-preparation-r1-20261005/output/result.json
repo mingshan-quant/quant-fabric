@@ -1,0 +1,33 @@
+{
+  "actual_fees_slippage_execution": "NOT_EVALUATED",
+  "basis_formula": "close[t-1]/mark_close[t-1]-1",
+  "basis_range_bps": [
+    -0.8973901174880172,
+    1.4151829026332052
+  ],
+  "economic_evidence": false,
+  "exact_equal_close_and_mark_rows": 8,
+  "finite_current_full_window_z": 0,
+  "finite_lagged_basis": 47,
+  "finite_legacy_partial_z_diagnostic": 11,
+  "formal_worker_readiness": "NOT_ESTABLISHED_PREVIEW_ONLY",
+  "funding_events": "NOT_SUPPLIED",
+  "historical_240_bar_startup_shortfall_in_preview": 192,
+  "historical_as_of_availability": "NOT_PROVEN_BY_RETAINED_ARCHIVE",
+  "history_rows_missing_for_first_full_z": 44,
+  "hourly_cadence": true,
+  "interpretation": "Preview can check causal raw basis, but cannot estimate the current90-bar full prior statistic or prove profitability/family impossibility. Legacy partial values are not equivalent permission.",
+  "material_role": "REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION",
+  "net_profit": null,
+  "new_independent_information": false,
+  "new_mechanisms": 0,
+  "ohlcv_geometry": true,
+  "provider_calls": 0,
+  "rows_mark": 48,
+  "rows_ohlcv": 48,
+  "rows_preserved_without_fill": true,
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "selection_or_parameter_search": "NOT_RUN",
+  "status": "PREPARATION_ONLY",
+  "timestamp_parity": true
+}

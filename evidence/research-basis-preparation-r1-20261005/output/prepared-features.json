@@ -1,0 +1,293 @@
+{
+  "rows": [
+    {
+      "basis_value": null,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783641600000
+    },
+    {
+      "basis_value": -4.627175940108419e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783645200000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783648800000
+    },
+    {
+      "basis_value": -5.4804000894081994e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783652400000
+    },
+    {
+      "basis_value": 4.693594338744944e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783656000000
+    },
+    {
+      "basis_value": 1.5620313906783423e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783659600000
+    },
+    {
+      "basis_value": -5.65636900395905e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783663200000
+    },
+    {
+      "basis_value": 1.5665951778043308e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783666800000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783670400000
+    },
+    {
+      "basis_value": -7.615285156903351e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783674000000
+    },
+    {
+      "basis_value": -1.0650958488289675e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783677600000
+    },
+    {
+      "basis_value": -1.5534197759237145e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783681200000
+    },
+    {
+      "basis_value": -6.564257732377676e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783684800000
+    },
+    {
+      "basis_value": -3.6031493095722844e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783688400000
+    },
+    {
+      "basis_value": -5.895357406049406e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783692000000
+    },
+    {
+      "basis_value": 0.00014151829026332052,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783695600000
+    },
+    {
+      "basis_value": -6.0276786742252675e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783699200000
+    },
+    {
+      "basis_value": -7.314758070287031e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783702800000
+    },
+    {
+      "basis_value": -2.3503493870813408e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783706400000
+    },
+    {
+      "basis_value": -1.4115195792308022e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783710000000
+    },
+    {
+      "basis_value": 4.851535197891721e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783713600000
+    },
+    {
+      "basis_value": -9.027873392186692e-07,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783717200000
+    },
+    {
+      "basis_value": -3.2593391569024632e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783720800000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783724400000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783728000000
+    },
+    {
+      "basis_value": -5.939936961285586e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783731600000
+    },
+    {
+      "basis_value": -3.811498847328121e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783735200000
+    },
+    {
+      "basis_value": -7.803376076420676e-07,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783738800000
+    },
+    {
+      "basis_value": -1.5596414697505168e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783742400000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783746000000
+    },
+    {
+      "basis_value": -2.104911244027452e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783749600000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783753200000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783756800000
+    },
+    {
+      "basis_value": -1.5566697851854272e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783760400000
+    },
+    {
+      "basis_value": -1.559014141783166e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783764000000
+    },
+    {
+      "basis_value": -8.973901174880172e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783767600000
+    },
+    {
+      "basis_value": -1.5582124809343512e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": null,
+      "timestamp_ms": 1783771200000
+    },
+    {
+      "basis_value": -1.558397032752623e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": 0.2735067407481781,
+      "timestamp_ms": 1783774800000
+    },
+    {
+      "basis_value": 0.0,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": 0.3101061737388293,
+      "timestamp_ms": 1783778400000
+    },
+    {
+      "basis_value": -3.80617167796693e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": -0.6957081936142937,
+      "timestamp_ms": 1783782000000
+    },
+    {
+      "basis_value": -6.455613610745203e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": -1.3846103105160155,
+      "timestamp_ms": 1783785600000
+    },
+    {
+      "basis_value": -2.107321407818219e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": 0.30126741542656577,
+      "timestamp_ms": 1783789200000
+    },
+    {
+      "basis_value": -5.677139721627089e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": -1.1517451124443616,
+      "timestamp_ms": 1783792800000
+    },
+    {
+      "basis_value": -1.5552147908381997e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": 0.33817041076758925,
+      "timestamp_ms": 1783796400000
+    },
+    {
+      "basis_value": 8.857542626028447e-07,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": 0.39902354808990564,
+      "timestamp_ms": 1783800000000
+    },
+    {
+      "basis_value": -6.0125372091990315e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": -1.251246219351841,
+      "timestamp_ms": 1783803600000
+    },
+    {
+      "basis_value": -1.7784908524554055e-05,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": -0.08129525226295661,
+      "timestamp_ms": 1783807200000
+    },
+    {
+      "basis_value": -2.217076514710037e-06,
+      "basis_z90_full_prior": null,
+      "legacy_z90_min36_diagnostic_only": 0.3415205512028671,
+      "timestamp_ms": 1783810800000
+    }
+  ],
+  "status": "PREPARATION_ONLY"
+}
