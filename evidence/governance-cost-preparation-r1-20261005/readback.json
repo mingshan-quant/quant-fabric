@@ -1,0 +1,139 @@
+{
+  "schema": "quant-fabric/github-engineering-readback/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+  "payload_tree": "e2a115028dc5faf24404ae95075e6e6432979943",
+  "native_create_tree": "SUCCESS_CONFIRMED",
+  "native_create_commit": "SUCCESS_CONFIRMED",
+  "native_update_ref": "SUCCESS_CONFIRMED",
+  "matched": 13,
+  "total_bytes": 59084,
+  "verification_method": "Native fixed-commit UTF-8 fetch; returned original text equals frozen local UTF-8 bytes; SHA256 follows byte equality; native blob IDs recorded individually",
+  "files": [
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/cost_preparation.py",
+      "size_bytes": 13022,
+      "sha256": "3078aa607880bd8c19c5eec2ae86109895b31e9925be584096f4c1ec018fb5a9",
+      "blob_id": "3b8f414cf779fe58536eba9a5bae5e5e62ca33a2",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/quote_guard_bridge.py",
+      "size_bytes": 3605,
+      "sha256": "2793691dc7ede72028335c6440ff219093d6c525554a5cf2bdffaa23e99a1b83",
+      "blob_id": "13b0aaa943c9fc33ec1f77f9170c0afa20538c6a",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/test_cost_preparation.py",
+      "size_bytes": 18136,
+      "sha256": "95fca00d1ac49f05bae0ca70eca1ff54d4411cd192c19fbdb3209ae15e938a59",
+      "blob_id": "3422726efb84c024ae48bfaac0f86619ddb84eec",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/README.md",
+      "size_bytes": 5503,
+      "sha256": "bb50b706ebc0288f3527f43621dbb8b1099981b7ce745b90ae5b3231878cf8bf",
+      "blob_id": "2fd5417f6fe6dc191024c0c234aa86ec641d06a6",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/observed-tariff.json",
+      "size_bytes": 467,
+      "sha256": "813ce76556bf59cec6525687750b88e03ec7bf9b811e84030e6328560f82e70e",
+      "blob_id": "d3be4920e258def06e586a902b977965866adc33",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/source-index.json",
+      "size_bytes": 3521,
+      "sha256": "4a1034faa825268f3b010cd780be67a1ba8b764c77184e8e7561ca152702c17b",
+      "blob_id": "e60acc79483307fedff1e436b24869c0b3f2da39",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/verification.json",
+      "size_bytes": 1296,
+      "sha256": "46389afa88da5ef3b5e2625bfe8d78819715f51342836e6d59a1063d60c64c21",
+      "blob_id": "958964b82259f9d95cf5ea6ada67f4cf74d39138",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/tests-first.txt",
+      "size_bytes": 5199,
+      "sha256": "89eb0d54b287e8807e6a2e87dc6f0a526c31f15e939532ab1c89543e66cd736b",
+      "blob_id": "0f4ffb56bb03e6d73c7303e08eb1dee45b07531a",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/tests-final.txt",
+      "size_bytes": 4333,
+      "sha256": "205781d121b236f6dc7d919e4b88518cc7a1a7cb5c5bad328f623e0546b3cf31",
+      "blob_id": "eb1ddc1d074b3b52504508d02cf7eb619c5540a5",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/material.txt",
+      "size_bytes": 52,
+      "sha256": "ea22cd24fa5934e33c64a7bb7504ac6fe417c569dc8751ae13f6924967ec3f0c",
+      "blob_id": "2d2cd7618df06e2b13595bbafc052ccdbeced894",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/final-body.json",
+      "size_bytes": 256,
+      "sha256": "fb8aa2ea63fa864ae6085155a5d7f45bc7fa1a25516e5545feb4c847b7bd7971",
+      "blob_id": "f27f9477de7763927e3fb5d390ff611057ba6f6d",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/intent.json",
+      "size_bytes": 1162,
+      "sha256": "dc86c9893322aa27a3db9bb1ea6ad0676d651ef62d22e41a3bab70abc32005aa",
+      "blob_id": "d7eb077f089b978751523bc2ec42310207b7716c",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/held-preparation.json",
+      "size_bytes": 2532,
+      "sha256": "3aa432d350368f4cf690af7e7fcaa0aefb8e3c5e1dd51390216ea16db43fd622",
+      "blob_id": "468095d1d1615dd3963dc0d9eebaeee5326c1db1",
+      "source_commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "encoding": "utf-8",
+      "exact_original_bytes": true
+    }
+  ],
+  "metadata_status_at_construction": "NOT_YET_COMMITTED; enclosing later metadata commit separately verified and reported",
+  "scope": "engineering_custody_only",
+  "provider_calls": 0,
+  "production_execution": false,
+  "financial_admission": "HELD",
+  "independent_acceptance": false
+}

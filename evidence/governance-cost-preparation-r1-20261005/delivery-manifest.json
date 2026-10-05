@@ -1,0 +1,167 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-governance-cost-preparation-r1-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+  "tree": "e2a115028dc5faf24404ae95075e6e6432979943",
+  "files": [
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/cost_preparation.py",
+      "size_bytes": 13022,
+      "sha256": "3078aa607880bd8c19c5eec2ae86109895b31e9925be584096f4c1ec018fb5a9"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/quote_guard_bridge.py",
+      "size_bytes": 3605,
+      "sha256": "2793691dc7ede72028335c6440ff219093d6c525554a5cf2bdffaa23e99a1b83"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/test_cost_preparation.py",
+      "size_bytes": 18136,
+      "sha256": "95fca00d1ac49f05bae0ca70eca1ff54d4411cd192c19fbdb3209ae15e938a59"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/README.md",
+      "size_bytes": 5503,
+      "sha256": "bb50b706ebc0288f3527f43621dbb8b1099981b7ce745b90ae5b3231878cf8bf"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/observed-tariff.json",
+      "size_bytes": 467,
+      "sha256": "813ce76556bf59cec6525687750b88e03ec7bf9b811e84030e6328560f82e70e"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/source-index.json",
+      "size_bytes": 3521,
+      "sha256": "4a1034faa825268f3b010cd780be67a1ba8b764c77184e8e7561ca152702c17b"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/verification.json",
+      "size_bytes": 1296,
+      "sha256": "46389afa88da5ef3b5e2625bfe8d78819715f51342836e6d59a1063d60c64c21"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/tests-first.txt",
+      "size_bytes": 5199,
+      "sha256": "89eb0d54b287e8807e6a2e87dc6f0a526c31f15e939532ab1c89543e66cd736b"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/tests-final.txt",
+      "size_bytes": 4333,
+      "sha256": "205781d121b236f6dc7d919e4b88518cc7a1a7cb5c5bad328f623e0546b3cf31"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/material.txt",
+      "size_bytes": 52,
+      "sha256": "ea22cd24fa5934e33c64a7bb7504ac6fe417c569dc8751ae13f6924967ec3f0c"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/final-body.json",
+      "size_bytes": 256,
+      "sha256": "fb8aa2ea63fa864ae6085155a5d7f45bc7fa1a25516e5545feb4c847b7bd7971"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/intent.json",
+      "size_bytes": 1162,
+      "sha256": "dc86c9893322aa27a3db9bb1ea6ad0676d651ef62d22e41a3bab70abc32005aa"
+    },
+    {
+      "path": "evidence/governance-cost-preparation-r1-20261005/synthetic-fixtures/held-preparation.json",
+      "size_bytes": 2532,
+      "sha256": "3aa432d350368f4cf690af7e7fcaa0aefb8e3c5e1dd51390216ea16db43fd622"
+    }
+  ],
+  "file_count": 13,
+  "total_bytes": 59084,
+  "production_execution": false,
+  "financial_admission": "HELD",
+  "provider_permission": false,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "runtime_identity": {
+    "python": "3.12.14",
+    "shell": "bash",
+    "system": "Linux",
+    "machine": "x86_64",
+    "routing": "NOT_EXPOSED"
+  },
+  "rules_baseline": {
+    "historical_checkout_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_sop": "2.16",
+    "actual_current_sop": "2.18",
+    "execution_snapshot": {
+      "commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+      "path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+      "size_bytes": 48365,
+      "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+    }
+  },
+  "engineering_baseline": {
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "branch": "codex/r72-recovery-notification",
+    "assumed_merged_into_main": false
+  },
+  "construction_parent": "794c9dcf9df4822bffad69c9cd22d80a1f2af581",
+  "sources_index": "evidence/governance-cost-preparation-r1-20261005/source-index.json",
+  "runtime_closure": {
+    "kind": "OFFLINE_ONLY_NO_LIVE_ENTRY",
+    "new_implementation_files": [
+      "cost_preparation.py",
+      "quote_guard_bridge.py"
+    ],
+    "existing_dependencies": [
+      {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+        "path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+        "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+        "blob_id": "902683c30676af95506e5296a21d97a4a256ba87",
+        "purpose": "unchanged reserve-only wrapper; no install"
+      },
+      {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "c5e5da2898d7772a13644cf96bc5a0ba9be6b93f",
+        "path": "evidence/sdk-finance-held-r2-20261005/engineering_adapter.py",
+        "sha256": "2be73f70322e2747ffe439e37b271ffd8037b1c8b366e66949bd13e677142281",
+        "blob_id": "032aa325db019a7fd9a5cb82cc55af0c58a55c75",
+        "purpose": "actual financial HELD fresh gate; existing durable outbound CAS"
+      },
+      {
+        "repository": "aba415319ming/quant-fabric",
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/v8_canonical_kernel.py",
+        "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+        "blob_id": "76d902722541e461536539b0cc31f0c37502196d",
+        "purpose": "existing canonical transaction engine; tempdir fixture only"
+      }
+    ],
+    "historical_sources_duplicated": false
+  },
+  "tests": {
+    "command": "python -m unittest -v test_cost_preparation",
+    "tests": 27,
+    "exit_code": 0,
+    "output": "evidence/governance-cost-preparation-r1-20261005/tests-final.txt",
+    "first_failure_preserved": "evidence/governance-cost-preparation-r1-20261005/tests-first.txt",
+    "production_or_provider": false
+  },
+  "untested_real_hub_dependencies": [
+    "actual final wire request and SDK boundary inspection source",
+    "current complete billable input/output semantics including reasoning and server template or enforced complete account ceiling",
+    "calling-time applicable tariff or account ceiling interface",
+    "original finite fee decision with actual upstream allocation/balance and applicable atomic financial consumer",
+    "live post-hook request immutability and all retry/recovery/fallback/auxiliary coverage",
+    "independent acceptance and governed adoption; neither supplied by Builder"
+  ],
+  "recipient": "Mac onsite integrator / original Hermes authority; Dot continuity custody",
+  "queue_registered": false,
+  "request002_release": false,
+  "merge": false,
+  "deploy": false,
+  "prior_expired_or_spent_resources_changed": false,
+  "declared_model_token_bounds_used_as_money_guarantee": false
+}
