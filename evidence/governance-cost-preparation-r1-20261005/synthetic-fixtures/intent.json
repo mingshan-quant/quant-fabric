@@ -1,0 +1,37 @@
+{
+  "schema": "quant-fabric/governance-cost-intent/1",
+  "purpose": "INITIAL_GOVERNANCE_PREPARATION_ONLY",
+  "consumer": "cloud-hub-01 / Hermes",
+  "task_id": "SYNTHETIC_COST_TEST",
+  "source_id": "SYNTHETIC_SOURCE",
+  "source_description": "explicit parser/arithmetic fixture only",
+  "economic_execution": false,
+  "automatic_retry": false,
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "currency": "CNY",
+  "reasoning_effort": "high",
+  "request_endpoint": "https://api.deepseek.com/chat/completions",
+  "material_identity": {
+    "size_bytes": 52,
+    "sha256": "ea22cd24fa5934e33c64a7bb7504ac6fe417c569dc8751ae13f6924967ec3f0c"
+  },
+  "not_before": "2026-10-05T15:35:00+00:00",
+  "expires_at": "2026-10-05T15:37:30+00:00",
+  "margin_basis_points": 1000,
+  "rounding_quantum_cny": "0.01",
+  "synthetic_test_only": true,
+  "limits": {
+    "maximum_actual_requests": 1,
+    "parallel": 1,
+    "maximum_tool_calls": 0,
+    "retry_sends": 0,
+    "recovery_sends": 0,
+    "fallback_sends": 0,
+    "auxiliary_sends": 0,
+    "wall_seconds": 150,
+    "output_parameter_cap": 8192,
+    "material_bytes_cap": 27000,
+    "final_body_bytes_cap": 131072
+  }
+}

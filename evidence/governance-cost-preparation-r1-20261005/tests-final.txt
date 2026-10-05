@@ -1,0 +1,34 @@
+test_callback_unknown_after_commit_does_not_refund_on_restart (test_cost_preparation.OriginalCAS.test_callback_unknown_after_commit_does_not_refund_on_restart) ... ok
+test_concurrent_original_cas_has_one_committed_reservation (test_cost_preparation.OriginalCAS.test_concurrent_original_cas_has_one_committed_reservation) ... ok
+test_original_fresh_financial_gate_refuses_before_any_reads (test_cost_preparation.OriginalCAS.test_original_fresh_financial_gate_refuses_before_any_reads) ... ok
+test_restart_durable_original_cas_rejects_second_reservation (test_cost_preparation.OriginalCAS.test_restart_durable_original_cas_rejects_second_reservation) ... ok
+test_bounded_file_reader (test_cost_preparation.Preparation.test_bounded_file_reader) ... ok
+test_cli_writes_held_packet_without_overwriting_or_process (test_cost_preparation.Preparation.test_cli_writes_held_packet_without_overwriting_or_process) ... ok
+test_duplicate_nan_and_invalid_utf8 (test_cost_preparation.Preparation.test_duplicate_nan_and_invalid_utf8) ... ok
+test_exact_utf8_material_and_final_body_boundary (test_cost_preparation.Preparation.test_exact_utf8_material_and_final_body_boundary) ... ok
+test_expired_not_before_and_overlong_window (test_cost_preparation.Preparation.test_expired_not_before_and_overlong_window) ... ok
+test_output_aliases_and_parameter_drift (test_cost_preparation.Preparation.test_output_aliases_and_parameter_drift) ... ok
+test_real_preparation_keeps_amount_and_cost_unknown (test_cost_preparation.Preparation.test_real_preparation_keeps_amount_and_cost_unknown) ... ok
+test_recomputed_packet_checksum_does_not_authorize_changes (test_cost_preparation.Preparation.test_recomputed_packet_checksum_does_not_authorize_changes) ... ok
+test_retries_recovery_fallback_auxiliary_are_not_extra_budget (test_cost_preparation.Preparation.test_retries_recovery_fallback_auxiliary_are_not_extra_budget) ... ok
+test_source_or_final_serialized_bytes_drift (test_cost_preparation.Preparation.test_source_or_final_serialized_bytes_drift) ... ok
+test_synthetic_arithmetic_is_not_reliable_provider_ceiling (test_cost_preparation.Preparation.test_synthetic_arithmetic_is_not_reliable_provider_ceiling) ... ok
+test_tariff_is_bound_and_not_a_lock (test_cost_preparation.Preparation.test_tariff_is_bound_and_not_a_lock) ... ok
+test_timezone_and_bool_limit_are_rejected (test_cost_preparation.Preparation.test_timezone_and_bool_limit_are_rejected) ... ok
+test_tools_multimodal_missing_marker_and_wrong_model (test_cost_preparation.Preparation.test_tools_multimodal_missing_marker_and_wrong_model) ... ok
+test_unqualified_profile_or_real_task_cannot_use_synthetic (test_cost_preparation.Preparation.test_unqualified_profile_or_real_task_cannot_use_synthetic) ... ok
+test_caller_mutation_does_not_change_guard_snapshot (test_cost_preparation.Reserve.test_caller_mutation_does_not_change_guard_snapshot) ... ok
+test_deadline_after_callback_keeps_reservation_no_retry (test_cost_preparation.Reserve.test_deadline_after_callback_keeps_reservation_no_retry) ... ok
+test_endpoint_and_body_drift_refused_before_callback (test_cost_preparation.Reserve.test_endpoint_and_body_drift_refused_before_callback) ... ok
+test_live_install_and_real_quote_are_held_before_reserve (test_cost_preparation.Reserve.test_live_install_and_real_quote_are_held_before_reserve) ... ok
+test_second_request_read_cannot_replace_verified_bytes (test_cost_preparation.Reserve.test_second_request_read_cannot_replace_verified_bytes) ... ok
+test_unchanged_real_wrapper_uses_quote_callback_not_old_constant (test_cost_preparation.Reserve.test_unchanged_real_wrapper_uses_quote_callback_not_old_constant) ... ok
+test_unknown_callback_keeps_spent_count (test_cost_preparation.Reserve.test_unknown_callback_keeps_spent_count) ... ok
+test_wrapper_pin_drift_refuses_import (test_cost_preparation.Reserve.test_wrapper_pin_drift_refuses_import) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.134s
+
+OK
+{"status": "HELD_NO_RELIABLE_BILLABLE_BOUND", "packet_sha256": "fc04581212e4429d1b33edbd168bf7ecf3e29c98b0680d588298af9c3b34ecd6", "financial_admission": "HELD", "provider_calls": 0}
+{"status": "HELD_PREPARATION_FAILED", "error": "FileExistsError:[Errno 17] File exists: '/tmp/tmpcy_g9zap/packet'", "financial_admission": "HELD", "provider_calls": 0}

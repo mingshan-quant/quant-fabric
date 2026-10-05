@@ -1,0 +1,86 @@
+{
+  "schema": "quant-fabric/engineering-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "engineering_baseline": {
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "branch": "codex/r72-recovery-notification",
+    "assumed_merged_into_main": false
+  },
+  "construction_parent": "794c9dcf9df4822bffad69c9cd22d80a1f2af581",
+  "rules": {
+    "historical_checkout_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_sop": "2.16",
+    "actual_current_sop": "2.18",
+    "execution_snapshot": {
+      "commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+      "path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+      "size_bytes": 48365,
+      "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+    }
+  },
+  "sources": [
+    {
+      "name": "wrapper",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_id": "902683c30676af95506e5296a21d97a4a256ba87",
+      "remote_source_exact": true,
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+      "path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+      "purpose": "unchanged reserve-only wrapper; no install"
+    },
+    {
+      "name": "adapter",
+      "size_bytes": 23961,
+      "sha256": "2be73f70322e2747ffe439e37b271ffd8037b1c8b366e66949bd13e677142281",
+      "blob_id": "032aa325db019a7fd9a5cb82cc55af0c58a55c75",
+      "remote_source_exact": true,
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "c5e5da2898d7772a13644cf96bc5a0ba9be6b93f",
+      "path": "evidence/sdk-finance-held-r2-20261005/engineering_adapter.py",
+      "purpose": "actual financial HELD fresh gate; existing durable outbound CAS"
+    },
+    {
+      "name": "kernel",
+      "size_bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "blob_id": "76d902722541e461536539b0cc31f0c37502196d",
+      "remote_source_exact": true,
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+      "path": "runtime/hub/v8_canonical_kernel.py",
+      "purpose": "existing canonical transaction engine; tempdir fixture only"
+    }
+  ],
+  "parent_message_report": {
+    "status": "REPORTED_MESSAGE_NOT_ORIGINAL_BYTE_VERIFIED",
+    "declared_size_bytes": 8720,
+    "declared_sha256": "95d14b87b7b29940d57c6ea44ade0a24e09ee7109f38624c01c0fb51e11ce080",
+    "observed_at": "2026-10-05T15:08:47.509214Z",
+    "gateway_runner": {
+      "path": "gateway/run_turn_runner.py",
+      "sha256": "216bdca083b7d2bfae481d07bd0791a76834674b3614fd4ee0aafac5c58f30db",
+      "lines": "1102-1130",
+      "status": "STATIC_REPORTED_ONLY",
+      "configured_turns": 90,
+      "configured_api_attempts": 3,
+      "default_auto_recovery": 5,
+      "one_send_guard_present": false
+    },
+    "human_allowlist_binding": "NOT_PROVEN",
+    "financial_permission": "NOT_PROVEN"
+  },
+  "tariff": {
+    "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "source_kind": "OFFICIAL_PAGE_DERIVED_EXTRACT",
+    "observed_at": "2026-10-05T15:20:42+00:00",
+    "raw_html_hash": null,
+    "provider_rate_lock": null,
+    "token_usage_thinking_mode_and_chat_completion_reads": "400_TIMEOUT_STOPPED_NO_RETRY",
+    "billable_token_bounds": "NOT_VERIFIED"
+  },
+  "routing": "NOT_EXPOSED",
+  "production_execution": false,
+  "financial_admission": "HELD"
+}

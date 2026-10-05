@@ -1,0 +1,1 @@
+SYNTHETIC ONLY: 治理请求示例，不是授权。

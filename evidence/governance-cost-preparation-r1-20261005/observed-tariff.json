@@ -1,0 +1,14 @@
+{
+  "currency": "CNY",
+  "financial_authorization": false,
+  "model": "deepseek-flash",
+  "observed_at": "2026-10-05T15:20:42+00:00",
+  "peak_output": "8",
+  "provider_rate_lock": null,
+  "schema": "quant-fabric/observed-provider-tariff/1",
+  "served_version": "DeepSeek-V4.1-Flash",
+  "source_kind": "OFFICIAL_PAGE_DERIVED_EXTRACT",
+  "source_url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+  "uncached_peak_input": "2",
+  "unit_tokens": 1000000
+}

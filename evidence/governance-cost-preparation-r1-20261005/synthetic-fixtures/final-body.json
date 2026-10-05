@@ -1,0 +1,1 @@
+{"max_tokens":8192,"messages":[{"content":"SYNTHETIC ONLY: 治理请求示例，不是授权。\nGOVERNANCE_REQUEST_SHA256:ea22cd24fa5934e33c64a7bb7504ac6fe417c569dc8751ae13f6924967ec3f0c","role":"user"}],"model":"deepseek-flash","reasoning_effort":"high"}

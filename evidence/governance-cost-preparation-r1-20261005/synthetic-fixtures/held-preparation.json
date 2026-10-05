@@ -1,0 +1,66 @@
+{
+  "schema": "quant-fabric/prepared-governance-cost/1",
+  "intent_sha256": "7ffa95b4efa26e84ab8414e1e54dac2a6de609cf270fa0c6f03044eb92a79d8f",
+  "task_id": "SYNTHETIC_COST_TEST",
+  "source_id": "SYNTHETIC_SOURCE",
+  "consumer": "cloud-hub-01 / Hermes",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "served_version": "DeepSeek-V4.1-Flash",
+  "currency": "CNY",
+  "reasoning_effort": "high",
+  "request_endpoint": "https://api.deepseek.com/chat/completions",
+  "material_identity": {
+    "size_bytes": 52,
+    "sha256": "ea22cd24fa5934e33c64a7bb7504ac6fe417c569dc8751ae13f6924967ec3f0c"
+  },
+  "final_request_identity": {
+    "size_bytes": 256,
+    "sha256": "fb8aa2ea63fa864ae6085155a5d7f45bc7fa1a25516e5545feb4c847b7bd7971"
+  },
+  "output_parameter_cap": 8192,
+  "limits": {
+    "maximum_actual_requests": 1,
+    "parallel": 1,
+    "maximum_tool_calls": 0,
+    "retry_sends": 0,
+    "recovery_sends": 0,
+    "fallback_sends": 0,
+    "auxiliary_sends": 0,
+    "wall_seconds": 150,
+    "output_parameter_cap": 8192,
+    "material_bytes_cap": 27000,
+    "final_body_bytes_cap": 131072
+  },
+  "not_before": "2026-10-05T15:35:00+00:00",
+  "expires_at": "2026-10-05T15:37:30+00:00",
+  "tariff_identity": {
+    "size_bytes": 467,
+    "sha256": "813ce76556bf59cec6525687750b88e03ec7bf9b811e84030e6328560f82e70e",
+    "source_url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "observed_at": "2026-10-05T15:20:42+00:00"
+  },
+  "tariff_proposal_expires_at": "2026-10-05T15:37:30+00:00",
+  "tariff_validity": "OBSERVATION_ONLY_NOT_PROVIDER_GUARANTEED",
+  "billable_input_tokens_upper": null,
+  "billable_output_tokens_upper": null,
+  "reliable_total_cny_ceiling": null,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "financial_admission": "HELD",
+  "claim_created": false,
+  "provider_permission": false,
+  "automatic_retry": false,
+  "on_timeout_or_failure": "STOP_NO_REFUND_NO_NEW_REQUEST",
+  "production_execution": false,
+  "live_billing_verified": false,
+  "status": "HELD_NO_RELIABLE_BILLABLE_BOUND",
+  "missing": [
+    "FINAL_WIRE_REQUEST_REAL_SOURCE_OR_INSPECTION_IDENTITY",
+    "CURRENT_MODEL_BILLABLE_TOKENIZATION_AND_SERVER_TEMPLATE_OR_ENFORCED_COMPLETE_BILLABLE_CAP",
+    "OUTPUT_PARAMETER_BOUND_COVERS_REASONING_AND_ALL_CHARGED_OUTPUT",
+    "RATE_VALIDITY_OR_ADOPTED_CURRENT_TARIFF_AND_ACCOUNT_CEILING_INTERFACE",
+    "ORIGINAL_APPLICABLE_COST_DECISION_AND_CURRENT_ATOMIC_FINANCE_AUTHORITY"
+  ],
+  "packet_sha256": "4a444aaefb10f0227bcaf8bb30eebd8a6f83380d79d68479da3832299c64aafb"
+}

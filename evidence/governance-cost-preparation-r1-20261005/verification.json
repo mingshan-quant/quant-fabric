@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/offline-engineering-verification/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "scope": "cost_preparation_only",
+  "command": "python -m unittest -v test_cost_preparation",
+  "shell_cell": "3de072",
+  "native_shell_exit_code": 0,
+  "tests": 27,
+  "test_result": "PASS",
+  "runtime": {
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "routing": "NOT_EXPOSED",
+  "first_test_run": {
+    "shell_cell": "48955f",
+    "suite_result": "FAILED_ERRORS_1",
+    "tests": 26,
+    "outer_shell_exit_code": 0,
+    "cause": "mock datetime.fromisoformat not forwarded; corrected test wraps=datetime",
+    "original_output_preserved": "tests-first.txt"
+  },
+  "prior_corrected_run": {
+    "shell_cell": "b9a3f4",
+    "tests": 26,
+    "exit_code": 0
+  },
+  "financial_admission": "HELD",
+  "provider_calls": 0,
+  "SDK_runs": 0,
+  "worker_runs": 0,
+  "economic_runs": 0,
+  "production_execution": false,
+  "tests_final_sha256": "205781d121b236f6dc7d919e4b88518cc7a1a7cb5c5bad328f623e0546b3cf31",
+  "tests_first_sha256": "89eb0d54b287e8807e6a2e87dc6f0a526c31f15e939532ab1c89543e66cd736b",
+  "real_billing_profile": "NOT_VERIFIED",
+  "independent_acceptance": "NOT_PERFORMED_BY_BUILDER"
+}
