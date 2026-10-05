@@ -1,0 +1,119 @@
+{
+  "schema": "quant-fabric/independent-r8-r1-onsite-evidence-review/1",
+  "scope": "Actual R1 supplied local evidence only; no Hub actions/tests/retries/unpublished candidate review",
+  "inputs": {
+    "ONSITE_R8_R1.json": "fac9d37b8fe0b0fa186376e0765a91129cf2c6b43fd7241049491d97f45f5a3c",
+    "UNIT_PROPERTIES_R1.txt": "f22f3a8c1bcbd7ab199ad084c3a647a9bfcdbf534fd1622cfa23b9a8d829a87c",
+    "UNIT_JOURNAL_R1_ALL.jsonl": "fc72b478ce72272326f221277f0d1acbf265cd1eb869000958473076979d4073",
+    "LAUNCH_R1.json": "58a2b6964bf7c6f46af51f89b0a605aaf67d99f423704cafb54836b2fb223953",
+    "TEST_UNIT_PROPERTIES.txt": "1c7562157ffbf67a8ea263de98f30871b855e33744b2d3df5cdbcb8c8afbb4fd",
+    "TEST_UNIT_JOURNAL_ALL.jsonl": "3d30fca38a17bb0e11b8b5666a738fb3b2428f0aaf2d90596b4f022bfc3990f8",
+    "HARNESS_R1_PREIMAGE.py": "deb968f01b6063aa4d12e6e654a4792cc388727a54ba01e99caa0cc6612838c4"
+  },
+  "r1": {
+    "unit": "qf-sdk-r8-onsite-20261005-r1.service",
+    "pid": 3349590,
+    "invocation": "5bc13719ced04c9b9ee2855c2679e329",
+    "boot": "a60ade8fb8d345c6be5b4dfb27be0937",
+    "journal_json_message_matches_onsite_object": true,
+    "journal_message_sha256": "bd4efbf4bcfe90e0433af22d1db917d43a08f5a39692685a7f0fea9cac3998bb",
+    "exit_code": 2,
+    "result": "exit-code",
+    "elapsed_seconds": 4.895603,
+    "readback_main_pid": 0,
+    "readback_control_pid": 0,
+    "status": "HELD_ACTUAL_NATIVE_IMPORT_RECOVERY_FAILED",
+    "os_checks_true": 19,
+    "uid_gid": [
+      65534,
+      65534
+    ],
+    "cap_inh_prm_eff_bnd": "ALL_ZERO",
+    "no_new_privs": 1,
+    "seccomp": 2,
+    "namespace": {
+      "self": "net:[4026532353]",
+      "host": "net:[4026531994]",
+      "mount": "mnt:[4026532413]"
+    },
+    "observed": {
+      "af_unix_ipv4_ipv6_socket_errno": "EPERM",
+      "outside_tmp_run_write_errno": "EROFS",
+      "masked_raw_read_errno": "EACCES",
+      "masked_sqlite_attach": "ERROR_RECORDED_NO_SQLITE_ERRORCODE_OR_VALID_BASELINE_IN_R1",
+      "production_config_scandir": "PermissionError",
+      "stdio_fds": [
+        "/dev/null",
+        "socket:[369465223]",
+        "socket:[369465223]"
+      ],
+      "mounts": "installation/candidate/canary/tmp/var-tmp/run/dev-shm RO; isolated-state parent RW"
+    },
+    "unit_properties": {
+      "PrivateNetwork": "yes",
+      "ProtectSystem": "strict",
+      "ProtectHome": "yes",
+      "PrivateDevices": "yes",
+      "StandardOutput": "journal",
+      "StandardError": "journal",
+      "MemoryMax": 268435456,
+      "CPUQuotaPerSecUSec": "500ms",
+      "TasksMax": 64,
+      "TimeoutStartUSec": "1min",
+      "SystemCallFilter": "network-io syscalls denied",
+      "ReadWritePaths": "Only isolated-state parent declared"
+    },
+    "sdk_failure": {
+      "error": "ValueError:isolated_qualification:loaded_source_path:agent/process_bootstrap.py",
+      "denials": 82,
+      "denial_counts": {
+        "file_read_outside_bound_roots": 80,
+        "credential_file_access": 1,
+        "relative_open_base_unobservable": 1
+      },
+      "warning": {
+        "logger": "tools.approval",
+        "level": "WARNING",
+        "message_sha256": "b016ad655b51a917279226dcbb4ddffc42eed9ab37fda0ee15cf71b9f36edf7a"
+      },
+      "AIAgent_constructed": false,
+      "AIAgent_run": false
+    }
+  },
+  "linux_tests": {
+    "unit": "qf-sdk-r8-tests-20261005-r1.service",
+    "pid": 3351451,
+    "invocation": "abed55f93c31489185c76ea2281c430c",
+    "bound_venv_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+    "launch": "/usr/bin/env -i ... python -B -m unittest -v test_dirfd_open test_attach_output",
+    "tests": 6,
+    "all_six_named_ok_in_same_unit_journal": true,
+    "seconds": 0.366,
+    "exit_code": 0,
+    "scope": "Synthetic boundary regressions; not SDK startup or recovery",
+    "does_not_replace_mac_result": "Mac Python3.13.3 5/6 with /proc/self/fd platform failure remains separate"
+  },
+  "r2_mock_review_preserved": {
+    "tests": 5,
+    "passed": 5,
+    "real_r2_onsite_execution_in_this_packet": false
+  },
+  "remaining_unknowns": [
+    "R1 ExecStart invoked Python directly and did not prove env-i before startup; test unit used env-i but is a different process.",
+    "R1 did not bind host canary existence/integrity baseline, SQL_CANTOPEN14, or actual manifest/runtime verification introduced in harnessR2. No retroactive adoption.",
+    "Warning text and exact denied paths/roots are not preserved by R8 metadata-only buffers; cause not independently classified.",
+    "Loaded_source_path failure does not distinguish module absence from actual path mismatch; not evidence of source tampering.",
+    "Full AIAgent startup/historical recovery, production config access, adoption and financial authority remain not qualified.",
+    "Effective constraints verified for observed paths/process, not an exhaustive proof of every possible filesystem/secret alias."
+  ],
+  "correction": "Direct reread confirms HARNESS_R1_PREIMAGE includes AF_UNIX at53. Earlier commentary alleging absent AF_UNIX was withdrawn; no source contradiction finding.",
+  "decision": "SUPPORTED_SCOPED_OS_OBSERVATIONS_AND_LINUX_TESTS; SDK_R1_HELD_AND_FAILURE_RECORD_PRESERVED",
+  "hermes_signature": false,
+  "finance": "HELD",
+  "review_actions": {
+    "hub_access": false,
+    "provider_calls": 0,
+    "production_writes": false,
+    "candidate_edits": false
+  }
+}

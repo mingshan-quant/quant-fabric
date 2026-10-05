@@ -1,0 +1,47 @@
+{
+  "schema": "quant-fabric/independent-harness-predicate-r2-review/1",
+  "reviewed_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/sdk-r8-onsite-20261005/verify_effective_os_and_r8.py",
+  "source_sha256": "04243bdf159a2b5057acea2343cf2a63dc1198c93f78d1633dc01a97ef3bdc65",
+  "prior_source_sha256": "deb968f01b6063aa4d12e6e654a4792cc388727a54ba01e99caa0cc6612838c4",
+  "decision": "PASS_LIMITED_UPDATED_HARNESS_PREDICATES_NOT_OS_OR_SDK_ACCEPTANCE",
+  "candidate_scope_reused": "R8 metadata62a12d1947f46f29bda2cab8fcdd514032f4ed7b / payloadd1ed837ac044a1ea5f00e554499c5e1f9d3ef613; old suite not rerun",
+  "tests": {
+    "groups": 5,
+    "exit_code": 0,
+    "reported_seconds": 0.01,
+    "python": "3.13.3",
+    "mode": "main control-flow mocks and exact AST expressions extracted from unchanged copied harness; no actual OS syscalls/SQLite/SDK/Hub"
+  },
+  "coverage": [
+    "Manifest hash or one declared runtime hash mismatch => code2 before loader/qualify execution",
+    "Final receipt write failure after mock native_code0 => HELD_ONSITE_EXCEPTION/code2; all10 existing manifest entries checked",
+    "Actual masked raw_open error set rejects ENOENT and accepts EACCES; masked SQLite rejects NOTADB and unvalidated baseline; CANTOPEN14 with valid baseline accepted; baseline SHA drift rejected; AF_UNIX socket creation success fails network predicate",
+    "Any rw temporary mount, any nonzero recorded CapInh/CapPrm/CapEff/CapBnd, any extra FD, mismatched stdout/stderr socket, or non-devnull stdin rejected",
+    "Exact environment keyset accepted; extra DEEPSEEK_API_KEY/LD_PRELOAD or missingHOME rejected; no in-script clearing masks these negatives"
+  ],
+  "static_verified": [
+    "All manifest entries checked for size/SHA/parent and non-symlink before qualifier import",
+    "Positive unmasked SQLite ATTACH/query precedes negative masked ATTACH",
+    "Existing world-writable canary checks existence/hash/mode",
+    "Actual uid/gid predicate fixed65534",
+    "AF_UNIX family1 is included in native socket tests",
+    "Exception branch resetscode2",
+    "Qualifier loaded file path checked"
+  ],
+  "remaining_evidence_boundaries": [
+    "CLI manifest/canary baseline SHAs and metadata commit are trusted externally supplied provenance inputs; host baseline generation/integrity needs actual evidence.",
+    "Environment keyset at proof time does not by itself prove env-i before Python startup or site-hook hygiene; use actual launcher record.",
+    "Same socket inode atfd1/fd2 does not by itself authenticate journald; use effective StandardOutput/StandardError/unit evidence.",
+    "This local test is not effective Linux OS qualification, AIAgent construction/run or historical recovery.",
+    "Original R8 raw buffer/source-path/denial-warning issues remain assigned to Cloud; no candidate update reviewed here."
+  ],
+  "actions": {
+    "candidate_or_harness_modified": false,
+    "hub_operated": false,
+    "provider_calls": 0,
+    "production_writes": false,
+    "real_sdk_imported": false
+  },
+  "finance": "HELD",
+  "hermes_formal_acceptance": false
+}
