@@ -1,0 +1,208 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-sdk-probe-boundary-r10-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+  "tree": "5ca8d5e4f7ee16258922b98bd3a914697dbde36b",
+  "files": [
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/R10_INCREMENT.md",
+      "size_bytes": 7092,
+      "sha256": "05ae340420be58edec684b99b655196171bdc5f02c3cf08b16ecf4ce39443584"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/editable_observation.py",
+      "size_bytes": 2347,
+      "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-approval-read.py",
+      "size_bytes": 1430,
+      "sha256": "b225b726f6d064d0c6be9d40277808cfc938ae59e39a590d361f82d187902026"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-editable-template.txt",
+      "size_bytes": 3332,
+      "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-host-runtime.py",
+      "size_bytes": 2245,
+      "sha256": "fd760a3f044d6201aa5b543d0166de11f27e2da6a700839623ebd67ce1037d6a"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py",
+      "size_bytes": 11824,
+      "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py",
+      "size_bytes": 14003,
+      "sha256": "ad7525779f0ea24c8f3c044aa1633434c2d40ca6135944bb3578a0cabc5903c8"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/source-evidence.json",
+      "size_bytes": 8667,
+      "sha256": "97d53ef38e9e0bc3b2e61d9a137d3a8e01aa20d563da393bfaca4d3d511aebd6"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/test_editable_observation.py",
+      "size_bytes": 3233,
+      "sha256": "23030bfe94af9a970151580c15aa7148fa76771d55a0048cf6e8657eba044060"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/test_probe_compatibility.py",
+      "size_bytes": 9003,
+      "sha256": "39718cc3cfb642fe8f96852adb7e7d41116742890f1f0e86e24c378c7d9cb5ce"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/test_qualification_probes.py",
+      "size_bytes": 4968,
+      "sha256": "16e5b54dc1c5dca758aa85fec830c2feef614106f676b35c71de6dcadaae5532"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/tests-qualification-r10.txt",
+      "size_bytes": 502,
+      "sha256": "9eb627de68d09bbc9c0086c8eb7260dc265ce8beb7ca5146e26ae735b4d386a4"
+    },
+    {
+      "path": "evidence/sdk-probe-boundary-r10-20261005/tests-r10.txt",
+      "size_bytes": 2487,
+      "sha256": "fa6c75622c54ea66c204d0a8da93cecf6c75163dc75b9e662fa95300cf084db5"
+    }
+  ],
+  "file_count": 15,
+  "total_bytes": 74253,
+  "production_execution": false,
+  "actual_routing": "NOT_EXPOSED",
+  "runtime_identity": {
+    "python": "3.12.14",
+    "shell": "bash",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "goal_address": {
+    "primary": "G2.3",
+    "impact": "O1.3"
+  },
+  "rules": {
+    "actual_current": "SOP2.18",
+    "source_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "source_path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "source_size_bytes": 48365,
+    "source_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "local_verified_path": "/workspace/r10-SOP2.18.md",
+    "verified_shell": "482055;65bdf0",
+    "historical": "SOP2.16 f5675939 and R9 actual2.17 preserved; not rewritten"
+  },
+  "engineering_baseline": {
+    "original": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "r9_payload": "62631cd0cf971c2f57b75746baf1ccd52f319579",
+    "r9_metadata": "b3af45735fe6b69294e0da6b041d3acc5548dfbd",
+    "actual_r9_receipt": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "postflight": "fe98bcaf2438019e6a2811ae8e60e7f453810f2d",
+    "main_checkout": "d2c32a38ead77a7671b15984ce6178fd3017841a is not the engineering baseline"
+  },
+  "runtime_closure": [
+    "qualify_isolated_import.py",
+    "isolation_boundary.py",
+    "editable_observation.py",
+    "official-source-pins.json"
+  ],
+  "unchanged_pins_sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+  "unchanged_os_preconditions_sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+  "tests": {
+    "unique_new_cases": 16,
+    "runs": [
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_probe_compatibility test_editable_observation > tests-r10.txt 2>&1",
+        "cases": 14,
+        "seconds": 1.387,
+        "exit_code": 0,
+        "shell_chunk": "54e3db"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_qualification_probes > tests-qualification-r10.txt 2>&1",
+        "cases": 2,
+        "seconds": 0.978,
+        "exit_code": 0,
+        "shell_chunk": "fbe105"
+      }
+    ],
+    "working_directory": "/workspace/sdk-probe-boundary-r10",
+    "old_r9_suites_rerun": false,
+    "cloud_installed_sdk_import": false,
+    "SDK_helper_execution": "Only fixed host runtime helper and approval parser fixtures; main SDK import replaced explicitly by synthetic modules",
+    "kernel_probes": "Cloud's three exact readonly files, metadata only; no body exported",
+    "cloud_provider_calls": 0,
+    "development_targeted_single_case_runs": [
+      {
+        "shell_chunk": "496c2a",
+        "cases": 1,
+        "exit_code": 0
+      },
+      {
+        "shell_chunk": "cbca5c",
+        "cases": 1,
+        "exit_code": 0
+      }
+    ]
+  },
+  "changes": [
+    "Exact readonly proc paths plus source-explicit same-process mountinfo fallback; no broad roots or write permission",
+    "Absent new-home .env returns deterministic ENOENT without resuming native open; real credentials remain refused",
+    "Registered editable virtual query returns ENOENT only; loaded source/hook/mappings observed and rechecked after imports",
+    "Allowed/denied observations preserve bounded code-only callers; warnings and all other negative gates remain"
+  ],
+  "guards": {
+    "financial_admission": "HELD",
+    "old_probe_costs": "UNKNOWN_UNCHANGED",
+    "full_sdk_startup_recovery_qualification": "NOT_GRANTED",
+    "provider_dispatch_permitted": false,
+    "AIAgent_constructed": false,
+    "AIAgent_run_executed": false,
+    "production_adoption": false,
+    "future_own_signature_required_to_construct_or_review": false,
+    "software_guard_is_complete_sandbox": false,
+    "os_containment": "REQUIRES_EXACT_R10_INDEPENDENT_RECEIPT_UNDER_EXISTING_PROTECTIONS"
+  },
+  "remaining": [
+    "Mac same protected fresh one-shot actual R10 closure qualification, including actual registered editable source identity",
+    "Complete actual R10 raw originals, allowed/denied caller evidence and postconditions",
+    "Independent applicable review and original governance adoption; not builder self-acceptance"
+  ],
+  "untested_dependencies": [
+    "Full installed f97608f SDK import/recovery under actual protected venv for R10",
+    "Actual R10 native syscall/FD/socket/mount/SQLite confinement",
+    "Actual registered editable source version/hash and new qualification acceptance",
+    "Provider/AIAgent/resource dispatch deliberately not executed"
+  ],
+  "optional_source_read_error": {
+    "tool": "github.fetch_file",
+    "repository": "NousResearch/hermes-agent",
+    "ref": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "security_audit_startup.py",
+    "start_line": 60,
+    "end_line": 88,
+    "observed_result": "isError=true",
+    "native_body": "NOT_PRESERVED_BY_ORCHESTRATOR",
+    "retry": false,
+    "alternate_route": false,
+    "used_as_verified_source": false
+  },
+  "payload_mutation": "New R10 namespace only; R8/R9 and previous packages/root docs/queues untouched"
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "quant-fabric/journal-line-max-reconstruction/1",
+  "unit": "qf-sdk-r10-onsite-20261005-r1.service",
+  "pid": 3358904,
+  "parts": 3,
+  "part_characters": [
+    49152,
+    49152,
+    24256
+  ],
+  "unchanged_json_equals_native_persisted": true,
+  "source_native_bytes": 158469
+}

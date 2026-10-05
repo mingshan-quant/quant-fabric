@@ -1,0 +1,17 @@
+# R10现场实际回证
+
+北京时间2026-10-05 15:47:56.769783，原Mac集成在Hub已安装venv内执行固定R10一次。
+metadata d0f233878b7889c6ecc8cabc0f6c531c999d9d3f；payload 9fca388b4ef8878d06d4610edb7941ba19cdbffb。
+manifest SHA256 6c3391c4b20aa877d08b74ab8e2afc0747cdcef3a309cfacd3e2df7d9291a28f。
+15件74253B及四文件运行闭包已按原manifest逐件核对。未运行Provider、未构造AIAgent、未改生产。
+
+unit qf-sdk-r10-onsite-20261005-r1.service；PID3358904；InvocationID9f9b5aaf2f6e45d7b2bd98051e095a02；exit2。
+24项原生OS观察均true。原83拒绝及WARN反例已消除，仍有1次file_read_outside_bound_roots；资格继续HELD。
+新反例 /proc/3358904/stat：psutil进程创建时间读取，经hermes_constants_scratch._own_lineage→reap_processes_rooted_in→prune_idle_entries。
+不能据此泛化允许整个/proc或其他进程信息，更不能忽略失败改判通过。
+四份原始输出均0B，无WARN/Python warning；10个精确加载源和constructor-stage静态pin保留。
+
+实际持久ONSITE_R10_R1.json为158469B，SHA256 a332f98d5f47871ffa5294c718f7b142a33a3e177d43a31e7bee4e6333c83df2。
+原生journald按49152/49152/24256字符分三段，重组JSON与现场持久JSON对象完全一致；JOURNAL_RECONSTRUCTION.json保留采集补证，没有重跑SDK。
+SOP2.18仅目标导航，不改Root、费用或R8判据。两次原治理探针费用UNKNOWN、finance HELD，新增经济结果0。
+原Cloud同任务继续代码返修，Mac仅现场资格与证据集成。该回证非Hermes正式签署或Registry消费。

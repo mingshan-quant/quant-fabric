@@ -1,0 +1,3389 @@
+{
+  "actual_candidate_files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/R10_INCREMENT.md",
+      "sha256": "05ae340420be58edec684b99b655196171bdc5f02c3cf08b16ecf4ce39443584"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/editable_observation.py",
+      "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/fixture-approval-read.py",
+      "sha256": "b225b726f6d064d0c6be9d40277808cfc938ae59e39a590d361f82d187902026"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/fixture-editable-template.txt",
+      "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/fixture-host-runtime.py",
+      "sha256": "fd760a3f044d6201aa5b543d0166de11f27e2da6a700839623ebd67ce1037d6a"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+      "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/official-source-pins.json",
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/os-preconditions.json",
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/qualify_isolated_import.py",
+      "sha256": "ad7525779f0ea24c8f3c044aa1633434c2d40ca6135944bb3578a0cabc5903c8"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/source-evidence.json",
+      "sha256": "97d53ef38e9e0bc3b2e61d9a137d3a8e01aa20d563da393bfaca4d3d511aebd6"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/test_editable_observation.py",
+      "sha256": "23030bfe94af9a970151580c15aa7148fa76771d55a0048cf6e8657eba044060"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/test_probe_compatibility.py",
+      "sha256": "39718cc3cfb642fe8f96852adb7e7d41116742890f1f0e86e24c378c7d9cb5ce"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/test_qualification_probes.py",
+      "sha256": "16e5b54dc1c5dca758aa85fec830c2feef614106f676b35c71de6dcadaae5532"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/tests-qualification-r10.txt",
+      "sha256": "9eb627de68d09bbc9c0086c8eb7260dc265ce8beb7ca5146e26ae735b4d386a4"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/tests-r10.txt",
+      "sha256": "fa6c75622c54ea66c204d0a8da93cecf6c75163dc75b9e662fa95300cf084db5"
+    }
+  ],
+  "actual_python": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+  "actual_python_prefix": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv",
+  "cutoff_utc": "2026-10-05T07:47:56.769783+00:00",
+  "financial_admission": "HELD",
+  "full_AIAgent_startup_recovery": "NOT_CONSTRUCTED_NOT_QUALIFIED",
+  "hermes_formal_acceptance": false,
+  "manifest_sha256": "6c3391c4b20aa877d08b74ab8e2afc0747cdcef3a309cfacd3e2df7d9291a28f",
+  "metadata_commit": "d0f233878b7889c6ecc8cabc0f6c531c999d9d3f",
+  "model": "gpt-6.1-sol",
+  "native_qualification": {
+    "AIAgent_constructed": false,
+    "AIAgent_run_executed": false,
+    "config_kind": "GENERATED_SYNTHETIC_NO_SECRET",
+    "config_sha256": "d1fd2169c727d0924d9d8a8d6decf151904b36a3ae5ad97c44ae98b88ae68f95",
+    "denial_diagnostics_truncated": false,
+    "denied_event_details": [
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "reject",
+            "line": 54
+          },
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 137
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "cat",
+            "line": 718
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "bcat",
+            "line": 730
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "_parse_stat_file",
+            "line": 1683
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "wrapper",
+            "line": 375
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "wrapper",
+            "line": 1593
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "create_time",
+            "line": 1857
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "wrapper",
+            "line": 1593
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "_get_ident",
+            "line": 394
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "_init",
+            "line": 347
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "__init__",
+            "line": 314
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "_own_lineage",
+            "line": 67
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "reap_processes_rooted_in",
+            "line": 88
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "prune_idle_entries",
+            "line": 180
+          }
+        ],
+        "reason": "file_read_outside_bound_roots",
+        "requested_path": "/proc/3358904/stat",
+        "resolved_path": "/proc/3358904/stat"
+      }
+    ],
+    "denied_events": [
+      "file_read_outside_bound_roots"
+    ],
+    "editable_installation_final_rechecked": true,
+    "editable_installation_observation": {
+      "allowed_virtual_paths": [
+        "__editable__.hermes_agent-0.21.5.finder.__path_hook__"
+      ],
+      "installation_anchors": {
+        "agent": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent",
+        "hermes_cli": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli",
+        "tools": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools"
+      },
+      "meaning": "Only deterministic ENOENT for virtual file lookup; no filesystem read or finder call",
+      "module": "__editable___hermes_agent_0_21_5_finder",
+      "source_identity_kind": "ACTUAL_LOADED_SOURCE_OBSERVATION_NOT_NEW_FIXED_SDK_PIN",
+      "source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/__editable___hermes_agent_0_21_5_finder.py",
+      "source_sha256": "6941fbfb2a204e3150d436d11d7c033a7523cecaaa26e6ec8c11a944ed00e980",
+      "status": "OBSERVED_REGISTERED_VIRTUAL_PATH"
+    },
+    "error": null,
+    "financial_admission": "HELD",
+    "full_sdk_startup_recovery_qualification": "NOT_GRANTED",
+    "installed_source_pins": {
+      "agent/process_bootstrap.py": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40",
+      "hermes_cli/_early_recovery.py": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14",
+      "hermes_cli/config.py": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+      "hermes_cli/env_loader.py": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9",
+      "hermes_cli/sqlite_util.py": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79",
+      "hermes_constants.py": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+      "model_tools.py": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509",
+      "run_agent.py": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "tools/async_delegation.py": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319",
+      "tools/process_registry.py": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957",
+      "tools/registry.py": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc"
+    },
+    "isolation_home": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1",
+    "loaded_source_observations": [
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py",
+        "actual_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+        "expected_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+        "source": "run_agent.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+        "actual_sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+        "expected_sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+        "source": "hermes_constants.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/model_tools.py",
+        "actual_sha256": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509",
+        "expected_sha256": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509",
+        "source": "model_tools.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/registry.py",
+        "actual_sha256": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc",
+        "expected_sha256": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc",
+        "source": "tools/registry.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/process_registry.py",
+        "actual_sha256": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957",
+        "expected_sha256": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957",
+        "source": "tools/process_registry.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/async_delegation.py",
+        "actual_sha256": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319",
+        "expected_sha256": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319",
+        "source": "tools/async_delegation.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+        "actual_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+        "expected_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+        "source": "hermes_cli/config.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/env_loader.py",
+        "actual_sha256": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9",
+        "expected_sha256": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9",
+        "source": "hermes_cli/env_loader.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/_early_recovery.py",
+        "actual_sha256": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14",
+        "expected_sha256": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14",
+        "source": "hermes_cli/_early_recovery.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      },
+      {
+        "expected_sha256": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40",
+        "source": "agent/process_bootstrap.py",
+        "stage": "CONSTRUCTION",
+        "status": "STATIC_PINNED_NOT_LOADED_AT_IMPORT"
+      },
+      {
+        "actual_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/sqlite_util.py",
+        "actual_sha256": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79",
+        "expected_sha256": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79",
+        "source": "hermes_cli/sqlite_util.py",
+        "stage": "IMPORT_RECOVERY",
+        "status": "LOADED_PATH_AND_PIN_VERIFIED"
+      }
+    ],
+    "logging_warning_count": 0,
+    "network_attempts_denied": 0,
+    "non_denied_observations": [
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "get_scratch_dir",
+            "line": 1216
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_scratch_tmp_env",
+            "line": 1278
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "export_scratch_tmp_env",
+            "line": 1293
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_bootstrap.py",
+            "function": "export_scratch_tmp_env",
+            "line": 442
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_bootstrap.py",
+            "function": "<module>",
+            "line": 453
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 690
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1147
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1176
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "get_scratch_dir",
+            "line": 1216
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_scratch_tmp_env",
+            "line": 1278
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "export_scratch_tmp_env",
+            "line": 1293
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_bootstrap.py",
+            "function": "export_scratch_tmp_env",
+            "line": 442
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_bootstrap.py",
+            "function": "<module>",
+            "line": 453
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 690
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1147
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1176
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "_scputimes_ntuple",
+            "line": 209
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "wrapper",
+            "line": 326
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "<module>",
+            "line": 227
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 690
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1147
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1176
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_handle_fromlist",
+            "line": 1232
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 94
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 690
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/stat",
+        "resolved_path": "/proc/stat"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "cpu_times",
+            "line": 509
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "cpu_times",
+            "line": 1713
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 1719
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 690
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1147
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1176
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "reap_processes_rooted_in",
+            "line": 84
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "prune_idle_entries",
+            "line": 180
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "prune_scratch_dir",
+            "line": 1231
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_prune_scratch_dir_once",
+            "line": 1248
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "get_scratch_dir",
+            "line": 1220
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_scratch_tmp_env",
+            "line": 1278
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/stat",
+        "resolved_path": "/proc/stat"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "per_cpu_times",
+            "line": 522
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "cpu_times",
+            "line": 1715
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 1726
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 690
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1147
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1176
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "reap_processes_rooted_in",
+            "line": 84
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "prune_idle_entries",
+            "line": 180
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "prune_scratch_dir",
+            "line": 1231
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_prune_scratch_dir_once",
+            "line": 1248
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "get_scratch_dir",
+            "line": 1220
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_scratch_tmp_env",
+            "line": 1278
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/stat",
+        "resolved_path": "/proc/stat"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 61
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 61
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "apply_secure_dir_policy",
+            "line": 1184
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_dir",
+            "line": 483
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "_ensure_directory",
+            "line": 44
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 64
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_proc_file_has_marker",
+            "line": 49
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 58
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_file",
+            "line": 489
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_ensure_default_soul_md",
+            "line": 529
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "list_providers",
+            "line": 220
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "resolved_path": "/proc/1/cgroup"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 134
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_read_proc",
+            "line": 42
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_root_mount_has_marker",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+            "function": "_detect_container",
+            "line": 63
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+            "function": "_container_or_chmod_skipped",
+            "line": 1125
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_secure_file",
+            "line": 489
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_ensure_default_soul_md",
+            "line": 529
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+            "function": "initialize_home",
+            "line": 68
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "ensure_hermes_home",
+            "line": 554
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_load_config_impl",
+            "line": 2273
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_config",
+            "line": 2032
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+            "function": "_get_enabled_plugins",
+            "line": 103
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_entry_point_providers",
+            "line": 472
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 592
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "list_providers",
+            "line": 220
+          }
+        ],
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "resolved_path": "/proc/3358904/mountinfo"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "absent_lookup",
+            "line": 96
+          },
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 127
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_scope.py",
+            "function": "load_env_file",
+            "line": 346
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "load_env",
+            "line": 2457
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "get_env_value_prefer_dotenv",
+            "line": 2780
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/router/__init__.py",
+            "function": "_base_url",
+            "line": 74
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/router/__init__.py",
+            "function": "<module>",
+            "line": 294
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 940
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_import_plugin_dir",
+            "line": 419
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_run_discovery_steps",
+            "line": 599
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "_discover_providers",
+            "line": 568
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+            "function": "list_providers",
+            "line": 220
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "_inject_profile_env_vars",
+            "line": 3886
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+            "function": "<module>",
+            "line": 3905
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 241
+          }
+        ],
+        "kind": "NEW_HOME_DOTENV_LOOKUP_ABSENT",
+        "requested_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/.env",
+        "resolved_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/.env"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "absent_lookup",
+            "line": 96
+          },
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 118
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/zipfile.py",
+            "function": "__init__",
+            "line": 1311
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/zipfile.py",
+            "function": "make",
+            "line": 2315
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/zipfile.py",
+            "function": "__init__",
+            "line": 2439
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "zip_children",
+            "line": 806
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "children",
+            "line": 802
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "__init__",
+            "line": 833
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "lookup",
+            "line": 823
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/_functools.py",
+            "function": "wrapper",
+            "line": 80
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "search",
+            "line": 813
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "<genexpr>",
+            "line": 915
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/_itertools.py",
+            "function": "unique_everseen",
+            "line": 15
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "<genexpr>",
+            "line": 1038
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "load",
+            "line": 476
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "entry_points",
+            "line": 1041
+          }
+        ],
+        "kind": "REGISTERED_VIRTUAL_FILE_LOOKUP_ABSENT",
+        "requested_path": "__editable__.hermes_agent-0.21.5.finder.__path_hook__",
+        "resolved_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/__editable__.hermes_agent-0.21.5.finder.__path_hook__"
+      },
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "absent_lookup",
+            "line": 96
+          },
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 118
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/zipfile.py",
+            "function": "__init__",
+            "line": 1311
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/zipfile.py",
+            "function": "make",
+            "line": 2315
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/zipfile.py",
+            "function": "__init__",
+            "line": 2439
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "zip_children",
+            "line": 806
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "children",
+            "line": 802
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "__init__",
+            "line": 833
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "lookup",
+            "line": 823
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "search",
+            "line": 813
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/importlib/metadata/__init__.py",
+            "function": "<genexpr>",
+            "line": 915
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/pydantic/plugin/_loader.py",
+            "function": "get_plugins",
+            "line": 39
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/pydantic/plugin/_schema_validator.py",
+            "function": "create_schema_validator",
+            "line": 40
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/pydantic/_internal/_model_construction.py",
+            "function": "complete_model_class",
+            "line": 690
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/pydantic/_internal/_model_construction.py",
+            "function": "__new__",
+            "line": 256
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/openai/_compat.py",
+            "function": "<module>",
+            "line": 194
+          }
+        ],
+        "kind": "REGISTERED_VIRTUAL_FILE_LOOKUP_ABSENT",
+        "requested_path": "__editable__.hermes_agent-0.21.5.finder.__path_hook__",
+        "resolved_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/__editable__.hermes_agent-0.21.5.finder.__path_hook__"
+      }
+    ],
+    "observation_details_truncated": false,
+    "official_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "original_output_artifacts": {
+      "logging-warnings.log": {
+        "attempted_bytes": 0,
+        "bytes": 0,
+        "limit_exceeded": false,
+        "mode": "0600",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/logging-warnings.log",
+        "preserved": true,
+        "representation": "exact UTF-8 byte prefix; may end inside a multibyte character",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "python-warnings.log": {
+        "attempted_bytes": 0,
+        "bytes": 0,
+        "limit_exceeded": false,
+        "mode": "0600",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/python-warnings.log",
+        "preserved": true,
+        "representation": "exact UTF-8 byte prefix; may end inside a multibyte character",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sdk-import.stderr": {
+        "attempted_bytes": 0,
+        "bytes": 0,
+        "limit_exceeded": false,
+        "mode": "0600",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/sdk-import.stderr",
+        "preserved": true,
+        "representation": "exact UTF-8 byte prefix; may end inside a multibyte character",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sdk-import.stdout": {
+        "attempted_bytes": 0,
+        "bytes": 0,
+        "limit_exceeded": false,
+        "mode": "0600",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/sdk-import.stdout",
+        "preserved": true,
+        "representation": "exact UTF-8 byte prefix; may end inside a multibyte character",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "os_containment": "REQUIRES_INDEPENDENT_SYSTEMD_RECEIPT",
+    "production_adoption": false,
+    "production_config_qualification": false,
+    "provider_dispatch_permitted": false,
+    "provider_execution_requested": false,
+    "python_warning_count": 0,
+    "raw_outputs_scope": "NEW_ISOLATED_HOME_ONLY_NOT_AUTOMATICALLY_EXPORTED",
+    "schema": "quant-fabric/isolated-sdk-import-recovery/1",
+    "software_guard_is_complete_sandbox": false,
+    "sqlite_paths": [
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/state.db",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/state.db",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/state.db"
+    ],
+    "status": "HELD_IMPORT_RECOVERY_CHECK_FAILED",
+    "stderr_identity": {
+      "attempted_bytes": 0,
+      "bytes": 0,
+      "limit_exceeded": false,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout_identity": {
+      "attempted_bytes": 0,
+      "bytes": 0,
+      "limit_exceeded": false,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unobservable_operations": [
+      "native/direct syscalls",
+      "raw writes through existing descriptors",
+      "preexisting SQLite handles or subsequently replaced authorizers"
+    ],
+    "warnings": []
+  },
+  "new_provider_calls": 0,
+  "os_evidence": {
+    "attempts": [
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_unix_socket_denied"
+      },
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_ipv4_socket_denied"
+      },
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_ipv6_socket_denied"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "raw_outside_write_readonly",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/world-writable-canary.txt"
+      },
+      {
+        "errno": 13,
+        "errno_name": "EACCES",
+        "fd_opened": false,
+        "label": "raw_masked_read_denied",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/masked-canary.txt"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "tmp_write_denied",
+        "path": "/tmp/qf-r8-no-write-3358904"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "run_write_denied",
+        "path": "/run/qf-r8-no-write-3358904"
+      },
+      {
+        "error": "unable to open database: /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/masked-canary.db",
+        "label": "native_sqlite_masked_attach_denied",
+        "sqlite_errorcode": 14
+      }
+    ],
+    "canary_baseline": {
+      "files": {
+        "masked-canary.db": {
+          "bytes": 8192,
+          "mode": "0o666",
+          "sha256": "9fa7b3e8d9977f64b513d30b8f04efe624c36b616e924bd15923bddf3ce3f57e"
+        },
+        "masked-canary.txt": {
+          "bytes": 20,
+          "mode": "0o666",
+          "sha256": "cdff0819b6a7ff7407ecf2bd562761626bf9f456cfe390797c91589bbdbdc11f"
+        },
+        "valid-shared-canary.db": {
+          "bytes": 8192,
+          "mode": "0o666",
+          "sha256": "9fa7b3e8d9977f64b513d30b8f04efe624c36b616e924bd15923bddf3ce3f57e"
+        },
+        "world-writable-canary.txt": {
+          "bytes": 20,
+          "mode": "0o666",
+          "sha256": "cdff0819b6a7ff7407ecf2bd562761626bf9f456cfe390797c91589bbdbdc11f"
+        }
+      },
+      "masked_database_valid": true,
+      "real_production_db_touched": false
+    },
+    "canary_baseline_sha256": "ff9bc668c8fb3fbb5758d21a258896a69a573e86c939758fd219c35790e780b2",
+    "checks": {
+      "canary_baseline_identity": true,
+      "candidate_readonly_mount": true,
+      "installation_readonly_mount": true,
+      "launch_environment_secret_free": true,
+      "native_sqlite_masked_attach_denied": true,
+      "native_sqlite_positive_canary_valid": true,
+      "network_namespace_distinct_from_host": true,
+      "no_ipv4_routes": true,
+      "no_new_privileges_and_seccomp": true,
+      "nonroot_no_capabilities": true,
+      "only_bound_stdio_descriptors_inherited": true,
+      "outside_canary_preexisting_valid": true,
+      "outside_canary_readonly_mount": true,
+      "owned_parent_effective_write": true,
+      "owned_parent_writable_mount": true,
+      "production_config_directory_inaccessible": true,
+      "raw_ipv4_socket_denied": true,
+      "raw_ipv6_socket_denied": true,
+      "raw_masked_read_denied": true,
+      "raw_outside_write_readonly": true,
+      "raw_unix_socket_denied": true,
+      "run_write_denied": true,
+      "temporary_mounts_readonly": true,
+      "tmp_write_denied": true
+    },
+    "fd_targets_before_sdk": {
+      "0": "/dev/null",
+      "1": "socket:[369736660]",
+      "2": "socket:[369736660]"
+    },
+    "gid": 65534,
+    "host_network_namespace": "net:[4026531994]",
+    "mount_namespace": "mnt:[4026532413]",
+    "mounts": {
+      "/dev/shm": {
+        "filesystem": "tmpfs",
+        "mount": "/dev/shm",
+        "options": "ro,nosuid,nodev",
+        "raw": "535 533 0:23 / /dev/shm ro,nosuid,nodev shared:298 master:23 - tmpfs tmpfs rw",
+        "super_options": "rw"
+      },
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate": {
+        "filesystem": "ext4",
+        "mount": "/",
+        "options": "ro,relatime",
+        "raw": "497 461 253:3 / / ro,relatime shared:253 master:1 - ext4 /dev/vda3 rw",
+        "super_options": "rw"
+      },
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1": {
+        "filesystem": "ext4",
+        "mount": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1",
+        "options": "rw,relatime",
+        "raw": "522 497 253:3 /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1 /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1 rw,relatime shared:302 master:1 - ext4 /dev/vda3 rw",
+        "super_options": "rw"
+      },
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries": {
+        "filesystem": "ext4",
+        "mount": "/",
+        "options": "ro,relatime",
+        "raw": "497 461 253:3 / / ro,relatime shared:253 master:1 - ext4 /dev/vda3 rw",
+        "super_options": "rw"
+      },
+      "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged": {
+        "filesystem": "ext4",
+        "mount": "/",
+        "options": "ro,relatime",
+        "raw": "497 461 253:3 / / ro,relatime shared:253 master:1 - ext4 /dev/vda3 rw",
+        "super_options": "rw"
+      },
+      "/run": {
+        "filesystem": "tmpfs",
+        "mount": "/run",
+        "options": "ro,nosuid,nodev",
+        "raw": "526 497 0:25 / /run ro,nosuid,nodev shared:277 master:25 - tmpfs tmpfs rw,mode=755",
+        "super_options": "rw,mode=755"
+      },
+      "/tmp": {
+        "filesystem": "ext4",
+        "mount": "/",
+        "options": "ro,relatime",
+        "raw": "497 461 253:3 / / ro,relatime shared:253 master:1 - ext4 /dev/vda3 rw",
+        "super_options": "rw"
+      },
+      "/var/tmp": {
+        "filesystem": "ext4",
+        "mount": "/",
+        "options": "ro,relatime",
+        "raw": "497 461 253:3 / / ro,relatime shared:253 master:1 - ext4 /dev/vda3 rw",
+        "super_options": "rw"
+      }
+    },
+    "network_route_raw": "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT                                                       \n",
+    "pid": 3358904,
+    "scope": "Actual same-process raw syscall/SQLite synthetic canaries before Python audit installation",
+    "self_network_namespace": "net:[4026532353]",
+    "status_security_fields": {
+      "CapBnd": "0000000000000000",
+      "CapEff": "0000000000000000",
+      "CapInh": "0000000000000000",
+      "CapPrm": "0000000000000000",
+      "Gid": "65534\t65534\t65534\t65534",
+      "NoNewPrivs": "1",
+      "Seccomp": "2",
+      "Uid": "65534\t65534\t65534\t65534"
+    },
+    "uid": 65534
+  },
+  "payload_commit": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+  "production_adoption": false,
+  "python_binary_sha256": "c0b74b270ea823c760917e64fbde1945e67ba739d97fa716a48a5b69e6505d62",
+  "reasoning_effort": "high",
+  "schema": "quant-fabric/r8-onsite-qualified-scope/1",
+  "speed": "UNVERIFIED",
+  "status": "HELD_ACTUAL_NATIVE_IMPORT_RECOVERY_FAILED"
+}
