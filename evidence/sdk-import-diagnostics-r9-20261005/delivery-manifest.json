@@ -1,0 +1,139 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-sdk-import-diagnostics-r9-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "62631cd0cf971c2f57b75746baf1ccd52f319579",
+  "tree": "c3e4e38183a16bcd2452dc53819ed9cf52168087",
+  "files": [
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/R9_INCREMENT.md",
+      "size_bytes": 5718,
+      "sha256": "00eab999404b392a4e05eb0998d9be321b9e078dd5986d7aaceccf5724a390f1"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/isolation_boundary.py",
+      "size_bytes": 8878,
+      "sha256": "9b65913c1c95f1f8769de04a92076801a7b0053ac5ee8534cb4055ee36b4f339"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/qualify_isolated_import.py",
+      "size_bytes": 13249,
+      "sha256": "446e789cee979ea22410382b71865b68c4997733ce851b40fd966e1ebab14372"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/source-evidence.json",
+      "size_bytes": 4005,
+      "sha256": "e02e3462f1d41d46463588cd409570bd0ffd9c21a2364557fa0de5e3b71877cf"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/test_import_diagnostics.py",
+      "size_bytes": 9854,
+      "sha256": "421218ed875b692ab20ccedc8abcaa5e5cebbd91c3d81fd8c120bbc0f30b5615"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/test_qualification_capture.py",
+      "size_bytes": 4955,
+      "sha256": "a3559a688c5ce8fc50649a51c3f1109bb37522145411de10b8af4e355d20af29"
+    },
+    {
+      "path": "evidence/sdk-import-diagnostics-r9-20261005/tests-r9.txt",
+      "size_bytes": 2611,
+      "sha256": "1dd6dc8c8fa8bac3cd21f50aa817ff05d3ca89e131929082e6f93e923556cb9c"
+    }
+  ],
+  "file_count": 9,
+  "total_bytes": 52390,
+  "production_execution": false,
+  "actual_routing": "NOT_EXPOSED",
+  "runtime_identity": {
+    "python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64",
+    "shell": "bash"
+  },
+  "rules": {
+    "actual_current": "SOP2.17 per same-task fixed R5 closeout efce0336; no new SOP body/hash verification",
+    "historical": "SOP2.16 f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+    "main_checkout": "d2c32a38ead77a7671b15984ce6178fd3017841a; not engineering baseline"
+  },
+  "engineering_baseline": {
+    "original": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "r8_payload": "d1ed837ac044a1ea5f00e554499c5e1f9d3ef613",
+    "r8_metadata": "62a12d1947f46f29bda2cab8fcdd514032f4ed7b",
+    "onsite_failure": "a4785e7c91f14ac0121eee0c96c5712f9439bf84"
+  },
+  "runtime_closure": [
+    "qualify_isolated_import.py",
+    "isolation_boundary.py",
+    "official-source-pins.json"
+  ],
+  "unchanged_pins_sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+  "tests": {
+    "unique_cases": 16,
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_import_diagnostics test_qualification_capture > tests-r9.txt 2>&1",
+    "working_directory": "/workspace/sdk-import-diagnostics-r9",
+    "exit_code": 0,
+    "seconds": 0.532,
+    "shell_chunk": "7bc8d4",
+    "earlier_targeted_runs": [
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_import_diagnostics",
+        "cases": 14,
+        "exit_code": 0,
+        "chunk": "c34103"
+      },
+      {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_qualification_capture",
+        "cases": 2,
+        "exit_code": 0,
+        "chunk": "5f9d85"
+      }
+    ],
+    "old_suites_rerun": false,
+    "synthetic_only": true,
+    "cloud_installed_sdk_import": false,
+    "cloud_provider_calls": 0
+  },
+  "changes": [
+    "Static pin and exact loaded origin retained; only construction-stage process_bootstrap may be absent at cold import",
+    "Bounded filesystem denial diagnostics; credential contents and network bodies never copied",
+    "Four exclusive bounded original output artifacts in fresh home only; warnings/denials/overflow/preservation errors remain HELD"
+  ],
+  "guards": {
+    "financial_admission": "HELD",
+    "full_sdk_startup_recovery_qualification": "NOT_GRANTED",
+    "provider_dispatch_permitted": false,
+    "AIAgent_constructed": false,
+    "AIAgent_run_executed": false,
+    "production_adoption": false,
+    "future_own_signature_required_to_construct_or_review": false,
+    "os_containment": "REQUIRES_EXACT_R9_INDEPENDENT_RECEIPT",
+    "software_guard_is_complete_sandbox": false
+  },
+  "remaining": [
+    "Actual R9 loaded/denied-path/warning evidence under Mac strengthened one-shot harness",
+    "Applicable independent technical acceptance and governance adoption",
+    "Financial admission and real finite resource proof remain separate and HELD"
+  ],
+  "untested_dependencies": [
+    "Actual installed f97608f import/recovery and bound original venv",
+    "Actual protected mount/socket/descriptor environment for this exact new closure",
+    "Original onsite raw warning/stream preservation and complete postconditions",
+    "Real Provider/AIAgent startup/resource/capture, deliberately not executed"
+  ],
+  "payload_mutation": "New R9 namespace only; prior R8 and all historical packages untouched"
+}
