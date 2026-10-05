@@ -1,0 +1,96 @@
+{
+  "QQ_sends": 0,
+  "Worker_runs": 0,
+  "base_commit": "50183821a0136258c3b74311fd3bc6833a5347f0",
+  "branch": "codex/source24-loader-offline-20261003",
+  "cancelled_archive_transport_retried": false,
+  "cases": 13,
+  "command": "python -B verify_strict_cases.py --source-root /workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code --fixture positive.synthetic.json --output strict-results.json",
+  "cwd": "/workspace/research-interface-preparation-r2",
+  "denied5_source_fetches_retried": false,
+  "elapsed_seconds": 0.08923544999561273,
+  "executed_strict_validate": true,
+  "exit_code": 0,
+  "failed": 0,
+  "financial_admission": "HELD_UNCHANGED",
+  "first_source_read_shell": "b2cef9",
+  "fixtures": "All params/manifest/limits/signals/risk synthetic; prior authored feature/runtime fields unchanged",
+  "formal_request001_or002": false,
+  "fragment_source": {
+    "commit": "50183821a0136258c3b74311fd3bc6833a5347f0",
+    "path": "evidence/research-basis-preparation-r1-20261005/output/feature-fragment.json",
+    "sha256": "de4e7826ab6561a50ca6751f0862dda8b2c4ee055614dea02bdc311a5d3330b8",
+    "size_bytes": 2449
+  },
+  "full_interface_module_imported": false,
+  "full_material_context_verified": false,
+  "guard_modified": false,
+  "materializer_validator_mocked": false,
+  "negative_cases": 12,
+  "old_data16_R11_billing_tests_rerun": false,
+  "old_fees": "UNKNOWN_UNCHANGED",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "positive_cases": 1,
+  "production_execution": false,
+  "provider_calls": 0,
+  "recorded_at_utc": "2026-10-05T19:57:22.336807+00:00",
+  "resource_reserved": false,
+  "rules": {
+    "actual_current": "SOP2.18",
+    "environment_is_config_template_not_engineering_task": true,
+    "local_repo_AGENTS_historical_baseline": "main d2c32a38ead77a7671b15984ce6178fd3017841a references SOP2.16; latest explicit delegation/SOP2.18 governs this bounded preparation",
+    "snapshot_local": "/workspace/r10-SOP2.18.md",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "snapshot_size_bytes": 48365,
+    "source_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "source_path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "task_window": "TASK-Source24-loader-validation"
+  },
+  "runtime": {
+    "actual_model_routing": "NOT_EXPOSED",
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]"
+  },
+  "scope": "Bound original function closure and complete pure dependencies, not full module/governed material-context",
+  "setup_native_condition": {
+    "first_action": "TypeError: tools.exec_command is not a function",
+    "later_environment_ready": "User supplied ready cwd/filesystem context; ordinary Shell succeeded; no task creation or route change",
+    "no_files_or_source_read_at_that_point": true,
+    "selected_environment_status_then": "starting"
+  },
+  "shell_chunk": "2c796c",
+  "source_bindings": [
+    {
+      "name": "artifact_rebind_template.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/artifact_rebind_template.py",
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "size_bytes": 10225
+    },
+    {
+      "name": "research_development_materializer.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    {
+      "name": "deterministic_hypothesis_dsl.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    },
+    {
+      "function_ast_sha256": "10fefccbeaddb504b4892e89d9c2aa6505eeb1fffe723ca728a573e7fa122ef7",
+      "interface_scope": "Exact complete require and strict_validate; original bodies unchanged; unrelated module imports excluded",
+      "name": "research_proposal_interface.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941,
+      "strict_function_lines": [
+        172,
+        204
+      ]
+    }
+  ],
+  "status": "PREPARATION_ONLY"
+}

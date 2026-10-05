@@ -1,0 +1,127 @@
+{
+  "contract": {
+    "can_short": false,
+    "deploy_forbidden": true,
+    "dry_run_forbidden": true,
+    "features": [
+      {
+        "name": "futures_lag1",
+        "source": {
+          "column": "close",
+          "kind": "candle",
+          "lag_buckets": 1
+        },
+        "transforms": []
+      },
+      {
+        "name": "mark_lag1",
+        "source": {
+          "column": "mark_close",
+          "kind": "informative",
+          "lag_buckets": 1
+        },
+        "transforms": []
+      },
+      {
+        "name": "basis_value",
+        "source": {
+          "feature": "futures_lag1",
+          "kind": "feature"
+        },
+        "transforms": [
+          {
+            "feature": "mark_lag1",
+            "op": "divide",
+            "zero_denominator_policy": "propagate_missing_no_fill"
+          },
+          {
+            "op": "subtract",
+            "value": 1.0
+          }
+        ]
+      },
+      {
+        "name": "basis_z90_full_prior",
+        "source": {
+          "feature": "basis_value",
+          "kind": "feature"
+        },
+        "transforms": [
+          {
+            "baseline_lag": 1,
+            "min_periods": 90,
+            "op": "rolling_z",
+            "window": 90
+          }
+        ]
+      }
+    ],
+    "live_forbidden": true,
+    "research_only": true,
+    "risk": {
+      "minimal_roi": {
+        "0": 0.0
+      },
+      "stoploss": -0.01
+    },
+    "runtime_inputs": {
+      "data_quality": {
+        "missing_value_policy": "propagate_missing_no_fill",
+        "schema_version": "feature_sidecar_data_quality_v2",
+        "sidecar_payload_schema": "quant_fabric_feature_sidecar_v2"
+      },
+      "informative_columns": [
+        "mark_close"
+      ],
+      "informative_pairs": [
+        {
+          "candle_type": "mark",
+          "fmt": "mark_{column}",
+          "method_name": "populate_informative_0",
+          "pair": "BTC/USDT:USDT",
+          "timeframe": "1h"
+        }
+      ],
+      "sidecar_fields": []
+    },
+    "schema_version": "deterministic_hypothesis_dsl_v3",
+    "signals": {
+      "enter_long": {
+        "feature": "basis_z90_full_prior",
+        "op": "is_finite"
+      }
+    },
+    "startup_candle_count": 240,
+    "timeframe": "1h"
+  },
+  "limits": {
+    "max_lookback_bars": 240,
+    "max_loss_fraction": 0.02,
+    "max_roi_fraction": 0.1,
+    "max_roi_minutes": 60
+  },
+  "manifest": {
+    "requested_window": {
+      "start_inclusive_ms": 946684800000
+    }
+  },
+  "manifest_is_synthetic_not_received_original": true,
+  "real_signal_or_financial_risk_choice": false,
+  "risk_and_limits_are_parser_fixtures_not_grants": true,
+  "scope": "SYNTHETIC_NONPRODUCTION_INTERFACE_STRUCTURE_ONLY",
+  "source_fragment_sha256": "de4e7826ab6561a50ca6751f0862dda8b2c4ee055614dea02bdc311a5d3330b8",
+  "status": "PREPARATION_ONLY",
+  "template_params": {
+    "informative_pairs": [
+      {
+        "candle_type": "mark",
+        "pair": "BTC/USDT:USDT",
+        "timeframe": "1h"
+      }
+    ],
+    "pair": "BTC/USDT:USDT",
+    "strategy_file_content": "@informative(\"1h\", \"BTC/USDT:USDT\", candle_type=\"mark\", fmt=\"mark_{column}\")\ndef synthetic_binding_only(dataframe, metadata):\n    return dataframe\n",
+    "timerange": "20000111-20000112"
+  },
+  "warning": "Synthetic January2000 window/240-hour shape and risk are not evidence of actual archive coverage, economic eligibility or risk authority. No signal is evaluated."
+}

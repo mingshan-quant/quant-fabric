@@ -1,0 +1,81 @@
+{
+  "Cloud_complete_material_context_verified": false,
+  "actual_original_reference_metadata": {
+    "authority_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/successor-allocation-01/OWNER.2026-09-22.received.txt",
+      "sha256": "056b640e970e9bc683280bbdb15ef6db27f94f99510ce6ff6c56ae0e349a3c11"
+    },
+    "initial_material_descriptor": {
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c",
+      "size_bytes": 2217
+    },
+    "material_fingerprint": "4b20051d9b8d3adcdc7c78c58a931522e8939c286d2a0fb93d33c776e03bf04f",
+    "material_role": "REUSED_EXPOSED_INPUT_NOT_NEW_INFORMATION",
+    "originals_location_kind": "Original Hub-relative references, not Cloud file paths",
+    "policy_reference": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    "projection_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/projection.json",
+      "sha256": "dac8be339f8f89ab10e021f1986aca9896a4c0141047ec8639671c02278f2779"
+    },
+    "source_inputs": {
+      "bundle": {
+        "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+        "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+      },
+      "manifest": {
+        "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+        "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+      },
+      "task": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+        "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+      }
+    },
+    "specification_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/specification.json",
+      "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95"
+    }
+  },
+  "consumer_chain": [
+    "_validator_inputs -> original verify_material_context (NOT_RUN)",
+    "genuine task.params, manifest, policy.risk_limits, actual renderer_reference (NOT_SUPPLIED_AS_CLOUD_FULL_CONTEXT)",
+    "strict_validate -> _validate_dsl -> validate_execution_contract (EXECUTED_WITH_SYNTHETIC_INTERFACE_INPUTS)"
+  ],
+  "economic_result": null,
+  "financial_admission": "HELD_UNCHANGED",
+  "formal_admission": false,
+  "new_mechanisms": 0,
+  "no_global_data_shortfall_claim": true,
+  "onsite_archive_report": {
+    "Cloud_direct_read": false,
+    "archive": {
+      "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+      "size_bytes": 458020
+    },
+    "attributed_to": "Mac original coordination01a10d97, latest delegated report, not Cloud direct read",
+    "continuous_hourly": true,
+    "futures_rows": 9984,
+    "manifest": {
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "size_bytes": 9958
+    },
+    "mark_rows": 9984,
+    "observed_at_utc": "2026-10-05T19:44:46Z",
+    "only_three_item_names_supplied_here": true,
+    "retry_or_alternate_route": false,
+    "specified_items_matching_reported": 8,
+    "startup_warmup_rows": 240,
+    "task": {
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "size_bytes": 34657
+    },
+    "transport": "CANCELLED_NO_NEW_TURN_NO_CLOUD_TRANSPORT"
+  },
+  "original_r1_manifest_sha256": "449608118b6cecfaba753ca1220b52b9264c59e6f0b1f28af49f3a808dc53883",
+  "original_r1_metadata_commit": "50183821a0136258c3b74311fd3bc6833a5347f0",
+  "previous_preview48_remains_preview_only": true,
+  "status": "PREPARATION_ONLY"
+}
