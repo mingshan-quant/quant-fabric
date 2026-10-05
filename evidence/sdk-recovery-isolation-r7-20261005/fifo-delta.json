@@ -1,0 +1,13 @@
+{
+  "schema": "quant-fabric/immutable-snapshot-fifo-fix/1",
+  "base_payload": "b6a82bb7399f4e245e0c55a547d889bacc82235c",
+  "base_sha256": "b88e2a3789928f859b90247dd7c57b966fce9271fcff3102b40920d25b011baa",
+  "candidate_sha256": "334a2e6f1b2281f74c8b9979cd5692f6ae9ccb90526d1a72494957def2be3f5d",
+  "delta": "Add O_NONBLOCK to descriptor open; existing immediate fstat rejects non-regular before read",
+  "changed_functions": [
+    "copy_snapshot"
+  ],
+  "all_other_code_bytes_identical_after_one_literal_replacement": true,
+  "old_tests_rerun": false,
+  "real_signing": false
+}

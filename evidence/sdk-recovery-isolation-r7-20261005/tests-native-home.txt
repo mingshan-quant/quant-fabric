@@ -1,0 +1,12 @@
+test_attempt_is_latched_even_when_caller_swallows_exception (test_isolation_boundary.IsolationBoundary.test_attempt_is_latched_even_when_caller_swallows_exception) ... ok
+test_bound_descriptor_and_synthetic_environment (test_isolation_boundary.IsolationBoundary.test_bound_descriptor_and_synthetic_environment) ... ok
+test_exact_native_home_functions_route_state_to_fresh_home (test_isolation_boundary.IsolationBoundary.test_exact_native_home_functions_route_state_to_fresh_home) ... ok
+test_fresh_environment_and_bound_pin_file (test_isolation_boundary.IsolationBoundary.test_fresh_environment_and_bound_pin_file) ... ok
+test_isolated_sqlite_and_cache_write_allowed (test_isolation_boundary.IsolationBoundary.test_isolated_sqlite_and_cache_write_allowed) ... ok
+test_live_db_write_read_and_sqlite_connect_rejected (test_isolation_boundary.IsolationBoundary.test_live_db_write_read_and_sqlite_connect_rejected) ... ok
+test_symlink_escape_and_credential_access_rejected (test_isolation_boundary.IsolationBoundary.test_symlink_escape_and_credential_access_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.324s
+
+OK

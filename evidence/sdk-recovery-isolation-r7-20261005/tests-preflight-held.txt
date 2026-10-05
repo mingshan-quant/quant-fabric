@@ -1,0 +1,6 @@
+test_preflight_rejection_reports_held_without_sdk (test_isolation_boundary.IsolationBoundary.test_preflight_rejection_reports_held_without_sdk) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.079s
+
+OK

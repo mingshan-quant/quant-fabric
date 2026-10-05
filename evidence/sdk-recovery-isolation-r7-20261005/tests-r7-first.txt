@@ -1,0 +1,13 @@
+test_existing_regular_identical_bytes_preserved (test_fifo_boundary.FifoBoundary.test_existing_regular_identical_bytes_preserved) ... ok
+test_fifo_without_writer_refused_without_blocking (test_fifo_boundary.FifoBoundary.test_fifo_without_writer_refused_without_blocking) ... ok
+test_attempt_is_latched_even_when_caller_swallows_exception (test_isolation_boundary.IsolationBoundary.test_attempt_is_latched_even_when_caller_swallows_exception) ... ok
+test_bound_descriptor_and_synthetic_environment (test_isolation_boundary.IsolationBoundary.test_bound_descriptor_and_synthetic_environment) ... ok
+test_fresh_environment_and_bound_pin_file (test_isolation_boundary.IsolationBoundary.test_fresh_environment_and_bound_pin_file) ... ok
+test_isolated_sqlite_and_cache_write_allowed (test_isolation_boundary.IsolationBoundary.test_isolated_sqlite_and_cache_write_allowed) ... ok
+test_live_db_write_read_and_sqlite_connect_rejected (test_isolation_boundary.IsolationBoundary.test_live_db_write_read_and_sqlite_connect_rejected) ... ok
+test_symlink_escape_and_credential_access_rejected (test_isolation_boundary.IsolationBoundary.test_symlink_escape_and_credential_access_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.334s
+
+OK

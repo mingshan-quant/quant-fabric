@@ -1,0 +1,6 @@
+test_parent_outside_fixed_roots_cannot_create_state (test_isolation_boundary.IsolationBoundary.test_parent_outside_fixed_roots_cannot_create_state) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.074s
+
+OK
