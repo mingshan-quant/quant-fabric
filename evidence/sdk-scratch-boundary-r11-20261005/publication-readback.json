@@ -1,0 +1,183 @@
+{
+  "schema": "quant-fabric/github-fixed-payload-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+  "payload_tree": "51cffec6a7f0073193ce0a1ce8975c67d426f668",
+  "file_count": 16,
+  "total_bytes": 81281,
+  "all_payload_files_exact": true,
+  "comparison": "Native fixed-commit UTF-8 content equality to frozen local content; SHA256 and byte counts from local Python, native blob IDs retained",
+  "files": [
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/R11_INCREMENT.md",
+      "size_bytes": 7603,
+      "sha256": "6ea86dd45d95669a35754c41a96b0866e27164516a47ce51d244a36f1b2f88f3",
+      "blob_id": "628709abd2bc9bb3a6dbb3142a790765e533bf1b",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/actual-r10-binding.json",
+      "size_bytes": 11218,
+      "sha256": "60f44bd00db4fbc8d9474cc602d68a61530915e6a7b06ab60bfc0971ba9b84f4",
+      "blob_id": "278f8067a476fa54109e4849ee774394d27194ae",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/editable_observation.py",
+      "size_bytes": 2347,
+      "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac",
+      "blob_id": "39b51f0878ea466e3379276a385b4fbd2709d4da",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/fixture-editable-template.txt",
+      "size_bytes": 3332,
+      "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9",
+      "blob_id": "f8c025163549f4eceb56efc6073bcd96768dff1b",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/fixture-native-scratch-branch.py",
+      "size_bytes": 1742,
+      "sha256": "0d1caad13d38c6ff64a25e438e2c9dca683d88b82a4a40feba17cfd653fa3c3c",
+      "blob_id": "690d976ca5ec313c6aec1dcc4e960c5a9b4f11bc",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/isolation_boundary.py",
+      "size_bytes": 11824,
+      "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6",
+      "blob_id": "f677d58175637f9e1a8848a3c0f7a78a6ded96fa",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/native-source-read-failures.json",
+      "size_bytes": 3427,
+      "sha256": "fc208aeb2838cf3b4250be9921e71d7597618a8702aef7dc9e590003b3a1e9be",
+      "blob_id": "8896f9cabb48386a0b90d2b6216bf6c4082dc006",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+      "blob_id": "98aa4e155e90e20028c83d66fd57b40693189f90",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+      "blob_id": "43f9b699c2faea90a082482c7bd04149181f0bcf",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py",
+      "size_bytes": 17372,
+      "sha256": "5c871c24d75bb94bd0689009e222dafe299c0e1a1037d285552d97f9a09aa418",
+      "blob_id": "c0d3b2b58f0f1e5705b6a6516d7cba4a90418dde",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/scratch-source-binding.json",
+      "size_bytes": 922,
+      "sha256": "220ce6b32484807a4301d6878e424efe9ecc3a8ef87736db3cda07f1c69c47fb",
+      "blob_id": "11cc5d3988746de41d6a172554234c6d53f5d6a7",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_editable_observation.py",
+      "size_bytes": 3554,
+      "sha256": "3b75093f0ca69953ab33ae2eab10bec34df26cc80c12b82ce326d8ba04dc3659",
+      "blob_id": "78c35fabc74334f4d6a11f6282bf0c57e31ace19",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_editable_preexisting.py",
+      "size_bytes": 1313,
+      "sha256": "911f8fc8e2a8d3155e36e2fbbc561a1c192e49ba1176b869216252fe844dd27d",
+      "blob_id": "37ecc82eec4a4c1b11d80a67bc6ad47585f1e13a",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_qualification_probes.py",
+      "size_bytes": 6437,
+      "sha256": "3b0d201e3708d19a1d6371fea4e3a582dcd1e320eaef24eb38e1d09536bb5f14",
+      "blob_id": "932d76f1ae1e0f5bf3abc4c0ba9e929e40382335",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_scratch_fixture.py",
+      "size_bytes": 5632,
+      "sha256": "cb9d8d29653cd79c559e168b8a231f7c758723500d3f8c27494a704e9a49b2e5",
+      "blob_id": "0214c1b42d43fcf3ad08010c455fc6badeb4bd76",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/tests-r11.json",
+      "size_bytes": 1438,
+      "sha256": "5c963d2adf2462ec7e729ca40143265592aee698d12c0837dd33fb422c2953a3",
+      "blob_id": "dd4180202a411dc4104c901a9c42f9c8e4843e7c",
+      "exact_utf8_match": true,
+      "read_source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT"
+    }
+  ],
+  "native_terminals": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "51cffec6a7f0073193ce0a1ce8975c67d426f668"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "d7ee2658a707871d76a6754b849354e0a4d20f22"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "ref_readback": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+  "engineering_custody_only": true,
+  "production_execution": false,
+  "metadata_commit": "Separate subsequent commit, identified by final native terminal receipt; not a rewrite of payload identity"
+}
