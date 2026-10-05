@@ -1,0 +1,24 @@
+{
+  "schema": "quant-fabric/knowledge-coverage/1",
+  "google01": {
+    "stage_id": "1BefrKqEd5LnmVzOq4v8J4c-QaA3qXCcZ",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "bytes": 3679,
+    "sha256": "17291ea23cc23f07bf38ebdfd91cfa673c8deadf37a6361a5bceba79817cb6b1",
+    "full_download_cmp": true,
+    "old_owner_id": "1t-t_qj7wsthw8itg_9vi0q064Zvka3wJ",
+    "full_owner_id": "1zUJWWmTn31XQWV3O0TUtbImfEesSepBV"
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "coverage": "R9 bounded human summary only",
+    "full_backup": false,
+    "readback": "pending explicit command"
+  },
+  "google02": "original rejected target untouched; no bypass",
+  "google03": "not promoted as complete recovery/profit/autonomy",
+  "hub_source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r9-qualification-20261005/host-evidence",
+  "github_fixed_first_receipt": "7483042c51e9ad57133be17ca711dea5f8c15597",
+  "dots_full_receipt_consumption": "not yet proven",
+  "financial_admission": "HELD"
+}
