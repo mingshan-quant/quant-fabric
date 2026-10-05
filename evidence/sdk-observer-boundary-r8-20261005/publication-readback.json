@@ -1,0 +1,83 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "d1ed837ac044a1ea5f00e554499c5e1f9d3ef613",
+  "tree": "380e3053c89d3dff4f070f060e957da29a530e02",
+  "files": [
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/BOUNDARY_INCREMENT.md",
+      "size_bytes": 5256,
+      "sha256": "d7a28958bd249c08d1d6fe1156afbbb5383b4756c36e43e627e187a36fb7dd34",
+      "blob_id": "5cb2fe935d97a8d5aac3292ded2364df192f7c21",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/audit-evidence.json",
+      "size_bytes": 1388,
+      "sha256": "2e4ce4c491b326d84d93ba37201a09a892624940b60c7e08e82a497707dcea68",
+      "blob_id": "223726a974ed17407fdf637e340f647d1248ea4d",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/isolation_boundary.py",
+      "size_bytes": 6337,
+      "sha256": "4f59ba161461ec40aa48dd3bcabc348964bac6cbff71f55e8f6f2cbfe32b5deb",
+      "blob_id": "1ac20a6271919b4128bdcb75b05b03ea256662b1",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+      "blob_id": "98aa4e155e90e20028c83d66fd57b40693189f90",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+      "blob_id": "43f9b699c2faea90a082482c7bd04149181f0bcf",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/qualify_isolated_import.py",
+      "size_bytes": 9489,
+      "sha256": "9285b88823c1913dc18897ec881f77ffe712386a0358174ac4e0aaaa2c2f887b",
+      "blob_id": "da3d7682c870d3ac846d8c1e7d4bc51d5ac2007a",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/test_attach_output.py",
+      "size_bytes": 3686,
+      "sha256": "92fb0f65aff9886d718f2114b11bcf3ae0a6693a35de843cc76888d1ad18b3f0",
+      "blob_id": "eedbf150c44c5639b3533179f439e4d1f6732324",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/test_dirfd_open.py",
+      "size_bytes": 2536,
+      "sha256": "cde3efb75c92c646857c8b9d32692955a1fb54ca34376fb0225e10cd19d42333",
+      "blob_id": "d656142bc1c773687af78438f55d5dd7966e6951",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/tests-boundary-final.txt",
+      "size_bytes": 1040,
+      "sha256": "27dc86fb96ff72aa229bbbcaa3207eb8411c47c1cc1f5b82221d586ba44f61a4",
+      "blob_id": "e512c04ac62bd20421a470ccc5e08dddbcc082c9",
+      "content_exact": true
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/tests-dirfd.txt",
+      "size_bytes": 414,
+      "sha256": "153b4337bc9a96d837e81bfd25d5c4d02ce318139147ab923b6ad31cc0eb8099",
+      "blob_id": "d1efaf682db98aa642b4ddb2300ccefada2cc1ca",
+      "content_exact": true
+    }
+  ],
+  "matched_files": 10,
+  "total_bytes": 33266,
+  "read_via": "native github_fetch_file exact payload commit; exact UTF-8 content against hashed local files",
+  "production_execution": false
+}

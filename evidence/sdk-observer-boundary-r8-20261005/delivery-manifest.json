@@ -1,0 +1,133 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-observer-boundary-r8-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "d1ed837ac044a1ea5f00e554499c5e1f9d3ef613",
+  "tree": "380e3053c89d3dff4f070f060e957da29a530e02",
+  "files": [
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/BOUNDARY_INCREMENT.md",
+      "size_bytes": 5256,
+      "sha256": "d7a28958bd249c08d1d6fe1156afbbb5383b4756c36e43e627e187a36fb7dd34"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/audit-evidence.json",
+      "size_bytes": 1388,
+      "sha256": "2e4ce4c491b326d84d93ba37201a09a892624940b60c7e08e82a497707dcea68"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/isolation_boundary.py",
+      "size_bytes": 6337,
+      "sha256": "4f59ba161461ec40aa48dd3bcabc348964bac6cbff71f55e8f6f2cbfe32b5deb"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/qualify_isolated_import.py",
+      "size_bytes": 9489,
+      "sha256": "9285b88823c1913dc18897ec881f77ffe712386a0358174ac4e0aaaa2c2f887b"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/test_attach_output.py",
+      "size_bytes": 3686,
+      "sha256": "92fb0f65aff9886d718f2114b11bcf3ae0a6693a35de843cc76888d1ad18b3f0"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/test_dirfd_open.py",
+      "size_bytes": 2536,
+      "sha256": "cde3efb75c92c646857c8b9d32692955a1fb54ca34376fb0225e10cd19d42333"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/tests-boundary-final.txt",
+      "size_bytes": 1040,
+      "sha256": "27dc86fb96ff72aa229bbbcaa3207eb8411c47c1cc1f5b82221d586ba44f61a4"
+    },
+    {
+      "path": "evidence/sdk-observer-boundary-r8-20261005/tests-dirfd.txt",
+      "size_bytes": 414,
+      "sha256": "153b4337bc9a96d837e81bfd25d5c4d02ce318139147ab923b6ad31cc0eb8099"
+    }
+  ],
+  "file_count": 10,
+  "total_bytes": 33266,
+  "production_execution": false,
+  "actual_routing": "NOT_EXPOSED",
+  "rules": {
+    "actual_current": "SOP2.17 per same-task fixed R5 closeout efce0336; no new SOP body/hash verification",
+    "historical": "SOP2.16 f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+  },
+  "engineering_baseline": {
+    "original": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "r7_payload": "15255f3aeffcf39b5a67a4da9392db4e39ae9175",
+    "r7_metadata": "e90d503b31bab398f3e222ea58210d47039a4e25"
+  },
+  "runtime_closure": [
+    "qualify_isolated_import.py",
+    "isolation_boundary.py",
+    "official-source-pins.json"
+  ],
+  "runtime_identity": {
+    "shell": "bash",
+    "cloud_python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_dirfd_open test_attach_output",
+    "working_directory": "/workspace/sdk-dirfd-boundary-r8",
+    "tests": 6,
+    "exit_code": 0,
+    "seconds": 0.16,
+    "shell_chunk": "e40186",
+    "old11_or_fifo_suites_rerun": false,
+    "cloud_installed_sdk_import": false,
+    "cloud_provider_calls": 0,
+    "synthetic_only": true
+  },
+  "changes": [
+    "Reject all relative pathname open because audit lacks dir_fd",
+    "Controlled native SQLite connections get deny-all ATTACH authorizer; stale aliases and custom factories refused",
+    "Output-bound violations latch and fail actual final gate even if exception caught",
+    "Successful software observation status explicitly pending OS qualification"
+  ],
+  "evidence": "audit-evidence.json",
+  "os_preconditions": "os-preconditions.json",
+  "software_guard_is_complete_sandbox": false,
+  "os_qualification": "NOT_VERIFIED_BY_CLOUD",
+  "onsite_sdk_qualification": "NOT_RUN",
+  "full_sdk_startup_recovery": "NOT_GRANTED",
+  "financial_admission": "HELD_NO_ADOPTED_AUTHORITY_BACKEND",
+  "historical_two_probes": "SPENT_INCOMPLETE_COST_UNKNOWN",
+  "provider_or_grant_permission": false,
+  "future_signature_required_to_construct": false,
+  "queue_registration": false,
+  "merge": false,
+  "deploy": false,
+  "request001": false,
+  "request002": false,
+  "remaining": {
+    "next_receiver": "Original Mac onsite integrator; Dot existing custody; applicable independent Hermes review",
+    "required": [
+      "Same-process effective OS network/mount/access evidence and unique nonproduction writable parent, not merely requested properties",
+      "Fresh bound-venv standard-connection/authorizer compatibility and scoped independent review",
+      "Applicable Root/Registry/installation and real finite funding authority before adoption"
+    ],
+    "unsupported_by_software": [
+      "Native/direct syscalls",
+      "Raw writes through preexisting descriptors",
+      "Preexisting SQLite handles or subsequently replaced authorizers"
+    ]
+  }
+}
