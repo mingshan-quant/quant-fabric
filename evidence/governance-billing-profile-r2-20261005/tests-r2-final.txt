@@ -1,0 +1,22 @@
+test_absent_real_runtime_returns_no_quote (test_billing_profile.Tests.test_absent_real_runtime_returns_no_quote) ... ok
+test_already_loaded_wrong_origin_is_rejected (test_billing_profile.Tests.test_already_loaded_wrong_origin_is_rejected) ... ok
+test_caller_tariff_redating_cannot_replace_independently_pinned_observation (test_billing_profile.Tests.test_caller_tariff_redating_cannot_replace_independently_pinned_observation) ... ok
+test_changed_body_marker_reuse_or_quote_checksum_is_rejected (test_billing_profile.Tests.test_changed_body_marker_reuse_or_quote_checksum_is_rejected) ... ok
+test_complete_request_conversion_counts_roles_reasoning_and_special_tokens (test_billing_profile.Tests.test_complete_request_conversion_counts_roles_reasoning_and_special_tokens) ... ok
+test_disabled_thinking_cannot_be_quoted_as_high (test_billing_profile.Tests.test_disabled_thinking_cannot_be_quoted_as_high) ... ok
+test_expired_release_and_old_tariff_do_not_quote (test_billing_profile.Tests.test_expired_release_and_old_tariff_do_not_quote) ... ok
+test_future_real_quote_path_is_executable_with_explicit_measurement_double (test_billing_profile.Tests.test_future_real_quote_path_is_executable_with_explicit_measurement_double) ... ok
+test_old_vision_tokenizer_provenance_is_not_current_v41 (test_billing_profile.Tests.test_old_vision_tokenizer_provenance_is_not_current_v41) ... ok
+test_package_source_drift_is_checked_before_import (test_billing_profile.Tests.test_package_source_drift_is_checked_before_import) ... ok
+test_release_pin_is_external_to_profile (test_billing_profile.Tests.test_release_pin_is_external_to_profile) ... ok
+test_supplied_profile_integers_cannot_skip_recomputation (test_billing_profile.Tests.test_supplied_profile_integers_cannot_skip_recomputation) ... ok
+test_synthetic_release_never_qualifies_actual_intent (test_billing_profile.Tests.test_synthetic_release_never_qualifies_actual_intent) ... ok
+test_tariff_policy_bool_and_absence_are_rejected (test_billing_profile.Tests.test_tariff_policy_bool_and_absence_are_rejected) ... ok
+test_tokenizer_hash_drift_and_truncation_are_rejected (test_billing_profile.Tests.test_tokenizer_hash_drift_and_truncation_are_rejected) ... ok
+test_undocumented_completion_alias_cannot_inherit_max_tokens_contract (test_billing_profile.Tests.test_undocumented_completion_alias_cannot_inherit_max_tokens_contract) ... ok
+test_unknown_wire_and_message_fields_are_not_silently_dropped (test_billing_profile.Tests.test_unknown_wire_and_message_fields_are_not_silently_dropped) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.053s
+
+OK

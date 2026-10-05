@@ -1,0 +1,31 @@
+{
+  "schema": "quant-fabric/bounded-source-read-conditions/1",
+  "shell_hf_metadata": {
+    "shell_cell": "eb26fc",
+    "command_exit_code": 1,
+    "target": "https://huggingface.co/api/models/deepseek-ai/DeepSeek-V4.1-Flash",
+    "native_error": "urllib.error.URLError: <urlopen error Tunnel connection failed: 403 Forbidden>",
+    "attempted_file_write": "NOT_EXECUTED",
+    "retry_or_escalation_or_alternate_download": false
+  },
+  "web_reads": [
+    {
+      "target": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/dba1be0a40aa45a94ad051997016db3960a90277/tokenizer.json",
+      "result": "URL is not accessible via this tool"
+    },
+    {
+      "target": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/dba1be0a40aa45a94ad051997016db3960a90277/tokenizer_config.json",
+      "result": "URL is not accessible via this tool"
+    },
+    {
+      "target": "https://github.com/deepseek-ai/DeepSeek-V4",
+      "result": "404 NOT_FOUND; guessed older URL, no existence claim"
+    },
+    {
+      "target": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "result": "400 Timeout fetching; no fresh CNY observation"
+    }
+  ],
+  "is_absence_at_provider_proven": false,
+  "financial_admission": "HELD"
+}

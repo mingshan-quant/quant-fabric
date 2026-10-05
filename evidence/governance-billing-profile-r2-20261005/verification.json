@@ -1,0 +1,25 @@
+{
+  "schema": "quant-fabric/offline-billing-profile-verification/2",
+  "command": "python -m unittest -v test_billing_profile",
+  "shell_cell": "db34b0",
+  "tests": 17,
+  "exit_code": 0,
+  "runtime": {
+    "python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "all_tokenizers_and_runtime_modules": "EXPLICIT_SYNTHETIC_ABI_DOUBLES_ONLY",
+  "one_real_branch_test": "MEASUREMENT_DOUBLE; NOT REAL BILLING PROOF",
+  "actual_provider_tokenizer_run": false,
+  "actual_numeric_provider_quote": null,
+  "new_scope": "billing profile/release/ABI only",
+  "old_CAS_or_27_suite_rerun": false,
+  "provider_calls": 0,
+  "paid_calls": 0,
+  "SDK_or_AIAgent": 0,
+  "worker_or_economic": 0,
+  "production_execution": false,
+  "financial_admission": "HELD",
+  "test_output_sha256": "fdfb646b2b3ad33a078fa538000b1feef2c02b3c4daa2214841d13af95b67e92"
+}

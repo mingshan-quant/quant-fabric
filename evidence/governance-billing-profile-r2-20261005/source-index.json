@@ -1,0 +1,120 @@
+{
+  "schema": "quant-fabric/source-bound-billing-index/2",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "construction_parent": "6477e493200660660038869209455e52c9d93c35",
+  "official_recipe": {
+    "recipe_repository": "deepseek-ai/deepseek-recipe",
+    "recipe_commit": "8cadfede7063c896b944e7bae05daa3549ae97ea",
+    "recipe_tree": "3ed5db20847e09a9f3d157660e27c8d2c3141fc3",
+    "sources": [
+      {
+        "path": "docs/tokenizer.md",
+        "blob_id": "f2a5399ccac934e5c4d71a8ead310553252d4761",
+        "sha256": "9fb1dd444abe6729c9cafe29a2e3766d9e14b02a28e68e07d06e6d9aaac0c0db",
+        "size_bytes": 6918
+      },
+      {
+        "path": "static/tokenizers/v41/README.md",
+        "blob_id": "8d400056c0591a9e44a4967420f2c5b5e8269e48",
+        "sha256": "711070ffbe350a07e30e81a40aed8ce0e37f444142aa42e25cab704fb06be269",
+        "size_bytes": 1158
+      },
+      {
+        "path": "deepseek-recipe-python/python/deepseek_recipe/__init__.py",
+        "blob_id": "9c509c3452f19d558c2ba671b1f916b946138f60",
+        "sha256": "e52ab6b2dff1f2e33ef24ce346191b9a046de5c25b08a8c0f873293fe640cd5d",
+        "size_bytes": 2913
+      },
+      {
+        "path": "deepseek-recipe-python/Cargo.toml",
+        "blob_id": "b987b15028f4782e5e59318b435faa918824877b",
+        "sha256": "2852856a690ddf9f12ba8f4e170bb26571935b8f848ef3ef06af51d69ce487e9",
+        "size_bytes": 713
+      },
+      {
+        "path": "deepseek-recipe-python/src/encoding.rs",
+        "blob_id": "02a226a10994d8af23e145fb4135223af3471ec2",
+        "sha256": "df95bdd4310988ad41a99615de226e0039c7f0bedac0837708af2c17dcee3e10",
+        "size_bytes": 2211
+      },
+      {
+        "path": "deepseek-recipe-python/src/tokenizer.rs",
+        "blob_id": "a601c2745a9dcdffe629496a9eb7acee33bedcb7",
+        "sha256": "04cbfd5aa1e5cf4c63926d57c014888ae153331670a50ebc9bfa73644b850164",
+        "size_bytes": 2293
+      },
+      {
+        "path": "deepseek-recipe-python/src/request.rs",
+        "blob_id": "50f1c56aa7b000cb964e0e3fd9256e5e09204599",
+        "sha256": "996d41ba7ef8c8e1d8de8ba3832f7e8db4c2da2a5f17d99c8afaf7d71ea8735d",
+        "size_bytes": 9422
+      },
+      {
+        "path": "deepseek-recipe-python/src/conversation.rs",
+        "blob_id": "f0ecd5388847ae3bfe54b3b3d91184f6b02339dc",
+        "sha256": "5cc142b2c4833792a41f826891d7afa3a90d6a21340713f5186040e3571a89e1",
+        "size_bytes": 25286
+      }
+    ]
+  },
+  "fixed_r1_dependencies": [
+    {
+      "commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "path": "evidence/governance-cost-preparation-r1-20261005/cost_preparation.py",
+      "sha256": "3078aa607880bd8c19c5eec2ae86109895b31e9925be584096f4c1ec018fb5a9"
+    },
+    {
+      "commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "path": "evidence/governance-cost-preparation-r1-20261005/test_cost_preparation.py",
+      "sha256": "95fca00d1ac49f05bae0ca70eca1ff54d4411cd192c19fbdb3209ae15e938a59"
+    },
+    {
+      "commit": "5f83d6fda392f68086a6beaeb8035369fcf2963e",
+      "path": "evidence/governance-cost-preparation-r1-20261005/quote_guard_bridge.py",
+      "sha256": "2793691dc7ede72028335c6440ff219093d6c525554a5cf2bdffaa23e99a1b83"
+    }
+  ],
+  "provider_docs": [
+    {
+      "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+      "status": "READ_SUCCESS_THIS_TURN",
+      "findings": [
+        "max_tokens bounds generated completion",
+        "reasoning tokens belong to completion detail",
+        "prompt cache hit plus miss equals prompt tokens"
+      ],
+      "byte_hash": null
+    },
+    {
+      "url": "https://api-docs.deepseek.com/quick_start/token_usage/",
+      "status": "READ_SUCCESS_THIS_TURN",
+      "tokenizer_zip_model_binding": "NOT_ESTABLISHED",
+      "byte_hash": null
+    },
+    {
+      "url": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "status": "READ_SUCCESS_THIS_TURN",
+      "model_alias": "deepseek-flash = DeepSeek-V4.1-Flash",
+      "currency_in_this_page": "USD",
+      "fresh_CNY_observation": "NOT_OBTAINED_THIS_TURN",
+      "byte_hash": null
+    }
+  ],
+  "current_model": {
+    "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
+    "encoding_revision": "dba1be0a40aa45a94ad051997016db3960a90277",
+    "official_reference_encoder_exists": true,
+    "model_tokenizer_original_bytes": "NOT_OBTAINED",
+    "official_recipe_runtime_local": "NOT_INSTALLED"
+  },
+  "bundled_recipe_tokenizer": {
+    "published_sha256": "81f64d1248a68ce3663e07ab3ee48b851e5df0e32d27cb98e4c9a268151e8d99",
+    "upstream_model": "DeepSeek-V4-Flash-Vision-Exp",
+    "upstream_comparison_revision": "6821d6ad3681a4b137b066b76094fa82ebd0a380",
+    "current_V4_1_byte_equivalence": "NOT_VERIFIED"
+  },
+  "financial_admission": "HELD",
+  "provider_calls": 0,
+  "production_execution": false,
+  "routing": "NOT_EXPOSED"
+}
