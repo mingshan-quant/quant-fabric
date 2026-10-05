@@ -1,0 +1,102 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "payload_commit": "285c3c87d2c5c40076d90d08345c06f37c73583f",
+  "payload_tree": "f571af811e610bc7c66b91b4cbff184254a2550e",
+  "branch": "codex/source24-loader-offline-20261003",
+  "source": "NATIVE_GITHUB_FETCH_FILE_FIXED_PAYLOAD_COMMIT",
+  "matched_members": 7,
+  "matched_bytes": 63591,
+  "files": [
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/INTERFACE_PREPARATION.md",
+      "size_bytes": 9237,
+      "sha256": "d52d36e521b10a2622e4daccdc3cb99d9b5c28b3ae377a5d541e30c2856fd07c",
+      "blob_id": "aded28c11e800e03496cc83921fbde678478da56",
+      "exact_utf8_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/consumer-material-map.json",
+      "size_bytes": 4116,
+      "sha256": "4ec0a9c47f7fb402ed9dc141a8020eae5a27a8444af8f2d0223a5f136e248b5b",
+      "blob_id": "1c8c0fa1eb46c50e736147fcc43080b88c783668",
+      "exact_utf8_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/execution-receipt.json",
+      "size_bytes": 5387,
+      "sha256": "930dfefbe9faaab1008b22f82d4ae5c2febdd91eae5f4cbfa00441fc5b15e6b8",
+      "blob_id": "ed6768a49e5b8976608f585692faf860228ab460",
+      "exact_utf8_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/positive.synthetic.json",
+      "size_bytes": 3409,
+      "sha256": "597d630eca1c879f2398f69edad5a340a0c41ec9b8a06a5d6c46489314919fa5",
+      "blob_id": "111a9e53f3f15c5afe4c0762f12a9e89bc6cc902",
+      "exact_utf8_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/strict-results.json",
+      "size_bytes": 26434,
+      "sha256": "60e77b3eb06e09fcf9341c0ef501edde24c099e2ce98339527074968551b7980",
+      "blob_id": "0516b9ffc323954b28d6e4f599ebd75a0b01d7ad",
+      "exact_utf8_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/strict_probe.py",
+      "size_bytes": 8210,
+      "sha256": "aab15bb29205845ac4a8e18ae452ca0a545217a3346ce1dd277326385b3755d4",
+      "blob_id": "2588122addb8a0c670fd92ffeca7091dbd74236e",
+      "exact_utf8_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/verify_strict_cases.py",
+      "size_bytes": 6798,
+      "sha256": "8bc0632eb04ff60e501d66906ed50a903b7eecfba0d96b0bb16e39b938566f35",
+      "blob_id": "2480fb806f9fd2a471c20c14ea0cec233c05e5ba",
+      "exact_utf8_match": true
+    }
+  ],
+  "native_terminals": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "f571af811e610bc7c66b91b4cbff184254a2550e"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "285c3c87d2c5c40076d90d08345c06f37c73583f"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "production_execution": false,
+  "formal_research_admission": false,
+  "scope": "engineering_custody_only_PREPARATION_ONLY",
+  "metadata_commit": "Separate subsequent metadata commit; payload source not changed"
+}

@@ -1,0 +1,130 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-strict-interface-preparation-r2-custody-20261005",
+  "task_id_meaning": "Versioned custody identity within the existing Cloud task, not a new task",
+  "scope": "engineering_custody_only",
+  "preparation_status": "PREPARATION_ONLY",
+  "commit": "285c3c87d2c5c40076d90d08345c06f37c73583f",
+  "tree": "f571af811e610bc7c66b91b4cbff184254a2550e",
+  "files": [
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/INTERFACE_PREPARATION.md",
+      "size_bytes": 9237,
+      "sha256": "d52d36e521b10a2622e4daccdc3cb99d9b5c28b3ae377a5d541e30c2856fd07c"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/consumer-material-map.json",
+      "size_bytes": 4116,
+      "sha256": "4ec0a9c47f7fb402ed9dc141a8020eae5a27a8444af8f2d0223a5f136e248b5b"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/execution-receipt.json",
+      "size_bytes": 5387,
+      "sha256": "930dfefbe9faaab1008b22f82d4ae5c2febdd91eae5f4cbfa00441fc5b15e6b8"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/positive.synthetic.json",
+      "size_bytes": 3409,
+      "sha256": "597d630eca1c879f2398f69edad5a340a0c41ec9b8a06a5d6c46489314919fa5"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/strict-results.json",
+      "size_bytes": 26434,
+      "sha256": "60e77b3eb06e09fcf9341c0ef501edde24c099e2ce98339527074968551b7980"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/strict_probe.py",
+      "size_bytes": 8210,
+      "sha256": "aab15bb29205845ac4a8e18ae452ca0a545217a3346ce1dd277326385b3755d4"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/verify_strict_cases.py",
+      "size_bytes": 6798,
+      "sha256": "8bc0632eb04ff60e501d66906ed50a903b7eecfba0d96b0bb16e39b938566f35"
+    }
+  ],
+  "file_count": 7,
+  "total_bytes": 63591,
+  "production_execution": false,
+  "goal_address": {
+    "primary": "G1.2",
+    "impact": "G1.1",
+    "new_mechanisms": 0,
+    "new_economic_results": 0
+  },
+  "prior_preparation_metadata": "50183821a0136258c3b74311fd3bc6833a5347f0",
+  "consumer": {
+    "function": "research_proposal_interface.strict_validate",
+    "callee": "research_development_materializer._validate_dsl",
+    "DSL": "deterministic_hypothesis_dsl.validate_execution_contract",
+    "execution_scope": "Exact complete interface function AST closure, full original pure materializer/DSL/rebind modules loaded in one-shot memory; unrelated interface top-level imports excluded",
+    "full_interface_module_imported": false,
+    "validator_mocked": false,
+    "guard_modified": false,
+    "formal_material_context_verified": false
+  },
+  "results": {
+    "positive_synthetic_structure": 1,
+    "expected_rejects": 12,
+    "failed": 0,
+    "cases": 13,
+    "elapsed_seconds": 0.08923544999561273,
+    "source_trace": "strict-results.json",
+    "signal_and_risk_scope": "EXPLICITLY_SYNTHETIC_PARSER_FIXTURE_NOT_A_REAL_PROPOSAL_OR_FINANCIAL_AUTHORITY"
+  },
+  "source_bindings": "execution-receipt.json contains exact original local source paths/fullSHA/bytes and prior fragment identity; no old source copied or five404 reread",
+  "archive_status": {
+    "Mac_onsite_report": "2026-10-05T19:44:46Z: full9984 futures+9984 mark and240warmup present;3 originals exact,8 designated items matched",
+    "Cloud_full_archive_read": false,
+    "transport": "CANCELLED_NO_NEW_TURN; no retry/route/actor substitution",
+    "data_shortfall_scope": "48-row preview only, not full archive"
+  },
+  "next_consumer": "Original Hermes _validator_inputs/verify_material_context using genuine descriptor, policy/authority/template, full archive/manifest/task, projection/spec and actual renderer; then genuinely admitted original Windows Worker/Harness/Freqtrade",
+  "remaining": "Full original material-context Cloud transport not complete. Actual signal/risk, applicable original Hermes resources/qualification and formal admission remain separate; none needed to construct/review offline preparation.",
+  "rules": {
+    "actual_current": "SOP2.18",
+    "size_bytes": 48365,
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "source_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "source_path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a navigation references2.16; originalPR4engineering290b0b8ac468702343aa8d0246984c8b76ca1c4a distinct"
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "system": "Linux",
+    "machine": "x86_64",
+    "shell": "bash",
+    "dependencies": "stdlib only",
+    "requested_routing": "GPT-6.1 Sol / High",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "guards": {
+    "Provider": 0,
+    "QQ": 0,
+    "paid_model_calls": 0,
+    "Worker": 0,
+    "research001002": false,
+    "resources_reserved": 0,
+    "production_writes": 0,
+    "queue_writes": 0,
+    "Root_or_signature_or_config_changes": false,
+    "merge": false,
+    "deploy": false,
+    "financial_admission": "HELD_UNCHANGED",
+    "old_fees": "UNKNOWN_UNCHANGED",
+    "old16_R11_billing_HF_rerun": false,
+    "old_originals_unchanged": true,
+    "new_task_created": false
+  },
+  "delivery_limits": {
+    "MAX_FILES32": true,
+    "MAX_BYTES8MB": true,
+    "MAX_PATH250": true
+  },
+  "self_excluded": true,
+  "metadata_commit": "Separate subsequent commit, identified in native terminal; fixed payload source remains unchanged"
+}
