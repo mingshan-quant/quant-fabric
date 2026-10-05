@@ -1,0 +1,13 @@
+{
+  "unit": "qf-sdk-r11-onsite-20261005-r1.service",
+  "pid": 3362353,
+  "parts": 3,
+  "part_characters": [
+    49152,
+    49152,
+    26732
+  ],
+  "native_and_journal_json_equal": true,
+  "native_bytes": 161335,
+  "native_sha256": "82dbe854fa1f1e4aabf30eea33d30de9f49e8f4c89f28db37928f67c87e6991b"
+}

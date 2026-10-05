@@ -1,0 +1,203 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-sdk-scratch-boundary-r11-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+  "tree": "51cffec6a7f0073193ce0a1ce8975c67d426f668",
+  "files": [
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/R11_INCREMENT.md",
+      "size_bytes": 7603,
+      "sha256": "6ea86dd45d95669a35754c41a96b0866e27164516a47ce51d244a36f1b2f88f3"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/actual-r10-binding.json",
+      "size_bytes": 11218,
+      "sha256": "60f44bd00db4fbc8d9474cc602d68a61530915e6a7b06ab60bfc0971ba9b84f4"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/editable_observation.py",
+      "size_bytes": 2347,
+      "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/fixture-editable-template.txt",
+      "size_bytes": 3332,
+      "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/fixture-native-scratch-branch.py",
+      "size_bytes": 1742,
+      "sha256": "0d1caad13d38c6ff64a25e438e2c9dca683d88b82a4a40feba17cfd653fa3c3c"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/isolation_boundary.py",
+      "size_bytes": 11824,
+      "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/native-source-read-failures.json",
+      "size_bytes": 3427,
+      "sha256": "fc208aeb2838cf3b4250be9921e71d7597618a8702aef7dc9e590003b3a1e9be"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/official-source-pins.json",
+      "size_bytes": 1195,
+      "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/os-preconditions.json",
+      "size_bytes": 1925,
+      "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py",
+      "size_bytes": 17372,
+      "sha256": "5c871c24d75bb94bd0689009e222dafe299c0e1a1037d285552d97f9a09aa418"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/scratch-source-binding.json",
+      "size_bytes": 922,
+      "sha256": "220ce6b32484807a4301d6878e424efe9ecc3a8ef87736db3cda07f1c69c47fb"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_editable_observation.py",
+      "size_bytes": 3554,
+      "sha256": "3b75093f0ca69953ab33ae2eab10bec34df26cc80c12b82ce326d8ba04dc3659"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_editable_preexisting.py",
+      "size_bytes": 1313,
+      "sha256": "911f8fc8e2a8d3155e36e2fbbc561a1c192e49ba1176b869216252fe844dd27d"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_qualification_probes.py",
+      "size_bytes": 6437,
+      "sha256": "3b0d201e3708d19a1d6371fea4e3a582dcd1e320eaef24eb38e1d09536bb5f14"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/test_scratch_fixture.py",
+      "size_bytes": 5632,
+      "sha256": "cb9d8d29653cd79c559e168b8a231f7c758723500d3f8c27494a704e9a49b2e5"
+    },
+    {
+      "path": "evidence/sdk-scratch-boundary-r11-20261005/tests-r11.json",
+      "size_bytes": 1438,
+      "sha256": "5c963d2adf2462ec7e729ca40143265592aee698d12c0837dd33fb422c2953a3"
+    }
+  ],
+  "file_count": 16,
+  "total_bytes": 81281,
+  "production_execution": false,
+  "runtime_identity": {
+    "python": "3.12.14",
+    "shell": "bash",
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "actual_routing": "NOT_EXPOSED",
+  "goal_address": {
+    "primary": "G2.3",
+    "impact": "O1.3"
+  },
+  "rules": {
+    "actual_current": "SOP2.18",
+    "source_commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+    "source_path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+    "source_size_bytes": 48365,
+    "source_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical": "SOP2.16/2.17 baselines unchanged"
+  },
+  "engineering_baseline": {
+    "original": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "main_checkout": "d2c32a38ead77a7671b15984ce6178fd3017841a (not engineering baseline)",
+    "prior_payload": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+    "prior_metadata": "d0f233878b7889c6ecc8cabc0f6c531c999d9d3f",
+    "actual_R10_originals": "4f73a6722c5410c45c6c9e6e05ea65d388417d16:evidence/sdk-r10-onsite-20261005/ONSITE_R10_R1.json"
+  },
+  "runtime_closure": [
+    "qualify_isolated_import.py",
+    "isolation_boundary.py",
+    "editable_observation.py",
+    "official-source-pins.json"
+  ],
+  "unchanged_runtime_files": [
+    "isolation_boundary.py",
+    "editable_observation.py",
+    "official-source-pins.json"
+  ],
+  "unchanged_os_preconditions_sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+  "qualification_profile": "FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE",
+  "qualification_limitations": [
+    "Cold-prune NOT_QUALIFIED",
+    "Historical scratch recovery/process scanning/reaping NOT_QUALIFIED",
+    "Full AIAgent startup/recovery NOT_GRANTED",
+    "Production configuration NOT_QUALIFIED"
+  ],
+  "source_bindings": {
+    "SDK_constants": {
+      "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "hermes_constants.py",
+      "sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405",
+      "read_kind": "EXISTING_BYTE_PINNED_LOCAL_SOURCE"
+    },
+    "blocked_reads": "native-source-read-failures.json; two native 429 RATE_LIMITED fail-fast:network, STOPPED without retry or alternate route",
+    "scratch_helper": "NOT_READ_THIS_TURN_NO_CHANGE"
+  },
+  "tests": {
+    "commands": [
+      {
+        "command": "python -B -m unittest -v test_scratch_fixture test_editable_observation test_editable_preexisting test_qualification_probes",
+        "cases": 16,
+        "exit_code": 0,
+        "seconds": 0.954,
+        "shell_chunk": "6e7a46"
+      },
+      {
+        "command": "python -B -m unittest -v test_qualification_probes",
+        "cases": 3,
+        "exit_code": 0,
+        "seconds": 0.799,
+        "shell_chunk": "93606b",
+        "reason": "After deliberate duplicate inherited registration setup"
+      }
+    ],
+    "working_directory": "/workspace/sdk-scratch-boundary-r11",
+    "scope": "Exact constants function excerpts plus synthetic SDK modules/home/prune sentinel; no installed SDK or provider",
+    "old_suites_rerun": false
+  },
+  "changes": [
+    "Seed exclusive empty fresh scratch fixture to select pinned SDK's existing hourly maintenance branch; verify identity/age/private state before and after import",
+    "Isolate synthetic editable registration from preexisting duplicate venv registration; prove actual registration disappearance fails",
+    "No PID, process, production scratch, network, credential or SQLite guard changes"
+  ],
+  "guards": {
+    "financial_admission": "HELD",
+    "old_probe_costs": "UNKNOWN_UNCHANGED",
+    "full_sdk_startup_recovery_qualification": "NOT_GRANTED",
+    "provider_dispatch_permitted": false,
+    "AIAgent_constructed": false,
+    "AIAgent_run_executed": false,
+    "production_adoption": false,
+    "future_own_signature_required_to_construct_or_review": false,
+    "software_guard_is_complete_sandbox": false,
+    "os_containment": "REQUIRES_INDEPENDENT_R11_RECEIPT_UNDER_EXISTING_R10_PROTECTIONS"
+  },
+  "remaining": [
+    "Mac bound-venv qualification of this explicit profile under same original nonroot/socket/network/filesystem/SQLite protection",
+    "Independent narrow review of profile/source/fixture boundary and original raw outputs",
+    "Original Hermes governance acceptance/resource/Registry remains separate; Github custody is not acceptance"
+  ],
+  "untested_dependencies": [
+    "Actual R11 installed SDK import in protected bound venv",
+    "Actual R11 native containment and exact scratch-branch postconditions",
+    "Cold prune/history recovery and complete SDK lifecycle intentionally excluded",
+    "Provider/resource dispatch never executed"
+  ],
+  "payload_mutation": "Only new R11 namespace; old R8/R9/R10 originals, tests, manifests, source bytes and all production/root docs/queues untouched",
+  "documentation_followup": "Independent SOP2.18 navigation branch pending; later actual R10 repair prioritized"
+}

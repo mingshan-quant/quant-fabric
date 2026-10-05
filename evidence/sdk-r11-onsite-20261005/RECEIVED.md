@@ -1,0 +1,15 @@
+# R11现场限定资格
+
+北京时间2026-10-05 16:14:46.781189，原Mac现场会话019e40ff-ce83-7791-9a83-5768cfa08586，实际gpt-6.1-sol/high，速度未证，SOP2.18原字节已采用。
+payload d7ee2658a707871d76a6754b849354e0a4d20f22；metadata794c9dcf9df4822bffad69c9cd22d80a1f2af581。
+manifest97f8bdb0aae6c9293828a44942870e4308a18460b5dfc9723ae69e4b06e54a7c；16件81281B逐件按原件验证，四文件运行闭包。
+
+实际Hub已安装0.21.5/f97608f venv，unitqf-sdk-r11-onsite-20261005-r1.service，PID3362353，invocatione3894073399b45a3a3b8451382819151，exit0，9.112354s。24项原生OS检查通过，0审计拒绝、0WARN、0Python warnings，四份原始输出均0B；10精确加载源/constructor阶段静态pin、四依赖、新空DB、editable及scratch夹具最终身份均核对。
+
+资格严格限定为FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE：只在本次新空0700home创建空scratch及维护stamp，以原源码已有分支导入；不读生产scratch，不开放动态PID权限，不执行cold-prune或历史恢复。guard/pins未放宽，完整AIAgent启动/Provider/生产配置资格不获授。
+旧harness的字符串ONSITE_R8_FRESH_HOME_IMPORT_RECOVERY_PASSED是复用输出名，不可据此把旧R8/R10失败或原cold-prune判据改为通过。新profile与旧结论分开，旧原件保留。
+
+ONSITE原字节161335B SHA82dbe854fa1f1e4aabf30eea33d30de9f49e8f4c89f28db37928f67c87e6991b；journald三段重构与持久JSON对象完全相等，没有重跑SDK补证。
+修订夹具在真实boundvenv中16/16通过2.051s；R10原14/16及两个失败保留，未从头复跑旧套件。成功临时units原件收取后停止，MainPID/ControlPID先已为0；未重启核心服务。
+
+新增Provider/经济结果0；两次旧探针UNKNOWN及financeHELD不变，未grant研究/真钱/Registry接受。独立技术复核与原Hermes正式治理、签署、消费分别记录。下一接收者原Dots/Hermes，源码写面仍原Cloud，不另新主任务。
