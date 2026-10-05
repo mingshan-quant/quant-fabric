@@ -1,0 +1,105 @@
+{
+  "schema": "quant-fabric/sdk-import-r9-source-evidence/1",
+  "onsite": {
+    "commit": "a4785e7c91f14ac0121eee0c96c5712f9439bf84",
+    "receipt_path": "evidence/sdk-r8-onsite-20261005/ONSITE_R8_R1.json",
+    "receipt_blob": "f25a98dc7f7599d3beaac547b94d1476b479ee3a",
+    "journal_path": "evidence/sdk-r8-onsite-20261005/UNIT_JOURNAL_R1_ALL.jsonl",
+    "journal_blob": "06baf6b53b82763b96da1fab746830acfce49076",
+    "status": "HELD_ACTUAL_NATIVE_IMPORT_RECOVERY_FAILED",
+    "error": "ValueError:isolated_qualification:loaded_source_path:agent/process_bootstrap.py",
+    "denied_count": 82,
+    "denied_categories": {
+      "file_read_outside_bound_roots": 80,
+      "credential_file_access": 1,
+      "relative_open_base_unobservable": 1
+    },
+    "warnings": [
+      {
+        "level": "WARNING",
+        "logger": "tools.approval",
+        "message_sha256": "b016ad655b51a917279226dcbb4ddffc42eed9ab37fda0ee15cf71b9f36edf7a"
+      }
+    ],
+    "stdout_identity": {
+      "attempted_bytes": 0,
+      "bytes": 0,
+      "limit_exceeded": false,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr_identity": {
+      "attempted_bytes": 0,
+      "bytes": 0,
+      "limit_exceeded": false,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "postconditions": "Native home, empty recovery ledger, dependency and fixture postconditions were after the failing assertion; not established by the two database connections",
+    "actual_denied_paths": "NOT_RECORDED_IN_R8",
+    "raw_warning_original": "NOT_PRESERVED_BY_R8_HASH_ONLY_HANDLER",
+    "harness_identity": "R1 preimage for actual launch; later harness strengthening not counted as executed"
+  },
+  "official_source": {
+    "repository": "NousResearch/hermes-agent",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "references": [
+      {
+        "path": "run_agent.py",
+        "blob": "83f121f968468ec0a58466e1ef4121a7cf2ccb40",
+        "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+        "lines": [
+          304,
+          309,
+          1592
+        ],
+        "finding": "__init__ lazily imports agent.agent_init; compatibility OpenAI map also refers lazily to process_bootstrap"
+      },
+      {
+        "path": "agent/agent_init.py",
+        "blob": "9b18a3d9b7624844707fd2b8f9936cf0a88e5fdd",
+        "lines": [
+          34,
+          2319,
+          2357
+        ],
+        "finding": "Imports _install_safe_stdio from process_bootstrap and calls it during init_agent, not an invoked phase of this qualifier"
+      },
+      {
+        "path": "tools/approval.py",
+        "blob": "627c7c92c2be132dc783d5e7af7a174071470fc1",
+        "lines": [
+          344,
+          444
+        ],
+        "finding": "Failed to load permanent allowlist: %s"
+      }
+    ]
+  },
+  "warning_static_reconstruction": {
+    "message": "Failed to load permanent allowlist: qualification_boundary:file_read_outside_bound_roots",
+    "sha256": "b016ad655b51a917279226dcbb4ddffc42eed9ab37fda0ee15cf71b9f36edf7a",
+    "matches_R8_warning_hash": true,
+    "kind": "STATIC_SOURCE_AND_EXCEPTION_RECONSTRUCTION_NOT_NEW_OBSERVED_ORIGINAL",
+    "requested_allowlist_path": "UNKNOWN_DO_NOT_GUESS"
+  },
+  "stage_policy": {
+    "all_11_original_static_pins": "unchanged; checked before import and again on loaded-state inspection",
+    "import_required_count": 10,
+    "construction_stage": [
+      "agent/process_bootstrap.py"
+    ],
+    "loaded_optional": "must have exact resolved installation source path and SHA; wrong origin fails even with equal bytes",
+    "constructor_execution": false
+  },
+  "limits": {
+    "raw_bytes_per_stream": 262144,
+    "streams": 4,
+    "logging_rows": 256,
+    "denial_detail_rows": 256,
+    "path_characters": 4096
+  },
+  "financial_admission": "HELD",
+  "production_execution": false,
+  "cloud_installed_sdk_import": false,
+  "cloud_provider_calls": 0,
+  "actual_cloud_routing": "NOT_EXPOSED"
+}

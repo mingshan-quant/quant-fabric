@@ -1,0 +1,28 @@
+{
+  "schema": "quant-fabric/qualification-os-preconditions/1",
+  "status": "NOT_VERIFIED_BY_CLOUD",
+  "scope": "No SDK qualification/adoption solely from software observations or exit0",
+  "required_effective_properties": {
+    "PrivateNetwork": true,
+    "ProtectSystem": "strict",
+    "ReadWritePaths": "Only a newly owned qualification parent; no production home/database/authority/config paths writable",
+    "production_state_read_exposure": "Production home/config/credential access must be excluded or shown inaccessible in the actual namespace; readonly alone does not exclude reads",
+    "fresh_process": "No inherited production DB/file handles or warmed SDK modules; controlled environment and original venv identity",
+    "resource_caps": "Preserve existing bounded memory/CPU/time/task caps; no resource or finance authorization created"
+  },
+  "required_fixed_evidence": [
+    "Actual unit identity and effective systemd properties, not just requested command strings",
+    "Effective network namespace and mount/access evidence bound to the same process/candidate/source identity",
+    "Synthetic outside canary in the same namespace refused by OS permissions even through a direct fd/SQLite attach path; never probe a production DB or Provider",
+    "Original stdout/stderr, warning/denial/limit evidence including failures; no ignored warning treated as pass"
+  ],
+  "software_visibility_limits": [
+    "open audit has no dir_fd: all relative path open refused",
+    "SQL ATTACH not surfaced by connect audit: controlled standard connections receive deny-all ATTACH authorizer; stale aliases/uncontrolled factory refused",
+    "C extensions/direct syscalls/raw existing fd writes and replaced authorizers are not a complete software security boundary"
+  ],
+  "future_own_signature_needed_to_construct_or_review": false,
+  "financial_admission": "HELD",
+  "provider_execution": false,
+  "deployment": false
+}
