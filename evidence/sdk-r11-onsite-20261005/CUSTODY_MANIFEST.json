@@ -1,0 +1,108 @@
+{
+  "schema": "quant-fabric/scoped-onsite-custody/1",
+  "scope": "R11 explicitly limited profile; not full SDK recovery or grant",
+  "files": [
+    {
+      "path": "CLOUD_DELIVERY_MANIFEST.json",
+      "bytes": 8786,
+      "sha256": "97f8bdb0aae6c9293828a44942870e4308a18460b5dfc9723ae69e4b06e54a7c"
+    },
+    {
+      "path": "INDEPENDENT_FINAL_LIMITED_REVIEW.json",
+      "bytes": 40744,
+      "sha256": "0102ba468eced564d70baa5d7d0233f6cd50763822adb7caf507e262881387b4"
+    },
+    {
+      "path": "JOURNAL_RECONSTRUCTION.json",
+      "bytes": 300,
+      "sha256": "dc83ae26b89f9abfd91a906131f546db9c73ae4d39ad35d55bf07f52840a9aef"
+    },
+    {
+      "path": "KNOWLEDGE_COVERAGE.json",
+      "bytes": 3912,
+      "sha256": "328ee332269cc0cb14faf825ad6c8d75dca04fd6b1e79279c1ed67e5b1cb6538"
+    },
+    {
+      "path": "LAUNCH_R1.json",
+      "bytes": 6764,
+      "sha256": "e922694d57360ff660501b193007d9dd29eae5c4911b7d960315a3431935b03c"
+    },
+    {
+      "path": "ONSITE_R11_R1.json",
+      "bytes": 161335,
+      "sha256": "82dbe854fa1f1e4aabf30eea33d30de9f49e8f4c89f28db37928f67c87e6991b"
+    },
+    {
+      "path": "OPERATIONS_POSTFLIGHT.json",
+      "bytes": 431,
+      "sha256": "faf3e1dba98adad5966f95c53277c1c4d229b1d396175cbafe19ff5d2c62c149"
+    },
+    {
+      "path": "RECEIVED.md",
+      "bytes": 2004,
+      "sha256": "f4dba546a6625d08a1429d65e28c4d47a52004131c588cc614db6e1f0038c320"
+    },
+    {
+      "path": "STAGE_RETURN.md",
+      "bytes": 4446,
+      "sha256": "f84f8c4ea7790c9441186597bb1ceeb398d1c16d55b2ccf85927395dff46cbd3"
+    },
+    {
+      "path": "TEST_UNIT_JOURNAL_ALL.jsonl",
+      "bytes": 29101,
+      "sha256": "7316d3ac6b314e4a56d67f518e0537c33d0fb8e85fa22ddb1079e14df7d03f07"
+    },
+    {
+      "path": "TEST_UNIT_PROPERTIES.txt",
+      "bytes": 9002,
+      "sha256": "79d77be8d59189897d3648859a44788aba984cb727d3f0741b2f36b86e198859"
+    },
+    {
+      "path": "UNIT_JOURNAL_R1_ALL.jsonl",
+      "bytes": 145681,
+      "sha256": "9c9a5690b488902add10d6e20d4e3a242e2b2a9c0d39d7b5cf71d94d9a48da6d"
+    },
+    {
+      "path": "UNIT_PROPERTIES_R1.txt",
+      "bytes": 10520,
+      "sha256": "c02fe55ad5c3468368031f998c5e8c16457671c135dd9bfc4ed4b00e3bb94443"
+    },
+    {
+      "path": "logging-warnings.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-warnings.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "sdk-import.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "sdk-import.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "verify_effective_os_and_r8.py",
+      "bytes": 11158,
+      "sha256": "04243bdf159a2b5057acea2343cf2a63dc1198c93f78d1633dc01a97ef3bdc65"
+    }
+  ],
+  "file_count": 18,
+  "total_bytes": 434184,
+  "excluded_self_and_receiver": [
+    "CUSTODY_MANIFEST.json",
+    "HUB_CUSTODY_READBACK.json"
+  ],
+  "source_payload": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+  "source_metadata": "794c9dcf9df4822bffad69c9cd22d80a1f2af581",
+  "independent_sha": "0102ba468eced564d70baa5d7d0233f6cd50763822adb7caf507e262881387b4",
+  "new_provider_calls": 0,
+  "economic_results": 0,
+  "canonical_acceptance": false
+}

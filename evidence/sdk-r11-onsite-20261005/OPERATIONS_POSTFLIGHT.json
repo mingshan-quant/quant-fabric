@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-05T08:25:15.416996+00:00",
+  "services": {
+    "hermes-gateway-cloud-hub.service": "active",
+    "cloud-hub-api.service": "active",
+    "quant-fabric-self-operating-daemon.service": "active"
+  },
+  "df_raw": "Filesystem       1B-blocks        Used  Available Use% Mounted on\n/dev/vda3      41881894912 33468469248 6477783040  84% /\n",
+  "scope": "Post qualification; no production restart or large cleanup"
+}

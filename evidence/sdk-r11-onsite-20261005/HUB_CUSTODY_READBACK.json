@@ -1,0 +1,16 @@
+{
+  "schema": "quant-fabric/host-custody-readback/1",
+  "utc": "2026-10-05T08:26:28.587327+00:00",
+  "host": "cloud-hub-01",
+  "actual_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/host-evidence",
+  "manifest_sha256": "fa819f36a1c2c52a6cfc4f8bdb26d04d7304038db681c40a91cfb986c82b802b",
+  "verified_files": 18,
+  "verified_bytes": 434184,
+  "all_exact": true,
+  "qualified_scope": "FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE",
+  "receipt_kind": "Builder transport/readback; independent technical review separate",
+  "Hermes_acceptance": false,
+  "Registry_consumption": false,
+  "new_paid_model_calls": 0,
+  "economic_results": 0
+}

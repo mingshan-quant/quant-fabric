@@ -1,0 +1,84 @@
+{
+  "schema": "quant-fabric/scoped-knowledge-custody/1",
+  "fact_cutoff_bjt": "2026-10-05T16:22:00+08:00",
+  "actual_session": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "native_model_evidence": {
+    "source": "Native turn_context whitelist read; not prompt or harness literal",
+    "timestamp": "2026-10-05T07:39:57.812Z",
+    "model": "gpt-6.1-sol",
+    "effort": "high",
+    "speed": "UNVERIFIED"
+  },
+  "scope": "R11 new profile qualification and independent review only",
+  "rules": {
+    "version": "SOP2.18",
+    "bytes": 48365,
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "drive_authority": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "old_root_gate_cost_preserved": true
+  },
+  "github": {
+    "branch": "codex/collaboration-receipt-20261003",
+    "earlier_onsite_commit": "0bd1cb0",
+    "new_limited_review": "INDEPENDENT_FINAL_LIMITED_REVIEW.json",
+    "source_payload": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+    "source_metadata": "794c9dcf9df4822bffad69c9cd22d80a1f2af581",
+    "production_adoption": false
+  },
+  "hub": {
+    "candidate": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/candidate",
+    "raw_native_scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1",
+    "originals": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/host-evidence",
+    "no_live_db_export": true,
+    "final_custody_readback": "See separate HUB_CUSTODY_READBACK; not acceptance"
+  },
+  "google01": {
+    "id": "1y3dyeVZk4ZxPaxJB9WflY9lEjowtA7aQ",
+    "name": "20261005__SDK_R11限定现场通过__独核与原治理接棒.md",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "bytes": 4446,
+    "sha256": "f84f8c4ea7790c9441186597bb1ceeb398d1c16d55b2ccf85927395dff46cbd3",
+    "full_raw_cmp": true
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "scope": "R11 bounded human summary; prior history retained",
+    "actual_sed_readback": true,
+    "full_backup": false,
+    "agent_adoption": false
+  },
+  "review": {
+    "actor": "Schrodinger nonimplementing scoped reviewer",
+    "sha256": "0102ba468eced564d70baa5d7d0233f6cd50763822adb7caf507e262881387b4",
+    "technical_profile": "PASS",
+    "cold_prune": "NOT_QUALIFIED",
+    "historical_recovery": "NOT_QUALIFIED",
+    "full_AIAgent": "NOT_QUALIFIED",
+    "Hermes_signature": false,
+    "Registry_consumption": false
+  },
+  "governance": {
+    "old_probe_costs": "UNKNOWN",
+    "financial_admission": "HELD",
+    "new_grant": false,
+    "new_provider_calls": 0,
+    "new_economic_results": 0
+  },
+  "handoff": {
+    "original_cloud": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "source_delivered": true,
+    "mac_scope_completed": true,
+    "dots": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "r11_message_delivered": true,
+    "r11_actual_consumption": "NOT_YET_VERIFIED",
+    "finance_authority": "Original Hermes Root owner; fee/resource handling not replaced",
+    "A_mac_exit": "Artifacts and dependencies persisted remotely; no live Mac forwarding required",
+    "B_unattended_research": "NOT_PROVEN"
+  },
+  "restricted": {
+    "old02": "NOT_RETRIED_NOT_PROXY_WRITTEN",
+    "native429_new_upstream_reads": "Cloud preserved and stopped; no retry/route workaround",
+    "oldPR_action": "Original owner/support path only",
+    "mature03": "No broad promotion"
+  }
+}

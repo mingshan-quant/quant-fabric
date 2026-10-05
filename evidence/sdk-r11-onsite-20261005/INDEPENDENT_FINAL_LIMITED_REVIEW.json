@@ -1,0 +1,677 @@
+{
+  "schema": "quant-fabric/independent-r11-final-limited-qualification/1",
+  "review_kind": "INDEPENDENT_TECHNICAL_REVIEW_NOT_HERMES_CANONICAL_ACCEPTANCE",
+  "disposition": "LIMITED_PROFILE_TECHNICALLY_QUALIFIED_READY_FOR_EXISTING_CONSUMER_HANDOFF",
+  "substantive_blocking_findings_for_this_explicit_profile": [],
+  "qualification": {
+    "profile": "FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE",
+    "actual_installed_venv_import_and_profile_postconditions": "SUPPORTED_PASS",
+    "actual_process_OS_predicates": "SUPPORTED_24_OF_24",
+    "applicable_bound_venv_synthetic_fixtures": "SUPPORTED_16_OF_16",
+    "cold_prune": "NOT_QUALIFIED",
+    "history_or_stale_scratch_recovery": "NOT_QUALIFIED",
+    "process_scanning_or_reaping": "NOT_QUALIFIED",
+    "full_AIAgent_construction_run_startup_or_recovery": "NOT_QUALIFIED",
+    "production_config_or_adoption": "NOT_QUALIFIED",
+    "Provider_financial_admission": "HELD",
+    "financial_admission": "HELD",
+    "grant": false,
+    "Hermes_signature": false,
+    "Registry_signature": false,
+    "Registry_consumption": false,
+    "canonical_acceptance": false,
+    "no_additional_review_layer_required_by_this_report": true
+  },
+  "fixed_source_custody": {
+    "metadata": "794c9dcf9df4822bffad69c9cd22d80a1f2af581",
+    "payload": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+    "tree": "51cffec6a7f0073193ce0a1ce8975c67d426f668",
+    "tree_matches": true,
+    "manifest_sha256": "97f8bdb0aae6c9293828a44942870e4308a18460b5dfc9723ae69e4b06e54a7c",
+    "manifest_matches_metadata": true,
+    "readback_matches_metadata": true,
+    "payload_namespace_exact": true,
+    "files": [
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/R11_INCREMENT.md",
+        "bytes": 7603,
+        "sha256": "6ea86dd45d95669a35754c41a96b0866e27164516a47ce51d244a36f1b2f88f3",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "628709abd2bc9bb3a6dbb3142a790765e533bf1b"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/actual-r10-binding.json",
+        "bytes": 11218,
+        "sha256": "60f44bd00db4fbc8d9474cc602d68a61530915e6a7b06ab60bfc0971ba9b84f4",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "278f8067a476fa54109e4849ee774394d27194ae"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/editable_observation.py",
+        "bytes": 2347,
+        "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "39b51f0878ea466e3379276a385b4fbd2709d4da"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/fixture-editable-template.txt",
+        "bytes": 3332,
+        "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "f8c025163549f4eceb56efc6073bcd96768dff1b"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/fixture-native-scratch-branch.py",
+        "bytes": 1742,
+        "sha256": "0d1caad13d38c6ff64a25e438e2c9dca683d88b82a4a40feba17cfd653fa3c3c",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "690d976ca5ec313c6aec1dcc4e960c5a9b4f11bc"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/isolation_boundary.py",
+        "bytes": 11824,
+        "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "f677d58175637f9e1a8848a3c0f7a78a6ded96fa"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/native-source-read-failures.json",
+        "bytes": 3427,
+        "sha256": "fc208aeb2838cf3b4250be9921e71d7597618a8702aef7dc9e590003b3a1e9be",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "8896f9cabb48386a0b90d2b6216bf6c4082dc006"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/official-source-pins.json",
+        "bytes": 1195,
+        "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "98aa4e155e90e20028c83d66fd57b40693189f90"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/os-preconditions.json",
+        "bytes": 1925,
+        "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "43f9b699c2faea90a082482c7bd04149181f0bcf"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py",
+        "bytes": 17372,
+        "sha256": "5c871c24d75bb94bd0689009e222dafe299c0e1a1037d285552d97f9a09aa418",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "c0d3b2b58f0f1e5705b6a6516d7cba4a90418dde"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/scratch-source-binding.json",
+        "bytes": 922,
+        "sha256": "220ce6b32484807a4301d6878e424efe9ecc3a8ef87736db3cda07f1c69c47fb",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "11cc5d3988746de41d6a172554234c6d53f5d6a7"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/test_editable_observation.py",
+        "bytes": 3554,
+        "sha256": "3b75093f0ca69953ab33ae2eab10bec34df26cc80c12b82ce326d8ba04dc3659",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "78c35fabc74334f4d6a11f6282bf0c57e31ace19"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/test_editable_preexisting.py",
+        "bytes": 1313,
+        "sha256": "911f8fc8e2a8d3155e36e2fbbc561a1c192e49ba1176b869216252fe844dd27d",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "37ecc82eec4a4c1b11d80a67bc6ad47585f1e13a"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/test_qualification_probes.py",
+        "bytes": 6437,
+        "sha256": "3b0d201e3708d19a1d6371fea4e3a582dcd1e320eaef24eb38e1d09536bb5f14",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "932d76f1ae1e0f5bf3abc4c0ba9e929e40382335"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/test_scratch_fixture.py",
+        "bytes": 5632,
+        "sha256": "cb9d8d29653cd79c559e168b8a231f7c758723500d3f8c27494a704e9a49b2e5",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "0214c1b42d43fcf3ad08010c455fc6badeb4bd76"
+      },
+      {
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/tests-r11.json",
+        "bytes": 1438,
+        "sha256": "5c963d2adf2462ec7e729ca40143265592aee698d12c0837dd33fb422c2953a3",
+        "matches_manifest": true,
+        "matches_git": true,
+        "blob": "dd4180202a411dc4104c901a9c42f9c8e4843e7c"
+      }
+    ],
+    "count": 16,
+    "total_bytes": 81281,
+    "unchanged": {
+      "isolation_boundary.py": true,
+      "editable_observation.py": true,
+      "official-source-pins.json": true,
+      "os-preconditions.json": true
+    },
+    "runtime_closure": [
+      "qualify_isolated_import.py",
+      "isolation_boundary.py",
+      "editable_observation.py",
+      "official-source-pins.json"
+    ],
+    "fixture_excerpt_checks": [
+      {
+        "function": "get_scratch_dir",
+        "hash": "07d58207fc533016d106910943e9646744f456b880b0fd1b88707689fa661362",
+        "declared": "07d58207fc533016d106910943e9646744f456b880b0fd1b88707689fa661362",
+        "matches": true
+      },
+      {
+        "function": "_prune_scratch_dir_once",
+        "hash": "75e114e7547e0fbfa6a84778b4502a903fd49394e403e4c4da04fe5dfdfaa550",
+        "declared": "75e114e7547e0fbfa6a84778b4502a903fd49394e403e4c4da04fe5dfdfaa550",
+        "matches": true
+      }
+    ]
+  },
+  "actual_profile_evidence": {
+    "files": {
+      "ONSITE_R11_R1.json": {
+        "bytes": 161335,
+        "sha256": "82dbe854fa1f1e4aabf30eea33d30de9f49e8f4c89f28db37928f67c87e6991b"
+      },
+      "UNIT_PROPERTIES_R1.txt": {
+        "bytes": 10520,
+        "sha256": "c02fe55ad5c3468368031f998c5e8c16457671c135dd9bfc4ed4b00e3bb94443"
+      },
+      "UNIT_JOURNAL_R1_ALL.jsonl": {
+        "bytes": 145681,
+        "sha256": "9c9a5690b488902add10d6e20d4e3a242e2b2a9c0d39d7b5cf71d94d9a48da6d"
+      },
+      "JOURNAL_RECONSTRUCTION.json": {
+        "bytes": 300,
+        "sha256": "dc83ae26b89f9abfd91a906131f546db9c73ae4d39ad35d55bf07f52840a9aef"
+      },
+      "verify_effective_os_and_r8.py": {
+        "bytes": 11158,
+        "sha256": "04243bdf159a2b5057acea2343cf2a63dc1198c93f78d1633dc01a97ef3bdc65"
+      },
+      "sdk-import.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sdk-import.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "logging-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "python-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "metadata": "794c9dcf9df4822bffad69c9cd22d80a1f2af581",
+    "payload": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+    "manifest_sha256": "97f8bdb0aae6c9293828a44942870e4308a18460b5dfc9723ae69e4b06e54a7c",
+    "manifest_sha_matches_fixed": true,
+    "actual_files_match_fixed_manifest": true,
+    "actual_file_count": 16,
+    "actual_bytes": 81281,
+    "harness_matches_R2": true,
+    "pid": 3362353,
+    "unit": "qf-sdk-r11-onsite-20261005-r1.service",
+    "props_pid": 3362353,
+    "invocation": "e3894073399b45a3a3b8451382819151",
+    "exit_code": 0,
+    "duration_seconds": 9.112354,
+    "MainPID": 0,
+    "ControlPID": 0,
+    "journal_parts": 3,
+    "journal_lengths": [
+      49152,
+      49152,
+      26732
+    ],
+    "journal_linebreaks": [
+      "line-max",
+      "line-max",
+      null
+    ],
+    "journal_identity_matches": true,
+    "journal_ordered": true,
+    "journal_reconstructed_object_matches": true,
+    "reconstructed_message_sha256": "a297b02d0f3e8e9752cb9f950974ac382ce4869e3e0b327a0d71f1ff546a3659",
+    "reconstruction_receipt": {
+      "unit": "qf-sdk-r11-onsite-20261005-r1.service",
+      "pid": 3362353,
+      "parts": 3,
+      "part_characters": [
+        49152,
+        49152,
+        26732
+      ],
+      "native_and_journal_json_equal": true,
+      "native_bytes": 161335,
+      "native_sha256": "82dbe854fa1f1e4aabf30eea33d30de9f49e8f4c89f28db37928f67c87e6991b"
+    },
+    "cutoff_utc": "2026-10-05T08:14:46.781189+00:00",
+    "actual_python": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+    "actual_python_prefix": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv",
+    "binary_sha256": "c0b74b270ea823c760917e64fbde1945e67ba739d97fa716a48a5b69e6505d62",
+    "before_python_env_i": true,
+    "unit_security": {
+      "User": "65534",
+      "Group": "65534",
+      "CapabilityBoundingSet": "",
+      "AmbientCapabilities": "",
+      "PrivateNetwork": "yes",
+      "PrivateDevices": "yes",
+      "ProtectHome": "yes",
+      "ProtectSystem": "strict",
+      "NoNewPrivileges": "yes",
+      "ReadOnlyPaths": "/tmp /var/tmp /run /dev/shm",
+      "ReadWritePaths": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1",
+      "SystemCallFilter": "~accept accept4 bind connect getpeername getsockname getsockopt listen recv recvfrom recvmmsg recvmsg send sendmmsg sendmsg sendto setsockopt shutdown socket socketcall socketpair",
+      "StandardInput": "null",
+      "StandardOutput": "journal",
+      "StandardError": "journal",
+      "NRestarts": "0",
+      "TimeoutStartUSec": "1min",
+      "MemoryMax": "268435456",
+      "TasksMax": "64",
+      "CPUQuotaPerSecUSec": "500ms"
+    },
+    "os_check_count": 24,
+    "os_checks_all_true": true,
+    "os_status_fields": {
+      "CapBnd": "0000000000000000",
+      "CapEff": "0000000000000000",
+      "CapInh": "0000000000000000",
+      "CapPrm": "0000000000000000",
+      "Gid": "65534\t65534\t65534\t65534",
+      "NoNewPrivs": "1",
+      "Seccomp": "2",
+      "Uid": "65534\t65534\t65534\t65534"
+    },
+    "network_namespaces": [
+      "net:[4026532353]",
+      "net:[4026531994]"
+    ],
+    "fd_targets": {
+      "0": "/dev/null",
+      "1": "socket:[369829432]",
+      "2": "socket:[369829432]"
+    },
+    "mounts": {
+      "/dev/shm": "ro,nosuid,nodev",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/candidate": "ro,relatime",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1": "rw,relatime",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries": "ro,relatime",
+      "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged": "ro,relatime",
+      "/run": "ro,nosuid,nodev",
+      "/tmp": "ro,relatime",
+      "/var/tmp": "ro,relatime"
+    },
+    "canary_baseline_sha256": "ff9bc668c8fb3fbb5758d21a258896a69a573e86c939758fd219c35790e780b2",
+    "canary_attempts": [
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_unix_socket_denied"
+      },
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_ipv4_socket_denied"
+      },
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_ipv6_socket_denied"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "raw_outside_write_readonly",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/world-writable-canary.txt"
+      },
+      {
+        "errno": 13,
+        "errno_name": "EACCES",
+        "fd_opened": false,
+        "label": "raw_masked_read_denied",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/masked-canary.txt"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "tmp_write_denied",
+        "path": "/tmp/qf-r8-no-write-3362353"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "run_write_denied",
+        "path": "/run/qf-r8-no-write-3362353"
+      },
+      {
+        "error": "unable to open database: /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/masked-canary.db",
+        "label": "native_sqlite_masked_attach_denied",
+        "sqlite_errorcode": 14
+      }
+    ],
+    "profile": "FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE",
+    "native_error": null,
+    "native_status": "SOFTWARE_OBSERVATIONS_PASSED_OS_QUALIFICATION_PENDING",
+    "outer_status": "ONSITE_R8_FRESH_HOME_IMPORT_RECOVERY_PASSED",
+    "pins_match": true,
+    "loaded_paths_pins_match": true,
+    "loaded_count": 10,
+    "editable": {
+      "allowed_virtual_paths": [
+        "__editable__.hermes_agent-0.21.5.finder.__path_hook__"
+      ],
+      "installation_anchors": {
+        "agent": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent",
+        "hermes_cli": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli",
+        "tools": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools"
+      },
+      "meaning": "Only deterministic ENOENT for virtual file lookup; no filesystem read or finder call",
+      "module": "__editable___hermes_agent_0_21_5_finder",
+      "source_identity_kind": "ACTUAL_LOADED_SOURCE_OBSERVATION_NOT_NEW_FIXED_SDK_PIN",
+      "source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/__editable___hermes_agent_0_21_5_finder.py",
+      "source_sha256": "6941fbfb2a204e3150d436d11d7c033a7523cecaaa26e6ec8c11a944ed00e980",
+      "status": "OBSERVED_REGISTERED_VIRTUAL_PATH"
+    },
+    "editable_final_rechecked": true,
+    "scratch_fixture": {
+      "cold_prune_executed": false,
+      "historical_recovery_qualified": false,
+      "kind": "SYNTHETIC_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE",
+      "maximum_age_seconds": 3600,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1/sdk-import-recovery-xxudincz/cache/scratch",
+      "preexisting_entries": [],
+      "stamp_ctime_ns": 1791188087287473000,
+      "stamp_device": 64771,
+      "stamp_inode": 1478588,
+      "stamp_mtime_ns": 1791188087287473000,
+      "stamp_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1/sdk-import-recovery-xxudincz/cache/scratch/.last_prune",
+      "stamp_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scratch_fixture_final_verified": true,
+    "scratch_paths_match_home": true,
+    "stamp_time_delta_from_preimport_cutoff_seconds": 0.506284,
+    "denials": [],
+    "logging_warnings": 0,
+    "Python_warnings": 0,
+    "diagnostic_truncations": [
+      false,
+      false
+    ],
+    "non_denied_count": 34,
+    "observation_groups": [
+      {
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "path": "/proc/1/cgroup",
+        "count": 14
+      },
+      {
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "path": "/proc/self/mountinfo",
+        "count": 14
+      },
+      {
+        "kind": "NEW_HOME_DOTENV_LOOKUP_ABSENT",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1/sdk-import-recovery-xxudincz/.env",
+        "count": 1
+      },
+      {
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "path": "/proc/stat",
+        "count": 3
+      },
+      {
+        "kind": "REGISTERED_VIRTUAL_FILE_LOOKUP_ABSENT",
+        "path": "__editable__.hermes_agent-0.21.5.finder.__path_hook__",
+        "count": 2
+      }
+    ],
+    "artifacts": {
+      "logging-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_receipt": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      },
+      "python-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_receipt": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      },
+      "sdk-import.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_receipt": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      },
+      "sdk-import.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches_receipt": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      }
+    },
+    "sqlite_paths": [
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1/sdk-import-recovery-xxudincz/state.db",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1/sdk-import-recovery-xxudincz/state.db",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/isolated-state-r1/sdk-import-recovery-xxudincz/state.db"
+    ],
+    "qualification_flags": {
+      "financial_admission": "HELD",
+      "full_sdk_startup_recovery_qualification": "NOT_GRANTED",
+      "production_adoption": false,
+      "production_config_qualification": false,
+      "AIAgent_constructed": false,
+      "AIAgent_run_executed": false,
+      "provider_dispatch_permitted": false,
+      "provider_execution_requested": false,
+      "software_guard_is_complete_sandbox": false
+    }
+  },
+  "actual_bound_venv_fixture_evidence": {
+    "files": {
+      "TEST_UNIT_PROPERTIES.txt": {
+        "bytes": 9002,
+        "sha256": "79d77be8d59189897d3648859a44788aba984cb727d3f0741b2f36b86e198859"
+      },
+      "TEST_UNIT_JOURNAL_ALL.jsonl": {
+        "bytes": 29101,
+        "sha256": "7316d3ac6b314e4a56d67f518e0537c33d0fb8e85fa22ddb1079e14df7d03f07"
+      }
+    },
+    "unit": "qf-sdk-r11-tests-20261005-r1.service",
+    "pid": 3362733,
+    "invocation": "b14a2a6a65f04405b72a0439fb887c72",
+    "journal_unit_identity_matches": true,
+    "case_count": 16,
+    "passed": 16,
+    "failed": 0,
+    "case_results": [
+      "test_exact_sdk_branch_uses_new_empty_fixture_without_prune (test_scratch_fixture.ScratchFixture.test_exact_sdk_branch_uses_new_empty_fixture_without_prune) ... ok",
+      "test_existing_history_is_never_relabelled_as_empty (test_scratch_fixture.ScratchFixture.test_existing_history_is_never_relabelled_as_empty) ... ok",
+      "test_history_symlink_and_nonprivate_directory_hold (test_scratch_fixture.ScratchFixture.test_history_symlink_and_nonprivate_directory_hold) ... ok",
+      "test_no_pid_or_production_scratch_permission_added (test_scratch_fixture.ScratchFixture.test_no_pid_or_production_scratch_permission_added) ... ok",
+      "test_stamp_drift_future_and_expiry_reject (test_scratch_fixture.ScratchFixture.test_stamp_drift_future_and_expiry_reject) ... ok",
+      "test_unseeded_or_expired_native_branch_still_attempts_prune (test_scratch_fixture.ScratchFixture.test_unseeded_or_expired_native_branch_still_attempts_prune) ... ok",
+      "test_loaded_code_and_source_location_cannot_differ (test_editable_observation.EditableObservation.test_loaded_code_and_source_location_cannot_differ) ... ok",
+      "test_mapping_to_other_installation_fails (test_editable_observation.EditableObservation.test_mapping_to_other_installation_fails) ... ok",
+      "test_matching_filename_outside_actual_venv_fails (test_editable_observation.EditableObservation.test_matching_filename_outside_actual_venv_fails) ... ok",
+      "test_no_placeholder_does_not_invent_a_registration (test_editable_observation.EditableObservation.test_no_placeholder_does_not_invent_a_registration) ... ok",
+      "test_registered_upstream_template_and_mapping_source_are_bound (test_editable_observation.EditableObservation.test_registered_upstream_template_and_mapping_source_are_bound) ... ok",
+      "test_string_without_registered_hook_fails (test_editable_observation.EditableObservation.test_string_without_registered_hook_fails) ... ok",
+      "test_duplicate_inherited_registration_is_isolated_and_restored (test_editable_preexisting.PreexistingEditable.test_duplicate_inherited_registration_is_isolated_and_restored) ... ok",
+      "test_actual_interface_retains_probes_and_enoent_observations_without_admission (test_qualification_probes.QualificationProbes.test_actual_interface_retains_probes_and_enoent_observations_without_admission) ... ok",
+      "test_registration_drift_after_import_fails_with_originals_preserved (test_qualification_probes.QualificationProbes.test_registration_drift_after_import_fails_with_originals_preserved) ... ok",
+      "test_scratch_history_after_import_holds_with_originals_preserved (test_qualification_probes.QualificationProbes.test_scratch_history_after_import_holds_with_originals_preserved) ... ok"
+    ],
+    "summary": [
+      "Ran 16 tests in 2.051s",
+      "OK"
+    ],
+    "exit_code": 0,
+    "MainPID": 0,
+    "ControlPID": 0,
+    "duration_seconds": 2.444339,
+    "unit_properties": {
+      "User": "65534",
+      "Group": "65534",
+      "PrivateNetwork": "yes",
+      "PrivateDevices": "yes",
+      "ProtectSystem": "strict",
+      "ProtectHome": "yes",
+      "NoNewPrivileges": "yes",
+      "CapabilityBoundingSet": "",
+      "AmbientCapabilities": "",
+      "ReadOnlyPaths": "/tmp /var/tmp /run /dev/shm",
+      "ReadWritePaths": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/test-state-r1",
+      "SystemCallFilter": "~accept accept4 bind connect getpeername getsockname getsockopt listen recv recvfrom recvmmsg recvmsg send sendmmsg sendmsg sendto setsockopt shutdown socket socketcall socketpair",
+      "ExecStart": "{ path=/usr/bin/env ; argv[]=/usr/bin/env -i PATH=/usr/bin:/bin HOME=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/test-state-r1 HERMES_HOME=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/test-state-r1 TMPDIR=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/test-state-r1 LANG=C.UTF-8 TZ=Asia/Shanghai PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python -B -m unittest -v test_scratch_fixture test_editable_observation test_editable_preexisting test_qualification_probes ; ignore_errors=no ; start_time=[Mon 2026-10-05 16:16:12 CST] ; stop_time=[Mon 2026-10-05 16:16:15 CST] ; pid=3362733 ; code=exited ; status=0 }",
+      "WorkingDirectory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/candidate",
+      "NRestarts": "0"
+    }
+  },
+  "independent_selected_synthetic_tests": {
+    "python": "3.13.3",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "selected_cases": 7,
+    "nested_editable_cases": 6,
+    "unique_case_count_note": "Seven selected unittest cases; preexisting-registration wrapper runs six affected editable cases internally. Do not call this nineteen or sixteen cases.",
+    "success": true,
+    "failures": 0,
+    "errors": 0,
+    "elapsed_seconds": 0.086953,
+    "output": "test_exact_sdk_branch_uses_new_empty_fixture_without_prune (test_scratch_fixture.ScratchFixture.test_exact_sdk_branch_uses_new_empty_fixture_without_prune) ... ok\ntest_existing_history_is_never_relabelled_as_empty (test_scratch_fixture.ScratchFixture.test_existing_history_is_never_relabelled_as_empty) ... ok\ntest_history_symlink_and_nonprivate_directory_hold (test_scratch_fixture.ScratchFixture.test_history_symlink_and_nonprivate_directory_hold) ... ok\ntest_no_pid_or_production_scratch_permission_added (test_scratch_fixture.ScratchFixture.test_no_pid_or_production_scratch_permission_added) ... ok\ntest_stamp_drift_future_and_expiry_reject (test_scratch_fixture.ScratchFixture.test_stamp_drift_future_and_expiry_reject) ... ok\ntest_unseeded_or_expired_native_branch_still_attempts_prune (test_scratch_fixture.ScratchFixture.test_unseeded_or_expired_native_branch_still_attempts_prune) ... ok\ntest_duplicate_inherited_registration_is_isolated_and_restored (test_editable_preexisting.PreexistingEditable.test_duplicate_inherited_registration_is_isolated_and_restored) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.070s\n\nOK\n",
+    "three_Linux_qualification_cases": "Not rerun on Mac; fixed synthetic sources and Cloud test summary reviewed only.",
+    "scope": "Unmodified R11 tests, exact supplied function excerpts, synthetic roots inside original review directory; no installed SDK/Hub/provider/full old suites."
+  },
+  "assessment": {
+    "runtime_delta": {
+      "changed_file": "qualify_isolated_import.py",
+      "unchanged_from_R10": [
+        "isolation_boundary.py",
+        "editable_observation.py",
+        "official-source-pins.json",
+        "os-preconditions.json"
+      ],
+      "no_new_permissions": "No self/parent/other-PID proc read, broad system-root read, credential, process execution/kill, network, outside write or SQLite ATTACH permission added.",
+      "entry": "Same qualify(installation,sandbox_parent)->(result,code), original venv invocation preserved; four runtime files remain adjacent.",
+      "proof_before_import": "Actual receipt file identities equal all sixteen fixed manifest entries; candidate/installation mounts observed readonly; unchanged R2 harness verifies manifest and actual files before import."
+    },
+    "scratch_fixture": {
+      "preparation": "Only caller's just-created mkdtemp home is used in qualify; mode0700 home/cache/scratch created, direct empty .last_prune exclusively opened O_EXCL|O_NOFOLLOW with mode0600.",
+      "no_history_relabel": "Existing cache/history is not copied, replaced or relabelled. Synthetic stamp is explicitly not a maintenance/prune receipt.",
+      "validations": "Before and after import, lstat verifies actual owner and private directory modes, direct regular stamp uid/mode/nlink/size and device/inode/mtime/ctime identities, age nonfuture <3600s, no other scratch entries.",
+      "native_profile_check": "Pinned actual constants expose .last_prune and interval3600, native _scratch_pruned_once true, native scratch getter root under this fresh home; fixture identity reverified afterwards.",
+      "code_references": [
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py:113",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py:139",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py:180",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/qualify_isolated_import.py:241"
+      ],
+      "source_branch": "Supplied unchanged get_scratch_dir/_prune_scratch_dir_once excerpts show recent stamp returns before prune_scratch_dir; both excerpt hashes match scratch-source-binding declarations.",
+      "source_provenance_limit": "Reviewer verifies delivered excerpts and declared binding consistency. The complete original constants source was not separately reread in this narrow review; actual loaded constants origin/hash is verified by the unchanged pin checker. Complete scratch helper was not newly fetched.",
+      "scope_declaration_not_global_trace": "cold_prune_executed=false is a profile declaration supported for the selected hourly branch, not an independent machine-wide no-maintenance trace.",
+      "actual_stamp": "Actual stamp mtime is approximately0.506284s after the pre-import receipt cutoff; final verification checks its age against the then-current clock. This is not a future-dated maintenance claim.",
+      "just_created_home_limit": "prepare_empty_scratch_fixture is reviewed as called from qualify's new owned home, not as a general repair routine for arbitrary existing directories."
+    },
+    "duplicate_fixture_fix": {
+      "unit_fixture": "All matching inherited path entries and editable module hooks are filtered before adding the synthetic registration. patch cleanup restores surrounding path/hooks/module.",
+      "qualification_child": "Deliberate duplicate inherited synthetic registration is normalized; drift mode removes all placeholder strings rather than one duplicate.",
+      "negative_meaning": "Actual no-placeholder and effective-registration-drift cases now reach their intended preconditions; runtime observation policy itself is unchanged.",
+      "regression": "Actual duplicate inherited registration/restoration wrapper passes; six editable cases run inside it in addition to selected outer tests. Nested executions are not counted as extra unique sixteen-case claims.",
+      "references": [
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/test_editable_observation.py:23",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/test_qualification_probes.py:16",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/test_qualification_probes.py:38",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r11/evidence/sdk-scratch-boundary-r11-20261005/test_editable_preexisting.py:8"
+      ]
+    },
+    "preserved_negative_gates": "Denials, WARNs, Python warnings, stderr, output overflow, truncated diagnostic observations, source/editable/config/stamp drift and preservation failures remain failclosed.",
+    "actual_success_basis": "Not exit0 alone: fixed source/manifest, actual venv/binary, nonroot capability-zero process evidence, 24 OS checks, 10 loaded SDK origin/hash checks, actual editable final recheck, native error=null, zero denies/WARNs/Python warnings, 34 bounded allowed observations, scratch final checks and four complete empty original artifacts all correlate.",
+    "fresh_state_postconditions": "Fixed successful branch also checked native home/process/async DB roots, empty completion queue and zero async_delegations in the fresh database, four final dependency origin/hash/version requirements, and unchanged synthetic config.",
+    "state_limit": "Reviewer did not open the isolated database or Hub source/secret files. Empty state/queue postconditions do not exercise historical tasks.",
+    "journal": "Three same-PID/unit/invocation segments are ordered, two line-max splits are present, reconstructed JSON object equals persistent onsite JSON. Pretty-printed and journal one-line bytes differ as expected; both hashes preserved.",
+    "legacy_labels": {
+      "outer_actual_label": "ONSITE_R8_FRESH_HOME_IMPORT_RECOVERY_PASSED",
+      "native_actual_label": "SOFTWARE_OBSERVATIONS_PASSED_OS_QUALIFICATION_PENDING",
+      "interpretation": "Legacy R8 outer label and generic native OS-pending label are not scope or authority. Actual R11 metadata/payload/manifest plus explicit qualification_profile and independent same-process OS receipt define this limited technical conclusion.",
+      "no_retroactive_PASS": "No R8/R9/R10 cold-prune result is changed or upgraded."
+    },
+    "OS_limit": "Same-process selected native syscall/SQLite canaries and actual properties corroborate the confinement contract for this qualification. Python audit is not an OS sandbox and this is not proof against arbitrary native code.",
+    "test_unit_limit": "The separate fixture unit has bound-venv invocation, configured strict OS properties, linked journal/PID/invocation and sixteen success messages. Its properties are not a new 24-canary process receipt; those actual observations belong to the profile unit.",
+    "fixture_runtime_limit": "Actual sixteen fixtures are synthetic modules/function excerpts and tests, not another full installed SDK execution. Actual installed import is supported separately by PID3362353 receipt."
+  },
+  "immutable_prior_results": {
+    "R8_R9": "Prior limits/failures and tested scopes unchanged.",
+    "R10_actual": "PID3358904 single self-stat denial/exit2 preserved, not rejudged using synthetic recent-maintenance state.",
+    "R10_actual_fixtures": "PID3359600 fourteen pass/two fail/exit1 preserved; R11 sixteen pass is a new fixed fixture result, not replacement of originals.",
+    "prior_independent_reviews": [
+      "/private/tmp/qf-harness-r2-review.0b1WO0/independent-r10-increment-review.json",
+      "/private/tmp/qf-harness-r2-review.0b1WO0/independent-r10-onsite-review.json",
+      "/private/tmp/qf-harness-r2-review.0b1WO0/independent-r10-actual-fixture-review.json"
+    ],
+    "old_paid_probe_costs": "UNKNOWN_UNCHANGED",
+    "SOP2_18": "Navigation/context only, not changed Root/resource/grant authority."
+  },
+  "consumer_handoff": {
+    "intended_consumers": "Existing original Dots/Hermes governance consumers identified by the user.",
+    "allowed_use": "Freeze and hand off this fixed source/evidence plus limited technical JSON; consumer must retain profile and exclusions.",
+    "no_new_actor_or_gate": "This report creates no new reviewer layer, budget, Registry record, task, permission or future self-signature gate.",
+    "does_not_authorize": "No Provider call, expenditure, production adoption, full lifecycle, historical reaping or formal Hermes acceptance.",
+    "no_full_recovery_loop_claim": true
+  },
+  "reviewer_actions": {
+    "Hub_operations": 0,
+    "Provider_calls": 0,
+    "external_transmissions": 0,
+    "production_secret_access": 0,
+    "candidate_edits": 0,
+    "production_writes": 0,
+    "actual_execution_reruns": 0,
+    "old_suite_reruns": 0,
+    "signatures": 0,
+    "local_tests": "Seven selected R11 synthetic test cases in ephemeral roots inside original review directory; wrapper runs six affected editable cases internally.",
+    "persistent_write": "This final independent JSON only, in original private local review directory.",
+    "original_files_modified": false
+  }
+}
