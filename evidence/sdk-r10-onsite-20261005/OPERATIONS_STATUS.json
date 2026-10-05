@@ -1,0 +1,36 @@
+{
+  "observed_bjt": "2026-10-05T16:07:00+08:00",
+  "source": "Actual Mac SSH443 systemctl/df read; no restart or cleanup",
+  "units": [
+    {
+      "id": "qf-sdk-r10-onsite-20261005-r1.service",
+      "MainPID": 0,
+      "ControlPID": 0,
+      "ExecMainStatus": 2,
+      "InvocationID": "9f9b5aaf2f6e45d7b2bd98051e095a02"
+    },
+    {
+      "id": "qf-sdk-r10-tests-20261005-r1.service",
+      "MainPID": 0,
+      "ControlPID": 0,
+      "ExecMainStatus": 1,
+      "InvocationID": "f3ad2b9ec38649e6a0fc43f64c5dcd14"
+    }
+  ],
+  "core_services": {
+    "hermes_gateway": "active",
+    "hub_api": "active",
+    "self_operating_daemon": "active"
+  },
+  "filesystem": {
+    "device": "/dev/vda3",
+    "mount": "/",
+    "total_bytes": 41881894912,
+    "used_bytes": 33464508416,
+    "available_bytes": 6481743872,
+    "df_use_percent": 84,
+    "hard75_target": "WITHDRAWN_NOT_REINSTATED"
+  },
+  "new_provider_calls": 0,
+  "new_economic_results": 0
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "quant-fabric/dots-r10-reception-scope/1",
+  "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "native_turn_id": "01a10b18-c0bb-74ca-a7fc-efcd06a4c441",
+  "observed_bjt": "2026-10-05T16:08:00+08:00",
+  "fixed_source_commit": "48d9856f2ebe2acefc4f568641ee679b548def8b",
+  "actual_actions": [
+    {
+      "native_id": "exec-4190ab24-6308-4970-9380-84b4a82cb0a4",
+      "tool": "github.fetch",
+      "status": "completed",
+      "source": "https://api.github.com/repos/aba415319ming/quant-fabric/commits/48d9856f2ebe2acefc4f568641ee679b548def8b"
+    },
+    {
+      "native_id": "exec-b1e85b48-d538-4614-bd07-364a021a3239",
+      "tool": "github.fetch",
+      "status": "completed",
+      "source": "https://raw.githubusercontent.com/aba415319ming/quant-fabric/48d9856f2ebe2acefc4f568641ee679b548def8b/evidence/sdk-r10-onsite-20261005/INDEPENDENT_ONSITE_REVIEW.json"
+    },
+    {
+      "native_id": "exec-2718354c-4e26-4701-8f26-aaa4b29e101f",
+      "tool": "github.fetch",
+      "status": "completed",
+      "source": "https://raw.githubusercontent.com/aba415319ming/quant-fabric/48d9856f2ebe2acefc4f568641ee679b548def8b/evidence/sdk-r10-onsite-20261005/INDEPENDENT_FIXTURE_REVIEW.json"
+    },
+    {
+      "native_id": "exec-3966c523-7a92-4c06-869d-40c6f9bd5e2b",
+      "tool": "github.add_comment_to_issue",
+      "status": "failed"
+    },
+    {
+      "native_id": "exec-c719ab03-97ba-42de-99a0-e99887e5e656",
+      "tool": "user_message.send_message",
+      "status": "completed"
+    }
+  ],
+  "scope": "Actual fixed source and two reviews read by Dot. Comment publication failed; not a formal acceptance or Registry receipt. No proxy comment or retry here.",
+  "formal_hermes_signature": false,
+  "new_governance_resource_grant": false,
+  "new_economic_results": 0
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "quant-fabric/knowledge-custody-scope/1",
+  "fact_cutoff_bjt": "2026-10-05T16:07:00+08:00",
+  "scope": "R10 onsite and independent increment only; not full knowledge-base backup",
+  "github": {
+    "branch": "codex/collaboration-receipt-20261003",
+    "fixed_evidence_commit": "48d9856",
+    "pushed": true
+  },
+  "hub": {
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/host-evidence",
+    "original_native_home": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1",
+    "live_db_exported": false,
+    "scp_completed": true,
+    "final_index_sync": "PENDING_FINAL_READBACK"
+  },
+  "google01": {
+    "file_id": "1LS2IsOGvQT1_s0LXS17Cym7c64Tyn4cl",
+    "name": "20261005__SDK_R10现场返修__限定恢复与真实剩余反例.md",
+    "bytes": 3429,
+    "sha256": "cf7e3b1a5a258dd6e18dc8b1925346b2e699f63d3fd7b8d0cc1e085e8d00878f",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "full_raw_download_cmp": true
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "scope": "R10 human summary added; prior history retained",
+    "actual_readback": "sed first17 lines verified",
+    "full_backup": false,
+    "agent_adoption": false
+  },
+  "rules": {
+    "version": "SOP2.18",
+    "bytes": 48365,
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "authority_drive": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "retroactive_root_gate_change": false
+  },
+  "governance": {
+    "old_probe_cost": "UNKNOWN",
+    "financial_admission": "HELD",
+    "new_provider_calls": 0,
+    "new_economic_results": 0,
+    "hermes_signature": false,
+    "registry_acceptance": false
+  },
+  "restricted_targets": {
+    "previously_refused_02": "NOT_RETRIED_NOT_PROXY_WRITTEN",
+    "mature_03_promotion": false,
+    "old403": "NOT_RETRIED"
+  },
+  "handoff": {
+    "original_cloud_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "actual_repair_turn": "01a10b0c-6177-730b-8d89-5ab00f217c55",
+    "new_candidate_returned": false,
+    "dots_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "r9_actual_consumption": "https://github.com/aba415319ming/quant-fabric/pull/8#issuecomment-5989975373",
+    "r10_message_delivered": true,
+    "r10_consumer_receipt": "Actual fixed commit and two independent reviews read in Dot turn01a10b18-c0bb-74ca-a7fc-efcd06a4c441; comment publication failed; formal receipt not acquired",
+    "mac_on_site_next_validation": "NOT_YET_HANDED_OFF",
+    "unattended_new_research": false
+  }
+}
