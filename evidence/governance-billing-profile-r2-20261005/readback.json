@@ -1,0 +1,86 @@
+{
+  "schema": "quant-fabric/github-engineering-readback/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+  "payload_tree": "b2be3d3f51fce84efae741dc5fb28997b7c3391d",
+  "matched": 8,
+  "total_bytes": 44711,
+  "files": [
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/billing_profile.py",
+      "size_bytes": 13936,
+      "sha256": "4bed0355156694a032f162da275e5e081d90cbbf9a7ae054ba50880b5810e396",
+      "blob_id": "c2c5ae9ddc85cccdae68e9100370244e6834bcbc",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/test_billing_profile.py",
+      "size_bytes": 9614,
+      "sha256": "3880846cf70fa10e062e40bb547b1e24bbd50c547c21ab0b6cee1ecc91b013cf",
+      "blob_id": "6ed1b7f75f90d5c377633049fc2fe905aa16f32b",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/README.md",
+      "size_bytes": 9103,
+      "sha256": "718b50ab9b3cd59b2dba138380c0bb4fc7b9ed8bf44bdf62be8379510c11c59c",
+      "blob_id": "dd81b66c77a454db35d8afde71893bc3dc744133",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/source-index.json",
+      "size_bytes": 4818,
+      "sha256": "00dffcafed3c704fd5e08fe5bd73f5087e23d658de385eae990c18f729c80054",
+      "blob_id": "318ac02a306a42c0bf3baa11199f17912b91606a",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/source-read-conditions.json",
+      "size_bytes": 1241,
+      "sha256": "73f3896ca748f7ada2b466583462050e4e8c6b807d8c1282b569864019476578",
+      "blob_id": "efe122aef2d3b0a037b2ea600a08d065c75589a6",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/verification.json",
+      "size_bytes": 853,
+      "sha256": "1fff5428da5edbcf0fc257843f9040e5e9128b5015a723b4037a6c745aa78f5b",
+      "blob_id": "cc1b09a1a65aaf884925943f9a351ebdc6ca6b6c",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/tests-r2-first.txt",
+      "size_bytes": 2509,
+      "sha256": "0297d8f4e7ef5e94c77e2596a2a1f9db60f09edeb1fa6712e414dc4472a07a59",
+      "blob_id": "dee8864a179425a6817085db3aa0d57681e6a5b8",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/tests-r2-final.txt",
+      "size_bytes": 2637,
+      "sha256": "fdfb646b2b3ad33a078fa538000b1feef2c02b3c4daa2214841d13af95b67e92",
+      "blob_id": "1d496d4973c1c759704d6166de2c367808270089",
+      "source_commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+      "exact": true
+    }
+  ],
+  "native_create_tree": "SUCCESS_CONFIRMED",
+  "native_create_commit": "SUCCESS_CONFIRMED",
+  "native_update_ref": "SUCCESS_CONFIRMED",
+  "verification": "Native fixed-commit UTF-8 fetch equals frozen original UTF-8 byte content; individual SHA256/bytes and blob IDs retained",
+  "metadata_status_at_construction": "NOT_YET_COMMITTED; later enclosing metadata commit independently verified/reported",
+  "scope": "engineering_custody_only",
+  "financial_admission": "HELD",
+  "provider_calls": 0,
+  "production_execution": false,
+  "real_tokenizer_quote_verified": false
+}

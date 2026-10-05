@@ -1,0 +1,124 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-governance-billing-profile-r2-custody-20261005",
+  "scope": "engineering_custody_only",
+  "commit": "82d23da2d85bc8d4d00c104577723c45c29de10a",
+  "tree": "b2be3d3f51fce84efae741dc5fb28997b7c3391d",
+  "files": [
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/billing_profile.py",
+      "size_bytes": 13936,
+      "sha256": "4bed0355156694a032f162da275e5e081d90cbbf9a7ae054ba50880b5810e396"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/test_billing_profile.py",
+      "size_bytes": 9614,
+      "sha256": "3880846cf70fa10e062e40bb547b1e24bbd50c547c21ab0b6cee1ecc91b013cf"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/README.md",
+      "size_bytes": 9103,
+      "sha256": "718b50ab9b3cd59b2dba138380c0bb4fc7b9ed8bf44bdf62be8379510c11c59c"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/source-index.json",
+      "size_bytes": 4818,
+      "sha256": "00dffcafed3c704fd5e08fe5bd73f5087e23d658de385eae990c18f729c80054"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/source-read-conditions.json",
+      "size_bytes": 1241,
+      "sha256": "73f3896ca748f7ada2b466583462050e4e8c6b807d8c1282b569864019476578"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/verification.json",
+      "size_bytes": 853,
+      "sha256": "1fff5428da5edbcf0fc257843f9040e5e9128b5015a723b4037a6c745aa78f5b"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/tests-r2-first.txt",
+      "size_bytes": 2509,
+      "sha256": "0297d8f4e7ef5e94c77e2596a2a1f9db60f09edeb1fa6712e414dc4472a07a59"
+    },
+    {
+      "path": "evidence/governance-billing-profile-r2-20261005/tests-r2-final.txt",
+      "size_bytes": 2637,
+      "sha256": "fdfb646b2b3ad33a078fa538000b1feef2c02b3c4daa2214841d13af95b67e92"
+    }
+  ],
+  "file_count": 8,
+  "total_bytes": 44711,
+  "production_execution": false,
+  "provider_permission": false,
+  "financial_admission": "HELD",
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "current_actual_quote": null,
+  "runtime_identity": {
+    "python": "3.12.14",
+    "shell": "bash",
+    "system": "Linux",
+    "machine": "x86_64",
+    "routing": "NOT_EXPOSED"
+  },
+  "rules_baseline": {
+    "historical_checkout_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_sop": "2.16",
+    "actual_current_sop": "2.18",
+    "snapshot": {
+      "commit": "7483042c51e9ad57133be17ca711dea5f8c15597",
+      "path": "evidence/sdk-r9-onsite-20261005/SOP_2.18_EXECUTION_SNAPSHOT.md",
+      "size_bytes": 48365,
+      "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+    }
+  },
+  "engineering_baseline": {
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "branch": "codex/r72-recovery-notification",
+    "assumed_merged": false
+  },
+  "construction_parent": "6477e493200660660038869209455e52c9d93c35",
+  "source_index": "evidence/governance-billing-profile-r2-20261005/source-index.json",
+  "implementation": {
+    "new_files": [
+      "billing_profile.py"
+    ],
+    "real_profile_producer": "build_profile",
+    "real_profile_consumer": "quote / verify_quote",
+    "official_ABI": "ChatCompletionRequest.convert -> DeepseekV41Encoding.render_conversation -> with_tokenizer.encode; Tokenizer.from_str and encode",
+    "input_token_bound": "FULL_RENDERED_PROMPT_AND_ACTUAL_MATCHING_TOKENIZER; NO_BYTE_HEURISTIC",
+    "output_cap": "DOCUMENTED_max_tokens_ONLY",
+    "quote_permission_separate": true,
+    "existing_r1_code_or_guard_or_CAS_modified": false,
+    "source_trust": "independently fixed release-index expected SHA; neither self profile integer nor future candidate signature",
+    "real_artifact_execution": "NOT_PERFORMED_MISSING_RUNTIME_AND_CURRENT_TOKENIZER"
+  },
+  "tests": {
+    "command": "python -m unittest -v test_billing_profile",
+    "tests": 17,
+    "exit_code": 0,
+    "shell_cell": "db34b0",
+    "scope": "NEW_PROFILE_RELEASE_ABI_ONLY",
+    "evidence": "SYNTHETIC_ABI_AND_MEASUREMENT_DOUBLES; NOT_REAL_PROVIDER_TOKENIZER",
+    "old_27_or_CAS_suite_rerun": false
+  },
+  "unmet_technical_inputs": [
+    "Current DeepSeek-V4.1-Flash tokenizer.json original bytes and immutable source SHA/revision, or proven semantic equivalence to official bundle",
+    "Pinned deepseek-recipe 0.1.0 native extension build provenance and actual runtime files",
+    "Independent source release-index pin/model-alias applicability and matching fresh CNY tariff observation window"
+  ],
+  "remaining_authority": "ORIGINAL_APPLICABLE_FINITE_FEE_DECISION_UPSTREAM_RESOURCE_AND_ATOMIC_FINANCIAL_CONSUMER; NOT_OPENED_BY_QUOTE",
+  "native_source_failures": "evidence/governance-billing-profile-r2-20261005/source-read-conditions.json",
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "governance_provider_run": "NOT_RUN_FINANCIAL_HELD",
+  "queue_registered": false,
+  "merge": false,
+  "deploy": false,
+  "request002": false,
+  "old_paid_group_extended": false,
+  "recipient": "Mac onsite integrator / original Hermes governance, Dot continuity custody"
+}
