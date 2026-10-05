@@ -1,0 +1,9 @@
+{
+  "scope": "new isolated home only; no production secret opened",
+  "home": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r9-qualification-20261005/isolated-state-r1/sdk-import-recovery-ckj2nkq3",
+  "home_mode": "0o700",
+  "home_owner": 65534,
+  "env_exists": false,
+  "config_sha256": "d1fd2169c727d0924d9d8a8d6decf151904b36a3ae5ad97c44ae98b88ae68f95",
+  "state_db_size": 167936
+}
