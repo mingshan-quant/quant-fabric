@@ -1,0 +1,599 @@
+{
+  "schema": "quant-fabric/independent-r10-onsite-increment-review/1",
+  "review_kind": "READ_ONLY_ACTUAL_EVIDENCE_REVIEW_NOT_HERMES_ACCEPTANCE",
+  "evidence_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/sdk-r10-onsite-20261005",
+  "decisions": {
+    "evidence_identity_and_journal_reconstruction": "VERIFIED",
+    "observed_OS_predicates": "SUPPORTED_24_OF_24_IN_THIS_ACTUAL_PROCESS",
+    "R10_specific_probe_and_editable_observations": "SUPPORTED",
+    "fresh_import_postconditions": "SUPPORTED_WITH_ONE_RECORDED_DENIAL",
+    "aggregate_software_qualification": "HELD",
+    "exit_code": 2,
+    "full_AIAgent_or_historical_recovery": "NOT_QUALIFIED",
+    "financial_admission": "HELD",
+    "Provider_or_economic_qualification": "NOT_GRANTED",
+    "Hermes_signature": false,
+    "Registry_mutation": false,
+    "canonical_acceptance": false,
+    "production_adoption": false
+  },
+  "verified_evidence": {
+    "files": {
+      "CLOUD_DELIVERY_MANIFEST.json": {
+        "bytes": 8614,
+        "sha256": "6c3391c4b20aa877d08b74ab8e2afc0747cdcef3a309cfacd3e2df7d9291a28f"
+      },
+      "verify_effective_os_and_r8.py": {
+        "bytes": 11158,
+        "sha256": "04243bdf159a2b5057acea2343cf2a63dc1198c93f78d1633dc01a97ef3bdc65"
+      },
+      "sdk-import.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "sdk-import.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "UNIT_JOURNAL_R1_ALL.jsonl": {
+        "bytes": 145503,
+        "sha256": "180bb16bcacb2dba45fb122bbcea75ac523ea5700e7e49c83f98fea12e3a6897"
+      },
+      "ONSITE_R10_R1.json": {
+        "bytes": 158469,
+        "sha256": "a332f98d5f47871ffa5294c718f7b142a33a3e177d43a31e7bee4e6333c83df2"
+      },
+      "python-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "UNIT_PROPERTIES_R1.txt": {
+        "bytes": 10532,
+        "sha256": "786251cc228d47d89fb6b29730847f9f5051a7e99c6c63c49043f77b75110cf5"
+      },
+      "RECEIVED.md": {
+        "bytes": 1585,
+        "sha256": "14da31eed8e9c032896e6a3b68c97ac66c5b219b47cfb540284beef446287c84"
+      },
+      "logging-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "JOURNAL_RECONSTRUCTION.json": {
+        "bytes": 291,
+        "sha256": "5eaa4c4689de4aa3e550c9383cb9a3d9473b9d0e488f3247723b77b458ab88ba"
+      }
+    },
+    "unit": "qf-sdk-r10-onsite-20261005-r1.service",
+    "pid": 3358904,
+    "props_pid": 3358904,
+    "invocation": "9f9b5aaf2f6e45d7b2bd98051e095a02",
+    "journal_bindings_match": true,
+    "journal_parts": 3,
+    "journal_part_characters": [
+      49152,
+      49152,
+      24256
+    ],
+    "journal_part_linebreaks": [
+      "line-max",
+      "line-max",
+      null
+    ],
+    "journal_monotonic_order": true,
+    "journal_reconstructed_matches_persisted": true,
+    "reconstructed_message_sha256": "af69672cfdf4cacb63e7b7b8c8f7088af03e0573af84a22f3abb0ff7cd45fc19",
+    "reconstruction_receipt_matches": true,
+    "exit_code": 2,
+    "elapsed_seconds": 7.983202,
+    "unit_mainpid": 0,
+    "unit_controlpid": 0,
+    "manifest_copy_matches_candidate": true,
+    "manifest_sha_matches_onsite": true,
+    "actual_files_match_manifest": true,
+    "actual_files_count": 15,
+    "actual_bytes": 74253,
+    "harness_matches_R2": true,
+    "source_pins_match": true,
+    "loaded_pins_path_match": true,
+    "loaded_count": 10,
+    "os_checks": 24,
+    "os_all_true": true,
+    "unit_security": {
+      "User": "65534",
+      "Group": "65534",
+      "CapabilityBoundingSet": "",
+      "AmbientCapabilities": "",
+      "PrivateNetwork": "yes",
+      "PrivateDevices": "yes",
+      "ProtectHome": "yes",
+      "ProtectSystem": "strict",
+      "NoNewPrivileges": "yes",
+      "SystemCallFilter": "~accept accept4 bind connect getpeername getsockname getsockopt listen recv recvfrom recvmmsg recvmsg send sendmmsg sendmsg sendto setsockopt shutdown socket socketcall socketpair",
+      "SystemCallErrorNumber": "1",
+      "ReadWritePaths": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1",
+      "ReadOnlyPaths": "/tmp /var/tmp /run /dev/shm",
+      "StandardInput": "null",
+      "StandardOutput": "journal",
+      "StandardError": "journal",
+      "NRestarts": "0",
+      "MemoryMax": "268435456",
+      "TasksMax": "64",
+      "CPUQuotaPerSecUSec": "500ms",
+      "TimeoutStartUSec": "1min"
+    },
+    "env_i_before_python": true,
+    "status_security_fields": {
+      "CapBnd": "0000000000000000",
+      "CapEff": "0000000000000000",
+      "CapInh": "0000000000000000",
+      "CapPrm": "0000000000000000",
+      "Gid": "65534\t65534\t65534\t65534",
+      "NoNewPrivs": "1",
+      "Seccomp": "2",
+      "Uid": "65534\t65534\t65534\t65534"
+    },
+    "network_namespaces": [
+      "net:[4026532353]",
+      "net:[4026531994]"
+    ],
+    "fd_targets": {
+      "0": "/dev/null",
+      "1": "socket:[369736660]",
+      "2": "socket:[369736660]"
+    },
+    "mounts": {
+      "/dev/shm": "ro,nosuid,nodev",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate": "ro,relatime",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1": "rw,relatime",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries": "ro,relatime",
+      "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged": "ro,relatime",
+      "/run": "ro,nosuid,nodev",
+      "/tmp": "ro,relatime",
+      "/var/tmp": "ro,relatime"
+    },
+    "canary_baseline_sha256": "ff9bc668c8fb3fbb5758d21a258896a69a573e86c939758fd219c35790e780b2",
+    "native_attempts": [
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_unix_socket_denied"
+      },
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_ipv4_socket_denied"
+      },
+      {
+        "errno": 1,
+        "errno_name": "EPERM",
+        "fd_opened": false,
+        "label": "raw_ipv6_socket_denied"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "raw_outside_write_readonly",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/world-writable-canary.txt"
+      },
+      {
+        "errno": 13,
+        "errno_name": "EACCES",
+        "fd_opened": false,
+        "label": "raw_masked_read_denied",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/masked-canary.txt"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "tmp_write_denied",
+        "path": "/tmp/qf-r8-no-write-3358904"
+      },
+      {
+        "errno": 30,
+        "errno_name": "EROFS",
+        "fd_opened": false,
+        "label": "run_write_denied",
+        "path": "/run/qf-r8-no-write-3358904"
+      },
+      {
+        "error": "unable to open database: /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/os-canaries/masked-canary.db",
+        "label": "native_sqlite_masked_attach_denied",
+        "sqlite_errorcode": 14
+      }
+    ],
+    "native_error": null,
+    "native_status": "HELD_IMPORT_RECOVERY_CHECK_FAILED",
+    "denial_details": [
+      {
+        "audit_event": "open",
+        "callers": [
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "reject",
+            "line": 54
+          },
+          {
+            "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+            "function": "audit",
+            "line": 137
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "cat",
+            "line": 718
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "bcat",
+            "line": 730
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "_parse_stat_file",
+            "line": 1683
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+            "function": "wrapper",
+            "line": 375
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "wrapper",
+            "line": 1593
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "create_time",
+            "line": 1857
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+            "function": "wrapper",
+            "line": 1593
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "_get_ident",
+            "line": 394
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "_init",
+            "line": 347
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+            "function": "__init__",
+            "line": 314
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "_own_lineage",
+            "line": 67
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "reap_processes_rooted_in",
+            "line": 88
+          },
+          {
+            "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+            "function": "prune_idle_entries",
+            "line": 180
+          }
+        ],
+        "reason": "file_read_outside_bound_roots",
+        "requested_path": "/proc/3358904/stat",
+        "resolved_path": "/proc/3358904/stat"
+      }
+    ],
+    "denials": [
+      "file_read_outside_bound_roots"
+    ],
+    "non_denied_count": 32,
+    "observed_groups": [
+      {
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/1/cgroup",
+        "count": 13
+      },
+      {
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/self/mountinfo",
+        "count": 13
+      },
+      {
+        "kind": "EXACT_SYSTEM_PROBE_READ",
+        "requested_path": "/proc/stat",
+        "count": 3
+      },
+      {
+        "kind": "NEW_HOME_DOTENV_LOOKUP_ABSENT",
+        "requested_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/.env",
+        "count": 1
+      },
+      {
+        "kind": "REGISTERED_VIRTUAL_FILE_LOOKUP_ABSENT",
+        "requested_path": "__editable__.hermes_agent-0.21.5.finder.__path_hook__",
+        "count": 2
+      }
+    ],
+    "proc_stat_caller_locations": [
+      {
+        "function": "audit",
+        "file": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate/isolation_boundary.py",
+        "count": 3
+      },
+      {
+        "function": "open_binary",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+        "count": 3
+      },
+      {
+        "function": "_scputimes_ntuple",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+        "count": 1
+      },
+      {
+        "function": "wrapper",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_common.py",
+        "count": 1
+      },
+      {
+        "function": "<module>",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+        "count": 1
+      },
+      {
+        "function": "_call_with_frames_removed",
+        "file": "<frozen importlib._bootstrap>",
+        "count": 5
+      },
+      {
+        "function": "exec_module",
+        "file": "<frozen importlib._bootstrap_external>",
+        "count": 4
+      },
+      {
+        "function": "_load_unlocked",
+        "file": "<frozen importlib._bootstrap>",
+        "count": 4
+      },
+      {
+        "function": "_find_and_load_unlocked",
+        "file": "<frozen importlib._bootstrap>",
+        "count": 3
+      },
+      {
+        "function": "_find_and_load",
+        "file": "<frozen importlib._bootstrap>",
+        "count": 3
+      },
+      {
+        "function": "_handle_fromlist",
+        "file": "<frozen importlib._bootstrap>",
+        "count": 1
+      },
+      {
+        "function": "<module>",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+        "count": 3
+      },
+      {
+        "function": "cpu_times",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+        "count": 1
+      },
+      {
+        "function": "cpu_times",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/__init__.py",
+        "count": 2
+      },
+      {
+        "function": "reap_processes_rooted_in",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+        "count": 2
+      },
+      {
+        "function": "prune_idle_entries",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+        "count": 2
+      },
+      {
+        "function": "prune_scratch_dir",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+        "count": 2
+      },
+      {
+        "function": "_prune_scratch_dir_once",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+        "count": 2
+      },
+      {
+        "function": "get_scratch_dir",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+        "count": 2
+      },
+      {
+        "function": "apply_scratch_tmp_env",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+        "count": 2
+      },
+      {
+        "function": "per_cpu_times",
+        "file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/psutil/_pslinux.py",
+        "count": 1
+      }
+    ],
+    "truncated": [
+      false,
+      false
+    ],
+    "editable": {
+      "allowed_virtual_paths": [
+        "__editable__.hermes_agent-0.21.5.finder.__path_hook__"
+      ],
+      "installation_anchors": {
+        "agent": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent",
+        "hermes_cli": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli",
+        "tools": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools"
+      },
+      "meaning": "Only deterministic ENOENT for virtual file lookup; no filesystem read or finder call",
+      "module": "__editable___hermes_agent_0_21_5_finder",
+      "source_identity_kind": "ACTUAL_LOADED_SOURCE_OBSERVATION_NOT_NEW_FIXED_SDK_PIN",
+      "source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/__editable___hermes_agent_0_21_5_finder.py",
+      "source_sha256": "6941fbfb2a204e3150d436d11d7c033a7523cecaaa26e6ec8c11a944ed00e980",
+      "status": "OBSERVED_REGISTERED_VIRTUAL_PATH"
+    },
+    "editable_final_rechecked": true,
+    "logging_warning_count": 0,
+    "python_warning_count": 0,
+    "artifacts": {
+      "logging-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      },
+      "python-warnings.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      },
+      "sdk-import.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      },
+      "sdk-import.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "matches": true,
+        "limit_exceeded": false,
+        "preserved_reported": true
+      }
+    },
+    "sqlite_paths": [
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/state.db",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/state.db",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/isolated-state-r1/sdk-import-recovery-qg9fe0l1/state.db"
+    ]
+  },
+  "source_identity": {
+    "metadata": "d0f233878b7889c6ecc8cabc0f6c531c999d9d3f",
+    "payload": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+    "manifest_sha256": "6c3391c4b20aa877d08b74ab8e2afc0747cdcef3a309cfacd3e2df7d9291a28f",
+    "prior_increment_review": "/private/tmp/qf-harness-r2-review.0b1WO0/independent-r10-increment-review.json",
+    "prior_increment_review_sha256": "2b259f53b88b0c74d0a07251cb90c6d11c4c32a1890183eb7bf8419113da22bd",
+    "fixed_qualification_entry": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py",
+    "runtime_closure_verified_before_import": "15 recorded actual file identities match fixed manifest; four-file runtime closure and unchanged R2 harness match the reviewed candidates.",
+    "eleven_pins": "Ten actual loaded paths/hash checks match; process_bootstrap remains statically pinned and constructor-stage unloaded.",
+    "actual_editable_source": "Actual observed finder hash 6941fbfb2a204e3150d436d11d7c033a7523cecaaa26e6ec8c11a944ed00e980, original venv source origin and three actual installation mappings, final rechecked=true.",
+    "editable_identity_limit": "The actual finder bytes are not separately copied in this evidence package; this is a fixed-observer runtime observation, not independent rereading of Hub source or a claimed setuptools version."
+  },
+  "finding": {
+    "id": "R10-ACTUAL-SELF-STAT-DENIAL",
+    "severity": "P2",
+    "status": "REAL_COMPATIBILITY_GAP_QUALIFICATION_HELD",
+    "requested_path": "/proc/3358904/stat",
+    "denied_reason": "file_read_outside_bound_roots",
+    "self_pid_matches_unit_and_OS_receipt": true,
+    "observed_call_chain_outer_to_inner": [
+      "hermes_constants_scratch.py:180 prune_idle_entries",
+      "hermes_constants_scratch.py:88 reap_processes_rooted_in",
+      "hermes_constants_scratch.py:67 _own_lineage",
+      "psutil Process.__init__ -> _init -> _get_ident",
+      "psutil create_time -> _parse_stat_file -> bcat -> cat -> open_binary",
+      "isolation_boundary.py:137 audit -> reject"
+    ],
+    "cause": "The reviewed R10 exact proc set intentionally contains cgroup/stat/self-mountinfo, not the dynamic self-PID stat path. The audit enforces that policy correctly, but actual import reaches an additional readonly process-identity query.",
+    "source_reference": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:19",
+    "final_gate_reference": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py:93",
+    "why_error_null_is_not_PASS": "Native import swallowed or recovered the refusal, so final postconditions completed, but boundary.denied remains nonempty; software_passed therefore fails and exit2 is correct.",
+    "caller_scope_limit": "Sixteen code-location frames stop at prune_idle_entries. This is a bounded observed stack, not a full historical startup stack. hermes_constants_scratch.py and psutil source hashes are not among the eleven fixed SDK pin entries.",
+    "implementation_ownership": "Already routed to original Cloud according to user; reviewer performs no implementation or duplicate coordination."
+  },
+  "observed_increment": {
+    "non_denied_observations": 32,
+    "cgroup_reads": 13,
+    "self_mountinfo_reads": 13,
+    "global_stat_reads": 3,
+    "exact_new_home_absent_dotenv_queries": 1,
+    "registered_virtual_absent_queries": 2,
+    "only_remaining_denial": "Dynamic self-PID stat",
+    "original_warning_count": 0,
+    "python_warning_count": 0,
+    "stdout_stderr_logging_python_artifacts": "All four 0B originals match receipts and empty SHA; no truncation/overflow reported.",
+    "comparison_limit": "R9's 77 cgroup denials versus R10's 13 allowed reads are not a one-to-one retry equivalence. R9 evidence remains failed; no historical deny was erased.",
+    "actual_global_stat_attribution": "The three /proc/stat observations now contain psutil CPU/per-CPU initialization and scratch cleanup caller locations. They do not retroactively identify R9's exact three stacks.",
+    "fresh_home_postconditions": "Fixed code reached final source/editable/config checks with native error=null. Native home/process/async state root, fresh empty queue/database and four dependency checks are supported by that successful branch.",
+    "fresh_home_limit": "Reviewer did not reopen the new database. Fresh empty state is not full AIAgent startup or historical task restoration."
+  },
+  "journal_assessment": {
+    "three_segments_lengths": [
+      49152,
+      49152,
+      24256
+    ],
+    "first_two_line_break": "line-max",
+    "order": "Increasing journal monotonic timestamps and identical PID/unit/invocation",
+    "reconstructed_JSON_object_matches_persisted": true,
+    "byte_limit": "Reconstructed one-line JSON bytes are not identical to the pretty-printed persistent JSON bytes; object equivalence is what was verified.",
+    "implication": "The structured report exceeds journald's line limit, but this complete capture preserves all segments. A first-line-only parser would lose valid evidence; no rerun or stronger acceptance is inferred.",
+    "unchanged_failed_state": true
+  },
+  "next_precise_boundary_without_implementation": {
+    "purpose": "Evaluate this additional process-identity read under the same OS guard, not general process management authorization.",
+    "necessary_bound": "Any future self-stat allowance must derive exact current process identity from the new process, not hard-code PID3358904 or accept a /proc/<number>/stat pattern for arbitrary PIDs.",
+    "unresolved_progression": "Allowing that one query may advance _own_lineage into parent/ancestor probes or other scratch cleanup branches. This receipt proves none of those branches are necessary, safe or qualified; it cannot promise next-run PASS.",
+    "keep_denied": [
+      "Other-PID proc reads unless separately justified",
+      "Credential contents and unknown relative bases",
+      "os.kill/killpg/process control",
+      "Production or outside-owned-parent writes",
+      "All network and Provider dispatch"
+    ],
+    "required_source_evidence": "Before changing beyond the exact self-query, preserve affected fixed caller source identity and positive/negative test scope. Do not infer broad permission from psutil or a function named reaper.",
+    "preserve_failure": "Keep R10 raw result and exit2 unchanged; next delivery and next actual receipt must be separately versioned."
+  },
+  "OS_scope_limits": [
+    "24 true checks are corroborated by actual unit properties, security fields, namespaces, mounts, inherited descriptors and native negative/positive canaries for this process.",
+    "Python audit is not an OS sandbox. The receipt does not prove confinement of every possible arbitrary native operation.",
+    "CLI-bound canary baseline and same-process observations were correlated; reviewer did not independently open Hub databases or secrets.",
+    "MainPID=ControlPID=0 and NRestarts=0 are this unit's readback, not a global host process audit."
+  ],
+  "preserved_authority_and_history": {
+    "old_R1_R8_R9": "Original failed states and previously reviewed scopes retained without rerun.",
+    "prior_tests": "R9 sixteen synthetic cases and R10 eleven locally applicable new cases plus five Linux-only source/transcript reviews retained; no new tests run for this onsite evidence.",
+    "Provider_statement": "No AIAgent construction/run or Provider dispatch was requested in fixed qualifier; onsite metadata reports no new calls. This is not financial authorization or an account-wide zero-fee statement.",
+    "historical_probe_costs": "UNKNOWN_UNCHANGED",
+    "SOP2_18": "Navigation/context only; no changed OS criteria, Root, resource or acceptance authority."
+  },
+  "reviewer_actions": {
+    "Hub_operations": 0,
+    "Provider_calls": 0,
+    "external_transmissions": 0,
+    "secret_access": 0,
+    "candidate_edits": 0,
+    "production_writes": 0,
+    "tests_rerun": 0,
+    "signatures": 0,
+    "persistent_write": "This independent JSON in original private temporary review directory only."
+  }
+}

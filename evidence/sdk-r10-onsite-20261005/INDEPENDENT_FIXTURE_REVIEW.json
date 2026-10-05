@@ -1,0 +1,130 @@
+{
+  "schema": "quant-fabric/independent-r10-actual-fixture-review/1",
+  "review_kind": "READ_ONLY_SOURCE_AND_ACTUAL_TRANSCRIPT_REVIEW",
+  "decision": {
+    "actual_test_result": "14_PASS_2_FAIL_EXIT1_PRESERVED",
+    "two_failures_classification": "FIXTURE_PRECONDITION_CONTAMINATION_SUPPORTED_BY_SOURCE_AND_FAILURE_OUTPUT",
+    "production_registration_rule_bug_proved": false,
+    "targeted_negative_test_coverage": "NOT_ESTABLISHED_IN_THIS_INSTALLED_VENV_FOR_THE_TWO_FAILED_CASES",
+    "actual_R10_native_qualification": "HELD_ONE_SELF_STAT_DENIAL_EXIT2_UNCHANGED",
+    "canonical_acceptance": false,
+    "Hermes_signature": false,
+    "Registry_mutation": false,
+    "finance": "HELD"
+  },
+  "actual_test_evidence": {
+    "files": {
+      "TEST_UNIT_PROPERTIES.txt": {
+        "bytes": 8970,
+        "sha256": "4ed8933961f3226b9df816e08453e9969db31280bee18ddc83f757e632f886dd"
+      },
+      "TEST_UNIT_JOURNAL_ALL.jsonl": {
+        "bytes": 50143,
+        "sha256": "a2634711666d696d2608ef899da3d2b28e45b91a87213f9ed82a38a697f3034b"
+      }
+    },
+    "pid": 3359600,
+    "unit": "qf-sdk-r10-tests-20261005-r1.service",
+    "invocation": "f3ad2b9ec38649e6a0fc43f64c5dcd14",
+    "journal_identity_matches": true,
+    "cases": 16,
+    "passed": 14,
+    "failed": 2,
+    "case_results": [
+      "test_absence_race_does_not_resume_native_open (test_probe_compatibility.ProbeCompatibility.test_absence_race_does_not_resume_native_open) ... ok",
+      "test_absent_dotenv_lookup_is_not_a_secret_read_or_write_permission (test_probe_compatibility.ProbeCompatibility.test_absent_dotenv_lookup_is_not_a_secret_read_or_write_permission) ... ok",
+      "test_exact_proc_reads_and_fd_positive_unknown_alias_and_writes_refused (test_probe_compatibility.ProbeCompatibility.test_exact_proc_reads_and_fd_positive_unknown_alias_and_writes_refused) ... ok",
+      "test_present_secret_dangling_symlink_and_descriptor_are_refused (test_probe_compatibility.ProbeCompatibility.test_present_secret_dangling_symlink_and_descriptor_are_refused) ... ok",
+      "test_real_proc_helper_and_allowlist_parser_do_not_add_approval (test_probe_compatibility.ProbeCompatibility.test_real_proc_helper_and_allowlist_parser_do_not_add_approval) ... ok",
+      "test_registered_virtual_absent_is_enoent_even_with_outside_dirfd (test_probe_compatibility.ProbeCompatibility.test_registered_virtual_absent_is_enoent_even_with_outside_dirfd) ... ok",
+      "test_virtual_materialized_and_unregistered_placeholder_remain_refused (test_probe_compatibility.ProbeCompatibility.test_virtual_materialized_and_unregistered_placeholder_remain_refused) ... ok",
+      "test_warning_denial_stderr_overflow_and_incomplete_diagnostics_still_held (test_probe_compatibility.ProbeCompatibility.test_warning_denial_stderr_overflow_and_incomplete_diagnostics_still_held) ... ok",
+      "test_loaded_code_and_source_location_cannot_differ (test_editable_observation.EditableObservation.test_loaded_code_and_source_location_cannot_differ) ... ok",
+      "test_mapping_to_other_installation_fails (test_editable_observation.EditableObservation.test_mapping_to_other_installation_fails) ... ok",
+      "test_matching_filename_outside_actual_venv_fails (test_editable_observation.EditableObservation.test_matching_filename_outside_actual_venv_fails) ... ok",
+      "test_no_placeholder_does_not_invent_a_registration (test_editable_observation.EditableObservation.test_no_placeholder_does_not_invent_a_registration) ... FAIL",
+      "test_registered_upstream_template_and_mapping_source_are_bound (test_editable_observation.EditableObservation.test_registered_upstream_template_and_mapping_source_are_bound) ... ok",
+      "test_string_without_registered_hook_fails (test_editable_observation.EditableObservation.test_string_without_registered_hook_fails) ... ok",
+      "test_actual_interface_retains_probes_and_enoent_observations_without_admission (test_qualification_probes.QualificationProbes.test_actual_interface_retains_probes_and_enoent_observations_without_admission) ... ok",
+      "test_registration_drift_after_import_fails_with_originals_preserved (test_qualification_probes.QualificationProbes.test_registration_drift_after_import_fails_with_originals_preserved) ... FAIL"
+    ],
+    "summary": [
+      "AssertionError: {'status': 'OBSERVED_REGISTERED_VIRTUAL_PATH', 'modul[1547 chars]PIN'} != {'status': 'NOT_REGISTERED', 'allowed_virtual_paths': []}",
+      "AssertionError: 0 != 2",
+      "Ran 16 tests in 2.791s",
+      "FAILED (failures=2)"
+    ],
+    "exit_status": 1,
+    "MainPID": 0,
+    "ControlPID": 0,
+    "properties": {
+      "User": "65534",
+      "Group": "65534",
+      "PrivateNetwork": "yes",
+      "PrivateDevices": "yes",
+      "ProtectSystem": "strict",
+      "NoNewPrivileges": "yes",
+      "CapabilityBoundingSet": "",
+      "AmbientCapabilities": "",
+      "ReadWritePaths": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/test-state-r1",
+      "ReadOnlyPaths": "/tmp /var/tmp /run /dev/shm",
+      "SystemCallFilter": "~accept accept4 bind connect getpeername getsockname getsockopt listen recv recvfrom recvmmsg recvmsg send sendmmsg sendmsg sendto setsockopt shutdown socket socketcall socketpair",
+      "ExecStart": "{ path=/usr/bin/env ; argv[]=/usr/bin/env -i PATH=/usr/bin:/bin HOME=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/test-state-r1 HERMES_HOME=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/test-state-r1 TMPDIR=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/test-state-r1 LANG=C.UTF-8 TZ=Asia/Shanghai PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python -B -m unittest -v test_probe_compatibility test_editable_observation test_qualification_probes ; ignore_errors=no ; start_time=[Mon 2026-10-05 15:54:17 CST] ; stop_time=[Mon 2026-10-05 15:54:20 CST] ; pid=3359600 ; code=exited ; status=1 }",
+      "WorkingDirectory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r10-qualification-20261005/candidate",
+      "NRestarts": "0"
+    }
+  },
+  "findings": [
+    {
+      "severity": "P2",
+      "title": "no_placeholder negative fixture retains a placeholder inherited from the installed venv",
+      "fixture_setup": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/test_editable_observation.py:23",
+      "fixture_negative": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/test_editable_observation.py:37",
+      "production_rule": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/editable_observation.py:10",
+      "mechanism": "setUp creates sys.path as list(original sys.path)+[PLACEHOLDER]. list.remove deletes only the first matching string. If the installed venv originally registered the placeholder, one remains.",
+      "actual_output": "Expected NOT_REGISTERED but observed OBSERVED_REGISTERED_VIRTUAL_PATH.",
+      "inference": "Given the fixed remove/observe sequence and early absence predicate, the observed result supports residual placeholder membership; the no-placeholder precondition was false, rather than the observer inventing a registration.",
+      "evidence_limit": "The test journal does not contain a direct prefixture sys.path count. Exact duplicate count is inferred from source behavior and failure output, not a separate on-host inspection.",
+      "minimal_required_validation": "Fixture must establish and assert its intended absence/registration state independently of inherited installed sys.path, then validate both absence and unknown-registration refusal. Do not weaken the runtime rule to obtain a test PASS."
+    },
+    {
+      "severity": "P2",
+      "title": "registration_drift fixture removes one duplicate without changing effective registration",
+      "fixture_setup": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/test_qualification_probes.py:31",
+      "fixture_mutation": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/test_qualification_probes.py:49",
+      "expected_assertion": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/test_qualification_probes.py:83",
+      "production_rule": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py:183",
+      "mechanism": "The fresh bound-venv child starts with its actual editable placeholder and appends the synthetic placeholder. Removing one matching string can leave the same placeholder, synthetic module/hook and installation mappings valid.",
+      "actual_output": "Expected code2 but actual code0.",
+      "rule_semantics": "The runtime comparison checks the effective observed source/registered hook/mappings/membership result, not exact multiplicity of identical sys.path strings. Removing only a duplicate is not the intended removal of effective registration.",
+      "conclusion": "This failure does not demonstrate acceptance of an unknown source, detached hook or drifted mapping. It demonstrates that the negative fixture failed to introduce the specified effective drift.",
+      "minimal_required_validation": "Assert that the chosen registration/source/hook/mapping invariant actually changes in the synthetic fixture; obtain failure with originals preserved under bound venv. Preserve an inherited-registration/duplicate scenario as an explicit fixture regression."
+    }
+  ],
+  "scopes_and_limits": {
+    "test_unit_vs_actual_unit": "Test PID3359600/unit qf-sdk-r10-tests-20261005-r1.service is separate from actual import PID3358904. Test exit1 is unittest failure, not actual qualifier exit2.",
+    "OS": "Test unit properties support configured nonroot/cap0/private network/strict readonly/socket protections. No new process-level 24-canary receipt for the fixture unit is claimed; those observations belong to the separate actual import unit.",
+    "version": "The test ExecStart binds the original venv path; exact version3.11 is supplied by onsite context and consistent with actual import evidence, not newly queried on Hub.",
+    "custody": "Failure stack names/lines match the previously verified fixed R10 fixture sources. This test unit does not separately record pre-import manifest file hashes; the earlier actual import file identity receipt remains distinct.",
+    "other_fourteen": "Actual transcript supports fourteen passed cases, including exact Linux proc/descriptor behavior and the positive synthetic qualification interface; no full installed SDK startup is inferred.",
+    "Cloud_and_Mac": "Cloud3.12 sixteen passes and earlier Mac eleven passes retain their original scope and do not override these actual installed-venv failures.",
+    "history": "Original counterexamples and raw transcripts remain unchanged. R1/R8/R9 limits and old paid-cost UNKNOWN are preserved.",
+    "R11": "Implementation remains with original Cloud. No unreleased R11 candidate reviewed or inferred successful."
+  },
+  "related_report": {
+    "path": "/private/tmp/qf-harness-r2-review.0b1WO0/independent-r10-onsite-review.json",
+    "sha256": "ac51be1ddd47c067e8f33d89b3eb9717179f541e4832101f5638c51b75720031",
+    "remaining_actual_gap": "Exact current-PID stat readonly query during scratch/psutil process identity; not a permission for other-PID reads or process management."
+  },
+  "reviewer_actions": {
+    "tests_executed_for_this_addendum": 0,
+    "Hub_operations": 0,
+    "external_transmissions": 0,
+    "Provider_calls": 0,
+    "secret_access": 0,
+    "candidate_edits": 0,
+    "production_writes": 0,
+    "signatures": 0,
+    "persistent_write": "This independent JSON only in original private temporary review directory."
+  }
+}

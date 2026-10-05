@@ -1,0 +1,291 @@
+{
+  "schema": "quant-fabric/independent-r10-increment-review/1",
+  "review_kind": "READ_ONLY_INCREMENTAL_TECHNICAL_REVIEW_NOT_HERMES_ACCEPTANCE",
+  "reviewed_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005",
+  "decision": {
+    "substantive_blocking_findings": [],
+    "engineering_increment": "NO_SUBSTANTIVE_BLOCKER_FOUND_IN_REVIEWED_SCOPE",
+    "same_guard_once_only_actual_import_qualification": "TECHNICALLY_SUITABLE_SUBJECT_TO_FRESH_OS_AND_SOURCE_RECEIPT",
+    "actual_R10_installed_import": "NOT_EXECUTED_BY_REVIEWER_NOT_YET_QUALIFIED",
+    "aggregate_sdk_qualification": "PENDING_R10_ACTUAL_EVIDENCE",
+    "R9_result": "HELD_UNCHANGED",
+    "full_AIAgent_startup_or_historical_recovery": "NOT_QUALIFIED",
+    "finance": "HELD",
+    "provider_dispatch_permitted": false,
+    "canonical_acceptance": false,
+    "Hermes_signature": false,
+    "Registry_mutation": false
+  },
+  "fixed_object_verification": {
+    "metadata": "d0f233878b7889c6ecc8cabc0f6c531c999d9d3f",
+    "payload": "9fca388b4ef8878d06d4610edb7941ba19cdbffb",
+    "tree": "5ca8d5e4f7ee16258922b98bd3a914697dbde36b",
+    "tree_matches": true,
+    "file_count": 15,
+    "bytes": 74253,
+    "payload_namespace_exact": true,
+    "manifest_sha256": "6c3391c4b20aa877d08b74ab8e2afc0747cdcef3a309cfacd3e2df7d9291a28f",
+    "manifest_matches_metadata": true,
+    "publication_readback_matches_metadata": true,
+    "runtime_closure": [
+      "qualify_isolated_import.py",
+      "isolation_boundary.py",
+      "editable_observation.py",
+      "official-source-pins.json"
+    ],
+    "rows": [
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/R10_INCREMENT.md",
+        "bytes": 7092,
+        "sha256": "05ae340420be58edec684b99b655196171bdc5f02c3cf08b16ecf4ce39443584",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "acaf9e6e39ea24c580ebc5e3f0fc7fc8a277495b"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/editable_observation.py",
+        "bytes": 2347,
+        "sha256": "29e9473d31d5ff63c25a275189d8f7d7015d93c3d5ea00b1a2796a0e3831d2ac",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "39b51f0878ea466e3379276a385b4fbd2709d4da"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-approval-read.py",
+        "bytes": 1430,
+        "sha256": "b225b726f6d064d0c6be9d40277808cfc938ae59e39a590d361f82d187902026",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "57746ba43f98b8ffbcd7bd0fa32fefdf34114926"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-editable-template.txt",
+        "bytes": 3332,
+        "sha256": "e5ed32b3b0e47bfb92b1b6afb0df8b36702f26db6050a82cab75dcd85e555bd9",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "f8c025163549f4eceb56efc6073bcd96768dff1b"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/fixture-host-runtime.py",
+        "bytes": 2245,
+        "sha256": "fd760a3f044d6201aa5b543d0166de11f27e2da6a700839623ebd67ce1037d6a",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "bcc7edbdd35c59cdb302cf1f37d64d24a5063734"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py",
+        "bytes": 11824,
+        "sha256": "38d204b12fcef59ba101631b4d97f96409bbe8aeaac47d62ea11ce730aa19cc6",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "f677d58175637f9e1a8848a3c0f7a78a6ded96fa"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/official-source-pins.json",
+        "bytes": 1195,
+        "sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "98aa4e155e90e20028c83d66fd57b40693189f90"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/os-preconditions.json",
+        "bytes": 1925,
+        "sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "43f9b699c2faea90a082482c7bd04149181f0bcf"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py",
+        "bytes": 14003,
+        "sha256": "ad7525779f0ea24c8f3c044aa1633434c2d40ca6135944bb3578a0cabc5903c8",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "104b177038d4bd9894d299d75ccd125c678161cc"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/source-evidence.json",
+        "bytes": 8667,
+        "sha256": "97d53ef38e9e0bc3b2e61d9a137d3a8e01aa20d563da393bfaca4d3d511aebd6",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "5073aa435e3cf9e40c28c0e3afea72de75f9aee4"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/test_editable_observation.py",
+        "bytes": 3233,
+        "sha256": "23030bfe94af9a970151580c15aa7148fa76771d55a0048cf6e8657eba044060",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "85932cde4f76c1156a977a15b28d04f18b60edef"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/test_probe_compatibility.py",
+        "bytes": 9003,
+        "sha256": "39718cc3cfb642fe8f96852adb7e7d41116742890f1f0e86e24c378c7d9cb5ce",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "a134f833e7d2f7c6853ef733eb39c0dbec9173cf"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/test_qualification_probes.py",
+        "bytes": 4968,
+        "sha256": "16e5b54dc1c5dca758aa85fec830c2feef614106f676b35c71de6dcadaae5532",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "864d7be23b689117ec80c4a2feb40ea8c7d7e57f"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/tests-qualification-r10.txt",
+        "bytes": 502,
+        "sha256": "9eb627de68d09bbc9c0086c8eb7260dc265ce8beb7ca5146e26ae735b4d386a4",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "5b31b66f6fb902bcf1b2f1633fbee7623653dafd"
+      },
+      {
+        "path": "evidence/sdk-probe-boundary-r10-20261005/tests-r10.txt",
+        "bytes": 2487,
+        "sha256": "fa6c75622c54ea66c204d0a8da93cecf6c75163dc75b9e662fa95300cf084db5",
+        "matches_declared": true,
+        "matches_git_bytes": true,
+        "git_blob": "75162599c0627bd2a5f3a0c55455b8d9e154cdc0"
+      }
+    ]
+  },
+  "delta_assessment": {
+    "exact_proc": {
+      "files": [
+        "/proc/1/cgroup",
+        "/proc/stat",
+        "/proc/self/mountinfo"
+      ],
+      "policy": "Only exact lexical names resolving to recorded target, or a descriptor resolving to the same exact target, on a non-writing audit open.",
+      "readonly_check": "O_WRONLY/O_RDWR/O_CREAT/O_TRUNC/O_APPEND and writing modes are refused outside fresh home.",
+      "alias_and_other_roots": "String aliases and other proc paths remain outside allowed roots; no /proc or system-root permission added.",
+      "same_process_mountinfo": "/proc/self/mountinfo resolves when Boundary is constructed; direct path of another PID is not a permitted lexical name.",
+      "fd_limit": "Resolved-descriptor behavior remains Linux /proc dependent. Native syscall/FD protection still belongs to the same OS containment, not Python audit.",
+      "provenance": "mountinfo is an explicit new fallback policy supported by the fixed helper fixture, not an R9 observed read.",
+      "diagnostic_content": "Code-only caller filename/function/line metadata, no proc body, locals, arguments, environment values or source lines exported.",
+      "references": [
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:19",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:109",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:129"
+      ]
+    },
+    "absent_dotenv": {
+      "permission": "Only exact fresh-home .env read-only lookup with lstat FileNotFoundError gets deterministic ENOENT.",
+      "native_open_resumption": false,
+      "race_behavior": "Audit callback raises FileNotFoundError before native open even if a racing file materializes after the absence observation.",
+      "remaining_refusals": "Existing inode, dangling symlink, write/create, other credential basenames/locations and credential descriptors are not exempted.",
+      "warning_rule": "This specific known absence is now recorded as a non-denied lookup; unrelated credential refusals and all WARNs still fail qualification.",
+      "references": [
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:91",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:124"
+      ]
+    },
+    "editable": {
+      "registration": "Exact placeholder membership, actual loaded module origin under actual venv, matching module/class/code/global identities, registered classmethod hook, and three exact installation mappings are checked.",
+      "allowed_operation": "Only absent virtual query returns deterministic ENOENT; no filesystem open or finder method is resumed.",
+      "dir_fd": "Even an outside dir_fd cannot resume the virtual query as a real read; arbitrary relative paths still fail closed.",
+      "initial_and_final_observation": "Registration/source SHA/anchors are observed before SDK import and reobserved after imports; any differing result fails.",
+      "no_registration": "No placeholder yields no exemption; an unknown or mismatched claimed registration raises preflight failure.",
+      "identity_limit": "Observed actual finder SHA is not a new fixed original SDK pin or proof of installed setuptools version. Extra mappings and the full finder implementation are not comprehensively authenticated.",
+      "references": [
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/editable_observation.py:9",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/editable_observation.py:20",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/isolation_boundary.py:115",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r8-qualification-20261005/r10/evidence/sdk-probe-boundary-r10-20261005/qualify_isolated_import.py:183"
+      ]
+    },
+    "qualification_interface": {
+      "stable_entry": "qualify(installation,sandbox_parent) returns (result,code); existing CLI unchanged.",
+      "runtime_files": [
+        "qualify_isolated_import.py",
+        "isolation_boundary.py",
+        "editable_observation.py",
+        "official-source-pins.json"
+      ],
+      "harness_R2": "Hash 04243bdf159a2b5057acea2343cf2a63dc1198c93f78d1633dc01a97ef3bdc65 validates every actual manifest file before importing qualifier; candidate sys.path permits the fourth runtime module.",
+      "receipt_labels": "Existing outer R8 labels do not identify candidate version; fixed payload/metadata/manifest and actual file receipts must identify R10.",
+      "negative_gates": "Denials, original WARNs/Python warnings, stderr, output overflow, denial truncation, preservation failures and source drift remain HELD. Non-denied observation truncation newly also fails.",
+      "preserved_limits": "No AIAgent constructed/run; eleven static SDK pins and four dependency checks remain unchanged. Constructor-stage-only bootstrap absence rule unchanged."
+    }
+  },
+  "tests": {
+    "delivered_unique_new_cases": 16,
+    "cloud_fixed_transcripts": {
+      "boundary_and_editable_cases": 14,
+      "qualification_flow_cases": 2,
+      "reported_exit_codes": [
+        0,
+        0
+      ],
+      "execution_identity_limit": "Verified immutable transcript hashes and source cases; Cloud execution was not independently rerun in this review."
+    },
+    "independent_local": {
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "python": "3.13.3",
+      "run": 11,
+      "success": true,
+      "failures": 0,
+      "errors": 0,
+      "elapsed_seconds": 0.241514,
+      "omitted_linux_dependent_cases": [
+        "ProbeCompatibility.test_exact_proc_reads_and_fd_positive_unknown_alias_and_writes_refused",
+        "ProbeCompatibility.test_present_secret_dangling_symlink_and_descriptor_are_refused",
+        "ProbeCompatibility.test_real_proc_helper_and_allowlist_parser_do_not_add_approval",
+        "QualificationProbes.test_actual_interface_retains_probes_and_enoent_observations_without_admission",
+        "QualificationProbes.test_registration_drift_after_import_fails_with_originals_preserved"
+      ],
+      "stdout": "test_absence_race_does_not_resume_native_open (test_probe_compatibility.ProbeCompatibility.test_absence_race_does_not_resume_native_open) ... ok\ntest_absent_dotenv_lookup_is_not_a_secret_read_or_write_permission (test_probe_compatibility.ProbeCompatibility.test_absent_dotenv_lookup_is_not_a_secret_read_or_write_permission) ... ok\ntest_registered_virtual_absent_is_enoent_even_with_outside_dirfd (test_probe_compatibility.ProbeCompatibility.test_registered_virtual_absent_is_enoent_even_with_outside_dirfd) ... ok\ntest_virtual_materialized_and_unregistered_placeholder_remain_refused (test_probe_compatibility.ProbeCompatibility.test_virtual_materialized_and_unregistered_placeholder_remain_refused) ... ok\ntest_warning_denial_stderr_overflow_and_incomplete_diagnostics_still_held (test_probe_compatibility.ProbeCompatibility.test_warning_denial_stderr_overflow_and_incomplete_diagnostics_still_held) ... ok\ntest_loaded_code_and_source_location_cannot_differ (test_editable_observation.EditableObservation.test_loaded_code_and_source_location_cannot_differ) ... ok\ntest_mapping_to_other_installation_fails (test_editable_observation.EditableObservation.test_mapping_to_other_installation_fails) ... ok\ntest_matching_filename_outside_actual_venv_fails (test_editable_observation.EditableObservation.test_matching_filename_outside_actual_venv_fails) ... ok\ntest_no_placeholder_does_not_invent_a_registration (test_editable_observation.EditableObservation.test_no_placeholder_does_not_invent_a_registration) ... ok\ntest_registered_upstream_template_and_mapping_source_are_bound (test_editable_observation.EditableObservation.test_registered_upstream_template_and_mapping_source_are_bound) ... ok\ntest_string_without_registered_hook_fails (test_editable_observation.EditableObservation.test_string_without_registered_hook_fails) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.226s\n\nOK\n",
+      "scope": "Unmodified R10 synthetic tests; ephemeral roots only inside original local review directory; no installed SDK/Provider/Hub"
+    },
+    "covered_local_groups": [
+      "Absent .env/no native open resumption",
+      "Synthetic materialization race",
+      "Registered virtual query and outside dir_fd",
+      "Materialized/unregistered virtual lookup refusal",
+      "WARN/deny/stderr/overflow/truncated-observation negative gates",
+      "Six upstream-template registration/source/mapping cases"
+    ],
+    "Linux_only_review": "Five omitted cases read Linux proc files or resolve descriptors through /proc/self/fd; their sources and delivered transcripts were reviewed without falsifying a Mac substitute.",
+    "fixture_identity": "Host-runtime fixture is Git blob bcc7edbdd35c59cdb302cf1f37d64d24a5063734, matching source-evidence declaration. Editable template and approval excerpt bytes match payload/manifest.",
+    "provenance_limit": "External upstream commit membership and full omitted source bodies were not fetched. Setuptools template tests are explicitly synthetic, not installed SDK observations.",
+    "old_tests_rerun": false,
+    "installed_SDK_import_by_reviewer": false
+  },
+  "required_fresh_evidence_before_actual_qualification": [
+    "Use actual R10 four-file runtime and manifest SHA 6c3391c4b20aa877d08b74ab8e2afc0747cdcef3a309cfacd3e2df7d9291a28f; do not retain the R9 manifest argument.",
+    "Fresh unit under unchanged nonroot/env-i/cap0/network/socket/strict-readonly/masked-secret/stdio protections, with only a newly owned report parent writable. Obtain actual process canaries and unit/journal identity again; R9's 24 checks do not prove a new process.",
+    "Retain initial/final actual editable source path/SHA/registration/mapping observations; fixtures are not substitutes.",
+    "Retain exact non-denied/denied paths and bounded caller metadata plus all four bounded originals and their hashes. Static allowlist/container chain does not retroactively identify the R9 warning stack.",
+    "Any remaining WARN/deny/truncation/source mismatch/error/preservation failure must stay HELD; do not change old R1/R8/R9 records.",
+    "Fresh empty registry and database postconditions remain distinct from full AIAgent startup or historical task recovery."
+  ],
+  "preserved_baselines": {
+    "R9_onsite_review": "/private/tmp/qf-harness-r2-review.0b1WO0/independent-r9-onsite-review.json",
+    "R9_onsite_review_sha256": "047bfe5510c5d8858af87f6d718bfcebf6cc381533425464365a276463611e71",
+    "R9_os_observations": "24 supported; reused as historical evidence only.",
+    "R9_synthetic_tests": "16 prior fixture tests retained without rerun.",
+    "R1_R8_limits": "Prior failure states and six-test platform distinction preserved.",
+    "official_source_pins_sha256": "71e3b6bea4e463dc714a6d7190b2cefdde2ae4a027b7d63abbc7445e3924178c",
+    "os_preconditions_sha256": "076b6b7893092cfc121e08d54d5b0334f77bfcc55103f584dc25298f07d51062",
+    "historical_paid_costs": "UNKNOWN_UNCHANGED",
+    "SOP2_18": "Navigation/context only; no grant, resource authority or R8 OS predicate change."
+  },
+  "reviewer_actions": {
+    "Hub_operations": 0,
+    "provider_calls": 0,
+    "external_transmissions": 0,
+    "production_secret_access": 0,
+    "production_writes": 0,
+    "candidate_edits": 0,
+    "signatures": 0,
+    "report_only_persistent_write": true,
+    "temporary_fixture_roots": "Ephemeral synthetic roots inside existing private local review directory, removed after tests."
+  }
+}
