@@ -1,0 +1,27 @@
+{
+  "complete_delivery_json": "NOT_RECEIVED_ORIGINAL1626B_SHA008afb463bf5281c7350f10a44acd074a913645ec3f9e1a5679c53baa8292093",
+  "complete_report_json": "NOT_RECEIVED",
+  "complete_same_source_replay": "NOT_RUN",
+  "delivery_projection": "RECEIVED_AS_MESSAGE_ONLY_NOT_ORIGINAL_FILE",
+  "files": [
+    {
+      "exact": true,
+      "name": "0001.md",
+      "sha256": "50491ce65d8849c277e2876d1de44c3e76fc8777af9157faadea92b08d401863",
+      "size_bytes": 4279
+    },
+    {
+      "exact": true,
+      "name": "current.json",
+      "sha256": "7900c4ee842c2fd1e445f2d9118c0b314c2696b8a04a8f4b477590f3d9f234c3",
+      "size_bytes": 397
+    },
+    {
+      "exact": true,
+      "name": "seal.json",
+      "sha256": "8a0c2acdefe0a38015521713652339ff940ee96f8aeb663a173a4dc3d6064380",
+      "size_bytes": 415
+    }
+  ],
+  "source": "Original Mac bounded report text relayed in current Root delegation; not new SSH read"
+}

@@ -1,0 +1,34 @@
+{
+  "action_now": "Fixed candidate and narrow counterexamples ready for original protected isolated review, no production action granted",
+  "candidate_qualification": "NOT_INSTALLED_OR_INDEPENDENTLY_ACCEPTED",
+  "expected_partial_current_pointer_sha256": "7900c4ee842c2fd1e445f2d9118c0b314c2696b8a04a8f4b477590f3d9f234c3",
+  "if_pointer_missing_with_old_artifacts": "HELD. Under original authorized integration/recovery process, verify exact revision JSON+MD hashes, seal, source/report/revision and actual MAIN or correction body binding; determine latest complete chain rather than infer max file number. Restore a verified existing pointer only with exclusive lock/CAS and preserved originals; candidate does not implement automatic repair. Then existing read_ready must validate before generation resumes. A new received old pointer alone cannot prove no newer committed revision.",
+  "latest_MD_semantics": "Original already Chinese with UNKNOWN and fee-estimate scope; this guard fix adds no economic evidence or counts",
+  "preserve": [
+    "all r6 commits/metadata and old failures",
+    "old seal and all revision bytes",
+    "original sender and existing natural scheduler",
+    "financial HELD and old fees UNKNOWN"
+  ],
+  "production_execution": false,
+  "recipient": "Original Mac onsite integrator and applicable independent reviewer/Hermes governance",
+  "schema": "quant-fabric/report-missing-pointer-onsite-handoff/1",
+  "send_or_deploy_authority": false,
+  "still_missing_for_full_20261006_replay": [
+    {
+      "report_path": "revisions/0001.json",
+      "sha256": "5cecf0593da5cc6750d9cb673004bc2083cad50e4f5439af587b95123f378d0e",
+      "size_bytes": 290978
+    },
+    {
+      "available_in_cloud": "Only redacted message projection; not original bytes",
+      "report_path": "delivery.json",
+      "sha256": "008afb463bf5281c7350f10a44acd074a913645ec3f9e1a5679c53baa8292093",
+      "size_bytes": 1626
+    },
+    {
+      "report_path": "delivery_message.md",
+      "sha256": "NOT_SUPPLIED_PHYSICAL_BODY_WITNESS_NOT_CLAIMED"
+    }
+  ]
+}

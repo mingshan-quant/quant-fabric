@@ -1,0 +1,19 @@
+test_first_generation_seal_only_and_legal_material_correction (test_missing_pointer.MissingPointer.test_first_generation_seal_only_and_legal_material_correction) ... FAIL
+test_only_generate_guard_changed (test_missing_pointer.MissingPointer.test_only_generate_guard_changed) ... ok
+test_orphan_revision_delivery_and_dangling_pointer_are_held (test_missing_pointer.MissingPointer.test_orphan_revision_delivery_and_dangling_pointer_are_held) ... ok
+test_r6_counterexample_reproduced_original_bytes_retained (test_missing_pointer.MissingPointer.test_r6_counterexample_reproduced_original_bytes_retained) ... ok
+test_r7_existing_revision_main_missing_pointer_held_before_collection (test_missing_pointer.MissingPointer.test_r7_existing_revision_main_missing_pointer_held_before_collection) ... ok
+
+======================================================================
+FAIL: test_first_generation_seal_only_and_legal_material_correction (test_missing_pointer.MissingPointer.test_first_generation_seal_only_and_legal_material_correction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/report-missing-pointer-r7/test_missing_pointer.py", line 113, in test_first_generation_seal_only_and_legal_material_correction
+    self.assertTrue(any((folder/'correction-deliveries').rglob('request.json')))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.576s
+
+FAILED (failures=1)
+R6_REPRODUCED: missing pointer -> revision2 INITIAL/no supersedes/READY; old bytes retained

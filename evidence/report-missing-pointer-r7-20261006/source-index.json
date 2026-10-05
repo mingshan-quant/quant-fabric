@@ -1,0 +1,68 @@
+{
+  "base_generator": {
+    "path": "evidence/report-adoption-preparation-r6-20261006/candidate/operating_report.py",
+    "sha256": "170a84effb4b9f9ae074f7bb11b08cc5e6d52efc50a0220d5755e7060c893435"
+  },
+  "base_metadata_commit": "9e5c908ebc2fc3c9c0bf40d6d8939d55f98f9033",
+  "base_payload_commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+  "new_runtime_member": "candidate/operating_report.py",
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_execution": false,
+  "retained_runtime_dependencies": [
+    {
+      "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+      "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+      "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+      "size_bytes": 8687
+    },
+    {
+      "blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_dimensions.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "size_bytes": 41637
+    },
+    {
+      "blob_id": "a4d6d4690040272cb44a4909071628e0f2ee98c3",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_evidence.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+      "size_bytes": 15597
+    },
+    {
+      "blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037
+    }
+  ],
+  "runtime_physical_mapping": "NOT_DECLARED_BY_GIT_CUSTODY_PATH",
+  "same_work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation",
+  "schema": "quant-fabric/report-missing-pointer-source-index/1",
+  "test_harness": {
+    "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+    "path": "evidence/report-adoption-preparation-r6-20261006/test_adoption.py",
+    "sha256": "781f030940fb131ea3a3d06fd78838f2dde46dbaf3f72b910526a93786268da2",
+    "usage": "Only fixture import; author 11 tests not rerun"
+  },
+  "test_source_refs_retained": {
+    "original_input_manifest_sha256": "5ecf68199d16d4f50ef0c9e16a62ef9f1e0032ea3cbc590abb4f3eeba49791a0",
+    "original_input_namespace": "evidence/live-review-and-report-bindings-20261004-r1",
+    "original_report_inputs_commit": "477572d866d40365dc6258ad54759bc0a624594c",
+    "r3_harness": "evidence/report-live-compat-r3-20261004/replay_support.py",
+    "r3_source_index_commit": "a9fad928786deaee18d2ac5688deb4502f7492a0",
+    "test_portability_env": [
+      "QF_REPORT_R3",
+      "QF_REPORT_R5",
+      "QF_R2_REPORT_CODE",
+      "QF_LIVE_INPUTS"
+    ]
+  }
+}
