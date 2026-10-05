@@ -1,0 +1,7 @@
+test_absolute_home_positive_and_ambiguous_home_dirfd_refused (test_dirfd_open.DirfdOpen.test_absolute_home_positive_and_ambiguous_home_dirfd_refused) ... ok
+test_preexisting_outside_dirfd_refused_including_native_alias (test_dirfd_open.DirfdOpen.test_preexisting_outside_dirfd_refused_including_native_alias) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.065s
+
+OK

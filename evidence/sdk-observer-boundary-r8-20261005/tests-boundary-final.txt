@@ -1,0 +1,11 @@
+test_absolute_home_positive_and_ambiguous_home_dirfd_refused (test_dirfd_open.DirfdOpen.test_absolute_home_positive_and_ambiguous_home_dirfd_refused) ... ok
+test_readonly_outside_dirfd_refused_including_native_alias (test_dirfd_open.DirfdOpen.test_readonly_outside_dirfd_refused_including_native_alias) ... ok
+test_attach_outside_refused_and_latched_after_caught_sql_error (test_attach_output.AttachOutput.test_attach_outside_refused_and_latched_after_caught_sql_error) ... ok
+test_main_home_connection_allowed_unprotected_alias_refused (test_attach_output.AttachOutput.test_main_home_connection_allowed_unprotected_alias_refused) ... ok
+test_output_within_bound_keeps_necessary_positive (test_attach_output.AttachOutput.test_output_within_bound_keeps_necessary_positive) ... ok
+test_swallowed_output_excess_still_fails_actual_success_gate (test_attach_output.AttachOutput.test_swallowed_output_excess_still_fails_actual_success_gate) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.160s
+
+OK
