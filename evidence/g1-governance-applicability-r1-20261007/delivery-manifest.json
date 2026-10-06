@@ -1,0 +1,65 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-g1-governance-applicability-r1-20261007-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "ccef97e118f59deab6a780634aac9e1c64e4c227",
+  "tree": "d2705a8c40d4db73148b9e18d1953e0a38c1f91d",
+  "construction_parent": "269a742f25184fe4c8168ea2402eea883e3f94b4",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "files": [
+    {
+      "path": "evidence/g1-governance-applicability-r1-20261007/APPLICABILITY.md",
+      "size_bytes": 7406,
+      "sha256": "e9e4c65b317999f228bc060854f7abe1e11b43deab43eab0ab767469cde8e6e3"
+    },
+    {
+      "path": "evidence/g1-governance-applicability-r1-20261007/governance-intake-material.json",
+      "size_bytes": 7010,
+      "sha256": "533477709232757734bffe02af885c85d4aaff7f7d071ea3cd4b9a4573d9f677"
+    },
+    {
+      "path": "evidence/g1-governance-applicability-r1-20261007/source-projection.json",
+      "size_bytes": 8534,
+      "sha256": "abd7bae64449fd5368312333d08c6ef385eff0c8ae41476eb9b2e6befd6f3da1"
+    },
+    {
+      "path": "evidence/g1-governance-applicability-r1-20261007/cached-source-bindings.json",
+      "size_bytes": 3728,
+      "sha256": "9b7a5c291852489ff9bf61f5df4a7b370ee2cbeeec38cebb81f29a3a2c1a71a7"
+    }
+  ],
+  "total_bytes": 26678,
+  "source_projection": {
+    "handoff_sha256": "66604d3a840a9d16f013abfaeabfbf0421a42de08e26c75e6d498314e4e4ee74",
+    "size_bytes": 72718,
+    "cloud_consumed": "Root-forwarded core projection, not full原件",
+    "independent_fullbyte_or_hmac_verification": false
+  },
+  "actual_current_sop": "2.18",
+  "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "code_delta": 0,
+  "tests_rerun": false,
+  "provider_worker_calls": 0,
+  "native_governance_call": false,
+  "new_business_request_or_claim": false,
+  "queue_registration": false,
+  "signing": false,
+  "registry_refresh": false,
+  "merge": false,
+  "deploy": false,
+  "financial_admission": "HELD",
+  "historical_cash_fees": "UNKNOWN",
+  "actual_model_route": "NOT_EXPOSED",
+  "remaining_actual_authority": [
+    "Current action/target/consumer native request binding and original admit/claim/result interface",
+    "If new Provider governance is chosen: real original finite first-call payer/allocation/currency/amount/expiry/route/token/request/retry/time limits",
+    "Exact current Source24 target and applicable old accepted-scope verification; research gates remain false;002 forbidden"
+  ],
+  "delivery_intake_state": "UNSUBMITTED_MATERIAL_NOT_TASK_OR_GRANT"
+}
