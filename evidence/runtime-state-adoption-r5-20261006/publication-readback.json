@@ -1,0 +1,141 @@
+{
+  "schema": "quant-fabric/cloud-payload-publication-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "6f30bb7f3a8b9f0bf7b27adc2d81f14b11344fad",
+  "payload_tree": "d7bd36112196a473a2cebb79de6510c218cd2bd9",
+  "construction_parent": "724950578b65134a21f1aa1a9b375cb7d1dc796f",
+  "readback_source": "native GitHub fetch_file exact payload commit; full UTF-8 contents equal frozen bytes",
+  "files": [
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/README.md",
+      "size_bytes": 4095,
+      "sha256": "1283a29ea1e20de618b59c945c404641135e03f7abd2b49c697713f50d5337f9",
+      "blob_id": "b6b5ca360bac409949f2d4509181f81780d26a5c",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/candidate/shared_budget.py",
+      "size_bytes": 1772,
+      "sha256": "c1b638a480adde716b28428d8c2d744f0cbba6223eccdea2c7181757c6c4448e",
+      "blob_id": "037db16f69d19fbba7974fbf8adb03eb6fc2eee2",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/candidate/state_transaction.py",
+      "size_bytes": 19439,
+      "sha256": "4985c95ead92726507f0cd8456b281eca7ca3b584c3f3258314d2d3a4577e9fa",
+      "blob_id": "234d45c03e99f0b1fc47e652bce536f65575c9b3",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py",
+      "size_bytes": 9757,
+      "sha256": "baeb9c95bae7ddc615d115bbc26e87dd2db0ed6075a540731b29680c866e4744",
+      "blob_id": "c30521937f51019524c7fed033aed5c915f6b4f8",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/continuation-checkpoint.json",
+      "size_bytes": 1730,
+      "sha256": "e9dc6af74ac04ef6027f63d12478b16b40058c1bfcfc87a50ebb48b87f123c28",
+      "blob_id": "989ca98490a878e1dc07e8c96c8deb7f336384d1",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/readiness.json",
+      "size_bytes": 1892,
+      "sha256": "ddad0664b9c24776a0030d6805f50e86ced35a344377744073fb8088065767f0",
+      "blob_id": "45b6040bf928bedb01038c4369a030d129aa6064",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/source-index.json",
+      "size_bytes": 4339,
+      "sha256": "0223449ea5ccf0f8e394db28bcce0ac0426ab031731f59475ccbf95ae984339d",
+      "blob_id": "de03921cefc3da3ec078ebd5b4760f8174ef59a9",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/test_budget_and_holds.py",
+      "size_bytes": 2400,
+      "sha256": "faff5a6042ce5a4e7f1d14411589ee103d336a03bfc3fb4be9a98402812e7b8e",
+      "blob_id": "9026a15c2666651a28e292087fb8033b44b3252f",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/test_parent.py",
+      "size_bytes": 5095,
+      "sha256": "d7c73da3f9839f784b7cefe41dc87e5b3cbaef9dbe09dd0fd24c17cdbe16b437",
+      "blob_id": "f049d7a0ef4d4746017fa96e2a35d547a1486f98",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/test_transaction.py",
+      "size_bytes": 9868,
+      "sha256": "cba7e3dc799ed1d8dc7aa14674ed75fe5332b79b910b63ded90a0c357feab688",
+      "blob_id": "c890ecc59370b86f70debb05b87849c9a7907473",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/tests-budget-and-holds.txt",
+      "size_bytes": 932,
+      "sha256": "c05391a70e7c6825f994aa3f4eea203c072c1ad1ec20c56a0b5c82777f1aabaa",
+      "blob_id": "0ebba066248fd0d6918646297d26035c1154b4bd",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/tests-parent-final.txt",
+      "size_bytes": 961,
+      "sha256": "9cefcaf04a32601e3dc4ae5a93ba59e19f0319d70e976f5b36a136914fe01641",
+      "blob_id": "b663d4faffb9f0959a1986a4a7f69c93558e5e1b",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/tests-parent-first.txt",
+      "size_bytes": 6237,
+      "sha256": "b6af0dd4de82b7e3ba0c8a6dd8b6fd5facd362999d88e143f5def6e06cbc8419",
+      "blob_id": "b820d7c55d84b41278b47349091b4e46770f7f71",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/tests-parent-transitive.txt",
+      "size_bytes": 347,
+      "sha256": "d52d51fe3b21cfded8a520e1607b200733e106dd1bada7e507af103f4f44a158",
+      "blob_id": "04ab2cc8ed73d069b92c00e21511ebca3a18c790",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/tests-transaction-final-affected.txt",
+      "size_bytes": 686,
+      "sha256": "56a10243437d1c0cdd4f2deb84364afefaaf33e9cbcfa4959589a2d6011ae68a",
+      "blob_id": "966a392d9b59af114aafaca29bcd15bac07ec2b5",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/tests-transaction-first.txt",
+      "size_bytes": 1751,
+      "sha256": "0dc2bbd2c2c17ae2c1be508470f2e8c4281d291b208cd05e4d58b0a557b7d274",
+      "blob_id": "544ef6ec0db004d6efa02f7325ef651bf4a71a49",
+      "full_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r5-20261006/verification.json",
+      "size_bytes": 2724,
+      "sha256": "258ca127cd96db5946c1b58e11280e06a61428e38ebf07b3bd669d9ef4365c96",
+      "blob_id": "d460e9cdbcbfab9b89e3f38bbd93beb14866da8d",
+      "full_content_match": true
+    }
+  ],
+  "payload_members": 17,
+  "total_bytes": 74025,
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "remote_match_count": 17,
+  "metadata_status_at_construction": "forthcoming separate metadata commit; payload identity unchanged",
+  "production_execution": false,
+  "independent_acceptance": false,
+  "complete_runtime_closure": false
+}
