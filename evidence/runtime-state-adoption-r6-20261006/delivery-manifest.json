@@ -1,0 +1,152 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-protected-state-adoption-r6-custody-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "2f7aeb8a54734ea072220226b6783aa9813cfc74",
+  "tree": "2506953e643fadbc67961bcdfd37d681badf94d2",
+  "construction_parent": "c395dce619267d3189295128b625a3ef417b1b34",
+  "files": [
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/README.md",
+      "size_bytes": 5900,
+      "sha256": "3046e8ce98b5864ec4a11dda993dcce6d8c134a819ecb21598e90947b9e54ec7"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/child_entry.py",
+      "size_bytes": 5026,
+      "sha256": "13cbefefad872f78e2aaf016cc4f6ca3d79623a8abf9af144a40c72501aac5d9"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/hub_cognitive_observer.py",
+      "size_bytes": 41494,
+      "sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 31397,
+      "sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/observer_patch.py",
+      "size_bytes": 5677,
+      "sha256": "5eda8e009005f76c043b6569c8433b6235c969ce3963de5ebb31b4d92dec1fad"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/os_guard.py",
+      "size_bytes": 4691,
+      "sha256": "d0a93e0c5bc8b9ea7616fd7546fdb058906cadae1aaf1d98daa82faa7d472320"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/parent_launch.py",
+      "size_bytes": 3922,
+      "sha256": "2c93fd9493bd350a71d47f93ad6e488b6ad3a7063aaf3d99a50b536e5d7e8bc5"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/prepare_images.py",
+      "size_bytes": 6511,
+      "sha256": "af285369e62e88801e0d14e29c62312877d87b6b5436485bf39ec8b563bad8f8"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/reader_process.py",
+      "size_bytes": 5929,
+      "sha256": "89157cf3a28ed68dc066e527ef23f2a16e9853626a62ba2bf8240f4052234607"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/release.json",
+      "size_bytes": 2427,
+      "sha256": "9951f42495abce0e9a89db5312a5647f7b2c75a085d7a14fbdffd7ae7c45113b"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/state_gateway.py",
+      "size_bytes": 4242,
+      "sha256": "963b854ed8aec39efc0654c6a62037996e1a9821cb47ff21d37194f88015781a"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/candidate/state_transaction.py",
+      "size_bytes": 19649,
+      "sha256": "adb79778bc4422af854c39b92de55caafe25a6a24e19fed93d995248409ddb37"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/runtime-mapping.json",
+      "size_bytes": 6932,
+      "sha256": "02b9856acf0cb40cd9c4960fd1155a1c3a4bf1838f6cf6432d3568ffcb115d3f"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/source-index.json",
+      "size_bytes": 5190,
+      "sha256": "3bb7eb9c5d14753efa9f361e3f10356a24da24192c7b347765b093b977f3c86b"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/test_complete_images.py",
+      "size_bytes": 9973,
+      "sha256": "e9d1c88eedf8037438317761901900a1d3bddf971db581b111071e50af351ff6"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/test_protected_pipeline.py",
+      "size_bytes": 9378,
+      "sha256": "045727f50d77ec58e260eb6d1896fb2529b79b50a81b95e33cbb2b91489cf970"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/tests-complete-images-first.txt",
+      "size_bytes": 1238,
+      "sha256": "c348197d41fe747565ec230c14f693083e5e32aa45247ebdc7d34364c393404d"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/tests-observer-binding-final.txt",
+      "size_bytes": 456,
+      "sha256": "66f0321bb7e426d642f6015607a179ba648e5633522fdbcca16376320916ebc9"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/tests-protected-first.txt",
+      "size_bytes": 1340,
+      "sha256": "a5b10ac04658e498accd59386c751cf109c4fc056cfe0ebcc0267558a3d986b6"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/tests-service-budget.txt",
+      "size_bytes": 404,
+      "sha256": "bc6b969eca0eecceff4dfdfc34770192610032d3dbc6f68d7455aea7f99625c1"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/tests-startup-and-hook.txt",
+      "size_bytes": 2009,
+      "sha256": "37435a8c1aef28588fc73bff7fb221851e764c2a005d893762dbf6f175789f1a"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/tests-startup-positive-final.txt",
+      "size_bytes": 295,
+      "sha256": "08b5311414f0d4b55eed3ed3ab537ac39c9ac4c119c808a7e99d4fbbb30989a5"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r6-20261006/verification.json",
+      "size_bytes": 3591,
+      "sha256": "aff9dba4b88ae51214a0033e6591b05130da5e454e279819180a6b7e540db5a0"
+    }
+  ],
+  "payload_members": 23,
+  "total_bytes": 177671,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "qualification": "CANDIDATE_CODE_COMPLETE_REAL_QUALIFICATION_NOT_RUN",
+  "runtime_target_count": 16,
+  "complete_runtime_construction_available": true,
+  "unchanged_runtime_sources_referenced": 6,
+  "private_receiver_config_exported": false,
+  "runtime_mapping": "runtime-mapping.json",
+  "source_index": "source-index.json",
+  "distinct_new_offline_tests_passed": 20,
+  "actual_onsite_parent_and_reader_run_by_cloud": false,
+  "original45s_50s_onsite_chain_qualified": false,
+  "financial_status": "HELD",
+  "historical_paid_probe_actual_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "independent_acceptance": false,
+  "actual_routing": "NOT_EXPOSED",
+  "recipient": "original Mac for bounded onsite qualification/independent acceptance/integration; Dot original control queue; Cloud sole candidate code writer"
+}
