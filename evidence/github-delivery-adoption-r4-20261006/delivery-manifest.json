@@ -1,0 +1,86 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-github-delivery-adoption-r4-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "35b5109e4d2461551ddf07cb1a1285df27c05d6f",
+  "tree": "a99b345eae66393d38cc452b2d41bdb185a753fc",
+  "files": [
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/candidate/adopt_r2.py",
+      "size_bytes": 14148,
+      "sha256": "31bfb875d0bb5fe5d2a6fed464893b2b5fbcf75f2b609b64f58c3f231afa5383"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/candidate/installer.py",
+      "size_bytes": 21866,
+      "sha256": "8431632167d76421e438ce298fabe3d528f04c90803824a838c02037e342321a"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/build_candidate.py",
+      "size_bytes": 4246,
+      "sha256": "940fa600afa3c3edc72c7f23d53a385848236eaeb192246fda3ccce63194b132"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/installer_delta_from_r3.patch",
+      "size_bytes": 4110,
+      "sha256": "0f46e6fb13ac570849bd7e8e1a2fdca9c5da4daa2b50706ec8707b4f80dca679"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/test_commit_ack.py",
+      "size_bytes": 8597,
+      "sha256": "891fbe6f186b73c0519e6b7f9cfa4d99e36db2a85b98d94691dfa2b4b27b953d"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/tests-commit-ack-first.txt",
+      "size_bytes": 1257,
+      "sha256": "05689f12f0d8fc2a38606e3f40ecb71dca9c124b91ceb04080f6265e38a6dc93"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/negative-reproduction.json",
+      "size_bytes": 499,
+      "sha256": "be3dcf4c4723ddbc4e9f14a48ffb3572c5e8ec77ead96e3b993b0f0615db9df6"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/README.md",
+      "size_bytes": 4104,
+      "sha256": "ae65cc7f77fc10d37d1c600e2174902b69ed69e203fa815b8b828742e789e9ce"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/source-index.json",
+      "size_bytes": 5398,
+      "sha256": "b3b169bc59aada68018d3260d52d10cf2af57f670b691e7cc10f075db1120a70"
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r4-20261006/qualification-migration-definition.json",
+      "size_bytes": 2898,
+      "sha256": "bf4c654351b0b64795cc758e358f8f46718165ac6c0b4d67cf0c06769667bd79"
+    }
+  ],
+  "total_bytes": 67123,
+  "payload_members": 10,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "fixed_predecessor_payload": "1486298a2b8195e5834d50f124b068662d5965c9",
+  "fixed_predecessor_metadata": "2c6a0b0d8f910d260083c9b916bdaf89efc2cb7c",
+  "predecessor_unchanged": true,
+  "distinct_new_offline_tests": 7,
+  "old17_r1_r2_not_rerun": true,
+  "delta": "only rollback intent persistence/ACK order, real target terminal-state verification, pending/invalid transition rejection; wrapper only installer SHA",
+  "runtime_closure": "two new candidate files plus already fixed r2 receiver30464B/bcfecafc.. at1b66af78...; exact paths/hashes in source-index.json; all original real source/config/observer/binding/journal/locks/marker metadata still require onsite qualification",
+  "independent_acceptance": false,
+  "actual_onsite_adoption": false,
+  "queue_or_live_marker_changed": false,
+  "provider_or_worker_calls": 0,
+  "new_signature_resource_or_budget": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN; not rewritten0",
+  "actual_current_sop": "2.18",
+  "sop_snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "visibility_progress": "local source/design checkpoint only, paused for priority repair"
+}
