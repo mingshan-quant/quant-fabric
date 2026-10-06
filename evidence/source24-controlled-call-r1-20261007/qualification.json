@@ -1,0 +1,60 @@
+{
+  "schema": "quant-fabric/controlled-call-qualification/1",
+  "recorded_utc": "2026-10-06T21:07:12.897638+00:00",
+  "native_task_id": "t_9174d027",
+  "current_native_intake": "REGISTERED_BLOCKED_REPORTED_BY_ORIGINAL_COORDINATOR",
+  "actual_native_claim": "NOT_RUN",
+  "actual_provider_calls": 0,
+  "actual_decision": "NOT_RECEIVED",
+  "actual_cash_cost": null,
+  "actual_cash_status": "UNKNOWN",
+  "owner_amount": "APPROVED_3_CNY_NOT_WAITING_AMOUNT",
+  "deadline": "2026-10-07T04:00:00Z",
+  "scope": "Single Source24 target/resource applicability governance",
+  "cumulative_cas": "PASS_OFFLINE_TWO_PROCESS_ONE_PERMIT_AND_UNKNOWN_NO_RETRY",
+  "charged_output_boundary": "PASS_OFFLINE_EXPLICIT_DISABLED_THINKING_MAX8192; ENABLED_REASONING_NOT_QUALIFIED; ACTUAL_SDK_WIRE_AND_PROVIDER_FULL_BILLING_SEMANTICS_HELD",
+  "tests": {
+    "command": "python test_controlled_once.py > tests-final.txt 2>&1",
+    "exit_code": 0,
+    "tests": 18,
+    "seconds": 2.37,
+    "old_suites_rerun": false,
+    "fixture": "Disposable WAL SQLite + exact native AST/write_txn/_append_event/_sqlite_connect plus original native_capture parser/collector",
+    "dependency_stubs": [
+      "native delegated-child assertion allowed only SYNTHETIC fixture",
+      "SQLite retry delegates conn.execute",
+      "torn-file invariant no-op only fixture",
+      "tracked connection import replaced by local SQLite in SYNTHETIC tests"
+    ],
+    "live_schema_36_exercised": false,
+    "actual_sdk_started": false,
+    "distinct_new_cases": 19,
+    "final_affected_command": "python -m unittest -v test_controlled_once.Controlled.test_real_httpx_final_request_route_bound test_controlled_once.Controlled.test_inspection_never_claims test_controlled_once.Controlled.test_final_sdk_send_thread_uses_new_native_connection > tests-final-affected.txt 2>&1",
+    "final_affected_cases": 3,
+    "final_affected_exit_code": 0,
+    "final_affected_seconds": 0.402,
+    "real_httpx_request_object_no_send": true
+  },
+  "remaining": [
+    "Original authenticated role consumption/entry applicability and exact installed helper pins",
+    "Zero-egress actual SDK final body/role system/config binding and authoritative complete nonthinking billing semantics; no enabled-reasoning permission inferred",
+    "Actual full accepted f65710410B material already read by original coordinator, not full supplied to Cloud",
+    "Original source717 native capture/controlled role child call within remaining deadline only after qualification, then original decision consumer; future own signature is not a startup prerequisite"
+  ],
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "model_routing": "NOT_EXPOSED"
+  },
+  "permissions": {
+    "new_task": false,
+    "new_queue_scheduler_ledger": false,
+    "live_db_writes": false,
+    "paid_provider_worker": false,
+    "finance_gate_changes": false,
+    "request001002": false,
+    "signatures": false
+  },
+  "known_limit": "Does not constrain credential holders bypassing qualified entry; native coordinator exclusivity is actual qualification, not a Builder digest"
+}

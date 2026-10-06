@@ -1,0 +1,38 @@
+{
+  "scope": "CURRENT_CONTROLLED_CALL_ONLY",
+  "failures": [
+    {
+      "action": "apply_patch",
+      "condition": "verification failed: invalid patch: multiple operations target controlled_once.py",
+      "write_result": "NOT_EXECUTED"
+    },
+    {
+      "action": "first static compile sdk_call.py",
+      "condition": "SyntaxError invalid syntax line100 multiline with",
+      "fixed": "parenthesized context managers"
+    },
+    {
+      "action": "historical guessed agent/chat_completion_transport.py read",
+      "condition": "404 NOT_FOUND",
+      "retry": false
+    },
+    {
+      "action": "english thinking_mode official web read",
+      "condition": "400 Timeout fetching",
+      "complete_semantics_verified": false
+    },
+    {
+      "action": "tests-second.txt",
+      "result": "16 errors, exit1",
+      "root_cause": "AST fixture missing Path annotation dependency",
+      "fixed": "add explicit Path dependency; original native source unchanged",
+      "rerun": "tests-third.txt 16/16 PASS"
+    },
+    {
+      "action": "previous final response",
+      "condition": "wrong old R7 closure instead of current t_9174d027 steering",
+      "correction": "current explicit task resumed; no previous completion claimed for controlled governance call"
+    }
+  ],
+  "provider_calls": 0
+}

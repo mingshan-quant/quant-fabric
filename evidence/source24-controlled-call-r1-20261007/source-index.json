@@ -1,0 +1,128 @@
+{
+  "schema": "quant-fabric/controlled-call-source-index/1",
+  "native_repository": "NousResearch/hermes-agent",
+  "native_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "sdk_refs": [
+    {
+      "repository": "NousResearch/hermes-agent",
+      "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "run_agent.py",
+      "git_blob": "83f121f968468ec0a58466e1ef4121a7cf2ccb40",
+      "actual_read": "native GitHub fetch_file full source; no SDK execution",
+      "body_reexported": false
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "agent/chat_completion_helpers.py",
+      "git_blob": "9a1f83e7d7a8ed7bd724f9104d4fc170eb0deae4",
+      "actual_read": "native GitHub fetch_file full source; no SDK execution",
+      "body_reexported": false
+    },
+    {
+      "repository": "NousResearch/hermes-agent",
+      "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "path": "agent/transports/chat_completions.py",
+      "git_blob": "8f3ae6671287ab224239b1c06d2f390881cd20aa",
+      "actual_read": "native GitHub fetch_file full source; no SDK execution",
+      "body_reexported": false
+    }
+  ],
+  "referenced_source_bodies_exported": false,
+  "changed_runtime_files": [
+    "controlled_once.py",
+    "sdk_call.py"
+  ],
+  "unchanged_native_schema": true,
+  "actual_hub_db": "/opt/quant-fabric/09_configs/hermes/kanban.db",
+  "original_branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_source": {
+    "repository": "NousResearch/hermes-agent",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "hermes_cli/kanban_db.py",
+    "size_bytes": 200739,
+    "sha256": "b51a4ea1d2fe614f9c69c79e8c9a5345e711b2f1171916840a4ada5edb106edf",
+    "git_blob": "b034a68054d9cbdd3d30bb99fdba1c2a05f42f62"
+  },
+  "transaction_connection_source": {
+    "repository": "NousResearch/hermes-agent",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "path": "hermes_cli/kanban_db_connect.py",
+    "size_bytes": 56415,
+    "sha256": "e275e08d03b8af82213452e33db4bd246f485f6cba4db52434c6cdc5944e319f",
+    "git_blob": "0886ef472558eecbaccea49464168f90df991980"
+  },
+  "budget_guard": {
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+    "path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+    "size_bytes": 6664,
+    "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+    "git_blob": "902683c30676af95506e5296a21d97a4a256ba87"
+  },
+  "sdk_shape_original": {
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+    "path": "evidence/governance-migration-20261005-r1/native_governance_probe.py",
+    "size_bytes": 5798,
+    "sha256": "f25a242ce9ed88d23a37200d10a9ef20617715ef2a2e098636adace0a0a05303",
+    "git_blob": "f24bec6cf5984b593d70e81feade7870a0a56aa5"
+  },
+  "native_capture": {
+    "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/native-run/native_run.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "cloud_exact_cached_copy": "/workspace/engineering-review-receiver-r1/inspection/native_run.py",
+    "size_bytes": 31277,
+    "git_blob": "d14170471909ad377f85019b151d72df777c923d"
+  },
+  "loaded_sdk_pin": {
+    "size_bytes": 90983,
+    "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+    "git_blob": "83f121f968468ec0a58466e1ef4121a7cf2ccb40"
+  },
+  "official_disabled_mode": {
+    "repository": "deepseek-ai/deepseek-recipe",
+    "commit": "8cadfede7063c896b944e7bae05daa3549ae97ea",
+    "path": "docs/tokenizer.md",
+    "size_bytes": 6918,
+    "sha256": "9fb1dd444abe6729c9cafe29a2e3766d9e14b02a28e68e07d06e6d9aaac0c0db",
+    "git_blob": "f2a5399ccac934e5c4d71a8ead310553252d4761",
+    "scope": "explicit disabled wire example; NOT complete enabled CoT cap verification; existing source reused, rejected billingr2 not rerun"
+  },
+  "unchanged_inputs": {
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "16072bac0e5a1234a8986bcd7110ceded4b19b44",
+    "prefix": "evidence/source24-native-request-boundary-r2-20261007",
+    "files": {
+      "native-task-body.r2.md": {
+        "size_bytes": 6279,
+        "sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+        "git_blob": "f98d42d792b76ca6c5a36226bfaef532190ff692"
+      },
+      "target-manifest.unsigned.r2.json": {
+        "size_bytes": 21904,
+        "sha256": "33db54277c81b9443e89a298f97ff1a58b2f4562b06c4dfba9dff412f70b3e92",
+        "git_blob": "99c8c640954050065ccc432f0b14a69d47c80181"
+      }
+    }
+  },
+  "owner_fee_source": {
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+    "path": "evidence/source24-native-request-r1-20261007/owner-fee-source.json",
+    "size_bytes": 1422,
+    "sha256": "0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5",
+    "git_blob": "4022df82c7a036f3d6e25841720eaf65c029f0ae"
+  },
+  "rules": {
+    "current": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "current_adopted_commit": "568d155258f7a7fd1961c68dd07926b9d5186cea",
+    "historical_engineering_PR4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "PR4_merged_into_main_assumed": false
+  }
+}

@@ -1,0 +1,8 @@
+test_real_httpx_final_request_route_bound (test_controlled_once.Controlled.test_real_httpx_final_request_route_bound) ... ok
+test_inspection_never_claims (test_controlled_once.Controlled.test_inspection_never_claims) ... ok
+test_final_sdk_send_thread_uses_new_native_connection (test_controlled_once.Controlled.test_final_sdk_send_thread_uses_new_native_connection) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.402s
+
+OK

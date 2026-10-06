@@ -1,0 +1,293 @@
+test_ambiguous_postcommit_spent_no_permit (__main__.Controlled.test_ambiguous_postcommit_spent_no_permit) ... ERROR
+test_atomic_once_restart_and_sticky_block (__main__.Controlled.test_atomic_once_restart_and_sticky_block) ... ERROR
+test_capture_collect_success_and_failure_and_replay (__main__.Controlled.test_capture_collect_success_and_failure_and_replay) ... ERROR
+test_card_body_or_dispatch_drift (__main__.Controlled.test_card_body_or_dispatch_drift) ... ERROR
+test_duplicate_key_including_archived_fails (__main__.Controlled.test_duplicate_key_including_archived_fails) ... ERROR
+test_expired_at_transaction (__main__.Controlled.test_expired_at_transaction) ... ERROR
+test_expired_before_claim (__main__.Controlled.test_expired_before_claim) ... ERROR
+test_final_sdk_send_thread_uses_new_native_connection (__main__.Controlled.test_final_sdk_send_thread_uses_new_native_connection) ... ERROR
+test_inspection_never_claims (__main__.Controlled.test_inspection_never_claims) ... ERROR
+test_missing_lock_no_creation (__main__.Controlled.test_missing_lock_no_creation) ... ERROR
+test_multibyte_complete_input_and_role_drift (__main__.Controlled.test_multibyte_complete_input_and_role_drift) ... ERROR
+test_output_and_reasoning_ambiguity_rejected (__main__.Controlled.test_output_and_reasoning_ambiguity_rejected) ... ERROR
+test_owner_collision_in_other_task_fails (__main__.Controlled.test_owner_collision_in_other_task_fails) ... ERROR
+test_provider_usage_missing_or_nonzero_reasoning_unknown (__main__.Controlled.test_provider_usage_missing_or_nonzero_reasoning_unknown) ... ERROR
+test_sdk_exit0_incomplete_never_success (__main__.Controlled.test_sdk_exit0_incomplete_never_success) ... ERROR
+test_two_process_cas_only_one_permit (__main__.Controlled.test_two_process_cas_only_one_permit) ... ERROR
+
+======================================================================
+ERROR: test_ambiguous_postcommit_spent_no_permit (__main__.Controlled.test_ambiguous_postcommit_spent_no_permit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_atomic_once_restart_and_sticky_block (__main__.Controlled.test_atomic_once_restart_and_sticky_block)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_capture_collect_success_and_failure_and_replay (__main__.Controlled.test_capture_collect_success_and_failure_and_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_card_body_or_dispatch_drift (__main__.Controlled.test_card_body_or_dispatch_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_duplicate_key_including_archived_fails (__main__.Controlled.test_duplicate_key_including_archived_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_expired_at_transaction (__main__.Controlled.test_expired_at_transaction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_expired_before_claim (__main__.Controlled.test_expired_before_claim)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_final_sdk_send_thread_uses_new_native_connection (__main__.Controlled.test_final_sdk_send_thread_uses_new_native_connection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_inspection_never_claims (__main__.Controlled.test_inspection_never_claims)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_missing_lock_no_creation (__main__.Controlled.test_missing_lock_no_creation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_multibyte_complete_input_and_role_drift (__main__.Controlled.test_multibyte_complete_input_and_role_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_output_and_reasoning_ambiguity_rejected (__main__.Controlled.test_output_and_reasoning_ambiguity_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_owner_collision_in_other_task_fails (__main__.Controlled.test_owner_collision_in_other_task_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_provider_usage_missing_or_nonzero_reasoning_unknown (__main__.Controlled.test_provider_usage_missing_or_nonzero_reasoning_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_sdk_exit0_incomplete_never_success (__main__.Controlled.test_sdk_exit0_incomplete_never_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+======================================================================
+ERROR: test_two_process_cas_only_one_permit (__main__.Controlled.test_two_process_cas_only_one_permit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 95, in setUp
+    self.db=self.root/'fixture.db';create(self.db)
+                                   ^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 65, in create
+    native=original_native()
+           ^^^^^^^^^^^^^^^^^
+  File "/workspace/source24-controlled-call-r1-20261007/test_controlled_once.py", line 53, in original_native
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),str(path),'exec'),ns)
+  File "/workspace/source24-controlled-call-r1-20261007/kanban_db_connect.original.py", line 57, in <module>
+    def _sqlite_connect(path: Path) -> sqlite3.Connection:
+                              ^^^^
+NameError: name 'Path' is not defined
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.185s
+
+FAILED (errors=16)

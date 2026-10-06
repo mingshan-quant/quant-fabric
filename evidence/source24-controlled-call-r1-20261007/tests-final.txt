@@ -1,0 +1,23 @@
+test_ambiguous_postcommit_spent_no_permit (__main__.Controlled.test_ambiguous_postcommit_spent_no_permit) ... ok
+test_atomic_once_restart_and_sticky_block (__main__.Controlled.test_atomic_once_restart_and_sticky_block) ... ok
+test_capture_collect_success_and_failure_and_replay (__main__.Controlled.test_capture_collect_success_and_failure_and_replay) ... ok
+test_card_body_or_dispatch_drift (__main__.Controlled.test_card_body_or_dispatch_drift) ... ok
+test_complete_prompt_refuses_missing_accepted_original (__main__.Controlled.test_complete_prompt_refuses_missing_accepted_original) ... ok
+test_duplicate_key_including_archived_fails (__main__.Controlled.test_duplicate_key_including_archived_fails) ... ok
+test_expired_at_transaction (__main__.Controlled.test_expired_at_transaction) ... ok
+test_expired_before_claim (__main__.Controlled.test_expired_before_claim) ... ok
+test_final_sdk_send_thread_uses_new_native_connection (__main__.Controlled.test_final_sdk_send_thread_uses_new_native_connection) ... ok
+test_inspection_never_claims (__main__.Controlled.test_inspection_never_claims) ... ok
+test_inspection_observes_role_without_future_hash_cycle (__main__.Controlled.test_inspection_observes_role_without_future_hash_cycle) ... ok
+test_missing_lock_no_creation (__main__.Controlled.test_missing_lock_no_creation) ... ok
+test_multibyte_complete_input_and_role_drift (__main__.Controlled.test_multibyte_complete_input_and_role_drift) ... ok
+test_output_and_reasoning_ambiguity_rejected (__main__.Controlled.test_output_and_reasoning_ambiguity_rejected) ... ok
+test_owner_collision_in_other_task_fails (__main__.Controlled.test_owner_collision_in_other_task_fails) ... ok
+test_provider_usage_missing_or_nonzero_reasoning_unknown (__main__.Controlled.test_provider_usage_missing_or_nonzero_reasoning_unknown) ... ok
+test_sdk_exit0_incomplete_never_success (__main__.Controlled.test_sdk_exit0_incomplete_never_success) ... ok
+test_two_process_cas_only_one_permit (__main__.Controlled.test_two_process_cas_only_one_permit) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 2.370s
+
+OK
