@@ -1,0 +1,15 @@
+test_all_four_late_core_changes_are_held_and_unknown_bytes_preserved (test_fixed_prewrite.FixedPrewriteTests.test_all_four_late_core_changes_are_held_and_unknown_bytes_preserved) ... ok
+test_backup_uses_verified_bytes_and_final_sweep_detects_later_drift (test_fixed_prewrite.FixedPrewriteTests.test_backup_uses_verified_bytes_and_final_sweep_detects_later_drift) ... ok
+test_coherent_rebuilt_noncanonical_release_is_valid (test_fixed_prewrite.FixedPrewriteTests.test_coherent_rebuilt_noncanonical_release_is_valid) ... ok
+test_normal_fixed_graph_commits_with_exact_verified_backups (test_fixed_prewrite.FixedPrewriteTests.test_normal_fixed_graph_commits_with_exact_verified_backups) ... ok
+test_observer_embedded_launch_pin_drift_rejected (test_fixed_prewrite.FixedPrewriteTests.test_observer_embedded_launch_pin_drift_rejected) ... ok
+test_observer_nonhook_body_drift_rejected (test_fixed_prewrite.FixedPrewriteTests.test_observer_nonhook_body_drift_rejected) ... ok
+test_repin_parent_launcher_without_observer_rebuild_rejected (test_fixed_prewrite.FixedPrewriteTests.test_repin_parent_launcher_without_observer_rebuild_rejected) ... ok
+test_repin_release_newline_without_observer_rebuild_rejected (test_fixed_prewrite.FixedPrewriteTests.test_repin_release_newline_without_observer_rebuild_rejected) ... ok
+test_snapshot_mutation_during_read_rejected (test_fixed_prewrite.FixedPrewriteTests.test_snapshot_mutation_during_read_rejected) ... ok
+test_unknown_after_prepared_is_not_overwritten_or_compensated (test_fixed_prewrite.FixedPrewriteTests.test_unknown_after_prepared_is_not_overwritten_or_compensated) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.082s
+
+OK

@@ -1,0 +1,71 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-06T13:41:16.507209+00:00",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "cwd": "/workspace/runtime-state-adoption-r7-20261006",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "kernel": "6.18.44",
+    "shell": "bash",
+    "actual_model_routing": "NOT_EXPOSED",
+    "requested_routing": "GPT-6.1 Sol / High / Standard"
+  },
+  "commands": [
+    {
+      "cell": "1a2969",
+      "command": "python -B -m unittest -v test_fixed_prewrite > tests-fixed-prewrite.txt 2>&1",
+      "exit_code": 0,
+      "tests_passed": 10,
+      "test_runtime_seconds": 2.082,
+      "output": "tests-fixed-prewrite.txt"
+    },
+    {
+      "cell": "2fee61",
+      "command": "python -B -m unittest -v test_fixed_prewrite.FixedPrewriteTests.test_normal_fixed_graph_commits_with_exact_verified_backups > tests-portable-paths.txt 2>&1",
+      "exit_code": 0,
+      "tests_passed": 1,
+      "test_runtime_seconds": 0.338,
+      "output": "tests-portable-paths.txt",
+      "reason": "Affected fixture path parameters added; positive fixture rechecked only"
+    },
+    {
+      "cell": "8d776d",
+      "command": "python -B -m unittest -v test_fixed_prewrite.FixedPrewriteTests.test_production_public_graph_remains_frozen_r6_bytes > tests-public-graph.txt 2>&1",
+      "exit_code": 0,
+      "tests_passed": 1,
+      "test_runtime_seconds": 0.225,
+      "output": "tests-public-graph.txt"
+    }
+  ],
+  "distinct_new_tests_passed": 11,
+  "old_r6_20_suite_rerun": false,
+  "material_r2_rerun": false,
+  "current_test_failures": 0,
+  "original_r6_failures_and_technical_hold_preserved": true,
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "real_seccomp_qualification_run_this_revision": false,
+  "actual_parent_reader_startup_run": false,
+  "live_45s_50s_chain_run": false,
+  "new_grant_signature_registry_or_queue_write": false,
+  "fixed_packages_unchanged": {
+    "r6": 23,
+    "r5": 17,
+    "material_r2": 9
+  },
+  "remaining": [
+    "Independent proportionate review of R7 changes",
+    "Fresh actual baseline/history/namespace and lock applicability before adoption",
+    "Actual parent.prepare/receiver.run/protected reader and original complete 45s/50s chain/process-group cleanup qualification",
+    "Applicable real adoption decision; financial HELD remains"
+  ],
+  "limitations": [
+    "Advisory locks plus immediate byte/state checks do not atomically exclude a hostile noncooperating writer after final check and before rename",
+    "Synthetic roots/config and test-only baseline/history pin substitutions; no actual Hub installation",
+    "Actual R6 two-interpreter pure construction source is consumed evidence, not R7 startup/install qualification"
+  ],
+  "financial_status": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN"
+}

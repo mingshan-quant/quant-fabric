@@ -1,0 +1,6 @@
+test_production_public_graph_remains_frozen_r6_bytes (test_fixed_prewrite.FixedPrewriteTests.test_production_public_graph_remains_frozen_r6_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.225s
+
+OK

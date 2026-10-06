@@ -1,0 +1,6 @@
+test_normal_fixed_graph_commits_with_exact_verified_backups (test_fixed_prewrite.FixedPrewriteTests.test_normal_fixed_graph_commits_with_exact_verified_backups) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.338s
+
+OK
