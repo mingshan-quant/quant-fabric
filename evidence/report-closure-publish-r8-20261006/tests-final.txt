@@ -1,0 +1,15 @@
+test_all_preimages_absences_and_candidate_pins_conflict_before_namespace_write (test_publish_load.PublishLoad.test_all_preimages_absences_and_candidate_pins_conflict_before_namespace_write) ... ok
+test_both_actual_entry_shapes_and_pre_bridge_inflight_old_import (test_publish_load.PublishLoad.test_both_actual_entry_shapes_and_pre_bridge_inflight_old_import) ... ok
+test_cached_dependency_from_wrong_closure_rejected (test_publish_load.PublishLoad.test_cached_dependency_from_wrong_closure_rejected) ... ok
+test_cas_recheck_before_bridge_rejects_drift_and_unknown_recovery_does_not_overwrite (test_publish_load.PublishLoad.test_cas_recheck_before_bridge_rejects_drift_and_unknown_recovery_does_not_overwrite) ... ok
+test_concurrent_producer_and_direct_sender_see_only_whole_closures (test_publish_load.PublishLoad.test_concurrent_producer_and_direct_sender_see_only_whole_closures) ... ok
+test_exact_original_launchers_are_data_and_wrapper_activity_unchanged (test_publish_load.PublishLoad.test_exact_original_launchers_are_data_and_wrapper_activity_unchanged) ... ok
+test_fixed_real_five_module_pins_identity_only_no_business_execution (test_publish_load.PublishLoad.test_fixed_real_five_module_pins_identity_only_no_business_execution) ... ok
+test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) ... ok
+test_pointer_drift_or_generation_drift_rejects_before_business_dispatch (test_publish_load.PublishLoad.test_pointer_drift_or_generation_drift_rejects_before_business_dispatch) ... ok
+test_two_publisher_cas_owners_cannot_both_commit (test_publish_load.PublishLoad.test_two_publisher_cas_owners_cannot_both_commit) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.559s
+
+OK

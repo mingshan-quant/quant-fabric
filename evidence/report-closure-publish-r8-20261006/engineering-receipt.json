@@ -1,0 +1,63 @@
+{
+  "actual_two_venv_qualification": "NOT_RUN_CLOUD_HAS_ONLY_3.12_EXECUTOR",
+  "executor": {
+    "actual_model_routing": "NOT_EXPOSED",
+    "cwd": "/workspace",
+    "native_shell_first_check": "578089",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "status": "AVAILABLE_ACTUAL_SUCCESS"
+  },
+  "financial_scope": "UNCHANGED_NO_FINANCIAL_GATE_INFERRED_FOR_ORDINARY_NONFINANCIAL_INTERFACE",
+  "mac_nonfinancial_daily_adoption_decision": "ALREADY_RECEIVED_REPORTED_NOT_MISSING_FINANCIAL_TICKET",
+  "new_task_or_environment_created": false,
+  "old_fees": "UNKNOWN_NOT_RESET",
+  "original_adoption_gap_receipt": {
+    "sha256": "474fc4c85145aaa8ee4ea2d74d69340ad4c8827a14039f666b11159af7caede0",
+    "size_bytes": 2865,
+    "source": "Original Mac exact gap text received; this receipt references identity, does not claim own SSH read"
+  },
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_adoption": "NOT_PERFORMED",
+  "protocol_semantics": {
+    "filesystem_assumptions": "Local POSIX same-directory rename and fsync/flock; all publishers use this stable lock. Arbitrary administrative writes ignoring protocol are outside the guarantee and drift is rejected, not authority to overwrite",
+    "first_migration": "Only original operating_report.py entry is atomically bridged; old top-level dependencies are never replaced, so pre-bridge old-code processes stay fully old",
+    "load": "Shared stable writer lock only during pointer capture/full-closure verification+module preload. Business main outside this lock. One selected immutable slot remains captured per process",
+    "new_namespace_permissions": "New nonsecret code/control paths only; existing entry mode preserved and installer effective UID/GID must match old entry owner/group; no existing config/credential permissions changed",
+    "old_inflight_when_restored": "May finish previously captured new closure; recovery changes future loads, not revoke completed business work",
+    "publish": "Same writer lock exclusive for cooperating installers; expected byte/hash checks at admission, before entry CAS and before pointer CAS; prepare old+new complete slots before any live entry change",
+    "recover": "Inspect actual entry and exact old/new pointer bytes, not merely last event. Restore old selector only under CAS and verified old slot; preserve unknown entry/pointer and all original business artifacts"
+  },
+  "provider_calls": 0,
+  "request002": "NOT_RELEASED",
+  "rules": {
+    "actual_current": "SOP2.18",
+    "historical": "SOP2.16 and PR4 engineering290b0b8ac468702343aa8d0246984c8b76ca1c4a distinct from local main d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "same_branch": "codex/source24-loader-offline-20261003",
+  "schema": "quant-fabric/daily-closure-engineering-receipt/1",
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_publish_load > tests-final.txt 2>&1",
+    "coverage": [
+      "Both exact active import/CLI entry shapes; old script opened before migration imports old stable dependencies after commit",
+      "16 concurrent bounded synthetic producer/sender invocations see complete old/new only",
+      "3 existing +2 absent preimages and all5 new pin drifts reject at admission without namespace/code writes",
+      "Two cooperating publishers: exactly one commits",
+      "Immediate pre-bridge expected-hash recheck drift rejects; UNKNOWN entry not overwritten by recovery",
+      "Hard child exit91 at 5 durable boundaries including pre-event code/pointer rename; restore old closure with durable terminal",
+      "Pointer/generation drift rejects before business main; recovery to verified old stage when new stage corrupt",
+      "Preloaded dependency from wrong closure rejects before dispatch",
+      "Actual fixed old3/new5 pinned source files imported in temp code store; --closure-identity and producer import probe only",
+      "Both exact launcher hashes and actual large wrapper ABI verified statically; maintenance source not executed/changed"
+    ],
+    "cwd": "/workspace/report-closure-publish-r8",
+    "exit_code": 0,
+    "failure_preserved": "tests-initial.txt: 3 recovery errors from noncanonical dict repr in bridge bytes; canonicalized serialization fixes identical contract roundtrip identity",
+    "final_exec_chunk": "bf543f",
+    "mock_economic_or_real_sender_execution": false,
+    "original_r7_or_11_59_business_tests_rerun": false,
+    "paid_provider_calls": 0,
+    "tests": 10
+  }
+}

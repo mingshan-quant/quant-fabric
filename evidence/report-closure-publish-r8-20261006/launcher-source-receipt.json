@@ -1,0 +1,32 @@
+{
+  "source": "Original Mac SSH readonly 2026-10-06T00:29:03Z, full source relayed by original Root; producer additionally matches local fixed repo d2c32a38ead77a7671b15984ce6178fd3017841a bytes",
+  "files": [
+    {
+      "name": "daily_report.sh",
+      "size_bytes": 2262,
+      "sha256": "23542ab23dbdfa3439adf9e926803befddf1e5e021cdc87d43adf76935498d40",
+      "exact": true
+    },
+    {
+      "name": "daily_report_deliver_existing.sh",
+      "size_bytes": 412,
+      "sha256": "8188c2728b24f90a5b8af1e3bb5ddca9b6a08e2a62a27902b8ca9fba429eeb9e",
+      "exact": true
+    }
+  ],
+  "producer_interpreter": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+  "sender_interpreter": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+  "producer_path": "/opt/quant-fabric/10_scripts/daily_report.sh",
+  "sender_path": "/opt/quant-fabric/09_configs/hermes/scripts/daily_report_deliver_existing.sh",
+  "wrapper": {
+    "path": "/opt/quant-fabric/10_scripts/daily_report_v6.py",
+    "size_bytes": 69839,
+    "sha256": "5625da72bd146f171c5e78d8f8d7849fa42617fa44944a98bdc8c8e8ae9e6474",
+    "fixed_repo_source": "d2c32a38ead77a7671b15984ce6178fd3017841a:runtime/hub/daily_report_v6.py",
+    "full_local_bytes_match": true,
+    "never_replaced_or_executed": true
+  },
+  "originals_executed": false,
+  "cloud_has_actual_two_venv_interpreters": false,
+  "ordinary_non_financial_adoption_decision": "RECEIVED_BY_MAC_REPORTED_NOT_A_NEW_FEE_OR_TRADING_GATE"
+}

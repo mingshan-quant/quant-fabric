@@ -1,0 +1,97 @@
+"""Embedded at the original operating_report.py entry; stdlib only before pinning."""
+import fcntl as _fcntl
+import hashlib as _hashlib
+import json as _json
+import os as _os
+from pathlib import Path as _Path
+import stat as _stat
+import sys as _sys
+import types as _types
+
+
+def _checked_read(path, pin):
+    if path.resolve(strict=True) != path or not _stat.S_ISREG(path.lstat().st_mode):
+        raise RuntimeError('REPORT_CLOSURE_FILE_IDENTITY')
+    with path.open('rb') as stream:
+        raw = stream.read(1024*1024+1)
+    if len(raw) != pin['size_bytes'] or _hashlib.sha256(raw).hexdigest() != pin['sha256']:
+        raise RuntimeError('REPORT_CLOSURE_PIN_DRIFT')
+    return raw
+
+
+def _pairs(rows):
+    result = {}
+    for key, value in rows:
+        if key in result:
+            raise RuntimeError('REPORT_CLOSURE_DUPLICATE_KEY')
+        result[key] = value
+    return result
+
+
+def _load_closure():
+    # __file__ is captured before dispatch; no reporting module has been imported here.
+    entry = _Path(__file__).absolute()
+    if entry.resolve(strict=True) != entry:
+        raise RuntimeError('REPORT_CLOSURE_ENTRY_ALIAS')
+    control = entry.parent / '.qf-report-closure' / _SPEC_ID
+    lock = control / 'writer.lock'
+    if lock.resolve(strict=True) != lock or not _stat.S_ISREG(lock.lstat().st_mode):
+        raise RuntimeError('REPORT_CLOSURE_LOCK_IDENTITY')
+    with lock.open('rb') as guard:
+        _fcntl.flock(guard, _fcntl.LOCK_SH)
+        pointer = control / 'active.json'
+        if pointer.resolve(strict=True) != pointer or pointer.stat().st_size > 4096:
+            raise RuntimeError('REPORT_CLOSURE_POINTER_BOUND')
+        active = _json.loads(pointer.read_bytes(), object_pairs_hook=_pairs)
+        if (set(active) != {'schema','spec_id','generation'} or
+            active['schema'] != 'quant-fabric/report-closure-pointer/1' or
+            active['spec_id'] != _SPEC_ID or active['generation'] not in ('old','new')):
+            raise RuntimeError('REPORT_CLOSURE_POINTER_IDENTITY')
+        generation = active['generation']
+        slot = control / 'generations' / generation
+        pins = {name:pin for name,pin in _SPEC[generation].items() if pin is not None}
+        # Read and verify the entire closure before executing even the snapshot module.
+        bodies = {name:_checked_read(slot/name,pin) for name,pin in pins.items()}
+        ordered = ('reporting_snapshot.py','reporting_dimensions.py','reporting_evidence.py','reporting_front.py','operating_report.py')
+        for name in ordered:
+            if name not in bodies:
+                continue
+            key = name[:-3]
+            old = _sys.modules.get(key)
+            # Import-as-module placeholder is replaced once. Any previously loaded
+            # reporting dependency must have been captured by this exact closure.
+            if old is not None and not (key == 'operating_report' and old is _sys.modules.get(__name__)):
+                if (getattr(old,'__file__',None) != str(slot/name) or
+                    getattr(old,'_QF_CLOSURE_CAPTURED_SHA',None) != pins[name]['sha256']):
+                    raise RuntimeError('REPORT_CLOSURE_CACHED_MODULE_CONFLICT')
+                continue
+            module = _types.ModuleType(key)
+            module.__file__ = str(slot/name)
+            module.__package__ = ''
+            _sys.modules[key] = module
+            try:
+                exec(compile(bodies[name],str(slot/name),'exec'),module.__dict__)
+            except BaseException:
+                _sys.modules.pop(key,None)
+                raise
+            module._QF_CLOSURE_CAPTURED_SHA = pins[name]['sha256']
+        loaded = _sys.modules['operating_report']
+        identity = {'spec_id':_SPEC_ID,'generation':generation,
+            'files':pins,'source_paths':{name:str(slot/name) for name in pins},
+            'semantics':'VERIFIED_BYTES_CAPTURED_BEFORE_EXECUTION_NOT_NEW_ACCEPTANCE'}
+        loaded._QF_REPORT_CLOSURE_IDENTITY = identity
+        return loaded, identity
+
+
+_run_as_main = __name__ == '__main__'
+_loaded, _identity = _load_closure()
+if _run_as_main:
+    if _sys.argv[1:] == ['--closure-identity']:
+        print(_json.dumps(_identity,sort_keys=True))
+    else:
+        # Preserve the original argparse API and exit semantics. The module set
+        # stays captured after the shared load lock is released; business code runs
+        # outside this lock, so publishing never waits for a delivery transport.
+        _sys.exit(_loaded.main())
+else:
+    globals().update(_loaded.__dict__)

@@ -1,0 +1,77 @@
+{
+  "base_metadata_commit": "8d5a7e9ebb50b1f7020e67bc467e2b1e7d020c6b",
+  "first_bootstrap": {
+    "actual_entry_path": "/opt/quant-fabric/10_scripts/operating_report.py",
+    "code_store_relative_to_actual_resolved_entry_parent": ".qf-report-closure/922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4/generations/{old,new}/",
+    "evidence_and_front_top_level_paths": "RETAIN_ABSENCE_PREIMAGES",
+    "generated_bridge": {
+      "review_path": "review/operating_report.bridge.py",
+      "sha256": "bcea0975923ba5c4f8a57cb37b97d25f59a366cf1f84e192ec22c8599226fc79",
+      "size_bytes": 5844
+    },
+    "no_root_business_report_path_written_by_installer": true,
+    "original_snapshot_and_dimensions_path": "RETAIN_UNCHANGED_LEGACY_TOP_LEVEL_FILES",
+    "spec_id": "922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4"
+  },
+  "new_interface_files": [
+    "candidate/closure_publish.py",
+    "candidate/bridge_template.py",
+    "probe_import.py",
+    "closure-contract.json"
+  ],
+  "new_selected_five_module_sources": [
+    {
+      "commit": "c21ca9ab0d00fe8323a0c3c3935bf43c18948bf0",
+      "path": "evidence/report-missing-pointer-r7-20261006/candidate/operating_report.py",
+      "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+      "size_bytes": 91934
+    },
+    {
+      "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+      "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+      "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+      "size_bytes": 8687
+    },
+    {
+      "blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_dimensions.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "size_bytes": 41637
+    },
+    {
+      "blob_id": "a4d6d4690040272cb44a4909071628e0f2ee98c3",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_evidence.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+      "size_bytes": 15597
+    },
+    {
+      "blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037
+    }
+  ],
+  "no_old_five_module_bodies_reexported": true,
+  "old_selected_three_source": {
+    "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "physical_verified_by_mac": "/opt/quant-fabric/10_scripts/",
+    "pins": "closure-contract.json.old",
+    "relationship": "Exact bytes match fresh Mac inputs; not claim PR4 merged into main",
+    "repo_prefix": "runtime/hub/"
+  },
+  "original_task_id": "source24-loader-offline-20261003",
+  "production_execution": false,
+  "r7_business_scope": "ALREADY_LIMITED_ACCEPTED_REPORTED_BY_ROOT_NOT_RETESTED",
+  "same_work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation",
+  "schema": "quant-fabric/daily-closure-publish-source-index/1",
+  "unchanged_entry_sources": "launcher-source-receipt.json"
+}

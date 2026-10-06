@@ -1,0 +1,52 @@
+test_all_preimages_absences_and_candidate_pins_conflict_before_namespace_write (test_publish_load.PublishLoad.test_all_preimages_absences_and_candidate_pins_conflict_before_namespace_write) ... ok
+test_both_actual_entry_shapes_and_pre_bridge_inflight_old_import (test_publish_load.PublishLoad.test_both_actual_entry_shapes_and_pre_bridge_inflight_old_import) ... ok
+test_cached_dependency_from_wrong_closure_rejected (test_publish_load.PublishLoad.test_cached_dependency_from_wrong_closure_rejected) ... ok
+test_cas_recheck_before_bridge_rejects_drift_and_unknown_recovery_does_not_overwrite (test_publish_load.PublishLoad.test_cas_recheck_before_bridge_rejects_drift_and_unknown_recovery_does_not_overwrite) ... ok
+test_concurrent_producer_and_direct_sender_see_only_whole_closures (test_publish_load.PublishLoad.test_concurrent_producer_and_direct_sender_see_only_whole_closures) ... ok
+test_fixed_real_five_module_pins_identity_only_no_business_execution (test_publish_load.PublishLoad.test_fixed_real_five_module_pins_identity_only_no_business_execution) ... ok
+test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) ... 
+  test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) (point='after_entry_replace') ... ERROR
+  test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) (point='after_bridge') ... ERROR
+  test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) (point='after_pointer_replace') ... ERROR
+test_pointer_drift_or_generation_drift_rejects_before_business_dispatch (test_publish_load.PublishLoad.test_pointer_drift_or_generation_drift_rejects_before_business_dispatch) ... ok
+
+======================================================================
+ERROR: test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) (point='after_entry_replace')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/report-closure-publish-r8/test_publish_load.py", line 127, in test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes
+    receipt=protocol.recover(live,contract)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/report-closure-publish-r8/candidate/closure_publish.py", line 215, in recover
+    if entry_raw != bridge:raise ValueError('UNKNOWN_ENTRY_DO_NOT_REPAIR')
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: UNKNOWN_ENTRY_DO_NOT_REPAIR
+
+======================================================================
+ERROR: test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) (point='after_bridge')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/report-closure-publish-r8/test_publish_load.py", line 127, in test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes
+    receipt=protocol.recover(live,contract)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/report-closure-publish-r8/candidate/closure_publish.py", line 215, in recover
+    if entry_raw != bridge:raise ValueError('UNKNOWN_ENTRY_DO_NOT_REPAIR')
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: UNKNOWN_ENTRY_DO_NOT_REPAIR
+
+======================================================================
+ERROR: test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) (point='after_pointer_replace')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/report-closure-publish-r8/test_publish_load.py", line 127, in test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes
+    receipt=protocol.recover(live,contract)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/report-closure-publish-r8/candidate/closure_publish.py", line 215, in recover
+    if entry_raw != bridge:raise ValueError('UNKNOWN_ENTRY_DO_NOT_REPAIR')
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: UNKNOWN_ENTRY_DO_NOT_REPAIR
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.096s
+
+FAILED (errors=3)
