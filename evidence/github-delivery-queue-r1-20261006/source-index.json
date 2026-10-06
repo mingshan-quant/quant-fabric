@@ -1,0 +1,50 @@
+{
+  "schema": "quant-fabric/github-delivery-queue-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "source_branch": "codex/source24-loader-offline-20261003",
+  "parent": {
+    "commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "repo_path": "tools/hub_github_delivery.py",
+    "size_bytes": 24080,
+    "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+    "remote_blob": "b8a42641c463468e1dff8653fe360b8f331b8330",
+    "native_fixed_commit_readback_equals_cached_bytes": true
+  },
+  "handoff": {
+    "commit": "1983b724de91ad29917818332f5b31613d889a66",
+    "repo_path": "docs/dot-hub-communication-20261006-r1.json",
+    "remote_blob": "262faf7027292f0708780d7d59496832cd44896c",
+    "read_in_this_turn": true
+  },
+  "reported_installed_config_sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+  "reported_control_blob_before_and_after": "ea166be6ebde8ada6a69f6fb6f3ab8f0edcf9aec",
+  "duplicate_check": {
+    "same_parent_singleton_limit_present": true,
+    "future_receiver_r5": "research-specific, not custody queue",
+    "engineering_intake_r5": "separate capture terminal fix, not changed",
+    "engineering_intake_r5_cached_sha256": "51d01bb211c5a3f5d6198a6b26f5fd6df617a54e0fb0f5c971f195b6476396d9"
+  },
+  "rules": {
+    "actual_sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_checkout_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "assumed_merged": false
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_queue > tests-first.txt 2>&1",
+    "shell_chunk": "c69823",
+    "exit_code": 0,
+    "tests": 15,
+    "test_runtime_seconds": 0.177,
+    "old_suites_rerun": false,
+    "fake_git": true,
+    "native_network_or_subprocess": false,
+    "provider_calls": 0,
+    "cloud_python": "3.12.14",
+    "cloud_platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "production_execution": false,
+  "live_queue_changed": false
+}

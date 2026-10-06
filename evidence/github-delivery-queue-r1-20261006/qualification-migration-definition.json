@@ -1,0 +1,50 @@
+{
+  "schema": "quant-fabric/github-delivery-queue-qualification-migration/1",
+  "task_id": "source24-github-retained-queue-r1-20261006",
+  "candidate": {
+    "repo_path": "evidence/github-delivery-queue-r1-20261006/candidate/hub_github_delivery.py",
+    "size_bytes": 27832,
+    "sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb"
+  },
+  "existing_installed_target": "/opt/quant-fabric/10_scripts/hub_github_delivery.py",
+  "required_source_preimage_sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+  "reported_config_sha256_preserved": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+  "reuse": {
+    "observer": "hub_cognitive_observer.run_github_delivery_consumer",
+    "minimum_poll_seconds": 300,
+    "cycle_deadline_seconds": 45,
+    "exclusive_lock": "existing receiver.lock",
+    "request_branch": "codex/hub-deliveries",
+    "control_path": "docs/hub-delivery-requests.json",
+    "feedback_branch": "codex/hub-receipts"
+  },
+  "receipt_status": "STAGED_VERIFIED_NOT_ACCEPTED",
+  "new_acceptance_or_grant": false,
+  "review_start_requires_future_own_receipt": false,
+  "onsite_conditions": [
+    "independent scoped technical review of exact candidate and synthetic tests",
+    "recheck installed source/config/state preimages and in-flight exclusion; preserve existing bindings/receipts/published/staged state",
+    "original Mac performs any authorized reversible install/recovery, no automatic deployment from this manifest",
+    "after qualification append through the original queue without deleting old requests; observe one genuine unattended poll and exact feedback return, with Mac not manually stage/publish",
+    "keep custody and original Hermes role claim/governance decision separate"
+  ],
+  "untested": [
+    "actual Hub Python/observer integration",
+    "real queue append and unattended return",
+    "production adoption/rollback"
+  ],
+  "not_performed": [
+    "control queue write",
+    "old probe repeat",
+    "service/daemon/scheduler/port/credential/security change",
+    "merge",
+    "deploy",
+    "QQ",
+    "Provider",
+    "Worker",
+    "001",
+    "002",
+    "financial grant"
+  ],
+  "production_execution": false
+}

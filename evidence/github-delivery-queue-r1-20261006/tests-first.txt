@@ -1,0 +1,20 @@
+test_all_other_functions_unchanged_including_publish_and_bounded_process (test_queue.Queue.test_all_other_functions_unchanged_including_publish_and_bounded_process) ... ok
+test_completed_marker_shape_and_symlink_fail_closed (test_queue.Queue.test_completed_marker_shape_and_symlink_fail_closed) ... ok
+test_completed_payload_drift_blocks_skip_and_fresh_dispatch (test_queue.Queue.test_completed_payload_drift_blocks_skip_and_fresh_dispatch) ... ok
+test_completed_receipt_drift_blocks_skip (test_queue.Queue.test_completed_receipt_drift_blocks_skip) ... ok
+test_conflicting_remote_receipt_does_not_overwrite (test_queue.Queue.test_conflicting_remote_receipt_does_not_overwrite) ... ok
+test_duplicate_identical_request_is_one_identity (test_queue.Queue.test_duplicate_identical_request_is_one_identity) ... ok
+test_existing_exclusive_lock_interval_and_deadline (test_queue.Queue.test_existing_exclusive_lock_interval_and_deadline) ... ok
+test_lost_local_receipt_recovers_remote_original_time (test_queue.Queue.test_lost_local_receipt_recovers_remote_original_time) ... ok
+test_multiple_pending_one_per_cycle_then_all_done_noop (test_queue.Queue.test_multiple_pending_one_per_cycle_then_all_done_noop) ... ok
+test_parent_counterexample_then_retained_old_and_one_new (test_queue.Queue.test_parent_counterexample_then_retained_old_and_one_new) ... ok
+test_persisted_binding_conflict_rejected_before_fresh_dispatch (test_queue.Queue.test_persisted_binding_conflict_rejected_before_fresh_dispatch) ... ok
+test_queue_limit_invalid_later_entry_and_lineage_fail_closed (test_queue.Queue.test_queue_limit_invalid_later_entry_and_lineage_fail_closed) ... ok
+test_same_task_different_identity_rejected_before_any_dispatch (test_queue.Queue.test_same_task_different_identity_rejected_before_any_dispatch) ... ok
+test_unknown_push_success_recovers_without_second_push (test_queue.Queue.test_unknown_push_success_recovers_without_second_push) ... ok
+test_unknown_stays_pending_while_feedback_unavailable (test_queue.Queue.test_unknown_stays_pending_while_feedback_unavailable) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.177s
+
+OK
