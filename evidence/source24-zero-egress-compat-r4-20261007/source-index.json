@@ -1,0 +1,22 @@
+{
+  "schema": "quant-fabric/zero-egress-namespace-source-index/4",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "90d481b94097b9a71072e5b1c99ea95ee30b6dad",
+  "preserved_r3_payload": "1711c9ffc8f93069ec176ba7588f2ed7281832f7",
+  "preserved_r3_metadata": "90d481b94097b9a71072e5b1c99ea95ee30b6dad",
+  "unchanged_namespace_sha256": "3f42b8463a5363f377bd2e0bee44678cf71c4eafa59d066b2550f6bbb85e5d44",
+  "runtime_closure": ["namespace_profile.py", "inspect_child.py"],
+  "actual_onsite_input_source": "Original coordinator's delegated R3 early-failure and gateway-format report; private raw originals not fetched by Cloud",
+  "actual_onsite_receipt_sha256_reported_not_read": "c82c184a20e7110ca562a4ad81192f10621696914c89ff1f05e85d79f0ba3a08",
+  "r3_stopping_check": "NOT_RETAINED_NOT_INFERRED",
+  "gateway_actual_native_projection": {"type": "JSON_OBJECT", "size_bytes_reported": 250, "required_fields": ["pid", "hermes_home"]},
+  "unchanged_r3_bridge": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007",
+  "original_guard": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+  "installed_sdk": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "original_sources_and_private_logs_reexported": false,
+  "actual_routing": "NOT_EXPOSED",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+}

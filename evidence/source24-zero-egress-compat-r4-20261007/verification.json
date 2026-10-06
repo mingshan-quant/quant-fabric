@@ -1,0 +1,20 @@
+{
+  "schema": "quant-fabric/engineering-verification/1",
+  "commands": [
+    {"command": "python -B -m unittest -v test_early_diagnostics", "exit_code": 0, "tests": 7, "seconds": 0.477},
+    {"command": "ast.parse of both runtime sources and selected new test", "result": "PASS"},
+    {"command": "one actual ordinary Shell availability check", "observed_at_utc": "2026-10-06T23:50:26.493733Z", "exit_code": 0, "result": "AVAILABLE"}
+  ],
+  "selected_tests": "Synthetic early failure subprocesses and JSON gateway binding only",
+  "old_tests_rerun": false,
+  "namespace_signal_session_artifact_function_identity": "UNCHANGED_BYTE_OR_AST_FROM_R3",
+  "SDK_systemd_Provider_host_signal_calls": 0,
+  "production_or_native_task_writes": false,
+  "actual_Hub_qualification": "NOT_RUN_BY_CLOUD",
+  "R3_actual_failure_check": "NOT_RETAINED_NOT_GUESSED",
+  "current_model_routing": "NOT_EXPOSED",
+  "python": "3.12.14",
+  "uid": 1000,
+  "financial": "HELD",
+  "actual_fee": "UNKNOWN"
+}
