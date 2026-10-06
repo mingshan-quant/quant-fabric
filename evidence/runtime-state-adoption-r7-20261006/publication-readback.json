@@ -1,0 +1,81 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "a242c9425e1fd44f453f6cf1c73b6c91ce062f0c",
+  "payload_tree": "58cf829e9df8a27b6b98e160092440c544ad672d",
+  "actual_source": "Native GitHub fetch_file at exact payload commit, full content + Git blob ID compared to locally frozen bytes",
+  "matching_payload_members": 9,
+  "total_bytes": 61615,
+  "files": [
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/README.md",
+      "size_bytes": 4925,
+      "sha256": "e66e7c3d39b2638a553e7bcdd85240baf67a003a9ce278200d5e3f72c86881f0",
+      "blob_id": "99badafa23c49a629575f5913ef1c0873588e3c9",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/candidate/prepare_images.py",
+      "size_bytes": 10747,
+      "sha256": "4323dbaf1b22b0fa1ab64316e9e6db0077f10f73bab93d705ca89adf48cbb427",
+      "blob_id": "add1eff7e00c05f70a99fc7732fe1af87623c0e2",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/candidate/state_transaction.py",
+      "size_bytes": 20833,
+      "sha256": "3292aeb4ae311540ff24cc83a95b18659a9c3dbbf47b174036dfa93d184258e2",
+      "blob_id": "a397c7514ce9966c73c2e811ea84b9579dc32e8b",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/source-index.json",
+      "size_bytes": 7969,
+      "sha256": "46104318db55c6928f5b43e225efd44ca63e206e04048386bcf115b5c1cbf3d6",
+      "blob_id": "8b5ea1934ce6961d52ca698cf08d8ed878066248",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/test_fixed_prewrite.py",
+      "size_bytes": 12042,
+      "sha256": "2e56a99c70c9537018b84794083fdaa0ec63a20fe3b276bae8fb1167452216a7",
+      "blob_id": "94efaa2272271ef704c19fa29c940ff1ebb31a94",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/tests-fixed-prewrite.txt",
+      "size_bytes": 1715,
+      "sha256": "f1f77823d3df9ab76af71fe5daed0a0c55dc00791153e25d169e63f738c518bc",
+      "blob_id": "37a14935e95eff7f9ca26fb0ea7329d85906d4e4",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/tests-portable-paths.txt",
+      "size_bytes": 265,
+      "sha256": "125969e0b42c386679006270c34b9e4254a2eb92fa2d023f615142afade9d8b0",
+      "blob_id": "bd8a030fc1d61037fa1413a6b1db44dceb376484",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/tests-public-graph.txt",
+      "size_bytes": 251,
+      "sha256": "2593fb9e6aa1cf070f2b3e77b66d3c4a195e69480bf135b1d580bd7e79df9bef",
+      "blob_id": "0f0d3b8b88c4ea25bfd632baece42b3a4c45cdf1",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/verification.json",
+      "size_bytes": 2868,
+      "sha256": "9c3543d35b0234fcf69b29a995d9755eda55abc59a08bfb9294d4036689b2eb8",
+      "blob_id": "6d4213060cc880be40be6f8bee4a9c58e07a4773",
+      "exact_content_match": true
+    }
+  ],
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "metadata_commit": "Recorded subsequently in native terminal and final response; not its own payload member",
+  "production_execution": false
+}

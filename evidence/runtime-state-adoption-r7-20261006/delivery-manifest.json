@@ -1,0 +1,91 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-fixed-prewrite-r7-custody-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "a242c9425e1fd44f453f6cf1c73b6c91ce062f0c",
+  "tree": "58cf829e9df8a27b6b98e160092440c544ad672d",
+  "construction_parent": "e906d2bb1645496a1618051bcb210b82f6bdf363",
+  "files": [
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/README.md",
+      "size_bytes": 4925,
+      "sha256": "e66e7c3d39b2638a553e7bcdd85240baf67a003a9ce278200d5e3f72c86881f0"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/candidate/prepare_images.py",
+      "size_bytes": 10747,
+      "sha256": "4323dbaf1b22b0fa1ab64316e9e6db0077f10f73bab93d705ca89adf48cbb427"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/candidate/state_transaction.py",
+      "size_bytes": 20833,
+      "sha256": "3292aeb4ae311540ff24cc83a95b18659a9c3dbbf47b174036dfa93d184258e2"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/source-index.json",
+      "size_bytes": 7969,
+      "sha256": "46104318db55c6928f5b43e225efd44ca63e206e04048386bcf115b5c1cbf3d6"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/test_fixed_prewrite.py",
+      "size_bytes": 12042,
+      "sha256": "2e56a99c70c9537018b84794083fdaa0ec63a20fe3b276bae8fb1167452216a7"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/tests-fixed-prewrite.txt",
+      "size_bytes": 1715,
+      "sha256": "f1f77823d3df9ab76af71fe5daed0a0c55dc00791153e25d169e63f738c518bc"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/tests-portable-paths.txt",
+      "size_bytes": 265,
+      "sha256": "125969e0b42c386679006270c34b9e4254a2eb92fa2d023f615142afade9d8b0"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/tests-public-graph.txt",
+      "size_bytes": 251,
+      "sha256": "2593fb9e6aa1cf070f2b3e77b66d3c4a195e69480bf135b1d580bd7e79df9bef"
+    },
+    {
+      "path": "evidence/runtime-state-adoption-r7-20261006/verification.json",
+      "size_bytes": 2868,
+      "sha256": "9c3543d35b0234fcf69b29a995d9755eda55abc59a08bfb9294d4036689b2eb8"
+    }
+  ],
+  "payload_members": 9,
+  "total_bytes": 61615,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "qualification": "CANDIDATE_FIXED_PREWRITE_GAPS_REAL_QUALIFICATION_NOT_RUN",
+  "changed_candidate_tools": [
+    "candidate/state_transaction.py",
+    "candidate/prepare_images.py"
+  ],
+  "runtime_image_bytes_unchanged": true,
+  "runtime_target_count": 16,
+  "adjacent_tool_reference": "source-index.json:adjacent_constructor_dependency",
+  "complete_original_runtime_source_graph": "source-index.json:fixed_r6",
+  "private_receiver_config_exported": false,
+  "distinct_new_offline_tests_passed": 11,
+  "old_r6_suite_rerun": false,
+  "material_r2_rerun": false,
+  "actual_onsite_two_interpreter_pure_construction": "R6 reported PASS; fixed original consumed, not rerun; not R7 runtime qualification",
+  "original_45s_50s_onsite_chain_qualified": false,
+  "independent_acceptance": false,
+  "financial_status": "HELD",
+  "historical_paid_probe_actual_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "actual_routing": "NOT_EXPOSED",
+  "recipient": "Original Mac019e40ff for onsite qualification/adoption; Dot01a0f1a4 for independent result/control queue; Cloud sole candidate writer",
+  "limitations": [
+    "Advisory locks and immediate checks cannot atomically exclude a hostile filesystem writer after final check and before rename",
+    "Git custody is not runtime acceptance, Hermes signature, resource grant or financial permission"
+  ]
+}
