@@ -1,0 +1,59 @@
+{
+  "schema": "quant-fabric/source24-boundary-r2-native-readback/1",
+  "checked_utc": "2026-10-06T20:19:06.021112+00:00",
+  "repository_id": 1400728485,
+  "payload_commit": "16072bac0e5a1234a8986bcd7110ceded4b19b44",
+  "payload_tree": "be29dedb73a649280f4ed8a01f92d5c1d97429b2",
+  "matching_members": 7,
+  "total_bytes": 49627,
+  "files": [
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/BLOCKED_INTAKE_CONDITIONS.md",
+      "size_bytes": 5703,
+      "sha256": "87bb9952161f53cd43ab15f8fb2f135617068a1974023d841534e188990199b0",
+      "blob": "9c1e494e1a7458a0ea95d4103c8d9326c4b530a3"
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/corrected-source-locators.json",
+      "size_bytes": 4604,
+      "sha256": "669b2cf5b71df1db8702131db02bed50bf33472b58d1212c1b8e08a1797cb8ec",
+      "blob": "7b5b8e04ecd831dca6dd4603b6760b4d988767f1"
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/feasibility-source-binding.json",
+      "size_bytes": 1210,
+      "sha256": "8632420c62fb28e34edab4e51cc691be7ff5ca7b37e9392efbe7a7d2047cfca7",
+      "blob": "f7f2434612863b2c7c2a2fb40df3d383f6d385dc"
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/governance-request.r2.json",
+      "size_bytes": 5712,
+      "sha256": "be9afc390ed541883d9ad03a1c3a29d6e657af8bc6da92da5184dc0fde9cd85d",
+      "blob": "5451ac1165b90a53ff26462febfeccd3176db9a6"
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/native-entry-contract.r2.json",
+      "size_bytes": 4215,
+      "sha256": "fc722b1b7796611237bb42f4100f913cae0a36c675e4a91a6aaca9699b873807",
+      "blob": "598f131bc21d0f159d31781bd21235b719d3f3f4"
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/native-task-body.r2.md",
+      "size_bytes": 6279,
+      "sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+      "blob": "f98d42d792b76ca6c5a36226bfaef532190ff692"
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/target-manifest.unsigned.r2.json",
+      "size_bytes": 21904,
+      "sha256": "33db54277c81b9443e89a298f97ff1a58b2f4562b06c4dfba9dff412f70b3e92",
+      "blob": "99c8c640954050065ccc432f0b14a69d47c80181"
+    }
+  ],
+  "native_write_terminal": "CREATE_TREE/CREATE_COMMIT/UPDATE_REF SUCCESS",
+  "unknown_writes": 0,
+  "metadata_commit": "Separate subsequent commit",
+  "old_frozen_payload_unchanged": true,
+  "provider_worker_calls": 0,
+  "actual_business_submission": false
+}

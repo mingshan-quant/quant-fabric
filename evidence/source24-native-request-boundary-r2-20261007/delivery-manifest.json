@@ -1,0 +1,70 @@
+{
+  "actual_business_submission": false,
+  "actual_current_sop": "2.18",
+  "actual_routing": "NOT_EXPOSED",
+  "all24_cloud_independent_review_claim": false,
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "16072bac0e5a1234a8986bcd7110ceded4b19b44",
+  "deploy": false,
+  "feasibility_original_native_verified": true,
+  "files": [
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/BLOCKED_INTAKE_CONDITIONS.md",
+      "sha256": "87bb9952161f53cd43ab15f8fb2f135617068a1974023d841534e188990199b0",
+      "size_bytes": 5703
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/corrected-source-locators.json",
+      "sha256": "669b2cf5b71df1db8702131db02bed50bf33472b58d1212c1b8e08a1797cb8ec",
+      "size_bytes": 4604
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/feasibility-source-binding.json",
+      "sha256": "8632420c62fb28e34edab4e51cc691be7ff5ca7b37e9392efbe7a7d2047cfca7",
+      "size_bytes": 1210
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/governance-request.r2.json",
+      "sha256": "be9afc390ed541883d9ad03a1c3a29d6e657af8bc6da92da5184dc0fde9cd85d",
+      "size_bytes": 5712
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/native-entry-contract.r2.json",
+      "sha256": "fc722b1b7796611237bb42f4100f913cae0a36c675e4a91a6aaca9699b873807",
+      "size_bytes": 4215
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/native-task-body.r2.md",
+      "sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+      "size_bytes": 6279
+    },
+    {
+      "path": "evidence/source24-native-request-boundary-r2-20261007/target-manifest.unsigned.r2.json",
+      "sha256": "33db54277c81b9443e89a298f97ff1a58b2f4562b06c4dfba9dff412f70b3e92",
+      "size_bytes": 21904
+    }
+  ],
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "merge": false,
+  "old18_unchanged": true,
+  "original_metadata": "464e2aaa92b0e133f4450bd4db564b3b5966d459",
+  "original_payload": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "request002": false,
+  "same_key_material": "R2 first registration only after original single writer proves no existing/archived/UNKNOWN record; never bypass via new key",
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "scope": "engineering_custody_only",
+  "six_correct_sources_native_verified": true,
+  "six_failed_locators_retried": false,
+  "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "source24_bytes_unchanged": true,
+  "task_id": "source24-locator-and-blocked-intake-boundary-r2-20261007-custody",
+  "tests_rerun": false,
+  "total_bytes": 49627,
+  "tree": "be29dedb73a649280f4ed8a01f92d5c1d97429b2"
+}
