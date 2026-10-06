@@ -1,0 +1,21 @@
+{
+  "schema": "quant-fabric/zero-egress-namespace-source-index/3",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "2b6f9f161c6efe316c51bd6d31098275e3085fbd",
+  "preserved_r2_payload": "213df5914332a7c0f40c1c0df66e8ef7b6d865a6",
+  "original_contract_refs": "cdc5b9916e335769eaec4e535f92ecf0c2cceb39:evidence/source24-zero-egress-compat-r1-20261007",
+  "unchanged_r3_bridge": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007",
+  "original_guard": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+  "installed_sdk": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "runtime_closure": ["namespace_profile.py", "inspect_child.py"],
+  "counterexample_source": "Original Dot coordinator's two delegated independent-review messages; no original raw review file fetched by Cloud",
+  "local_originals": "NEW original-host stage/retained-originals only; never payload members",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "rejected_original_metadata_exported": false,
+  "actual_routing": "NOT_EXPOSED"
+}
