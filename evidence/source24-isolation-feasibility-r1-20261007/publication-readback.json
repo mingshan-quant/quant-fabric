@@ -1,0 +1,47 @@
+{
+  "schema": "quant-fabric/exact-github-readback/1",
+  "commit": "c313fa0c8284a24b7d2521bf22bc3a4da9b1fa48",
+  "files": [
+    {
+      "path": "evidence/source24-isolation-feasibility-r1-20261007/probe_filter.py",
+      "size_bytes": 3770,
+      "sha256": "7563dda65c42f6e999cd0527fe4b86a714344591455acfe334317a6147306aec",
+      "blob_id": "71cad4a67ad5a481de9ecd094d939fa49d0bb7d7",
+      "content_match": true
+    },
+    {
+      "path": "evidence/source24-isolation-feasibility-r1-20261007/CHECKPOINT.md",
+      "size_bytes": 3974,
+      "sha256": "58c24ba7704287583315aa51c90e8d6fe0c8c6cc76433aaa2cec9291d4149e5f",
+      "blob_id": "f1f44dbf47399dc581f67c898ba139cf85032859",
+      "content_match": true
+    },
+    {
+      "path": "evidence/source24-isolation-feasibility-r1-20261007/offline-result.json",
+      "size_bytes": 2703,
+      "sha256": "724d051a0531ba98515a93bc1e42649ac91e30ac5d1b36e7f2335f7fc1d9443b",
+      "blob_id": "00f5196174b434bd5bb10f0d41ea00cf10f58586",
+      "content_match": true
+    },
+    {
+      "path": "evidence/source24-isolation-feasibility-r1-20261007/source-index.json",
+      "size_bytes": 1051,
+      "sha256": "e0f528ec3ac0f540d5c6cfa51b5ec85414a7d352acebd286fa4436ffe6619de6",
+      "blob_id": "1ad4b7d634f878dfe565dac1653af747babf60ae",
+      "content_match": true
+    },
+    {
+      "path": "evidence/source24-isolation-feasibility-r1-20261007/verification.json",
+      "size_bytes": 1054,
+      "sha256": "f2760502cbd3f57f25e0359bce56c084a8e5ed3b8aaef793cce2d5fabad305b6",
+      "blob_id": "3e3d65fe10545e37d91802a9e19184dfa3a51262",
+      "content_match": true
+    }
+  ],
+  "file_count": 5,
+  "total_bytes": 12552,
+  "all_exact": true,
+  "native_commit_ref_result": "SUCCESS",
+  "qualification": "NOT_RUN",
+  "acceptance": false
+}
