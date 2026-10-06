@@ -1,0 +1,87 @@
+{
+  "schema": "quant-fabric/github-fixed-payload-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "aac2cc71d3a8e505c1832e1aaaa5a6767de131a5",
+  "payload_tree": "47d274d4d6b3dff665ebb9330f3292c59eca758a",
+  "source": "native github_fetch_file exact payload commit full UTF-8 content; locally SHA256/bytes checked",
+  "at_utc": "2026-10-06T17:18:32.650250+00:00",
+  "matched_files": 10,
+  "total_bytes": 55696,
+  "files": [
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/contract_precheck.py",
+      "size_bytes": 8046,
+      "sha256": "7234a765f81f4b616f3fb5f7090bea0bc5f254b466c876ff42f17f1cbe8b2bb0",
+      "blob_id": "e73691118a2b6bc42580694832de4ea407599b87",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/test_contract_precheck.py",
+      "size_bytes": 8666,
+      "sha256": "abe83e27da7fb258c64fc182a46bac3f41d6d9756fab4f2584c9c546971a0c40",
+      "blob_id": "00b53ed27f8f5b7a1bcacc2e1fe4f09716ced6f0",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/BUSINESS_ENTRY.md",
+      "size_bytes": 5645,
+      "sha256": "0f87d32bff2f3333e802c59fbf74977bde858c8d891415772cb241836d08b916",
+      "blob_id": "4d25c459fcb372a0aaa2c0f0aa24f732d0aabafd",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/business-entry.json",
+      "size_bytes": 4306,
+      "sha256": "9674c4bef102803ef68f3f4a48856822fae972c0ad23e98069e026c900e04c30",
+      "blob_id": "f5a30a2862d7def6ac9c4594bc79324a43c129ce",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/README.md",
+      "size_bytes": 5043,
+      "sha256": "bc6764361fccd68c43d7902e3a4ec82e456500559a6133477699fb8132572c84",
+      "blob_id": "fe9a1718c8cdf95d39237b9623581d4f4bdb3f08",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/research-readiness.json",
+      "size_bytes": 5102,
+      "sha256": "cc9610463412b3908ea3dd156630b6c7cfa9d825888188aa6fee40e44efed66b",
+      "blob_id": "795f5c0f504cff2f9af609b09067f3ab2d702328",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/source-index.json",
+      "size_bytes": 14570,
+      "sha256": "701f2987d6ba3298458681a785c6c92d6c12dcce3774d19fa96629766f1d6ef2",
+      "blob_id": "1bae6727429c0ac409c88ed9159165bfa255688c",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/tests-first.txt",
+      "size_bytes": 1284,
+      "sha256": "4691b5c5d38d8b719142b1bf84cea697b8a0dffacceb50c65553b1cce4aa3630",
+      "blob_id": "832ff6b81bcc61f64797bdaafdee4ba51a231e4d",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/tests-final.txt",
+      "size_bytes": 1411,
+      "sha256": "455135a960108c4a31e714d6a4e2d0483ee79819709017a2026efbb8f9f11a9d",
+      "blob_id": "ae2261266da2ae9bfd975c9051ba71d28efc2085",
+      "exact_bytes": true
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/verification.json",
+      "size_bytes": 1623,
+      "sha256": "1f547db3371bdb4ac5455ad40b41fb0de05bf87a6936143b36e2cdd22c15efc7",
+      "blob_id": "77c8b35ce275d7ed0fecd17f1e5ba87396d19f42",
+      "exact_bytes": true
+    }
+  ],
+  "production_execution": false,
+  "hermes_acceptance": false,
+  "financial_admission": "HELD_UNCHANGED",
+  "write_result_unknown": 0
+}

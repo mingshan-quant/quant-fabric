@@ -1,0 +1,91 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-g1-consumer-preparation-r1-20261006-custody",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "aac2cc71d3a8e505c1832e1aaaa5a6767de131a5",
+  "tree": "47d274d4d6b3dff665ebb9330f3292c59eca758a",
+  "construction_parent": "43d155b63734812df4b25f78fd1f547c0320f39a",
+  "files": [
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/contract_precheck.py",
+      "size_bytes": 8046,
+      "sha256": "7234a765f81f4b616f3fb5f7090bea0bc5f254b466c876ff42f17f1cbe8b2bb0"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/test_contract_precheck.py",
+      "size_bytes": 8666,
+      "sha256": "abe83e27da7fb258c64fc182a46bac3f41d6d9756fab4f2584c9c546971a0c40"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/BUSINESS_ENTRY.md",
+      "size_bytes": 5645,
+      "sha256": "0f87d32bff2f3333e802c59fbf74977bde858c8d891415772cb241836d08b916"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/business-entry.json",
+      "size_bytes": 4306,
+      "sha256": "9674c4bef102803ef68f3f4a48856822fae972c0ad23e98069e026c900e04c30"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/README.md",
+      "size_bytes": 5043,
+      "sha256": "bc6764361fccd68c43d7902e3a4ec82e456500559a6133477699fb8132572c84"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/research-readiness.json",
+      "size_bytes": 5102,
+      "sha256": "cc9610463412b3908ea3dd156630b6c7cfa9d825888188aa6fee40e44efed66b"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/source-index.json",
+      "size_bytes": 14570,
+      "sha256": "701f2987d6ba3298458681a785c6c92d6c12dcce3774d19fa96629766f1d6ef2"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/tests-first.txt",
+      "size_bytes": 1284,
+      "sha256": "4691b5c5d38d8b719142b1bf84cea697b8a0dffacceb50c65553b1cce4aa3630"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/tests-final.txt",
+      "size_bytes": 1411,
+      "sha256": "455135a960108c4a31e714d6a4e2d0483ee79819709017a2026efbb8f9f11a9d"
+    },
+    {
+      "path": "evidence/g1-consumer-preparation-r1-20261006/verification.json",
+      "size_bytes": 1623,
+      "sha256": "1f547db3371bdb4ac5455ad40b41fb0de05bf87a6936143b36e2cdd22c15efc7"
+    }
+  ],
+  "total_bytes": 55696,
+  "runtime_adoption": false,
+  "rules_baseline": {
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "actual_current_sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "untested_real_dependencies": [
+    "Current legal Hermes governance-task registration/claim and applicable upstream resource inventory/fees",
+    "Original Registry/current Root qualification",
+    "New genuine proposal contract/template/manifest/scope and complete observed history",
+    "Actual full9984 futures/mark and funding cost settlement bytes; no economic evaluation"
+  ],
+  "source_index": "evidence/g1-consumer-preparation-r1-20261006/source-index.json",
+  "controls": {
+    "new_provider_calls": 0,
+    "new_worker_runs": 0,
+    "new001002": 0,
+    "queue_registration": false,
+    "merge": false,
+    "deploy": false,
+    "finance": "HELD_UNCHANGED",
+    "historical_fees": "UNKNOWN_UNCHANGED",
+    "actual_route": "NOT_EXPOSED"
+  }
+}
