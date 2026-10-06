@@ -1,0 +1,199 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+  "payload_tree": "3320f9e32821d2823777cac71b56d2102e473828",
+  "read_tool": "github.fetch_file",
+  "matched_files": 15,
+  "total_bytes": 68316,
+  "files": [
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/README.md",
+      "size_bytes": 4728,
+      "sha256": "e83a1d0d2ebf55211407ce368dc994cb66766d944bdb87ac0c43e31bee59eb72",
+      "blob_id": "c33857df0322fa2c6c0b8a4aa13c2e2c6f8850e7",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/README.md",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/candidate/bridge_template.py",
+      "size_bytes": 4520,
+      "sha256": "95da1e014cb7daa7965d0b9e666f2b4ae2605599a5c7466510424a9bfa273786",
+      "blob_id": "72f6648ee68d36a1562f8b8fe6e514c162337c48",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/candidate/bridge_template.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/candidate/closure_publish.py",
+      "size_bytes": 11786,
+      "sha256": "3b277cac69cefd2e74b0f04f3e2f45fcb21d15e11d8115cbfb9eb2e476a28e20",
+      "blob_id": "9861a4e1435ce0cec99fc1a6f40b9b0cad76a436",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/candidate/closure_publish.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/closure-contract.json",
+      "size_bytes": 1442,
+      "sha256": "922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4",
+      "blob_id": "2b4e548ec4fe6d831689a1e24d2ea6ff47412dbe",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/closure-contract.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/engineering-receipt.json",
+      "size_bytes": 4630,
+      "sha256": "60b78c751eab447aa0f74ab465062f7843f4114453e4305f3b9e536ba6faa168",
+      "blob_id": "3ca9eecc9c0b3985321ffa4f8ac1292bfe5b8515",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/engineering-receipt.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/inputs/daily_report.sh",
+      "size_bytes": 2262,
+      "sha256": "23542ab23dbdfa3439adf9e926803befddf1e5e021cdc87d43adf76935498d40",
+      "blob_id": "9c19f3f5805b91350a17dc160a1b6dcf235b738c",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/inputs/daily_report.sh",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/inputs/daily_report_deliver_existing.sh",
+      "size_bytes": 412,
+      "sha256": "8188c2728b24f90a5b8af1e3bb5ddca9b6a08e2a62a27902b8ca9fba429eeb9e",
+      "blob_id": "24e1aa76bdbf8deb7ee1e025845e51149242ea64",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/inputs/daily_report_deliver_existing.sh",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/launcher-source-receipt.json",
+      "size_bytes": 1480,
+      "sha256": "3fdbb4d66ac06585324c0cf27e73bd2c63c585376cf02558ca2cfa98964b612a",
+      "blob_id": "6e4539c4d15f0a20febb2ccb53cdaf01b768502b",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/launcher-source-receipt.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/onsite-handoff.json",
+      "size_bytes": 2180,
+      "sha256": "bf3783d25fa695cac0e908ae82f9e96b0cd5257da65fe558655041adb2396b0e",
+      "blob_id": "e99f989a165bb174358da6aca0fbf070bd4b5979",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/onsite-handoff.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/probe_import.py",
+      "size_bytes": 2078,
+      "sha256": "4e672dd43cf0fa05bb5041b2d05bd8597daea309b581428407443a4dcc0d65b6",
+      "blob_id": "0b48fa071811a2a05bb56f0470d59287bcb146f4",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/probe_import.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/review/operating_report.bridge.py",
+      "size_bytes": 5844,
+      "sha256": "bcea0975923ba5c4f8a57cb37b97d25f59a366cf1f84e192ec22c8599226fc79",
+      "blob_id": "339d8932477c8cf2923ecb7ea2b2672a6b1d55d3",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/review/operating_report.bridge.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/source-index.json",
+      "size_bytes": 3768,
+      "sha256": "ee121215414d4a33031f9e46bc489fbd809ce8c5ff4d5eae086a8cbafc9cbb3c",
+      "blob_id": "b03580bb9ff6ee9fa746abb4759bff5549a4c171",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/source-index.json",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/test_publish_load.py",
+      "size_bytes": 16148,
+      "sha256": "2dcc68814e268e11984358112c8d15c0f5b58a0a97af7d40440239d13585fa02",
+      "blob_id": "448870aa8785423648158e5f7e58171818a703f7",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/test_publish_load.py",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/tests-final.txt",
+      "size_bytes": 1873,
+      "sha256": "25066c360dfb633732718bcef576025b0558045f2e53433559039eb3d5c4cb69",
+      "blob_id": "9737db34708ed44dfb898a3d9fe10d29e7f6749b",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/tests-final.txt",
+        "tool": "github.fetch_file"
+      }
+    },
+    {
+      "path": "evidence/report-closure-publish-r8-20261006/tests-initial.txt",
+      "size_bytes": 5165,
+      "sha256": "fe51e1b7feac5fe56e5dd1d40dc41710c0b6b22bbdfee07a4de446a90248d0e8",
+      "blob_id": "c8ef25bc33e5013872ad79e1c4deca229cef5c8a",
+      "exact_utf8_bytes_match": true,
+      "source": {
+        "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+        "path": "evidence/report-closure-publish-r8-20261006/tests-initial.txt",
+        "tool": "github.fetch_file"
+      }
+    }
+  ],
+  "native_create_tree": "SUCCESS_CONFIRMED",
+  "native_create_commit": "SUCCESS_CONFIRMED",
+  "native_update_ref": "SUCCESS_TRUE_FORCE_FALSE",
+  "metadata_commit": "SEPARATE_SUBSEQUENT_COMMIT",
+  "production_execution": false,
+  "provider_calls": 0,
+  "onsite_handoff": "evidence/report-closure-publish-r8-20261006/onsite-handoff.json"
+}
