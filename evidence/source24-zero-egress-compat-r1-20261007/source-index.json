@@ -1,0 +1,59 @@
+{
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "f7d832835cdda16eb4daec51d0de37cd4e346ce1",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "installed_sdk": {
+    "bodies_reexported": false,
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "config_getter_sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace",
+    "constructor_source": {
+      "blob": "9b18a3d9b7624844707fd2b8f9936cf0a88e5fdd",
+      "path": "agent/agent_init.py",
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81",
+      "size_bytes": 129095
+    },
+    "logging_source": {
+      "blob": "a5e8bf8a8748ce34803a51905cac4c529a8d8471",
+      "path": "hermes_logging.py",
+      "sha256": "19deccd2c8a71cf0c9cf94f9cc44021a5fb9e8f4dc29df4da30ea7605b9ab84a",
+      "size_bytes": 32650
+    },
+    "repository": "NousResearch/hermes-agent",
+    "run_agent_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+  },
+  "isolation_precedent": "Mac R11 fixed 0bd1cb0, process-local PrivateNetwork/ProtectSystem/tmpfs family only; original role scope differs and must be newly qualified",
+  "landlock_source": "Original coordinator permitted collaboration construction summary; full original script NOT_READ",
+  "native_task_id": "t_9174d027",
+  "original_guard": {
+    "body_reexported": false,
+    "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+    "path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+    "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+  },
+  "original_native_capture": {
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "invoked_by_cloud": false,
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/native-run/native_run.py",
+    "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975"
+  },
+  "original_rejected_metadata_exported": false,
+  "original_sdk_bridge": {
+    "body_reexported": false,
+    "commit": "509eb4d42fb739b4a42bf19e10b2c74d44160db8",
+    "prefix": "evidence/source24-controlled-call-r3-20261007",
+    "repository": "aba415319ming/quant-fabric",
+    "sources": [
+      "controlled_once.py",
+      "sdk_call.py"
+    ]
+  },
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py"
+  ],
+  "schema": "quant-fabric/zero-egress-namespace-source-index/1"
+}
