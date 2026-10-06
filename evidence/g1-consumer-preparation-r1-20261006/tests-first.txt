@@ -1,0 +1,16 @@
+test_changed_threshold_is_retained (__main__.Precheck.test_changed_threshold_is_retained) ... ok
+test_composed_lookback_not_window_alone (__main__.Precheck.test_composed_lookback_not_window_alone) ... ok
+test_duplicate_json_and_escape_refused (__main__.Precheck.test_duplicate_json_and_escape_refused) ... ok
+test_funding_feature_scope_refused (__main__.Precheck.test_funding_feature_scope_refused) ... ok
+test_future_bar_refused_by_real_dsl (__main__.Precheck.test_future_bar_refused_by_real_dsl) ... ok
+test_insufficient_startup_history (__main__.Precheck.test_insufficient_startup_history) ... ok
+test_old001_unused_mean_std_failure_shape (__main__.Precheck.test_old001_unused_mean_std_failure_shape) ... ok
+test_real_cli_pinned_inputs_and_replay_no_mutation (__main__.Precheck.test_real_cli_pinned_inputs_and_replay_no_mutation) ... ok
+test_renaming_does_not_create_new_experiment (__main__.Precheck.test_renaming_does_not_create_new_experiment) ... ok
+test_source_drift_before_functions_execute (__main__.Precheck.test_source_drift_before_functions_execute) ... ok
+test_transitive_features_render_syntax_only (__main__.Precheck.test_transitive_features_render_syntax_only) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 4.762s
+
+OK

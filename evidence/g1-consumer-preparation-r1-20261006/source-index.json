@@ -1,0 +1,310 @@
+{
+  "schema": "quant-fabric/g1-consumer-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "sources": [
+    {
+      "role": "research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_supply_contract.py"
+      },
+      "expected_onsite_role": "10_scripts/research_development_supply_contract.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_material_reopen.py"
+      },
+      "expected_onsite_role": "10_scripts/research_development_material_reopen.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py"
+      },
+      "expected_onsite_role": "10_scripts/research_material_projection.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_supply_migration.py",
+      "size_bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py"
+      },
+      "expected_onsite_role": "10_scripts/research_supply_migration.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_proposal_interface.py"
+      },
+      "expected_onsite_role": "10_scripts/research_proposal_interface.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/artifact_rebind_template.py"
+      },
+      "expected_onsite_role": "10_scripts/artifact_rebind_template.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_materializer.py"
+      },
+      "expected_onsite_role": "10_scripts/research_development_materializer.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/deterministic_hypothesis_dsl.py"
+      },
+      "expected_onsite_role": "10_scripts/deterministic_hypothesis_dsl.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "pure_closure_helper",
+      "original_repo_reference": {
+        "commit": "0ff8596873573b13319501748ca96e8eefdce1cd",
+        "path": "evidence/material-semantic-preflight-r2-20261006/preflight_material.py"
+      },
+      "size_bytes": 15855,
+      "sha256": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557",
+      "scope": "exact helper imported, not preflight(root) invoked"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/api/main.py"
+      },
+      "size_bytes": 206819,
+      "sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/active_root_contract.py"
+      },
+      "size_bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_supply.py"
+      },
+      "size_bytes": 66995,
+      "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_program_controller.py"
+      },
+      "size_bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/development_economic_interpretation.py"
+      },
+      "size_bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/hub_canonical_accept.py"
+      },
+      "size_bytes": 13617,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/canonical_delivery_registry.py"
+      },
+      "size_bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_business_trace",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/finalize_root_global_leap.py"
+      },
+      "size_bytes": 39751,
+      "sha256": "9954b18c3f9b2d3d629f3a78a8b5c1f34eca3b4610b80aad425b37ae7a92d91c",
+      "scope": "source-only cached snapshot, current installed identity not freshly verified"
+    },
+    {
+      "role": "static_governance_trace",
+      "original_repo_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/safe_task_ingestion.py"
+      },
+      "size_bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "scope": "source only; earlier Mac identity report, not fresh execution"
+    },
+    {
+      "role": "static_governance_trace",
+      "original_repo_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/research_development_finite_allocation.py"
+      },
+      "size_bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "scope": "source only; earlier Mac identity report, not fresh execution"
+    },
+    {
+      "role": "static_governance_trace",
+      "original_repo_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/research_development_operational_allocation.py"
+      },
+      "size_bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "scope": "source only; earlier Mac identity report, not fresh execution"
+    },
+    {
+      "role": "static_governance_trace",
+      "original_repo_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/research_development_governance.py"
+      },
+      "size_bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "scope": "source only; earlier Mac identity report, not fresh execution"
+    },
+    {
+      "role": "static_governance_trace",
+      "original_repo_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/v8_canonical_kernel.py"
+      },
+      "size_bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "scope": "source only; earlier Mac identity report, not fresh execution"
+    },
+    {
+      "role": "Mac_fixed_handoff",
+      "original_repo_reference": {
+        "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+        "path": "evidence/onsite-integration-20261006/RESOURCE_CURRENT_READBACK.json"
+      },
+      "blob_id": "12dc74899f8f3ba85cd75742e7642dddcb7ef98b",
+      "size_bytes": 4452,
+      "sha256": "f52d866d12082df2b7d2b9ab12604dddddd36b1fba1202b8a97e15e93f4e7d90",
+      "scope": "full Git bytes consumed; local copies outside publication payload"
+    },
+    {
+      "role": "Mac_fixed_handoff",
+      "original_repo_reference": {
+        "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+        "path": "evidence/onsite-integration-20261006/STAGE_RETURN.md"
+      },
+      "blob_id": "5eda032958ad1b3d0be0dde667579bc0120e7f3a",
+      "size_bytes": 5538,
+      "sha256": "2cb8866318b09e0e65bc868d6ab681a326d26f3f62da3c2736e3e487bc3aa32f",
+      "scope": "full Git bytes consumed; local copies outside publication payload"
+    },
+    {
+      "role": "Mac_fixed_handoff",
+      "original_repo_reference": {
+        "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+        "path": "evidence/onsite-integration-20261006/PROOF_BOUNDARIES.md"
+      },
+      "blob_id": "a0d7d4935279942ec1d4330964292c889708811a",
+      "size_bytes": 1628,
+      "sha256": "c307b07fb46356b965de928fd8559aa0e520c24fa836c294553fe9ca3de5d987",
+      "scope": "full Git bytes consumed; local copies outside publication payload"
+    },
+    {
+      "role": "historical001_metadata",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/request001/request.json"
+      },
+      "size_bytes": 72372,
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+      "scope": "read original metadata only; no request regeneration/economic replay; not re-exported",
+      "repo_reference_status_this_scope": "REMOTE_FETCH_DID_NOT_RESOLVE_SUCCESSFULLY; cached bytes verified locally; cited commit not freshly read back"
+    },
+    {
+      "role": "historical001_metadata",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/request001/decision.json"
+      },
+      "size_bytes": 4048,
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "scope": "read original metadata only; no request regeneration/economic replay; not re-exported",
+      "repo_reference_status_this_scope": "REMOTE_FETCH_DID_NOT_RESOLVE_SUCCESSFULLY; cached bytes verified locally; cited commit not freshly read back"
+    },
+    {
+      "role": "historical001_metadata",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/policy.json"
+      },
+      "size_bytes": 5261,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "scope": "read original metadata only; no request regeneration/economic replay; not re-exported",
+      "repo_reference_status_this_scope": "REMOTE_FETCH_DID_NOT_RESOLVE_SUCCESSFULLY; cached bytes verified locally; cited commit not freshly read back"
+    }
+  ],
+  "publication_body_replacements": 0,
+  "rules": {
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "adopted_sop": "2.18",
+    "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "sop_commit": "568d155258f7a7fd1961c68dd07926b9d5186cea"
+  },
+  "actual_route": "NOT_EXPOSED"
+}

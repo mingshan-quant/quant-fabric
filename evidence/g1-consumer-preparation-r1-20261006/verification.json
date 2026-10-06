@@ -1,0 +1,46 @@
+{
+  "schema": "quant-fabric/g1-consumer-verification/1",
+  "at_utc": "2026-10-06T17:14:47.995047+00:00",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "actual_model_route": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "QF_MATERIAL_CLOSURE_SOURCE=/workspace/material-semantic-preflight-r2-20261006/preflight_material.py QF_PRECHECK_SOURCE_MAP=/workspace/material-semantic-preflight-r1-20261006/local-source-map.json python -B test_contract_precheck.py -v",
+      "result": "12 PASS",
+      "exit_code": 0,
+      "output": "tests-final.txt",
+      "duration_seconds": 2.12
+    }
+  ],
+  "earlier_selected_tests": {
+    "result": "11 PASS",
+    "output": "tests-first.txt",
+    "duration_seconds": 4.762
+  },
+  "old_suites_rerun": false,
+  "source_import_scope": "pinned pure stdlib AST closures and pure DSL only",
+  "generated_strategy_executed": false,
+  "provider_calls": 0,
+  "worker_runs": 0,
+  "hub_connections": 0,
+  "native_governance_runs": 0,
+  "production_writes": 0,
+  "request001002_actions": 0,
+  "merge_or_deploy": false,
+  "financial_admission": "HELD_UNCHANGED",
+  "historical_fees": "UNKNOWN_UNCHANGED",
+  "historical_remote_fetch_checkpoint": {
+    "calls": 3,
+    "result": "ALL_PROMISES_REJECTED",
+    "native_failure_details": "NOT_PRESERVED_IN_ORCHESTRATION; Error objects serialized as empty objects",
+    "http_or_approval_reason": "NOT_ESTABLISHED",
+    "read_retry_or_alternate_route": false,
+    "write_calls_at_checkpoint": 0,
+    "historical_remote_citation_freshly_verified": false
+  }
+}

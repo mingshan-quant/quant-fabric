@@ -1,0 +1,121 @@
+{
+  "schema": "quant-fabric/g1-business-entry-trace/1",
+  "task_window": "TASK-Source24-loader-validation",
+  "current_claim": "NOT_OCCURRED_IN_THIS_CLOUD_WORK",
+  "current_decision": "NOT_CREATED",
+  "current_registry_write": "NOT_OCCURRED",
+  "hermes_role": "ORIGINAL_FORMAL_TASK_ISSUER_AND_DECISION_OWNER_NOT_TRANSFERRED",
+  "current_role_declaration_independently_read": false,
+  "exposed_hermes_claim_tool": false,
+  "cloud_hub_connection": "NOT_ATTEMPTED_SCOPE_EXCLUDES",
+  "graph": [
+    {
+      "stage": "existing issued task ingest",
+      "source": "safe_task_ingestion.py",
+      "function": "ingest_tasks/_ingest_tasks_locked",
+      "effect": "canonical task_ingestion plus post_write_confirm",
+      "provider_required": false,
+      "functions": [
+        {
+          "name": "ingest_tasks",
+          "first_line": 1293,
+          "last_line": 1297
+        },
+        {
+          "name": "_ingest_tasks_locked",
+          "first_line": 1300,
+          "last_line": 1366
+        }
+      ]
+    },
+    {
+      "stage": "Worker claim, not Hermes governance entry",
+      "source": "runtime/api/main.py",
+      "function": "task_claim/claim_task_atomically",
+      "effect": "original claim/lease canonical transaction",
+      "provider_required": false,
+      "functions": [
+        {
+          "name": "claim_task_atomically",
+          "first_line": 2351,
+          "last_line": 2433
+        },
+        {
+          "name": "task_claim",
+          "first_line": 3836,
+          "last_line": 4148
+        }
+      ]
+    },
+    {
+      "stage": "consume complete finite Hermes decision/resource",
+      "source": "research_development_finite_allocation.py",
+      "function": "read_decision/resource/qualification/register/verify_policy",
+      "effect": "original finite consumed reservation and Registry CAS/readback",
+      "provider_required": false,
+      "functions": [
+        {
+          "name": "read_decision",
+          "first_line": 74,
+          "last_line": 114
+        },
+        {
+          "name": "resource",
+          "first_line": 117,
+          "last_line": 168
+        },
+        {
+          "name": "qualification",
+          "first_line": 171,
+          "last_line": 214
+        },
+        {
+          "name": "register",
+          "first_line": 393,
+          "last_line": 440
+        },
+        {
+          "name": "verify_policy",
+          "first_line": 443,
+          "last_line": 476
+        }
+      ]
+    },
+    {
+      "stage": "new model governance decision",
+      "source": "existing SDK executor/native capture candidate",
+      "effect": "actual Provider start only with applicable true resource/cost authority",
+      "provider_required": true,
+      "called": false
+    },
+    {
+      "stage": "after-cost research consumption",
+      "source": "development_economic_interpretation.py",
+      "function": "received_body_custody/actual_notional_projection/interpretation",
+      "effect": "consume original authenticated trade cost evidence, not model prose",
+      "provider_required": false
+    }
+  ],
+  "resource": {
+    "policy_sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+    "policy_expires_at": "2026-10-07T13:49:29Z",
+    "resource_id": "economic-loop-c01-finite-successor12-reservation-20261001T134929Z",
+    "decision_id": "receiver-epoch-terminal-r7-successor12-finite-decision-01",
+    "readback_observed_at": "2026-10-06T12:46:08.119926Z",
+    "initial_transport_admission_enabled": false,
+    "material_reopen_admission_enabled": false,
+    "current_distributable_inventory": "NOT_SUPPLIED",
+    "governance_fee_coverage": "NOT_SUPPLIED",
+    "caps_are_remaining_balance": false,
+    "finance": "HELD"
+  },
+  "waiting_event": {
+    "owner": "Original Hermes formal issuer/decision owner; Dot continuity; Mac bounded onsite exception",
+    "event": "Existing legal governance-task registration/claim + current Root binding + actual applicable upstream resource/consumed inventory, finite provider/fee/time caps when needed, complete original decision or lawful existing issuance route",
+    "no_builder_future_receipt_required_for_construction": true,
+    "requires_new_paid_permission": false,
+    "auto_paid_start_allowed": false
+  },
+  "new_controller": false,
+  "root_or_queue_or_production_changes": false
+}

@@ -1,0 +1,125 @@
+{
+  "schema": "quant-fabric/g1-offline-research-readiness/1",
+  "selected_check": "ORIGINAL_CONSUMER_EXECUTION_GRAPH_AND_SEMANTIC_DUPLICATE_PRECHECK",
+  "selected_reason": "proposal_interface:declared_features_not_executed:basis_mean,basis_std",
+  "old001_identity": {
+    "size_bytes": 72372,
+    "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+  },
+  "old001_result_preserved": true,
+  "old001_spend_preserved": true,
+  "actual_material_r2": "REUSED_ONSITE_SEMANTICS_VALID_NOT_RERUN",
+  "market": {
+    "exchange": "binanceusdm",
+    "market_type": "futures",
+    "pair": "BTC/USDT:USDT",
+    "research_timerange": "20250601-20260712",
+    "timeframe": "1h"
+  },
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "ohlcv": {
+    "full_member_rows": 9984,
+    "member_path": "data/futures/BTC_USDT_USDT-1h-futures.json",
+    "member_sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f",
+    "rows_sha256": "885a17a8883108ef5d5cca25e0e0f5fa991696122ca1408970ce07c217ff397e",
+    "first_ms": 1783641600000,
+    "end_exclusive_ms": 1783814400000,
+    "not_full_history": true
+  },
+  "ohlcv_exposed_rows": 48,
+  "features": [
+    {
+      "columns": [
+        "timestamp_ms",
+        "mark_close"
+      ],
+      "member_path": "data/futures/BTC_USDT_USDT-1h-mark.json",
+      "member_sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091",
+      "rows_sha256": "801c657bf82faeb0a18e4cc9374f4cf040c8a8f865f450d333876f1cc6758db5",
+      "binding": {
+        "candle_type": "mark",
+        "columns": [
+          "close"
+        ],
+        "component": "mark",
+        "fmt": "mark_{column}",
+        "kind": "informative",
+        "method_name": "populate_informative_0",
+        "pair": "BTC/USDT:USDT",
+        "timeframe": "1h"
+      },
+      "time_semantics": {
+        "availability": "after_candle_close",
+        "cadence_ms": 3600000,
+        "event_time": "candle_open_ms",
+        "fill": "forbidden",
+        "signal_lag_min_bars": 1
+      },
+      "exposed_rows": 48,
+      "source": {
+        "identity": "hub_retained_research_archive",
+        "observed_at_utc": "2026-09-15T07:42:02.059940+00:00",
+        "producing_node": "cloud-hub-01",
+        "provenance": "Exact registry path; source bytes hashed at publication; no source glob or alternate-path fallback",
+        "source_path": "15_strategy_lab/mark_gap_repair_20260915/data/binanceusdm/futures/BTCUSDT_USDT_USDT-1h-mark.feather",
+        "source_path_basename": "BTCUSDT_USDT_USDT-1h-mark.feather",
+        "source_sha256": "4831c5c908d3acfdbc9003f6288997ab6c1600dcd86ba6fa09c657ec1cfca7b0"
+      }
+    }
+  ],
+  "raw_futures_source": {
+    "identity": "hub_retained_research_archive",
+    "observed_at_utc": "2026-09-15T07:42:02.056960+00:00",
+    "producing_node": "cloud-hub-01",
+    "provenance": "Exact registry path; source bytes hashed at publication; no source glob or alternate-path fallback",
+    "source_path": "15_strategy_lab/mark_gap_repair_20260915/data/binanceusdm/futures/BTCUSDT_USDT_USDT-1h-futures.feather",
+    "source_path_basename": "BTCUSDT_USDT_USDT-1h-futures.feather",
+    "source_sha256": "4abff9c47e7e895e40810cbd512cb3216484e278c478ff12d109d0da63d97412"
+  },
+  "parent_cost_model": {
+    "fee_per_side": 0.0005,
+    "funding": "native_actual_settlements_signed",
+    "leverage": 1.0,
+    "slippage_per_side": 0.0005,
+    "stake_amount_usdt": 100.0,
+    "stress_slippage_per_side": 0.001,
+    "version": "actual-notional-fee-funding-slippage-v1"
+  },
+  "policy_risk_limits": {
+    "max_lookback_bars": 240,
+    "max_loss_fraction": 0.1,
+    "max_roi_fraction": 0.2,
+    "max_roi_minutes": 4320
+  },
+  "history": {
+    "previous_proposals_in_frozen001": 0,
+    "development_results_in_frozen001": 0,
+    "complete_observed_contract_inventory": "NOT_SUPPLIED_NOT_ASSUMED_EMPTY",
+    "new_genuine_candidate_contract": "NOT_SUPPLIED",
+    "actual_full9984_member_bytes": "NOT_READ_IN_CLOUD",
+    "actual_funding_settlement_events": "NOT_SUPPLIED"
+  },
+  "latest_original01": {
+    "size_bytes": 300816,
+    "sha256": "167ea73daa172c8ce99bb0e28effa098cb456e4bd27277dde691156c2e1476c2",
+    "at_utc": "2026-10-06T15:04:36Z",
+    "read_status": "DELEGATION_REFERENCE_ONLY_NOT_FETCHED"
+  },
+  "actual_results": {
+    "synthetic_tests_passed": 12,
+    "real_candidate_precheck": "NOT_RUN_NO_GENUINE_CANDIDATE_INPUTS",
+    "economic_evaluation": "NOT_RUN",
+    "new_provider_calls": 0,
+    "new_worker_runs": 0,
+    "new_research_evidence": 0,
+    "financial_admission": "HELD_UNCHANGED",
+    "historical_fees": "UNKNOWN_UNCHANGED"
+  },
+  "next_consumer": "Original proposal_interface/normalize_proposal, then qualified publication/Worker and development_economic_interpretation; this helper is syntax/semantics only",
+  "stop_conditions": [
+    "Original strict consumer rejects: stop before dispatch",
+    "History not complete: supplied-record dedup only",
+    "Actual full/funding/cost/claim lineage absent: no after-cost conclusion",
+    "Either admission gate false or resource not applicable: no research admission"
+  ]
+}
