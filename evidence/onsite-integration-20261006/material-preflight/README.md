@@ -1,0 +1,13 @@
+# 原数据端限定材料预检实绩
+
+固定Cloud源：0ff8596873573b13319501748ca96e8eefdce1cd；metadata724950578b65134a21f1aa1a9b375cb7d1dc796f。八个原函数源角色沿原PINS；本Mac没有修改preflight候选源码。
+
+Hub真实运行：PID3532095，unit qf-material-preflight-20261006-r2，InvocationID44d5051c7e454a37b1a59b4a47c8c75b。独立oneshot进程，1.316662557s，exit0；三族原生socket EPERM、临时创建EACCES、生产09_configs不可读取。原147过滤器及systemd临时namespace生效，无全机安全变更。
+
+原001请求45142891...、policy cd29b64...和八个原源pin保持；原48行OHLCV/48行特征重建与上下文/语法等价，ENGINEERING_INITIAL_CONTEXT_SEMANTICS_VALID。source/context前后hash一致。不是执行request001、不是新提案/Worker/模型/预算/签发，无信号或收益计算。
+
+结果始终status NOT_QUALIFIED。生产加载器、签署/Registry、实际有限资源与财务准入仍待原治理办理；不把本纯语义入口当production loader，不改变旧失败/标准/消耗。旧暴露输入仍DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS，不假称新信息/独立验证。
+
+首轮journalctl -o json默认将大MESSAGE列为null；保留ACTUAL_UNIT_EVIDENCE初始收集，随后用--all读取同一执行原日志，不重跑SDK/预检。ACTUAL_UNIT_EVIDENCE_FULL.json含完整原native输出，ACTUAL_RESULT.json为相同MESSAGE解析对象，不是模拟结果。
+
+本件是Builder现场证明，交未参与实现的Dots/适用独立者复核及原Hermes治理，不自签正式接受。
