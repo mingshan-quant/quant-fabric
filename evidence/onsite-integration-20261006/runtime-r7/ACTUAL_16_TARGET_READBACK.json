@@ -1,0 +1,122 @@
+{
+  "observed_at_utc": "2026-10-06T14:19:07.882410+00:00",
+  "binding": {
+    "config_sha256": "d114133b0374eb244f28a9099212cf19add547ff3de4614028b8ea6ebcfe4342",
+    "independent_acceptance": false,
+    "installed_at_utc": "2026-10-06T14:18:05.096955+00:00",
+    "observer_sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+    "predecessor_transaction": "d86b6685a397f02404d0bebf5c1537b97b6e19121321f23dfd8f7b3ac134b704",
+    "production_execution": false,
+    "receiver_sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e",
+    "release_sha256": "9951f42495abce0e9a89db5312a5647f7b2c75a085d7a14fbdffd7ae7c45113b",
+    "scheduler_added": false,
+    "schema": "quant-fabric/github-receiver-install/2",
+    "transaction": "2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3"
+  },
+  "journal": {
+    "schema": "quant-fabric/github-receiver-install-transaction/4",
+    "status": "COMMITTED",
+    "bytes": 5771,
+    "sha256": "66a3d0360248cb2d375bed40cbe28fdaa08d47307f9b28944a77601cf172af97",
+    "targets": 16
+  },
+  "actual_targets": [
+    {
+      "path": "10_scripts/github_delivery_state_r5/child_entry.py",
+      "bytes": 5026,
+      "sha256": "13cbefefad872f78e2aaf016cc4f6ca3d79623a8abf9af144a40c72501aac5d9",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/os_guard.py",
+      "bytes": 4691,
+      "sha256": "d0a93e0c5bc8b9ea7616fd7546fdb058906cadae1aaf1d98daa82faa7d472320",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/parent/reader_process.py",
+      "bytes": 5929,
+      "sha256": "89157cf3a28ed68dc066e527ef23f2a16e9853626a62ba2bf8240f4052234607",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/parent/state_feedback.py",
+      "bytes": 10377,
+      "sha256": "a629637b14112fd2e95189a8cb13d8655014a88394773a857a72b85b0784824b",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/parent/state_gateway.py",
+      "bytes": 4242,
+      "sha256": "963b854ed8aec39efc0654c6a62037996e1a9821cb47ff21d37194f88015781a",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/parent_launch.py",
+      "bytes": 3922,
+      "sha256": "2c93fd9493bd350a71d47f93ad6e488b6ad3a7063aaf3d99a50b536e5d7e8bc5",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/reader/canonical_headers.py",
+      "bytes": 7317,
+      "sha256": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/reader/readonly_sources.py",
+      "bytes": 9664,
+      "sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/reader/runtime_visibility.py",
+      "bytes": 25378,
+      "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/reader/state_consumer.py",
+      "bytes": 7425,
+      "sha256": "a75149b95110dc2315d48d15691ac60f1f406b346f62089ee1b2d9bd2921b4a1",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/release.json",
+      "bytes": 2427,
+      "sha256": "9951f42495abce0e9a89db5312a5647f7b2c75a085d7a14fbdffd7ae7c45113b",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/github_delivery_state_r5/trusted_parent.py",
+      "bytes": 9757,
+      "sha256": "baeb9c95bae7ddc615d115bbc26e87dd2db0ed6075a540731b29680c866e4744",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/hub_github_delivery.py",
+      "bytes": 31397,
+      "sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e",
+      "match_after": true
+    },
+    {
+      "path": "09_configs/github-delivery/receiver.json",
+      "bytes": 2105,
+      "sha256": "d114133b0374eb244f28a9099212cf19add547ff3de4614028b8ea6ebcfe4342",
+      "match_after": true
+    },
+    {
+      "path": "10_scripts/hub_cognitive_observer.py",
+      "bytes": 41494,
+      "sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+      "match_after": true
+    },
+    {
+      "path": "04_reports/github_delivery_receiver_install/receipt.json",
+      "bytes": 746,
+      "sha256": "e1a75043ef4204cbe676bb619320cc540050e488d86d1898e97f90c4fe80a945",
+      "match_after": true
+    }
+  ],
+  "private_config_exported": false
+}

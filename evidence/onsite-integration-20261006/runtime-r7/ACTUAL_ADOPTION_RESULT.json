@@ -1,0 +1,30 @@
+{
+  "authority_scope": "Owner current ordinary integration; no financial/Root promotion permission",
+  "financial_admission": "HELD",
+  "finished_at_utc": "2026-10-06T14:18:05.224746+00:00",
+  "formal_acceptance": false,
+  "independent_technical_review": "fixed R7 affected-tooling GO; not Hermes signature",
+  "provider_worker_calls": 0,
+  "research_gates_modified": false,
+  "result": {
+    "installation": {
+      "config_sha256": "d114133b0374eb244f28a9099212cf19add547ff3de4614028b8ea6ebcfe4342",
+      "independent_acceptance": false,
+      "installed_at_utc": "2026-10-06T14:18:05.096955+00:00",
+      "observer_sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+      "predecessor_transaction": "d86b6685a397f02404d0bebf5c1537b97b6e19121321f23dfd8f7b3ac134b704",
+      "production_execution": false,
+      "receiver_sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e",
+      "release_sha256": "9951f42495abce0e9a89db5312a5647f7b2c75a085d7a14fbdffd7ae7c45113b",
+      "scheduler_added": false,
+      "schema": "quant-fabric/github-receiver-install/2",
+      "transaction": "2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3"
+    },
+    "production_execution": false,
+    "status": "COMMITTED",
+    "transaction_path": "/opt/quant-fabric/04_reports/github_delivery_receiver_install/transaction-2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3.json"
+  },
+  "schema": "quant-fabric/readonly-state-builder-adoption/1",
+  "started_at_utc": "2026-10-06T14:18:04.646216+00:00",
+  "status": "READONLY_STATE_DEPLOYED_PENDING_LIVE_PROOF_AND_FORMAL_ACCEPTANCE"
+}

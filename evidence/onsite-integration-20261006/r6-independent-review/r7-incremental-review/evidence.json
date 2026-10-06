@@ -1,0 +1,83 @@
+{
+  "custody": {
+    "payload_commit": "a242c9425e1fd44f453f6cf1c73b6c91ce062f0c",
+    "manifest_sha256": "329c8a6a9844e201d4c8b9698465fe920b0cad8d70782fa0ea834dd410170dce",
+    "payloads": 9,
+    "bytes": 61615,
+    "old_review_commit": "aa821a2617c77c99bbc438b2912452c2d0cb8500",
+    "old_review_four_files_unchanged": true,
+    "observer_dependency_matches": true,
+    "six_external_and_two_helper_pins_match": true,
+    "metadata_local_sha256": {
+      "delivery-manifest.json": "329c8a6a9844e201d4c8b9698465fe920b0cad8d70782fa0ea834dd410170dce",
+      "publication-readback.json": "a12382f51933b1a10a3f16bfd6c807b38177105fbe925572a038541fcd87dadf"
+    }
+  },
+  "cases": [
+    {
+      "case": "original_race",
+      "error": "state_install:VERIFIED_BASE_CHANGED:10_scripts/hub_github_delivery.py",
+      "installer_atomic_calls": 0,
+      "late_bytes_preserved": true,
+      "new_transaction_journals": 0
+    },
+    {
+      "case": "original_stale_release",
+      "error": "state_images:EXACT_OBSERVER_LAUNCH_GRAPH",
+      "runtime_target_writes": 0,
+      "new_transaction_journals": 0
+    },
+    {
+      "case": "backup_window_race",
+      "error": "state_install:VERIFIED_BASE_CHANGED:10_scripts/hub_github_delivery.py",
+      "runtime_target_writes": 0,
+      "backups_are_verified_original_bytes": true,
+      "late_bytes_preserved": true
+    },
+    {
+      "case": "snapshot_read_mutation",
+      "error": "state_install:SNAPSHOT_CHANGED",
+      "mutation_rejected": true
+    },
+    {
+      "case": "affected_observer_checks",
+      "stale_parent_launcher": {
+        "error": "state_images:EXACT_OBSERVER_LAUNCH_GRAPH",
+        "runtime_target_writes": 0,
+        "new_transaction_journals": 0
+      },
+      "changed_original_body": {
+        "error": "state_images:EXACT_ORIGINAL_OBSERVER_BODY",
+        "runtime_target_writes": 0,
+        "new_transaction_journals": 0
+      }
+    },
+    {
+      "case": "coherent_rebuild_positive",
+      "normal_16_images_equal_R6": true,
+      "normal_public_14_pins_match_frozen_R6": true,
+      "coherently_regenerated_observer_install": "COMMITTED"
+    },
+    {
+      "case": "normal_commit_recover_inverse",
+      "install": "COMMITTED",
+      "committed_recovery_writes": 0,
+      "before_and_backup_bytes_match": true,
+      "inverse": "COMMITTED",
+      "inverse_committed_recovery_writes": 0,
+      "original_history_preserved": true
+    },
+    {
+      "case": "shutdown_unknown_recovery",
+      "unknown_error": "state_install:UNKNOWN_FILE_OR_MODE:10_scripts/hub_github_delivery.py",
+      "unknown_recovery_writes": 0,
+      "recognized_recovery": "RECOVERED_ROLLBACK"
+    }
+  ],
+  "scenario_count": 8,
+  "local_interpreter": "3.13.3",
+  "old_author_suites_run": false,
+  "kernel_or_runtime_chain_run": false,
+  "candidate_modified": false,
+  "Hub_access": false
+}

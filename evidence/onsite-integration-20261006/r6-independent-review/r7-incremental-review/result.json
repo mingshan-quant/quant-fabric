@@ -1,0 +1,54 @@
+{
+  "schema": "r7-incremental-independent-technical-review/1",
+  "same_independent_reviewer": true,
+  "decision": "NARROW_TECHNICAL_GO_TWO_REPAIRS_AND_AFFECTED_TOOLING",
+  "payload_commit": "a242c9425e1fd44f453f6cf1c73b6c91ce062f0c",
+  "metadata_commit_user_supplied": "d72eeb7...",
+  "manifest_sha256": "329c8a6a9844e201d4c8b9698465fe920b0cad8d70782fa0ea834dd410170dce",
+  "custody": {"payloads": 9, "bytes": 61615, "adjacent_observer_dependency_matches": true, "old_review_four_files_preserved": true},
+  "disposition_chain": [
+    {
+      "finding": "R6-IR-01",
+      "original_review_commit": "aa821a2617c77c99bbc438b2912452c2d0cb8500",
+      "original_status": "R6_CONDITIONAL_BASELINE_CAS_HOLD_REMAINS_HISTORICAL",
+      "R7_status": "CLOSED_FOR_FIXED_R7",
+      "fix_locations": ["candidate/state_transaction.py:87", "candidate/state_transaction.py:235", "candidate/state_transaction.py:244"],
+      "independent_observation": "Original late receiver change refused before installer atomic calls or new journal; current changed bytes preserved. Backup-window drift and in-read mutation also refused; journal and backups use verified original bytes."
+    },
+    {
+      "finding": "R6-IR-02",
+      "original_review_commit": "aa821a2617c77c99bbc438b2912452c2d0cb8500",
+      "original_status": "R6_OBSERVER_VALIDATION_DEFECT_REMAINS_HISTORICAL",
+      "R7_status": "CLOSED_FOR_FIXED_R7",
+      "fix_locations": ["candidate/prepare_images.py:26", "candidate/prepare_images.py:74", "candidate/prepare_images.py:79"],
+      "independent_observation": "Original release-newline plus updated pin refused before target writes; stale parent-launch pin and changed original observer body also refused. Coherent observer regeneration accepted."
+    }
+  ],
+  "new_blocking_findings_in_affected_scope": [],
+  "verification": {
+    "bounded_synthetic_scenarios": 8,
+    "all_expected_outcomes_observed": true,
+    "normal_16_image_bytes_equal_R6_for_same_inputs": true,
+    "normal_public_14_pins_match_frozen_R6_at_proposed_root": true,
+    "unknown_recovery_writes": 0,
+    "committed_forward_and_inverse_recovery_writes": 0,
+    "recognized_interruption_recovery": "RECOVERED_ROLLBACK",
+    "original_history_preserved": true,
+    "old_20_suite_or_author_11_suite_rerun": false,
+    "local_interpreter": "3.13.3"
+  },
+  "remaining_boundaries": [
+    "Not atomic exclusion of a hostile writer between final check and rename; retain applicable writer/ownership and original-lock boundary at onsite adoption",
+    "R6 actual two-interpreter pure-construction evidence remains stage-specific; no new R7 actual interpreter/runtime qualification performed",
+    "No R7 installation, parent.prepare, receiver.run, protected child collection, Git dispatch, kernel seccomp or full 45s/50s chain qualification",
+    "No actual SIGKILL/power-loss or comprehensive inverse crash coverage; bounded synthetic interruption only"
+  ],
+  "production_ACCEPTED": false,
+  "deployment_executed_or_authorized_by_this_review": false,
+  "Hermes_Registry_grant_signature": false,
+  "candidate_modified": false,
+  "Hub_or_QQ_Git_Model_trading_secret_access": false,
+  "reproduce": "python3 -B verify_increment.py",
+  "evidence": "evidence.json",
+  "details": "REVIEW.md"
+}
