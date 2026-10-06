@@ -1,0 +1,99 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-runtime-visibility-r1-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "800c21cd39084dea5133142b8f7e01506a2f7a23",
+  "tree": "49e31be15f0fe121ef9a16f2ffb846b8c5d7c4e5",
+  "files": [
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/candidate/runtime_visibility.py",
+      "size_bytes": 24452,
+      "sha256": "480ba71b6a8dc7d814172e1c119de2f8df9bcee896f60e5cd7517eec2f0c7898"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/candidate/canonical_headers.py",
+      "size_bytes": 7124,
+      "sha256": "90f1913356cc689e6005959186a719cd1eb03fadf24f0730e8280a4a2d43c4cb"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/test_visibility.py",
+      "size_bytes": 14832,
+      "sha256": "7f55b5d4d65ee457be2757f281ef3f3b375b79b97c4fe9cb70673f101ae9e02b"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/fixtures/synthetic-input.json",
+      "size_bytes": 7092,
+      "sha256": "e75ef38a29d39b3921676714a0fb4ee702d53bbec597c9fa6a5a1002f040c5bd"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/fixtures/synthetic-view.json",
+      "size_bytes": 10655,
+      "sha256": "581170cc02d8ec61f038803aadbc595f12e51283df4b9772a2a746d94406c4d2"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/tests-final.txt",
+      "size_bytes": 2541,
+      "sha256": "86ad12ea3b9a090736ee8b08a1d1fbb6aea6524c63653dcd26d4b6dbeb73f25c"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/tests-missing-table.txt",
+      "size_bytes": 236,
+      "sha256": "23fb14b40e8b96eba719181c32dd9fa2ddb08d705bd4579f5f9c2a2bb2a6cbd2"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/verification.json",
+      "size_bytes": 2041,
+      "sha256": "860d1aecc2b11626ad925968a3cf1c6b0ea48e1c94b8686775c3680f41075fbe"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/source-index.json",
+      "size_bytes": 3529,
+      "sha256": "326721f36f98609f93ae706205239fe01ed7b80117a314a1a5a263ede38a989f"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/qualification-migration-definition.json",
+      "size_bytes": 2127,
+      "sha256": "9f7028ab8a35afa0a4dd6822fde4f05a1b91a0628d06675e7ee123afba60f419"
+    },
+    {
+      "path": "evidence/runtime-visibility-r1-20261006/README.md",
+      "size_bytes": 5490,
+      "sha256": "6e019225acb3bbb234bddecdb70f1977cc345f266f91d99fd9c62467affbd460"
+    }
+  ],
+  "total_bytes": 80119,
+  "payload_members": 11,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    "candidate/runtime_visibility.py",
+    "candidate/canonical_headers.py"
+  ],
+  "distinct_new_tests": 20,
+  "subsequent_affected_missing_table_case": 1,
+  "old_suites_rerun": false,
+  "actual_routing": "NOT_EXPOSED",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "actual_current_sop": "2.18",
+  "sop_snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "construction_parent": "13133fb51da7f9e3e4054f60fd440a3e7e501129",
+  "independent_acceptance": false,
+  "actual_onsite_adoption": false,
+  "natural_queue_receive": "NOT_VERIFIED",
+  "unattended_snapshot_return": "NOT_CONNECTED",
+  "new_scheduler_queue_root_or_resource": false,
+  "provider_or_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN; not rewritten0",
+  "recipient": "original Mac onsite integrator; parent/Dot owns custody queue",
+  "remaining_real_inputs": "actual reader/path/hash/version bindings, dedicated DB mode=ro and OS/WAL readonly qualification, original observer/feedback fixed request caller, natural return and applicable independent acceptance"
+}
