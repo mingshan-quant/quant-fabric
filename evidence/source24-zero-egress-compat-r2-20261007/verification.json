@@ -1,0 +1,23 @@
+{
+  "Provider_calls": 0,
+  "R1_distinct_new_tests_reused": 16,
+  "R1_tests_rerun": false,
+  "SDK_started": false,
+  "account_currency_balance_price_applicability": "UNKNOWN",
+  "actual_fee": "UNKNOWN",
+  "all_fixtures": "Explicitly synthetic parser/argv inputs; not acceptance or permission",
+  "at_utc": "2026-10-06T23:05:07.471091+00:00",
+  "command": "python -B -m unittest -v test_capture_abi",
+  "cwd": "/workspace/source24-zero-egress-compat-r2-20261007",
+  "exit_code": 0,
+  "native_capture_run": false,
+  "native_claim_reserve_unblock": false,
+  "new_tests": 2,
+  "original_parser_source_hash_verified": true,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "real_onsite_qualification": "NOT_RUN_BY_CLOUD",
+  "routing": "NOT_EXPOSED",
+  "runtime_seconds": 0.005,
+  "schema": "quant-fabric/zero-egress-namespace-verification/2",
+  "systemd_executed": false
+}

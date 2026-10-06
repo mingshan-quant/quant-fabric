@@ -1,0 +1,7 @@
+test_observed_session_matches_real_parser_and_missing_is_not_faked (test_capture_abi.CaptureABI.test_observed_session_matches_real_parser_and_missing_is_not_faked) ... ok
+test_os_policy_forbids_cross_process_signals (test_capture_abi.CaptureABI.test_os_policy_forbids_cross_process_signals) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.005s
+
+OK

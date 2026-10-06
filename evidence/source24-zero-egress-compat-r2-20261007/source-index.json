@@ -1,0 +1,25 @@
+{
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "cdc5b9916e335769eaec4e535f92ecf0c2cceb39",
+  "current_rules": "SOP2.18",
+  "native_task_id": "t_9174d027",
+  "original_native_capture": {
+    "commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/native-run/native_run.py",
+    "repository": "aba415319ming/quant-fabric",
+    "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+    "used_in_new_tests": "Lines parser only; no native run/capture or reservation"
+  },
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "r1_metadata": "cdc5b9916e335769eaec4e535f92ecf0c2cceb39",
+  "r1_payload": "c37a8612aceb587b040381f89fca2fd9d11b0fc3",
+  "r1_prefix": "evidence/source24-zero-egress-compat-r1-20261007",
+  "rejected_originals_exported": false,
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py"
+  ],
+  "schema": "quant-fabric/zero-egress-namespace-source-index/2",
+  "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "unchanged_original_contract_and_references": "R1 CONTRACT.md and source-index.json at fixed R1 metadata; R3 controlled/sdk and original guard/capture are NOT reexported"
+}
