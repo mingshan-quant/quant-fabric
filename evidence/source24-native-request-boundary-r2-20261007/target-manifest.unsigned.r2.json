@@ -1,0 +1,345 @@
+{
+  "accepted_parent_scope": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+    "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+  },
+  "accepted_parent_source_sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+  "accepted_parent_wrapper": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+    "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+  },
+  "adoption_edges": [
+    "existing accepted source34 loader reads the new independently accepted source24 scope before import",
+    "signed migration wrapper uses the exact new scope; old signature is not reused",
+    "all three descriptor references move to this review namespace; only entries naming migration change their source SHA",
+    "all four existing launcher scope path/hash fields bind the new scope atomically with Registry and deployment receipts",
+    "original owner-route candidate remains independently pending; this fix does not prove full bridge compatibility"
+  ],
+  "complete_review_target": "All ten frozen payload members, 24 sources, exact scope, three descriptors and qualification definition; final signed adoption artifacts are not invented",
+  "descriptors": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/consumer_version.json",
+      "sha256": "69821bee27ac8faa83b630f05e1a77601ec1bf67fde91a120f09d8b2c2a165fc",
+      "size_bytes": 3382
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/proposal_interface.json",
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670",
+      "size_bytes": 3114
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/material_contract.json",
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08",
+      "size_bytes": 1735
+    }
+  ],
+  "future_launcher_CAS_plan": null,
+  "future_registry_event": null,
+  "future_signed_wrapper": null,
+  "launcher_CAS_plan": "Required only for actual adoption; all four launchers and their exact preimages must be fixed by onsite integrator before write",
+  "locator_revision": {
+    "independent_read_scope": "Six fresh Cloud reads; other18 original coordinator success report, not24-source Cloud independent verification",
+    "original_manifest_sha256": "75bf90e5ec8ffeb523b91512689f0d9d014830799cbbbf33c7d24f4ff9668250",
+    "original_payload": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+    "six_locator_receipt": "corrected-source-locators.json",
+    "supersedes_only": "Six404 Git locators in original unsigned target, not scope/candidate/source bytes",
+    "version": "r2"
+  },
+  "original_engineering_manifest": {
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/delivery-manifest.json",
+    "sha256": "871d61c1b017184166ea322c19640b00fd7db2191a349f0b09570d88d7b2c005",
+    "size_bytes": 4458
+  },
+  "original_metadata_commit": "1a917ce00f1ee6c75b7a7a8745543df16bae5e97",
+  "original_payload_commit": "3de8b2fcacb2e008895768da3f9c45486c646ec8",
+  "original_payload_members": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/README.md",
+      "sha256": "f27238ef625e57b4639e04af1cab3584cf69b98008dd9bd76af2bf809e311cb4",
+      "size_bytes": 2797
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/build_review.py",
+      "sha256": "da6e61ff007b10a8d42e1a98a3e8ac96eba64db8e5503b3047546f1bb5c9b7ae",
+      "size_bytes": 8973
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/candidate/research_supply_migration.py",
+      "sha256": "fa115249b75138f82eafc6d19864c4c1bb6c60b296535d23a6afcef01f8ab72d",
+      "size_bytes": 40229
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/engineering-receipt.json",
+      "sha256": "4b95757a3f1129260b776a629f8572cb7140fc8bcfe81edded96b1d41a541b20",
+      "size_bytes": 6073
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/qualification-migration-definition.json",
+      "sha256": "30e35e5728ba9c7ccfed5694db575831d95a2d05738e5930df6b841af5641363",
+      "size_bytes": 9033
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/consumer_version.json",
+      "sha256": "69821bee27ac8faa83b630f05e1a77601ec1bf67fde91a120f09d8b2c2a165fc",
+      "size_bytes": 3382
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/material_contract.json",
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08",
+      "size_bytes": 1735
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/proposal_interface.json",
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670",
+      "size_bytes": 3114
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/scope.json",
+      "sha256": "06fe0f386df4e89add7b05e77161bb9d9a585cd91c60734dad352174f2f5ea35",
+      "size_bytes": 9778
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/test_reference.py",
+      "sha256": "3a67026b4cb1f98a03fa17dd4f5bb35f378efe5206e824c8d57a01dbb734cca7",
+      "size_bytes": 16804
+    }
+  ],
+  "original_payload_total_bytes": 101918,
+  "original_tree": "8130cd776277f90f73d8abea8d8e951f6c9ed02f",
+  "production_execution": false,
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "qualification_migration": {
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/qualification-migration-definition.json",
+    "sha256": "30e35e5728ba9c7ccfed5694db575831d95a2d05738e5930df6b841af5641363",
+    "size_bytes": 9033
+  },
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/source24-unsigned-review-target/1",
+  "scope": {
+    "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/review/scope.json",
+    "sha256": "06fe0f386df4e89add7b05e77161bb9d9a585cd91c60734dad352174f2f5ea35",
+    "size_bytes": 9778
+  },
+  "source24": [
+    {
+      "installed_target": "10_scripts/active_root_contract.py",
+      "repo_path": "runtime/hub/active_root_contract.py",
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "size_bytes": 2298,
+      "source_commit": "0f4bb4991c6fb7bdadae44a9f6baa8681ef70c06",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/canonical_delivery_registry.py",
+      "repo_path": "runtime/hub/canonical_delivery_registry.py",
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "size_bytes": 53334,
+      "source_commit": "0f4bb4991c6fb7bdadae44a9f6baa8681ef70c06",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "git_blob": "1416202d2f0a2b1ccbd967f957817a969561a027",
+      "installed_target": "10_scripts/deterministic_hypothesis_dsl.py",
+      "repo_path": "runtime/hub/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "Fresh Cloud exact native Git content/blob + local Git object/working bytes; original source24 pin unchanged"
+    },
+    {
+      "git_blob": "e48e77c57d9c9e19afc3399833668d57fc7ca4ca",
+      "installed_target": "10_scripts/fresh_behavior_identity.py",
+      "repo_path": "runtime/hub/fresh_behavior_identity.py",
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "size_bytes": 9304,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "Fresh Cloud exact native Git content/blob + local Git object/working bytes; original source24 pin unchanged"
+    },
+    {
+      "installed_target": "10_scripts/research_consumer_bootstrap.py",
+      "repo_path": "runtime/hub/research_consumer_bootstrap.py",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "size_bytes": 5362,
+      "source_commit": "0f4bb4991c6fb7bdadae44a9f6baa8681ef70c06",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_finite_allocation.py",
+      "repo_path": "runtime/hub/research_development_finite_allocation.py",
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "size_bytes": 27204,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_governance.py",
+      "repo_path": "runtime/hub/research_development_governance.py",
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "size_bytes": 35827,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_material_reopen.py",
+      "repo_path": "runtime/hub/research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "git_blob": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+      "installed_target": "10_scripts/research_development_materializer.py",
+      "repo_path": "runtime/hub/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "Fresh Cloud exact native Git content/blob + local Git object/working bytes; original source24 pin unchanged"
+    },
+    {
+      "installed_target": "10_scripts/research_development_operational_allocation.py",
+      "repo_path": "runtime/hub/research_development_operational_allocation.py",
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "size_bytes": 30663,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_publication.py",
+      "repo_path": "runtime/hub/research_development_publication.py",
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "size_bytes": 21362,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_successor07.py",
+      "repo_path": "runtime/hub/research_development_successor07.py",
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "size_bytes": 13131,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_supply.py",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_development_supply.py",
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "size_bytes": 68335,
+      "source_commit": "d5e08e5b955f826832a003f811de78d41965a128",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_development_supply_contract.py",
+      "repo_path": "runtime/hub/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413,
+      "source_commit": "0f4bb4991c6fb7bdadae44a9f6baa8681ef70c06",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "git_blob": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f",
+      "installed_target": "10_scripts/research_material_contract.py",
+      "repo_path": "runtime/hub/research_material_contract.py",
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "size_bytes": 14367,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "Fresh Cloud exact native Git content/blob + local Git object/working bytes; original source24 pin unchanged"
+    },
+    {
+      "installed_target": "10_scripts/research_material_projection.py",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893,
+      "source_commit": "d5e08e5b955f826832a003f811de78d41965a128",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_program_controller.py",
+      "repo_path": "runtime/hub/research_program_controller.py",
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "size_bytes": 49239,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_proposal_abstention.py",
+      "repo_path": "runtime/hub/research_proposal_abstention.py",
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "size_bytes": 19898,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "git_blob": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+      "installed_target": "10_scripts/research_proposal_interface.py",
+      "repo_path": "runtime/hub/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "Fresh Cloud exact native Git content/blob + local Git object/working bytes; original source24 pin unchanged"
+    },
+    {
+      "installed_target": "10_scripts/research_proposal_layout_derivation.py",
+      "repo_path": "runtime/hub/research_proposal_layout_derivation.py",
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "size_bytes": 3073,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_proposal_layout_resume.py",
+      "repo_path": "runtime/hub/research_proposal_layout_resume.py",
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "size_bytes": 7808,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_proposal_rejection.py",
+      "repo_path": "runtime/hub/research_proposal_rejection.py",
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "size_bytes": 13411,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "installed_target": "10_scripts/research_supply_migration.py",
+      "repo_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/candidate/research_supply_migration.py",
+      "sha256": "fa115249b75138f82eafc6d19864c4c1bb6c60b296535d23a6afcef01f8ab72d",
+      "size_bytes": 40229,
+      "source_commit": "3de8b2fcacb2e008895768da3f9c45486c646ec8",
+      "verification": "EXACT_LOCAL_RETAINED_BYTES; historical Git identity referenced; not fresh installed read"
+    },
+    {
+      "git_blob": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce",
+      "installed_target": "10_scripts/research_supply_versions.py",
+      "repo_path": "runtime/hub/research_supply_versions.py",
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "size_bytes": 9976,
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "verification": "Fresh Cloud exact native Git content/blob + local Git object/working bytes; original source24 pin unchanged"
+    }
+  ],
+  "stage_requirements": {
+    "held_adoption": [
+      "real independent Hermes acceptance of this exact new scope and source24 pins",
+      "current Root/Registry and exact current ledger event",
+      "applicable engineering permission, exclusive lock, CAS preimages and durable intent/recovery",
+      "versioned CAS plan binding new scope, descriptors, migration wrapper and all four launcher prefixes; owner scope unchanged by this resolver-only delta"
+    ],
+    "review_start": [
+      "fixed original scopes/source60/policy/old001 and candidate source/descriptors; no future own receipt required"
+    ],
+    "runtime_admission": [
+      "separate real runtime qualification and authenticated complete no-dispatch proof for this new scope",
+      "current exact installed sources/launchers/deployment, policy validity and original resource/consumption accounting"
+    ]
+  },
+  "status": "UNSIGNED_FIXED_REVIEW_INPUT_NOT_RUNTIME_ACCEPTANCE",
+  "unique_loader_reuse": {
+    "physical_copy_created": false,
+    "physical_hub_path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/loader-integration-r1/installed_sources34.py",
+    "sha256": "c367980c16a754e0eac664be6b2fe2a1cbe5a8052ebe9d7999c502c0d19c9def"
+  }
+}

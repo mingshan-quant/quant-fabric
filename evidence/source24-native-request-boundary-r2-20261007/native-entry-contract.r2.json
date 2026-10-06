@@ -1,0 +1,62 @@
+{
+  "actual_business_claim": "NOT_PERFORMED",
+  "actual_entry_and_home": "Original Hub/Hermes current role entry and existing board selected by original coordinator; never guess path/profile or create missing board",
+  "actual_hermes_result": "NOT_RECEIVED",
+  "actual_submission": "NOT_PERFORMED_NO_HUB_NATIVE_TOOL",
+  "argv_tail": [
+    "kanban",
+    "create",
+    "Source24 policy-reference-r1 applicability review",
+    "--initial-status",
+    "blocked",
+    "--workspace",
+    "scratch",
+    "--max-runtime",
+    "150s",
+    "--max-retries",
+    "1",
+    "--idempotency-key",
+    "source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2",
+    "--body-file",
+    "<actual received native-task-body.r2.md path>",
+    "--json"
+  ],
+  "body_reference": {
+    "path": "native-task-body.r2.md",
+    "sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+    "size_bytes": 6279
+  },
+  "claims_and_results": "Original claim_task ready->running CAS plus task_runs. Original task show returns task/events/runs/latest_summary; complete(goal-mode) may judge via model and is not selected.",
+  "connection_contract": "connect signature has no general readonly flag; ordinary connect/show can initialize/migrate/mkdir/WAL. Verify existing board/schema and authorized side effects; do not impersonate descendant fence or silently open live DB snapshot",
+  "engineering_fixture_cases": "Original native-mechanism-verification.json; not rerun",
+  "guardrails": [
+    "Verify installed kanban CLI/db/graph/parser match exact sources before mutate",
+    "Original existing board DB schema must already be present; default connect can migrate DB, so no unqualified CLI boot",
+    "Check same idempotency key under original single-writer lease; upstream create key lookup is before transaction and is not globally race safe",
+    "Persist original native task id/status/body/idempotency key and blocked event; then native show TASK_ID --json reads result/events/runs",
+    "Expect BLOCKED, no run/no PID/no Provider. UNKNOWN create result: read same key, never blindly replay create.",
+    "Do not unblock/promote/claim/default chat: those can start unbounded model work. Actual decision remains original Hermes/Registry consumer; task card alone is not governance acceptance."
+  ],
+  "invocation": "Only original coordinator with current Hub write authority can execute after verifying installed exact source and original existing board. Cloud has no callable Hub/Hermes submit tool.",
+  "locator_revision": "R2 first-registration material only; original frozen entry contract not overwritten",
+  "max_retries_contract": "Continuous failure circuit breaker only; infrastructure errors/actions can leave/reset count. Not owner cumulative wire1; independent controlled cumulative cap required before any unblock/dispatch",
+  "native_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "native_mechanism": "Existing Hermes Kanban card in original existing board; no new board, queue, scheduler, Worker or claim backend",
+  "native_repository": "NousResearch/hermes-agent",
+  "no_assignee_override": true,
+  "no_goal_judge": true,
+  "no_model_dispatch": true,
+  "onsite_conditions": "BLOCKED_INTAKE_CONDITIONS.md",
+  "required_bounded_onsite_check": [
+    "actual existing entry/home/current board DB path and schema identity, no secret values",
+    "installed exact kanban.py/db.py/db_graph.py/parser.py identities plus current source-supported native path availability",
+    "original role can perform held registration; actual receipt/status and original applicable decision consumer"
+  ],
+  "same_key_contract": "Original key remains. Before first create original single writer must check ALL same-key records including archived and body/target/status/claim/run/PID. Existing/UNKNOWN/duplicate/mismatch: HOLD, no body overwrite, alternate key, archive or repeated create",
+  "schema": "quant-fabric/source24-existing-native-task-entry/1",
+  "source_index": "../source24-native-request-r1-20261007/native-source-index.json",
+  "target_reference": {
+    "path": "target-manifest.unsigned.r2.json",
+    "sha256": "33db54277c81b9443e89a298f97ff1a58b2f4562b06c4dfba9dff412f70b3e92"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema": "quant-fabric/source24-six-source-locator-correction/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "corrections": [
+    {
+      "name": "deterministic_hypothesis_dsl.py",
+      "installed_target": "10_scripts/deterministic_hypothesis_dsl.py",
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "repo_path": "runtime/hub/deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "git_blob": "1416202d2f0a2b1ccbd967f957817a969561a027",
+      "verified": "Native exact Git file content + local Git object + working bytes; Source24 target pin unchanged"
+    },
+    {
+      "name": "fresh_behavior_identity.py",
+      "installed_target": "10_scripts/fresh_behavior_identity.py",
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "repo_path": "runtime/hub/fresh_behavior_identity.py",
+      "size_bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "git_blob": "e48e77c57d9c9e19afc3399833668d57fc7ca4ca",
+      "verified": "Native exact Git file content + local Git object + working bytes; Source24 target pin unchanged"
+    },
+    {
+      "name": "research_development_materializer.py",
+      "installed_target": "10_scripts/research_development_materializer.py",
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "repo_path": "runtime/hub/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "git_blob": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+      "verified": "Native exact Git file content + local Git object + working bytes; Source24 target pin unchanged"
+    },
+    {
+      "name": "research_material_contract.py",
+      "installed_target": "10_scripts/research_material_contract.py",
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "repo_path": "runtime/hub/research_material_contract.py",
+      "size_bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "git_blob": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f",
+      "verified": "Native exact Git file content + local Git object + working bytes; Source24 target pin unchanged"
+    },
+    {
+      "name": "research_proposal_interface.py",
+      "installed_target": "10_scripts/research_proposal_interface.py",
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "repo_path": "runtime/hub/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "git_blob": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+      "verified": "Native exact Git file content + local Git object + working bytes; Source24 target pin unchanged"
+    },
+    {
+      "name": "research_supply_versions.py",
+      "installed_target": "10_scripts/research_supply_versions.py",
+      "source_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "repo_path": "runtime/hub/research_supply_versions.py",
+      "size_bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "git_blob": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce",
+      "verified": "Native exact Git file content + local Git object + working bytes; Source24 target pin unchanged"
+    }
+  ],
+  "old_locator_failure": {
+    "commit": "0f4bb4991c6fb7bdadae44a9f6baa8681ef70c06",
+    "directory": "transport-initial-r12/offline-loader-20261003/source60-code/",
+    "status": "404 NOT_FOUND reported by original independent coordinator read",
+    "cloud_retried_failed_URL": false,
+    "permission_denial_inferred": false
+  },
+  "source24_bytes_unchanged": true,
+  "other_18_source_locators": "Prior independent coordinator reports18 successful reads, not fresh Cloud independent reads",
+  "scope_and_candidate_sha_unchanged": true,
+  "old_payload_overwritten": false,
+  "source_bodies_reexported": false,
+  "tests_rerun": false,
+  "failed_shell_command": {
+    "execution": "NOT_EXECUTED",
+    "original_error": "exec_command failed: CreateProcess { message: Rejected: Failed to create unified exec process: exec-server rejected request (-32603): Argument list too long (os error 7) }",
+    "filesystem_write_from_failed_command": false,
+    "correction": "Compared native content with local Git-object/working-byte stdout; did not repeat oversized argv"
+  },
+  "recorded_utc": "2026-10-06T20:16:41.973743+00:00"
+}

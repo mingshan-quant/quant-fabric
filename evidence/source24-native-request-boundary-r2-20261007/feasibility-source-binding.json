@@ -1,0 +1,25 @@
+{
+  "schema": "quant-fabric/source24-offline-feasibility-original-binding/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "path": "runtime/hub/research_proposal_feasibility.py",
+  "size_bytes": 8292,
+  "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f",
+  "git_blob": "4b38b13755f5ffc6c291aee673c9203510696d13",
+  "reference_scope": "Original offline deterministic impossibility consumer; additional source binding, not a Source24 replacement/runtime pin",
+  "current_consumption_payload": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+  "consumer_path": "evidence/source24-native-request-r1-20261007/consume_candidate.py",
+  "actual_consumer_functions": [
+    "analyze_validated_contract",
+    "reject_provably_impossible_entries"
+  ],
+  "local_git_object_and_worktree_identical": true,
+  "native_remote_read": "Exact commit/path full UTF8 content and Git blob match",
+  "native_read_recorded_utc": "2026-10-06T20:15:01.754373+00:00",
+  "historical_18_payload_unchanged": true,
+  "body_reexported": false,
+  "tests_rerun": false,
+  "provider_worker_calls": 0,
+  "production_execution": false
+}
