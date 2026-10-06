@@ -1,0 +1,12 @@
+test_absent_details_or_absent_field_or_observed_zero (__main__.OptionalUsage.test_absent_details_or_absent_field_or_observed_zero) ... ok
+test_contradictory_or_wrong_type_reasoning_content_refused (__main__.OptionalUsage.test_contradictory_or_wrong_type_reasoning_content_refused) ... ok
+test_missing_total_or_invalid_or_over_cap_refused (__main__.OptionalUsage.test_missing_total_or_invalid_or_over_cap_refused) ... ok
+test_optional_detail_needs_bound_nonthinking_request (__main__.OptionalUsage.test_optional_detail_needs_bound_nonthinking_request) ... ok
+test_present_nonzero_or_malformed_breakdown_not_absent (__main__.OptionalUsage.test_present_nonzero_or_malformed_breakdown_not_absent) ... ok
+test_r2_optional_details_false_negative_reproduced_r3_compatible (__main__.OptionalUsage.test_r2_optional_details_false_negative_reproduced_r3_compatible) ... ok
+test_sdk_collect_share_optional_and_negative_verdict_preserve_spent (__main__.OptionalUsage.test_sdk_collect_share_optional_and_negative_verdict_preserve_spent) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.492s
+
+OK

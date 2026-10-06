@@ -1,0 +1,44 @@
+{
+  "schema": "quant-fabric/controlled-call-r3-verification/1",
+  "recorded_utc": "2026-10-06T21:43:59.971446+00:00",
+  "status": "PASS_OFFLINE_OPTIONAL_USAGE_ONLY",
+  "command": "python test_optional_usage.py > tests-r3.txt 2>&1",
+  "exit_code": 0,
+  "tests": 7,
+  "seconds": 0.492,
+  "cases": [
+    "R2 missing optional breakdown false negative reproduced; R3 total37 with null/UNKNOWN compatible",
+    "Absent details / absent reasoning field / actual observed0 and allowed empty content",
+    "Missing/type-invalid/negative/over8192/over request cap total refused",
+    "Present nonzero/negative/malformed details refused rather than omitted",
+    "Contradictory or malformed reasoning_content refused",
+    "Missing/enabled/conflicting request descriptor and request identity refused",
+    "Shared SDK/real native-capture collect positive/negative verdict, originals/replay/SPENT retained"
+  ],
+  "old19_suite_rerun": false,
+  "old_r2_deadline_and_completeness_suite_rerun": false,
+  "r1_r2_frozen_payloads_unchanged": true,
+  "fixture": "Synthetic temporary WAL + original selected AST/native capture, explicit old helper stubs; socket/subprocess audit prohibited",
+  "provider_or_sdk_started": false,
+  "provider_calls": 0,
+  "live_hub_native_claim_or_write": false,
+  "actual_cash_cost": null,
+  "actual_cash_status": "UNKNOWN",
+  "reasoning_missing_example": {
+    "charged_output_tokens": 37,
+    "reasoning_tokens": null,
+    "reasoning_tokens_status": "UNKNOWN",
+    "complete_charged_output_observed": true,
+    "acceptance": false
+  },
+  "owner_approval": "Sentinel_0dd045ae9c8881918ef82bdeeb4eb9c2",
+  "owner_expires_at": "2026-10-07T04:00:00Z",
+  "owner_cny_ceiling": "3.00",
+  "next_recipient": "Original authenticated coordinator for zero-egress final-wire qualification and existing once-capture contract",
+  "actual_routing": "NOT_EXPOSED",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "quant-fabric/controlled-call-r3-source-index/1",
+  "work_item": "source24-controlled-call-optional-usage-r3-20261007",
+  "native_task_id": "t_9174d027",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "frozen_r2_payload": "2ffd42430cff0625b5358b37663fbe4e5685fbb9",
+  "frozen_r2_metadata": "7b892f627c92f9df55f36c52bab0bcf23162d664",
+  "runtime_closure": [
+    "controlled_once.py",
+    "sdk_call.py"
+  ],
+  "unchanged_original_native_guard_capture_refs": "evidence/source24-controlled-call-r1-20261007/source-index.json @ b3ec7ad72bfd2ad46117394f9939b3023f2807ce",
+  "fixture_helper_sha256": "49bd690ff09daad7eb5ab7b97f887116ad60ee7b30e69a415fb39400db63d67c",
+  "original_public_schema": "https://api-docs.deepseek.com/api/create-chat-completion/",
+  "schema_observation": "Full official-domain search result previously read; required completion total, optional details/reasoning field and nonthinking example",
+  "current_rules": "SOP2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "no_source_body_reexport": true
+}
