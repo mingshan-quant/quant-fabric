@@ -1,0 +1,110 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "payload_commit": "3363ea2bd87aa56223ebf02226e5c4e10b1ee2e9",
+  "payload_tree": "67c612be618c32cc658ddb5cbb2010a66fce3858",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "files": [
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/preflight_material.py",
+      "size_bytes": 14986,
+      "sha256": "789892e7d17d216cafa156e2389afc1c707734b69504c9dac6ca263137d4f9c9",
+      "blob_sha": "fedc8047c996576b9747ad16e1d77e7ce4244191",
+      "remote_blob_sha": "fedc8047c996576b9747ad16e1d77e7ce4244191",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/test_preflight_boundary.py",
+      "size_bytes": 13767,
+      "sha256": "4b461ed7c32e7391700a86a420be1c48f0212c8716303aaee65fedffdf0c210e",
+      "blob_sha": "1b3179e5e2adc2bb66b8b1ba1493cc742748b4ce",
+      "remote_blob_sha": "1b3179e5e2adc2bb66b8b1ba1493cc742748b4ce",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/tests-new-boundaries.txt",
+      "size_bytes": 1290,
+      "sha256": "62ebe096119189f649ad82ba822e72fa901453f2b70dbea649f02cf64e132eba",
+      "blob_sha": "5071c1f487c49ea8649fc2803e5a456af7925925",
+      "remote_blob_sha": "5071c1f487c49ea8649fc2803e5a456af7925925",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/tests-isolated-cli.txt",
+      "size_bytes": 254,
+      "sha256": "1e49a1db607336980ee3c64d2c00510ab5f345aee1deffddce14496e03e3d260",
+      "blob_sha": "dc6b874e5fb2774ddb72a4298f7f9b665378b48a",
+      "remote_blob_sha": "dc6b874e5fb2774ddb72a4298f7f9b665378b48a",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/source-index.json",
+      "size_bytes": 5193,
+      "sha256": "6831ea119a39e079943835b01a308fc743df523b7f26688b4f04226115315d85",
+      "blob_sha": "8c7dff25ab4ed6f851fd39f4356a3a27c35212dc",
+      "remote_blob_sha": "8c7dff25ab4ed6f851fd39f4356a3a27c35212dc",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/verification.json",
+      "size_bytes": 1621,
+      "sha256": "ac4e8ba7b0bc97ea1f6fef72796ece9e6a6f445cdebd3c3f61b93bf21f6b2028",
+      "blob_sha": "a72ca8ae1984e75c78a3b42b1f91881876c060ae",
+      "remote_blob_sha": "a72ca8ae1984e75c78a3b42b1f91881876c060ae",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/actual-input-bindings.json",
+      "size_bytes": 564,
+      "sha256": "6bf4347eef98372d2285445e52a30298f2fa6ba808ce4083f946ee7a5bf08450",
+      "blob_sha": "22315fe32fdc2bf57ffadd1655b05a17bb73d14f",
+      "remote_blob_sha": "22315fe32fdc2bf57ffadd1655b05a17bb73d14f",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/onsite-source-map.example.json",
+      "size_bytes": 837,
+      "sha256": "6a34a55e75333724c43f6f09de3c6388b46ae1e0de76f41a9fdb0d412d3f4b18",
+      "blob_sha": "8fe8cd21c9927ac8c06ef48f628acd6b66a4cb9f",
+      "remote_blob_sha": "8fe8cd21c9927ac8c06ef48f628acd6b66a4cb9f",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/actual-cache-check.json",
+      "size_bytes": 11474,
+      "sha256": "971d24d7870aab84f40590cb43bfc0ca4ac1d0dd757ba51cd7b95efee1d79ad4",
+      "blob_sha": "b60124ac54ba9797eeaee1a93a7deaef66ebc484",
+      "remote_blob_sha": "b60124ac54ba9797eeaee1a93a7deaef66ebc484",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/qualification-definition.json",
+      "size_bytes": 2372,
+      "sha256": "046f22a5afa149d99ac8a6b8ce505cf3d031ea9421fcfca71e4962491123e8d7",
+      "blob_sha": "4960aa1a35f56f1d4f0b57e128b894a2f513c1b8",
+      "remote_blob_sha": "4960aa1a35f56f1d4f0b57e128b894a2f513c1b8",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/README.md",
+      "size_bytes": 5749,
+      "sha256": "ae518af618ec71c83f01ae0b8a0ac4bc236e4679c18f0e3276dda210ac616ae5",
+      "blob_sha": "17905e4c87281e8fae14e80964778d0156408d0f",
+      "remote_blob_sha": "17905e4c87281e8fae14e80964778d0156408d0f",
+      "match": true
+    }
+  ],
+  "matched_files": 11,
+  "total_bytes": 58107,
+  "all_content_and_blob_ids_exact": true,
+  "source": "native github_fetch_file UTF-8 at exact payload commit",
+  "readback_at_utc": "2026-10-06T11:40:13Z",
+  "native_tree_commit_CAS": "SUCCESS/SUCCESS/SUCCESS_TRUE",
+  "own_tool_denial": false,
+  "hermes_acceptance": false,
+  "onsite_adoption": false
+}

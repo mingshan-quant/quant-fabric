@@ -1,0 +1,148 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-material-semantic-preflight-r1-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "3363ea2bd87aa56223ebf02226e5c4e10b1ee2e9",
+  "tree": "67c612be618c32cc658ddb5cbb2010a66fce3858",
+  "construction_parent": "37add7c6701ae1f4078f3793e9f8eb3bdf6d0eb3",
+  "files": [
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/preflight_material.py",
+      "size_bytes": 14986,
+      "sha256": "789892e7d17d216cafa156e2389afc1c707734b69504c9dac6ca263137d4f9c9"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/test_preflight_boundary.py",
+      "size_bytes": 13767,
+      "sha256": "4b461ed7c32e7391700a86a420be1c48f0212c8716303aaee65fedffdf0c210e"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/tests-new-boundaries.txt",
+      "size_bytes": 1290,
+      "sha256": "62ebe096119189f649ad82ba822e72fa901453f2b70dbea649f02cf64e132eba"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/tests-isolated-cli.txt",
+      "size_bytes": 254,
+      "sha256": "1e49a1db607336980ee3c64d2c00510ab5f345aee1deffddce14496e03e3d260"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/source-index.json",
+      "size_bytes": 5193,
+      "sha256": "6831ea119a39e079943835b01a308fc743df523b7f26688b4f04226115315d85"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/verification.json",
+      "size_bytes": 1621,
+      "sha256": "ac4e8ba7b0bc97ea1f6fef72796ece9e6a6f445cdebd3c3f61b93bf21f6b2028"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/actual-input-bindings.json",
+      "size_bytes": 564,
+      "sha256": "6bf4347eef98372d2285445e52a30298f2fa6ba808ce4083f946ee7a5bf08450"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/onsite-source-map.example.json",
+      "size_bytes": 837,
+      "sha256": "6a34a55e75333724c43f6f09de3c6388b46ae1e0de76f41a9fdb0d412d3f4b18"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/actual-cache-check.json",
+      "size_bytes": 11474,
+      "sha256": "971d24d7870aab84f40590cb43bfc0ca4ac1d0dd757ba51cd7b95efee1d79ad4"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/qualification-definition.json",
+      "size_bytes": 2372,
+      "sha256": "046f22a5afa149d99ac8a6b8ce505cf3d031ea9421fcfca71e4962491123e8d7"
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r1-20261006/README.md",
+      "size_bytes": 5749,
+      "sha256": "ae518af618ec71c83f01ae0b8a0ac4bc236e4679c18f0e3276dda210ac616ae5"
+    }
+  ],
+  "payload_members": 11,
+  "total_bytes": 58107,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": "one standalone engineering CLI; eight unchanged original sources read by exact byte pins and restricted pure AST closures, external source-index references. No production loader or migration resolve.",
+  "new_distinct_tests": 9,
+  "verification": {
+    "schema": "quant-fabric/engineering-preflight-verification/1",
+    "scope": "new isolated synthetic cases plus bounded real small-cache observation",
+    "new_distinct_tests": 9,
+    "tests": [
+      {
+        "chunk": "e10893",
+        "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/material-semantic-preflight-r1-20261006/test_preflight_boundary.py",
+        "tests": 8,
+        "seconds": 1.985,
+        "exit_code": 0
+      },
+      {
+        "chunk": "69eb56",
+        "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/material-semantic-preflight-r1-20261006/test_preflight_boundary.py Boundaries.test_isolated_cli_exit0_is_explicitly_not_runtime_qualification",
+        "tests": 1,
+        "seconds": 0.317,
+        "exit_code": 0
+      }
+    ],
+    "actual_cache_check": {
+      "chunk": "8198ff",
+      "exit_code": 0,
+      "scope": "three fixed small originals in temporary alias root; not Hub/original001 execution",
+      "outcome": "INCOMPLETE_REQUIRED_ORIGINAL",
+      "exact_first_missing_reference": "actual-cache-check.json"
+    },
+    "old15_13_SDK_suites_rerun": false,
+    "archive_manifest_task_cloud_transport": false,
+    "real_onsite_semantic_result": "NOT_RUN_DATA_REMAIN_ON_MAC",
+    "formal_admission": false,
+    "runtime_qualification": false,
+    "financial_admission": "HELD_UNCHANGED",
+    "historic_fees": "UNKNOWN_UNCHANGED",
+    "provider_worker_calls": 0,
+    "production_execution": false,
+    "own_tool_denial": false,
+    "restored_authorization": "parent conveyed11:09/11:12 direct user restoration and11:14 original-task receipt; cancelled/unclaimed prior attempt preserved, cancellation actor/platform-wide recovery not inferred"
+  },
+  "qualification_definition": "evidence/material-semantic-preflight-r1-20261006/qualification-definition.json",
+  "source_index": "evidence/material-semantic-preflight-r1-20261006/source-index.json",
+  "old15_13_SDK_tests_rerun": false,
+  "frozen_r3_r4_policy_reference_unchanged": true,
+  "actual_routing": "NOT_EXPOSED",
+  "actual_current_sop": "2.18",
+  "rule_sources": {
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "actual_sop_commit": "568d155258f7a7fd1961c68dd07926b9d5186cea",
+    "actual_sop_path": "docs/sop/OPERATING_PROFILE_SOP-2.18.md",
+    "actual_sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "independent_acceptance": false,
+  "onsite_go": false,
+  "real_material_semantic_preflight": "NOT_RUN_DATA_REMAIN_ON_MAC",
+  "small_original_cache_check": "INCOMPLETE_REQUIRED_ORIGINAL exact authority056b; not Hub or request001 execution",
+  "success_always_status": "NOT_QUALIFIED",
+  "formal_admission": false,
+  "runtime_acceptance": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN; not rewritten0",
+  "provider_worker_calls": 0,
+  "no_own_future_receipt_required_for_construction": true,
+  "recipient": "original Mac material-owning integrator for readonly isolated pure preflight; original Hermes independent governance/runtime acceptance remains separate",
+  "remaining": [
+    "actual protected onsite engineering invocation using existing material originals and eight byte-pinned role mappings",
+    "independent narrow technical review of this engineering result",
+    "later original loader/currentRootRegistry/runtime and actual finite resource/finance gates; none replaced by this result"
+  ]
+}
