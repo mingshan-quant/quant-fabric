@@ -1,0 +1,63 @@
+{
+  "schema": "quant-fabric/github-delivery-adoption-qualification/1",
+  "task_id": "source24-github-delivery-adoption-r3-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "candidate_entry": "candidate/adopt_r2.py",
+  "installer": "candidate/installer.py",
+  "existing_transaction_extension": "quant-fabric/github-receiver-install-transaction/3: original four targets plus exactly one fixed old r3 marker",
+  "production_lock_order": [
+    "/run/lock/quant-fabric-canonical-control-cycle.lock",
+    "/opt/quant-fabric/11_packages/github-delivery/receiver.lock"
+  ],
+  "lock_contract": "existing regular locks only; both retained, nonblocking; installer/recover borrows same inner FD; no duplicate-FD relock",
+  "reported_onsite_preimages": {
+    "root": "/opt/quant-fabric",
+    "receiver": {"path": "10_scripts/hub_github_delivery.py", "bytes": 24080, "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee", "mode": "0600"},
+    "config": {"path": "09_configs/github-delivery/receiver.json", "bytes": 666, "sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37", "mode": "0600"},
+    "observer": {"path": "10_scripts/hub_cognitive_observer.py", "bytes": 39226, "sha256": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19", "mode": "0755"},
+    "binding": {"path": "04_reports/github_delivery_receiver_install/receipt.json", "bytes": 815, "sha256": "f3dfe6e13d4f9180eac6872c6a4be80d4d507fd14e69f415b1d7f97c0a93ecce", "mode": "0600"},
+    "transaction": "bc6ea72fa079aafeb92386b3047d8c1467a57fbd3fb42d7a81bdd0fd841fe14b",
+    "journal_sha256": "99d545fd603940c46750798e87d21c407278c2c83659af15af9e9cd53e6a2e8c",
+    "status": "REPORTED_COMMITTED; runtime fresh exact recheck REQUIRED"
+  },
+  "fixed_marker_migration": {
+    "identity": "7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df",
+    "relative_path": "11_packages/github-delivery/published/7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df.json",
+    "old_commit": "3e308181412368d82b26752e755cc10e8fc7dc3f",
+    "canonical_origin": "01ade16e2c0dbc35ea394fbd54357f66ad989ccc",
+    "before_bytes": 68,
+    "before_sha256": "6d8ec4bdb29b3b46eb73e5b7d4df2d17850f244e1a120c1c3b03f5d6a803789d",
+    "after_bytes": 68,
+    "after_sha256": "2b62af1cc1e68a70535b4a1db5ee582407ae77747bed76955fc9c3377565ba76",
+    "receipt_bytes": 823,
+    "receipt_sha256": "c2b7e276869734b79269680b97f96107ee740468985d989512f872d14fe72822",
+    "received_at_utc": "2026-10-04T02:13:10.244088+00:00",
+    "mode_inode_and_full_metadata": "NOT_SUPPLIED; observe under BOTH locks, retain original observations; do not guess",
+    "proof": "r2 stable snapshot/unique creation origin; old commit reachable from snapshot and descended from origin; exact local/origin/old commit/tip receipt bytes; actual staged request, binding, manifest and payload guards; no receipt or queue mutation"
+  },
+  "recovery": {
+    "prepared": "original installer dual-lock rollback; validate all preimage/postimage states and backup pins before first restore",
+    "marker_restore_interrupted": "resume only exact known bytes and preserved logical metadata; original inode/ctime observations retained, never claim rename preserved them",
+    "third_state": "HELD/UNKNOWN; no rollback-success claim, no erasure, no release",
+    "committed": "recover returns NO_PENDING; inverse requires a NEW four-target install transaction with exact old receiver, unchanged config/observer, new matching binding/journal; canonical marker stays"
+  },
+  "next_receiver": "original Mac onsite integrator, then original applicable independent acceptance/governance; Dot original persistent custody continuation",
+  "qualification_not_yet_run": [
+    "new combined candidate with real current source/config/binding/journal and original marker metadata",
+    "live feedback snapshot/history with original local/staged receipts and payload",
+    "actual production preimage CAS, installation/recovery/reverse transaction",
+    "unattended communication return through original observer",
+    "operational-visibility snapshot binding: separate forthcoming bounded source"
+  ],
+  "no_new_signature_or_resource": true,
+  "financial_status": "HELD",
+  "historical_probe_fees": "UNKNOWN; not replaced with0",
+  "provider_calls": 0,
+  "worker_calls": 0,
+  "queue_changed": false,
+  "request001_or002_released": false,
+  "current_sop": "2.18",
+  "sop_snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+}

@@ -1,0 +1,8 @@
+test_interrupted_after_receiver_write_recovers_all_five (test_adoption.Adoption.test_interrupted_after_receiver_write_recovers_all_five) ... ok
+test_interrupted_after_marker_rename_recovers_metadata_and_original_binding (test_adoption.Adoption.test_interrupted_after_marker_rename_recovers_metadata_and_original_binding) ... ok
+test_recovery_interrupted_after_marker_restore_can_resume (test_adoption.Adoption.test_recovery_interrupted_after_marker_restore_can_resume) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.137s
+
+OK

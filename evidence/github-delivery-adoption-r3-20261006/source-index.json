@@ -1,0 +1,177 @@
+{
+  "schema": "quant-fabric/github-delivery-adoption-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent_commit": "4f0d7b14273229248d5c21c7fba9517133628a7d",
+  "namespace": "evidence/github-delivery-adoption-r3-20261006/",
+  "supplied_original_installer": {
+    "local_path": "inputs/original_installer.py",
+    "size_bytes": 13000,
+    "sha256": "17c0c87117fda353f0b86f18d912c9b2d40b84bba7b21f4d04f02ed9a366d8c2",
+    "received_by": "native original parent delegation, Mac task01a1103a, message ID NOT_EXPOSED",
+    "Mac_original_path": "/opt/quant-fabric/04_reports/github_delivery_receiver_install/cache-ref-installer-20261003.py",
+    "Mac_saved_source": "original-installer-and-backups.json",
+    "Mac_observation_utc": "2026-10-06T07:43:21.749128Z",
+    "Cloud_mechanical_check_shell_chunk": "a24eee",
+    "no_fresh_Hub_read_by_Cloud": true
+  },
+  "supplied_observer_contract": {
+    "whole_bytes": 39226,
+    "whole_sha256": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+    "whole_source_NOT_provided_in_this_increment": true,
+    "consumer_lines": "31-71",
+    "consumer_without_trailing_LF_bytes": 2548,
+    "consumer_sha256": "ce82e15e591be6deb73415b511863584e81314d67007c1159b7cf5923da35d83",
+    "mechanically_matches_supplied_installer_FUNCTION": true,
+    "control_lock_line": 27,
+    "outer_lock_acquisition_lines": "419-424",
+    "whole_main_NOT_provided": true,
+    "call_string": "    run_github_delivery_consumer(ROOT, PYTHON)\n",
+    "source_read_utc": "2026-10-06T07:40:00.668329Z",
+    "lock_read_utc": "2026-10-06T07:45:27.223970Z",
+    "not_current_exclusion": true
+  },
+  "fixed_prior_git_sources": [
+    {
+      "commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "repo_path": "evidence/github-delivery-queue-r2-20261006/candidate/hub_github_delivery.py",
+      "use": "runtime_dependency",
+      "size_bytes": 30464,
+      "sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f"
+    },
+    {
+      "commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "repo_path": "evidence/github-delivery-queue-r2-20261006/test_feedback_binding.py",
+      "use": "test_fixture_helpers_only",
+      "size_bytes": 12230,
+      "sha256": "7c738803bade701546778d302783e19138002c58accde862c1dce71d7c782821"
+    },
+    {
+      "commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "repo_path": "evidence/github-delivery-queue-r2-20261006/test_local_git_history.py",
+      "use": "local_git_helpers_only",
+      "size_bytes": 3491,
+      "sha256": "a0504a03ee328fc42e2043207c07760b34d2fcad0e3342d697d6335eec43c2d0"
+    },
+    {
+      "commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "repo_path": "evidence/github-delivery-queue-r1-20261006/test_queue.py",
+      "use": "test_fixture_helpers_only",
+      "size_bytes": 16491,
+      "sha256": "3ee3116b0ddaf98086413c7c546bc1b2706d41b08f526602454678ef544e9031"
+    },
+    {
+      "commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "repo_path": "evidence/github-delivery-queue-r1-20261006/candidate/hub_github_delivery.py",
+      "use": "inert_import_by_prior_test_helper; no tests run",
+      "size_bytes": 27832,
+      "sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb"
+    },
+    {
+      "commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+      "repo_path": "tools/hub_github_delivery.py",
+      "use": "inert_import_by_prior_test_helper; original source; no execution",
+      "size_bytes": 24080,
+      "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee"
+    }
+  ],
+  "runtime_closure": {
+    "new_files": [
+      "candidate/adopt_r2.py",
+      "candidate/installer.py"
+    ],
+    "already_delivered_pinned_r2_source": "evidence/github-delivery-queue-r2-20261006/candidate/hub_github_delivery.py",
+    "external_inputs": "exact original config, live source/observer/binding/COMMITTED journal, existing locks, original receipt/request/staged payload/marker metadata; fresh checks under locks REQUIRED",
+    "no_second_queue_scheduler_or_resource_backend": true
+  },
+  "tests": {
+    "first": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_adoption > tests-first.txt 2>&1; cat tests-first.txt",
+      "shell_chunk": "a805da",
+      "shell_wrapper_exit_code": 0,
+      "test_exit_code": "NOT_CAPTURED_DIRECTLY; cat was last command",
+      "summary": "12 tests:11pass/1fail",
+      "seconds": 0.486,
+      "candidate_installer_sha256": "66244cfbc7d0f9f8ea32a86298474791d4f6c6e5172f21ade818c42930eccd0e",
+      "failure": "fixture atime observation was taken before a fixture read changed it; candidate transaction committed normally",
+      "original_output": "tests-first.txt"
+    },
+    "affected_and_new": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_adoption.Adoption.test_combined_commit_r2_completed_interface_and_metadata test_adoption.Adoption.test_marker_bytes_mode_or_replacement_inode_cas_must_match test_adoption.Adoption.test_metadata_intervention_before_cas_becomes_unknown test_adoption.Adoption.test_actual_local_git_origin_and_installer_transaction_together",
+      "shell_chunk": "fc4521",
+      "tests": 4,
+      "exit_code": 0,
+      "seconds": 1.994,
+      "original_output": "tests-affected-and-new.txt"
+    },
+    "recovery_delta": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_adoption.Adoption.test_interrupted_after_receiver_write_recovers_all_five test_adoption.Adoption.test_interrupted_after_marker_rename_recovers_metadata_and_original_binding test_adoption.Adoption.test_recovery_interrupted_after_marker_restore_can_resume",
+      "shell_chunk": "fb6a41",
+      "tests": 3,
+      "exit_code": 0,
+      "seconds": 0.137,
+      "candidate_installer_sha256": "1c060424b9688b65b185a74099ec861d2c0fa16d40708924fd69e4db6a34990b",
+      "original_output": "tests-recovery-delta.txt"
+    },
+    "ordinary_rollback": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_adoption.Adoption.test_ordinary_failure_rolls_back_original_binding_and_marker",
+      "shell_chunk": "a65f90",
+      "tests": 1,
+      "exit_code": 0,
+      "seconds": 0.038,
+      "original_output": "tests-ordinary-rollback.txt"
+    },
+    "distinct_new_checks_with_pass_evidence": 17,
+    "final_combined_rerun": false,
+    "old15_or_author13_rerun": false,
+    "synthetic_fixture_only": true,
+    "actual_local_Git_objects_history": true,
+    "actual_OS_flock_rename_fsync": true,
+    "provider_calls": 0,
+    "network_transport_blocked_or_intercepted": true,
+    "no_source_fetch_or_receipt_push_by_adoption": true,
+    "input_pin_delta": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_adoption.Adoption.test_combined_commit_r2_completed_interface_and_metadata test_adoption.Adoption.test_committed_recover_is_noop_inverse_is_new_transaction test_adoption.Adoption.test_external_source_or_config_drift_after_proof_is_not_installed",
+      "shell_chunk": "f22eff",
+      "tests": 3,
+      "exit_code": 0,
+      "seconds": 0.137,
+      "candidate_installer_sha256": "ece10ef2dfc205e5d55a0dbb7998ae53d3f5506702468d94147789b4184fd9d2",
+      "original_output": "tests-input-pin-delta.txt"
+    }
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "cwd": "/workspace/github-delivery-adoption-r3-20261006",
+    "shell": "bash",
+    "actual_model_speed_routing": "NOT_EXPOSED"
+  },
+  "rules": {
+    "actual_current": "SOP2.18",
+    "snapshot_bytes": 48365,
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "snapshot_git_source": "568d155258f7a7fd1961c68dd07926b9d5186cea:docs/sop/OPERATING_PROFILE_SOP-2.18.md",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_engineering_PR4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "assume_PR4_merged": false
+  },
+  "production_execution": false,
+  "queue_or_live_marker_changed": false,
+  "provider_or_worker_calls": 0,
+  "new_signature_resource_or_budget": false,
+  "fees_of_historical_two_probes": "UNKNOWN; financeHELD retained",
+  "remaining": "original Mac independent narrow qualifier and fresh onsite proof, installation/custody/acceptance distinguished; later unattended return; visibility gap source not yet consumed",
+  "candidate_files": [
+    {
+      "path": "candidate/adopt_r2.py",
+      "size_bytes": 14148,
+      "sha256": "ccbdd124a325ff509330bdfed1a3019d18f590c91bd6468c32bcb8bd6b578638"
+    },
+    {
+      "path": "candidate/installer.py",
+      "size_bytes": 20168,
+      "sha256": "ece10ef2dfc205e5d55a0dbb7998ae53d3f5506702468d94147789b4184fd9d2"
+    }
+  ]
+}

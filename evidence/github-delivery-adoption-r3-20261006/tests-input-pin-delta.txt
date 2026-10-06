@@ -1,0 +1,8 @@
+test_combined_commit_r2_completed_interface_and_metadata (test_adoption.Adoption.test_combined_commit_r2_completed_interface_and_metadata) ... ok
+test_committed_recover_is_noop_inverse_is_new_transaction (test_adoption.Adoption.test_committed_recover_is_noop_inverse_is_new_transaction) ... ok
+test_external_source_or_config_drift_after_proof_is_not_installed (test_adoption.Adoption.test_external_source_or_config_drift_after_proof_is_not_installed) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.137s
+
+OK

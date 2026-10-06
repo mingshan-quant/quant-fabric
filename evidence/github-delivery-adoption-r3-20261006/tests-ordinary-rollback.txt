@@ -1,0 +1,6 @@
+test_ordinary_failure_rolls_back_original_binding_and_marker (test_adoption.Adoption.test_ordinary_failure_rolls_back_original_binding_and_marker) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.038s
+
+OK

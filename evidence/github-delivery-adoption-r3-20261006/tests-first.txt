@@ -1,0 +1,35 @@
+test_borrowed_wrong_fd_and_same_lock_alias_fail (test_adoption.Adoption.test_borrowed_wrong_fd_and_same_lock_alias_fail) ... ok
+test_both_real_flocks_busy_and_release_in_original_order (test_adoption.Adoption.test_both_real_flocks_busy_and_release_in_original_order) ... ok
+test_combined_commit_r2_completed_interface_and_metadata (test_adoption.Adoption.test_combined_commit_r2_completed_interface_and_metadata) ... FAIL
+test_committed_recover_is_noop_inverse_is_new_transaction (test_adoption.Adoption.test_committed_recover_is_noop_inverse_is_new_transaction) ... ok
+test_interrupted_after_marker_rename_recovers_metadata_and_original_binding (test_adoption.Adoption.test_interrupted_after_marker_rename_recovers_metadata_and_original_binding) ... ok
+test_interrupted_after_receiver_write_recovers_all_five (test_adoption.Adoption.test_interrupted_after_receiver_write_recovers_all_five) ... ok
+test_marker_bytes_mode_or_replacement_inode_cas_must_match (test_adoption.Adoption.test_marker_bytes_mode_or_replacement_inode_cas_must_match) ... ok
+test_production_fixed_identity_and_no_arbitrary_marker_plan (test_adoption.Adoption.test_production_fixed_identity_and_no_arbitrary_marker_plan) ... ok
+test_recovery_rejects_third_target_before_any_restore (test_adoption.Adoption.test_recovery_rejects_third_target_before_any_restore) ... ok
+test_staged_payload_drift_and_source_config_binding_journal_pins (test_adoption.Adoption.test_staged_payload_drift_and_source_config_binding_journal_pins) ... ok
+test_third_state_is_unknown_not_rolled_back_or_released (test_adoption.Adoption.test_third_state_is_unknown_not_rolled_back_or_released) ... ok
+test_unknown_history_and_receipt_conflicts_do_not_prepare (test_adoption.Adoption.test_unknown_history_and_receipt_conflicts_do_not_prepare) ... ok
+
+======================================================================
+FAIL: test_combined_commit_r2_completed_interface_and_metadata (test_adoption.Adoption.test_combined_commit_r2_completed_interface_and_metadata)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/github-delivery-adoption-r3-20261006/test_adoption.py", line 141, in test_combined_commit_r2_completed_interface_and_metadata
+    self.assertEqual(original,self.marker_stat)
+AssertionError: {'atime_ns': 1791274812352690088, 'ctime_ns[128 chars]1000} != {'dev': 33, 'ino': 35849, 'mode': 33184, 'u[127 chars]1831}
+- {'atime_ns': 1791274812352690088,
++ {'atime_ns': 946684799000000000,
+   'ctime_ns': 1791274812352081831,
+   'dev': 33,
+   'gid': 1000,
+   'ino': 35849,
+   'mode': 33184,
+   'mtime_ns': 946684800000000000,
+   'size': 68,
+   'uid': 1000}
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.486s
+
+FAILED (failures=1)
