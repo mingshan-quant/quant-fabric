@@ -1,0 +1,19 @@
+{
+  "authority": "Existing nonfinancial engineering/adoption responsibility remains original Mac; no new finance/paid/Provider/001/002 permissions",
+  "caller_policy": "Use actual canonical live directory. Lexical symlink alias rejected; trailing separator normalized. Same physical directory tree uses same named common lock, with FD and persisted directory/lock inode checks. No actor may truncate/replace/unlink common lock; if identity changes stop, do not invent repair.",
+  "code_scope": "Only target exclusivity/inode binding; old r7 business accepted scope not repeated",
+  "expected_target_lock": ".qf-report-closure/entry.lock under same actual canonical live/entry, irrespective of spec_id",
+  "never_mix_publisher_versions": "R8 per-spec-lock interface is superseded, not a legal concurrent publisher for R9. R9 first-migration preimages remain original3+absent2; any installed prior bridge causes expected-hash rejection, no automatic cross-version overwrite.",
+  "preserved": [
+    "old top-level dependencies for pre-bridge processes",
+    "complete closure capture before business main",
+    "unknown entry/pointer recovery does not overwrite",
+    "10s writer /5s loader limits",
+    "old failures/code generations and report/seal/delivery bytes"
+  ],
+  "production_execution": false,
+  "recipient": "Original Mac and original applicable independent narrow reviewer",
+  "remaining_condition": "Review/use this new fixed interface in protected actual two-venv isolated qualification; no production while old r8 cross-spec negative remains unresolved. Original Root has notified active onsite qualifier.",
+  "schema": "quant-fabric/daily-closure-target-lock-onsite-handoff/1",
+  "unchanged_helpers": "Original r8 import-only probe and exact launchers referenced in source-index; no scheduler/sender/maintenance change"
+}

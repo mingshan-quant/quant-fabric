@@ -1,0 +1,45 @@
+{
+  "financial_authority": "NOT_CREATED",
+  "fix": "One target-live family entry.lock for publish/recover/shared pre-import loader. Spec only selects versions. Expected-hash recheck inside same target exclusion causes losing spec to reject before code/pointer commit.",
+  "inode_binding": "O_NOFOLLOW; check opened FD vs named regular lock and canonical live device+inode before/after lock and at shared commit. Persist target lock/live identity in descriptor; loader/recover reject a replaced regular inode between operations too. Protocol never replaces/unlinks/truncates common lock. Arbitrary nonprotocol namespace replacement stops and is not auto-repaired.",
+  "new_fees": false,
+  "new_production_or_permissions": false,
+  "old_r8_negative_and_commits": "PRESERVED",
+  "original_task_id": "source24-loader-offline-20261003",
+  "provider_calls": 0,
+  "real_two_venv_qualification": "NOT_RUN_BY_CLOUD",
+  "reproduced": true,
+  "request002": "NOT_RELEASED",
+  "root_counterexample": "Two different valid specs use separate r8 writer.lock paths. Pause each after second real entry-preimage read in atomic; A commits ACTIVE_NEW, B then overwrites A bridge and also returns ACTIVE_NEW. No out-of-protocol writer.",
+  "rules": {
+    "actual_current": "SOP2.18",
+    "historical": "SOP2.16 and PR4 engineering290b0b8ac468702343aa8d0246984c8b76ca1c4a distinct from local main d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "runtime": {
+    "actual_routing": "NOT_EXPOSED",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]"
+  },
+  "same_branch": "codex/source24-loader-offline-20261003",
+  "schema": "quant-fabric/daily-closure-target-lock-engineering-receipt/1",
+  "task_created": false,
+  "tests": {
+    "business_invocations": "Explicitly synthetic tag modules only; no real report generation/sending",
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_cross_spec > tests-final.txt 2>&1",
+    "cwd": "/workspace/report-closure-lock-domain-r9",
+    "exit_code": 0,
+    "native_exec_chunk": "0d5db7",
+    "old_author12_or_r7_tests_rerun": false,
+    "old_fixture_module_only_imported": true,
+    "scope": [
+      "Deterministic legitimate cross-spec r8 double-success/overwrite reproduction",
+      "Cross-spec r9 blocked at second real preimage read, one ACTIVE_NEW only and loser expected-hash rejection",
+      "Both original entry shapes positive synthetic load",
+      "Foreign spec recover preserves current other-spec bridge; owner spec restores old closure",
+      "Canonical live aliases normalize; symlink live rejected before writes",
+      "Named/open lock inode replacement rejects before transaction code; persisted inode replacement fails loader before dispatch/recovery"
+    ],
+    "tests": 6
+  }
+}

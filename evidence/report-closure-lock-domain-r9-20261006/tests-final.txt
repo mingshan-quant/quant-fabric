@@ -1,0 +1,12 @@
+test_canonical_live_target_alias_rules_reject_symlinks_before_any_code_write (test_cross_spec.CrossSpec.test_canonical_live_target_alias_rules_reject_symlinks_before_any_code_write) ... ok
+test_foreign_spec_recovery_uses_same_target_lock_and_never_overwrites_current_bridge (test_cross_spec.CrossSpec.test_foreign_spec_recovery_uses_same_target_lock_and_never_overwrites_current_bridge) ... ok
+test_lock_inode_replacement_detected_before_transaction_code_write (test_cross_spec.CrossSpec.test_lock_inode_replacement_detected_before_transaction_code_write) ... ok
+test_r8_two_valid_specs_both_active_new_deterministic_real_read_pause (test_cross_spec.CrossSpec.test_r8_two_valid_specs_both_active_new_deterministic_real_read_pause) ... ok
+test_r9_target_lock_blocks_second_spec_then_preimage_recheck_rejects (test_cross_spec.CrossSpec.test_r9_target_lock_blocks_second_spec_then_preimage_recheck_rejects) ... ok
+test_shared_loader_fails_closed_on_replaced_named_inode_and_wait_bound_unchanged (test_cross_spec.CrossSpec.test_shared_loader_fails_closed_on_replaced_named_inode_and_wait_bound_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.355s
+
+OK
+R8_CROSS_SPEC_REPRODUCED: A ACTIVE_NEW then B overwrites A bridge; both legal publish APIs returned ACTIVE_NEW

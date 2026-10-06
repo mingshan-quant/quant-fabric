@@ -1,0 +1,83 @@
+{
+  "base_metadata_commit": "b4da9e4a57f355505c9ba100fdd18f8eaed126cf",
+  "base_namespace": "evidence/report-closure-publish-r8-20261006",
+  "base_payload_commit": "5593cc2a5d7d67962168c62623278c4a9eb0d966",
+  "generated_bridge": {
+    "path": "review/operating_report.bridge.py",
+    "sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+    "size_bytes": 7735
+  },
+  "launcher_sources_retained": {
+    "commit": "5593cc2a5d7d67962168c62623278c4a9eb0d966",
+    "path": "evidence/report-closure-publish-r8-20261006/launcher-source-receipt.json",
+    "sha256": "3fdbb4d66ac06585324c0cf27e73bd2c63c585376cf02558ca2cfa98964b612a",
+    "size_bytes": 1480
+  },
+  "new_interface_files": [
+    "candidate/closure_publish.py",
+    "candidate/bridge_template.py"
+  ],
+  "old_three_sources_unchanged": {
+    "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "physical_verified_by_mac": "/opt/quant-fabric/10_scripts/",
+    "pins": "closure-contract.json.old",
+    "relationship": "Exact bytes match fresh Mac inputs; not claim PR4 merged into main",
+    "repo_prefix": "runtime/hub/"
+  },
+  "original_task_id": "source24-loader-offline-20261003",
+  "physical_target_identity": "canonical live directory device+inode and operating_report.py directory-entry name; same physical directory tree addresses same family lock",
+  "probe_import_retained": {
+    "commit": "5593cc2a5d7d67962168c62623278c4a9eb0d966",
+    "path": "evidence/report-closure-publish-r8-20261006/probe_import.py",
+    "sha256": "4e672dd43cf0fa05bb5041b2d05bd8597daea309b581428407443a4dcc0d65b6",
+    "size_bytes": 2078
+  },
+  "production_execution": false,
+  "runtime_five_sources_unchanged": [
+    {
+      "commit": "c21ca9ab0d00fe8323a0c3c3935bf43c18948bf0",
+      "path": "evidence/report-missing-pointer-r7-20261006/candidate/operating_report.py",
+      "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+      "size_bytes": 91934
+    },
+    {
+      "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+      "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+      "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+      "size_bytes": 8687
+    },
+    {
+      "blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_dimensions.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "size_bytes": 41637
+    },
+    {
+      "blob_id": "a4d6d4690040272cb44a4909071628e0f2ee98c3",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_evidence.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+      "size_bytes": 15597
+    },
+    {
+      "blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037
+    }
+  ],
+  "same_work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation",
+  "schema": "quant-fabric/daily-closure-target-lock-source-index/1",
+  "spec_directory_role": "ARCHIVE_AND_SELECTOR_ONLY_NOT_EXCLUSIVITY_DOMAIN",
+  "spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+  "symlink_alias_policy": "Rejected before code/control writes; caller supplies canonical actual live path",
+  "target_lock_relative_to_actual_live": ".qf-report-closure/entry.lock"
+}
