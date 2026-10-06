@@ -1,0 +1,102 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-daily-closure-target-lock-r9-20261006-custody-1",
+  "original_task_id": "source24-loader-offline-20261003",
+  "work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "commit": "6eef431aae24fe24d6033a1a2832a27b18d0e224",
+  "tree": "1244c502990c6b451fe1506aee210ea09d64a169",
+  "production_execution": false,
+  "queue_registered": false,
+  "total_files": 10,
+  "total_bytes": 52875,
+  "files": [
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/README.md",
+      "size_bytes": 2945,
+      "sha256": "5a97e8918cbb86fc74a6869676d84986e9941a9c4aff18ef742b89980b03c557",
+      "blob_id": "336e584704b78c37dff3ee5f75c0660d0fb44b1e"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/candidate/bridge_template.py",
+      "size_bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f",
+      "blob_id": "b64c75442054ab4ee34651a44c2b138062e859b3"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/candidate/closure_publish.py",
+      "size_bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32",
+      "blob_id": "2b0f20e0bd85effdbacec87e98a00db986416ef2"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/closure-contract.json",
+      "size_bytes": 1448,
+      "sha256": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+      "blob_id": "bc54a2d54577f1e4346ab4165c122c4bed4fb7b4"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/engineering-receipt.json",
+      "size_bytes": 2891,
+      "sha256": "0f7673db7e1da6f2c0446381d6ba7ecf122b04154f04365f221c3bdcd9379abb",
+      "blob_id": "6a0ebb6c4a9d557825ba9ba5cb28a36339073170"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/onsite-handoff.json",
+      "size_bytes": 1836,
+      "sha256": "f6881668353ea38a4da00ffda2caaf904bfdbd40201920dd325590556fa9d875",
+      "blob_id": "b0aa42896242d8f267751e1572b4b96d79b43102"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/review/operating_report.bridge.py",
+      "size_bytes": 7735,
+      "sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+      "blob_id": "5b14b9949893a5c3629c6d16eb9dceb732b6cbd5"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/source-index.json",
+      "size_bytes": 4147,
+      "sha256": "e3ee07477442a3b048c13ce7bbd1af7c2497564588b4ecfd2adaa2a3a34ca41f",
+      "blob_id": "919f72321c464d6279d96643b359ae090d333702"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/test_cross_spec.py",
+      "size_bytes": 10400,
+      "sha256": "3edd8747185c1fb003d5f5a2eaefc303e71536875b0381a83cdb792f57c3f06c",
+      "blob_id": "caea7be94ad9728e6ca68562363d58ddf9b1f49c"
+    },
+    {
+      "path": "evidence/report-closure-lock-domain-r9-20261006/tests-final.txt",
+      "size_bytes": 1317,
+      "sha256": "e5376bf87891b57679cc5d7183d4e07b6daceb73dc2dd1c47e7ff3fd1ec8f6db",
+      "blob_id": "e19dbff1fa7967c06f9d92a1d61d6974025382ca"
+    }
+  ],
+  "source_dependency_index": "evidence/report-closure-lock-domain-r9-20261006/source-index.json",
+  "base_r8_preserved": {
+    "payload": "5593cc2a5d7d67962168c62623278c4a9eb0d966",
+    "metadata": "b4da9e4a57f355505c9ba100fdd18f8eaed126cf",
+    "cross_spec_counterexample": "REPRODUCED_NOT_DISMISSED_AS_ADMIN_WRITE"
+  },
+  "target_lock": "ACTUAL_CANONICAL_LIVE/.qf-report-closure/entry.lock_SHARED_ALL_SPECS",
+  "spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+  "generated_bridge_sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+  "qualified_scope": {
+    "targeted_tests": 6,
+    "author_r8_12_or_r7_tests_rerun": false,
+    "cross_spec_legitimate_publishers": "ONE_ACTIVE_NEW_LOSER_PREIMAGE_REJECTS",
+    "inode_rule": "OPEN_NAMED_AND_PERSISTED_TARGET_IDENTITY_REJECTS_DRIFT",
+    "independent_acceptance": false,
+    "actual_two_venv_qualification": false,
+    "onsite_install": false
+  },
+  "rules_baseline": {
+    "historical": "SOP2.16_PR4_ENGINEERING_DISTINCT_FROM_MAIN",
+    "actual_current": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "new_resource_or_trading_authority": false
+}
