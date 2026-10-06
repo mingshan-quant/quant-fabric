@@ -1,0 +1,98 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-zero-egress-compat-r4-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "006513e5d1ec2d1815ec0e216378e814c4feee1a",
+  "tree": "022bed032f07a8c8ed338e5a80474f338e7cb948",
+  "construction_parent": "90d481b94097b9a71072e5b1c99ea95ee30b6dad",
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/namespace_profile.py",
+      "size_bytes": 10875,
+      "sha256": "3f42b8463a5363f377bd2e0bee44678cf71c4eafa59d066b2550f6bbb85e5d44"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/inspect_child.py",
+      "size_bytes": 35399,
+      "sha256": "933d3c2c99e8b6288b426b6322c3a2aace8398ebfab3a7dc544ec92e9e10e700"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/test_early_diagnostics.py",
+      "size_bytes": 5477,
+      "sha256": "929aaa8613dc729a29747ab66a1234027bc82bcbb94c43dfcde34bbcade4a45a"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/INCREMENT.md",
+      "size_bytes": 4116,
+      "sha256": "1e97412232df74c726186b0bab2957c394cbe5d47131baa5d7e139cb5e0bef65"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/source-index.json",
+      "size_bytes": 1575,
+      "sha256": "48aa9df1166d8f87af008ee69b90902d2e3ea6fdb5fcf39cce5a221c3594ff1e"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/verification.json",
+      "size_bytes": 977,
+      "sha256": "385dceeb5432c910a83ab4d05607e9246c6d55f4b60d35802b15419174a4cf91"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r4-20261007/tests-final.txt",
+      "size_bytes": 1309,
+      "sha256": "b5fa8c2dadd47a2a585a189eaf9e71060effe4d39745a7485fdbf6ef382ff84f"
+    }
+  ],
+  "payload_members": 7,
+  "total_bytes": 59728,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py"
+  ],
+  "source24_r3_unchanged": true,
+  "namespace_changed": false,
+  "specific_scope": [
+    "Static safe early failure receipt without unqualified raw writes/reads or SDK session reconstruction",
+    "Actual JSON gateway pid/home/type binding; not assumed original R3 stopping point"
+  ],
+  "technical_verification": {
+    "selected_new_tests": 7,
+    "seconds": 0.477,
+    "exit_code": 0,
+    "old_suites_run": false,
+    "signal_session_artifact_identity": "UNCHANGED_BYTE_OR_AST_FROM_R3",
+    "syntax": "PASS"
+  },
+  "R3_real_qualification": "Original coordinator reports exit2/raw_complete/no timeout and NOT_RETAINED failed check; not rerun or inferred by Cloud",
+  "R4_real_qualification": "NOT_RUN_BY_CLOUD",
+  "pending_independent_review": "Same original reviewer incremental scope only",
+  "actual_unverified_dependencies": [
+    "Specific actual R3 failed OS check remains unknown; do not label gateway as the cause",
+    "New child must be loaded at its exact pin under unchanged original namespace/canary-holder/protection/remaining deadline",
+    "Original coordinator captures the closed safe failure frame as original local evidence and checks execution.reason",
+    "Actual gateway pid/home projection must match original service MainPID/home; no production format change"
+  ],
+  "capture_contract": "Early failure => qualification_result HELD/no SDK session; Lines missing_result remains expected; static phase/group/check/class/errno only",
+  "original_raw_logs_and_reports_exported": false,
+  "rejected_original_metadata_exported": false,
+  "native_claim_reserve_unblock": false,
+  "provider_worker_SDK_systemd_calls": 0,
+  "grant_signature_acceptance_created": false,
+  "financial": "HELD",
+  "actual_fee": "UNKNOWN",
+  "report_work_checkpoint": "/workspace/report-source-bindings-r10-20261007/PAUSED-CHECKPOINT.json; unpublished final producer adapter delta",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "actual_routing": "NOT_EXPOSED"
+}
