@@ -1,0 +1,32 @@
+{
+  "schema": "quant-fabric/same-task-engineering-checkpoint/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "phase": "SOURCE_CONTRACT_READ_NO_DEPLOY",
+  "current_baseline": {
+    "receiver": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f",
+    "config": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+    "binding": "e052855d77734f05196f860fe6dd85100b22349a063dfaba717bd1a17270aa82",
+    "observer": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+    "predecessor_transaction": "d86b6685a397f02404d0bebf5c1537b97b6e19121321f23dfd8f7b3ac134b704"
+  },
+  "read_sources": [
+    "adoption-r4 installer and adopt_r2",
+    "fixed r3/r4 receiver/gateway/readerprocess and source closures"
+  ],
+  "last_successful_shell": "84533c verified original observer can be reconstructed to exact6bdd/39226 without modifying it",
+  "next_changes": [
+    "specific schema4 bounded multi-file and config CAS/recovery preserving old marker/history",
+    "parent before-import full-byte/path closure and actual module identities",
+    "protected child starts filter only after exec and before collection; aggregate original45s/50s budget"
+  ],
+  "missing_actual_seccomp": [
+    "147 instruction source/wrapper fixed locator",
+    "filter hash serialization corresponding2d54..."
+  ],
+  "missing_interpreter_identity": "actual observer receiver parent entry/binary pin; reader c0b74 does not supply parent identity",
+  "current_pause_reason": "same-task material preflight independent risk failure requires narrow structured-error repair first",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN"
+}

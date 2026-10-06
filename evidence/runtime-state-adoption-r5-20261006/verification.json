@@ -1,0 +1,75 @@
+{
+  "schema": "quant-fabric/state-adoption-engineering-verification/1",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "uid": 1000,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "tests": [
+    {
+      "command": "python -B -m unittest -v test_transaction",
+      "tool_chunk": "67bc20",
+      "exit_code": 0,
+      "tests": 12,
+      "elapsed_seconds": 0.249,
+      "output": "tests-transaction-first.txt"
+    },
+    {
+      "command": "python -B -m unittest -v test_parent",
+      "tool_chunk": "ddac91",
+      "exit_code": 1,
+      "tests": 7,
+      "passed": 3,
+      "errors": 4,
+      "reason": "stdlib contextmanager wrapping initially rejected",
+      "output": "tests-parent-first.txt",
+      "preserved": true
+    },
+    {
+      "command": "python -B -m unittest -v test_parent",
+      "tool_chunk": "2f9df0",
+      "exit_code": 0,
+      "tests": 7,
+      "elapsed_seconds": 0.384,
+      "output": "tests-parent-final.txt"
+    },
+    {
+      "command": "python -B -m unittest -v test_budget_and_holds",
+      "tool_chunk": "255ecc",
+      "exit_code": 0,
+      "tests": 6,
+      "elapsed_seconds": 0.001,
+      "output": "tests-budget-and-holds.txt"
+    },
+    {
+      "command": "python -B -m unittest -v test_parent.AliasTests.test_transitive_module_rebinding_held test_parent.ParentTests.test_actual_eight_imports_bound_shared_child_identity",
+      "tool_chunk": "f02129",
+      "exit_code": 0,
+      "tests": 2,
+      "new_cases": 1,
+      "elapsed_seconds": 0.219,
+      "output": "tests-parent-transitive.txt"
+    },
+    {
+      "command": "python -B -m unittest -v test_transaction.TransactionTests.test_forward_complete_and_committed_recover_is_not_inverse test_transaction.TransactionTests.test_forward_interruption_recover_retains_old_history test_transaction.TransactionTests.test_inverse_is_new_transaction_with_new_binding test_transaction.TransactionTests.test_inverse_interruption_can_restore_forward",
+      "tool_chunk": "7d9f79",
+      "exit_code": 0,
+      "tests": 4,
+      "new_cases": 0,
+      "elapsed_seconds": 0.117,
+      "reason": "affected paths after production hold and fixed helper signature",
+      "output": "tests-transaction-final-affected.txt"
+    }
+  ],
+  "distinct_passed_cases": 26,
+  "synthetic_private_root_and_receipts": true,
+  "actual_fixed_stdlib_source_imported_without_receiver_main": true,
+  "hub_execution": "NOT_RUN",
+  "actual_profile_on_cloud": "NOT_RUN",
+  "old_suites_r11_or_material": "NOT_RERUN",
+  "production_execution": false,
+  "static_compile": "PASS",
+  "initial_continuation_checkpoint": "historical source-read checkpoint; prior material pause resolved by fixed r2 delivery"
+}

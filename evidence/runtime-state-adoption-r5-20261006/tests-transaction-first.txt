@@ -1,0 +1,17 @@
+test_committed_drift_is_held (test_transaction.TransactionTests.test_committed_drift_is_held) ... ok
+test_current_config_cas_drift_rejected_before_journal (test_transaction.TransactionTests.test_current_config_cas_drift_rejected_before_journal) ... ok
+test_forged_journal_extra_target_rejected (test_transaction.TransactionTests.test_forged_journal_extra_target_rejected) ... ok
+test_forward_complete_and_committed_recover_is_not_inverse (test_transaction.TransactionTests.test_forward_complete_and_committed_recover_is_not_inverse) ... ok
+test_forward_interruption_recover_retains_old_history (test_transaction.TransactionTests.test_forward_interruption_recover_retains_old_history) ... ok
+test_inner_lock_busy_uses_existing_locks (test_transaction.TransactionTests.test_inner_lock_busy_uses_existing_locks) ... ok
+test_inverse_interruption_can_restore_forward (test_transaction.TransactionTests.test_inverse_interruption_can_restore_forward) ... ok
+test_inverse_is_new_transaction_with_new_binding (test_transaction.TransactionTests.test_inverse_is_new_transaction_with_new_binding) ... ok
+test_private_config_fields_cannot_change (test_transaction.TransactionTests.test_private_config_fields_cannot_change) ... ok
+test_rollback_ack_failure_writes_no_targets_then_reack (test_transaction.TransactionTests.test_rollback_ack_failure_writes_no_targets_then_reack) ... ok
+test_unknown_target_drift_is_held_not_compensated (test_transaction.TransactionTests.test_unknown_target_drift_is_held_not_compensated) ... ok
+test_unrecognized_entry_not_removed_on_recovery (test_transaction.TransactionTests.test_unrecognized_entry_not_removed_on_recovery) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.249s
+
+OK

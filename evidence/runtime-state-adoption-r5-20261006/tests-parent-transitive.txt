@@ -1,0 +1,7 @@
+test_transitive_module_rebinding_held (test_parent.AliasTests.test_transitive_module_rebinding_held) ... ok
+test_actual_eight_imports_bound_shared_child_identity (test_parent.ParentTests.test_actual_eight_imports_bound_shared_child_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.219s
+
+OK

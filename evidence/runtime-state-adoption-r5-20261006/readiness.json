@@ -1,0 +1,37 @@
+{
+  "schema": "quant-fabric/state-adoption-stage-readiness/1",
+  "status": "ENGINEERING_STAGE_COMPLETE_ADOPTION_NOT_QUALIFIED",
+  "components_available": [
+    "specific 16-target joint config CAS/recovery + new inverse transaction",
+    "eight actual parent roles before-import full byte/path binding and post-import object binding",
+    "one original Git.deadline budget component"
+  ],
+  "complete_runtime_closure": false,
+  "original_queue_or_observer_adopted": false,
+  "production_install_recover_inverse_entrypoints": "EXPLICITLY_REFUSE_/opt/quant-fabric_IN_THIS_FIXED_VERSION",
+  "missing_actual_inputs": [
+    {
+      "input": "original qualified 147 instruction OS filter source/wrapper",
+      "required": "fixed original Git path/content and exact encoding producing SHA256 2d54aeca439d5e534b9de08adead5270e7c26cc7f6ed12fb54737def82c14734",
+      "received": false
+    },
+    {
+      "input": "actual parent interpreter identity",
+      "observed_entry": "/root/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/python3.11",
+      "required": "resolved executable source/path/SHA; reader c0b74 identity does not supply this",
+      "received": false
+    }
+  ],
+  "remaining_code": [
+    "qualified parent_launch + child_entry + os_guard from exact actual OS source",
+    "original observer exact hook and receiver/gateway protected child + shared budget integration",
+    "private config clone/launch bindings and complete 16-target reviewed image set"
+  ],
+  "canonical": "UNKNOWN; writable profile and missing WAL/SHM are not repaired by this stage",
+  "financial_status": "HELD",
+  "historical_paid_probe_actual_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "production_execution": false,
+  "independent_acceptance": false,
+  "recipient": "original Mac integrator for actual bounded source handoff and subsequent qualification; Dot owns existing control queue"
+}

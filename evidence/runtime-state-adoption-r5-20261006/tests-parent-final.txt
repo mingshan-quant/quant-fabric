@@ -1,0 +1,12 @@
+test_actual_disk_drift_after_import_held (test_parent.ParentTests.test_actual_disk_drift_after_import_held) ... ok
+test_actual_eight_imports_bound_shared_child_identity (test_parent.ParentTests.test_actual_eight_imports_bound_shared_child_identity) ... ok
+test_cached_foreign_same_path_same_bytes_not_used (test_parent.ParentTests.test_cached_foreign_same_path_same_bytes_not_used) ... ok
+test_extra_reader_source_not_imported (test_parent.ParentTests.test_extra_reader_source_not_imported) ... ok
+test_last_role_drift_fails_before_any_role_exec (test_parent.ParentTests.test_last_role_drift_fails_before_any_role_exec) ... ok
+test_loaded_function_code_replacement_rejected (test_parent.ParentTests.test_loaded_function_code_replacement_rejected) ... ok
+test_loaded_module_path_swap_rejected (test_parent.ParentTests.test_loaded_module_path_swap_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.384s
+
+OK

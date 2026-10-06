@@ -1,0 +1,80 @@
+test_actual_disk_drift_after_import_held (test_parent.ParentTests.test_actual_disk_drift_after_import_held) ... ERROR
+test_actual_eight_imports_bound_shared_child_identity (test_parent.ParentTests.test_actual_eight_imports_bound_shared_child_identity) ... ERROR
+test_cached_foreign_same_path_same_bytes_not_used (test_parent.ParentTests.test_cached_foreign_same_path_same_bytes_not_used) ... ok
+test_extra_reader_source_not_imported (test_parent.ParentTests.test_extra_reader_source_not_imported) ... ok
+test_last_role_drift_fails_before_any_role_exec (test_parent.ParentTests.test_last_role_drift_fails_before_any_role_exec) ... ok
+test_loaded_function_code_replacement_rejected (test_parent.ParentTests.test_loaded_function_code_replacement_rejected) ... ERROR
+test_loaded_module_path_swap_rejected (test_parent.ParentTests.test_loaded_module_path_swap_rejected) ... ERROR
+
+======================================================================
+ERROR: test_actual_disk_drift_after_import_held (test_parent.ParentTests.test_actual_disk_drift_after_import_held)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/runtime-state-adoption-r5-20261006/test_parent.py", line 66, in test_actual_disk_drift_after_import_held
+    self.bound.load();(self.root/p.PATHS['state_gateway.py']).write_bytes(b'# changed')
+    ^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 103, in load
+    self.originals[name]=raw[name];self.exports[name]=defined_exports(module,raw[name])
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 67, in defined_exports
+    require(obj.__code__.co_filename==module.__file__ and obj.__module__==module.__name__,'FUNCTION_SOURCE_IDENTITY')
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 25, in require
+    if not ok:raise ValueError('state_parent:'+reason)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: state_parent:FUNCTION_SOURCE_IDENTITY
+
+======================================================================
+ERROR: test_actual_eight_imports_bound_shared_child_identity (test_parent.ParentTests.test_actual_eight_imports_bound_shared_child_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/runtime-state-adoption-r5-20261006/test_parent.py", line 38, in test_actual_eight_imports_bound_shared_child_identity
+    receiver=self.bound.load();witness=self.bound.assert_intact()
+             ^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 103, in load
+    self.originals[name]=raw[name];self.exports[name]=defined_exports(module,raw[name])
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 67, in defined_exports
+    require(obj.__code__.co_filename==module.__file__ and obj.__module__==module.__name__,'FUNCTION_SOURCE_IDENTITY')
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 25, in require
+    if not ok:raise ValueError('state_parent:'+reason)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: state_parent:FUNCTION_SOURCE_IDENTITY
+
+======================================================================
+ERROR: test_loaded_function_code_replacement_rejected (test_parent.ParentTests.test_loaded_function_code_replacement_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/runtime-state-adoption-r5-20261006/test_parent.py", line 53, in test_loaded_function_code_replacement_rejected
+    self.bound.load();fn=self.bound.modules['state_gateway.py'].handle;old=fn.__code__
+    ^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 103, in load
+    self.originals[name]=raw[name];self.exports[name]=defined_exports(module,raw[name])
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 67, in defined_exports
+    require(obj.__code__.co_filename==module.__file__ and obj.__module__==module.__name__,'FUNCTION_SOURCE_IDENTITY')
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 25, in require
+    if not ok:raise ValueError('state_parent:'+reason)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: state_parent:FUNCTION_SOURCE_IDENTITY
+
+======================================================================
+ERROR: test_loaded_module_path_swap_rejected (test_parent.ParentTests.test_loaded_module_path_swap_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/runtime-state-adoption-r5-20261006/test_parent.py", line 60, in test_loaded_module_path_swap_rejected
+    self.bound.load();self.bound.modules['state_gateway.py'].__file__='/synthetic/shadow/state_gateway.py'
+    ^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 103, in load
+    self.originals[name]=raw[name];self.exports[name]=defined_exports(module,raw[name])
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 67, in defined_exports
+    require(obj.__code__.co_filename==module.__file__ and obj.__module__==module.__name__,'FUNCTION_SOURCE_IDENTITY')
+  File "/workspace/runtime-state-adoption-r5-20261006/candidate/trusted_parent.py", line 25, in require
+    if not ok:raise ValueError('state_parent:'+reason)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: state_parent:FUNCTION_SOURCE_IDENTITY
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.197s
+
+FAILED (errors=4)

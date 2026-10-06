@@ -1,0 +1,11 @@
+test_child_gets_remaining_allowance_not_fresh_15_seconds (test_budget_and_holds.BudgetTests.test_child_gets_remaining_allowance_not_fresh_15_seconds) ... ok
+test_cumulative_services_and_child_retain_deadline_and_group (test_budget_and_holds.BudgetTests.test_cumulative_services_and_child_retain_deadline_and_group) ... ok
+test_deadline_extension_rejected (test_budget_and_holds.BudgetTests.test_deadline_extension_rejected) ... ok
+test_late_poll_cannot_start_service_or_child (test_budget_and_holds.BudgetTests.test_late_poll_cannot_start_service_or_child) ... ok
+test_overrun_not_called_success (test_budget_and_holds.BudgetTests.test_overrun_not_called_success) ... ok
+test_production_stage_explicitly_held_before_locks_or_reads (test_budget_and_holds.BudgetTests.test_production_stage_explicitly_held_before_locks_or_reads) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

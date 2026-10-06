@@ -1,0 +1,9 @@
+test_forward_complete_and_committed_recover_is_not_inverse (test_transaction.TransactionTests.test_forward_complete_and_committed_recover_is_not_inverse) ... ok
+test_forward_interruption_recover_retains_old_history (test_transaction.TransactionTests.test_forward_interruption_recover_retains_old_history) ... ok
+test_inverse_is_new_transaction_with_new_binding (test_transaction.TransactionTests.test_inverse_is_new_transaction_with_new_binding) ... ok
+test_inverse_interruption_can_restore_forward (test_transaction.TransactionTests.test_inverse_interruption_can_restore_forward) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.117s
+
+OK

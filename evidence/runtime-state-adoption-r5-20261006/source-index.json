@@ -1,0 +1,107 @@
+{
+  "schema": "quant-fabric/state-adoption-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "engineering_baseline": {
+    "pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "merged_to_main": "NOT_ASSUMED"
+  },
+  "rules": {
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "actual_sop": "2.18",
+    "sop_commit": "568d155258f7a7fd1961c68dd07926b9d5186cea",
+    "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "external_fixed_sources": [
+    {
+      "local_source": "/workspace/github-delivery-adoption-r4-20261006/candidate/installer.py",
+      "size_bytes": 21866,
+      "sha256": "8431632167d76421e438ce298fabe3d528f04c90803824a838c02037e342321a",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/github-delivery-adoption-r4-20261006/candidate/adopt_r2.py",
+      "size_bytes": 14148,
+      "sha256": "31bfb875d0bb5fe5d2a6fed464893b2b5fbcf75f2b609b64f58c3f231afa5383",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-consumer-r3-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 30947,
+      "sha256": "4f61277e2ae61a7b3744c878d951824c1dc88021937595a1d8af04a55d192149",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-consumer-r3-20261006/candidate/state_gateway.py",
+      "size_bytes": 2145,
+      "sha256": "6c8418cdbf2cfeb2312786466f3d67846218b222e6f273ae4ba5824abb4e8ad8",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-consumer-r3-20261006/candidate/reader_process.py",
+      "size_bytes": 3298,
+      "sha256": "c5c9248699e563b5ef85abe1e2599b33968545c286d41736b1d6aae6690bd967",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-consumer-r3-20261006/candidate/state_consumer.py",
+      "size_bytes": 7425,
+      "sha256": "a75149b95110dc2315d48d15691ac60f1f406b346f62089ee1b2d9bd2921b4a1",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-consumer-r3-20261006/candidate/canonical_headers.py",
+      "size_bytes": 7317,
+      "sha256": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-feedback-r4-20261006/candidate/readonly_sources.py",
+      "size_bytes": 9664,
+      "sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-state-feedback-r4-20261006/candidate/state_feedback.py",
+      "size_bytes": 10377,
+      "sha256": "a629637b14112fd2e95189a8cb13d8655014a88394773a857a72b85b0784824b",
+      "exported_again": false
+    },
+    {
+      "local_source": "/workspace/runtime-visibility-r2-20261006/candidate/runtime_visibility.py",
+      "size_bytes": 25378,
+      "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+      "exported_again": false
+    }
+  ],
+  "fixed_git_packages": {
+    "state_r3": {
+      "payload": "a354156b244d24716561f50798c0a3b0a475c9fc",
+      "metadata": "e27baf59c13991b7d975dfdc08086472e311aaa8",
+      "prefix": "evidence/runtime-state-consumer-r3-20261006"
+    },
+    "state_r4": {
+      "payload": "9b1b939396b09d0341b2dd587de9793c88978b2c",
+      "metadata": "37add7c6701ae1f4078f3793e9f8eb3bdf6d0eb3",
+      "prefix": "evidence/runtime-state-feedback-r4-20261006"
+    },
+    "visibility_r2": {
+      "payload": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    "adoption_r4": {
+      "payload": "35b5109e4d2461551ddf07cb1a1285df27c05d6f",
+      "prefix": "evidence/github-delivery-adoption-r4-20261006/candidate",
+      "members": [
+        "installer.py",
+        "adopt_r2.py"
+      ],
+      "duplicate_export": false
+    }
+  },
+  "production_baseline": {
+    "receiver": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f",
+    "config": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+    "binding": "e052855d77734f05196f860fe6dd85100b22349a063dfaba717bd1a17270aa82",
+    "observer": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+    "predecessor_transaction": "d86b6685a397f02404d0bebf5c1537b97b6e19121321f23dfd8f7b3ac134b704"
+  }
+}
