@@ -1,0 +1,129 @@
+{
+  "abi_negative_cases": 2,
+  "actual_host_syscalls_executed": false,
+  "assessment": "NOT_A_DROP_IN_SDK_OR_ALL_SOCKET_DENY_PROFILE",
+  "cases": [
+    {
+      "args": [
+        0,
+        0,
+        0
+      ],
+      "case": "read_only_open",
+      "expected_match": true,
+      "observed_action": "0x7fff0000",
+      "syscall_number": 257
+    },
+    {
+      "args": [
+        0,
+        0,
+        65
+      ],
+      "case": "temporary_output_create",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 257
+    },
+    {
+      "args": [
+        3
+      ],
+      "case": "output_fd3_write",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 1
+    },
+    {
+      "args": [
+        1
+      ],
+      "case": "stdout_write",
+      "expected_match": true,
+      "observed_action": "0x7fff0000",
+      "syscall_number": 1
+    },
+    {
+      "args": [],
+      "case": "thread_clone",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 56
+    },
+    {
+      "args": [],
+      "case": "clone3",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 435
+    },
+    {
+      "args": [],
+      "case": "execve",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 59
+    },
+    {
+      "args": [
+        2,
+        1,
+        0
+      ],
+      "case": "socket_ipv4",
+      "expected_match": true,
+      "observed_action": "0x7fff0000",
+      "syscall_number": 41
+    },
+    {
+      "args": [
+        1,
+        1,
+        0
+      ],
+      "case": "socket_unix",
+      "expected_match": true,
+      "observed_action": "0x7fff0000",
+      "syscall_number": 41
+    },
+    {
+      "args": [],
+      "case": "connect",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 42
+    },
+    {
+      "args": [
+        0,
+        4096,
+        1,
+        1
+      ],
+      "case": "shared_mmap",
+      "expected_match": true,
+      "observed_action": "0x5000d",
+      "syscall_number": 9
+    },
+    {
+      "args": [
+        0,
+        4096,
+        1,
+        2
+      ],
+      "case": "private_mmap",
+      "expected_match": true,
+      "observed_action": "0x7fff0000",
+      "syscall_number": 9
+    }
+  ],
+  "filter_sha256": "2d54aeca439d5e534b9de08adead5270e7c26cc7f6ed12fb54737def82c14734",
+  "instruction_count": 147,
+  "landlock_requirement": "UNKNOWN_PENDING_ORIGINAL_LAUNCHER",
+  "provider_calls": 0,
+  "qualification": "NOT_RUN",
+  "schema": "quant-fabric/isolation-feasibility/1",
+  "sdk_started": false,
+  "source_sha256": "29bd25e340bea6ed56f86be2f2add318416f98f68e7fd64dafef3f33a5c933f8"
+}

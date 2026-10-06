@@ -1,0 +1,22 @@
+{
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "36bae011016e7e26b0c104a6e9383b1b11ab6403",
+  "contract_reference": "same original commit/path prefix, CONTRACT.md",
+  "current_launcher_read": false,
+  "fixed_original": {
+    "body_reexported": false,
+    "commit": "7f2c1a1b24de90d4dca96960607a107d9c03be2e",
+    "path": "evidence/onsite-integration-20261006/read-only-launcher-source/FIXED_FILTER_INSTRUCTIONS.json",
+    "sha256": "29bd25e340bea6ed56f86be2f2add318416f98f68e7fd64dafef3f33a5c933f8",
+    "size_bytes": 8195
+  },
+  "native_task_id": "t_9174d027",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "rejected_material_exported": false,
+  "repo_id": 1400728485,
+  "rules": "SOP2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "runtime_changes": false,
+  "schema": "quant-fabric/isolation-feasibility-source-index/1",
+  "sdk_source_reference": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007/sdk_call.py"
+}
