@@ -1,0 +1,75 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-controlled-call-optional-usage-r3-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "509eb4d42fb739b4a42bf19e10b2c74d44160db8",
+  "tree": "3daf2a54c6a86c6d8b562f2d7c960ccb2b03f054",
+  "construction_parent": "7b892f627c92f9df55f36c52bab0bcf23162d664",
+  "files": [
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/controlled_once.py",
+      "size_bytes": 19804,
+      "sha256": "57dbb2529b33c78fb28789afca0eaef4ad3db8ed7f2a55201738da67ebd4702b"
+    },
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/sdk_call.py",
+      "size_bytes": 11121,
+      "sha256": "ca94c9ebf55ad0ee40974523ffef56cc71c4882df40089a3e4d88757a172b6cd"
+    },
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/test_optional_usage.py",
+      "size_bytes": 9691,
+      "sha256": "f22ec327f73b8574919fd8ac49b38c061d05f941a1c1524eaeee6ae03184fece"
+    },
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/OPTIONAL_USAGE_CONTRACT.md",
+      "size_bytes": 3983,
+      "sha256": "59d5c339cd9fee7c28abe0921163c142f6268a278b0033f1a5bd98725c6a332d"
+    },
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/source-index.json",
+      "size_bytes": 1096,
+      "sha256": "e1aad3fb9806537b3d76166ba6866283d9b7bddc2b9883dc3d1e418a29b41aeb"
+    },
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/verification.json",
+      "size_bytes": 1947,
+      "sha256": "3302bee9b0c81ca9f100d5c5fa931f47ae2e55d6024a880036d5b570c1f5680f"
+    },
+    {
+      "path": "evidence/source24-controlled-call-r3-20261007/tests-r3.txt",
+      "size_bytes": 1128,
+      "sha256": "2fe7e0a37a1b67be2cb4fec44c46d4bfae94ee3c9b963228a5a1b9bd74f68731"
+    }
+  ],
+  "payload_members": 7,
+  "total_bytes": 48770,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "change_scope": "ONLY optional usage observer and common SDK/collect predicate with actual final nonthinking request descriptor",
+  "frozen_r1_r2_unchanged": true,
+  "previous_deadline_and_decision_checks_unchanged": true,
+  "selected_new_tests": 7,
+  "old_suites_rerun": false,
+  "original_owner_approval": "Sentinel_0dd045ae9c8881918ef82bdeeb4eb9c2",
+  "owner_cny_ceiling": "3.00",
+  "owner_expires_at": "2026-10-07T04:00:00Z",
+  "missing_reasoning_breakdown": "NULL_UNKNOWN; NOT OBSERVED0",
+  "qualification": "PASS_OFFLINE_OPTIONAL_USAGE; ORIGINAL_ROLE_ZERO_EGRESS_FINAL_WIRE_NEXT",
+  "native_claim_or_live_db_write": false,
+  "provider_worker_calls": 0,
+  "actual_cash_cost": null,
+  "actual_cash_status": "UNKNOWN",
+  "actual_routing": "NOT_EXPOSED",
+  "current_rules": "SOP2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "recipient": "Original authenticated coordinator; existing once native capture/consumer; no future own signature requirement"
+}
