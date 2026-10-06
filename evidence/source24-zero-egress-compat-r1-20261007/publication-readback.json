@@ -1,0 +1,61 @@
+{
+  "schema": "quant-fabric/exact-github-readback/1",
+  "commit": "c37a8612aceb587b040381f89fca2fd9d11b0fc3",
+  "tree": "0368516600b7360a1e434c41d6dbc13c7bcb4146",
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/namespace_profile.py",
+      "size_bytes": 10377,
+      "sha256": "3f57923b41cb3311496a86c5d5fa5f3dd1e770725260cda765569012df4033af",
+      "blob_id": "fb9152fad6a4af92226ffcf175a0e427dddc1a93",
+      "exact": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/inspect_child.py",
+      "size_bytes": 19581,
+      "sha256": "279c855085c5fadd60bb6b32ff8e9d73016b934155624ebe5486e7876ee1912a",
+      "blob_id": "801aa779f88302ba732bdb69e78300544813aeac",
+      "exact": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/test_namespace_contract.py",
+      "size_bytes": 8803,
+      "sha256": "412f10c2fdecbaf7e9545ddb7d6dede8f05c8387068f88f4ee603a395ca87429",
+      "blob_id": "a6fb30480520955c6512192b7e464e0091b2c4b8",
+      "exact": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/CONTRACT.md",
+      "size_bytes": 8119,
+      "sha256": "4db673467a50f74338a36f252338b2b618f8edf6f12f2653eacaee6556b3eaad",
+      "blob_id": "94ab4748bda55bb8dcc17249f8fa2e842f01c0eb",
+      "exact": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/source-index.json",
+      "size_bytes": 2665,
+      "sha256": "4fcad74d780ebe27a0c8d30c4084adabf0fd2fe117be02675aea225c478fc53e",
+      "blob_id": "2e61e74c9248ebbfff5251fdba480625813ffe52",
+      "exact": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/verification.json",
+      "size_bytes": 1192,
+      "sha256": "1ed13f807c839989249b93ba6daddc59cd1978b1ae2f5104592f66385bd5a46a",
+      "blob_id": "66a58d2fbd4b7781d8efdfd6f0bed8297bc132eb",
+      "exact": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/tests-final.txt",
+      "size_bytes": 2361,
+      "sha256": "3eec431aab44b4af7fce8264b022289356fa69cda73f0eef8c7dd9c9b9f085b7",
+      "blob_id": "bf50e4d260b9390073d92b790ff93e99d4ed15c5",
+      "exact": true
+    }
+  ],
+  "payload_members": 7,
+  "total_bytes": 53098,
+  "all_exact": true,
+  "native_commit_and_ref": "SUCCESS",
+  "scope": "Github custody only; not technical or Hermes acceptance"
+}

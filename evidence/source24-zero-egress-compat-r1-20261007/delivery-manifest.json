@@ -1,0 +1,84 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-zero-egress-compat-r1-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "c37a8612aceb587b040381f89fca2fd9d11b0fc3",
+  "tree": "0368516600b7360a1e434c41d6dbc13c7bcb4146",
+  "construction_parent": "f7d832835cdda16eb4daec51d0de37cd4e346ce1",
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/namespace_profile.py",
+      "size_bytes": 10377,
+      "sha256": "3f57923b41cb3311496a86c5d5fa5f3dd1e770725260cda765569012df4033af"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/inspect_child.py",
+      "size_bytes": 19581,
+      "sha256": "279c855085c5fadd60bb6b32ff8e9d73016b934155624ebe5486e7876ee1912a"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/test_namespace_contract.py",
+      "size_bytes": 8803,
+      "sha256": "412f10c2fdecbaf7e9545ddb7d6dede8f05c8387068f88f4ee603a395ca87429"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/CONTRACT.md",
+      "size_bytes": 8119,
+      "sha256": "4db673467a50f74338a36f252338b2b618f8edf6f12f2653eacaee6556b3eaad"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/source-index.json",
+      "size_bytes": 2665,
+      "sha256": "4fcad74d780ebe27a0c8d30c4084adabf0fd2fe117be02675aea225c478fc53e"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/verification.json",
+      "size_bytes": 1192,
+      "sha256": "1ed13f807c839989249b93ba6daddc59cd1978b1ae2f5104592f66385bd5a46a"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r1-20261007/tests-final.txt",
+      "size_bytes": 2361,
+      "sha256": "3eec431aab44b4af7fce8264b022289356fa69cda73f0eef8c7dd9c9b9f085b7"
+    }
+  ],
+  "payload_members": 7,
+  "total_bytes": 53098,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py"
+  ],
+  "applicability": "Candidate for original coordinator zero-egress checker only; no paid-call route",
+  "real_Hub_dependencies": [
+    "Effective unit/namespace/capabilities/source mount and exact FD-alias negatives",
+    "All 6 pre-existing exact SDK-only mount targets; never create production targets",
+    "Actual existing role observation/home/config/venv/native blocked card and full material originals",
+    "Original local bounded artifact capture and complete terminal/hash validation"
+  ],
+  "Hub_qualification": "NOT_RUN_BY_CLOUD",
+  "provider_calls": 0,
+  "claim_reserve_unblock": false,
+  "signature_acceptance_created": false,
+  "rejected_original_metadata_exported": false,
+  "future_own_signature_needed_to_construct": false,
+  "account_currency_balance_price_applicability": "UNKNOWN",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "current_owner_approval": "Known <=3CNY specific one physical request expiry2026-10-07T04:00Z, not consumed by zero-egress check",
+  "rules": {
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "current": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "routing": "NOT_EXPOSED"
+}
