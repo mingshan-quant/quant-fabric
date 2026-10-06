@@ -1,0 +1,35 @@
+{
+  "schema": "quant-fabric/controlled-call-r2-verification/1",
+  "recorded_utc": "2026-10-06T21:24:56.271947+00:00",
+  "native_task_id": "t_9174d027",
+  "status": "PASS_OFFLINE_TWO_COUNTEREXAMPLES_CLOSED",
+  "actual_command": "python test_r2_boundaries.py > tests-r2.txt 2>&1",
+  "exit_code": 0,
+  "tests": 6,
+  "seconds": 0.472,
+  "cases": [
+    "Real SQLite COMMIT crosses deadline: R1 returns permit, R2 refuses while SPENT remains",
+    "Tracked close crosses deadline: final guard refuses; SPENT/local reservation1 remain",
+    "R1 incomplete two-field decision returns0; R2 returns2 preserving originals",
+    "Required fields/types/target negative cases",
+    "Complete UNKNOWN resource decision permitted as candidate only",
+    "Original capture collect exit0 incomplete refused; complete accepted only awaiting consumer; replay no second reserve"
+  ],
+  "fixture": "Synthetic temporary WAL + exact selected native AST/capture; same explicit R1 helper stubs; all socket/subprocess audit events forbidden",
+  "old19_suite_rerun": false,
+  "r1_13_payload_members_unchanged": true,
+  "live_sdk_wire_qualification": "NOT_RUN_ORIGINAL_ROLE_NEXT",
+  "provider_calls": 0,
+  "native_claim_or_live_db_write": false,
+  "actual_cost": null,
+  "cost_status": "UNKNOWN",
+  "owner_approval": "Sentinel_0dd045ae9c8881918ef82bdeeb4eb9c2",
+  "owner_expires_at": "2026-10-07T04:00:00Z",
+  "actual_routing": "NOT_EXPOSED",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000
+  },
+  "limitation": "Postcommit/final-adapter software checks close proven window; no cross-machine nanosecond atomicity claim; actual billing not observed"
+}

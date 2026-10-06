@@ -1,0 +1,33 @@
+{
+  "schema": "quant-fabric/controlled-call-r2-source-index/1",
+  "frozen_r1_payload": "b3ec7ad72bfd2ad46117394f9939b3023f2807ce",
+  "frozen_r1_metadata": "527f0c906449aac9571f865f9b7fd4502d003dfa",
+  "original_source_index": "evidence/source24-controlled-call-r1-20261007/source-index.json",
+  "original_source_index_sha256": "bb57345fc996a752c7f45ead7780701ffb942c3a40232cb9885a0cc0638a28b3",
+  "unchanged_native_guard_capture_sources": true,
+  "fixture_helper": {
+    "commit": "b3ec7ad72bfd2ad46117394f9939b3023f2807ce",
+    "path": "evidence/source24-controlled-call-r1-20261007/test_controlled_once.py",
+    "sha256": "49bd690ff09daad7eb5ab7b97f887116ad60ee7b30e69a415fb39400db63d67c",
+    "old_test_suite_executed": false
+  },
+  "new_complete_runtime_closure": [
+    "controlled_once.py",
+    "sdk_call.py"
+  ],
+  "decision_schema": {
+    "required": [
+      "target_sha256",
+      "classification",
+      "reasons",
+      "missing_real_inputs",
+      "resource_applicability"
+    ],
+    "reasons": "nonempty list of nonblank strings",
+    "missing_real_inputs": "list of nonblank strings; may be empty",
+    "resource_applicability": "object; nonblank status string plus nonempty reasons list"
+  },
+  "provider_contract": "public-output-contract.json",
+  "rules_current": "SOP2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+}

@@ -1,0 +1,11 @@
+test_capture_collect_rejects_incomplete_exit0_preserves_spent (__main__.R2.test_capture_collect_rejects_incomplete_exit0_preserves_spent) ... ok
+test_complete_unknown_resource_is_candidate_not_acceptance (__main__.R2.test_complete_unknown_resource_is_candidate_not_acceptance) ... ok
+test_guard_final_close_window_refuses_without_refund (__main__.R2.test_guard_final_close_window_refuses_without_refund) ... ok
+test_r1_incomplete_reproduced_and_r2_preserves_original (__main__.R2.test_r1_incomplete_reproduced_and_r2_preserves_original) ... ok
+test_reproduce_r1_commit_crossing_and_r2_spent_refusal (__main__.R2.test_reproduce_r1_commit_crossing_and_r2_spent_refusal) ... ok
+test_required_types_and_target_fail_closed (__main__.R2.test_required_types_and_target_fail_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.472s
+
+OK

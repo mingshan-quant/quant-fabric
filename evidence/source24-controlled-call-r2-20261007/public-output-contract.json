@@ -1,0 +1,19 @@
+{
+  "schema": "quant-fabric/public-provider-output-contract-reference/1",
+  "primary_source": "https://api-docs.deepseek.com/api/create-chat-completion/",
+  "title": "Chat Completions API | DeepSeek API Docs",
+  "actual_read": "Web search returned full primary page in this turn; crawled last week",
+  "contract_paraphrase": {
+    "nonthinking": "thinking.type disabled or reasoning_effort none disables thinking",
+    "output_cap": "max_tokens caps the generated completion",
+    "context": "Input plus generation is bounded by model context length",
+    "reasoning_usage": "reasoning_tokens is a completion_tokens_details breakdown"
+  },
+  "supported_candidate_scope": "Explicit nonthinking max_tokens <=8192 conditional output boundary",
+  "actual_installed_sdk_wire_verified": false,
+  "actual_provider_or_billing_observation": false,
+  "actual_cost": null,
+  "actual_cost_status": "UNKNOWN",
+  "prior_open_timeout": "Preserved technical failure, not approval rejection; no longer permanent absence of public contract",
+  "enabled_reasoning_allowed_by_candidate": false
+}
