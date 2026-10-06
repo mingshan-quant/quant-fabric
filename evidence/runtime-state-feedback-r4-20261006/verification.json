@@ -1,0 +1,30 @@
+{
+  "schema": "quant-fabric/narrow-review-verification/1",
+  "new_distinct_cases": 5,
+  "old16_or_older_suites_rerun": false,
+  "first_run": {
+    "chunk": "0a1e75",
+    "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-feedback-r4-20261006/test_history_review.py",
+    "exit_code": 1,
+    "seconds": 0.774,
+    "two_git_cases": "PASS",
+    "partial_case": "KeyError worker_id in test; fixture assertion corrected, original failure preserved"
+  },
+  "selected_after_assertion_fix": {
+    "chunk": "4c2f21",
+    "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-feedback-r4-20261006/test_history_review.py ReviewCases.test_no_sidecars_returns_real_partial_not_whole_observation_frozen ReviewCases.test_program_dictionary_key_preserved_without_silent_rename ReviewCases.test_program_key_id_conflicts_fail_source_closed_not_renamed",
+    "exit_code": 0,
+    "seconds": 0.463,
+    "tests": 3
+  },
+  "scope": "synthetic offline Git/JSON/SQLite fixtures only",
+  "real_1544_diagnosis": "parent provided bounded metadata, not freshly fetched here: Python3.11.15 SQLite3.53.1 DB392421376B WAL-format2 absent -wal/-shm; first watermark SELECT1544 after open/pragma/BEGIN success",
+  "actual_1544_fixed": false,
+  "partial_allowed": "missing sidecars -> canonical UNKNOWN, worker/program/supply/services retained",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "actual_routing": "NOT_EXPOSED",
+  "preflight_successor": "missing original06:24 cancelled message; exact context requested, no guessed implementation"
+}

@@ -1,0 +1,4 @@
+Native Shell chunk 0a1e75; exit1. 3 new tests, 0.774s.
+Two Git history tests PASS. Partial test ERROR at line58:
+KeyError: 'worker_id'. Test referenced nonexistent output field.
+Implementation was not changed to satisfy that assertion; failure preserved.

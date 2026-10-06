@@ -1,0 +1,8 @@
+test_no_sidecars_returns_real_partial_not_whole_observation_frozen (__main__.ReviewCases.test_no_sidecars_returns_real_partial_not_whole_observation_frozen) ... ok
+test_program_dictionary_key_preserved_without_silent_rename (__main__.ReviewCases.test_program_dictionary_key_preserved_without_silent_rename) ... ok
+test_program_key_id_conflicts_fail_source_closed_not_renamed (__main__.ReviewCases.test_program_key_id_conflicts_fail_source_closed_not_renamed) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.463s
+
+OK
