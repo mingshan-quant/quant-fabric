@@ -1,0 +1,96 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-zero-egress-compat-r3-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "1711c9ffc8f93069ec176ba7588f2ed7281832f7",
+  "tree": "86d679c62741eb6c9861bde544db6b80c4e331ed",
+  "construction_parent": "2b6f9f161c6efe316c51bd6d31098275e3085fbd",
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/namespace_profile.py",
+      "size_bytes": 10875,
+      "sha256": "3f42b8463a5363f377bd2e0bee44678cf71c4eafa59d066b2550f6bbb85e5d44"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/inspect_child.py",
+      "size_bytes": 28536,
+      "sha256": "9385e3d2e530a616e4ab4a847694503fea5efc2e70ccdf073b39133d572de3f1"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/test_independent_boundaries.py",
+      "size_bytes": 6837,
+      "sha256": "be9d05613aa6c18e694926b5a7f4591ba66c8240a9f896dfca1f123920ffeba7"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/INCREMENT.md",
+      "size_bytes": 4395,
+      "sha256": "ae70da96b9dba386c345901f3c0c128c85c8b2b6071e6394606ce37f72c804b4"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/source-index.json",
+      "size_bytes": 1442,
+      "sha256": "f10a6578870f0103f9671acbf8054ab1a11bb606ad6474b51aebff12c527cc97"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/verification.json",
+      "size_bytes": 1314,
+      "sha256": "695293849f4d96bcfd6f6ea9f881fc458060466edc680b6fd3cdcaf86d0cf3f9"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r3-20261007/tests-final.txt",
+      "size_bytes": 252,
+      "sha256": "e7e3e65a40889eac8515e7b0dd7e893955c0e1da24f750d5f17287db0429bfc0"
+    }
+  ],
+  "payload_members": 7,
+  "total_bytes": 53651,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py"
+  ],
+  "independent_findings_repaired": [
+    "Queued signal-send syscalls not denied",
+    "Raw/base64 original output export includes synthetic secret canary"
+  ],
+  "technical_verification": {
+    "selected_new_tests": 7,
+    "final_seconds": 0.09,
+    "exit_code": 0,
+    "repeat_reason": "New buffered sys.__stdout__ regression justified affected-edge repeat",
+    "old16_plus2_tests_run": false,
+    "session_edge_recheck": false,
+    "syntax": "PASS"
+  },
+  "original_review_status": "REQUEST_SAME_REVIEWER_INCREMENTAL_REVIEW_NOT_ACCEPTED",
+  "actual_Hub_qualification": "NOT_RUN_BY_CLOUD",
+  "capture_contract": "Metadata-only terminal via original capture ABI; verify PRIVATE originals on original host, never export raw chunks",
+  "new_local_RW_scope": "Only NEW stage/retained-originals; mode0700 same inode/uid0; never production destination or SDK output",
+  "actual_unverified_dependencies": [
+    "Effective systemd native x86_64 six-syscall EPERM filter and unchanged namespace/socket/write protections",
+    "Same original-host new private retention mount/inode/permissions and complete raw/index byte/hash retention",
+    "Actual original-role SDK/guard/native task/transport/config identity and no reservation/provider send",
+    "Parent capture metadata/actual session/normal execution terminal and bounded deadline"
+  ],
+  "SDK_systemd_provider_worker_runs": 0,
+  "native_claim_reserve_unblock": false,
+  "grant_signature_acceptance_created": false,
+  "rejected_original_metadata_exported": false,
+  "future_own_signature_needed_to_construct": false,
+  "original_sources_reexported": false,
+  "actual_fee": "UNKNOWN",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "actual_routing": "NOT_EXPOSED"
+}
