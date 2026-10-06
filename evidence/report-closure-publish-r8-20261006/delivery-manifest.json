@@ -2,47 +2,47 @@
   "schema": "quant-fabric/hub-engineering-manifest/1",
   "repository": "aba415319ming/quant-fabric",
   "repository_id": 1400728485,
-  "task_id": "source24-daily-closure-publish-r8-20261006-custody-1",
+  "task_id": "source24-daily-closure-publish-r8-20261006-custody-2-lockbound",
   "original_task_id": "source24-loader-offline-20261003",
   "work_item": "qf-daily-20261006-bj0600/r5-adoption-preparation",
   "branch": "codex/source24-loader-offline-20261003",
   "scope": "engineering_custody_only",
-  "commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
-  "tree": "3320f9e32821d2823777cac71b56d2102e473828",
+  "commit": "5593cc2a5d7d67962168c62623278c4a9eb0d966",
+  "tree": "1d9a5b7aaa2e4560b18d0516a9692056d9f65f9b",
   "production_execution": false,
   "queue_registered": false,
   "total_files": 15,
-  "total_bytes": 68316,
+  "total_bytes": 72376,
   "files": [
     {
       "path": "evidence/report-closure-publish-r8-20261006/README.md",
-      "size_bytes": 4728,
-      "sha256": "e83a1d0d2ebf55211407ce368dc994cb66766d944bdb87ac0c43e31bee59eb72",
-      "blob_id": "c33857df0322fa2c6c0b8a4aa13c2e2c6f8850e7"
+      "size_bytes": 5044,
+      "sha256": "cc400d4b174f2a72eab1ad90c3809a732bbd0dcaf7afc5d06d60fd7f22c67a97",
+      "blob_id": "71044a7be074741b3299f00cbd0a0504f4c1c4fe"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/candidate/bridge_template.py",
-      "size_bytes": 4520,
-      "sha256": "95da1e014cb7daa7965d0b9e666f2b4ae2605599a5c7466510424a9bfa273786",
-      "blob_id": "72f6648ee68d36a1562f8b8fe6e514c162337c48"
+      "size_bytes": 4862,
+      "sha256": "ff1b36e9af9740add4794b55b9d5f92e10ce61d5f3072219cfb53a84cac70812",
+      "blob_id": "35b647a5790ee5a1e59ad055ed64904a2b97ce88"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/candidate/closure_publish.py",
-      "size_bytes": 11786,
-      "sha256": "3b277cac69cefd2e74b0f04f3e2f45fcb21d15e11d8115cbfb9eb2e476a28e20",
-      "blob_id": "9861a4e1435ce0cec99fc1a6f40b9b0cad76a436"
+      "size_bytes": 12137,
+      "sha256": "84865c3a6a1c0e0e2a26fff9657cc8a14d04951247284d3e1d3714dd968ac6be",
+      "blob_id": "d0494d402163ebb15208ab3a24d4cf1a93296752"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/closure-contract.json",
-      "size_bytes": 1442,
-      "sha256": "922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4",
-      "blob_id": "2b4e548ec4fe6d831689a1e24d2ea6ff47412dbe"
+      "size_bytes": 1455,
+      "sha256": "814428e1adfea450e6608ddd3f0c7025ba15c892283d2e33f8f703e0ff9287ee",
+      "blob_id": "1f69f5d3810d4f9f3518cff61407788e74c884d1"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/engineering-receipt.json",
-      "size_bytes": 4630,
-      "sha256": "60b78c751eab447aa0f74ab465062f7843f4114453e4305f3b9e536ba6faa168",
-      "blob_id": "3ca9eecc9c0b3985321ffa4f8ac1292bfe5b8515"
+      "size_bytes": 5063,
+      "sha256": "0160e275dd0268626852af7ed5c5441d6936b35c4d9eb0fdac0db76c640e1d78",
+      "blob_id": "529d64e59edbc9f228bd9bb1e95959d9bc5c39ff"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/inputs/daily_report.sh",
@@ -64,9 +64,9 @@
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/onsite-handoff.json",
-      "size_bytes": 2180,
-      "sha256": "bf3783d25fa695cac0e908ae82f9e96b0cd5257da65fe558655041adb2396b0e",
-      "blob_id": "e99f989a165bb174358da6aca0fbf070bd4b5979"
+      "size_bytes": 2440,
+      "sha256": "66493a4c8a907eed73f3beeccd2bb052e8d9fed52217afe0f65e42193f0167d4",
+      "blob_id": "52b6ba85f7f45e77c5834b9681fd4f39d4252976"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/probe_import.py",
@@ -76,27 +76,27 @@
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/review/operating_report.bridge.py",
-      "size_bytes": 5844,
-      "sha256": "bcea0975923ba5c4f8a57cb37b97d25f59a366cf1f84e192ec22c8599226fc79",
-      "blob_id": "339d8932477c8cf2923ecb7ea2b2672a6b1d55d3"
+      "size_bytes": 6199,
+      "sha256": "c2a249f9e5403e5b169866cd5c409ffc71da11ca475ce2505ef9d869e81fb531",
+      "blob_id": "a0be24a710e98a86e16f9c44cedbf5a4301032bc"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/source-index.json",
-      "size_bytes": 3768,
-      "sha256": "ee121215414d4a33031f9e46bc489fbd809ce8c5ff4d5eae086a8cbafc9cbb3c",
-      "blob_id": "b03580bb9ff6ee9fa746abb4759bff5549a4c171"
+      "size_bytes": 4064,
+      "sha256": "c6ba545a23046a08a5756e3159f360abbe2799c247fcf895556e0a022c256649",
+      "blob_id": "18e2cfa58689ebecc29ca1856ec2b5fdfcd742ad"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/test_publish_load.py",
-      "size_bytes": 16148,
-      "sha256": "2dcc68814e268e11984358112c8d15c0f5b58a0a97af7d40440239d13585fa02",
-      "blob_id": "448870aa8785423648158e5f7e58171818a703f7"
+      "size_bytes": 17556,
+      "sha256": "c91b0aaa70ee123451702b23fa1597ad681d426b4a586955246941167911d8ba",
+      "blob_id": "e4686a0491e91df8df338d8c922af71eef6e436c"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/tests-final.txt",
-      "size_bytes": 1873,
-      "sha256": "25066c360dfb633732718bcef576025b0558045f2e53433559039eb3d5c4cb69",
-      "blob_id": "9737db34708ed44dfb898a3d9fe10d29e7f6749b"
+      "size_bytes": 2159,
+      "sha256": "bae31f99e6ea416b4aff5c38ddeb9951040ddf20a368ca277df8918b613c2d81",
+      "blob_id": "3cd86bb3fb39fe8867406913f1954f5cbe0792e0"
     },
     {
       "path": "evidence/report-closure-publish-r8-20261006/tests-initial.txt",
@@ -106,14 +106,23 @@
     }
   ],
   "source_dependency_index": "evidence/report-closure-publish-r8-20261006/source-index.json",
-  "runtime_semantics": "FINITE_FIRST_BOOTSTRAP_OLD_AND_NEW_IMMUTABLE_SLOTS_PRE_IMPORT_SELECTOR_CAS_RECOVERY",
+  "runtime_semantics": "FINITE_FIRST_BOOTSTRAP_IMMUTABLE_OLD_NEW_PRE_IMPORT_CAS_RECOVERY_BOUNDED_LOCK_WAIT",
+  "spec_id": "814428e1adfea450e6608ddd3f0c7025ba15c892283d2e33f8f703e0ff9287ee",
+  "generated_bridge_sha256": "c2a249f9e5403e5b169866cd5c409ffc71da11ca475ce2505ef9d869e81fb531",
   "qualified_scope": {
-    "tests": 10,
-    "old_r7_business": "LIMITED_ACCEPTANCE_REPORTED_BY_ROOT_NOT_RETESTED",
-    "actual_two_venv_interface": "NOT_RUN_IN_CLOUD_PYTHON3.12_ONLY",
+    "tests": 12,
+    "publisher_wait_seconds": 10,
+    "loader_wait_seconds": 5,
+    "old_r7_business": "LIMITED_ACCEPTANCE_REPORTED_NOT_RETESTED",
+    "actual_two_venv_interface": "NOT_RUN_CLOUD_PYTHON3.12_ONLY",
     "independent_new_interface_acceptance": false,
     "onsite_install": false,
     "real_sender_or_producer_execution": false
+  },
+  "intermediate_publication_retained": {
+    "payload": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+    "metadata": "3034735e64ef8f9f64318ae96b3accbc24c18ff8",
+    "superseded_by_this_lockbound_candidate": true
   },
   "rules_baseline": {
     "historical": "SOP2.16_PR4_ENGINEERING_DISTINCT_FROM_MAIN",
