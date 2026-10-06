@@ -1,0 +1,110 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "b3ec7ad72bfd2ad46117394f9939b3023f2807ce",
+  "payload_tree": "7cef638d2ffe3df40213fda88c7e194c687fca3b",
+  "actual_source": "Native GitHub fetch_file at exact payload commit; every full UTF8 content and blob ID compared to frozen local bytes",
+  "matching_payload_members": 13,
+  "total_bytes": 88388,
+  "files": [
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/controlled_once.py",
+      "size_bytes": 16064,
+      "sha256": "a1613d1055e6b3b426cf6b0eb606787fa0c7e33c1e1c383ae389f806f765ff2d",
+      "blob_id": "cbfe537c2a18c4b8ee83c14801b42c9bed09a23e",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/sdk_call.py",
+      "size_bytes": 9594,
+      "sha256": "bfac2474b17480eca0d8210ceccef038ed230386b0a74ed117d817b5c303a8a0",
+      "blob_id": "f49d8c047b2689666f15b5f743cc58cb612cca2d",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/test_controlled_once.py",
+      "size_bytes": 16735,
+      "sha256": "49bd690ff09daad7eb5ab7b97f887116ad60ee7b30e69a415fb39400db63d67c",
+      "blob_id": "c2534ca0b6508be42b7974f7331576ac33875fa6",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/CALL_CONTRACT.md",
+      "size_bytes": 8843,
+      "sha256": "0e42d887047cc3509a983a5ce8ce20debf405e0f6a2feaa1848e2cf9d1d75ebb",
+      "blob_id": "bb31b5127b7597ff71c0b22ddad7ab2214c082b1",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/source-index.json",
+      "size_bytes": 5633,
+      "sha256": "bb57345fc996a752c7f45ead7780701ffb942c3a40232cb9885a0cc0638a28b3",
+      "blob_id": "ff517579ef4512a5847df248b9cc2d66bdc6b301",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/qualification.json",
+      "size_bytes": 3100,
+      "sha256": "89e309fab81d115e1e4393597a66f53af3d97462796c982b3eab7ac345041241",
+      "blob_id": "398406f5378a83da6c300aa3948da7e4aa7d9c4e",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/received-native-card.json",
+      "size_bytes": 1789,
+      "sha256": "dae9c33d5b666fab5a126b47fe896d8b96e2c5a2a43b121f1a459a7af716f6c2",
+      "blob_id": "e4e14508d40c7eba4fa7909f27cedcf82e443bbb",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/local-failures.json",
+      "size_bytes": 1298,
+      "sha256": "7819354cf6532cf5b6e07e0154d19444ab8e90fb37895869dacf93173763f439",
+      "blob_id": "42963747e048c1cecb6b377211c7c30703968d62",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/tests-first.txt",
+      "size_bytes": 1716,
+      "sha256": "ef2878a84a206c5f6a15f39bf5f2f8a46c1dcccb8fb98b7e5dafd6b28191d7ec",
+      "blob_id": "635597ccceb44d375ea663962662d11553cb2cf6",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/tests-second.txt",
+      "size_bytes": 19159,
+      "sha256": "5ea5cb7c268ff0e78469e65749d1b3241ea6bb4de4ebcb9977923d0a750608e7",
+      "blob_id": "7f6db1e807d1f3ca789e940ae398c7b35eaaa50d",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/tests-third.txt",
+      "size_bytes": 1853,
+      "sha256": "8b30ddd24c8662977b71d0e5ef947673fb1037fc6537b4f60c31fc1110cb17f4",
+      "blob_id": "85432b060d0c1909e78a1109b71112edc4526275",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/tests-final.txt",
+      "size_bytes": 2133,
+      "sha256": "74296b5a3011fa7b5dab16cb4a03dca95cb03249ee85d4e90db5676ff2445393",
+      "blob_id": "652e8b11a1915fb87d4b40895db6b5260bb1601c",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r1-20261007/tests-final-affected.txt",
+      "size_bytes": 471,
+      "sha256": "c5a38d8202b0ff7392e7d78ba89122c264ec7e81ed9057e1488e165342827f89",
+      "blob_id": "997660b732e478a496b5dc5da43c0b4f3c1fe7bc",
+      "exact_content_match": true
+    }
+  ],
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "production_execution": false,
+  "native_business_claim": false,
+  "provider_calls": 0
+}
