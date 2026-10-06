@@ -1,0 +1,84 @@
+{
+  "schema": "quant-fabric/state-adoption-engineering-verification/2",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "tests": [
+    {
+      "command": "python -B -m unittest -v test_protected_pipeline",
+      "tool_chunk": "1f6a87",
+      "exit_code": 0,
+      "cases": 8,
+      "elapsed_seconds": 1.941,
+      "output": "tests-protected-first.txt",
+      "actual_child_seccomp_installed": true,
+      "scope": "isolated synthetic root; original fixed stdlib source roles; no Hub/Provider/receiver.main"
+    },
+    {
+      "command": "python -B -m unittest -v test_complete_images",
+      "tool_chunk": "19e5d0",
+      "exit_code": 0,
+      "cases": 7,
+      "elapsed_seconds": 0.921,
+      "output": "tests-complete-images-first.txt"
+    },
+    {
+      "command": "python -B -m unittest -v test_complete_images.StartupAndHookTests.test_positive_parent_preflight_uses_same_verified_config_without_dispatch test_complete_images.StartupAndHookTests.test_parent_deadline_nan_or_expired_refused_without_dispatch test_complete_images.StartupAndHookTests.test_observer_hook_no_unbound_receiver_import_or_second_schedule",
+      "tool_chunk": "e29da9",
+      "exit_code": 1,
+      "cases": 3,
+      "passed": 2,
+      "errors": 1,
+      "fixture_failure": "Cloud symlink is not the actual resolved-equal onsite parent; candidate guard retained",
+      "output": "tests-startup-and-hook.txt",
+      "preserved": true
+    },
+    {
+      "command": "python -B -m unittest -v test_complete_images.StartupAndHookTests.test_positive_parent_preflight_uses_same_verified_config_without_dispatch",
+      "tool_chunk": "7e7752",
+      "exit_code": 0,
+      "cases": 1,
+      "elapsed_seconds": 0.393,
+      "output": "tests-startup-positive-final.txt",
+      "synthetic_interpreter_pin_override_in_test_only": true
+    },
+    {
+      "command": "python -B -m unittest -v test_protected_pipeline.ServiceBudgetTests.test_service_probes_use_original_remaining_budget_and_group test_protected_pipeline.ServiceBudgetTests.test_bad_query_does_not_probe_or_publish",
+      "tool_chunk": "ccc687",
+      "exit_code": 0,
+      "cases": 2,
+      "elapsed_seconds": 0.308,
+      "output": "tests-service-budget.txt",
+      "gateway_case": "mutated parent helper rejected before probes; not a separate query parser qualification"
+    },
+    {
+      "command": "python -B -m unittest -v test_complete_images.CompleteImagesTests.test_complete_16_images_joint_config_cas_and_original_hook_only test_complete_images.StartupAndHookTests.test_observer_hook_no_unbound_receiver_import_or_second_schedule",
+      "tool_chunk": "fc867a",
+      "exit_code": 0,
+      "cases": 2,
+      "new_cases": 0,
+      "elapsed_seconds": 0.291,
+      "output": "tests-observer-binding-final.txt",
+      "reason": "affected path after actual observer source binding added"
+    }
+  ],
+  "distinct_passed_new_cases": 20,
+  "old_r5_26_or_sdk_or_material_suites": "NOT_RERUN",
+  "onsite_parent_and_reader_actual_execution": "NOT_RUN_BY_CLOUD",
+  "onsite_original45s_50s_full_chain_timing": "NOT_QUALIFIED_BY_CLOUD",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_paid_probe_actual_fees": "UNKNOWN",
+  "material_r2": {
+    "already_fixed": true,
+    "onsite_fixed_commit_as_reported": "5697f81cc382a32ce2f7e0d9d069e941c33201f4",
+    "Dot_independent_review_received": true,
+    "qualification": "ENGINEERING_ONLY_NOT_QUALIFIED",
+    "rerun": false
+  }
+}

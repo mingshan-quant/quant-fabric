@@ -1,0 +1,6 @@
+test_positive_parent_preflight_uses_same_verified_config_without_dispatch (test_complete_images.StartupAndHookTests.test_positive_parent_preflight_uses_same_verified_config_without_dispatch) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.393s
+
+OK

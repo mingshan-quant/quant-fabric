@@ -1,0 +1,13 @@
+test_147_bytes_exact_and_os_mutations_denied_child_only (test_protected_pipeline.PipelineTests.test_147_bytes_exact_and_os_mutations_denied_child_only) ... ok
+test_actual_child_protection_required_even_valid_response (test_protected_pipeline.PipelineTests.test_actual_child_protection_required_even_valid_response) ... ok
+test_child_input_extra_field_rejects_before_collection (test_protected_pipeline.PipelineTests.test_child_input_extra_field_rejects_before_collection) ... ok
+test_launch_pin_drift_before_any_child_start (test_protected_pipeline.PipelineTests.test_launch_pin_drift_before_any_child_start) ... ok
+test_original_receiver_deadline_is_capped_by_outer_not_extended (test_protected_pipeline.PipelineTests.test_original_receiver_deadline_is_capped_by_outer_not_extended) ... ok
+test_parent_rejects_reader_interpreter_as_parent (test_protected_pipeline.PipelineTests.test_parent_rejects_reader_interpreter_as_parent) ... ok
+test_real_protected_child_partial_response_no_source_mutation (test_protected_pipeline.PipelineTests.test_real_protected_child_partial_response_no_source_mutation) ... ok
+test_short_original_budget_never_dispatches (test_protected_pipeline.PipelineTests.test_short_original_budget_never_dispatches) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.941s
+
+OK

@@ -1,0 +1,148 @@
+{
+  "schema": "quant-fabric/state-adoption-runtime-mapping/1",
+  "root": "/opt/quant-fabric",
+  "complete_16_target_construction_available": true,
+  "runtime_targets": [
+    {
+      "target": "04_reports/github_delivery_receiver_install/receipt.json",
+      "origin": null,
+      "proposed_sha256": null,
+      "size_bytes": null,
+      "construction": "NEW_BINDING_GENERATED_LAST_BY_TRANSACTION_NOT_A_FUTURE_ACCEPTANCE",
+      "installed_on_hub": false
+    },
+    {
+      "target": "09_configs/github-delivery/receiver.json",
+      "origin": null,
+      "proposed_sha256": null,
+      "size_bytes": null,
+      "construction": "PRIVATE_ONSITE_ONLY clone existing cfg; add exact three fields; current hash97ed CAS, preserve original private fields",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/child_entry.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/child_entry.py",
+      "proposed_sha256": "13cbefefad872f78e2aaf016cc4f6ca3d79623a8abf9af144a40c72501aac5d9",
+      "size_bytes": 5026,
+      "construction": "new own candidate",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/os_guard.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/os_guard.py",
+      "proposed_sha256": "d0a93e0c5bc8b9ea7616fd7546fdb058906cadae1aaf1d98daa82faa7d472320",
+      "size_bytes": 4691,
+      "construction": "new own candidate",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/parent/reader_process.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/reader_process.py",
+      "proposed_sha256": "89157cf3a28ed68dc066e527ef23f2a16e9853626a62ba2bf8240f4052234607",
+      "size_bytes": 5929,
+      "construction": "new own candidate",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/parent/state_feedback.py",
+      "origin": "/workspace/runtime-state-feedback-r4-20261006/candidate/state_feedback.py",
+      "proposed_sha256": "a629637b14112fd2e95189a8cb13d8655014a88394773a857a72b85b0784824b",
+      "size_bytes": 10377,
+      "construction": "six unchanged source references in source-index.json",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/parent/state_gateway.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/state_gateway.py",
+      "proposed_sha256": "963b854ed8aec39efc0654c6a62037996e1a9821cb47ff21d37194f88015781a",
+      "size_bytes": 4242,
+      "construction": "new own candidate",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/parent_launch.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/parent_launch.py",
+      "proposed_sha256": "2c93fd9493bd350a71d47f93ad6e488b6ad3a7063aaf3d99a50b536e5d7e8bc5",
+      "size_bytes": 3922,
+      "construction": "new own candidate",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/reader/canonical_headers.py",
+      "origin": "/workspace/runtime-state-consumer-r3-20261006/candidate/canonical_headers.py",
+      "proposed_sha256": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2",
+      "size_bytes": 7317,
+      "construction": "six unchanged source references in source-index.json",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/reader/readonly_sources.py",
+      "origin": "/workspace/runtime-state-feedback-r4-20261006/candidate/readonly_sources.py",
+      "proposed_sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4",
+      "size_bytes": 9664,
+      "construction": "six unchanged source references in source-index.json",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/reader/runtime_visibility.py",
+      "origin": "/workspace/runtime-visibility-r2-20261006/candidate/runtime_visibility.py",
+      "proposed_sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+      "size_bytes": 25378,
+      "construction": "six unchanged source references in source-index.json",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/reader/state_consumer.py",
+      "origin": "/workspace/runtime-state-consumer-r3-20261006/candidate/state_consumer.py",
+      "proposed_sha256": "a75149b95110dc2315d48d15691ac60f1f406b346f62089ee1b2d9bd2921b4a1",
+      "size_bytes": 7425,
+      "construction": "six unchanged source references in source-index.json",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/release.json",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/release.json",
+      "proposed_sha256": "9951f42495abce0e9a89db5312a5647f7b2c75a085d7a14fbdffd7ae7c45113b",
+      "size_bytes": 2427,
+      "construction": "pure generated release, byte deterministic, proposed physical mapping",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/github_delivery_state_r5/trusted_parent.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/trusted_parent.py",
+      "proposed_sha256": "baeb9c95bae7ddc615d115bbc26e87dd2db0ed6075a540731b29680c866e4744",
+      "size_bytes": 9757,
+      "construction": "six unchanged source references in source-index.json",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/hub_cognitive_observer.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/hub_cognitive_observer.py",
+      "proposed_sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+      "size_bytes": 41494,
+      "construction": "pure generated original hook replacement only",
+      "installed_on_hub": false
+    },
+    {
+      "target": "10_scripts/hub_github_delivery.py",
+      "origin": "/workspace/runtime-state-adoption-r6-20261006/candidate/hub_github_delivery.py",
+      "proposed_sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e",
+      "size_bytes": 31397,
+      "construction": "new own candidate",
+      "installed_on_hub": false
+    }
+  ],
+  "fixed_release_sha256": "9951f42495abce0e9a89db5312a5647f7b2c75a085d7a14fbdffd7ae7c45113b",
+  "fixed_observer_sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+  "private_config_exported": false,
+  "synthetic_config_not_actual": true,
+  "new_directories": [
+    "10_scripts/github_delivery_state_r5",
+    "10_scripts/github_delivery_state_r5/parent",
+    "10_scripts/github_delivery_state_r5/reader"
+  ],
+  "actual_sources_are_supplied": true,
+  "phase": "CANDIDATE_NOT_INSTALLED_OR_ACCEPTED",
+  "queue_registration": "NOT_PERFORMED_DOT_WRITE_SURFACE",
+  "production_execution": false
+}

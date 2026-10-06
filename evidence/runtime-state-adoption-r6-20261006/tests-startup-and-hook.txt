@@ -1,0 +1,23 @@
+test_positive_parent_preflight_uses_same_verified_config_without_dispatch (test_complete_images.StartupAndHookTests.test_positive_parent_preflight_uses_same_verified_config_without_dispatch) ... ERROR
+test_parent_deadline_nan_or_expired_refused_without_dispatch (test_complete_images.StartupAndHookTests.test_parent_deadline_nan_or_expired_refused_without_dispatch) ... ok
+test_observer_hook_no_unbound_receiver_import_or_second_schedule (test_complete_images.StartupAndHookTests.test_observer_hook_no_unbound_receiver_import_or_second_schedule) ... ok
+
+======================================================================
+ERROR: test_positive_parent_preflight_uses_same_verified_config_without_dispatch (test_complete_images.StartupAndHookTests.test_positive_parent_preflight_uses_same_verified_config_without_dispatch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/runtime-state-adoption-r6-20261006/test_complete_images.py", line 103, in test_positive_parent_preflight_uses_same_verified_config_without_dispatch
+    bound,receiver,loaded=pl.prepare(self.root,release_pin,__import__('time').monotonic()+50)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r6-20261006/candidate/parent_launch.py", line 28, in prepare
+    python=Path(PARENT_ENTRY);require(python.resolve(strict=True)==python and python.stat().st_size==PARENT_SIZE and
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/runtime-state-adoption-r6-20261006/candidate/parent_launch.py", line 22, in require
+    if not ok:raise ValueError('state_parent_start:'+why)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: state_parent_start:ACTUAL_PARENT_BINARY_PIN
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.392s
+
+FAILED (errors=1)

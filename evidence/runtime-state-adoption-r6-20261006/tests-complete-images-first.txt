@@ -1,0 +1,12 @@
+test_complete_16_images_joint_config_cas_and_original_hook_only (test_complete_images.CompleteImagesTests.test_complete_16_images_joint_config_cas_and_original_hook_only) ... ok
+test_complete_image_interruption_recovery_preserves_d86_marker (test_complete_images.CompleteImagesTests.test_complete_image_interruption_recovery_preserves_d86_marker) ... ok
+test_complete_image_inverse_is_new_transaction (test_complete_images.CompleteImagesTests.test_complete_image_inverse_is_new_transaction) ... ok
+test_incomplete_helper_image_refuses_before_target_writes (test_complete_images.CompleteImagesTests.test_incomplete_helper_image_refuses_before_target_writes) ... ok
+test_production_reader_binding_is_distinct_fixed_venv_entry (test_complete_images.CompleteImagesTests.test_production_reader_binding_is_distinct_fixed_venv_entry) ... ok
+test_reader_binary_cannot_be_bound_as_parent (test_complete_images.CompleteImagesTests.test_reader_binary_cannot_be_bound_as_parent) ... ok
+test_selfconsistent_pin_but_wrong_source_mapping_rejected (test_complete_images.CompleteImagesTests.test_selfconsistent_pin_but_wrong_source_mapping_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.921s
+
+OK

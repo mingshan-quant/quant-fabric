@@ -1,0 +1,7 @@
+test_service_probes_use_original_remaining_budget_and_group (test_protected_pipeline.ServiceBudgetTests.test_service_probes_use_original_remaining_budget_and_group) ... ok
+test_bad_query_does_not_probe_or_publish (test_protected_pipeline.ServiceBudgetTests.test_bad_query_does_not_probe_or_publish) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.308s
+
+OK

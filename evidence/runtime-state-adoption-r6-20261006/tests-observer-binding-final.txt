@@ -1,0 +1,7 @@
+test_complete_16_images_joint_config_cas_and_original_hook_only (test_complete_images.CompleteImagesTests.test_complete_16_images_joint_config_cas_and_original_hook_only) ... ok
+test_observer_hook_no_unbound_receiver_import_or_second_schedule (test_complete_images.StartupAndHookTests.test_observer_hook_no_unbound_receiver_import_or_second_schedule) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.291s
+
+OK

@@ -1,0 +1,50 @@
+{
+  "child_modules": {
+    "canonical_headers.py": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2",
+    "readonly_sources.py": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4",
+    "runtime_visibility.py": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+    "state_consumer.py": "a75149b95110dc2315d48d15691ac60f1f406b346f62089ee1b2d9bd2921b4a1"
+  },
+  "launch_contract": {
+    "child_entry_sha256": "13cbefefad872f78e2aaf016cc4f6ca3d79623a8abf9af144a40c72501aac5d9",
+    "filter_sha256": "2d54aeca439d5e534b9de08adead5270e7c26cc7f6ed12fb54737def82c14734",
+    "os_guard_sha256": "d0a93e0c5bc8b9ea7616fd7546fdb058906cadae1aaf1d98daa82faa7d472320",
+    "schema": "quant-fabric/protected-state-launch/1"
+  },
+  "parent_modules": {
+    "canonical_headers.py": {
+      "path": "10_scripts/github_delivery_state_r5/reader/canonical_headers.py",
+      "sha256": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2"
+    },
+    "hub_github_delivery.py": {
+      "path": "10_scripts/hub_github_delivery.py",
+      "sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e"
+    },
+    "reader_process.py": {
+      "path": "10_scripts/github_delivery_state_r5/parent/reader_process.py",
+      "sha256": "89157cf3a28ed68dc066e527ef23f2a16e9853626a62ba2bf8240f4052234607"
+    },
+    "readonly_sources.py": {
+      "path": "10_scripts/github_delivery_state_r5/reader/readonly_sources.py",
+      "sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4"
+    },
+    "runtime_visibility.py": {
+      "path": "10_scripts/github_delivery_state_r5/reader/runtime_visibility.py",
+      "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a"
+    },
+    "state_consumer.py": {
+      "path": "10_scripts/github_delivery_state_r5/reader/state_consumer.py",
+      "sha256": "a75149b95110dc2315d48d15691ac60f1f406b346f62089ee1b2d9bd2921b4a1"
+    },
+    "state_feedback.py": {
+      "path": "10_scripts/github_delivery_state_r5/parent/state_feedback.py",
+      "sha256": "a629637b14112fd2e95189a8cb13d8655014a88394773a857a72b85b0784824b"
+    },
+    "state_gateway.py": {
+      "path": "10_scripts/github_delivery_state_r5/parent/state_gateway.py",
+      "sha256": "963b854ed8aec39efc0654c6a62037996e1a9821cb47ff21d37194f88015781a"
+    }
+  },
+  "root": "/opt/quant-fabric",
+  "schema": "quant-fabric/state-parent-release/1"
+}
