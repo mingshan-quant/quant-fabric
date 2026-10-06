@@ -1,0 +1,51 @@
+{
+  "schema": "quant-fabric/native-task-boundary-verification/1",
+  "status": "PASS_LIMITED",
+  "cases": [
+    {
+      "case": "original_initial_block",
+      "status": "PASS"
+    },
+    {
+      "case": "recompute_preserves_sticky_block_three_replays",
+      "status": "PASS"
+    },
+    {
+      "case": "blocked_not_claimable_no_run",
+      "status": "PASS"
+    },
+    {
+      "case": "original_claim_CAS_replay_no_second_run",
+      "status": "PASS"
+    }
+  ],
+  "source_functions": [
+    {
+      "source_sha256": "b3aada2c8ec77fa0b4bcdcd6be084e2e91b9c9d57c68f7200b872232b94360ed",
+      "function_ast_sha256": "7964739b2664f8b5b3062e5aed1ec19d00ceb2afcb0f2ae437e4be5a19fad38b",
+      "functions": [
+        "initial_task_state"
+      ]
+    },
+    {
+      "source_sha256": "b51a4ea1d2fe614f9c69c79e8c9a5345e711b2f1171916840a4ada5edb106edf",
+      "function_ast_sha256": "65bcaceef912b084b97f5fa1adff8e75a9e52f1b517fe98000ee9e4619b11ca5",
+      "functions": [
+        "_claim_and_open_run",
+        "_has_sticky_block",
+        "_resume_status_from_events",
+        "recompute_ready"
+      ]
+    }
+  ],
+  "sqlite": "SYNTHETIC_IN_MEMORY",
+  "dependency_stubs": [
+    "write_txn BEGIN IMMEDIATE fixture",
+    "event insertion fixture",
+    "JSON parser fixture"
+  ],
+  "installed_cli_executed": false,
+  "business_submitted": false,
+  "hermes_decision": false,
+  "provider_calls": 0
+}

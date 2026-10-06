@@ -1,0 +1,65 @@
+{
+  "schema": "quant-fabric/source24-concrete-request-execution/1",
+  "recorded_utc": "2026-10-06T20:03:04.976692+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "uid": 1000,
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "cwd": "/workspace",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "python /workspace/source24-native-request-r1-20261007/consume_candidate.py",
+      "exit_code": 0,
+      "outcome": "PASS_LIMITED 5 raw long /0 short,5 counterexamples,formal preview eligible0"
+    },
+    {
+      "command": "python /workspace/source24-native-request-r1-20261007/verify_native_boundary.py",
+      "exit_code": 0,
+      "outcome": "PASS_LIMITED 4 selected original native persistence/CAS cases on synthetic in-memory SQLite"
+    },
+    {
+      "command": "python /workspace/source24-native-request-r1-20261007/freeze_request.py",
+      "exit_code": 0,
+      "outcome": "10 original member local hashes and24-source closure verified; unsigned specific request constructed"
+    }
+  ],
+  "preserved_failures": [
+    {
+      "command": "python consume_candidate.py",
+      "exit_code": 1,
+      "stage": "selected original function closure",
+      "error": "NameError: typed_dsl_guidance_v2 is not defined",
+      "corrected_by": "Include original typed_dsl_guidance_v2 in selected closure, no original guard changed"
+    },
+    {
+      "command": "python consume_candidate.py",
+      "exit_code": 1,
+      "stage": "negative assertion exception type",
+      "error": "ValueError: proposal_interface:declared_features_not_executed:unused_mean",
+      "corrected_by": "Catch exact original ValueError and assert complete reason; prior guard correctly rejected"
+    }
+  ],
+  "official_thinking_document_fetch": {
+    "status": "FAILED_TIMEOUT",
+    "error": "(400) Timeout fetching",
+    "url": "https://api-docs.deepseek.com/zh-cn/guides/thinking_mode",
+    "not_retried": true
+  },
+  "source_edits": "Own isolated candidate and metadata only",
+  "old001_changed": false,
+  "old_source24_or_R7_changed": false,
+  "old_suites_rerun": false,
+  "provider_worker_calls": 0,
+  "actual_business_submission": false,
+  "actual_Hermes_result": null,
+  "actual_new_cash_cost": null,
+  "financial_authorization": "SPECIFIC_OWNER_FEE_APPROVED; ENTRY_EXECUTION_HELD",
+  "historical_fees": "UNKNOWN_UNCHANGED",
+  "production_execution": false,
+  "merge": false,
+  "deploy": false,
+  "request002": false
+}

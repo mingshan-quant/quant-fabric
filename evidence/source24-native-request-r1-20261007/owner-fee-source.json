@@ -1,0 +1,31 @@
+{
+  "approval_at": "2026-10-06T19:47:52Z",
+  "approval_message_id": "Sentinel_0dd045ae9c8881918ef82bdeeb4eb9c2",
+  "approval_verbatim": "收到。≤3元提案继续待答，批准，有别的批准的都授权",
+  "billing": "Stopping waiting does not cancel remote billing; UNKNOWN intent/output/cost never reset or refunded",
+  "entry_cumulative_cap_qualification_required": true,
+  "hermes_decision": false,
+  "native_transcript_independently_fetched": false,
+  "no_trade_or_research_dispatch_permission": true,
+  "original_coordinator_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "proposal_at": "2026-10-06T17:59:15.032429Z",
+  "proposal_message_id": "Sentinel_2c7027180a348191aa7e850c7965be35",
+  "schema": "quant-fabric/owner-single-governance-fee-source/1",
+  "scoped_terms": {
+    "currency": "CNY",
+    "expires_at": "2026-10-07T04:00:00Z",
+    "maximum_physical_requests": 1,
+    "maximum_total": "3.00",
+    "model": "deepseek-flash",
+    "payer": "Original Hub/Hermes existing DeepSeek account balance",
+    "provider": "DeepSeek official",
+    "purpose": "Source24 fixed target acceptance and finite research resource applicability governance only",
+    "recharge": false,
+    "retries": 0,
+    "subscription": false,
+    "wait_seconds": 150,
+    "withdrawable_before_start": true
+  },
+  "signature": false,
+  "status": "DIRECT_OWNER_APPROVAL_FOR_SPECIFIC_PROPOSAL_FORWARDED_BY_ORIGINAL_COORDINATOR"
+}

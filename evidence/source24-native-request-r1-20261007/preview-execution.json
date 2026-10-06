@@ -1,0 +1,770 @@
+[
+  {
+    "features": {
+      "basis_compression": null,
+      "basis_value": null,
+      "futures_direction": null,
+      "futures_lag1": null,
+      "mark_lag1": null
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 0
+    },
+    "timestamp_ms": 1783641600000
+  },
+  {
+    "features": {
+      "basis_compression": null,
+      "basis_value": -4.627175940108419e-05,
+      "futures_direction": null,
+      "futures_lag1": 63085.3,
+      "mark_lag1": 63088.2192029
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783645200000
+  },
+  {
+    "features": {
+      "basis_compression": 4.627175940108419e-05,
+      "basis_value": 0.0,
+      "futures_direction": 0.010165601178087291,
+      "futures_lag1": 63726.6,
+      "mark_lag1": 63726.6
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783648800000
+  },
+  {
+    "features": {
+      "basis_compression": -5.4804000894081994e-06,
+      "basis_value": -5.4804000894081994e-06,
+      "futures_direction": 0.0032702199709384594,
+      "futures_lag1": 63935.0,
+      "mark_lag1": 63935.3503913
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783652400000
+  },
+  {
+    "features": {
+      "basis_compression": 1.0173994428153144e-05,
+      "basis_value": 4.693594338744944e-06,
+      "futures_direction": -0.00027840775787912886,
+      "futures_lag1": 63917.2,
+      "mark_lag1": 63916.9
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 0
+    },
+    "timestamp_ms": 1783656000000
+  },
+  {
+    "features": {
+      "basis_compression": -3.131562948066602e-06,
+      "basis_value": 1.5620313906783423e-06,
+      "futures_direction": 0.0015973791092227518,
+      "futures_lag1": 64019.3,
+      "mark_lag1": 64019.2
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783659600000
+  },
+  {
+    "features": {
+      "basis_compression": -7.218400394637392e-06,
+      "basis_value": -5.65636900395905e-06,
+      "futures_direction": 0.0011043544681057504,
+      "futures_lag1": 64090.0,
+      "mark_lag1": 64090.36251874
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783663200000
+  },
+  {
+    "features": {
+      "basis_compression": 7.2229641817633805e-06,
+      "basis_value": 1.5665951778043308e-06,
+      "futures_direction": -0.004013106568887426,
+      "futures_lag1": 63832.8,
+      "mark_lag1": 63832.7
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 0
+    },
+    "timestamp_ms": 1783666800000
+  },
+  {
+    "features": {
+      "basis_compression": -1.5665951778043308e-06,
+      "basis_value": 0.0,
+      "futures_direction": 0.0019316088280632027,
+      "futures_lag1": 63956.1,
+      "mark_lag1": 63956.1
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783670400000
+  },
+  {
+    "features": {
+      "basis_compression": -7.615285156903351e-05,
+      "basis_value": -7.615285156903351e-05,
+      "futures_direction": 0.0039918006257417815,
+      "futures_lag1": 64211.4,
+      "mark_lag1": 64216.29025362
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783674000000
+  },
+  {
+    "features": {
+      "basis_compression": 6.550189308074383e-05,
+      "basis_value": -1.0650958488289675e-05,
+      "futures_direction": 0.002320460229803478,
+      "futures_lag1": 64360.4,
+      "mark_lag1": 64361.08550725
+    },
+    "signals": {
+      "enter_long": 1,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783677600000
+  },
+  {
+    "features": {
+      "basis_compression": 9.09753871236596e-06,
+      "basis_value": -1.5534197759237145e-06,
+      "futures_direction": 0.0002113100602232354,
+      "futures_lag1": 64374.0,
+      "mark_lag1": 64374.1
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783681200000
+  },
+  {
+    "features": {
+      "basis_compression": -5.010837956453962e-06,
+      "basis_value": -6.564257732377676e-06,
+      "futures_direction": 0.00031379128219466423,
+      "futures_lag1": 64394.2,
+      "mark_lag1": 64394.6227029
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783684800000
+  },
+  {
+    "features": {
+      "basis_compression": -2.9467235363345168e-05,
+      "basis_value": -3.6031493095722844e-05,
+      "futures_direction": -0.002101120908404752,
+      "futures_lag1": 64258.9,
+      "mark_lag1": 64261.21542754
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783688400000
+  },
+  {
+    "features": {
+      "basis_compression": -2.292208096477122e-05,
+      "basis_value": -5.895357406049406e-05,
+      "futures_direction": 0.0030314866890033265,
+      "futures_lag1": 64453.7,
+      "mark_lag1": 64457.5
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783692000000
+  },
+  {
+    "features": {
+      "basis_compression": 0.00020047186432381459,
+      "basis_value": 0.00014151829026332052,
+      "futures_direction": -0.008623244282329745,
+      "futures_lag1": 63897.9,
+      "mark_lag1": 63888.85855797
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 0
+    },
+    "timestamp_ms": 1783695600000
+  },
+  {
+    "features": {
+      "basis_compression": -0.0002017950770055732,
+      "basis_value": -6.0276786742252675e-05,
+      "futures_direction": 0.0018905159637483404,
+      "futures_lag1": 64018.7,
+      "mark_lag1": 64022.55907414
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783699200000
+  },
+  {
+    "features": {
+      "basis_compression": -1.2870793960617632e-05,
+      "basis_value": -7.314758070287031e-05,
+      "futures_direction": 0.0015651676775692014,
+      "futures_lag1": 64118.9,
+      "mark_lag1": 64123.59048551
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783702800000
+  },
+  {
+    "features": {
+      "basis_compression": 4.96440868320569e-05,
+      "basis_value": -2.3503493870813408e-05,
+      "futures_direction": -0.004911188432739855,
+      "futures_lag1": 63804.0,
+      "mark_lag1": 63805.49965217
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783706400000
+  },
+  {
+    "features": {
+      "basis_compression": 9.388298078505386e-06,
+      "basis_value": -1.4115195792308022e-05,
+      "futures_direction": -0.0001880759826969891,
+      "futures_lag1": 63792.0,
+      "mark_lag1": 63792.90044928
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783710000000
+  },
+  {
+    "features": {
+      "basis_compression": 6.263054777122523e-05,
+      "basis_value": 4.851535197891721e-05,
+      "futures_direction": 0.0016992726360671728,
+      "futures_lag1": 63900.4,
+      "mark_lag1": 63897.3
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783713600000
+  },
+  {
+    "features": {
+      "basis_compression": -4.941813931813588e-05,
+      "basis_value": -9.027873392186692e-07,
+      "futures_direction": -0.001258208086334367,
+      "futures_lag1": 63820.0,
+      "mark_lag1": 63820.05761594
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783717200000
+  },
+  {
+    "features": {
+      "basis_compression": -2.356551817683794e-06,
+      "basis_value": -3.2593391569024632e-06,
+      "futures_direction": 0.0026261360075210405,
+      "futures_lag1": 63987.6,
+      "mark_lag1": 63987.80855797
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783720800000
+  },
+  {
+    "features": {
+      "basis_compression": 3.2593391569024632e-06,
+      "basis_value": 0.0,
+      "futures_direction": 0.0015987472572811523,
+      "futures_lag1": 64089.9,
+      "mark_lag1": 64089.9
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783724400000
+  },
+  {
+    "features": {
+      "basis_compression": 0.0,
+      "basis_value": 0.0,
+      "futures_direction": 0.000617882068781439,
+      "futures_lag1": 64129.5,
+      "mark_lag1": 64129.5
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783728000000
+  },
+  {
+    "features": {
+      "basis_compression": -5.939936961285586e-05,
+      "basis_value": -5.939936961285586e-05,
+      "futures_direction": -0.0006143818367522202,
+      "futures_lag1": 64090.1,
+      "mark_lag1": 64093.90713768
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783731600000
+  },
+  {
+    "features": {
+      "basis_compression": 2.128438113957465e-05,
+      "basis_value": -3.811498847328121e-05,
+      "futures_direction": -0.001730376454397775,
+      "futures_lag1": 63979.2,
+      "mark_lag1": 63981.63865942
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783735200000
+  },
+  {
+    "features": {
+      "basis_compression": 3.733465086563914e-05,
+      "basis_value": -7.803376076420676e-07,
+      "futures_direction": 0.0023648310700978836,
+      "futures_lag1": 64130.5,
+      "mark_lag1": 64130.55004348
+    },
+    "signals": {
+      "enter_long": 1,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783738800000
+  },
+  {
+    "features": {
+      "basis_compression": -7.793038621084492e-07,
+      "basis_value": -1.5596414697505168e-06,
+      "futures_direction": -0.00020738961960387048,
+      "futures_lag1": 64117.2,
+      "mark_lag1": 64117.3
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783742400000
+  },
+  {
+    "features": {
+      "basis_compression": 1.5596414697505168e-06,
+      "basis_value": 0.0,
+      "futures_direction": 9.669792193056637e-05,
+      "futures_lag1": 64123.4,
+      "mark_lag1": 64123.4
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783746000000
+  },
+  {
+    "features": {
+      "basis_compression": -2.104911244027452e-05,
+      "basis_value": -2.104911244027452e-05,
+      "futures_direction": 0.000283827744629761,
+      "futures_lag1": 64141.6,
+      "mark_lag1": 64142.95015217
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783749600000
+  },
+  {
+    "features": {
+      "basis_compression": 2.104911244027452e-05,
+      "basis_value": 0.0,
+      "futures_direction": 0.0007031318208463588,
+      "futures_lag1": 64186.7,
+      "mark_lag1": 64186.7
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783753200000
+  },
+  {
+    "features": {
+      "basis_compression": 0.0,
+      "basis_value": 0.0,
+      "futures_direction": -0.0008428537376122813,
+      "futures_lag1": 64132.6,
+      "mark_lag1": 64132.6
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783756800000
+  },
+  {
+    "features": {
+      "basis_compression": -1.5566697851854272e-06,
+      "basis_value": -1.5566697851854272e-06,
+      "futures_direction": 0.0016684182459467678,
+      "futures_lag1": 64239.6,
+      "mark_lag1": 64239.7
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783760400000
+  },
+  {
+    "features": {
+      "basis_compression": -2.3443565977387948e-09,
+      "basis_value": -1.559014141783166e-06,
+      "futures_direction": -0.0015037453533334189,
+      "futures_lag1": 64143.0,
+      "mark_lag1": 64143.1
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783764000000
+  },
+  {
+    "features": {
+      "basis_compression": -8.817999760701856e-05,
+      "basis_value": -8.973901174880172e-05,
+      "futures_direction": 0.00032583446362033364,
+      "futures_lag1": 64163.9,
+      "mark_lag1": 64169.65852174
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783767600000
+  },
+  {
+    "features": {
+      "basis_compression": 8.818079926786737e-05,
+      "basis_value": -1.5582124809343512e-06,
+      "futures_direction": 0.0001885795595342188,
+      "futures_lag1": 64176.0,
+      "mark_lag1": 64176.1
+    },
+    "signals": {
+      "enter_long": 1,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783771200000
+  },
+  {
+    "features": {
+      "basis_compression": -1.8455181827192746e-10,
+      "basis_value": -1.558397032752623e-06,
+      "futures_direction": -0.00011842433308395517,
+      "futures_lag1": 64168.4,
+      "mark_lag1": 64168.5
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783774800000
+  },
+  {
+    "features": {
+      "basis_compression": 1.558397032752623e-06,
+      "basis_value": 0.0,
+      "futures_direction": 0.0007090717549447234,
+      "futures_lag1": 64213.9,
+      "mark_lag1": 64213.9
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783778400000
+  },
+  {
+    "features": {
+      "basis_compression": -3.80617167796693e-05,
+      "basis_value": -3.80617167796693e-05,
+      "futures_direction": 0.001667863188499652,
+      "futures_lag1": 64321.0,
+      "mark_lag1": 64323.44826087
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783782000000
+  },
+  {
+    "features": {
+      "basis_compression": -2.6494419327782737e-05,
+      "basis_value": -6.455613610745203e-05,
+      "futures_direction": -0.0028295579981654218,
+      "futures_lag1": 64139.0,
+      "mark_lag1": 64143.14083333
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783785600000
+  },
+  {
+    "features": {
+      "basis_compression": 6.244881469963381e-05,
+      "basis_value": -2.107321407818219e-06,
+      "futures_direction": 0.0001434384695737645,
+      "futures_lag1": 64148.2,
+      "mark_lag1": 64148.33518116
+    },
+    "signals": {
+      "enter_long": 1,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783789200000
+  },
+  {
+    "features": {
+      "basis_compression": -5.466407580845267e-05,
+      "basis_value": -5.677139721627089e-05,
+      "futures_direction": 0.002207388515967912,
+      "futures_lag1": 64289.8,
+      "mark_lag1": 64293.45002899
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783792800000
+  },
+  {
+    "features": {
+      "basis_compression": 5.521618242543269e-05,
+      "basis_value": -1.5552147908381997e-06,
+      "futures_direction": 0.00015399021306627958,
+      "futures_lag1": 64299.7,
+      "mark_lag1": 64299.8
+    },
+    "signals": {
+      "enter_long": 1,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783796400000
+  },
+  {
+    "features": {
+      "basis_compression": 2.4409690534410444e-06,
+      "basis_value": 8.857542626028447e-07,
+      "futures_direction": -0.0005863168879480796,
+      "futures_lag1": 64262.0,
+      "mark_lag1": 64261.94307971
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 0
+    },
+    "timestamp_ms": 1783800000000
+  },
+  {
+    "features": {
+      "basis_compression": -6.101112635459316e-05,
+      "basis_value": -6.0125372091990315e-05,
+      "futures_direction": 0.0014191901901590143,
+      "futures_lag1": 64353.2,
+      "mark_lag1": 64357.06949275
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 0,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783803600000
+  },
+  {
+    "features": {
+      "basis_compression": 4.234046356743626e-05,
+      "basis_value": -1.7784908524554055e-05,
+      "futures_direction": -0.0004304370256645873,
+      "futures_lag1": 64325.5,
+      "mark_lag1": 64326.64404348
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783807200000
+  },
+  {
+    "features": {
+      "basis_compression": 1.5567832009844018e-05,
+      "basis_value": -2.217076514710037e-06,
+      "futures_direction": -0.0024313841322648466,
+      "futures_lag1": 64169.1,
+      "mark_lag1": 64169.24226812
+    },
+    "signals": {
+      "enter_long": 0,
+      "enter_short": 0,
+      "exit_long": 1,
+      "exit_short": 1
+    },
+    "timestamp_ms": 1783810800000
+  }
+]

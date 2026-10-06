@@ -1,0 +1,715 @@
+{
+  "calls": [
+    "research_proposal_interface.strict_validate",
+    "research_development_materializer._validate_dsl",
+    "research_development_supply_contract.validate_proposal_feature_scope",
+    "research_proposal_feasibility.reject_provably_impossible_entries",
+    "deterministic_hypothesis_dsl.render_strategy_source"
+  ],
+  "counterexamples": [
+    {
+      "case": "declared_unused_feature",
+      "reason": "proposal_interface:declared_features_not_executed:unused_mean",
+      "status": "PASS_REJECTED"
+    },
+    {
+      "case": "std_less_than_zero",
+      "proof": {
+        "active_entries": {
+          "enter_long": {
+            "possible_truth_values": [
+              false
+            ],
+            "proven_impossible": true
+          },
+          "enter_short": {
+            "possible_truth_values": [
+              false
+            ],
+            "proven_impossible": true
+          }
+        },
+        "atomic_witnesses": [
+          {
+            "bound": {
+              "lower": 0.0,
+              "missing_possible": true,
+              "upper": null
+            },
+            "feature": "nonnegative_std",
+            "op": "lt",
+            "path": "/signals/enter_long",
+            "reason": "no_nonmissing_value_can_satisfy;NaN_comparison_is_false",
+            "threshold": 0.0
+          },
+          {
+            "bound": {
+              "lower": 0.0,
+              "missing_possible": true,
+              "upper": null
+            },
+            "feature": "nonnegative_std",
+            "op": "lt",
+            "path": "/signals/enter_short",
+            "reason": "no_nonmissing_value_can_satisfy;NaN_comparison_is_false",
+            "threshold": 0.0
+          }
+        ],
+        "contract": "research_entry_impossibility_v1",
+        "execution_contract_sha256": "17a8c41b3c19d9f64fd664f4198dc72c9799a8fe0e1dd0cabe56b4a57a12b987",
+        "features": {
+          "basis_compression": {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "derivation": [
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "prior_feature_range"
+              },
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "unknown_transform_range:difference",
+                "transform_index": 0
+              }
+            ]
+          },
+          "basis_value": {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "derivation": [
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "prior_feature_range"
+              },
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "unknown_transform_range:divide",
+                "transform_index": 0
+              },
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "unknown_transform_range:subtract",
+                "transform_index": 1
+              }
+            ]
+          },
+          "futures_direction": {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "derivation": [
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "prior_feature_range"
+              },
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "unknown_transform_range:pct_change",
+                "transform_index": 0
+              }
+            ]
+          },
+          "futures_lag1": {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "derivation": [
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "source_range_unknown"
+              }
+            ]
+          },
+          "mark_lag1": {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "derivation": [
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "source_range_unknown"
+              }
+            ]
+          },
+          "nonnegative_std": {
+            "bound": {
+              "lower": 0.0,
+              "missing_possible": true,
+              "upper": null
+            },
+            "derivation": [
+              {
+                "bound": {
+                  "lower": null,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "prior_feature_range"
+              },
+              {
+                "bound": {
+                  "lower": 0.0,
+                  "missing_possible": true,
+                  "upper": null
+                },
+                "rule": "standard_deviation_nonnegative_or_missing",
+                "transform_index": 0
+              }
+            ]
+          }
+        },
+        "hash_scope": "validated_execution_contract_sorted_ascii_compact_json",
+        "independent_mechanism_or_economic_claim": false,
+        "no_outcome_or_observed_hit_rate_used": true,
+        "reject": true,
+        "status": "PROVABLY_IMPOSSIBLE_ALL_ACTIVE_ENTRIES"
+      },
+      "status": "PASS_REJECTED"
+    },
+    {
+      "case": "future_and_current_close_causality",
+      "source_change_starts_index": 25,
+      "status": "PASS",
+      "unchanged_through_index": 25
+    },
+    {
+      "affected_index": 11,
+      "case": "missing_mark",
+      "status": "PASS_NO_FILL_NO_ENTRY"
+    },
+    {
+      "affected_index": 11,
+      "case": "zero_mark_denominator",
+      "status": "PASS_NO_FILL_NO_ENTRY"
+    }
+  ],
+  "dataframe_merge_scope": "Exact timestamp alignment from original projection; live Freqtrade informative merge NOT_TESTED",
+  "declared_feature_finite_rows": {
+    "basis_compression": 46,
+    "basis_value": 47,
+    "futures_direction": 46,
+    "futures_lag1": 47,
+    "mark_lag1": 47
+  },
+  "execution_semantic_sha256": "47765fe0ac8bd5d83e19145ea0964f4d6444398507016b46133bd6b2f0091c01",
+  "feasibility": {
+    "active_entries": {
+      "enter_long": {
+        "possible_truth_values": [
+          false,
+          true
+        ],
+        "proven_impossible": false
+      },
+      "enter_short": {
+        "possible_truth_values": [
+          false,
+          true
+        ],
+        "proven_impossible": false
+      }
+    },
+    "atomic_witnesses": [],
+    "contract": "research_entry_impossibility_v1",
+    "execution_contract_sha256": "3d8f9e15ff2a88b8010e871947d229bafff33d51e46226557ef8e73c2bbb9093",
+    "features": {
+      "basis_compression": {
+        "bound": {
+          "lower": null,
+          "missing_possible": true,
+          "upper": null
+        },
+        "derivation": [
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "prior_feature_range"
+          },
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "unknown_transform_range:difference",
+            "transform_index": 0
+          }
+        ]
+      },
+      "basis_value": {
+        "bound": {
+          "lower": null,
+          "missing_possible": true,
+          "upper": null
+        },
+        "derivation": [
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "prior_feature_range"
+          },
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "unknown_transform_range:divide",
+            "transform_index": 0
+          },
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "unknown_transform_range:subtract",
+            "transform_index": 1
+          }
+        ]
+      },
+      "futures_direction": {
+        "bound": {
+          "lower": null,
+          "missing_possible": true,
+          "upper": null
+        },
+        "derivation": [
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "prior_feature_range"
+          },
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "unknown_transform_range:pct_change",
+            "transform_index": 0
+          }
+        ]
+      },
+      "futures_lag1": {
+        "bound": {
+          "lower": null,
+          "missing_possible": true,
+          "upper": null
+        },
+        "derivation": [
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "source_range_unknown"
+          }
+        ]
+      },
+      "mark_lag1": {
+        "bound": {
+          "lower": null,
+          "missing_possible": true,
+          "upper": null
+        },
+        "derivation": [
+          {
+            "bound": {
+              "lower": null,
+              "missing_possible": true,
+              "upper": null
+            },
+            "rule": "source_range_unknown"
+          }
+        ]
+      }
+    },
+    "hash_scope": "validated_execution_contract_sorted_ascii_compact_json",
+    "independent_mechanism_or_economic_claim": false,
+    "no_outcome_or_observed_hit_rate_used": true,
+    "reject": false,
+    "status": "NOT_PROVEN_IMPOSSIBLE"
+  },
+  "feature_scope_closure": {
+    "function_ast_sha256": "1ac689f9bcfdf7ae6896f378392bcc0f4274b68a73b980a3b505490d71bde64a",
+    "functions": [
+      {
+        "first_line": 88,
+        "last_line": 108,
+        "name": "semantic_dsl"
+      },
+      {
+        "first_line": 164,
+        "last_line": 179,
+        "name": "validate_proposal_feature_scope"
+      },
+      {
+        "first_line": 213,
+        "last_line": 273,
+        "name": "typed_dsl_guidance_v2"
+      }
+    ]
+  },
+  "financial_admission": "HELD",
+  "first_raw_trigger_ms": {
+    "enter_long": 1783677600000,
+    "enter_short": null
+  },
+  "formal_startup_count": 240,
+  "formal_startup_eligible_rows_in_preview": 0,
+  "full_history_9984_consumed": false,
+  "input_records": [
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/request001/request.json",
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+      "size_bytes": 72372
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-supplement/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "size_bytes": 5261
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/frozen-inputs/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "size_bytes": 34657
+    },
+    {
+      "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/frozen-inputs/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "size_bytes": 9958
+    }
+  ],
+  "new_independent_information": false,
+  "original001_unchanged": true,
+  "pnl": null,
+  "provider_worker_calls": 0,
+  "raw_predicate_events": {
+    "enter_long": 5,
+    "enter_short": 0,
+    "exit_long": 26,
+    "exit_short": 43
+  },
+  "rendered_methods_ast_sha256": "294b00fb1772d5cf869fff5b3fb3553f543f6af21b098d9b389e6f9b49a7ad93",
+  "rows_lost": 0,
+  "rows_mark": 48,
+  "rows_ohlcv": 48,
+  "runtime_acceptance": false,
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "source_functions": [
+    {
+      "function_ast_sha256": "2e3e0ad77f1c2b1461b4c07a307277e4b9889f3623bceb934294341533633060",
+      "functions": [
+        {
+          "first_line": 16,
+          "last_line": 17,
+          "name": "encoded"
+        },
+        {
+          "first_line": 20,
+          "last_line": 21,
+          "name": "sha"
+        },
+        {
+          "first_line": 24,
+          "last_line": 25,
+          "name": "digest"
+        }
+      ],
+      "path": "/workspace/source24-pr4-offline/runtime/hub/research_development_supply_contract.py",
+      "role": "research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413
+    },
+    {
+      "function_ast_sha256": "05819097884b1ffa8f0a6e94d24846f3629c44722371c59c788eb1f6941cee96",
+      "functions": [
+        {
+          "first_line": 26,
+          "last_line": 28,
+          "name": "require"
+        },
+        {
+          "first_line": 31,
+          "last_line": 39,
+          "name": "read_reference"
+        },
+        {
+          "first_line": 42,
+          "last_line": 45,
+          "name": "json_reference"
+        },
+        {
+          "first_line": 464,
+          "last_line": 498,
+          "name": "initial_material"
+        }
+      ],
+      "path": "/workspace/quant-fabric/runtime/hub/research_development_material_reopen.py",
+      "role": "research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962
+    },
+    {
+      "function_ast_sha256": "d56a44d8d81735c951b6907e00122c0d46d0f9e42f4e5911921d68748bb5113f",
+      "functions": [
+        {
+          "first_line": 27,
+          "last_line": 29,
+          "name": "require"
+        },
+        {
+          "first_line": 32,
+          "last_line": 33,
+          "name": "sha"
+        },
+        {
+          "first_line": 36,
+          "last_line": 37,
+          "name": "canonical"
+        },
+        {
+          "first_line": 40,
+          "last_line": 41,
+          "name": "encoded"
+        },
+        {
+          "first_line": 44,
+          "last_line": 45,
+          "name": "digest"
+        },
+        {
+          "first_line": 48,
+          "last_line": 50,
+          "name": "integer"
+        },
+        {
+          "first_line": 53,
+          "last_line": 54,
+          "name": "keys"
+        },
+        {
+          "first_line": 57,
+          "last_line": 64,
+          "name": "reference"
+        },
+        {
+          "first_line": 67,
+          "last_line": 77,
+          "name": "load"
+        },
+        {
+          "first_line": 80,
+          "last_line": 83,
+          "name": "aware"
+        },
+        {
+          "first_line": 86,
+          "last_line": 94,
+          "name": "normalized_numbers"
+        },
+        {
+          "first_line": 97,
+          "last_line": 116,
+          "name": "parent_semantics"
+        },
+        {
+          "first_line": 119,
+          "last_line": 182,
+          "name": "parent_excerpts"
+        },
+        {
+          "first_line": 185,
+          "last_line": 220,
+          "name": "material_fingerprint"
+        },
+        {
+          "first_line": 223,
+          "last_line": 346,
+          "name": "build_material_projection"
+        },
+        {
+          "first_line": 349,
+          "last_line": 423,
+          "name": "build_feature_material_projection"
+        },
+        {
+          "first_line": 426,
+          "last_line": 429,
+          "name": "verify_material_projection"
+        }
+      ],
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "role": "research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893
+    },
+    {
+      "execution": "NOT_LOADED_CONSTANT_AST_ONLY_NO_RESOLVE",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+      "role": "research_supply_migration.py",
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "size_bytes": 39376
+    },
+    {
+      "function_ast_sha256": "d93c38566b07f83f2922be149f2d27b396b4c82982bd191a54dd0deb88247fd5",
+      "functions": [
+        {
+          "first_line": 52,
+          "last_line": 53,
+          "name": "InterfaceDrift"
+        },
+        {
+          "first_line": 56,
+          "last_line": 58,
+          "name": "require"
+        },
+        {
+          "first_line": 172,
+          "last_line": 204,
+          "name": "strict_validate"
+        },
+        {
+          "first_line": 265,
+          "last_line": 293,
+          "name": "fixture"
+        },
+        {
+          "first_line": 296,
+          "last_line": 318,
+          "name": "request_expression_v3"
+        }
+      ],
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_proposal_interface.py",
+      "role": "research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941
+    },
+    {
+      "function_ast_sha256": "393e900ee2e9064a77123d4bf396920daa3d72b303b8e5a8a4b418351aa7aab6",
+      "functions": [
+        {
+          "first_line": 17,
+          "last_line": 19,
+          "name": "canonical"
+        },
+        {
+          "first_line": 22,
+          "last_line": 23,
+          "name": "sha"
+        },
+        {
+          "first_line": 26,
+          "last_line": 27,
+          "name": "digest"
+        },
+        {
+          "first_line": 30,
+          "last_line": 32,
+          "name": "require"
+        }
+      ],
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/artifact_rebind_template.py",
+      "role": "artifact_rebind_template.py",
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "size_bytes": 10225
+    },
+    {
+      "function_ast_sha256": "5c8cf18b7893510663be29a222d6d68ff64a5fd10cd1e0deb836b653b912efff",
+      "functions": [
+        {
+          "first_line": 54,
+          "last_line": 56,
+          "name": "integer"
+        },
+        {
+          "first_line": 59,
+          "last_line": 62,
+          "name": "number"
+        },
+        {
+          "first_line": 65,
+          "last_line": 66,
+          "name": "keys"
+        },
+        {
+          "first_line": 103,
+          "last_line": 220,
+          "name": "_validate_dsl"
+        }
+      ],
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_development_materializer.py",
+      "role": "research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    {
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/deterministic_hypothesis_dsl.py",
+      "role": "deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    }
+  ],
+  "source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+  "status": "ORIGINAL_DETERMINISTIC_CONSUMPTION_LIMITED",
+  "worker_backtest": false
+}

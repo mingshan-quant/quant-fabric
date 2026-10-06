@@ -1,0 +1,49 @@
+{
+  "repository": "NousResearch/hermes-agent",
+  "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "files": [
+    {
+      "path": "hermes_cli/kanban_db.py",
+      "size_bytes": 200739,
+      "sha256": "b51a4ea1d2fe614f9c69c79e8c9a5345e711b2f1171916840a4ada5edb106edf",
+      "github_blob": "b034a68054d9cbdd3d30bb99fdba1c2a05f42f62",
+      "local_bytes_match_original_git_blob": true
+    },
+    {
+      "path": "hermes_cli/kanban_db_graph.py",
+      "size_bytes": 9012,
+      "sha256": "b3aada2c8ec77fa0b4bcdcd6be084e2e91b9c9d57c68f7200b872232b94360ed",
+      "github_blob": "e3a1f306c46d076069c4c80334e04b4440aa1d18",
+      "local_bytes_match_original_git_blob": true
+    },
+    {
+      "path": "hermes_cli/kanban_db_dispatch.py",
+      "size_bytes": 133663,
+      "sha256": "cae1e2eaa7d95083a2c94e13f6e01a25cc307e88c64be89b123504a2aa80c3f8",
+      "github_blob": "7b71be5569ef00b660b602e2420705b909fb83be",
+      "local_bytes_match_original_git_blob": true
+    },
+    {
+      "path": "hermes_cli/kanban_parser.py",
+      "size_bytes": 28455,
+      "sha256": "bad2147005a85070a3a9444f25bed7d9f55132f1c98bc4f08befd48d7aeb4a97",
+      "github_blob": "8a65d413467169d2e352c96e3284637c61180295",
+      "local_bytes_match_original_git_blob": true
+    }
+  ],
+  "references_only_no_native_source_bodies_reexported": true,
+  "additional_original_cli_blobs": {
+    "hermes_cli/kanban.py": {
+      "sha": "70b136b2f0dda89ed990c8acb7ba3bd005325742",
+      "bytes": 64755
+    },
+    "hermes_cli/kanban_db_connect.py": {
+      "sha": "0886ef472558eecbaccea49464168f90df991980",
+      "bytes": 56415
+    },
+    "hermes_cli/main.py": {
+      "sha": "525203cc94da85db3152aa5e6c35f781bafd41c4",
+      "bytes": 152342
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "errors": {
+    "oversized_shell_write": {
+      "status": "NOT_EXECUTED",
+      "error": "exec_command failed: CreateProcess { message: \"Rejected(\\\"Failed to create unified exec process: exec-server rejected request (-32603): Argument list too long (os error 7)\\\")\" }",
+      "reason": "Shell argument size; no filesystem mutation from failed call; no approval denial inferred"
+    },
+    "official_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "tool call error: tool call failed for `codex_apps/github.fetch`\n\nCaused by:\n    Transport closed"
+        }
+      ],
+      "isError": true
+    }
+  },
+  "nativeExtras": {
+    "hermes_cli/kanban.py": {
+      "sha": "70b136b2f0dda89ed990c8acb7ba3bd005325742",
+      "bytes": 64755
+    },
+    "hermes_cli/kanban_db_connect.py": {
+      "sha": "0886ef472558eecbaccea49464168f90df991980",
+      "bytes": 56415
+    },
+    "hermes_cli/main.py": {
+      "sha": "525203cc94da85db3152aa5e6c35f781bafd41c4",
+      "bytes": 152342
+    }
+  },
+  "nativeBlobs": {
+    "hermes_cli/kanban_db.py": "b034a68054d9cbdd3d30bb99fdba1c2a05f42f62",
+    "hermes_cli/kanban_db_graph.py": "e3a1f306c46d076069c4c80334e04b4440aa1d18",
+    "hermes_cli/kanban_db_dispatch.py": "7b71be5569ef00b660b602e2420705b909fb83be",
+    "hermes_cli/kanban_parser.py": "8a65d413467169d2e352c96e3284637c61180295"
+  }
+}
