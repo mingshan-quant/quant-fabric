@@ -1,0 +1,121 @@
+{
+  "schema": "quant-fabric/cloud-payload-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "payload_commit": "1486298a2b8195e5834d50f124b068662d5965c9",
+  "payload_tree": "2a43b97f12139727f86e7605a6f3a20aff1028b4",
+  "observed_utc": "2026-10-06 08:34:33 UTC",
+  "native_payload_create_tree": "SUCCESS",
+  "native_payload_create_commit": "SUCCESS",
+  "native_payload_update_ref": "SUCCESS",
+  "remote_readback_source": "native GitHub fetch_file at exact payload commit; UTF-8 content compared with frozen originals",
+  "payload_members": 14,
+  "total_bytes": 119324,
+  "result": "ALL_14_EXACT",
+  "files": [
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/candidate/adopt_r2.py",
+      "size_bytes": 14148,
+      "sha256": "ccbdd124a325ff509330bdfed1a3019d18f590c91bd6468c32bcb8bd6b578638",
+      "blob_id": "92911b3bac21be6fd65d95ca9687bcb44a27559f",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/candidate/installer.py",
+      "size_bytes": 20168,
+      "sha256": "ece10ef2dfc205e5d55a0dbb7998ae53d3f5506702468d94147789b4184fd9d2",
+      "blob_id": "df6dfe134f913ea34bcd35a4d1b1f1d16496e5ba",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/inputs/original_installer.py",
+      "size_bytes": 13000,
+      "sha256": "17c0c87117fda353f0b86f18d912c9b2d40b84bba7b21f4d04f02ed9a366d8c2",
+      "blob_id": "a2e91485bd0e722988e1590e43ecf30b0704f101",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/build_installer.py",
+      "size_bytes": 11128,
+      "sha256": "5fc2736ea0e95a177492c9b204e624ea4cab8071b0465ae557fab1b9cbf7fa8d",
+      "blob_id": "fde4c5443b23df9568b57497d35dc6c62554275e",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/installer_delta.patch",
+      "size_bytes": 13765,
+      "sha256": "befde89b5d3d6638fb653407f48b3e01e5455d88410f10670f637b47e75f8cda",
+      "blob_id": "07c945241ecb2369150976f4940bf3fe7eddb1d3",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/test_adoption.py",
+      "size_bytes": 22727,
+      "sha256": "0809fe3451b88fcfb6d748bf89a2db6b791f044dbf6a953b611d9ef22d329f72",
+      "blob_id": "7b268ddd0d95efeca461c41396a8f9795ac7c461",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/tests-first.txt",
+      "size_bytes": 2803,
+      "sha256": "cb8c3adf79464a6d2750b38fd65b30afa1675f2e98881c2f8e0d4b70843c095b",
+      "blob_id": "560249a8fdaa909d5c11b5646c984979cb0ad4ae",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/tests-affected-and-new.txt",
+      "size_bytes": 694,
+      "sha256": "eaadf54ce26403ae39507770d6e54892cace2bc8722115c15bf9cd40b1c7508b",
+      "blob_id": "6629db4cc6e7fab0610a9a58dc9be4efdca9d215",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/tests-recovery-delta.txt",
+      "size_bytes": 574,
+      "sha256": "2a917450dfd48620a72d8e7a3c7bb3a9c3e63b18e36aba9067f74ae383216fad",
+      "blob_id": "c0e06dbce0cbd6b7573edde0f56f497e52f31656",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/tests-ordinary-rollback.txt",
+      "size_bytes": 251,
+      "sha256": "be111f458bf52c9eddf8356b7e218e7b86f87c4a16f5132b14139684c4054727",
+      "blob_id": "8dc462475fa00795574d61cda7cbf3d234d75d15",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/tests-input-pin-delta.txt",
+      "size_bytes": 556,
+      "sha256": "adc798e24d47d3c4b5d5c8e50a79f245a2d04890cfcaa1da65c6f2c6f49b2f2a",
+      "blob_id": "2a7a25529836a1bad821a31b9e8f0f2fed5faf93",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/README.md",
+      "size_bytes": 6127,
+      "sha256": "c2a280ab0ac4f3419f471584570be9770e5d74c44a0ccceea11bcb6fb9823caa",
+      "blob_id": "59169c97f9f22903e628956ddcfe542940d215ff",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/source-index.json",
+      "size_bytes": 8778,
+      "sha256": "b587cb14070a81d1a67f0dbbac654c61b10590f3925a91217c5258ceaf944707",
+      "blob_id": "47ab3c07a338f4e170a80f3a30b41e17db803417",
+      "match": true
+    },
+    {
+      "path": "evidence/github-delivery-adoption-r3-20261006/qualification-migration-definition.json",
+      "size_bytes": 4605,
+      "sha256": "017bdf0f6ef6c6790b2cce203074453de233786353933a794f3d9863d0260b02",
+      "blob_id": "43e5afa723c8c467ed46ee5e0396e34aa1ec9394",
+      "match": true
+    }
+  ],
+  "metadata_binding_status_at_construction": "not yet published; payload commit distinct from forthcoming metadata commit; original source-index construction parent unchanged",
+  "production_execution": false,
+  "independent_acceptance": false,
+  "provider_calls": 0,
+  "queue_changed": false
+}
