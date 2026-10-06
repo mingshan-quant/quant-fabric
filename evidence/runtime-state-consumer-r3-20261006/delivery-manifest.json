@@ -1,0 +1,219 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-runtime-state-consumer-r3-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "a354156b244d24716561f50798c0a3b0a475c9fc",
+  "tree": "2f4fd21a6d7e1d4660adfed58467a6cd8fbce2d9",
+  "construction_parent": "673f5c9cb5a38b68d72a07d89439a5b1d0a1d76c",
+  "files": [
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/canonical_headers.py",
+      "size_bytes": 7317,
+      "sha256": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 30947,
+      "sha256": "4f61277e2ae61a7b3744c878d951824c1dc88021937595a1d8af04a55d192149"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/reader_process.py",
+      "size_bytes": 3298,
+      "sha256": "c5c9248699e563b5ef85abe1e2599b33968545c286d41736b1d6aae6690bd967"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/readonly_sources.py",
+      "size_bytes": 9240,
+      "sha256": "359b56813ab00a152d07becf02c7f7de24282ea738867d4bf3c11076581412cc"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/state_consumer.py",
+      "size_bytes": 7425,
+      "sha256": "a75149b95110dc2315d48d15691ac60f1f406b346f62089ee1b2d9bd2921b4a1"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/state_feedback.py",
+      "size_bytes": 10355,
+      "sha256": "25d2a9ba2240d9770d19330bd769e8297381e2c7cf341ff63c2ab4b582d91e5a"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/state_gateway.py",
+      "size_bytes": 2145,
+      "sha256": "6c8418cdbf2cfeb2312786466f3d67846218b222e6f273ae4ba5824abb4e8ad8"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/assemble_reader.py",
+      "size_bytes": 2012,
+      "sha256": "cb586b2f1db7972bfdb6b7144413112a89097ae33e5cd8539cdc589e257635bf"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/test_state_pipeline.py",
+      "size_bytes": 19047,
+      "sha256": "fe54a7e50a8015aaed708ac1f0543a064d56ac5338d2e372f412fbf129c0fffe"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/canonical_headers_delta.patch",
+      "size_bytes": 1342,
+      "sha256": "7f56f62c1b298f6af1216efb1473819a02326d33d7a39fc556b53d27a787a1cc"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/receiver_state_delta.patch",
+      "size_bytes": 1061,
+      "sha256": "588f58423e63f2816d80bdb04d883b18f17650127a7804441cc21ef9029b7899"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/tests-new14.txt",
+      "size_bytes": 2105,
+      "sha256": "4e5bb6285cbd0af54794c8def57a4a8cab5c2a14e3407c3abfee529573d2fc7f"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/tests-affected3.txt",
+      "size_bytes": 562,
+      "sha256": "39d21e1c07e3963b658309353ec630c90dd88be7c44c8db92a40cfd565118076"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/tests-final-affected2.txt",
+      "size_bytes": 410,
+      "sha256": "7696bba86df4009b3e78bebcffd2ec6b90759099a7ef642c57ef0849a3063699"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/tests-control-hash3.txt",
+      "size_bytes": 572,
+      "sha256": "62cc24f002c9307d81427327fc6b5139cc8b13cbfd2645402f3a91e79e018215"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/verification.json",
+      "size_bytes": 2705,
+      "sha256": "fdc68debc540fec76c187af4a423ff73b0489d648650f2919bba1efa957db6d0"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/source-index.json",
+      "size_bytes": 3755,
+      "sha256": "3e464d78e6671ca5cfaa5845d2f6521e0d9d58269d0707b9eb6598f1d1b3ac8f"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/official-sqlite-contract.json",
+      "size_bytes": 1158,
+      "sha256": "8ba8ff1b109bee75e605109c1dafd556d9db66e31f1affb30d9fcf5d1bf2720c"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/qualification-migration-definition.json",
+      "size_bytes": 2206,
+      "sha256": "bc7d64f449f03e387cee24f5004993dc0aac87d75993a93591e603888f5f0d51"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/diagnostic-request.json",
+      "size_bytes": 625,
+      "sha256": "061e9ac7f3fbc0d08180de26c23473d926bc8d5079c70f789ae4de9a05e74667"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/typed-query-example.json",
+      "size_bytes": 432,
+      "sha256": "aeb5b96136c0ba12c004c3e405f8a53bbc57c19f5c1bff6236b74f49ade3eede"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/progress-checkpoint.json",
+      "size_bytes": 1661,
+      "sha256": "9669d1289bbf28b602f183e6d3198e0a7766ad0a354a644f40e16619225874cc"
+    },
+    {
+      "path": "evidence/runtime-state-consumer-r3-20261006/README.md",
+      "size_bytes": 7648,
+      "sha256": "34ed0f17f4e67c3584db0601415c44536d382ea7b779989c4677fa16608e4158"
+    }
+  ],
+  "payload_members": 23,
+  "total_bytes": 118028,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": "seven new candidates plus exact fixed r2 projector; reader four-role directory assembled only to new explicit location; parent receiver/companions mapped by original integrator",
+  "external_fixed_runtime": [
+    {
+      "commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10",
+      "path": "evidence/runtime-visibility-r2-20261006/candidate/runtime_visibility.py",
+      "role": "exact r2 projector; assemble into the explicit NEW four-role source directory, no new code export",
+      "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+      "size_bytes": 25378
+    }
+  ],
+  "source_index": "evidence/runtime-state-consumer-r3-20261006/source-index.json",
+  "qualification_definition": "evidence/runtime-state-consumer-r3-20261006/qualification-migration-definition.json",
+  "delta": "fixed typed request/readonly sources and bounded reader process; optional original receiver/observer same-queue state hook and private feedback branch DATA return with duplicate/UNKNOWN recovery",
+  "distinct_new_tests": 16,
+  "test_commands": [
+    {
+      "chunk": "93c3ac",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-consumer-r3-20261006/test_state_pipeline.py",
+      "exit_code": 0,
+      "output": "tests-new14.txt",
+      "seconds": 3.604,
+      "tests": 14
+    },
+    {
+      "chunk": "297c9c",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-consumer-r3-20261006/test_state_pipeline.py ReaderTests.test_existing_readable_readonly_wal_visible_no_three_file_change ReaderTests.test_zero_length_checkpointed_wal_is_supported_not_new_gate FeedbackTests.test_actual_gateway_lazy_service_probes_and_duplicate_return",
+      "exit_code": 0,
+      "output": "tests-affected3.txt",
+      "seconds": 0.965,
+      "tests": 3
+    },
+    {
+      "chunk": "09c25f",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-consumer-r3-20261006/test_state_pipeline.py ReaderTests.test_response_wrong_request_hash_time_authority_rejected FeedbackTests.test_original_feedback_branch_business_source_scope_and_old_receipt",
+      "exit_code": 0,
+      "output": "tests-final-affected2.txt",
+      "seconds": 0.67,
+      "tests": 2
+    },
+    {
+      "chunk": "889a06",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-consumer-r3-20261006/test_state_pipeline.py FeedbackTests.test_original_feedback_branch_business_source_scope_and_old_receipt FeedbackTests.test_applied_push_unknown_recovers_without_new_read_or_push FeedbackTests.test_actual_gateway_lazy_service_probes_and_duplicate_return",
+      "exit_code": 0,
+      "output": "tests-control-hash3.txt",
+      "seconds": 1.373,
+      "tests": 3
+    }
+  ],
+  "old20_plus1_and_r2_9_rerun": false,
+  "actual_current_sop": "2.18",
+  "rule_sources": {
+    "PR4_merged_not_assumed": true,
+    "actual_sop": "2.18",
+    "commit": "568d155258f7a7fd1961c68dd07926b9d5186cea",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "path": "docs/sop/OPERATING_PROFILE_SOP-2.18.md",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "size_bytes": 48365
+  },
+  "actual_routing": "NOT_EXPOSED",
+  "independent_acceptance": false,
+  "onsite_go": false,
+  "actual_1544_root_cause": "NOT_VERIFIED_NO_FIXED_ONSITE_DIAGNOSTIC",
+  "actual_natural_state_return": "NOT_RUN_NO_REAL_BINDING",
+  "prior_natural_custody": "parent reported CROND3520498/control20a89449/feedback695a36cc; not freshly fetched here and not state-source or Hermes acceptance",
+  "provider_or_worker_calls": 0,
+  "new_scheduler_or_queue_or_root": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN; not rewritten0",
+  "recipient": "original Mac onsite integrator; parent/Dot owns existing control queue",
+  "remaining": [
+    "exact onsite connection URI/uri flag and sqlite wrapper/nativeguard identity, Python/SQLite/VFS",
+    "actual DB/WAL/SHM/-journal existence/open/mount/permission metadata and exact first failing SQL",
+    "actual readonly child protection and source root/path mapping; no widening writes or secrets",
+    "all actually loaded reader and parent companion paths/SHA; original registered module/config/observer source identities",
+    "original queue producer supports optional typed field; same existing Root control branch/path/lineage, old entries preserved",
+    "actual current config CAS/binding/restore and independent adoption under original governance",
+    "subsequent natural no-Mac request -> source collection -> same private feedback readback"
+  ],
+  "unconnected_optional_report": "original qualified getter may supply a sanitized covered window DTO; no getter exec-load or report regeneration here",
+  "creation_requires_own_future_receipt": false
+}
