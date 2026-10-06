@@ -1,0 +1,17 @@
+# 既有现场包装原字节补件
+
+本件补原Cloud已明确缺少的147条seccomp/wrapper，不是新实现、生产发布或新安全资格。
+
+`FIXED_READONLY_CHILD.py`从原本机协调任务已实际执行的`qualify_actual_rendered.py`中，以AST定位child赋值并base64解码取得，6088B，SHA256 e5092c1ce75c2d50cba6ff1665536c200d538c75e365e873f21ac3089d074f22。原角色加载与资格请求未修改。
+
+原现场证据：2026-10-06T11:35:23.413142Z、parent3527536、reader3527555；`actual-partial-qualification.json`18602B，03feadec9444fd5a73f5a5cc2f06fae204b7f0fa757f6cc383c39337d6b49e78。本件不重执行那次资格，不回写历史。
+
+过滤器encoding为Linux x86_64 little-endian `struct sock_filter`的HBBI(8B/指令)，不含header/padding。147指令SHA256为2d54aeca439d5e534b9de08adead5270e7c26cc7f6ed12fb54737def82c14734。`FIXED_FILTER_INSTRUCTIONS.json`仅在本机构建并验证相同字节，没有调用prctl。先前直接用Mac open flags进行机械重建hash失败；后按Linux ABI常量1/2/64/512/1024重建与现场hash一致。原wrapper仍用实际Linux os常量，不替换其源码。
+
+限定范围：受信固定四角色、来源绑定和输入校验之后，采集之前在一个新只读子进程内安装；父receiver仍承担合法Git回写。该过滤器禁execve，不能简单塞入preexec_fn；应由固定受信子启动器在exec之后、读取来源之前建立保护。不得称任意恶意代码通用sandbox。原包装imports在filter之前，故父/child加载完整来源资格须由新接入独立保证，不能把本件当已经闭合。
+
+本次补件允许/拒绝范围沿原147固定字节，不改变主机安全设置、不产生新网络/模型/研究调用。canonical db/目录os.access可写与原OS拒绝写入是两个事实；canonical继续UNKNOWN，WAL-present未合格，不chmod、不造sidecar、不切immutable/nolock。
+
+父解释器与生产reader路径的实际二进制身份将另由本Macfresh核定；原45s Git/50s supervision与新15s child预算须按整体剩余时限验证，不能各时限相加即自称合格。
+
+原Cloud继续candidate唯一写面；本Mac仅现场资格/部署集成。原失败、费用UNKNOWN、financial HELD和生产前像保留。source24 request002仍不放行。代码/部署独验与治理签署分证。
