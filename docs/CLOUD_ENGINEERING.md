@@ -3,6 +3,14 @@
 项目 `aba415319ming/quant-fabric`，私有仓库 ID `1400728485`。原 Mission 为
 `CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926`。
 
+## 当前原任务入口（2026-10-06）
+
+继续原 `TASK-Source24-loader-validation`，活动分支为 `codex/source24-loader-offline-20261003`；任务 ID、已交付代码提交与真实来源见 [CURRENT_CONTINUATION.md](../CURRENT_CONTINUATION.md)。本任务已采用 [SOP-2.18 固定执行副本](https://github.com/aba415319ming/quant-fabric/blob/568d155258f7a7fd1961c68dd07926b9d5186cea/docs/sop/OPERATING_PROFILE_SOP-2.18.md)，不宣称全部代理读入或生产接受。Environment 窗口只用于配置，建议名 `ENV-quant-fabric-cloud-template`，Published 是模板保存；历史完成窗口标记 Archive。本次未改平台名称或创建任务。
+
+## 历史：2026-10-02 第四步入口
+
+下文保留当时 SOP2.15、分支、前置与未证状态，不代当前 task 的领取结果，也不是每个限定后继都须重跑的安装/测试清单。现阶段原生 PR GraphQL Forbidden 保持，不重试、不绕路；Mac 保持唯一现场集成责任。
+
 2026-10-02 Owner 第四步授权允许已发布 Cloud 环境开展隔离工程、远端源码交付和获准 Hub
 暂存往返。基线文档中的“本次不启用 Cloud”描述已结束的导入阶段；金融、生产、独验、预算、
 具体任务停止及受拒目标边界继续适用。先读 `AGENTS.md`、`docs/REBUILD.md`、

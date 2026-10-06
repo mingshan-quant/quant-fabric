@@ -11,11 +11,13 @@
 普通同范围持续委托持续至 Owner 撤销或实质改范围，不因聊天结束或有限单任务 grant 到期自动撤销；有限单任务 grant 仍按实际对象的额度、期限和范围约束执行。审阅者本轮结束后才产生的自身 receipt / signature / Registry 消费不是本轮启动/审阅的循环前提；这不免除合法输入、独验、签署和正式消费，也不允许 Builder 补签。
 
 - [R72 恢复与研究交接](docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md)：截至 2026-10-02 09:48 北京时间，研究首阻塞与实际下一接收者。
-- [最新已记录 R72 状态](docs/R72_PRODUCTION_RECEIVING_20261002.md)：含 09:55 自然读回与 10:09:58 通知 ACK；ACK 不等于正式签署，R13 / Source24 接受与研究领取仍未证。
+- [2026-10-02 已记录 R72 状态](docs/R72_PRODUCTION_RECEIVING_20261002.md)：含 09:55 自然读回与 10:09:58 通知 ACK；ACK 不等于正式签署，当时 R13 / Source24 接受与研究领取仍未证。
 - [03:24 归档基线](docs/STATUS_20261002_0324_BJT.md)：保留历史状态，不代替后续 R72 状态或实时检查。
-- [Cloud 工程入口](docs/CLOUD_ENGINEERING.md)与[现行 SOP-2.16](docs/sop/OPERATING_PROFILE_SOP-2.16.md)：复用已建 GitHub 交付桥，暂存不是执行或接受，不走 Cloud 直连绕过拒绝；[SOP-2.15 归档副本](docs/SOP-2.15.md)只作历史来源。
+- [Cloud 工程入口](docs/CLOUD_ENGINEERING.md)与[本任务采用的 SOP-2.18 固定副本](https://github.com/aba415319ming/quant-fabric/blob/568d155258f7a7fd1961c68dd07926b9d5186cea/docs/sop/OPERATING_PROFILE_SOP-2.18.md)：复用已建 GitHub 交付桥，暂存不是执行或接受，不走 Cloud 直连绕过拒绝；[SOP-2.16 历史副本](docs/sop/OPERATING_PROFILE_SOP-2.16.md)与[SOP-2.15 归档副本](docs/SOP-2.15.md)只作历史来源。
 
-Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受；消息接受不等于工程任务领取。Cloud 任务尚未证明，不宣称已创建或运行。现行 SOP 已由集成者从固定 Drive ID 读回，来源修改时点 `2026-10-02T07:59:21.701Z`；内容身份与采用范围见[本轮接收记录](CURRENT_CONTINUATION.md)。R13 关键路径由 Mac 集成者处理，Cloud 运输工作须按明确写面接收，不竞争生产写入。
+2026-10-02 历史接续：Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受，当时 Cloud 任务尚未证明；集成者当时读取 SOP 来源修改时点为 `2026-10-02T07:59:21.701Z`。原 Source24 Cloud 任务现已实际继续工程与固定交付；当前任务、代码提交、SOP2.18 读入及适用范围见[本轮接续记录](CURRENT_CONTINUATION.md)。Mac 仍是唯一现场集成者，Cloud 不竞争生产写面，不把托管、技术复核或文档更新称为生产接受。
+
+目标导航复用固定 `568d155…` 成果中的[十二个目标地址](https://github.com/aba415319ming/quant-fabric/blob/568d155258f7a7fd1961c68dd07926b9d5186cea/README.md#十二个目标地址)，地址原样保留；该文档候选尚未由 main 采用。唯一推荐施工窗口为 `TASK-Source24-loader-validation`；`ENV-quant-fabric-cloud-template` 是环境配置窗口的建议名称，Published 表示模板保存，不是工程领取或执行。已完成历史窗口标记 Archive；本次只记录分工，不宣称平台窗口已改名或归档。
 
 ## 目标与职责
 
@@ -65,4 +67,4 @@ Freqtrade `2026.8` 上游固定 `9f10e357a93c1dcf10c2a2b367659214d89c073e`，已
 
 首次基线按真实导入记录交付，不伪造历史提交或 PR；以后有意义的变更使用 PR，附范围、测试、风险和必要恢复证据。
 
-源码分支为 `main` 与 `codex/material-v2-r13-candidate`；基线 tag 计划为 `source-baseline-20261002-bjt`。最终 commit/tag pins 及原生 SSH443 clone、隔离测试回执由 Main 补入最终交付 receipt；本文不预称已完成。
+2026-10-02 基线记录的源码分支为 `main` 与 `codex/material-v2-r13-candidate`；基线 tag 计划为 `source-baseline-20261002-bjt`。最终 commit/tag pins 及原生 SSH443 clone、隔离测试回执由 Main 补入最终交付 receipt；本文不预称已完成。

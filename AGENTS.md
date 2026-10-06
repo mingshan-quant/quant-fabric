@@ -6,11 +6,11 @@
 
 最新明确任务授权优先于旧基线范围条目，同一 Mission 继续 G1/G2 工程、Cloud / Dots 工程交接及有效治理下的有界研究。旧基线关于 Cloud / Dots / 新服务 / 模型调用 / 生产的排除是历史范围，不是永久规则，也不自动授予新的服务启动、模型费用或生产写入权限。普通同范围工作直接执行；具体停止、Owner 撤销、平台拒绝和适用接受门槛仍有效。
 
-先读[现行 SOP-2.16](docs/sop/OPERATING_PROFILE_SOP-2.16.md)、[R72 恢复与研究交接](docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md)及[最新已记录 R72 状态](docs/R72_PRODUCTION_RECEIVING_20261002.md)。[SOP-2.15 归档副本](docs/SOP-2.15.md)与[03:24 归档基线](docs/STATUS_20261002_0324_BJT.md)只作历史来源。R13 / Source24 资格、正式接受和研究领取仍未证，通知 ACK 不等于正式签署。共享 SOP 固定 Drive ID 已读回，来源修改时点 `2026-10-02T07:59:21.701Z`，内容身份见[本轮接收记录](CURRENT_CONTINUATION.md)。
+先读[本任务采用的 SOP-2.18 固定执行副本](https://github.com/aba415319ming/quant-fabric/blob/568d155258f7a7fd1961c68dd07926b9d5186cea/docs/sop/OPERATING_PROFILE_SOP-2.18.md)及[当前任务、来源与采用范围](CURRENT_CONTINUATION.md)。复用[既有十二目标地址](https://github.com/aba415319ming/quant-fabric/blob/568d155258f7a7fd1961c68dd07926b9d5186cea/README.md#十二个目标地址)，不另建首页。以下 R72 / R13 来源是 2026-10-02 历史判断：[R72 恢复与研究交接](docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md)、[当时已记录 R72 状态](docs/R72_PRODUCTION_RECEIVING_20261002.md)。当时 R13 / Source24 资格、正式接受和研究领取仍未证，通知 ACK 不等于正式签署。[SOP-2.16 历史副本](docs/sop/OPERATING_PROFILE_SOP-2.16.md)、[SOP-2.15 归档副本](docs/SOP-2.15.md)与[03:24 归档基线](docs/STATUS_20261002_0324_BJT.md)保留原身份；固定 Drive 来源 2026-10-02 修改时点及旧读入记录见接续历史，不代表当前版本。
 
 普通同范围持续委托持续至 Owner 撤销或实质改范围，不因聊天结束或有限单任务 grant 到期自动撤销；有限单任务 grant 仍按实际对象的额度、期限和范围约束执行。审阅者本轮结束后才产生的自身 receipt / signature / Registry 消费不是本轮启动/审阅的循环前提；修时序须保留原件，不省略合法输入、适用独验或正式收尾，不由 Builder 补签。
 
-本轮用户提供的最新接续：Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受；消息接受不代证执行结果、生产治理或集成责任已移交。Cloud 任务尚未证明，不宣称已创建或运行；不再以 R72 历史“Dots 绑定未证”否定新接收事实。
+2026-10-02 接续记录：Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受，当时 Cloud 任务尚未证明。原 Source24 Cloud 任务现已实际继续工程与固定交付，任务 ID、代码提交和本任务规则读入见 [CURRENT_CONTINUATION.md](CURRENT_CONTINUATION.md)；不把消息接受、GitHub 托管或本任务读入推成生产治理、所有代理已读或集成责任移交。
 
 研究须绑定实际有效的治理 grant、资源账目、期限、范围与领取。`spent65` / H65 不续杯、不退款、不重置，不原样重跑、不复活已耗或过期子票；真实上级可分配资源另沿原 Hermes 治理链形成有界分配，不自造授权、不自签。
 
@@ -28,7 +28,7 @@
 
 - 不泄露私钥、token、账户或唯一凭据；秘密只进入经授权的受保护配置，报告仅写 `[SET]` / `[MISSING]`。不得将活数据库、原始行情、大型环境、日志或大型备份塞入仓库。
 - 不绕过已拒绝的 `02` / `403` 目标，不降级 SSH 主机密钥验证，不为完成任务自行切换网络、扩大账号或路径权限。
-- Cloud / Dots 工程复用[既有交付入口](docs/CLOUD_ENGINEERING.md)与 R72 已建 GitHub 桥，branch/commit/manifest、暂存回证、实际执行与接受分开。不走 Cloud 直连绕过拒绝；当前无新增直连必要性证据。Dot 已接受消息与实际工程领取/运行分证，Cloud 任务未证。
+- Cloud / Dots 工程复用[既有交付入口](docs/CLOUD_ENGINEERING.md)与 R72 已建 GitHub 桥，branch/commit/manifest、暂存回证、实际执行与接受分开。不走 Cloud 直连绕过拒绝；当前无新增直连必要性证据。Dot 消息接受与实际工程领取/运行分证；本任务实际工程与交付见 [CURRENT_CONTINUATION.md](CURRENT_CONTINUATION.md)，不代生产接受。
 - 基线重建时先在克隆外 `.work` 准备 Python 3.11 隔离 venv，执行标准库校验、`tests/test_baseline_guard.py` 与静态编译；不是每个后续限定任务必须重跑的清单。`tools/materialize_sources.py --source-prefix ORIGINAL --out NEW` 只向全新 `.work` 子目录恢复已收录源码/别名，不部署、不删除原件。
 - 不执行全仓库测试发现或批量导入脚本；某些导入会发送 QQ、调用模型或触发交易。主任务核对传递导入与副作用后，只运行明确选定的安全单元模块。
 - 必要网络安装不是永久禁止项：在既有授权、网络/存储预算和独立环境内可重建依赖，先核平台与 Python 3.11 兼容性。API 全环境快照安装为可选重建层，Hermes 锁定依赖另环境处理；安装本身不授权启动生产、模型、QQ 或交易。

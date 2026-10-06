@@ -4,9 +4,9 @@
 
 同一 Mission 的最新明确任务授权优先于旧基线范围条目：继续 G1/G2 工程、Cloud / Dots 工程交接及有效治理下的有界研究。历史基线排除 Cloud / Dots / 新服务 / 模型调用 / 生产，仅是导入阶段范围，不是永久规则；也不自动授予任意调用、服务启动或生产写入。
 
-按[现行 SOP-2.16](sop/OPERATING_PROFILE_SOP-2.16.md)、[R72 恢复与研究交接](R72_RECOVERY_AND_RESEARCH_HANDOFF.md)及[最新已记录 R72 状态](R72_PRODUCTION_RECEIVING_20261002.md)接续。[SOP-2.15 归档副本](SOP-2.15.md)与[03:24 归档基线](STATUS_20261002_0324_BJT.md)原样保留，不代替后续状态或实时证明。R72 已记录通知/分页修复生产采用、自然读回与通知 ACK，但 ACK 不是正式签署；R13 / Source24 接受、研究领取和新增经济 Evidence 仍未证，不由文档更新推进。
+按[本任务采用的 SOP-2.18 固定副本](https://github.com/aba415319ming/quant-fabric/blob/568d155258f7a7fd1961c68dd07926b9d5186cea/docs/sop/OPERATING_PROFILE_SOP-2.18.md)与[当前任务来源](../CURRENT_CONTINUATION.md)接续。[SOP-2.16 历史副本](sop/OPERATING_PROFILE_SOP-2.16.md)、[SOP-2.15 归档副本](SOP-2.15.md)、[R72 恢复与研究交接](R72_RECOVERY_AND_RESEARCH_HANDOFF.md)、[2026-10-02 已记录 R72 状态](R72_PRODUCTION_RECEIVING_20261002.md)及[03:24 归档基线](STATUS_20261002_0324_BJT.md)保留，不代实时证明。2026-10-02 判断为：R72 已记录通知/分页修复生产采用、自然读回与通知 ACK，但 ACK 不是正式签署；当时 R13 / Source24 接受、研究领取和新增经济 Evidence 仍未证。不由本次文档更新推进接受。
 
-共享 SOP 固定 Drive ID `1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m` 已读回，来源修改时点 `2026-10-02T07:59:21.701Z`；内容身份见[本轮接收记录](../CURRENT_CONTINUATION.md)。Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受；消息接受不等于任务完成或集成责任已移交。Cloud 任务尚未证明，不宣称已创建或运行。R13 关键路径由当前集成者负责，各子任务不竞争写面。
+2026-10-02 历史来源：共享 SOP 固定 Drive ID `1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m` 修改时点 `2026-10-02T07:59:21.701Z`，Dot 持久线程 `01a0f1a4-492a-7010-a3dd-900d27fb90f7` 已识别且消息已接受，当时 Cloud 任务尚未证明。当前原 Source24 Cloud 任务已有实际工程与固定交付，身份、规则读入和限定结果见[本轮接续记录](../CURRENT_CONTINUATION.md)；消息接受、GitHub 托管与技术复核不代任务完成、生产接受或集成责任移交。Mac 保持唯一现场集成写面。
 
 ## 源码、生产与权限分离
 
