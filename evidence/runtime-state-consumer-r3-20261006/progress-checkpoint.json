@@ -1,0 +1,41 @@
+{
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "original_branch": "codex/source24-loader-offline-20261003",
+  "scope": "same bounded readonly state consumer successor",
+  "observed_at_utc": "2026-10-06 10:56:33 UTC",
+  "own_tool_denial_observed": false,
+  "own_executor_block_observed": false,
+  "indirect_other_turn_safety_report": {
+    "turn": "01a110b2-64c3-726b-97fd-cf6dfd78bcdc",
+    "action": "UNKNOWN",
+    "not_used_for_retry_or_route_change": true
+  },
+  "last_success": {
+    "ordinary_shell_chunk": "4567bb",
+    "exit_code": 0,
+    "action": "new isolated four-role reader assembly and refusal to overwrite existing output"
+  },
+  "completed": {
+    "runtime_candidate_files": 7,
+    "new_distinct_tests": 16,
+    "first_new14": "93c3ac exit0 3.604s",
+    "affected3": "297c9c exit0 .965s",
+    "final_affected2": "09c25f exit0 .670s",
+    "control_hash3": "889a06 exit0 1.373s",
+    "assembly": "positive and negative PASS, no DB/service/config operation"
+  },
+  "r3_publication": "NOT_ATTEMPTED",
+  "r3_actual_site_1544_root_cause": "NOT_VERIFIED_NO_FIXED_DIAGNOSTIC_YET",
+  "real_missing_fields": [
+    "actual connection URI and uri=True flags",
+    "actual Python/SQLite and wrapper/native guard identity",
+    "DB/WAL/SHM presence, read/open flags, permissions and readonly mount/guard exposure",
+    "precise first SQL operation/error/denied event and existing report opener identity"
+  ],
+  "old_suites_replayed": false,
+  "provider_or_worker_calls": 0,
+  "production_writes": false,
+  "new_scheduler_service_queue_root_credentials": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN, not rewritten0"
+}

@@ -1,0 +1,17 @@
+{
+  "do_not_supply": [
+    "database or WAL body",
+    "credentials",
+    "new paid probe",
+    "new SQL run solely for this request"
+  ],
+  "need": [
+    "fixed commit/path for actual failing connection URI plus uri=True and first SQL",
+    "actual Python/SQLite and nativeguard/wrapper source identity",
+    "DB/WAL/SHM/-journal stat/read/open/mount permissions and process uid",
+    "existing actual readonly profile and original reporting opener binding"
+  ],
+  "no_actual_corruption_or_fix_inferred": true,
+  "only_original_MAC_bounded_existing_evidence_requested": true,
+  "status": "NOT_SUPPLIED_IN_THIS_CLOUD_TURN"
+}

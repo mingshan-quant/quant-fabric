@@ -1,0 +1,8 @@
+test_original_feedback_branch_business_source_scope_and_old_receipt (__main__.FeedbackTests.test_original_feedback_branch_business_source_scope_and_old_receipt) ... ok
+test_applied_push_unknown_recovers_without_new_read_or_push (__main__.FeedbackTests.test_applied_push_unknown_recovers_without_new_read_or_push) ... ok
+test_actual_gateway_lazy_service_probes_and_duplicate_return (__main__.FeedbackTests.test_actual_gateway_lazy_service_probes_and_duplicate_return) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.373s
+
+OK

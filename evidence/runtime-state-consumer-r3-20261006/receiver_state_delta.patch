@@ -1,0 +1,17 @@
+--- accepted-r2/hub_github_delivery.py
++++ r3/hub_github_delivery.py
+@@ -596,6 +596,14 @@
+                                 'status': receipt['status']})
+             status.update(status='COMPLETED', control_commit=control_commit, deliveries=results,
+                           already_completed=completed)
++            if 'state_request' in queue:
++                try:
++                    import sys
++                    from state_gateway import handle
++                    status['readonly_state'] = handle(sys.modules[__name__], git, config, queue, control_commit)
++                except Exception as exc:
++                    status['readonly_state'] = {'status':'FAILED_CLOSED_OR_UNKNOWN',
++                        'reason':'STATE_COMPANION_UNAVAILABLE', 'error_class':type(exc).__name__}
+         except (ValueError, OSError, subprocess.SubprocessError, KeyError, TypeError) as exc:
+             status.update(status='FAILED_CLOSED', reason=str(exc) if isinstance(exc, ValueError) else type(exc).__name__)
+         atomic(status_path, encode(status))

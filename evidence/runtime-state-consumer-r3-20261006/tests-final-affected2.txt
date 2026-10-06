@@ -1,0 +1,7 @@
+test_response_wrong_request_hash_time_authority_rejected (__main__.ReaderTests.test_response_wrong_request_hash_time_authority_rejected) ... ok
+test_original_feedback_branch_business_source_scope_and_old_receipt (__main__.FeedbackTests.test_original_feedback_branch_business_source_scope_and_old_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.670s
+
+OK

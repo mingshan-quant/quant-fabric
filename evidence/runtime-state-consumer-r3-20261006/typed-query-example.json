@@ -1,0 +1,13 @@
+{
+  "audience": "private_repository_1400728485_project",
+  "request": {
+    "issued_at": "2026-10-06T00:00:00Z",
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "operation": "project_runtime_state_readonly",
+    "request_id": "SYNTHETIC_READONLY_STATUS_EXAMPLE",
+    "schema": "quant-fabric/runtime-visibility-request/1",
+    "task_ids": []
+  },
+  "schema": "quant-fabric/runtime-state-query/1",
+  "target": "cloud-hub-01"
+}

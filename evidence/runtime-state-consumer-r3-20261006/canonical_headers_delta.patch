@@ -1,0 +1,25 @@
+--- frozen-r1/canonical_headers.py
++++ r3/canonical_headers.py
+@@ -11,7 +11,7 @@
+ 
+ from runtime_visibility import bounded, digest, iso, observation, require
+ 
+-VERSION = 'canonical_headers_r1'
++VERSION = 'canonical_headers_r3'
+ TASK_FIELDS = {
+     'task_id': '$.task_id', 'task_type': '$.task_type', 'status': '$.status',
+     'claim_id': '$.claim_id', 'node_id': '$.node_id', 'target_node': '$.target_node',
+@@ -112,9 +112,12 @@
+                 require(len(results)<=2, 'RESULT_HEADER_MULTIPLICITY')
+                 data['rows'].extend(decode(v,RESULT_FIELDS,'result') for v in results)
+         require(len(data['rows'])<=256 and time.monotonic()<deadline, 'HEADER_TOTAL_BUDGET')
+-    except (sqlite3.Error,ValueError,TypeError,KeyError,OverflowError):
++    except (sqlite3.Error,ValueError,TypeError,KeyError,OverflowError) as exc:
+         status, reason = 'UNKNOWN', 'CANONICAL_QUERY_OR_BUDGET_OR_HEADER_FAILURE'
+         data = {**data,'rows':[],'truncated':True,'watermark':None}
++        if isinstance(exc,sqlite3.Error):
++            data['sqlite_failure'] = {'code':getattr(exc,'sqlite_errorcode',None),
++                'name':getattr(exc,'sqlite_errorname',None)}
+     finally:
+         # Rollback is read-snapshot cleanup, not ledger mutation. Deadline may
+         # already have elapsed, so detach progress before cleanup.

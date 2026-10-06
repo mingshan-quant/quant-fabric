@@ -1,0 +1,8 @@
+test_existing_readable_readonly_wal_visible_no_three_file_change (__main__.ReaderTests.test_existing_readable_readonly_wal_visible_no_three_file_change) ... ok
+test_zero_length_checkpointed_wal_is_supported_not_new_gate (__main__.ReaderTests.test_zero_length_checkpointed_wal_is_supported_not_new_gate) ... ok
+test_actual_gateway_lazy_service_probes_and_duplicate_return (__main__.FeedbackTests.test_actual_gateway_lazy_service_probes_and_duplicate_return) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.965s
+
+OK

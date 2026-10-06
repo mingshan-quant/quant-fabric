@@ -1,0 +1,19 @@
+test_ack_loss_after_confirmed_push_recovers_remote_witness (__main__.FeedbackTests.test_ack_loss_after_confirmed_push_recovers_remote_witness) ... ok
+test_applied_push_unknown_recovers_without_new_read_or_push (__main__.FeedbackTests.test_applied_push_unknown_recovers_without_new_read_or_push) ... ok
+test_control_snapshot_mismatch_no_read_publish (__main__.FeedbackTests.test_control_snapshot_mismatch_no_read_publish) ... ok
+test_missing_runner_and_no_state_request_are_explicit (__main__.FeedbackTests.test_missing_runner_and_no_state_request_are_explicit) ... ok
+test_original_feedback_branch_business_source_scope_and_old_receipt (__main__.FeedbackTests.test_original_feedback_branch_business_source_scope_and_old_receipt) ... ok
+test_same_request_id_changed_business_bytes_conflict_no_read (__main__.FeedbackTests.test_same_request_id_changed_business_bytes_conflict_no_read) ... ok
+test_actual_mapped_source_and_binary_pins_before_child (__main__.ReaderTests.test_actual_mapped_source_and_binary_pins_before_child) ... ok
+test_existing_readable_readonly_wal_visible_no_three_file_change (__main__.ReaderTests.test_existing_readable_readonly_wal_visible_no_three_file_change) ... ok
+test_live_wal_transaction_consistent_across_writer_commit (__main__.ReaderTests.test_live_wal_transaction_consistent_across_writer_commit) ... ok
+test_missing_schema_reports_native_code_not_zero (__main__.ReaderTests.test_missing_schema_reports_native_code_not_zero) ... ok
+test_missing_sidecar_unknown_no_create_or_immutable_fallback (__main__.ReaderTests.test_missing_sidecar_unknown_no_create_or_immutable_fallback) ... ok
+test_response_wrong_request_hash_time_authority_rejected (__main__.ReaderTests.test_response_wrong_request_hash_time_authority_rejected) ... ok
+test_writable_profile_rejected_before_sql (__main__.ReaderTests.test_writable_profile_rejected_before_sql) ... ok
+test_wrong_target_operation_paths_schema_no_reader (__main__.ReaderTests.test_wrong_target_operation_paths_schema_no_reader) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 3.604s
+
+OK

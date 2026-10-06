@@ -1,0 +1,21 @@
+{
+  "actual_site_diagnostic_needed": true,
+  "native_VFS_attempts_of_O_RDWR_not_proven_absent": true,
+  "no_permission_or_checkpoint_or_copy_changes": true,
+  "selected_route": "existing official mode=ro/cache=private, query_only ON, connection-local temp_store MEMORY, original fixed SQL single transaction; existing readable WAL/SHM under OS nonwrite exposure",
+  "sources": [
+    {
+      "contract": ">=3.22 supports readonly WAL with existing readable WAL/SHM; a read transaction has a consistent WAL end mark; active WAL is part of persistent state",
+      "read_at": "2026-10-06",
+      "url": "https://www.sqlite.org/wal.html#read_only_databases"
+    },
+    {
+      "contract": "mode=ro opens readonly; immutable skips locks/change detection and is inappropriate for actively changing files; no immutable/nolock candidate fallback",
+      "url": "https://www.sqlite.org/uri.html"
+    },
+    {
+      "contract": "1544 denotes missing directory permission needed to create a journal as a write prerequisite; code alone does not establish the onsite cause or corruption",
+      "url": "https://www.sqlite.org/rescode.html#readonly_directory"
+    }
+  ]
+}
