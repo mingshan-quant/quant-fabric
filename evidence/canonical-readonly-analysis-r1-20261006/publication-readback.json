@@ -1,0 +1,38 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "587bd51a28d563ce25947dc73632791e41e271e2",
+  "payload_tree": "8d25a08b7ac34cd0b3e9716c50776825a980a7e4",
+  "matching_payload_members": 3,
+  "total_bytes": 19713,
+  "files": [
+    {
+      "path": "evidence/canonical-readonly-analysis-r1-20261006/ANALYSIS.md",
+      "size_bytes": 8418,
+      "sha256": "3d5fc3edd95e7231845dd0907e3dc858ff248440b93316961f05f6b5ebb028f0",
+      "blob_id": "3dec94645e3faf8bc3a68b39d731d818690fd255",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/canonical-readonly-analysis-r1-20261006/findings.json",
+      "size_bytes": 6526,
+      "sha256": "92ecd4372476d2fc7957da7cffb8fe00984a00e0f22811af03b7e01019252f77",
+      "blob_id": "d9e603d7198826f723461c25bdb7256dbfb9a86b",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/canonical-readonly-analysis-r1-20261006/source-index.json",
+      "size_bytes": 4769,
+      "sha256": "dfa408b621e80544b0e0c8f91abe40a2a940e2f98ca2cba87fd673e7b35a2ca5",
+      "blob_id": "1c44b3f8c3b99a25fcf42e1ae6ab35f2706e2454",
+      "exact_content_match": true
+    }
+  ],
+  "actual_source": "Native full fetch_file at fixed payload commit; exact local frozen content and Git blob IDs",
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "production_execution": false
+}

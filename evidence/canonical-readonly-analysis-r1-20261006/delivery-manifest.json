@@ -1,0 +1,46 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-canonical-readonly-analysis-r1-custody-20261006",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "587bd51a28d563ce25947dc73632791e41e271e2",
+  "tree": "8d25a08b7ac34cd0b3e9716c50776825a980a7e4",
+  "construction_parent": "d72eeb7a8f6b8dcaa854a998dbcc8d7f4f32b506",
+  "files": [
+    {
+      "path": "evidence/canonical-readonly-analysis-r1-20261006/ANALYSIS.md",
+      "size_bytes": 8418,
+      "sha256": "3d5fc3edd95e7231845dd0907e3dc858ff248440b93316961f05f6b5ebb028f0"
+    },
+    {
+      "path": "evidence/canonical-readonly-analysis-r1-20261006/findings.json",
+      "size_bytes": 6526,
+      "sha256": "92ecd4372476d2fc7957da7cffb8fe00984a00e0f22811af03b7e01019252f77"
+    },
+    {
+      "path": "evidence/canonical-readonly-analysis-r1-20261006/source-index.json",
+      "size_bytes": 4769,
+      "sha256": "dfa408b621e80544b0e0c8f91abe40a2a940e2f98ca2cba87fd673e7b35a2ca5"
+    }
+  ],
+  "payload_members": 3,
+  "total_bytes": 19713,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "qualification": "OFFLINE_SOURCE_ANALYSIS_ONLY_CANONICAL_NOT_REPAIRED",
+  "source_guard_changes": 0,
+  "db_sql_sidecar_operations": 0,
+  "tests_rerun": 0,
+  "new_typed_requests": 0,
+  "provider_worker_calls": 0,
+  "finance": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "actual_routing": "NOT_EXPOSED",
+  "recipient": "Original Mac onsite and canonical source owner; Dot independent result/control consumer"
+}
