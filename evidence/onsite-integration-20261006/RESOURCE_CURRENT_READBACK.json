@@ -1,0 +1,112 @@
+{
+  "observed_at_utc": "2026-10-06T12:46:08.119926+00:00",
+  "source_reads_only": true,
+  "provider_calls": 0,
+  "worker_runs": 0,
+  "rows": [
+    {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "bytes": 5261,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "top_keys": [
+        "asset",
+        "batch_id",
+        "budget",
+        "canonical_floor",
+        "consumer_version",
+        "continuation",
+        "enabled",
+        "expires_at",
+        "finite_allocation",
+        "material_contract",
+        "mission_source",
+        "model_consumption",
+        "no_automatic_budget_refill",
+        "no_automatic_economic_retry",
+        "no_automatic_promotion",
+        "no_real_funds",
+        "not_before",
+        "old_allocations_modified",
+        "owner_contract",
+        "policy_id",
+        "prompt_contract",
+        "proposal_interface",
+        "research_only",
+        "research_profile",
+        "resource_bound",
+        "review_consumer",
+        "risk_limits",
+        "sample_class",
+        "schema_version",
+        "sop_source",
+        "stop_conditions",
+        "template",
+        "worker_identity",
+        "worker_version"
+      ],
+      "allowed_policy_fields": {
+        "policy_id": "economic-loop-c01-finite-governed-successor-12",
+        "schema_version": "research_development_supply_v1",
+        "expires_at": "2026-10-07T13:49:29Z",
+        "not_before": "2026-10-01T13:49:29Z",
+        "budget": {
+          "max_concurrent_executions": 1,
+          "max_economic_executions": 1,
+          "max_model_seconds": 300,
+          "max_proposals": 2,
+          "max_task_seconds": 1800
+        }
+      }
+    },
+    {
+      "path": "09_configs/research_programs_v1.json",
+      "bytes": 10351,
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "development_supply": {
+        "consumer_migration": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+          "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+        },
+        "enabled": true,
+        "initial_material": {
+          "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+          "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+        },
+        "initial_transport_admission_enabled": false,
+        "material_reopen_admission_enabled": false,
+        "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+        "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+      }
+    },
+    {
+      "path": "11_packages/github-delivery/latest.json",
+      "bytes": 738,
+      "sha256": "9db34d8f014cbafcd0e020c43e62454b75508dedded9ffd9cc32d37558550e15",
+      "status_fields": {
+        "status": "COMPLETED",
+        "control_commit": "20a894498323c1e598f4646a9df3fad255c34c28",
+        "trigger": "hub_cognitive_observer",
+        "attempt_epoch": 1791289801.7170694,
+        "readonly_state": null
+      }
+    },
+    {
+      "path": "04_reports/github_delivery_receiver_install/receipt.json",
+      "bytes": 815,
+      "sha256": "e052855d77734f05196f860fe6dd85100b22349a063dfaba717bd1a17270aa82",
+      "binding": {
+        "config_sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+        "independent_acceptance": false,
+        "installed_at_utc": "2026-10-06T09:28:02.847623+00:00",
+        "observer_preimage_sha256": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+        "observer_sha256": "6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19",
+        "preimage": "/opt/quant-fabric/04_reports/github_delivery_receiver_install/observer-6bdd6f5d22b6c1d0720de7165fe8470c74a8bea6aa31daffbc99cee0cb9d5c19.py",
+        "production_execution": false,
+        "receiver_sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f",
+        "scheduler_added": false,
+        "schema": "quant-fabric/github-receiver-install/1",
+        "transaction": "d86b6685a397f02404d0bebf5c1537b97b6e19121321f23dfd8f7b3ac134b704"
+      }
+    }
+  ]
+}

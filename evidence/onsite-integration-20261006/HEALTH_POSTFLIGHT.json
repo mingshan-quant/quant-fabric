@@ -1,0 +1,31 @@
+{
+  "observed_at_utc": "2026-10-06T13:42:08.911578+00:00",
+  "worker_source": {
+    "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "bytes": 16420,
+    "sha256": "1bf78663c3cab20f85e2b9c6646783d0b573cbeeec3af68d823837576883a038"
+  },
+  "local_01": {
+    "last_seen": "2026-10-06T13:41:44.515753+00:00",
+    "current_task": "",
+    "current_claim_id": "",
+    "current_mode": "medium",
+    "runtime_pid": 2968,
+    "canonical_runtime_observed_at": "2026-10-06T13:41:45.703514+00:00",
+    "canonical_runtime_freshness_proven": true,
+    "canonical_authoritative": true
+  },
+  "services": {
+    "cloud-hub-api.service": "active",
+    "quant-fabric-self-operating-daemon.service": "active",
+    "hermes-gateway-cloud-hub.service": "active",
+    "crond.service": "active"
+  },
+  "qualification_units": {
+    "qf-material-preflight-20261006-r2": "MainPID=0\nControlPID=0\nActiveState=inactive\nSubState=dead\n",
+    "qf-r6-construct-parent-20261006": "MainPID=0\nControlPID=0\nActiveState=active\nSubState=exited\n",
+    "qf-r6-construct-reader-20261006": "MainPID=0\nControlPID=0\nActiveState=active\nSubState=exited\n"
+  },
+  "df": "Filesystem       1B-blocks        Used  Available Use% Mounted on\n/dev/vda3      41881894912 33642270720 6303981568  85% /\n",
+  "no_worker_dispatch": true
+}

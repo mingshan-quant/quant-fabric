@@ -1,0 +1,195 @@
+{
+  "schema": "quant-fabric/builder-custody-manifest/1",
+  "task": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "scope": "actual material semantics, R7 independent tooling repair, readonly deployment/natural partial feedback; not fullMission/signature/grant/profit",
+  "files": [
+    {
+      "path": "HEALTH_POSTFLIGHT.json",
+      "size_bytes": 1307,
+      "sha256": "38943f6c03a3d3125f01e8e2613cbf2c08299e8240d0b9119ef053d8127fa7b1"
+    },
+    {
+      "path": "KNOWLEDGE_COVERAGE.json",
+      "size_bytes": 1393,
+      "sha256": "046ef641c16914b5e3ec0b1e38046873ac8b0bd4ec01dc003b8612b7dd3289a0"
+    },
+    {
+      "path": "KNOWLEDGE_RECONCILIATION.md",
+      "size_bytes": 2335,
+      "sha256": "2117efec2664f1a03bd7dadfd985a673acc33ce78454627484944e9a2ce21eb9"
+    },
+    {
+      "path": "NATURAL_RECEIVER_TERMINAL.json",
+      "size_bytes": 1428,
+      "sha256": "4b533dcbd69beb850df0fd2c3f1ad4d6fe38aa0cf174b67a37629e9c64e08a53"
+    },
+    {
+      "path": "NATURAL_STATE_RESPONSE.json",
+      "size_bytes": 9757,
+      "sha256": "48c6e71ce6fb39cdb176255cea97bf31d5609c35e446e016e91b71fbe676d561"
+    },
+    {
+      "path": "RECEIVED.md",
+      "size_bytes": 1491,
+      "sha256": "0179f15a54c77440c8b4eab75e6852089d0362404104b9a80b8d96f0055bb0cb"
+    },
+    {
+      "path": "RESOURCE_CURRENT_READBACK.json",
+      "size_bytes": 4452,
+      "sha256": "f52d866d12082df2b7d2b9ab12604dddddd36b1fba1202b8a97e15e93f4e7d90"
+    },
+    {
+      "path": "STAGE_RETURN.md",
+      "size_bytes": 5538,
+      "sha256": "2cb8866318b09e0e65bc868d6ab681a326d26f3f62da3c2736e3e487bc3aa32f"
+    },
+    {
+      "path": "material-preflight/ACTUAL_RESULT.json",
+      "size_bytes": 19861,
+      "sha256": "4cae8aa510f3040f82edbfab0ee2a2ee3024033efbec9edbe13acad1c460f038"
+    },
+    {
+      "path": "material-preflight/ACTUAL_UNIT_EVIDENCE_FULL.json",
+      "size_bytes": 18113,
+      "sha256": "dd61615a8868825cb11ed02377ec497b428370f0fffad3f0d465313cb7b4b1df"
+    },
+    {
+      "path": "material-preflight/LAUNCH_SPEC.json",
+      "size_bytes": 1378,
+      "sha256": "7c80e36ba1d3c09ee533ba6f3b25b4ecae8fed0ee2cc75bcde1e7faf2397663b"
+    },
+    {
+      "path": "material-preflight/README.md",
+      "size_bytes": 1580,
+      "sha256": "7290469a6a2365fe8fe51ab9d835fb22ab5b253b1f7a22bb85ef41f26f5f110e"
+    },
+    {
+      "path": "material-preflight/qualify_material.py",
+      "size_bytes": 5706,
+      "sha256": "866c4643a765c131ca95aa1dd1d0129367db6d28d321b15270ab05695ff70740"
+    },
+    {
+      "path": "r6-independent-review/REVIEW.md",
+      "size_bytes": 8919,
+      "sha256": "6072211302e4d30c9603a294dd9d053b65e77353b0e5505a14dd68a2dfca3a99"
+    },
+    {
+      "path": "r6-independent-review/bounded-evidence.json",
+      "size_bytes": 1579,
+      "sha256": "a482839b7661f0ad9685fec9313a50b8b160e17aad61eb10160d86415fd067aa"
+    },
+    {
+      "path": "r6-independent-review/bounded_review.py",
+      "size_bytes": 10654,
+      "sha256": "a15693e462dde9a651f38d30de82d92fbb1725ec2a95db4ec7f92f7a22e3c38e"
+    },
+    {
+      "path": "r6-independent-review/r7-incremental-review/REVIEW.md",
+      "size_bytes": 5925,
+      "sha256": "3aa57fb41950a54ac8f23d2a599a4752421b6a77a099ed963ae06f247f7478b8"
+    },
+    {
+      "path": "r6-independent-review/r7-incremental-review/evidence.json",
+      "size_bytes": 2825,
+      "sha256": "893790ffd49dc3bd4022bfef933324bfa14fea0c29a408200a451f2b4638a7bc"
+    },
+    {
+      "path": "r6-independent-review/r7-incremental-review/onsite-section-opinion.json",
+      "size_bytes": 4416,
+      "sha256": "283e790793f6a06155dd5621303de454273c5850c04b6f58248aa456cb0b487d"
+    },
+    {
+      "path": "r6-independent-review/r7-incremental-review/result.json",
+      "size_bytes": 3245,
+      "sha256": "739a98f1e2a72f370b63c8089e060a5e3cb94e5bdb77f9bb14fdb56fbbc8534b"
+    },
+    {
+      "path": "r6-independent-review/r7-incremental-review/verify_increment.py",
+      "size_bytes": 15015,
+      "sha256": "16c81cb731d0cbde0bdcdb6996fe07a9ac02806eab31cbbcb3d163e53e30e43f"
+    },
+    {
+      "path": "r6-independent-review/result.json",
+      "size_bytes": 6177,
+      "sha256": "e036913c0b4e8c381ca5d0ffd4ea1f41ba91f17a0ac4f5c7141865179516bcff"
+    },
+    {
+      "path": "read-only-launcher-source/CONTRACT.md",
+      "size_bytes": 2345,
+      "sha256": "572f93f8691096614d6363eba9461871a8572996c777aefae3b4bd4d6eb5b64b"
+    },
+    {
+      "path": "read-only-launcher-source/FIXED_FILTER_INSTRUCTIONS.json",
+      "size_bytes": 8195,
+      "sha256": "29bd25e340bea6ed56f86be2f2add318416f98f68e7fd64dafef3f33a5c933f8"
+    },
+    {
+      "path": "read-only-launcher-source/FIXED_READONLY_CHILD.py",
+      "size_bytes": 6088,
+      "sha256": "e5092c1ce75c2d50cba6ff1665536c200d538c75e365e873f21ac3089d074f22"
+    },
+    {
+      "path": "read-only-launcher-source/PARENT_INTERPRETER.json",
+      "size_bytes": 716,
+      "sha256": "d45e61e85bf75fe4c04af65d87495337a5197db492ad62b15ab5db27dd08ce74"
+    },
+    {
+      "path": "runtime-r6/ACTUAL_CONSTRUCTION_UNITS.json",
+      "size_bytes": 12004,
+      "sha256": "1ab3bff21eb5a712142c9b3feb9ad7bb1b8609efced1f03c1c843f2bbf219acc"
+    },
+    {
+      "path": "runtime-r6/qualify_construct.py",
+      "size_bytes": 6021,
+      "sha256": "df0ca1c8ca766cf292d07e9b8047439a306ab396d99b869e6f6563efc1b25a70"
+    },
+    {
+      "path": "runtime-r7/ACTUAL_16_TARGET_READBACK.json",
+      "size_bytes": 4578,
+      "sha256": "5ad0b64d4b16c59c7d1a5135be3e06785ae150cdc866386b8189f1c90faaa596"
+    },
+    {
+      "path": "runtime-r7/ACTUAL_ADOPTION_RESULT.json",
+      "size_bytes": 1640,
+      "sha256": "a3931536e1b226d49133083ab576b2a1c63a336604912af266b609557f98c13f"
+    },
+    {
+      "path": "runtime-r7/ACTUAL_CONSTRUCTION_UNITS.json",
+      "size_bytes": 12017,
+      "sha256": "1729e459ce96e37f2911cc6acb4eee4fabf3943e316485b31714d24d0fd4e108"
+    },
+    {
+      "path": "runtime-r7/ACTUAL_PARENT_CHILD_SECTION.json",
+      "size_bytes": 12908,
+      "sha256": "c64a64e701e6ec2da8d072b36f743264040441edabbdc0fb2a3106221fb55c70"
+    },
+    {
+      "path": "runtime-r7/PARENT_CHILD_LAUNCH_SPEC.json",
+      "size_bytes": 2431,
+      "sha256": "b9eb293a05baf8d8d9c721318869c4a2f9887a77f60e7eb90d8df682f11b9d65"
+    },
+    {
+      "path": "runtime-r7/adopt_readonly_state.py",
+      "size_bytes": 2471,
+      "sha256": "9b6a194708ddbea808e93d6f7c289a6cbda22f28f3718cdb1414da9e71aae8da"
+    },
+    {
+      "path": "runtime-r7/prepare_namespace.py",
+      "size_bytes": 1537,
+      "sha256": "7edd5d6ee95475e17966706ac79c955fa63d99385733e462f3f8ea9701963c9f"
+    },
+    {
+      "path": "runtime-r7/qualify_construct_r7.py",
+      "size_bytes": 6128,
+      "sha256": "dc08b1d0a1f83c6a006d19bdfab1cd11b76532dc0876d1a6f2d9db17fe5c8fdb"
+    },
+    {
+      "path": "runtime-r7/qualify_parent_child.py",
+      "size_bytes": 3093,
+      "sha256": "6a1b22021b64e2f8cc4761b446dc06051f107d2246a8faa4a6ff48b06b62b753"
+    }
+  ],
+  "members": 37,
+  "total_bytes": 215266,
+  "hermes_final_accepted": false
+}

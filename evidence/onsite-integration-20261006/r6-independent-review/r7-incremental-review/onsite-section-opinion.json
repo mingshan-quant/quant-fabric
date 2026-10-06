@@ -1,0 +1,50 @@
+{
+  "schema": "r7-independent-onsite-section-proof-opinion/1",
+  "review_scope": "Only four newly supplied local section records/scripts; same independent reviewer; no source rereview or tests",
+  "decision": "LIMITED_PARENT_CHILD_SECTION_PROOF_CONSISTENT",
+  "overclaim_assessment": "No overclaim in the recorded section-only PASS and typed partial. It must not be described as successful canonical DB collection, production acceptance, or full-chain/timing PASS.",
+  "source_sha256": {
+    "ACTUAL_PARENT_CHILD_SECTION.json": "c64a64e701e6ec2da8d072b36f743264040441edabbdc0fb2a3106221fb55c70",
+    "PARENT_CHILD_LAUNCH_SPEC.json": "b9eb293a05baf8d8d9c721318869c4a2f9887a77f60e7eb90d8df682f11b9d65",
+    "qualify_parent_child.py": "6a1b22021b64e2f8cc4761b446dc06051f107d2246a8faa4a6ff48b06b62b753",
+    "prepare_namespace.py": "7edd5d6ee95475e17966706ac79c955fa63d99385733e462f3f8ea9701963c9f"
+  },
+  "observed_record": {
+    "unit": "qf-r7-parent-child-20261006.service",
+    "invocation_id": "b6383f71904a441b8e1b24b29a731eb1",
+    "parent_pid": 3539838,
+    "parent_entry": "/root/.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/bin/python3.11",
+    "elapsed_seconds": 1.4091081973165274,
+    "PID_invocation_success_exit_and_elapsed_consistent": true,
+    "status": "ACTUAL_BOUND_PARENT_AND_PROTECTED_CHILD_SECTION_PASS",
+    "typed_status": "OBSERVED_WITH_GAPS",
+    "canonical_status": "UNKNOWN",
+    "canonical_diagnostic": "FileNotFoundError",
+    "canonical_counts_and_watermark": "null; not successful canonical/WAL reading and not zero counts",
+    "services_and_report_summary": "NOT_CONNECTED",
+    "natural_queue_receipt": "NOT_VERIFIED",
+    "typed_production_source_writes": 0,
+    "typed_model_provider_worker_calls": 0,
+    "independent_acceptance": false
+  },
+  "execution_path_assessment": {
+    "parent_section": "qualify_parent_child.py:20-25 pins parent_launch bytes and calls actual prepare at proposed /opt root; returned bound path then supplies actual reader.run at lines 35-38, validates typed response and bound identity",
+    "child_and_147_filter": "Supported indirectly by successful return through the previously fixed protected reader path, not a new independent kernel experiment. Raw child PID, actual reader entry/binary SHA and protection envelope are not separately retained in this result; do not claim standalone direct audit of those fields from this JSON alone.",
+    "namespace": "Launch spec specifies three process-local read-only overlays for scripts, github-delivery config and install report; none overlays 14_ledgers. Unit property record confirms strict system protection, read-only home, private network and NoNewPrivileges. Mount table/full bind-property readback was not supplied.",
+    "writes": "During unit execution the launch spec limits the ordinary filesystem writable exception to QA tmp; stdout/journal collection is expected. prepare_namespace itself writes QA fixture files before launch. This is not an independently measured host-wide zero-write audit.",
+    "receipt": "prepare_namespace.py:24-29 creates explicit isolated-binding-fixture with qualification_fixture_only, independent_acceptance=false and not_a_governance_or_runtime_receipt=true; no fabricated grant/signature",
+    "private_config_and_DB": "Fixture config is drawn from prior builder images and not printed. Private-field preservation is inherited/reported construction evidence, not reverified here; no private bytes read. No ledger overlay or DB-copy operation appears in these two scripts/spec. Typed canonical failure prevents claiming a successful actual DB read."
+  },
+  "not_qualified_by_this_proof": [
+    "whole observer.main/receiver.run, Git dispatch or natural feedback",
+    "complete original 45s/50s chain or end-to-end timeout guarantee",
+    "production installed namespace equivalence or production permission/VFS/WAL behavior",
+    "new research/financial/resource/governance acceptance"
+  ],
+  "main_status_user_reported_only": "Owner ordinary authority CAS installed ReadOnlyAdapter at 14:18; Dot new query at 14:22 awaiting natural 14:30 feedback. These claims were not independently checked; no review authorization or acceptance is inferred.",
+  "production_ACCEPTED": false,
+  "Hermes_Registry_grant_signature": false,
+  "Hub_or_external_access": false,
+  "candidate_or_QA_scripts_executed": false,
+  "existing_review_artifacts_changed": false
+}

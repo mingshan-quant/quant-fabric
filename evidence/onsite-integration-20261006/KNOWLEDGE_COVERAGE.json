@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/knowledge-and-handoff-coverage/1",
+  "google01": {
+    "id": "1QWWoN_6tvbxXa86aaEW6Mv2Akb_fGdJC",
+    "bytes": 5538,
+    "sha256": "2cb8866318b09e0e65bc868d6ab681a326d26f3f62da3c2736e3e487bc3aa32f",
+    "complete_raw_cmp": true,
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+  },
+  "owner_input": {
+    "original_bytes": 15130,
+    "sha256": "d7ff871fa9369da27933aaaf1f6868c4ff01d39fc84074d3db0bbc884ea6367e",
+    "already_exact_in_existing01": "1zUJWWmTn31XQWV3O0TUtbImfEesSepBV",
+    "duplicated_upload": false
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "summary_readback": true,
+    "full_backup": false,
+    "agent_adoption_not_implied": true
+  },
+  "folders_metadata": {
+    "01": 349,
+    "02": 181,
+    "03": 22
+  },
+  "selected_full03": 15,
+  "remaining_history03_not_full_read": 7,
+  "rendered_text_unique_groups": 15,
+  "denied02_or_main_or_old_root_correction_not_proxied": true,
+  "canonical_acceptance": false,
+  "natural_feedback": {
+    "commit": "825a479be85a769f9617328c8574f52936ffa6db",
+    "control_commit": "982d21bad668f5180f2cf230ef730ab0d3c29fb6",
+    "status": "STATE_RETURNED_OBSERVED_WITH_GAPS",
+    "builder_readback": true,
+    "dot_consumption": "verify original native path; sending not enough"
+  }
+}

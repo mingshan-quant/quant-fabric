@@ -1,0 +1,37 @@
+{
+  "observed_at_utc": "2026-10-06T14:32:37.996278+00:00",
+  "latest": {
+    "already_completed": [
+      {
+        "delivery_identity": "7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df",
+        "feedback_commit": "01ade16e2c0dbc35ea394fbd54357f66ad989ccc",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "9cf3b6181b2769fc464467ccb0c62c9b45797ff9ad5e7397592126feec5f43a4",
+        "feedback_commit": "695a36cc692a5214a16943a4dce309a3930511f7",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      }
+    ],
+    "attempt_epoch": 1791297003.9388134,
+    "control_commit": "982d21bad668f5180f2cf230ef730ab0d3c29fb6",
+    "deliveries": [],
+    "economic_evidence_created": false,
+    "production_execution": false,
+    "readonly_state": {
+      "business_identity": "d4854d0968320c8c436df7514c6d566040da3e6dfbd88e513fa8dbd680252ae4",
+      "collected_at": "2026-10-06T14:30:24.767954+00:00",
+      "control_source_commit": "982d21bad668f5180f2cf230ef730ab0d3c29fb6",
+      "custody_acceptance_or_claim": false,
+      "feedback_commit": "825a479be85a769f9617328c8574f52936ffa6db",
+      "model_or_provider_or_worker_calls": 0,
+      "read_status": "OBSERVED_WITH_GAPS",
+      "request_branch": "codex/hub-deliveries",
+      "status": "STATE_RETURNED"
+    },
+    "status": "COMPLETED",
+    "trigger": "hub_cognitive_observer"
+  },
+  "states": [],
+  "processes": []
+}
