@@ -1,0 +1,107 @@
+{
+  "schema": "quant-fabric/hermes-governance-intake-material/1",
+  "status": "UNSUBMITTED_MATERIAL_NOT_TASK_OR_GRANT",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "original_root_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "original_mac_integrator": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "recipient": "Original cloud-hub-01 / Hermes formal issuer and decision owner",
+  "question": "Does an existing exact accepted Source24 scope/current-target decision allow deterministic applicable verification/consumption, with successor12 historical reservation preserved and no research admission or paid call?",
+  "decision_lanes": {
+    "existing_successor12_historical_verification": "DETERMINISTIC_EXISTING_CONSUMER_NO_NEW_MODEL",
+    "new_Source24_hash_acceptance": "NOT_COVERED_BY_ORIGINAL_REGISTRATION_ACCEPTANCE",
+    "research_admission": "NOT_PROVEN_GATES_FALSE_002_FORBIDDEN",
+    "new_model_governance_start": "HELD_NO_APPLICABLE_FIRST_CALL_RESOURCE"
+  },
+  "current_root": {
+    "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+    "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "pointer_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+    "provenance": "Mac attributed actual readback projection"
+  },
+  "known_current_scope_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+    "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+    "basis": "prior fixed6a180c62 RESOURCE_CURRENT_READBACK; do not treat as newly reauthenticated"
+  },
+  "engineering_material": {
+    "commit": "269a742f25184fe4c8168ea2402eea883e3f94b4",
+    "manifest_path": "evidence/g1-consumer-preparation-r1-20261006/delivery-manifest.json",
+    "manifest_sha256": "bc455cdd1e04b349155f661fddd8fce3d2b18744aa306c906d182625befa2721",
+    "purpose": "limited offline precheck/business trace, NOT runtime Source24 target"
+  },
+  "original_finite_bindings": {
+    "decision": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/decision.json",
+      "sha256": "c19d0d9ee0dd6667d57ab5a6f5642fb508fd5db006f56e7401c95a717b1ded43"
+    },
+    "resource": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/resource.json",
+      "sha256": "8e562bffeb753239d75546a79cb0a914a4d5fe5fb8fc147393adac9231388c27"
+    },
+    "receiving": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/receiving.json",
+      "sha256": "87564b789ce77e83987af9e4d3f1b2ebe3da59ada95e3d32c839bf65e2527688"
+    },
+    "qualification": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/qualification/registration/registration-qualification.json",
+      "sha256": "1de99d66c04a2cd637337afd8fcde1325fb75eb266ba7f33c69082cd6b1d8be0"
+    },
+    "policy": {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    }
+  },
+  "requested_original_handling": [
+    "Choose exact current action and runtime target manifest/scope; do not confuse offline custody target",
+    "Receive/review material without needing its future own signature",
+    "Use existing verifier for identical applicable signed scope before proposing new model",
+    "Bind original request/task/admit/claim/result consumer and return original event identities",
+    "Keep all gate, financial and001002 restrictions until separately applicable original decision"
+  ],
+  "missing_actual_objects": [
+    {
+      "stage": "REQUEST",
+      "object": "current exact action + target + downstream consumer + novelty/info value/risk/cost/expiry/execution node/evidence contract; native registration identity/route",
+      "state": "NOT_ESTABLISHED"
+    },
+    {
+      "stage": "ADMIT_CLAIM",
+      "object": "existing original native Hub admission/claim contract/source and actual task/claim/lease or decline identity",
+      "state": "NOT_ESTABLISHED_NOT_PROVEN_ABSENT"
+    },
+    {
+      "stage": "RESULT_CONSUMER",
+      "object": "actual receiving/result binding and original deterministic consumer + current Registry projection",
+      "state": "NOT_ESTABLISHED_FOR_CURRENT_ACTION"
+    }
+  ],
+  "model_branch_only": {
+    "start_permission": false,
+    "actual_payer_or_upstream_allocation": null,
+    "currency": null,
+    "maximum_total_monetary_cost": null,
+    "not_before": null,
+    "expires_at": null,
+    "provider_model_host_and_dated_price": null,
+    "maximum_cumulative_wire_requests_including_retry_summary_auxiliary": null,
+    "maximum_final_billable_input_output": null,
+    "wall_clock_deadline": null,
+    "spent_no_refund_no_auto_retry_evidence": null,
+    "null_meaning": "ACTUAL_AUTHORITY_NOT_SUPPLIED; do not fill with Builder proposal or research limits"
+  },
+  "execution_contract_boundaries": {
+    "native_capture": "existing one-shot/capture/lock/UNKNOWN recovery; no authority minting",
+    "engineering_adapter": "already decided accepted resource consumer, cannot bootstrap its own governance capture",
+    "outbound_guard": "process sent reservations not fee/inventory; old two length/incomplete attempts spent",
+    "r11_profile": "fresh home import/empty scratch only; not fullAIAgent/production/paid profile",
+    "ordinary_agent_route": "QQ MessageEvent->AIAgent/run_conversation reaches Provider, not a no-cost reception claim",
+    "no_automatic_start": true
+  },
+  "no_signature_or_future_acceptance_fabricated": true,
+  "production_execution": false,
+  "new_code_implemented": false,
+  "new_tests_run": false,
+  "new_provider_worker_calls": 0,
+  "finance": "HELD",
+  "historical_cash_fees": "UNKNOWN"
+}

@@ -1,0 +1,112 @@
+{
+  "schema": "quant-fabric/governance-applicability-cached-sources/1",
+  "sources": [
+    {
+      "local_source_read": "/workspace/engineering-adapter-r1/originals/research_development_finite_allocation.py",
+      "repository_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/research_development_finite_allocation.py"
+      },
+      "size_bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "functions": [
+        {
+          "name": "read_decision",
+          "first_line": 74,
+          "last_line": 114
+        },
+        {
+          "name": "resource",
+          "first_line": 117,
+          "last_line": 168
+        },
+        {
+          "name": "qualification",
+          "first_line": 171,
+          "last_line": 214
+        },
+        {
+          "name": "register",
+          "first_line": 393,
+          "last_line": 440
+        },
+        {
+          "name": "verify_policy",
+          "first_line": 443,
+          "last_line": 476
+        }
+      ],
+      "execution": "STATIC_ONLY_NO_IMPORT_OR_CALL"
+    },
+    {
+      "local_source_read": "/workspace/engineering-adapter-r1/originals/safe_task_ingestion.py",
+      "repository_reference": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/safe_task_ingestion.py"
+      },
+      "size_bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "functions": [
+        {
+          "name": "ingest_tasks",
+          "first_line": 1293,
+          "last_line": 1297
+        },
+        {
+          "name": "_ingest_tasks_locked",
+          "first_line": 1300,
+          "last_line": 1366
+        }
+      ],
+      "execution": "STATIC_ONLY_NO_IMPORT_OR_CALL"
+    },
+    {
+      "local_source_read": "/workspace/quant-fabric/runtime/api/main.py",
+      "repository_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/api/main.py"
+      },
+      "size_bytes": 206819,
+      "sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+      "functions": [
+        {
+          "name": "claim_task_atomically",
+          "first_line": 2351,
+          "last_line": 2433
+        },
+        {
+          "name": "task_claim",
+          "first_line": 3836,
+          "last_line": 4148
+        }
+      ],
+      "execution": "STATIC_ONLY_NO_IMPORT_OR_CALL"
+    },
+    {
+      "local_source_read": "/workspace/engineering-adapter-r1/originals/outbound_budget.py",
+      "repository_reference": {
+        "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+        "path": "evidence/governance-migration-20261005-r1/outbound_budget.py"
+      },
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "functions": [],
+      "execution": "STATIC_ONLY_NO_IMPORT_OR_CALL"
+    },
+    {
+      "repository_reference": {
+        "commit": "d7ee2658a707871d76a6754b849354e0a4d20f22",
+        "path": "evidence/sdk-scratch-boundary-r11-20261005/R11_INCREMENT.md"
+      },
+      "size_bytes": 7603,
+      "sha256": "6ea86dd45d95669a35754c41a96b0866e27164516a47ce51d244a36f1b2f88f3",
+      "scope": "existing R11 limited qualification boundaries reused; no tests/replay"
+    }
+  ],
+  "actual_installed_ingestion_pin_from_new_projection": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+  "actual_installed_api_pin_from_new_projection": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+  "projection_fullbyte_verification_by_cloud": false,
+  "source_recheck_onsite": false,
+  "new_tests": false,
+  "actual_route": "NOT_EXPOSED"
+}
