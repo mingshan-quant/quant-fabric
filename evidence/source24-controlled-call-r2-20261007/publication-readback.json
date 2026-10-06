@@ -1,0 +1,75 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "2ffd42430cff0625b5358b37663fbe4e5685fbb9",
+  "payload_tree": "74a1e5d06374243315ca5f56554b4c7f3848ed40",
+  "actual_source": "Native GitHub fetch_file at exact payload commit; all full content and Blob IDs match frozen local bytes",
+  "matching_payload_members": 8,
+  "total_bytes": 45902,
+  "files": [
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/controlled_once.py",
+      "size_bytes": 17578,
+      "sha256": "ee64067faca9a973e28980b4fe89593f3c9d123ae88d5b88dd69a24535e737c4",
+      "blob_id": "9afa5261b5c5749eb89d43806b0257eec1d0d847",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/sdk_call.py",
+      "size_bytes": 9691,
+      "sha256": "7860f1eee1ebb53ae62ccfd0a617c6916273aa59a1f0950329bed267156c987f",
+      "blob_id": "e5bae53dfd80f8ea7aeefb0bd1b175828136f3b6",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/test_r2_boundaries.py",
+      "size_bytes": 8857,
+      "sha256": "2dc2935f9f7f6907104106a13851676a8af59d1c9bab12d9decc4217f36c0744",
+      "blob_id": "47666c7836778394786d7e3b08fd75fe6e9e383e",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/CHANGE_AND_CALL_CONTRACT.md",
+      "size_bytes": 4788,
+      "sha256": "b2b0b627dfba4babccf0579557cb298ff593ed54e0e36e00bb5946b2f29c7e15",
+      "blob_id": "f8cd3164a7ded3919cd78dcb7ef6b9a45d68d093",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/public-output-contract.json",
+      "size_bytes": 1076,
+      "sha256": "2bcb1954bbb95403b045379c9ca3cf6506e411c9b4fa09c866797f14d69bc0f3",
+      "blob_id": "89977b90a955a3bc35024089ae94439babdc47fa",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/source-index.json",
+      "size_bytes": 1378,
+      "sha256": "51a520530b13eb1f371b60b5cdb408a61ae1f7273ab2e8db8f9f0ddb2f88d9cd",
+      "blob_id": "3325719078cfaedb4dcc668dcb1037a553d0ac4a",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/verification.json",
+      "size_bytes": 1654,
+      "sha256": "8fd06061c9a96f863693607f15e63317f71c291f7eaebb74225b62b83fd5d5e4",
+      "blob_id": "5b07c6bf7cac1d34c524e5bcb011494da7e4d73d",
+      "exact_content_match": true
+    },
+    {
+      "path": "evidence/source24-controlled-call-r2-20261007/tests-r2.txt",
+      "size_bytes": 880,
+      "sha256": "e7003c3974031a118c98ec76757cd22605ec2e712d65b2d27133227d8ca37d0d",
+      "blob_id": "e02c36fae2eaeb2f95d23d9e1dc6eb4ed9fb9b29",
+      "exact_content_match": true
+    }
+  ],
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "production_execution": false,
+  "native_business_claim": false,
+  "provider_calls": 0
+}
