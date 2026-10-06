@@ -1,0 +1,50 @@
+{
+  "payload_commit": "2f7aeb8a54734ea072220226b6783aa9813cfc74",
+  "payload_hashes_match": true,
+  "payload_members": 23,
+  "payload_bytes": 177671,
+  "external_hashes_match": true,
+  "synthetic_cases": [
+    {
+      "case": "late_baseline_drift",
+      "status": "COMMITTED",
+      "baseline_sha256": "363436581d39a3b6633b28158d7a00ca13f8f8373e9a41b220735f9d4007e8f8",
+      "accepted_before_sha256": "f7dfe100d6d1fe831d7b699901cfdc9e2565f416224abde965b3cf901ebcb819",
+      "late_change_overwritten": true
+    },
+    {
+      "case": "observer_release_mismatch",
+      "status": "COMMITTED",
+      "new_release_sha256": "90a0052affcaab60e5cc9b4d7685b2ab5783b3274fb069e1d7f9d3e4cf199541",
+      "observer_contains_installed_release_pin": false,
+      "effect": "state_parent:TRUSTED_RELEASE_PIN",
+      "committed_recovery_writes": 0
+    },
+    {
+      "case": "shutdown_recovery",
+      "result": "RECOVERED_ROLLBACK"
+    },
+    {
+      "case": "unknown_recovery",
+      "result": "state_install:UNKNOWN_FILE_OR_MODE:10_scripts/hub_github_delivery.py",
+      "writes_during_recovery": 0
+    }
+  ],
+  "filter_static": {
+    "sha256": "2d54aeca439d5e534b9de08adead5270e7c26cc7f6ed12fb54737def82c14734",
+    "instructions": 147,
+    "results": {
+      "write_fd3": 327693,
+      "writev_fd3": 327693,
+      "pwrite_fd3": 327693,
+      "execve": 327693,
+      "open_write": 327693,
+      "unlink": 327693,
+      "stdout_allowed": 2147418112,
+      "stderr_allowed": 2147418112
+    },
+    "kernel_filter_run": false
+  },
+  "interpreter": "3.13.3",
+  "production_execution": false
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "r6-independent-narrow-technical-review/1",
+  "reviewer_role": "independent_non_implementer_not_Hermes_signer",
+  "decision": "NARROW_TECHNICAL_HOLD",
+  "scope_decision": {
+    "fixed_R6_pure_construction": "PASS_ONSITE_RECORDS_LOCALLY_CHECKED",
+    "fixed_R6_observer_release_mismatch": "NOT_OBSERVED_NOT_A_FIXED_BYTES_BLOCKER",
+    "install_relying_on_fixed_baseline_CAS": "HOLD_R6_IR_01_UNTIL_FIXED_OR_NONCOOPERATING_WRITERS_ENFORCEABLY_EXCLUDED",
+    "full_45s_50s_live_chain": "NOT_QUALIFIED_NOT_AN_ADDITIONAL_PROVEN_CODE_BUG",
+    "follow_on_scope": "Main may select bounded qualification under existing authority; no installation, formal consumption or resource grant is authorized by this review"
+  },
+  "production_ACCEPTED": false,
+  "registry_or_grant_authority": false,
+  "payload_commit": "2f7aeb8a54734ea072220226b6783aa9813cfc74",
+  "metadata_commit_supplied_by_user": "e906d2b...",
+  "manifest_sha256": "a8acc5c0799c5e5f3f8f5c13b27be944282178358d0e0c73c249d6e6bfc03579",
+  "custody": {"payloads_verified": 23, "bytes": 177671, "external_sources_verified": 6, "original_helpers_verified": 2},
+  "actual_construction_evidence": {
+    "path": "../runtime-r6/ACTUAL_CONSTRUCTION_UNITS.json",
+    "sha256": "1ab3bff21eb5a712142c9b3feb9ad7bb1b8609efced1f03c1c843f2bbf219acc",
+    "provenance": "Supplied onsite unit/journal records reviewed locally; not independently rerun on Hub",
+    "parent": {"pid": 3535990, "binary_sha_prefix": "6759dcc6", "sqlite": "3.50.4", "elapsed_seconds": 0.4199107363820076},
+    "reader": {"pid": 3536019, "binary_sha_prefix": "c0b74b27", "sqlite": "3.53.1", "elapsed_seconds": 0.3837995696812868},
+    "same_16_images": true,
+    "public_image_hashes_matched_per_unit": 14,
+    "explicit_core_preimage_hashes_matched_per_unit": 4,
+    "private_fields_preserved_reported": true,
+    "protected_preimages_unchanged_reported": true,
+    "d86": "User reports accurate; this file has no separate explicit d86 hash for independent per-hash readback",
+    "installation_or_runtime_chain_pass": false
+  },
+  "findings": [
+    {
+      "id": "R6-IR-01",
+      "priority": "P1",
+      "title": "Fixed baseline is replaced by a newly sampled preimage",
+      "location": "candidate/state_transaction.py:223",
+      "related_lines": [202, 207, 224, 226, 239],
+      "minimal_input": "Change one core target after current_base returns and before row construction; keep current owner, mode and regular-file shape.",
+      "observed": "Install COMMITTED; the late receiver bytes were journaled as before and overwritten.",
+      "risk": "Unknown current receiver/config/observer/receipt bytes can be adopted despite failing the fixed baseline pin. Config preservation was checked against the earlier snapshot.",
+      "precondition": "A local writer not honoring both existing locks changes a core target in this window. The synthetic harness schedules that change; it does not claim such a writer exists on Hub.",
+      "deployment_blocker": "Resolve before relying on the advertised fixed-baseline CAS, or explicitly establish an enforceable maintenance exclusion of such writers.",
+      "repro": "bounded_review.py:87"
+    },
+    {
+      "id": "R6-IR-02",
+      "priority": "P2",
+      "title": "Complete-image validation omits observer embedded launch pins",
+      "location": "candidate/prepare_images.py:60",
+      "related_locations": ["candidate/state_transaction.py:208", "candidate/observer_patch.py:26", "candidate/observer_patch.py:41"],
+      "minimal_input": "Append one newline to built release.json and update only its expected image pin; keep observer bytes unchanged.",
+      "observed": "validate and install accept; COMMITTED installation then fails BoundParent with state_parent:TRUSTED_RELEASE_PIN.",
+      "risk": "Self-consistent image hashes and role/config mappings do not guarantee the observer points to the installed release/parent launcher.",
+      "classification": "Prewrite binding/availability API defect. Actual construction records now match the fixed public release/observer images in both units; NOT a blocker for these unchanged qualified construction bytes. Mutating/re-pinning release without regenerating observer remains unsafe.",
+      "repro": "bounded_review.py:105"
+    }
+  ],
+  "completed": [
+    "Read scoped startup, reader/filter, deadline, complete-image, original-helper and transaction/recovery paths",
+    "Compiled 18 Python sources in memory; verified payload/external/helper hashes",
+    "Four bounded synthetic scenarios: two counterexamples, recognized interruption recovery, unknown-state no-write recovery",
+    "Committed recovery additionally verified to leave all file bytes unchanged",
+    "Static 147-op BPF evaluation: FD3 write/writev/pwrite, create-style write-open, unlink and execve denied; stdout/stderr writes intentionally allowed",
+    "Static protection-envelope checks and shared deadline/reserve/group review",
+    "Reviewed supplied actual two-interpreter pure-construction records: same 16 images, 14 public mappings and four explicit current preimage pins match; no additional tests run"
+  ],
+  "not_proven": [
+    "Actual protected parent.prepare/receiver.run/child runtime qualification beyond the reported two-interpreter pure construction",
+    "Real complete original 45s/50s chain timing or runtime success",
+    "Linux kernel filter execution on this Mac or WAL-present qualification",
+    "SIGKILL/power-loss coverage inside original atomic helper or all inverse crash points",
+    "Fresh actual baseline/locks/history at the future installation instant; onsite construction/private preservation is now reported and locally record-checked, not rerun by this reviewer",
+    "Four original launcher/filter source blobs absent from this scoped package; encoded filter matches declared 1176-byte SHA, not an independently re-fetched original blob"
+  ],
+  "constraints": {"candidate_modified": false, "old_author_suite_run": false, "Hub_access": false, "QQ_Git_Model_trading_secret_access": false, "writes_only_review_directory": true},
+  "evidence": "bounded-evidence.json",
+  "reproduce": "python3 -B bounded_review.py",
+  "details": "REVIEW.md"
+}
