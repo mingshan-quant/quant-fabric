@@ -1,0 +1,101 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-zero-egress-compat-r2-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "213df5914332a7c0f40c1c0df66e8ef7b6d865a6",
+  "tree": "f8f77059d421065f94ffefa4fb90d2d006d5afb4",
+  "construction_parent": "cdc5b9916e335769eaec4e535f92ecf0c2cceb39",
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/namespace_profile.py",
+      "size_bytes": 10413,
+      "sha256": "7f4f85f3719bfec6f1f2cf6096ae6e259963d7d0850b71dcb97740cfab82af30"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/inspect_child.py",
+      "size_bytes": 20835,
+      "sha256": "3fa4c4bef242962c450b027b7274416705f57130b4531eb46d77f1cd5051e136"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/test_capture_abi.py",
+      "size_bytes": 3043,
+      "sha256": "cd37e51924f31d0436aa4427cc9cf3683a24aab85eff124b02321aff3aca09f8"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/INCREMENT.md",
+      "size_bytes": 2472,
+      "sha256": "f6d489670d4b0efab2c5016e8257bc709c7e204a26faf0e9e0f4d04d9f7ddabc"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/source-index.json",
+      "size_bytes": 1270,
+      "sha256": "5d901bc87d215d43ee8fae79ca8ddd4bf6904d98759a61dcec05653f39c23b26"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/verification.json",
+      "size_bytes": 889,
+      "sha256": "d098325fc6448fb538b9596a706160b7a6ea9a90ea58f8a78f9b1d0a90d291a8"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r2-20261007/tests-final.txt",
+      "size_bytes": 396,
+      "sha256": "d9f87357b12fb37cda94168d0151df2534df5d5cb12264ab7652e16fa873e60b"
+    }
+  ],
+  "payload_members": 7,
+  "total_bytes": 39318,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py"
+  ],
+  "originals_dependencies": {
+    "R1_contract_and_source_refs": "cdc5b9916e335769eaec4e535f92ecf0c2cceb39:evidence/source24-zero-egress-compat-r1-20261007",
+    "R3_bridge": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007",
+    "original_guard": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+    "actual_Hermes_installation": "f97608f178d1ffeca59860195ab7da295f7c8e5f"
+  },
+  "technical_verification": {
+    "R1_new_tests_reused": 16,
+    "new_actual_parser_signal_tests": 2,
+    "new_tests_exit": 0,
+    "old_suites_run": false,
+    "compile": "PASS"
+  },
+  "real_Hub_qualification": "NOT_RUN_BY_CLOUD",
+  "actual_unverified_dependencies": [
+    "Existing exact root-owned state.db/state.db-wal/state.db-shm/cache/logs/sessions mount destinations",
+    "Actual original-role observation/config/materials and same-process canary FD holder",
+    "Effective namespace/seccomp/mount RO+RW/inode/quotas/socket/FD alias refusal and witnessed loader/transport wire",
+    "Complete original bounded artifact stream/actual SDK session terminal through original coordinator capture"
+  ],
+  "capture_stream_requirements": {
+    "max_line_at_least": 65536,
+    "max_bytes_at_least": 8388608,
+    "max_events_at_least": 256,
+    "missing_sdk_session": "No invented result session; failure qualification_result => HELD/incomplete capture",
+    "purpose": "Qualification-only, not governance result admission"
+  },
+  "provider_calls": 0,
+  "native_claim_reserve_unblock": false,
+  "grant_signature_acceptance_created": false,
+  "rejected_original_metadata_exported": false,
+  "future_own_signature_needed_to_construct": false,
+  "current_owner_approval": "Known <=3CNY single physical request expiry2026-10-07T04:00Z; NOT consumed by qualifier",
+  "account_currency_balance_price_applicability": "UNKNOWN",
+  "actual_fee": "UNKNOWN",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "actual_routing": "NOT_EXPOSED"
+}
