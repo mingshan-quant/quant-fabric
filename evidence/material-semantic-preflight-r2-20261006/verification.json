@@ -1,0 +1,30 @@
+{
+  "schema": "quant-fabric/narrow-semantic-error-verification/1",
+  "new_distinct_cases": 4,
+  "commands": [
+    {
+      "chunk": "7432b4",
+      "command": "QF_ENGINEERING_PREFLIGHT_SOURCE_MAP=/workspace/material-semantic-preflight-r1-20261006/local-source-map.json PYTHONDONTWRITEBYTECODE=1 python /workspace/material-semantic-preflight-r2-20261006/test_error_receipt.py",
+      "tests": 3,
+      "seconds": 0.831,
+      "exit_code": 0
+    },
+    {
+      "chunk": "f37419",
+      "command": "QF_ENGINEERING_PREFLIGHT_SOURCE_MAP=/workspace/material-semantic-preflight-r1-20261006/local-source-map.json PYTHONDONTWRITEBYTECODE=1 python /workspace/material-semantic-preflight-r2-20261006/test_error_receipt.py ErrorReceipts.test_existing_value_error_keeps_rejection_and_original_class",
+      "tests": 1,
+      "seconds": 0.098,
+      "exit_code": 0
+    }
+  ],
+  "original_r1_negative_case": "one newly-reported synthetic rebind counterexample CLI exit1/stdout empty; preserved hash/class evidence, not old suite",
+  "old9_or_older_suites_rerun": false,
+  "preflight_validation_body_or_risk_changed": false,
+  "semantic_InterfaceDrift": "REJECTED/NOT_QUALIFIED/exit2 structured JSON with original class/module/reason",
+  "unknown_program_failure": "FAILED_CLOSED_PROGRAM_ERROR/NOT_QUALIFIED; generic reason and class, no original exception text or traceback",
+  "successful_semantics": "exit0 still NOT_QUALIFIED",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "financial_admission": "HELD_UNCHANGED",
+  "actual_routing": "NOT_EXPOSED"
+}

@@ -1,0 +1,10 @@
+{
+  "scope": "SYNTHETIC_INDEPENDENT_REVIEW_REPRODUCTION",
+  "original_r1_exit": 1,
+  "original_stdout_bytes": 0,
+  "original_stderr_bytes": 3352,
+  "original_stderr_sha256": "648a57e39d91d2d5c1c194de2b66fd5dba67409051edd25081313d1e8f37cfd2",
+  "original_exception": "InterfaceDrift",
+  "policy_descriptor_request_rebound": true,
+  "no_original_file_changed": true
+}

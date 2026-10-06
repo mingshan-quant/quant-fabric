@@ -1,0 +1,6 @@
+test_existing_value_error_keeps_rejection_and_original_class (__main__.ErrorReceipts.test_existing_value_error_keeps_rejection_and_original_class) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.098s
+
+OK

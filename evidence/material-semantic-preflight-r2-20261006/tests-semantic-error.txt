@@ -1,0 +1,8 @@
+test_bound_risk_failure_preserves_original_exception_as_json (__main__.ErrorReceipts.test_bound_risk_failure_preserves_original_exception_as_json) ... ok
+test_success_still_engineering_only_not_qualified (__main__.ErrorReceipts.test_success_still_engineering_only_not_qualified) ... ok
+test_unknown_program_fault_is_distinct_and_no_exception_text (__main__.ErrorReceipts.test_unknown_program_fault_is_distinct_and_no_exception_text) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.831s
+
+OK

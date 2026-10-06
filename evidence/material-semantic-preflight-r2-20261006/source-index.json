@@ -1,0 +1,27 @@
+{
+  "schema": "quant-fabric/material-preflight-error-revision-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "frozen_r1": {
+    "payload_commit": "3363ea2bd87aa56223ebf02226e5c4e10b1ee2e9",
+    "metadata_commit": "2d00286d1ef92221f5ef026b844c3dbd349412bd",
+    "path": "evidence/material-semantic-preflight-r1-20261006/preflight_material.py",
+    "sha256": "789892e7d17d216cafa156e2389afc1c707734b69504c9dac6ca263137d4f9c9"
+  },
+  "original_eight_pins_and_qualification": "unchanged r1 source-index.json and qualification-definition.json at3363ea2",
+  "r1_test_fixture": {
+    "path": "evidence/material-semantic-preflight-r1-20261006/test_preflight_boundary.py",
+    "commit": "3363ea2bd87aa56223ebf02226e5c4e10b1ee2e9",
+    "sha256": "4b461ed7c32e7391700a86a420be1c48f0212c8716303aaee65fedffdf0c210e"
+  },
+  "changed_runtime_file": {
+    "path": "preflight_material.py",
+    "sha256": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557",
+    "size_bytes": 15855
+  },
+  "current_sop": "2.18",
+  "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "production_execution": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN"
+}

@@ -1,0 +1,11 @@
+Same-task r2 only repairs the engineering preflight error envelope. The frozen r1 code/negative evidence remains intact.
+
+The real interface raises its original InterfaceDrift(RuntimeError) for strict renderer/risk/startup rejection. r1 failed to catch it, so correctly rejected risk could escape as exit1/empty stdout/traceback. r2 catches only the exact fixed loaded InterfaceDrift class as the expected semantic case: REJECTED, NOT_QUALIFIED, error_class/module and original validator reason; CLI exit2 JSON without traceback. Existing handled semantic error classes are recorded too. Other RuntimeError/unknown Exception uses distinct FAILED_CLOSED_PROGRAM_ERROR with class/generic reason and no unknown exception text. No exception becomes success.
+
+No validator/function AST/byte pin/context/renderer/risk/admission guard changed. Same eight fixed originals and data bindings apply. Every successful engineering result remains NOT_QUALIFIED; no grant/claim/marker/resource/production action. Real Mac data preflight remains NOT_RUN here. For the already documented isolated engineering CLI, use this r2 preflight_material.py with r1 actual-input-bindings.json and the exact original onsite source map.
+
+Four newly affected cases passed across two selected calls: fully rebound synthetic policy max_loss_fraction0.01 correctly rejects the fixed probe stoploss-0.05 and returns structured InterfaceDrift; allowed synthetic success remains unqualified; unknown RuntimeError/NameError cannot leak exception text or pass; existing ValueError keeps class and rejection. The new strict-risk case reproduces r1 exit1 once, preserving r1-negative-reproduction.json. No old9/older suite replay, Provider, Worker or real001/002 operation.
+
+The test reuses the byte-pinned fixed r1 synthetic fixture only, not its suite. Set QF_ENGINEERING_PREFLIGHT_R1 to its custody directory and QF_ENGINEERING_PREFLIGHT_SOURCE_MAP to the same exact eight-role source map when running these new tests on the integrator host. No historical full source/data body is re-exported.
+
+Typed state adoption work is separately preserved at the local continuation checkpoint; this narrow defect takes precedence. Original Mac integrates, original Hermes's applicable review/governance remains independent. Financial HELD and historical UNKNOWN fees are unchanged.

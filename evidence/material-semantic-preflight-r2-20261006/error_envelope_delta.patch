@@ -1,0 +1,37 @@
+--- frozen-r1/preflight_material.py
++++ r2/preflight_material.py
+@@ -123,13 +123,14 @@
+         'financial_admission':'HELD_UNCHANGED','historical_fees':'UNKNOWN_UNCHANGED',
+         'model_or_provider_or_worker_calls':0,'reservation_or_ledger_writes':0,'sources':[],
+         'read_references':[],'function_trace':[],'stage':'INPUT_BINDING'}
+-    refs={};last=None;old_profile=sys.getprofile()
++    refs={};last=None;old_profile=sys.getprofile();expected_interface_error=None
+     try:
+         root=Path(root);require(root.is_absolute() and root.resolve(strict=True)==root,'DATA_ROOT_BINDING')
+         require(type(job) is dict and set(job)=={'schema','mode','policy_reference','request_reference'} and
+                 job['schema']==SCHEMA and job['mode']=='HISTORICAL_INITIAL_CONTEXT_WITH_GRAMMAR','INPUT_SCOPE')
+         with pure_closure(source_paths) as (loaded,receipts,grammar):
+             result['sources']=receipts;reopen=loaded['research_development_material_reopen'];contract=loaded['research_development_supply_contract']
++            expected_interface_error=loaded['research_proposal_interface'].InterfaceDrift
+             def observe(frame,event,arg):
+                 nonlocal last
+                 module=frame.f_globals.get('__name__')
+@@ -186,6 +187,18 @@
+         result['outcome']='INCOMPLETE_REQUIRED_ORIGINAL';result['reason']='MISSING_REQUIRED_ORIGINAL';result['missing_reference']=last
+     except (ValueError,KeyError,TypeError,OSError,AttributeError,SyntaxError,OverflowError) as error:
+         result['outcome']='REJECTED';result['reason']=str(error) if isinstance(error,ValueError) else type(error).__name__
++        result['error_class']=type(error).__name__
++    except RuntimeError as error:
++        result['error_class']=type(error).__name__
++        if expected_interface_error is not None and type(error) is expected_interface_error:
++            result['outcome']='REJECTED';result['reason']=str(error)
++            result['error_module']='research_proposal_interface'
++        else:
++            result['outcome']='FAILED_CLOSED_PROGRAM_ERROR';result['reason']='UNEXPECTED_PROGRAM_ERROR'
++    except Exception as error:
++        # Do not disclose unknown exception text/trace or relabel it a semantic pass.
++        result['outcome']='FAILED_CLOSED_PROGRAM_ERROR';result['reason']='UNEXPECTED_PROGRAM_ERROR'
++        result['error_class']=type(error).__name__
+     finally:
+         sys.setprofile(old_profile);result['read_references']=list(refs.values())
+     result['remaining_stages']=['original installed loader/source identity','applicable independent Hermes acceptance',
