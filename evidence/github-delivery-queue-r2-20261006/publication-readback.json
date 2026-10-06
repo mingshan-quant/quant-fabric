@@ -1,0 +1,89 @@
+{
+  "schema": "quant-fabric/github-engineering-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+  "payload_tree": "f06c7039351ea48de8643ab9a16856a2d539d3ac",
+  "matched": 9,
+  "total_bytes": 61033,
+  "files": [
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/README.md",
+      "size_bytes": 4864,
+      "sha256": "960f0d457c52702baa88c18434a56c29457075ab7565c07279ece178c4da6599",
+      "blob_id": "889fba47b324f10333bc4a7fbdec4cb60aa24526",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 30464,
+      "sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f",
+      "blob_id": "21a6f570194835c29ac9a0f8dd0779a1c3bfa214",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/qualification-migration-definition.json",
+      "size_bytes": 2841,
+      "sha256": "f191ed5675863cf633650a2c430a226740b88648c9fa9f160d8f9b31de4e41cc",
+      "blob_id": "fd01a42f1a68bbdb75a0d74288e18ec8d99c4832",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/source-index.json",
+      "size_bytes": 3296,
+      "sha256": "d341985029925b458eec4000ee804c03dde4e3c8c70e5912efc05ea0a6d01eb4",
+      "blob_id": "242dd7f30a1bb15d58ad86e41b24d1a40e3ff94d",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/test_feedback_binding.py",
+      "size_bytes": 12230,
+      "sha256": "7c738803bade701546778d302783e19138002c58accde862c1dce71d7c782821",
+      "blob_id": "1dc2c65a37d709f05583be1f1bd13ca9674c6813",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/test_local_git_history.py",
+      "size_bytes": 3491,
+      "sha256": "a0504a03ee328fc42e2043207c07760b34d2fcad0e3342d697d6335eec43c2d0",
+      "blob_id": "edb34ba76286511df46b913998b4eb1ddd6d0859",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/tests-first.txt",
+      "size_bytes": 1837,
+      "sha256": "05b77522bc28ddec78b46b499ab158cc876bd4f9c3c3666c500cb202d6b3a6e1",
+      "blob_id": "02c6e0a2f4ca5012a366aee957de963ad895723c",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/tests-local-git-first-failure.txt",
+      "size_bytes": 1763,
+      "sha256": "e3f672617414a3ace5e9709cc2ed76c73acf7aa5a3453a5c477143844282c0b0",
+      "blob_id": "2aee4d0a0a874aefc080b87001bd1a4c69231781",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/tests-local-git-fixed.txt",
+      "size_bytes": 247,
+      "sha256": "c91b0273160b75287a517c5514c49ade472f872a8c17274d4b1fc647de96f8a5",
+      "blob_id": "786ec589e7820fddd250f96e2ee9550877fc17e4",
+      "source_commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "exact_utf8_bytes_match": true
+    }
+  ],
+  "native_create_tree": "SUCCESS_CONFIRMED",
+  "native_create_commit": "SUCCESS_CONFIRMED",
+  "native_update_ref": "SUCCESS_CONFIRMED_EXPECTED_HEAD",
+  "metadata_status_at_construction": "NOT_YET_COMMITTED; final enclosing metadata commit separately verified",
+  "production_execution": false
+}

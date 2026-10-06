@@ -1,0 +1,153 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-github-feedback-binding-r2-20261006-custody-1",
+  "scope": "engineering_custody_only",
+  "commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+  "tree": "f06c7039351ea48de8643ab9a16856a2d539d3ac",
+  "files": [
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/README.md",
+      "size_bytes": 4864,
+      "sha256": "960f0d457c52702baa88c18434a56c29457075ab7565c07279ece178c4da6599"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 30464,
+      "sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/qualification-migration-definition.json",
+      "size_bytes": 2841,
+      "sha256": "f191ed5675863cf633650a2c430a226740b88648c9fa9f160d8f9b31de4e41cc"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/source-index.json",
+      "size_bytes": 3296,
+      "sha256": "d341985029925b458eec4000ee804c03dde4e3c8c70e5912efc05ea0a6d01eb4"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/test_feedback_binding.py",
+      "size_bytes": 12230,
+      "sha256": "7c738803bade701546778d302783e19138002c58accde862c1dce71d7c782821"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/test_local_git_history.py",
+      "size_bytes": 3491,
+      "sha256": "a0504a03ee328fc42e2043207c07760b34d2fcad0e3342d697d6335eec43c2d0"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/tests-first.txt",
+      "size_bytes": 1837,
+      "sha256": "05b77522bc28ddec78b46b499ab158cc876bd4f9c3c3666c500cb202d6b3a6e1"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/tests-local-git-first-failure.txt",
+      "size_bytes": 1763,
+      "sha256": "e3f672617414a3ace5e9709cc2ed76c73acf7aa5a3453a5c477143844282c0b0"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r2-20261006/tests-local-git-fixed.txt",
+      "size_bytes": 247,
+      "sha256": "c91b0273160b75287a517c5514c49ade472f872a8c17274d4b1fc647de96f8a5"
+    }
+  ],
+  "file_count": 9,
+  "total_bytes": 61033,
+  "source_identity": {
+    "construction_parent_payload": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+    "construction_parent_metadata": "e37ac1528d6875e5ed7d2653a25fc6be8c5e5c65",
+    "construction_parent_sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb",
+    "reported_installed_preimage_sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+    "candidate_sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f",
+    "old_r1_state": "NOT_ACCEPTED; fixed originals and independent counterexamples preserved"
+  },
+  "completion_contract": {
+    "source": "stable original codex/hub-receipts snapshot",
+    "marker_binding": "unique canonical creation commit, not merely40hex syntax or any descendant containing receipt",
+    "content_binding": "exact local/remote bytes including received_at_utc",
+    "immutability": "bounded two-entry full path history; one creation with absent parent receipt",
+    "missing_unavailable_changed_evidence": "FAILED_CLOSED; preserve originals; never mark completed",
+    "completed_verification": "feedback reads only, no payload fetch/stage/publish",
+    "unknown_recovery": "original stage/publish restores canonical origin and original remote receipt; no duplicate push",
+    "legacy_noncanonical_marker": "explicit binding conflict; original integrator must assess applicable evidence-preserving recovery/CAS",
+    "live_remote_feedback_tested": false
+  },
+  "preserved": {
+    "queue_capacity": 8,
+    "queue_requests_never_rewritten": true,
+    "maximum_pending_delivery_per_cycle": 1,
+    "cycle_seconds": 45,
+    "minimum_poll_seconds": 300,
+    "original_observer": "hub_cognitive_observer.run_github_delivery_consumer",
+    "lock": "receiver.lock",
+    "old_r5_unchanged": true,
+    "pins_limits_source_lineage_retained": true
+  },
+  "tests": {
+    "distinct_new_checks_passed": 13,
+    "combined_final_run": false,
+    "synthetic": {
+      "tests": 11,
+      "exit_code": 0,
+      "shell_chunk": "3b941b",
+      "runtime_seconds": 0.153,
+      "no_network_or_subprocess": true
+    },
+    "local_git_first": {
+      "tests": 2,
+      "exit_code": 1,
+      "shell_chunk": "37351b",
+      "runtime_seconds": 1.812,
+      "origin_test_passed": true,
+      "fixture_failure_preserved": true
+    },
+    "local_git_affected_rerun": {
+      "tests": 1,
+      "exit_code": 0,
+      "shell_chunk": "6ab6cf",
+      "runtime_seconds": 1.349,
+      "fixture_only_fix": "bare repository deletion via --index-info"
+    },
+    "local_git_remote_operations_allowed": false,
+    "old15_suite_rerun": false,
+    "independent_r2_review": false,
+    "actual_Hub_qualification": false
+  },
+  "runtime_identity": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "cwd": "/workspace",
+    "shell": "bash",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "rules_baseline": {
+    "actual_current_sop": "2.18",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "assumed_merged": false
+  },
+  "qualification_definition": "evidence/github-delivery-queue-r2-20261006/qualification-migration-definition.json",
+  "production_execution": false,
+  "live_queue_changed": false,
+  "queue_registered": false,
+  "governance_claim": false,
+  "new_grant_or_signature": false,
+  "credentials_or_network_policy_changed": false,
+  "provider_calls": 0,
+  "Worker": 0,
+  "request001": false,
+  "request002": false,
+  "merge": false,
+  "deploy": false,
+  "remaining": [
+    "independent narrow technical review",
+    "actual Hub Git/history/Python/observer qualification",
+    "legacy canonical marker assessment with original evidence preserved",
+    "authorized installation then genuine unattended append/return; not executed here"
+  ]
+}
