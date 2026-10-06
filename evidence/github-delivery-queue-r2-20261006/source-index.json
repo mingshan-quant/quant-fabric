@@ -1,0 +1,77 @@
+{
+  "schema": "quant-fabric/github-delivery-feedback-binding-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "source_branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": {
+    "payload_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+    "metadata_commit": "e37ac1528d6875e5ed7d2653a25fc6be8c5e5c65",
+    "candidate_repo_path": "evidence/github-delivery-queue-r1-20261006/candidate/hub_github_delivery.py",
+    "candidate_sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb",
+    "status": "INDEPENDENT_REVIEW_COUNTEREXAMPLES; NOT_ACCEPTED; unchanged"
+  },
+  "installed_baseline": {
+    "commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "repo_path": "tools/hub_github_delivery.py",
+    "sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+    "config_sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37"
+  },
+  "independent_counterexamples": {
+    "basis": "Root delegation; independent synthetic11 checks8pass3fail; not represented as this Cloud execution",
+    "cases": [
+      "remote push absent + valid marker was skipped",
+      "valid commit drift was skipped",
+      "valid past timestamp drift was skipped"
+    ],
+    "fresh_r1_reproduction_in_this_turn": true
+  },
+  "tests": {
+    "synthetic": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_feedback_binding > tests-first.txt 2>&1",
+      "shell_chunk": "3b941b",
+      "tests": 11,
+      "exit_code": 0,
+      "seconds": 0.153,
+      "subprocess_network_blocked": true
+    },
+    "local_git_first": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_local_git_history > tests-local-git.txt 2>&1",
+      "shell_chunk": "37351b",
+      "tests": 2,
+      "exit_code": 1,
+      "seconds": 1.812,
+      "origin_check_passed": true,
+      "fixture_error": "bare Git --force-remove needs worktree; candidate not reached for delete/readd",
+      "preserved_output": "tests-local-git-first-failure.txt"
+    },
+    "local_git_affected_rerun": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_local_git_history.History.test_rewrite_and_delete_readd_fail_real_history_checks > tests-local-git-fixed.txt 2>&1",
+      "shell_chunk": "6ab6cf",
+      "tests": 1,
+      "exit_code": 0,
+      "seconds": 1.349,
+      "fixture_only_fix": "--index-info deletion in private bare repository"
+    },
+    "distinct_new_checks_passed": 13,
+    "combined_final_run": false,
+    "old15_suite_rerun": false,
+    "local_git_remote_commands_allowed": false
+  },
+  "rules": {
+    "actual_current_sop": "2.18",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "assumed_pr4_merged": false
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "shell": "bash",
+    "cwd": "/workspace",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "old_r5_cached_source_sha256": "51d01bb211c5a3f5d6198a6b26f5fd6df617a54e0fb0f5c971f195b6476396d9",
+  "production_execution": false,
+  "provider_calls": 0,
+  "live_queue_changed": false
+}

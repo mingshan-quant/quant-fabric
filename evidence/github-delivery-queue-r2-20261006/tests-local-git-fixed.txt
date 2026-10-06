@@ -1,0 +1,6 @@
+test_rewrite_and_delete_readd_fail_real_history_checks (test_local_git_history.History.test_rewrite_and_delete_readd_fail_real_history_checks) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.349s
+
+OK

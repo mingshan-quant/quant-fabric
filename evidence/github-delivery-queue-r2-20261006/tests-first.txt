@@ -1,0 +1,16 @@
+test_existing_real_descendant_marker_drift_is_detected (test_feedback_binding.Feedback.test_existing_real_descendant_marker_drift_is_detected) ... ok
+test_feedback_unavailable_or_snapshot_changed_never_completes (test_feedback_binding.Feedback.test_feedback_unavailable_or_snapshot_changed_never_completes) ... ok
+test_legal_past_timestamp_drift_is_detected_and_preserved (test_feedback_binding.Feedback.test_legal_past_timestamp_drift_is_detected_and_preserved) ... ok
+test_legitimate_completed_queue_feedback_read_once_no_payload_redispatch (test_feedback_binding.Feedback.test_legitimate_completed_queue_feedback_read_once_no_payload_redispatch) ... ok
+test_lock_interval_deadline_and_other_functions_retained (test_feedback_binding.Feedback.test_lock_interval_deadline_and_other_functions_retained) ... ok
+test_no_remote_receipt_valid_marker_cannot_complete (test_feedback_binding.Feedback.test_no_remote_receipt_valid_marker_cannot_complete) ... ok
+test_r1_real_commit_and_past_timestamp_drift_preserved (test_feedback_binding.Feedback.test_r1_real_commit_and_past_timestamp_drift_preserved) ... ok
+test_r1_unpublished_valid_marker_counterexample_preserved (test_feedback_binding.Feedback.test_r1_unpublished_valid_marker_counterexample_preserved) ... ok
+test_remote_legal_timestamp_rewrite_is_not_immutable (test_feedback_binding.Feedback.test_remote_legal_timestamp_rewrite_is_not_immutable) ... ok
+test_retained_completed_and_one_pending_identity_conflict (test_feedback_binding.Feedback.test_retained_completed_and_one_pending_identity_conflict) ... ok
+test_unknown_success_recovers_canonical_origin_after_later_delivery (test_feedback_binding.Feedback.test_unknown_success_recovers_canonical_origin_after_later_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.153s
+
+OK

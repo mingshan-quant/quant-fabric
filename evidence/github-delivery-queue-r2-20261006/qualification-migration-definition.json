@@ -1,0 +1,49 @@
+{
+  "schema": "quant-fabric/github-delivery-feedback-binding-qualification/1",
+  "task_id": "source24-github-feedback-binding-r2-20261006",
+  "candidate": {
+    "repo_path": "evidence/github-delivery-queue-r2-20261006/candidate/hub_github_delivery.py",
+    "size_bytes": 30464,
+    "sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f"
+  },
+  "installed_target": "/opt/quant-fabric/10_scripts/hub_github_delivery.py",
+  "reported_current_source_preimage_sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+  "reported_current_config_sha256": "97ed2f6af2243a89fbde4cd208f256bea94342d1779859567a197c6635875c37",
+  "completion_contract": {
+    "remote_branch": "codex/hub-receipts",
+    "snapshot": "one stable advertised/fetched tip for all completed queue entries per cycle",
+    "receipt_path": "receipts/<request delivery identity>.json",
+    "origin": "single creation event in bounded two-entry full path history; zero/one parent with absent predecessor receipt",
+    "published_marker": "must name canonical creation commit, not any descendant containing same receipt",
+    "receipt": "exact local/remote bytes including received_at_utc",
+    "unavailable_or_conflicting_evidence": "FAILED_CLOSED, preserve original evidence, no payload dispatch",
+    "legacy_noncanonical_marker": "HELD explicit FEEDBACK_COMMIT_BINDING_CONFLICT; no automatic rewrite/reset/delete",
+    "unknown_missing_completion_evidence": "original stage/publish recovery, canonical origin and exact remote receipt restored, no duplicate push"
+  },
+  "reuse": {
+    "observer": "hub_cognitive_observer.run_github_delivery_consumer",
+    "minimum_poll_seconds": 300,
+    "cycle_seconds": 45,
+    "lock": "receiver.lock",
+    "maximum_queue_requests": 8,
+    "maximum_pending_delivery_per_cycle": 1
+  },
+  "next_conditions": [
+    "independent narrow verification of exact new payload, including existing valid descendant commit and valid timestamp counterexamples",
+    "Mac checks actual installed/config/state preimages, Git-history availability, original observer integration and in-flight exclusion",
+    "original integrator assesses any legacy noncanonical markers; any recovery needs applicable authorization, original evidence preservation and CAS, no deleting old queue requests or receipts",
+    "only after applicable qualification/authorized installation observe one genuine unattended append/return through original observer"
+  ],
+  "untested": [
+    "actual Hub Git/Python/observer",
+    "real feedback history and legacy marker state",
+    "real queue append/unattended return",
+    "production install or rollback"
+  ],
+  "production_execution": false,
+  "governance_claim": false,
+  "new_signature_or_grant": false,
+  "provider_calls": 0,
+  "queue_changed": false,
+  "old_r1_failure_preserved": true
+}
