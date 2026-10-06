@@ -1,0 +1,125 @@
+{
+  "actual_current_sop": "2.18",
+  "actual_model_route": "NOT_EXPOSED",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+  "construction_parent": "0f4bb4991c6fb7bdadae44a9f6baa8681ef70c06",
+  "deploy": false,
+  "environment_published_meaning": "Template configuration save only, not engineering task execution",
+  "environment_window": "ENV-quant-fabric-cloud-template",
+  "files": [
+    {
+      "path": "evidence/source24-native-request-r1-20261007/DELIVERY.md",
+      "sha256": "51ae7f9d0ec5f7cda1bb5083cbcd79040f0d1c34af5cf404e8803b07e4a15bff",
+      "size_bytes": 5813
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/consume_candidate.py",
+      "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e",
+      "size_bytes": 12334
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/consumption-result.json",
+      "sha256": "62a37f5559c5aed6eaac2fa2aad0be69a63adc7bfb764c57d5c09e626d870b83",
+      "size_bytes": 21869
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/execution-contract.json",
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "size_bytes": 3587
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/freeze_request.py",
+      "sha256": "d70a8d1cc6ee910c182efa15018f97a04e8722acea4954a4e80a2210c0cb1343",
+      "size_bytes": 16875
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/governance-request.json",
+      "sha256": "764f6694e639d1a47b631b3a2493870de64865b922e10264d466f38b61dfdfb0",
+      "size_bytes": 5115
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/local-execution-receipt.json",
+      "sha256": "4c2a6c5ce9ba4a68081745c729a06c84a1aad1ee0ace236a68eea87b38a7e7af",
+      "size_bytes": 2503
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/mechanism-question.json",
+      "sha256": "96bd56e5e5067f8c793e4438a8b4eb3e67a8986a44ef691862a8ee5b62ba762a",
+      "size_bytes": 2732
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/native-entry-contract.json",
+      "sha256": "34e5a6d4d5acdbf0017b61bccb159acc611fa3d0b2ec8e759c5aecbd101e7a72",
+      "size_bytes": 2957
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/native-mechanism-verification.json",
+      "sha256": "08086e6b784bcbcbe456e43525467cf99a6f6d688fd92d1d7f37c90c30ac7d88",
+      "size_bytes": 1383
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/native-source-index.json",
+      "sha256": "55cc651d7866564fe1872c4b10ff6ec2e771bcac009625edcb30534fe991202d",
+      "size_bytes": 1719
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/native-task-body.md",
+      "sha256": "3f5da80c6fbb9c4238686dfbe5d388bb005cf5e43075b80a945c84fbee009ad2",
+      "size_bytes": 5575
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/orchestration-checkpoint.json",
+      "sha256": "f676b11d2964f5845e80c9d2c60140d6a87e358452419f5a390ec099ff6bc754",
+      "size_bytes": 1368
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/owner-fee-source.json",
+      "sha256": "0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5",
+      "size_bytes": 1422
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/preview-execution.json",
+      "sha256": "ff9b2d9d7b9e805af254b2bdf0e15842e666c3581ab77c879db9c272299f1d7b",
+      "size_bytes": 18492
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/rendered-strategy.py",
+      "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+      "size_bytes": 10709
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/target-manifest.unsigned.json",
+      "sha256": "75bf90e5ec8ffeb523b91512689f0d9d014830799cbbbf33c7d24f4ff9668250",
+      "size_bytes": 21985
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/verify_native_boundary.py",
+      "sha256": "5ae6f6e35b56b1c4ea3cd72c73d081c112398e5fa520397d72a29525d9853456",
+      "size_bytes": 4828
+    }
+  ],
+  "financial_amount_approved": true,
+  "financial_start": "HELD_PENDING_ORIGINAL_ENTRY_AND_CUMULATIVE_CAP_QUALIFICATION",
+  "hermes_decision": "NOT_RECEIVED",
+  "historical_engineering_pin": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "merge": false,
+  "native_business_request": "PREPARED_NOT_SUBMITTED_NO_HUB_NATIVE_TOOL",
+  "old_paid_probes_fees": "UNKNOWN_UNCHANGED",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "queue_write": false,
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "request002": false,
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "scope": "engineering_custody_only",
+  "signing": false,
+  "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "task_id": "source24-specific-governance-and-compression-r1-20261007-custody",
+  "task_window": "TASK-Source24-loader-validation",
+  "total_bytes": 141266,
+  "tree": "ed0bcc2f19cdf8764d2ad166473f709229b43d7e"
+}
