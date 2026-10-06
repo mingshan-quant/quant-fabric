@@ -1,0 +1,111 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "task_id": "source24-github-retained-queue-r1-20261006-custody-1",
+  "scope": "engineering_custody_only",
+  "commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+  "tree": "1695c652f7688ebec758c97ab47a4bcd28bd8083",
+  "files": [
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/README.md",
+      "size_bytes": 3780,
+      "sha256": "42650c4f6f47d42a9ab790c92ddb3f0f16615bcb9e3f387752db7ae460ac6b0d"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 27832,
+      "sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/qualification-migration-definition.json",
+      "size_bytes": 2220,
+      "sha256": "645f9f69c40c178443a8b953686e77344c7ea12bbdff2d57e0939dacac2728cf"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/source-index.json",
+      "size_bytes": 2145,
+      "sha256": "d294c4b4ff6079d6e99df092049727c9d4f8aa88bf530222046fbbce88a4ba78"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/test_queue.py",
+      "size_bytes": 16491,
+      "sha256": "3ee3116b0ddaf98086413c7c546bc1b2706d41b08f526602454678ef544e9031"
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/tests-first.txt",
+      "size_bytes": 2167,
+      "sha256": "727efc52035e5ca34276a7f14157201b91412837cfa8b21ae5abab40a460e009"
+    }
+  ],
+  "file_count": 6,
+  "total_bytes": 54635,
+  "source_identity": {
+    "parent_commit": "ebe9c588e5f11a709602c637306358fb1bc654ae",
+    "parent_path": "tools/hub_github_delivery.py",
+    "parent_sha256": "52560ca7ed7822af24440460a6bd9a5ddefe7cab30f1ea91b0846497814cc3ee",
+    "handoff_commit": "1983b724de91ad29917818332f5b31613d889a66",
+    "handoff_path": "docs/dot-hub-communication-20261006-r1.json",
+    "candidate_sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb"
+  },
+  "behavior": {
+    "retains_all_queue_requests": true,
+    "queue_capacity": 8,
+    "maximum_new_delivery_per_cycle": 1,
+    "cycle_deadline_seconds": 45,
+    "minimum_poll_seconds": 300,
+    "all_request_identities_validated_before_payload_dispatch": true,
+    "completion_evidence": "original binding + exact local staged packet + immutable receipt + fsynced published commit marker",
+    "unknown_publish": "original stage/publish immutable remote receipt recovery; timeout remains pending/FAILED_CLOSED",
+    "published_remote_reverification_claim": false,
+    "original_observer": "hub_cognitive_observer.run_github_delivery_consumer"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_queue > tests-first.txt 2>&1",
+    "shell_chunk": "c69823",
+    "count": 15,
+    "exit_code": 0,
+    "test_runtime_seconds": 0.177,
+    "evidence_kind": "synthetic packets/state; real run/stage/publish functions with FakeGit and blocked subprocess/network",
+    "parent_counterexample_reproduced": true,
+    "old_suites_rerun": false,
+    "actual_Hub_qualification": false,
+    "independent_review": false
+  },
+  "rules_baseline": {
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "actual_current_sop": "2.18",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "assumed_pr4_merged": false
+  },
+  "runtime_identity": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "shell": "bash",
+    "cwd": "/workspace",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "production_execution": false,
+  "live_queue_changed": false,
+  "queue_registered": false,
+  "config_changed": false,
+  "new_scheduler": false,
+  "new_credentials": false,
+  "governance_claim": false,
+  "provider_calls": 0,
+  "Worker": 0,
+  "request001": false,
+  "request002": false,
+  "merge": false,
+  "deploy": false,
+  "remaining": [
+    "scoped independent technical review",
+    "Mac actual Hub interpreter/observer qualification and authorized install/recovery",
+    "one genuine unattended append and feedback return via original observer, retaining old requests",
+    "original Hermes role claim/governance authority remains separate"
+  ],
+  "qualification_definition": "evidence/github-delivery-queue-r1-20261006/qualification-migration-definition.json"
+}

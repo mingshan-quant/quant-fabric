@@ -1,0 +1,65 @@
+{
+  "schema": "quant-fabric/github-engineering-readback/1",
+  "repository_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+  "payload_tree": "1695c652f7688ebec758c97ab47a4bcd28bd8083",
+  "matched": 6,
+  "total_bytes": 54635,
+  "files": [
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/README.md",
+      "size_bytes": 3780,
+      "sha256": "42650c4f6f47d42a9ab790c92ddb3f0f16615bcb9e3f387752db7ae460ac6b0d",
+      "blob_id": "45daafa8c5f56e135c9de4b59692700d1b02f3bd",
+      "source_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/candidate/hub_github_delivery.py",
+      "size_bytes": 27832,
+      "sha256": "cdc088a53086ff9f7be503f2e7fd29acb025243ebe2c31c3674e0f0412de52fb",
+      "blob_id": "38cbf0ba7d8827093a609fddaec10ab5a8721fd1",
+      "source_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/qualification-migration-definition.json",
+      "size_bytes": 2220,
+      "sha256": "645f9f69c40c178443a8b953686e77344c7ea12bbdff2d57e0939dacac2728cf",
+      "blob_id": "a188a439e8e6fed4763a687a414269f75945ea34",
+      "source_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/source-index.json",
+      "size_bytes": 2145,
+      "sha256": "d294c4b4ff6079d6e99df092049727c9d4f8aa88bf530222046fbbce88a4ba78",
+      "blob_id": "f829ecadc0db6333616cdc6f0d2675e989f4a12e",
+      "source_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/test_queue.py",
+      "size_bytes": 16491,
+      "sha256": "3ee3116b0ddaf98086413c7c546bc1b2706d41b08f526602454678ef544e9031",
+      "blob_id": "228844a8ef14aaa100752806dc9e15663a794483",
+      "source_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "exact_utf8_bytes_match": true
+    },
+    {
+      "path": "evidence/github-delivery-queue-r1-20261006/tests-first.txt",
+      "size_bytes": 2167,
+      "sha256": "727efc52035e5ca34276a7f14157201b91412837cfa8b21ae5abab40a460e009",
+      "blob_id": "3c02a2f994d21defeb72c333327ba3491f93fa0f",
+      "source_commit": "1460a25128e26f9e3fe29e3c32224f96304deb0d",
+      "exact_utf8_bytes_match": true
+    }
+  ],
+  "native_create_tree": "SUCCESS_CONFIRMED",
+  "native_create_commit": "SUCCESS_CONFIRMED",
+  "native_update_ref": "SUCCESS_CONFIRMED_EXPECTED_HEAD",
+  "metadata_status_at_construction": "NOT_YET_COMMITTED; final metadata commit/ref independently verified",
+  "production_execution": false
+}
