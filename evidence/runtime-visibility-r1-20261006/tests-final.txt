@@ -1,0 +1,25 @@
+test_authorizer_no_attach_write_or_extension (__main__.SQLTests.test_authorizer_no_attach_write_or_extension) ... ok
+test_connection_path_queryonly_and_transaction_gates (__main__.SQLTests.test_connection_path_queryonly_and_transaction_gates) ... ok
+test_deadline_unknown_no_partial_zero (__main__.SQLTests.test_deadline_unknown_no_partial_zero) ... ok
+test_malformed_json_and_missing_tables_unknown_not_zero (__main__.SQLTests.test_malformed_json_and_missing_tables_unknown_not_zero) ... ok
+test_real_sqlite_ro_header_interface_no_body_or_file_write (__main__.SQLTests.test_real_sqlite_ro_header_interface_no_body_or_file_write) ... ok
+test_truncation_preserves_unknown_total (__main__.SQLTests.test_truncation_preserves_unknown_total) ... ok
+test_business_custody_identity_distinct (__main__.ViewTests.test_business_custody_identity_distinct) ... ok
+test_cli_fixed_stdin_duplicate_and_invalid_no_body_echo (__main__.ViewTests.test_cli_fixed_stdin_duplicate_and_invalid_no_body_echo) ... ok
+test_header_unknown_clock_id_status_watermark (__main__.ViewTests.test_header_unknown_clock_id_status_watermark) ... ok
+test_incomplete_window_and_headers_never_zero (__main__.ViewTests.test_incomplete_window_and_headers_never_zero) ... ok
+test_missing_sources_do_not_create_zero (__main__.ViewTests.test_missing_sources_do_not_create_zero) ... ok
+test_old_service_health_is_not_current_health (__main__.ViewTests.test_old_service_health_is_not_current_health) ... ok
+test_positive_deterministic_sanitized_semantics (__main__.ViewTests.test_positive_deterministic_sanitized_semantics) ... ok
+test_projection_drift_fails_closed (__main__.ViewTests.test_projection_drift_fails_closed) ... ok
+test_readonly_request_rejects_commands_and_unbounded_input (__main__.ViewTests.test_readonly_request_rejects_commands_and_unbounded_input) ... ok
+test_result_claim_commit_and_duplicate_fail_closed (__main__.ViewTests.test_result_claim_commit_and_duplicate_fail_closed) ... ok
+test_source_clock_and_hash_kind_conflicts (__main__.ViewTests.test_source_clock_and_hash_kind_conflicts) ... ok
+test_terminal_heartbeat_conflict_no_engine_inference (__main__.ViewTests.test_terminal_heartbeat_conflict_no_engine_inference) ... ok
+test_time_roles_stale_and_future (__main__.ViewTests.test_time_roles_stale_and_future) ... ok
+test_unknown_not_connected_not_applicable_remain_distinct (__main__.ViewTests.test_unknown_not_connected_not_applicable_remain_distinct) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.163s
+
+OK

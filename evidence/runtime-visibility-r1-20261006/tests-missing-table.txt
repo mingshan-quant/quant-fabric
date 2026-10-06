@@ -1,0 +1,6 @@
+test_malformed_json_and_missing_tables_unknown_not_zero (__main__.SQLTests.test_malformed_json_and_missing_tables_unknown_not_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK

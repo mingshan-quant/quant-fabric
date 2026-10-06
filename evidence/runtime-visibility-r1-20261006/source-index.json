@@ -1,0 +1,74 @@
+{
+  "construction_parent": "13133fb51da7f9e3e4054f60fd440a3e7e501129",
+  "current_rules": {
+    "commit": "568d155258f7a7fd1961c68dd07926b9d5186cea",
+    "path": "docs/sop/OPERATING_PROFILE_SOP-2.18.md",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "size_bytes": 48365,
+    "sop": "2.18"
+  },
+  "engineering_historical_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "no_new_scheduler_or_queue_or_root": true,
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "r11_scope_only_reported": "FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE; no full SDK, production config or financial qualification inferred",
+  "r4_installer_fixed_identity_unchanged": "8431632167d76421e438ce298fabe3d528f04c90803824a838c02037e342321a",
+  "references_not_payload": {
+    "api_cache": {
+      "claim": "local source definitions only; current installed identity must be bound onsite",
+      "fresh_remote_readback": false,
+      "local_checkout_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "/workspace/quant-fabric/runtime/api/main.py",
+      "sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+      "size_bytes": 206819
+    },
+    "kernel_cache": {
+      "claim": "local source definitions only; current installed identity must be bound onsite",
+      "fresh_remote_readback": false,
+      "local_checkout_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "/workspace/quant-fabric/runtime/hub/v8_canonical_kernel.py",
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "size_bytes": 16604
+    },
+    "observer_cache": {
+      "claim": "local source definitions only; current installed identity must be bound onsite",
+      "fresh_remote_readback": false,
+      "local_checkout_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "/workspace/quant-fabric/runtime/hub/hub_cognitive_observer.py",
+      "sha256": "259bef050386a436306a755e595fa961d8b21c4ee7fedef00cfd431ea826cbb8",
+      "size_bytes": 36628
+    },
+    "original_report_reader": {
+      "blob": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "broad_collector_executed": false,
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "functions_reused_as_contract": [
+        "stamp",
+        "iso",
+        "read_canonical",
+        "read_execution_separations",
+        "read_research_supply",
+        "read_delivery_health"
+      ],
+      "native_exact_remote_readback": true,
+      "path": "/workspace/daily-report-evidence-r2/candidate/reporting_snapshot.py",
+      "repo_path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037
+    },
+    "worker_cache": {
+      "claim": "local source definitions only; current installed identity must be bound onsite",
+      "fresh_remote_readback": false,
+      "local_checkout_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "/workspace/quant-fabric/runtime/worker/local_worker_client.py",
+      "sha256": "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa",
+      "size_bytes": 660715
+    }
+  },
+  "rules_main_historical": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "runtime_closure": [
+    "candidate/runtime_visibility.py",
+    "candidate/canonical_headers.py"
+  ],
+  "schema": "quant-fabric/runtime-visibility-source-index/1"
+}

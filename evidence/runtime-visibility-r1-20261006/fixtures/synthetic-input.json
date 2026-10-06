@@ -1,0 +1,202 @@
+{
+  "generated_at": "2026-10-06T09:30:00Z",
+  "request": {
+    "issued_at": "2026-10-06T09:29:00Z",
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "operation": "project_runtime_state_readonly",
+    "request_id": "readonly-state-20261006-r1",
+    "schema": "quant-fabric/runtime-visibility-request/1",
+    "task_ids": []
+  },
+  "sources": {
+    "canonical": {
+      "data": {
+        "rows": [
+          {
+            "claim_id": "claim-2",
+            "commit_seq": 2,
+            "committed_at": "2026-10-06T09:29:00Z",
+            "kind": "task",
+            "ordinal": 0,
+            "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "status": "running",
+            "target_node": "local-01",
+            "task_id": "running-task",
+            "timestamp": "2026-10-06T09:29:00Z"
+          },
+          {
+            "claim_id": "claim-1",
+            "commit_seq": 1,
+            "committed_at": "2026-10-06T09:29:00Z",
+            "kind": "task",
+            "ordinal": 0,
+            "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_id": "result-1",
+            "status": "completed",
+            "task_id": "doctor-task",
+            "timestamp": "2026-10-06T09:29:00Z"
+          },
+          {
+            "commit_seq": 1,
+            "committed_at": "2026-10-06T09:29:00Z",
+            "engine_started": false,
+            "kind": "result",
+            "ordinal": 1,
+            "payload_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "result_claim_id": "claim-1",
+            "result_id": "result-1",
+            "task_id": "doctor-task",
+            "timestamp": "2026-10-06T09:29:00Z"
+          }
+        ],
+        "truncated": false,
+        "watermark": {
+          "commit_seq": 2,
+          "commit_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "created_at": "2026-10-06T09:29:00Z"
+        }
+      },
+      "source": {
+        "collection_at": "2026-10-06T09:30:00+00:00",
+        "coverage_complete": true,
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "hash_kind": "OBSERVATION",
+        "projection_sha256": "dc27da856f1105ac0c683925c50e7412010b007be4111e6bdd91d60614116ab7",
+        "reason": null,
+        "received_at": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_observed_at": "2026-10-06T09:29:50+00:00",
+        "status": "READ",
+        "version": "synthetic_offline_1"
+      }
+    },
+    "programs": {
+      "data": {
+        "generated_at": "2026-10-01T00:00:00Z",
+        "programs": [
+          {
+            "next_consumer": "Hermes",
+            "program_id": "program-1",
+            "prompt": "SYNTHETIC_SECRET",
+            "status": "HELD"
+          }
+        ],
+        "status": "WAITING"
+      },
+      "source": {
+        "collection_at": "2026-10-06T09:30:00+00:00",
+        "coverage_complete": true,
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "hash_kind": "OBSERVATION",
+        "projection_sha256": "d328adf3f5cc9169a5e92f3b8886e92ce120f704e4a46883e0b08a900027567e",
+        "reason": null,
+        "received_at": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_observed_at": "2026-10-06T09:29:50+00:00",
+        "status": "READ",
+        "version": "synthetic_offline_1"
+      }
+    },
+    "report_summary": {
+      "data": {
+        "account_net": 123,
+        "counts": {
+          "economic": 0,
+          "operations": 4,
+          "other": 6
+        },
+        "coverage_complete": true,
+        "window": {
+          "end": "2026-10-05T22:00:00Z",
+          "start": "2026-10-04T22:00:00Z"
+        }
+      },
+      "source": {
+        "collection_at": "2026-10-06T09:30:00+00:00",
+        "coverage_complete": true,
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "hash_kind": "OBSERVATION",
+        "projection_sha256": "ce1220e1ceb4aa123a24305ae9f2ac62d0c8f1a4764595c5117cd9afb17042fe",
+        "reason": null,
+        "received_at": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_observed_at": "2026-10-06T09:29:50+00:00",
+        "status": "READ",
+        "version": "synthetic_offline_1"
+      }
+    },
+    "services": {
+      "data": {
+        "cloud-hub-api.service": "active",
+        "crond.service": "active",
+        "extra.service": "active",
+        "hermes-gateway-cloud-hub.service": "active",
+        "quant-fabric-self-operating-daemon.service": "active",
+        "secret": "SYNTHETIC_SECRET"
+      },
+      "source": {
+        "collection_at": "2026-10-06T09:30:00+00:00",
+        "coverage_complete": true,
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "hash_kind": "OBSERVATION",
+        "projection_sha256": "8fe967d5aac05be624d65fd1150de8dbbb0fca6988bb3c303e8efe8e3dae8770",
+        "reason": null,
+        "received_at": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_observed_at": "2026-10-06T09:29:50+00:00",
+        "status": "READ",
+        "version": "synthetic_offline_1"
+      }
+    },
+    "supply": {
+      "data": {
+        "generated_at": "2026-10-01T00:00:00Z",
+        "next_consumer": "Hermes",
+        "status": "EXPOSED_DEVELOPMENT"
+      },
+      "source": {
+        "collection_at": "2026-10-06T09:30:00+00:00",
+        "coverage_complete": true,
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "hash_kind": "OBSERVATION",
+        "projection_sha256": "15445edd905cf9b53daf372a8a01df59000e8f43828cc476b48a43d2859eba41",
+        "reason": null,
+        "received_at": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_observed_at": "2026-10-06T09:29:50+00:00",
+        "status": "READ",
+        "version": "synthetic_offline_1"
+      }
+    },
+    "workers": {
+      "data": {
+        "workers": {
+          "local-01": {
+            "auth_token": "SYNTHETIC_SECRET",
+            "canonical_authoritative": true,
+            "canonical_runtime_freshness_proven": true,
+            "canonical_runtime_observed_at": "2026-10-06T09:29:00Z",
+            "current_claim_id": "claim-2",
+            "current_mode": "light",
+            "current_task": "running-task",
+            "last_seen": "2026-10-06T09:29:00Z",
+            "runtime_pid": 123
+          }
+        }
+      },
+      "source": {
+        "collection_at": "2026-10-06T09:30:00+00:00",
+        "coverage_complete": true,
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "hash_kind": "OBSERVATION",
+        "projection_sha256": "6011e372621e58c8a2d7d3827e33dc39fbf7e057a80439bb82d3966bfc43ded9",
+        "reason": null,
+        "received_at": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source_observed_at": "2026-10-06T09:29:50+00:00",
+        "status": "READ",
+        "version": "synthetic_offline_1"
+      }
+    }
+  }
+}

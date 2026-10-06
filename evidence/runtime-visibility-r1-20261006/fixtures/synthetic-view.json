@@ -1,0 +1,306 @@
+{
+  "account_order_source": "NO_ACCOUNT_ORDER_SOURCE",
+  "account_trade_source": "NO_ACCOUNT_TRADE_SOURCE",
+  "account_trades": "UNKNOWN",
+  "authority": "DERIVED_READ_ONLY_NOT_CONTROL_OR_ACCEPTANCE",
+  "business_request_id": "readonly-state-20261006-r1",
+  "business_request_identity": "26d306fb6951352c0c695fbdcaf5c0d13abed41ab6749b925379635b8671a536",
+  "canonical": {
+    "active_header_count": 1,
+    "coverage_complete": true,
+    "engine_acceptance": "UNKNOWN",
+    "is_governance_claim": false,
+    "scope": "BOUNDED_CANONICAL_HEADERS_ONLY",
+    "status": "READ",
+    "task_header_count": 2,
+    "tasks": [
+      {
+        "claim_id": "claim-1",
+        "claimed_at": null,
+        "commit_seq": 1,
+        "committed_at": "2026-10-06T09:29:00+00:00",
+        "completed_at": null,
+        "engine_evidence_level": "HEADER_ASSERTION_NOT_INDEPENDENT_EXECUTION_RECEIPT",
+        "engine_status": "REPORTED_NOT_STARTED",
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "historical_lifecycle_not_current_run": true,
+        "lifecycle_status": "completed",
+        "node_id": null,
+        "result_id": "result-1",
+        "result_link": "BOUND_CANONICAL_HEADERS_NOT_ENGINE_ACCEPTANCE",
+        "run_id": null,
+        "running_at": null,
+        "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task_id": "doctor-task",
+        "task_type": null
+      },
+      {
+        "claim_id": "claim-2",
+        "claimed_at": null,
+        "commit_seq": 2,
+        "committed_at": "2026-10-06T09:29:00+00:00",
+        "completed_at": null,
+        "engine_evidence_level": "HEADER_ASSERTION_NOT_INDEPENDENT_EXECUTION_RECEIPT",
+        "engine_status": "UNKNOWN",
+        "event_at": "2026-10-06T09:29:00+00:00",
+        "historical_lifecycle_not_current_run": false,
+        "lifecycle_status": "running",
+        "node_id": "local-01",
+        "result_id": null,
+        "result_link": "NOT_APPLICABLE",
+        "run_id": null,
+        "running_at": null,
+        "source_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "task_id": "running-task",
+        "task_type": null
+      }
+    ],
+    "watermark": {
+      "commit_seq": 2,
+      "commit_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "created_at": "2026-10-06T09:29:00+00:00"
+    },
+    "worker_link": "BOUND_REPORTED_TASK_CLAIM_NOT_ENGINE_EXECUTION"
+  },
+  "closed_window": {
+    "counts": {
+      "economic": 0,
+      "operations": 4,
+      "other": 6
+    },
+    "scope": "ONE_CLOSED_REPORT_WINDOW_NOT_PROJECT_TOTAL_OR_ACCOUNT_TRADES",
+    "status": "OBSERVED_COVERED_WINDOW",
+    "window": {
+      "end": "2026-10-05T22:00:00+00:00",
+      "start": "2026-10-04T22:00:00+00:00"
+    }
+  },
+  "coverage_scope": "BOUNDED_ALLOWLISTED_STATE_AND_HEADERS_NOT_FINANCIAL_OR_ALL_HISTORY",
+  "custody_reference": null,
+  "formal_acceptance": false,
+  "gaps": [
+    {
+      "reason": "RESEARCH_SOURCE_STALE",
+      "source": "programs"
+    },
+    {
+      "reason": "RESEARCH_SOURCE_STALE",
+      "source": "supply"
+    }
+  ],
+  "generated_at": "2026-10-06T09:30:00+00:00",
+  "ledger_writes": 0,
+  "model_or_network_calls": 0,
+  "natural_queue_receipt": "NOT_VERIFIED",
+  "production_execution": false,
+  "real_account_orders": null,
+  "realized_net": null,
+  "research": {
+    "programs": {
+      "blocker_code": "UNKNOWN",
+      "consumer_execution": "UNKNOWN_NAME_IS_NOT_CLAIM",
+      "declared_status": "WAITING",
+      "freshness": {
+        "age_seconds": 466200.0,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "STALE"
+      },
+      "generated_at": "2026-10-01T00:00:00+00:00",
+      "next_consumer": null,
+      "policy_id": null,
+      "policy_sha256": null,
+      "program_headers": [
+        {
+          "blocker_code": "UNKNOWN",
+          "consumer_execution": "UNKNOWN_NAME_IS_NOT_CLAIM",
+          "next_consumer": "Hermes",
+          "program_id": "program-1",
+          "status": "HELD"
+        }
+      ],
+      "resource_or_financial_authorization": false,
+      "source_status": "READ"
+    },
+    "supply": {
+      "blocker_code": "UNKNOWN",
+      "consumer_execution": "UNKNOWN_NAME_IS_NOT_CLAIM",
+      "declared_status": "EXPOSED_DEVELOPMENT",
+      "freshness": {
+        "age_seconds": 466200.0,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "STALE"
+      },
+      "generated_at": "2026-10-01T00:00:00+00:00",
+      "next_consumer": "Hermes",
+      "policy_id": null,
+      "policy_sha256": null,
+      "program_headers": [],
+      "resource_or_financial_authorization": false,
+      "source_status": "READ"
+    }
+  },
+  "research_level": "EXPOSED_DEVELOPMENT_NOT_INDEPENDENT_OOS_OR_LIVE",
+  "schema": "quant-fabric/runtime-visibility/1",
+  "services": [
+    {
+      "freshness": {
+        "age_seconds": 10.0,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-06T09:29:50+00:00",
+      "source_status": "READ",
+      "unit": "cloud-hub-api.service"
+    },
+    {
+      "freshness": {
+        "age_seconds": 10.0,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-06T09:29:50+00:00",
+      "source_status": "READ",
+      "unit": "quant-fabric-self-operating-daemon.service"
+    },
+    {
+      "freshness": {
+        "age_seconds": 10.0,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-06T09:29:50+00:00",
+      "source_status": "READ",
+      "unit": "hermes-gateway-cloud-hub.service"
+    },
+    {
+      "freshness": {
+        "age_seconds": 10.0,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-06T09:29:50+00:00",
+      "source_status": "READ",
+      "unit": "crond.service"
+    }
+  ],
+  "simulated_forward_source": "NOT_CONNECTED",
+  "snapshot_identity": "798bff90490a6526c3b9827435d7362fd0ae5f96ce3aa15bd0e305e19bc6ba58",
+  "source_watermarks": {
+    "canonical": {
+      "collection_at": "2026-10-06T09:30:00+00:00",
+      "coverage_complete": true,
+      "event_at": "2026-10-06T09:29:00+00:00",
+      "hash_kind": "OBSERVATION",
+      "projection_sha256": "dc27da856f1105ac0c683925c50e7412010b007be4111e6bdd91d60614116ab7",
+      "reason": "UNKNOWN",
+      "received_at": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_observed_at": "2026-10-06T09:29:50+00:00",
+      "status": "READ",
+      "version": "synthetic_offline_1"
+    },
+    "programs": {
+      "collection_at": "2026-10-06T09:30:00+00:00",
+      "coverage_complete": true,
+      "event_at": "2026-10-06T09:29:00+00:00",
+      "hash_kind": "OBSERVATION",
+      "projection_sha256": "d328adf3f5cc9169a5e92f3b8886e92ce120f704e4a46883e0b08a900027567e",
+      "reason": "UNKNOWN",
+      "received_at": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_observed_at": "2026-10-06T09:29:50+00:00",
+      "status": "READ",
+      "version": "synthetic_offline_1"
+    },
+    "report_summary": {
+      "collection_at": "2026-10-06T09:30:00+00:00",
+      "coverage_complete": true,
+      "event_at": "2026-10-06T09:29:00+00:00",
+      "hash_kind": "OBSERVATION",
+      "projection_sha256": "ce1220e1ceb4aa123a24305ae9f2ac62d0c8f1a4764595c5117cd9afb17042fe",
+      "reason": "UNKNOWN",
+      "received_at": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_observed_at": "2026-10-06T09:29:50+00:00",
+      "status": "READ",
+      "version": "synthetic_offline_1"
+    },
+    "services": {
+      "collection_at": "2026-10-06T09:30:00+00:00",
+      "coverage_complete": true,
+      "event_at": "2026-10-06T09:29:00+00:00",
+      "hash_kind": "OBSERVATION",
+      "projection_sha256": "8fe967d5aac05be624d65fd1150de8dbbb0fca6988bb3c303e8efe8e3dae8770",
+      "reason": "UNKNOWN",
+      "received_at": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_observed_at": "2026-10-06T09:29:50+00:00",
+      "status": "READ",
+      "version": "synthetic_offline_1"
+    },
+    "supply": {
+      "collection_at": "2026-10-06T09:30:00+00:00",
+      "coverage_complete": true,
+      "event_at": "2026-10-06T09:29:00+00:00",
+      "hash_kind": "OBSERVATION",
+      "projection_sha256": "15445edd905cf9b53daf372a8a01df59000e8f43828cc476b48a43d2859eba41",
+      "reason": "UNKNOWN",
+      "received_at": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_observed_at": "2026-10-06T09:29:50+00:00",
+      "status": "READ",
+      "version": "synthetic_offline_1"
+    },
+    "workers": {
+      "collection_at": "2026-10-06T09:30:00+00:00",
+      "coverage_complete": true,
+      "event_at": "2026-10-06T09:29:00+00:00",
+      "hash_kind": "OBSERVATION",
+      "projection_sha256": "6011e372621e58c8a2d7d3827e33dc39fbf7e057a80439bb82d3966bfc43ded9",
+      "reason": "UNKNOWN",
+      "received_at": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "source_observed_at": "2026-10-06T09:29:50+00:00",
+      "status": "READ",
+      "version": "synthetic_offline_1"
+    }
+  },
+  "unattended_snapshot_return": "NOT_CONNECTED",
+  "valid_resource_governance_and_research": "NOT_VERIFIED",
+  "worker": {
+    "canonical_authoritative": true,
+    "canonical_runtime_freshness_proven": true,
+    "canonical_runtime_observed_at": "2026-10-06T09:29:00+00:00",
+    "current_claim_id": "claim-2",
+    "current_task": "running-task",
+    "freshness": {
+      "age_seconds": 60.0,
+      "display_ttl_seconds": 1800,
+      "reason": "SOURCE_EVENT_AGE",
+      "status": "FRESH"
+    },
+    "last_seen": "2026-10-06T09:29:00+00:00",
+    "load_mode_semantics": "WORKER_LOAD_VALVE_NOT_TRADING_MODE",
+    "node_id": "local-01",
+    "runtime_pid": 123,
+    "runtime_pid_semantics": "HEARTBEAT_DECLARATION_NOT_OS_PROCESS_VERIFICATION",
+    "status": "READ",
+    "trading_mode": "UNKNOWN",
+    "trading_mode_reason": "NO_BOUND_EXECUTION_MODE_SOURCE",
+    "worker_load_mode": "light"
+  }
+}

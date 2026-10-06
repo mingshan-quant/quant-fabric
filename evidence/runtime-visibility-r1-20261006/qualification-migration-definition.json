@@ -1,0 +1,52 @@
+{
+  "account_sources": "NO_ACCOUNT_ORDER_SOURCE/NO_ACCOUNT_TRADE_SOURCE; money and simulated-forward UNKNOWN",
+  "candidate_runtime": [
+    {
+      "file": "candidate/runtime_visibility.py",
+      "sha256": "480ba71b6a8dc7d814172e1c119de2f8df9bcee896f60e5cd7517eec2f0c7898",
+      "size_bytes": 24452
+    },
+    {
+      "file": "candidate/canonical_headers.py",
+      "sha256": "90f1913356cc689e6005959186a719cd1eb03fadf24f0730e8280a4a2d43c4cb",
+      "size_bytes": 7124
+    }
+  ],
+  "construction_does_not_require_own_future_acceptance": true,
+  "currently_not_connected": [
+    "actual services observation adapter",
+    "actual workers/program/supply input binding",
+    "actual canonical DB opener and OS readonly qualification",
+    "natural queue receive",
+    "later no-Mac snapshot return"
+  ],
+  "financial_status": "HELD",
+  "future_original_integrator_checks": [
+    "bind actual source paths/hash/version and original authorized reader",
+    "dedicated mode=ro/query_only connection, exact ledger paths; readonly OS and actual WAL/sidecar behavior",
+    "source event/observed/collection/receipt clocks and current service probe provenance",
+    "bounded SQL deadline/row budgets on actual DB, metadata privacy",
+    "existing observer/feedback consumer fixed request validation; custody bytes never executable",
+    "existing delivery idempotency/source association and original independent review before adoption"
+  ],
+  "historical_fees": "UNKNOWN, not rewritten0",
+  "independent_acceptance": false,
+  "new_grant_or_signature_constructed": false,
+  "not_requested": [
+    "production ledger refresh",
+    "observer.main",
+    "report regeneration",
+    "resource issuance",
+    "research claim",
+    "economic model call",
+    "account orders/fills",
+    "request001",
+    "request002"
+  ],
+  "onsite_adoption": false,
+  "original_backend_reuse": "original deterministic observer/feedback consumer; no new scheduler or control queue",
+  "production_execution": false,
+  "same_original_task": true,
+  "schema": "quant-fabric/runtime-visibility-qualification-candidate/1",
+  "scope": "engineering_custody_only"
+}
