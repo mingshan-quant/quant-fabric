@@ -2,16 +2,21 @@
   "base_metadata_commit": "8d5a7e9ebb50b1f7020e67bc467e2b1e7d020c6b",
   "first_bootstrap": {
     "actual_entry_path": "/opt/quant-fabric/10_scripts/operating_report.py",
-    "code_store_relative_to_actual_resolved_entry_parent": ".qf-report-closure/922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4/generations/{old,new}/",
+    "code_store_relative_to_actual_resolved_entry_parent": ".qf-report-closure/814428e1adfea450e6608ddd3f0c7025ba15c892283d2e33f8f703e0ff9287ee/generations/{old,new}/",
     "evidence_and_front_top_level_paths": "RETAIN_ABSENCE_PREIMAGES",
     "generated_bridge": {
       "review_path": "review/operating_report.bridge.py",
-      "sha256": "bcea0975923ba5c4f8a57cb37b97d25f59a366cf1f84e192ec22c8599226fc79",
-      "size_bytes": 5844
+      "sha256": "c2a249f9e5403e5b169866cd5c409ffc71da11ca475ce2505ef9d869e81fb531",
+      "size_bytes": 6199
     },
     "no_root_business_report_path_written_by_installer": true,
     "original_snapshot_and_dimensions_path": "RETAIN_UNCHANGED_LEGACY_TOP_LEVEL_FILES",
-    "spec_id": "922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4"
+    "spec_id": "814428e1adfea450e6608ddd3f0c7025ba15c892283d2e33f8f703e0ff9287ee"
+  },
+  "intermediate_pre_lock_bound_publication": {
+    "metadata_commit": "3034735e64ef8f9f64318ae96b3accbc24c18ff8",
+    "payload_commit": "e3da24571fb22d705982c9115aaf59d33c783ccb",
+    "scope": "Preserved historical first publication, superseded by bounded-wait version; do not install both"
   },
   "new_interface_files": [
     "candidate/closure_publish.py",

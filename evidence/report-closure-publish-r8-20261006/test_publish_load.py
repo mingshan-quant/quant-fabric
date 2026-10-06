@@ -166,6 +166,30 @@ class PublishLoad(unittest.TestCase):
             self.assertNotEqual(result.returncode,0)
             self.assertIn('CACHED_MODULE_CONFLICT',result.stderr)
 
+    def test_writer_lock_wait_has_a_finite_failure_terminal(self):
+        import fcntl
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'lock'
+            with path.open('a+b') as owner,path.open('rb') as other:
+                fcntl.flock(owner,fcntl.LOCK_EX)
+                before=time.monotonic()
+                with self.assertRaisesRegex(ValueError,'PUBLISH_LOCK_TIMEOUT'):
+                    protocol.acquire_lock(other,fcntl.LOCK_EX,timeout=.06)
+                self.assertLess(time.monotonic()-before,.3)
+
+    def test_loader_wait_timeout_precedes_any_business_main(self):
+        import fcntl
+        with tempfile.TemporaryDirectory() as directory:
+            live,new,contract=synthetic(Path(directory));protocol.publish(live,new,contract)
+            control=protocol.control_path(live,protocol.validate_spec(contract))
+            with (control/'writer.lock').open('a+b') as owner:
+                fcntl.flock(owner,fcntl.LOCK_EX)
+                before=time.monotonic()
+                result=subprocess.run([sys.executable,str(live/'operating_report.py'),'deliver'],env=ENV,capture_output=True,text=True,timeout=8)
+                self.assertNotEqual(result.returncode,0);self.assertEqual(result.stdout,'')
+                self.assertIn('REPORT_CLOSURE_LOAD_LOCK_TIMEOUT',result.stderr)
+                self.assertLess(time.monotonic()-before,7)
+
     def test_two_publisher_cas_owners_cannot_both_commit(self):
         with tempfile.TemporaryDirectory() as directory:
             live,new,contract=synthetic(Path(directory));arrived=threading.Event();resume=threading.Event()

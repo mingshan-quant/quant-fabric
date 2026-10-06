@@ -1,6 +1,7 @@
 {
-  "current_result": "Executable finite publish/recover/import interface and 10 scoped tests; no production installation by Cloud",
+  "current_result": "Executable finite publish/recover/import interface and 12 scoped tests including finite lock waits; no production installation by Cloud",
   "future_request002_or_provider_authority": false,
+  "intermediate_version": "Use final bounded-wait bundle. Earlier e3da245/3034735 are preserved but are not the final candidate. Any entry preimage changed from026cc must fail closed; no automatic cross-version update or restore.",
   "new_interface_qualification": [
     "Verify this payload, generated bridge bytes and closure-contract against independent review; old r7 business scope not repeated",
     "Use protected temporary live/source directories with exact old3+absent2/new5 bytes, then run new interface suite with QF_REPORT_OLD_MODULES, QF_REPORT_NEW_MODULES and QF_REPORT_WRAPPER",

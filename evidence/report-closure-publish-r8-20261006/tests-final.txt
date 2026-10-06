@@ -6,10 +6,12 @@ test_concurrent_producer_and_direct_sender_see_only_whole_closures (test_publish
 test_exact_original_launchers_are_data_and_wrapper_activity_unchanged (test_publish_load.PublishLoad.test_exact_original_launchers_are_data_and_wrapper_activity_unchanged) ... ok
 test_fixed_real_five_module_pins_identity_only_no_business_execution (test_publish_load.PublishLoad.test_fixed_real_five_module_pins_identity_only_no_business_execution) ... ok
 test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes (test_publish_load.PublishLoad.test_hard_interrupt_each_commit_boundary_recovers_complete_old_without_report_writes) ... ok
+test_loader_wait_timeout_precedes_any_business_main (test_publish_load.PublishLoad.test_loader_wait_timeout_precedes_any_business_main) ... ok
 test_pointer_drift_or_generation_drift_rejects_before_business_dispatch (test_publish_load.PublishLoad.test_pointer_drift_or_generation_drift_rejects_before_business_dispatch) ... ok
 test_two_publisher_cas_owners_cannot_both_commit (test_publish_load.PublishLoad.test_two_publisher_cas_owners_cannot_both_commit) ... ok
+test_writer_lock_wait_has_a_finite_failure_terminal (test_publish_load.PublishLoad.test_writer_lock_wait_has_a_finite_failure_terminal) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 1.559s
+Ran 12 tests in 6.615s
 
 OK

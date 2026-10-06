@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import stat
 import tempfile
+import time
 
 NAMES = ('operating_report.py','reporting_snapshot.py','reporting_dimensions.py','reporting_evidence.py','reporting_front.py')
 ENTRY = 'operating_report.py'
@@ -114,6 +115,17 @@ def control_path(live,spec_id):
     return live/'.qf-report-closure'/spec_id
 
 
+def acquire_lock(stream,operation,*,timeout=10.0):
+    deadline=time.monotonic()+timeout
+    while True:
+        try:
+            fcntl.flock(stream,operation|fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.monotonic()>=deadline:raise ValueError('PUBLISH_LOCK_TIMEOUT')
+            time.sleep(.02)
+
+
 @contextlib.contextmanager
 def writer(control):
     for path in (control.parent,control):
@@ -133,7 +145,7 @@ def writer(control):
     new_lock=not lock.exists()
     with lock.open('a+b') as stream:
         if new_lock:os.fchmod(stream.fileno(),0o644)
-        fcntl.flock(stream,fcntl.LOCK_EX)
+        acquire_lock(stream,fcntl.LOCK_EX)
         yield
 
 

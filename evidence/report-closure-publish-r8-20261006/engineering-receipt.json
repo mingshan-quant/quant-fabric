@@ -9,6 +9,7 @@
     "status": "AVAILABLE_ACTUAL_SUCCESS"
   },
   "financial_scope": "UNCHANGED_NO_FINANCIAL_GATE_INFERRED_FOR_ORDINARY_NONFINANCIAL_INTERFACE",
+  "late_self_review": "Intermediate first publication lacked explicit lock wait limit; retained in Git and superseded here before any Cloud production adoption",
   "mac_nonfinancial_daily_adoption_decision": "ALREADY_RECEIVED_REPORTED_NOT_MISSING_FINANCIAL_TICKET",
   "new_task_or_environment_created": false,
   "old_fees": "UNKNOWN_NOT_RESET",
@@ -23,6 +24,11 @@
     "filesystem_assumptions": "Local POSIX same-directory rename and fsync/flock; all publishers use this stable lock. Arbitrary administrative writes ignoring protocol are outside the guarantee and drift is rejected, not authority to overwrite",
     "first_migration": "Only original operating_report.py entry is atomically bridged; old top-level dependencies are never replaced, so pre-bridge old-code processes stay fully old",
     "load": "Shared stable writer lock only during pointer capture/full-closure verification+module preload. Business main outside this lock. One selected immutable slot remains captured per process",
+    "lock_wait_bounds": {
+      "failure": "Nonzero pre-dispatch failure, no report/main called",
+      "loader_seconds": 5,
+      "publisher_seconds": 10
+    },
     "new_namespace_permissions": "New nonsecret code/control paths only; existing entry mode preserved and installer effective UID/GID must match old entry owner/group; no existing config/credential permissions changed",
     "old_inflight_when_restored": "May finish previously captured new closure; recovery changes future loads, not revoke completed business work",
     "publish": "Same writer lock exclusive for cooperating installers; expected byte/hash checks at admission, before entry CAS and before pointer CAS; prepare old+new complete slots before any live entry change",
@@ -49,15 +55,16 @@
       "Pointer/generation drift rejects before business main; recovery to verified old stage when new stage corrupt",
       "Preloaded dependency from wrong closure rejects before dispatch",
       "Actual fixed old3/new5 pinned source files imported in temp code store; --closure-identity and producer import probe only",
-      "Both exact launcher hashes and actual large wrapper ABI verified statically; maintenance source not executed/changed"
+      "Both exact launcher hashes and actual large wrapper ABI verified statically; maintenance source not executed/changed",
+      "Publisher wait10s and loader wait5s are bounded; timed-out loader emits no business stdout/dispatch"
     ],
     "cwd": "/workspace/report-closure-publish-r8",
     "exit_code": 0,
     "failure_preserved": "tests-initial.txt: 3 recovery errors from noncanonical dict repr in bridge bytes; canonicalized serialization fixes identical contract roundtrip identity",
-    "final_exec_chunk": "bf543f",
+    "final_exec_chunk": "7d63f0",
     "mock_economic_or_real_sender_execution": false,
     "original_r7_or_11_59_business_tests_rerun": false,
     "paid_provider_calls": 0,
-    "tests": 10
+    "tests": 12
   }
 }

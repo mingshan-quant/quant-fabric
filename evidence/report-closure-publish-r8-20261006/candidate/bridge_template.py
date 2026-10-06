@@ -7,6 +7,7 @@ from pathlib import Path as _Path
 import stat as _stat
 import sys as _sys
 import types as _types
+import time as _time
 
 
 def _checked_read(path, pin):
@@ -38,7 +39,15 @@ def _load_closure():
     if lock.resolve(strict=True) != lock or not _stat.S_ISREG(lock.lstat().st_mode):
         raise RuntimeError('REPORT_CLOSURE_LOCK_IDENTITY')
     with lock.open('rb') as guard:
-        _fcntl.flock(guard, _fcntl.LOCK_SH)
+        deadline = _time.monotonic() + 5.0
+        while True:
+            try:
+                _fcntl.flock(guard, _fcntl.LOCK_SH | _fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if _time.monotonic() >= deadline:
+                    raise RuntimeError('REPORT_CLOSURE_LOAD_LOCK_TIMEOUT')
+                _time.sleep(.02)
         pointer = control / 'active.json'
         if pointer.resolve(strict=True) != pointer or pointer.stat().st_size > 4096:
             raise RuntimeError('REPORT_CLOSURE_POINTER_BOUND')

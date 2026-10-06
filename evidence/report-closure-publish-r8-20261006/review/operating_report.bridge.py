@@ -1,5 +1,5 @@
-_SPEC_ID = '922d4cc105aa08b0a1bfdfcc389bd2e92cea3da363159671854b5031798fe7c4'
-_SPEC = {'new': {'operating_report.py': {'sha256': 'eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7', 'size_bytes': 91934}, 'reporting_dimensions.py': {'sha256': 'c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1', 'size_bytes': 41637}, 'reporting_evidence.py': {'sha256': '3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6', 'size_bytes': 15597}, 'reporting_front.py': {'sha256': 'ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76', 'size_bytes': 8687}, 'reporting_snapshot.py': {'sha256': 'e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24', 'size_bytes': 69037}}, 'old': {'operating_report.py': {'sha256': '026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69', 'size_bytes': 84577}, 'reporting_dimensions.py': {'sha256': '27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841', 'size_bytes': 40689}, 'reporting_evidence.py': None, 'reporting_front.py': None, 'reporting_snapshot.py': {'sha256': '3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850', 'size_bytes': 68166}}, 'schema': 'quant-fabric/report-closure-first-migration/1', 'scope': 'BOUNDED_DAILY_ENGINEERING_CANDIDATE', 'task_id': 'source24-daily-closure-r8-20261006'}
+_SPEC_ID = '814428e1adfea450e6608ddd3f0c7025ba15c892283d2e33f8f703e0ff9287ee'
+_SPEC = {'new': {'operating_report.py': {'sha256': 'eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7', 'size_bytes': 91934}, 'reporting_dimensions.py': {'sha256': 'c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1', 'size_bytes': 41637}, 'reporting_evidence.py': {'sha256': '3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6', 'size_bytes': 15597}, 'reporting_front.py': {'sha256': 'ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76', 'size_bytes': 8687}, 'reporting_snapshot.py': {'sha256': 'e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24', 'size_bytes': 69037}}, 'old': {'operating_report.py': {'sha256': '026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69', 'size_bytes': 84577}, 'reporting_dimensions.py': {'sha256': '27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841', 'size_bytes': 40689}, 'reporting_evidence.py': None, 'reporting_front.py': None, 'reporting_snapshot.py': {'sha256': '3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850', 'size_bytes': 68166}}, 'schema': 'quant-fabric/report-closure-first-migration/1', 'scope': 'BOUNDED_DAILY_ENGINEERING_CANDIDATE', 'task_id': 'source24-daily-closure-r8-20261006-lockbound-r1'}
 """Embedded at the original operating_report.py entry; stdlib only before pinning."""
 import fcntl as _fcntl
 import hashlib as _hashlib
@@ -9,6 +9,7 @@ from pathlib import Path as _Path
 import stat as _stat
 import sys as _sys
 import types as _types
+import time as _time
 
 
 def _checked_read(path, pin):
@@ -40,7 +41,15 @@ def _load_closure():
     if lock.resolve(strict=True) != lock or not _stat.S_ISREG(lock.lstat().st_mode):
         raise RuntimeError('REPORT_CLOSURE_LOCK_IDENTITY')
     with lock.open('rb') as guard:
-        _fcntl.flock(guard, _fcntl.LOCK_SH)
+        deadline = _time.monotonic() + 5.0
+        while True:
+            try:
+                _fcntl.flock(guard, _fcntl.LOCK_SH | _fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if _time.monotonic() >= deadline:
+                    raise RuntimeError('REPORT_CLOSURE_LOAD_LOCK_TIMEOUT')
+                _time.sleep(.02)
         pointer = control / 'active.json'
         if pointer.resolve(strict=True) != pointer or pointer.stat().st_size > 4096:
             raise RuntimeError('REPORT_CLOSURE_POINTER_BOUND')

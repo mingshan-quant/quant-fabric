@@ -39,5 +39,5 @@
   },
   "schema": "quant-fabric/report-closure-first-migration/1",
   "scope": "BOUNDED_DAILY_ENGINEERING_CANDIDATE",
-  "task_id": "source24-daily-closure-r8-20261006"
+  "task_id": "source24-daily-closure-r8-20261006-lockbound-r1"
 }
