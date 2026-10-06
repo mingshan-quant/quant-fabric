@@ -1,0 +1,93 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "payload_commit": "9b1b939396b09d0341b2dd587de9793c88978b2c",
+  "payload_tree": "eca733d18b7a1d50553ed1dac3215a42789a059b",
+  "readback_at_utc": "2026-10-06T11:19:24Z",
+  "source": "native github_fetch_file UTF-8 at exact payload commit",
+  "files": [
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/candidate/state_feedback.py",
+      "sha256": "a629637b14112fd2e95189a8cb13d8655014a88394773a857a72b85b0784824b",
+      "size_bytes": 10377,
+      "blob_sha": "e2a54e7de0ad7507db2f13a99ea9d458441fd466",
+      "remote_blob_sha": "e2a54e7de0ad7507db2f13a99ea9d458441fd466",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/candidate/readonly_sources.py",
+      "sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4",
+      "size_bytes": 9664,
+      "blob_sha": "f7f55d36390cf61e86f099491e45941429231c8c",
+      "remote_blob_sha": "f7f55d36390cf61e86f099491e45941429231c8c",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/test_history_review.py",
+      "sha256": "c1a57cdf981290049a96b3ab0b60512de0e2669b9945fc1e1feee9c01579cfb9",
+      "size_bytes": 7069,
+      "blob_sha": "331d392a476b6ce28389f0d2f45c8521ee5a65be",
+      "remote_blob_sha": "331d392a476b6ce28389f0d2f45c8521ee5a65be",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/tests-initial-failure.txt",
+      "sha256": "dc30f99cd17c62664d514ce058229b57f2ea010cca4fd598c246a2dc05e4bdec",
+      "size_bytes": 255,
+      "blob_sha": "67a16f2bd4103251aa793c09366f375a42a8306c",
+      "remote_blob_sha": "67a16f2bd4103251aa793c09366f375a42a8306c",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/tests-selected-after-fix.txt",
+      "sha256": "9007def56ff30ba2f1e5287a4ffec9447580ce174770414164e027e2b12b6607",
+      "size_bytes": 564,
+      "blob_sha": "8e593ca6c04115ca698cb84ec9bd832efeb84794",
+      "remote_blob_sha": "8e593ca6c04115ca698cb84ec9bd832efeb84794",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/review_delta.patch",
+      "sha256": "647533e9b77de7ca184104807cf1f1d46fa0bb6d1d879b262fed4a697ecb8865",
+      "size_bytes": 2052,
+      "blob_sha": "585cca49e850f0eb8ed8d065e99171c61b6d0035",
+      "remote_blob_sha": "585cca49e850f0eb8ed8d065e99171c61b6d0035",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/source-index.json",
+      "sha256": "3c36888d5c84bb723b95000c09240bab087b19ffffe2544cf058123c6292058f",
+      "size_bytes": 3124,
+      "blob_sha": "536149d16c94f7f2bde8c5b435fcc8bf52d4186b",
+      "remote_blob_sha": "536149d16c94f7f2bde8c5b435fcc8bf52d4186b",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/verification.json",
+      "sha256": "d1bd93d5397b164b201d01bdaacc555ffae8d68d42627adc70789998580cffaf",
+      "size_bytes": 1626,
+      "blob_sha": "c60d865deb618618e816e02cd5e493adf47c403f",
+      "remote_blob_sha": "c60d865deb618618e816e02cd5e493adf47c403f",
+      "match": true
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/README.md",
+      "sha256": "e903b40d37fd5f708c9d7503ba2856ea0008e8165ff3bd226cc10db63aedaff5",
+      "size_bytes": 2547,
+      "blob_sha": "ebb7dc9a773d185e217d80b12bd3deb722e688ef",
+      "remote_blob_sha": "ebb7dc9a773d185e217d80b12bd3deb722e688ef",
+      "match": true
+    }
+  ],
+  "matched_files": 9,
+  "total_bytes": 37278,
+  "all_content_and_blob_ids_exact": true,
+  "native_tree_commit_ref": "SUCCESS/SUCCESS/SUCCESS_TRUE_CAS",
+  "own_tool_denial": false,
+  "hermes_acceptance": false,
+  "onsite_adoption": false
+}

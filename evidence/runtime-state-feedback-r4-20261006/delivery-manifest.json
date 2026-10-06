@@ -1,0 +1,115 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-runtime-state-review-r4-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "9b1b939396b09d0341b2dd587de9793c88978b2c",
+  "tree": "eca733d18b7a1d50553ed1dac3215a42789a059b",
+  "construction_parent": "e27baf59c13991b7d975dfdc08086472e311aaa8",
+  "files": [
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/candidate/state_feedback.py",
+      "size_bytes": 10377,
+      "sha256": "a629637b14112fd2e95189a8cb13d8655014a88394773a857a72b85b0784824b"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/candidate/readonly_sources.py",
+      "size_bytes": 9664,
+      "sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/test_history_review.py",
+      "size_bytes": 7069,
+      "sha256": "c1a57cdf981290049a96b3ab0b60512de0e2669b9945fc1e1feee9c01579cfb9"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/tests-initial-failure.txt",
+      "size_bytes": 255,
+      "sha256": "dc30f99cd17c62664d514ce058229b57f2ea010cca4fd598c246a2dc05e4bdec"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/tests-selected-after-fix.txt",
+      "size_bytes": 564,
+      "sha256": "9007def56ff30ba2f1e5287a4ffec9447580ce174770414164e027e2b12b6607"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/review_delta.patch",
+      "size_bytes": 2052,
+      "sha256": "647533e9b77de7ca184104807cf1f1d46fa0bb6d1d879b262fed4a697ecb8865"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/source-index.json",
+      "size_bytes": 3124,
+      "sha256": "3c36888d5c84bb723b95000c09240bab087b19ffffe2544cf058123c6292058f"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/verification.json",
+      "size_bytes": 1626,
+      "sha256": "d1bd93d5397b164b201d01bdaacc555ffae8d68d42627adc70789998580cffaf"
+    },
+    {
+      "path": "evidence/runtime-state-feedback-r4-20261006/README.md",
+      "size_bytes": 2547,
+      "sha256": "e903b40d37fd5f708c9d7503ba2856ea0008e8165ff3bd226cc10db63aedaff5"
+    }
+  ],
+  "payload_members": 9,
+  "total_bytes": 37278,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": "two new r4 implementation modules + five immutable r3 runtime modules + fixed r2 projector; exact external identities in source-index.json",
+  "delta": "full-history bounded unique feedback creation; preserve keyed program IDs and reject explicit ID conflict",
+  "new_distinct_cases": 5,
+  "verification": {
+    "schema": "quant-fabric/narrow-review-verification/1",
+    "new_distinct_cases": 5,
+    "old16_or_older_suites_rerun": false,
+    "first_run": {
+      "chunk": "0a1e75",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-feedback-r4-20261006/test_history_review.py",
+      "exit_code": 1,
+      "seconds": 0.774,
+      "two_git_cases": "PASS",
+      "partial_case": "KeyError worker_id in test; fixture assertion corrected, original failure preserved"
+    },
+    "selected_after_assertion_fix": {
+      "chunk": "4c2f21",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/runtime-state-feedback-r4-20261006/test_history_review.py ReviewCases.test_no_sidecars_returns_real_partial_not_whole_observation_frozen ReviewCases.test_program_dictionary_key_preserved_without_silent_rename ReviewCases.test_program_key_id_conflicts_fail_source_closed_not_renamed",
+      "exit_code": 0,
+      "seconds": 0.463,
+      "tests": 3
+    },
+    "scope": "synthetic offline Git/JSON/SQLite fixtures only",
+    "real_1544_diagnosis": "parent provided bounded metadata, not freshly fetched here: Python3.11.15 SQLite3.53.1 DB392421376B WAL-format2 absent -wal/-shm; first watermark SELECT1544 after open/pragma/BEGIN success",
+    "actual_1544_fixed": false,
+    "partial_allowed": "missing sidecars -> canonical UNKNOWN, worker/program/supply/services retained",
+    "production_execution": false,
+    "provider_worker_calls": 0,
+    "financial_status": "HELD",
+    "historical_fees": "UNKNOWN",
+    "actual_routing": "NOT_EXPOSED",
+    "preflight_successor": "missing original06:24 cancelled message; exact context requested, no guessed implementation"
+  },
+  "old16_or_older_suites_rerun": false,
+  "frozen_r3_unchanged": true,
+  "actual_current_sop": "2.18",
+  "sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "actual_routing": "NOT_EXPOSED",
+  "independent_acceptance": false,
+  "onsite_adoption": false,
+  "actual_1544_fixed": false,
+  "actual_natural_state_return": "NOT_RUN_NO_REAL_BINDING",
+  "canonical_sql_unknown_does_not_freeze_partial_json_services": true,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN; not rewritten0",
+  "provider_worker_calls": 0,
+  "recipient": "original Mac onsite integrator; Root/Dot sole original control queue writer",
+  "qualification": "map both r4 exact sources; reconstruct NEW four-role reader directory with revised readonly_sources SHA and unchanged reader ABI. Original binding/CAS/restore and independent onsite qualification required. No future own receipt required for construction.",
+  "preflight_successor": "restored ordinary offline engineering preflight authorization acknowledged; precise06:24 cancelled message absent here and requested before dependent implementation; no guessed admission or candidate marker"
+}
