@@ -1,0 +1,104 @@
+{
+  "schema": "quant-fabric/engineering-material-preflight-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "source_branch": "codex/source24-loader-offline-20261003",
+  "sources": [
+    {
+      "role": "research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_supply_contract.py"
+      },
+      "expected_onsite_role": "10_scripts/research_development_supply_contract.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_material_reopen.py"
+      },
+      "expected_onsite_role": "10_scripts/research_development_material_reopen.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py"
+      },
+      "expected_onsite_role": "10_scripts/research_material_projection.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_supply_migration.py",
+      "size_bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "original_repo_reference": {
+        "commit": "d5e08e5b955f826832a003f811de78d41965a128",
+        "path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py"
+      },
+      "expected_onsite_role": "10_scripts/research_supply_migration.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_proposal_interface.py"
+      },
+      "expected_onsite_role": "10_scripts/research_proposal_interface.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/artifact_rebind_template.py"
+      },
+      "expected_onsite_role": "10_scripts/artifact_rebind_template.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/research_development_materializer.py"
+      },
+      "expected_onsite_role": "10_scripts/research_development_materializer.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    },
+    {
+      "role": "deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "original_repo_reference": {
+        "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+        "path": "runtime/hub/deterministic_hypothesis_dsl.py"
+      },
+      "expected_onsite_role": "10_scripts/deterministic_hypothesis_dsl.py",
+      "scope": "complete byte pin before AST closure; NOT runtime acceptance"
+    }
+  ],
+  "source34_installed_loader": "NOT_CALLED_OR_CHANGED",
+  "migration_4732": "AST REQUEST_GRAMMAR constant only, no import/resolve",
+  "candidate_migration_fa115": "NOT_USED; historical policy-reference-r1 remains fixed at3de8b2fcacb2e008895768da3f9c45486c646ec8",
+  "eight_pins_verified_before_any_compilation": true,
+  "actual_route": "NOT_EXPOSED",
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "actual_rules_sop": "2.18",
+  "actual_sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+}

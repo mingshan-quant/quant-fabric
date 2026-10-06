@@ -1,0 +1,10 @@
+{
+  "research_development_supply_contract.py": "/opt/quant-fabric/10_scripts/research_development_supply_contract.py",
+  "research_development_material_reopen.py": "/opt/quant-fabric/10_scripts/research_development_material_reopen.py",
+  "research_material_projection.py": "/opt/quant-fabric/10_scripts/research_material_projection.py",
+  "research_supply_migration.py": "/opt/quant-fabric/10_scripts/research_supply_migration.py",
+  "research_proposal_interface.py": "/opt/quant-fabric/10_scripts/research_proposal_interface.py",
+  "artifact_rebind_template.py": "/opt/quant-fabric/10_scripts/artifact_rebind_template.py",
+  "research_development_materializer.py": "/opt/quant-fabric/10_scripts/research_development_materializer.py",
+  "deterministic_hypothesis_dsl.py": "/opt/quant-fabric/10_scripts/deterministic_hypothesis_dsl.py"
+}

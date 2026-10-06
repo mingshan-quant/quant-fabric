@@ -1,0 +1,6 @@
+test_isolated_cli_exit0_is_explicitly_not_runtime_qualification (__main__.Boundaries.test_isolated_cli_exit0_is_explicitly_not_runtime_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.317s
+
+OK

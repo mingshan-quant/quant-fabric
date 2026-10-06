@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/engineering-material-preflight-qualification/1",
+  "construction": "UNSIGNED_ENGINEERING_CANDIDATE",
+  "scope": "ENGINEERING_INITIAL_CONTEXT_SEMANTICS_ONLY",
+  "output_schema": "quant-fabric/engineering-initial-material-preflight/1",
+  "successful_outcome": "ENGINEERING_INITIAL_CONTEXT_SEMANTICS_VALID",
+  "mandatory_status": "NOT_QUALIFIED",
+  "runtime_acceptance": false,
+  "formal_admission": false,
+  "production_execution": false,
+  "financial_admission": "HELD_UNCHANGED",
+  "historical_fees": "UNKNOWN_UNCHANGED",
+  "no_own_future_receipt_for_review_start": true,
+  "engineering_start_requires": [
+    "exact fixed candidate and eight source byte pins",
+    "explicit readonly data root, exact input refs and existing ordinary engineering authorization",
+    "independent one-shot process; no production modules preloaded, no credentials/network/supply/SDK imports"
+  ],
+  "reused_pure_functions": [
+    "complete original initial_material/read_reference/json_reference",
+    "complete original material projection verification/reconstruction/fingerprint",
+    "original request_expression_v3/strict_validate/_validate_dsl/DSL validate and render syntax probe"
+  ],
+  "not_invoked": [
+    "production _validator_inputs",
+    "verify_material_context",
+    "verify_initial_context",
+    "prospective_request_grammar",
+    "verify_interface/verify_current",
+    "migration.resolve/descriptor",
+    "installed_sources34/Registry/governance/allocations/reservations",
+    "strategy/model/Worker/001002 execution"
+  ],
+  "separated_contract": "own engineering context/projection equality + logical renderer/grammar equality; grammar constant from old migration AST; no authenticated runtime qualification asserted",
+  "later_runtime_steps": "existing original loader, independent acceptance/currentRootRegistry, versioned CAS/restore, runtime and actual finite-resource/finance admission remain original consumers; this output cannot replace any",
+  "recipient": "Mac sole onsite integrator executes engineering CLI using already-owned real materials; original Hermes handles applicable independent review/governance",
+  "original_scope_wrapper": "0d375 manifest /f657 wrapper remain original, cannot authenticate candidate migration fa115",
+  "request001_ref_unchanged": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+}

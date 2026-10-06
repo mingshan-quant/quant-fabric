@@ -1,0 +1,13 @@
+test_changed_context_cannot_pass_by_rehashing_request (__main__.Boundaries.test_changed_context_cannot_pass_by_rehashing_request) ... ok
+test_full_original_initial_and_renderer_semantics_never_qualification (__main__.Boundaries.test_full_original_initial_and_renderer_semantics_never_qualification) ... ok
+test_grammar_marker_mismatch_rejected_without_runtime_resolve (__main__.Boundaries.test_grammar_marker_mismatch_rejected_without_runtime_resolve) ... ok
+test_material_byte_drift_rejected_not_reconstructed_from_context (__main__.Boundaries.test_material_byte_drift_rejected_not_reconstructed_from_context) ... ok
+test_missing_bundle_precise_incomplete_no_fake_material (__main__.Boundaries.test_missing_bundle_precise_incomplete_no_fake_material) ... ok
+test_no_reopen_or_future_acceptance_used_as_initial_preflight (__main__.Boundaries.test_no_reopen_or_future_acceptance_used_as_initial_preflight) ... ok
+test_source_drift_before_any_closure_or_data_read (__main__.Boundaries.test_source_drift_before_any_closure_or_data_read) ... ok
+test_wrong_role_or_symlink_no_secrets_or_original_file_write (__main__.Boundaries.test_wrong_role_or_symlink_no_secrets_or_original_file_write) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.985s
+
+OK

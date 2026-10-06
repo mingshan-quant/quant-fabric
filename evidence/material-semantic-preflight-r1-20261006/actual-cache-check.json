@@ -1,0 +1,326 @@
+{
+  "schema": "quant-fabric/engineering-initial-material-preflight/1",
+  "status": "NOT_QUALIFIED",
+  "outcome": "INCOMPLETE_REQUIRED_ORIGINAL",
+  "authority": "ENGINEERING_SEMANTICS_ONLY",
+  "production_execution": false,
+  "formal_admission": false,
+  "runtime_acceptance": false,
+  "financial_admission": "HELD_UNCHANGED",
+  "historical_fees": "UNKNOWN_UNCHANGED",
+  "model_or_provider_or_worker_calls": 0,
+  "reservation_or_ledger_writes": 0,
+  "sources": [
+    {
+      "role": "research_development_supply_contract.py",
+      "path": "/workspace/source24-pr4-offline/runtime/hub/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413,
+      "function_ast_sha256": "2e3e0ad77f1c2b1461b4c07a307277e4b9889f3623bceb934294341533633060",
+      "functions": [
+        {
+          "name": "encoded",
+          "first_line": 16,
+          "last_line": 17
+        },
+        {
+          "name": "sha",
+          "first_line": 20,
+          "last_line": 21
+        },
+        {
+          "name": "digest",
+          "first_line": 24,
+          "last_line": 25
+        }
+      ]
+    },
+    {
+      "role": "research_development_material_reopen.py",
+      "path": "/workspace/quant-fabric/runtime/hub/research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962,
+      "function_ast_sha256": "05819097884b1ffa8f0a6e94d24846f3629c44722371c59c788eb1f6941cee96",
+      "functions": [
+        {
+          "name": "require",
+          "first_line": 26,
+          "last_line": 28
+        },
+        {
+          "name": "read_reference",
+          "first_line": 31,
+          "last_line": 39
+        },
+        {
+          "name": "json_reference",
+          "first_line": 42,
+          "last_line": 45
+        },
+        {
+          "name": "initial_material",
+          "first_line": 464,
+          "last_line": 498
+        }
+      ]
+    },
+    {
+      "role": "research_material_projection.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893,
+      "function_ast_sha256": "d56a44d8d81735c951b6907e00122c0d46d0f9e42f4e5911921d68748bb5113f",
+      "functions": [
+        {
+          "name": "require",
+          "first_line": 27,
+          "last_line": 29
+        },
+        {
+          "name": "sha",
+          "first_line": 32,
+          "last_line": 33
+        },
+        {
+          "name": "canonical",
+          "first_line": 36,
+          "last_line": 37
+        },
+        {
+          "name": "encoded",
+          "first_line": 40,
+          "last_line": 41
+        },
+        {
+          "name": "digest",
+          "first_line": 44,
+          "last_line": 45
+        },
+        {
+          "name": "integer",
+          "first_line": 48,
+          "last_line": 50
+        },
+        {
+          "name": "keys",
+          "first_line": 53,
+          "last_line": 54
+        },
+        {
+          "name": "reference",
+          "first_line": 57,
+          "last_line": 64
+        },
+        {
+          "name": "load",
+          "first_line": 67,
+          "last_line": 77
+        },
+        {
+          "name": "aware",
+          "first_line": 80,
+          "last_line": 83
+        },
+        {
+          "name": "normalized_numbers",
+          "first_line": 86,
+          "last_line": 94
+        },
+        {
+          "name": "parent_semantics",
+          "first_line": 97,
+          "last_line": 116
+        },
+        {
+          "name": "parent_excerpts",
+          "first_line": 119,
+          "last_line": 182
+        },
+        {
+          "name": "material_fingerprint",
+          "first_line": 185,
+          "last_line": 220
+        },
+        {
+          "name": "build_material_projection",
+          "first_line": 223,
+          "last_line": 346
+        },
+        {
+          "name": "build_feature_material_projection",
+          "first_line": 349,
+          "last_line": 423
+        },
+        {
+          "name": "verify_material_projection",
+          "first_line": 426,
+          "last_line": 429
+        }
+      ]
+    },
+    {
+      "role": "research_supply_migration.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/research_supply_migration.py",
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "size_bytes": 39376,
+      "execution": "NOT_LOADED_CONSTANT_AST_ONLY_NO_RESOLVE"
+    },
+    {
+      "role": "research_proposal_interface.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941,
+      "function_ast_sha256": "d93c38566b07f83f2922be149f2d27b396b4c82982bd191a54dd0deb88247fd5",
+      "functions": [
+        {
+          "name": "InterfaceDrift",
+          "first_line": 52,
+          "last_line": 53
+        },
+        {
+          "name": "require",
+          "first_line": 56,
+          "last_line": 58
+        },
+        {
+          "name": "strict_validate",
+          "first_line": 172,
+          "last_line": 204
+        },
+        {
+          "name": "fixture",
+          "first_line": 265,
+          "last_line": 293
+        },
+        {
+          "name": "request_expression_v3",
+          "first_line": 296,
+          "last_line": 318
+        }
+      ]
+    },
+    {
+      "role": "artifact_rebind_template.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/artifact_rebind_template.py",
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "size_bytes": 10225,
+      "function_ast_sha256": "393e900ee2e9064a77123d4bf396920daa3d72b303b8e5a8a4b418351aa7aab6",
+      "functions": [
+        {
+          "name": "canonical",
+          "first_line": 17,
+          "last_line": 19
+        },
+        {
+          "name": "sha",
+          "first_line": 22,
+          "last_line": 23
+        },
+        {
+          "name": "digest",
+          "first_line": 26,
+          "last_line": 27
+        },
+        {
+          "name": "require",
+          "first_line": 30,
+          "last_line": 32
+        }
+      ]
+    },
+    {
+      "role": "research_development_materializer.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930,
+      "function_ast_sha256": "5c8cf18b7893510663be29a222d6d68ff64a5fd10cd1e0deb836b653b912efff",
+      "functions": [
+        {
+          "name": "integer",
+          "first_line": 54,
+          "last_line": 56
+        },
+        {
+          "name": "number",
+          "first_line": 59,
+          "last_line": 62
+        },
+        {
+          "name": "keys",
+          "first_line": 65,
+          "last_line": 66
+        },
+        {
+          "name": "_validate_dsl",
+          "first_line": 103,
+          "last_line": 220
+        }
+      ]
+    },
+    {
+      "role": "deterministic_hypothesis_dsl.py",
+      "path": "/workspace/source24-pr4-offline/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/offline-loader-20261003/source60-code/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    }
+  ],
+  "read_references": [
+    {
+      "reference": {
+        "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+        "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+      },
+      "size_bytes": 5261,
+      "verified": true,
+      "observed_sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    {
+      "reference": {
+        "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json",
+        "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+      },
+      "size_bytes": 72372,
+      "verified": true,
+      "observed_sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+    },
+    {
+      "reference": {
+        "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+        "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+      },
+      "size_bytes": 2217,
+      "verified": true,
+      "observed_sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+    }
+  ],
+  "function_trace": [
+    {
+      "function": "research_development_material_reopen.initial_material",
+      "path": "/workspace/quant-fabric/runtime/hub/research_development_material_reopen.py",
+      "line": 464
+    }
+  ],
+  "stage": "INITIAL_MATERIAL_RECONSTRUCTION",
+  "input_identity": {
+    "policy_file_sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+    "policy_object_digest": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+    "request_file_sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+  },
+  "reason": "MISSING_REQUIRED_ORIGINAL",
+  "missing_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/successor-allocation-01/OWNER.2026-09-22.received.txt",
+    "sha256": "056b640e970e9bc683280bbdb15ef6db27f94f99510ce6ff6c56ae0e349a3c11"
+  },
+  "remaining_stages": [
+    "original installed loader/source identity",
+    "applicable independent Hermes acceptance",
+    "current Root/Registry/runtime qualification",
+    "actual finite resource/consumption and finance admission"
+  ],
+  "evidence_scope": "ISOLATED_CACHE_CHECK_THREE_FIXED_SMALL_ORIGINALS_ONLY_NOT_HUB_REPLAY",
+  "cached_originals_unchanged": {
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+    "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "quant-fabric/engineering-initial-material-preflight/1",
+  "mode": "HISTORICAL_INITIAL_CONTEXT_WITH_GRAMMAR",
+  "policy_reference": {
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "request_reference": {
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json",
+    "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/engineering-preflight-verification/1",
+  "scope": "new isolated synthetic cases plus bounded real small-cache observation",
+  "new_distinct_tests": 9,
+  "tests": [
+    {
+      "chunk": "e10893",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/material-semantic-preflight-r1-20261006/test_preflight_boundary.py",
+      "tests": 8,
+      "seconds": 1.985,
+      "exit_code": 0
+    },
+    {
+      "chunk": "69eb56",
+      "command": "PYTHONDONTWRITEBYTECODE=1 python /workspace/material-semantic-preflight-r1-20261006/test_preflight_boundary.py Boundaries.test_isolated_cli_exit0_is_explicitly_not_runtime_qualification",
+      "tests": 1,
+      "seconds": 0.317,
+      "exit_code": 0
+    }
+  ],
+  "actual_cache_check": {
+    "chunk": "8198ff",
+    "exit_code": 0,
+    "scope": "three fixed small originals in temporary alias root; not Hub/original001 execution",
+    "outcome": "INCOMPLETE_REQUIRED_ORIGINAL",
+    "exact_first_missing_reference": "actual-cache-check.json"
+  },
+  "old15_13_SDK_suites_rerun": false,
+  "archive_manifest_task_cloud_transport": false,
+  "real_onsite_semantic_result": "NOT_RUN_DATA_REMAIN_ON_MAC",
+  "formal_admission": false,
+  "runtime_qualification": false,
+  "financial_admission": "HELD_UNCHANGED",
+  "historic_fees": "UNKNOWN_UNCHANGED",
+  "provider_worker_calls": 0,
+  "production_execution": false,
+  "own_tool_denial": false,
+  "restored_authorization": "parent conveyed11:09/11:12 direct user restoration and11:14 original-task receipt; cancelled/unclaimed prior attempt preserved, cancellation actor/platform-wide recovery not inferred"
+}
