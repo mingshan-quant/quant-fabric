@@ -1,0 +1,19 @@
+{
+  "chunk_id": "f35117",
+  "command": "python /workspace/runtime-visibility-r2-20261006/test_review_counterexamples.py",
+  "exit_code": 0,
+  "new_tests": 9,
+  "old20_plus1_rerun": false,
+  "old_source_function_reproductions_only": 2,
+  "original_output": "tests-review-fixes.txt",
+  "production_source_or_database_access": false,
+  "provider_worker_calls": 0,
+  "runtime": {
+    "actual_routing": "NOT_EXPOSED",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "sqlite": "3.53.1"
+  },
+  "tool_wall_time_seconds": 0.18927395,
+  "unittest_elapsed_seconds": 0.113
+}

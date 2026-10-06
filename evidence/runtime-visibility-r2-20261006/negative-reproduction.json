@@ -1,0 +1,13 @@
+{
+  "counts_list": {
+    "exception_class": "AttributeError",
+    "uncaught_by_original_project": true
+  },
+  "frozen_source_sha256": "480ba71b6a8dc7d814172e1c119de2f8df9bcee896f60e5cd7517eec2f0c7898",
+  "missing_requested_task": {
+    "active_header_count": 0,
+    "coverage_complete": true,
+    "query_scope_present": false,
+    "tasks": []
+  }
+}

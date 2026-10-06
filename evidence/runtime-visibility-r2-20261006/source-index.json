@@ -1,0 +1,36 @@
+{
+  "actual_current_sop": "2.18",
+  "construction_parent": "a62656f86255100a1fcc9aead816556b8aa4c76d",
+  "financial_status": "HELD",
+  "fixed_dependencies_not_new_payload": [
+    {
+      "commit": "800c21cd39084dea5133142b8f7e01506a2f7a23",
+      "path": "evidence/runtime-visibility-r1-20261006/candidate/canonical_headers.py",
+      "purpose": "unchanged fixed SQL interface; original module imports runtime_visibility from explicitly qualified r2 module path, not arbitrary custody code",
+      "sha256": "90f1913356cc689e6005959186a719cd1eb03fadf24f0730e8280a4a2d43c4cb",
+      "size_bytes": 7124
+    },
+    {
+      "commit": "800c21cd39084dea5133142b8f7e01506a2f7a23",
+      "path": "evidence/runtime-visibility-r1-20261006/fixtures/synthetic-input.json",
+      "purpose": "tests only, original synthetic fixture",
+      "sha256": "e75ef38a29d39b3921676714a0fb4ee702d53bbec597c9fa6a5a1002f040c5bd"
+    }
+  ],
+  "frozen_r1_metadata": "a62656f86255100a1fcc9aead816556b8aa4c76d",
+  "frozen_r1_payload": "800c21cd39084dea5133142b8f7e01506a2f7a23",
+  "frozen_r1_unchanged": true,
+  "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_fees": "UNKNOWN; no rewrite0",
+  "historical_rules_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "replaced_candidate_only": {
+    "path": "candidate/runtime_visibility.py",
+    "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+    "size_bytes": 25378
+  },
+  "schema": "quant-fabric/runtime-visibility-source-index/2",
+  "sop_snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "source_contracts": "all original reader/path/version/OS/query_only obligations remain r1 source-index.json and qualification-migration-definition.json; no live consumer modification"
+}

@@ -1,0 +1,14 @@
+test_cli_invalid_counts_returns_explicit_unknown_no_traceback_or_secret (__main__.ReviewFixTests.test_cli_invalid_counts_returns_explicit_unknown_no_traceback_or_secret) ... ok
+test_counts_invalid_object_shapes_unknown_no_zero (__main__.ReviewFixTests.test_counts_invalid_object_shapes_unknown_no_zero) ... ok
+test_counts_value_types_and_missing_field_unknown (__main__.ReviewFixTests.test_counts_value_types_and_missing_field_unknown) ... ok
+test_frozen_r1_exact_two_reproductions (__main__.ReviewFixTests.test_frozen_r1_exact_two_reproductions) ... ok
+test_missing_or_invalid_source_retains_filter_and_unknown (__main__.ReviewFixTests.test_missing_or_invalid_source_retains_filter_and_unknown) ... ok
+test_missing_selected_task_not_complete_zero (__main__.ReviewFixTests.test_missing_selected_task_not_complete_zero) ... ok
+test_mixed_selected_found_missing_no_complete_count (__main__.ReviewFixTests.test_mixed_selected_found_missing_no_complete_count) ... ok
+test_positive_selected_zero_explicitly_subset_not_system_zero (__main__.ReviewFixTests.test_positive_selected_zero_explicitly_subset_not_system_zero) ... ok
+test_valid_integer_zero_still_requires_closed_coverage (__main__.ReviewFixTests.test_valid_integer_zero_still_requires_closed_coverage) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.113s
+
+OK
