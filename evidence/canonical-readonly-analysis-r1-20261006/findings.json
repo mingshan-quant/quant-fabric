@@ -1,0 +1,122 @@
+{
+  "schema": "quant-fabric/canonical-readonly-availability-analysis/1",
+  "recorded_at_utc": "2026-10-06T14:46:14.927635+00:00",
+  "scope": "Offline source/immutable public metadata analysis; no production guard implementation",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "current_feedback": {
+    "qid": "dot-runtime-state-20261006T142210Z",
+    "request_identity": "09fcef499a0ce798d3a38b0d231fc3934561ce01379f39528f8fe282238d3327",
+    "collected_at": "2026-10-06T14:30:24.767954+00:00",
+    "status": "OBSERVED_WITH_GAPS",
+    "read_diagnostics": [
+      {
+        "error_class": "ValueError",
+        "source": "canonical",
+        "sqlite_error_code": null,
+        "sqlite_error_name": "UNKNOWN",
+        "validation_reason": "STRICT_READONLY_PROFILE_NOT_PRESENT"
+      }
+    ],
+    "canonical_sql_not_reached": true,
+    "source_pin_matches_cached_reader": true
+  },
+  "current_root_cause": {
+    "finding": "Our profile precondition rejects before SQLite connect",
+    "file": "readonly_sources.py",
+    "lines": [
+      93,
+      105,
+      106,
+      118
+    ],
+    "sqlite_error_code": null,
+    "condition": "readable DB and os.access(DB,W_OK)==false and os.access(parent,W_OK)==false",
+    "limitation": "os.access metadata does not measure seccomp-enforced no-write syscalls; it is not a SQLite read prerequisite",
+    "individual_failed_predicate": "Current feedback does not expose the three access booleans; exact failing operand NOT_ESTABLISHED. Earlier protected-wrapper record reported DB/directory os.access writable despite syscall denial."
+  },
+  "legacy_1544": {
+    "code": 1544,
+    "name": "SQLITE_READONLY_DIRECTORY",
+    "known_metadata": "Earlier parent supplied Python3.11.15/SQLite3.53.1, DB392421376B, WAL header2, absent -wal/-shm, open/pragma/BEGIN success then first watermark SELECT fails",
+    "provenance": "Existing r4 verification.json; not freshly sampled here",
+    "not_code_1288": "SQLITE_READONLY_CANTINIT is a distinct error",
+    "documented_class": "Required journal creation cannot proceed in database directory",
+    "consistent_hypothesis": "WAL create attempted by VFS at first real read and forbidden by wrapper/OS",
+    "actual_denied_file_flags_errno_vfs": "NOT_ESTABLISHED; do not declare missing SHM the proven cause"
+  },
+  "reuse": {
+    "reporting_snapshot": "Existing cached _read_canonical_once uses mode=ro/query_only/BEGIN; existing sealed report proves historical READ. Not a separately qualified live service or fresh task-header publication",
+    "qf_snapshot_db": "Existing cached shell executes SQLite .backup, despite comment mentioning VACUUM INTO; writes destination and cannot be run here; source readability still required",
+    "kernel_status": "Calls rw _connect/journal_mode=WAL, not eligible as no-write query service",
+    "service_api": "No qualified canonical read-only service contract established in bounded cached sources; not a claim that none exists system-wide"
+  },
+  "minimum_recovery_conditions": [
+    {
+      "scope": "Future candidate-only profile repair",
+      "condition": "Use verified actual existing child protection/source identity as no-write evidence; treat os.access writability as diagnostics. Keep mode=ro/query_only, path binding, authorizer and budgets",
+      "implementation_this_turn": false,
+      "does_not_fix_legacy_1544_by_itself": true
+    },
+    {
+      "scope": "Existing strict live WAL reader",
+      "condition": "Source owner has supplied existing readable coherent database/WAL/SHM exposure that works without reader writes; absent/not readable/unstable/recovery-required stays UNKNOWN",
+      "no_permission_sidecar_mode_change_authorized": true
+    },
+    {
+      "scope": "Reusable source-side published projection",
+      "condition": "Existing legitimate producer supplies bounded projected headers with exact source/version/watermark/observed time/coverage/publication mapping; preserve freshness semantics",
+      "actual_current_projection_or_endpoint_available": "NOT_PROVEN"
+    }
+  ],
+  "bounded_next_action": {
+    "owner": "Original Mac onsite integrator with original canonical source owner; merge any already active same-item analysis",
+    "first": "Reuse existing recorded failing read/guard evidence and installed source bindings; no repeat typed query or DB run",
+    "needed_existing_fields": [
+      "Exact old1544 failing unit/PID/time and fixed wrapper/native guard identity",
+      "If already recorded in current postcheck, DB R_OK/W_OK and parent W_OK booleans with process IDs; current feedback does not distinguish failed operands",
+      "Denied syscall/path/open flags/errno for same failed SELECT, if already captured; otherwise retain unavailable rather than invent",
+      "Actual SQLite library/source-id/VFS binding from existing record or package metadata",
+      "Current installed /opt/quant-fabric/10_scripts/reporting_snapshot.py and qf_snapshot_db.sh path/hash if claiming reuse",
+      "If already implemented/published, precise canonical readonly projection/service source path/hash, output path/schema, watermark/coverage/observed time and actual consumer mapping"
+    ],
+    "not_needed": [
+      "Database/WAL bodies",
+      "Credentials or tokens",
+      "New paid call",
+      "New snapshot/database run solely to fill this report"
+    ]
+  },
+  "preserved": [
+    "Original r6/r7 and material r2",
+    "Legacy1544 and current partial UNKNOWN",
+    "Financial HELD and historical probe fees UNKNOWN"
+  ],
+  "actions": {
+    "db_connect_or_sql_or_sidecar_operation": 0,
+    "hub_connection": 0,
+    "provider_worker_calls": 0,
+    "new_query_or_resampling": 0,
+    "production_guard_changed": false,
+    "permission_security_config_changed": false,
+    "immutable_nolock_copy": false,
+    "new_scheduler_controller_or_queue_write": false,
+    "old_tests_rerun": false
+  },
+  "analysis_execution": {
+    "python": "3.12.14",
+    "actual_routing": "NOT_EXPOSED",
+    "feedback_decoder_initial_failure": {
+      "chunk": "80b941",
+      "exit_code": 1,
+      "reason": "Local metadata display incorrectly treated read_diagnostics list as dict; corrected in 2377ee, no source/DB/runtime change"
+    },
+    "official_wal_source_open": {
+      "url": "https://sqlite.org/src/doc/trunk/src/wal.c",
+      "status": "WEB_INTERNAL_ERROR_NOT_ACCESSIBLE",
+      "retried": false,
+      "not_required_for_remaining_supported_conclusions": true
+    }
+  },
+  "canonical_repaired": false,
+  "qualification": "ANALYSIS_ONLY_NOT_RUNTIME_ACCEPTANCE"
+}

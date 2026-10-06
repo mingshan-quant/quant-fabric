@@ -1,0 +1,101 @@
+{
+  "schema": "quant-fabric/canonical-readonly-analysis-sources/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "source_commit_before_analysis": "d72eeb7a8f6b8dcaa854a998dbcc8d7f4f32b506",
+  "cached_source_files": [
+    {
+      "commit": "9b1b939396b09d0341b2dd587de9793c88978b2c",
+      "path": "evidence/runtime-state-feedback-r4-20261006/candidate/readonly_sources.py",
+      "size_bytes": 9664,
+      "sha256": "4b8c203b503cc82d4d6f215459f65313512d260f5c995125849b4ff3a6f4abe4",
+      "matches_actual_feedback_loaded_source": true
+    },
+    {
+      "commit": "a354156b244d24716561f50798c0a3b0a475c9fc",
+      "path": "evidence/runtime-state-consumer-r3-20261006/candidate/canonical_headers.py",
+      "size_bytes": 7317,
+      "sha256": "d2e1d26eff84c1bb24250011acf7db8f1105778c1fae4e6f3b1619e9536f21b2",
+      "matches_actual_feedback_loaded_source": true
+    },
+    {
+      "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "runtime/hub/qf_snapshot_db.sh",
+      "size_bytes": 707,
+      "sha256": "2d05f8fb2bd48ceac28b7ad10c3e157c65f32689a547302d90ed9a8dbdca54d3",
+      "provenance": "Bound repo source-manifest Hub source snapshot; current installed identity NOT_FRESHLY_VERIFIED"
+    },
+    {
+      "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "runtime/hub/reporting_snapshot.py",
+      "size_bytes": 68166,
+      "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850",
+      "provenance": "Bound repo source-manifest Hub source snapshot; current installed identity NOT_FRESHLY_VERIFIED"
+    },
+    {
+      "commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+      "path": "runtime/hub/v8_canonical_kernel.py",
+      "size_bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "provenance": "Bound repo source-manifest Hub source snapshot; current installed identity NOT_FRESHLY_VERIFIED"
+    }
+  ],
+  "feedback": {
+    "commit": "825a479be85a769f9617328c8574f52936ffa6db",
+    "path": "states/d4854d0968320c8c436df7514c6d566040da3e6dfbd88e513fa8dbd680252ae4.json",
+    "size_bytes": 9756,
+    "sha256": "ab25aba4c651bdfd5963b49c99048e6113bbe12eb85cad1fd2726e0518e0f9d7",
+    "native_remote_full_content_verified": true,
+    "copied_into_new_git_payload": false,
+    "natural_trigger": "Reported by Dot/Mac; Cloud verified fixed feedback content, not fresh onsite timing"
+  },
+  "cached_original_report": {
+    "commit": "477572d (original delegation supplied prefix)",
+    "path": "evidence/live-review-and-report-bindings-20261004-r1/report-originals/revisions/0001.json",
+    "local_path": "/workspace/live-review-report-r1/inputs/report-originals/revisions/0001.json",
+    "size_bytes": 290970,
+    "sha256": "42c5650942fd43d72153de84060298d4c2d551971e62c8c84d9b8ec8fc26b943",
+    "report_id": "qf-daily-20261004-bj0600",
+    "source_identity": "9458981cdac42b987522acd84cf1a0095aa451e18f77df8c448cf7ddafbc6ed6",
+    "canonical_watermark": {
+      "commit_seq": 5609,
+      "commit_sha256": "ac23e9728defc9c691928a370ca827fa48e28382d0c8267aa1acb4d6bec7cc0e",
+      "created_at": "2026-10-03T20:36:12.035685+00:00"
+    },
+    "canonical_source_observed_at": "2026-10-03T22:00:02.969013+00:00",
+    "evidence_role": "Immutable historical sealed READ only; not current task headers"
+  },
+  "official_sqlite": [
+    {
+      "url": "https://sqlite.org/rescode.html#readonly_directory",
+      "supports": "1544 identity and documented directory/journal constraint; not actual denied filename"
+    },
+    {
+      "url": "https://sqlite.org/wal.html#read_only_databases",
+      "supports": "Read-only WAL alternatives and lifecycle"
+    },
+    {
+      "url": "https://sqlite.org/pragma.html#pragma_query_only",
+      "supports": "query_only is not full OS/VFS read-only protection"
+    },
+    {
+      "url": "https://sqlite.org/src/doc/trunk/src/os_unix.c",
+      "supports": "isNewJrnl includes WAL; EACCES create path can produce READONLY_DIRECTORY",
+      "identity_limit": "Current upstream trunk; not the installed SQLite3.53.1 source-id/build proof"
+    },
+    {
+      "url": "https://sqlite.org/backup.html",
+      "supports": "SQLite backup creates consistent destination; no existing published snapshot inferred"
+    },
+    {
+      "url": "https://sqlite.org/uri.html",
+      "supports": "mode ro vs immutable/nolock semantics"
+    }
+  ],
+  "adopted_sop": "2.18",
+  "adopted_sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "engineering_baseline_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "pr4_merge": "NOT_ASSUMED"
+}
