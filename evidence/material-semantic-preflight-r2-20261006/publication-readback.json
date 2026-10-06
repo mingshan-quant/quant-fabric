@@ -1,0 +1,93 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "0ff8596873573b13319501748ca96e8eefdce1cd",
+  "payload_tree": "9b372a55ff5e7c46378ffa9358677bfa586d9c69",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "source": "native github_fetch_file UTF-8 at fixed payload commit",
+  "readback_at_utc": "2026-10-06T11:56:07Z",
+  "files": [
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/preflight_material.py",
+      "size_bytes": 15855,
+      "sha256": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557",
+      "blob_sha": "7f47c1e238cac6913443c6ddced2762cf2dcdb07",
+      "remote_blob_sha": "7f47c1e238cac6913443c6ddced2762cf2dcdb07",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/test_error_receipt.py",
+      "size_bytes": 4456,
+      "sha256": "81c5c74c09637af6d8713ad24fce7cfede51b23b38f343b231f645b92dc24491",
+      "blob_sha": "afbe698daf272c58f1d4812f1fee362279c5b479",
+      "remote_blob_sha": "afbe698daf272c58f1d4812f1fee362279c5b479",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/tests-semantic-error.txt",
+      "size_bytes": 538,
+      "sha256": "e9b80f6492ac58d0b5424ae1572384f29eab2e69e6d8e20519c85729b3f9bce1",
+      "blob_sha": "b31ddc91d464e194487bc33c9d67c7c2dc9b2d98",
+      "remote_blob_sha": "b31ddc91d464e194487bc33c9d67c7c2dc9b2d98",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/tests-existing-error-class.txt",
+      "size_bytes": 251,
+      "sha256": "8fa7c42110a4311a6b014b0e47dfb309aa4c5f4bd3462f88a4c4578426988416",
+      "blob_sha": "8dee5609f1415c31a2bbe05275a7b180c30db122",
+      "remote_blob_sha": "8dee5609f1415c31a2bbe05275a7b180c30db122",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/r1-negative-reproduction.json",
+      "size_bytes": 366,
+      "sha256": "18ea605ae74450fe67b40bbcedb9e811abe2a328306c4c192186cae56c388c6d",
+      "blob_sha": "4f73b86252445734b9e0139311629c732472df85",
+      "remote_blob_sha": "4f73b86252445734b9e0139311629c732472df85",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/error_envelope_delta.patch",
+      "size_bytes": 2624,
+      "sha256": "1c983a5d6aa4dc1a8c94d09a5a93c7024c88e1b896d32d920fe616682d7302b3",
+      "blob_sha": "1d19627d7ed62d6f40237f3047d5693038001b25",
+      "remote_blob_sha": "1d19627d7ed62d6f40237f3047d5693038001b25",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/source-index.json",
+      "size_bytes": 1277,
+      "sha256": "1d4a2841d22122e9b44123dda4e8a0b83a2082d514218f574bc37dcc0ad16b86",
+      "blob_sha": "c9168ceeb299a22174979138e54570cf0de43480",
+      "remote_blob_sha": "c9168ceeb299a22174979138e54570cf0de43480",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/verification.json",
+      "size_bytes": 1557,
+      "sha256": "389f8449af2d341038c6b0828af08ff1b5ffaad2334e2e6ee4727f48198be6a1",
+      "blob_sha": "412ceb08f2b44aec08f56af33e84d1574793c1d0",
+      "remote_blob_sha": "412ceb08f2b44aec08f56af33e84d1574793c1d0",
+      "match": true
+    },
+    {
+      "path": "evidence/material-semantic-preflight-r2-20261006/README.md",
+      "size_bytes": 2334,
+      "sha256": "be441b26abb87ab6d1cf6d0721055f37c3d2ba111476a7de28dfd84aef128c2c",
+      "blob_sha": "12e920fd34e799cad4bf30672bd2e6d355c47e8b",
+      "remote_blob_sha": "12e920fd34e799cad4bf30672bd2e6d355c47e8b",
+      "match": true
+    }
+  ],
+  "matched_files": 9,
+  "total_bytes": 29258,
+  "all_content_and_blob_ids_exact": true,
+  "native_tree_commit_CAS": "SUCCESS/SUCCESS/SUCCESS_TRUE",
+  "own_tool_denial": false,
+  "hermes_acceptance": false,
+  "onsite_adoption": false
+}
