@@ -1,0 +1,101 @@
+{
+  "schema": "quant-fabric/cloud-github-publication-readback/1",
+  "scope": "engineering_custody_only",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10",
+  "payload_tree": "087f65c411f61fa1dc986b8d772dd0ca05516e0f",
+  "construction_parent": "a62656f86255100a1fcc9aead816556b8aa4c76d",
+  "observed_at_utc": "2026-10-06 09:38:34 UTC",
+  "native_channel": "github_create_tree/create_commit/update_ref/fetch_file",
+  "native_payload_ref_update": "success=true",
+  "members": [
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/candidate/runtime_visibility.py",
+      "size_bytes": 25378,
+      "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a",
+      "blob_sha": "063452193a25c4f72e77f9221ffa7700e6009305",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/test_review_counterexamples.py",
+      "size_bytes": 7674,
+      "sha256": "4751a73bf619cd6269576d0efdcd6a6e972078e3d1226716c632195d0bc83d8e",
+      "blob_sha": "a8af3e59321498fd67131a3bdf57b3a936adcf7b",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/runtime_delta_from_r1.patch",
+      "size_bytes": 2159,
+      "sha256": "dc7cc20eb15a00e9356310f65ec64b84b9b362cb89d2cbf4f736bfeffbd6764d",
+      "blob_sha": "228ec0fe152c70b73a2fcbfe9b3f25cc864b2955",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/negative-reproduction.json",
+      "size_bytes": 349,
+      "sha256": "58dfea43c7f3b22991cd6ec63a0cafd91f5ec6fc688a38f314334b20bfb19c45",
+      "blob_sha": "aee3d04855083e0e312ee37f66050489f1993c79",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/synthetic-missing-selection-output.json",
+      "size_bytes": 9609,
+      "sha256": "5df677e8dfb6e8b678ff38fa94eaff8c8620da1e2d61652dab3455360d94b37b",
+      "blob_sha": "870d70ff970a434a512d26f6a187666174b1777f",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/tests-review-fixes.txt",
+      "size_bytes": 1361,
+      "sha256": "3c5f4442b8d82694346aa0d696a528362127b975097b59569e902c9727901a18",
+      "blob_sha": "cbf228c4f86c94bf00c47188767db65708939e6a",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/verification.json",
+      "size_bytes": 645,
+      "sha256": "b616b70b3981cb348cccf461c03c989339fd457f271cda434d0f356b54de36f9",
+      "blob_sha": "b496d12357947589078ee673e950b15ffd3b4953",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/source-index.json",
+      "size_bytes": 1915,
+      "sha256": "d30fb9206436e574983f517f85e2f22b2823bbb3f81c4eae03ac0f1f6538603d",
+      "blob_sha": "32f9745293613cc64d5c4840672232a8a9b04896",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/README.md",
+      "size_bytes": 3595,
+      "sha256": "6c85aa5a43f83cd3074477db841c31ae07d47e1639bced2c219a91761371be60",
+      "blob_sha": "ead7ad76367125db4bfc232da5840a09d6cda7ef",
+      "exact_utf8_match": true,
+      "blob_match": true,
+      "source_commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10"
+    }
+  ],
+  "matched_members": 9,
+  "total_bytes": 52685,
+  "all_exact_utf8_and_blob_matches": true,
+  "metadata_commit": "bound by subsequent real metadata commit; frozen payload unchanged",
+  "production_execution": false,
+  "independent_acceptance": false
+}

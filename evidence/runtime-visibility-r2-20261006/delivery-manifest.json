@@ -1,0 +1,87 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-runtime-visibility-r2-20261006",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "b73d4ae81bcf9c2d983313fe2444ec80beb05a10",
+  "tree": "087f65c411f61fa1dc986b8d772dd0ca05516e0f",
+  "files": [
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/candidate/runtime_visibility.py",
+      "size_bytes": 25378,
+      "sha256": "11d9cabc392909213571e64093936c7b1c9d1060fb364a02960577678d2be99a"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/test_review_counterexamples.py",
+      "size_bytes": 7674,
+      "sha256": "4751a73bf619cd6269576d0efdcd6a6e972078e3d1226716c632195d0bc83d8e"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/runtime_delta_from_r1.patch",
+      "size_bytes": 2159,
+      "sha256": "dc7cc20eb15a00e9356310f65ec64b84b9b362cb89d2cbf4f736bfeffbd6764d"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/negative-reproduction.json",
+      "size_bytes": 349,
+      "sha256": "58dfea43c7f3b22991cd6ec63a0cafd91f5ec6fc688a38f314334b20bfb19c45"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/synthetic-missing-selection-output.json",
+      "size_bytes": 9609,
+      "sha256": "5df677e8dfb6e8b678ff38fa94eaff8c8620da1e2d61652dab3455360d94b37b"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/tests-review-fixes.txt",
+      "size_bytes": 1361,
+      "sha256": "3c5f4442b8d82694346aa0d696a528362127b975097b59569e902c9727901a18"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/verification.json",
+      "size_bytes": 645,
+      "sha256": "b616b70b3981cb348cccf461c03c989339fd457f271cda434d0f356b54de36f9"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/source-index.json",
+      "size_bytes": 1915,
+      "sha256": "d30fb9206436e574983f517f85e2f22b2823bbb3f81c4eae03ac0f1f6538603d"
+    },
+    {
+      "path": "evidence/runtime-visibility-r2-20261006/README.md",
+      "size_bytes": 3595,
+      "sha256": "6c85aa5a43f83cd3074477db841c31ae07d47e1639bced2c219a91761371be60"
+    }
+  ],
+  "total_bytes": 52685,
+  "payload_members": 9,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "frozen_r1_payload": "800c21cd39084dea5133142b8f7e01506a2f7a23",
+  "frozen_r1_metadata": "a62656f86255100a1fcc9aead816556b8aa4c76d",
+  "predecessor_unchanged": true,
+  "runtime_closure": "one new projector plus unchanged canonical_headers.py at frozen r1; exact source index",
+  "delta": "strict counts object/nonnegative integer fields; explicit selected/observed/missing task IDs and count scope; missing ID never complete active zero",
+  "distinct_new_tests": 9,
+  "old20_plus1_rerun": false,
+  "frozen_r1_exact_negative_reproductions": 2,
+  "construction_parent": "a62656f86255100a1fcc9aead816556b8aa4c76d",
+  "actual_current_sop": "2.18",
+  "sop_snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "actual_routing": "NOT_EXPOSED",
+  "independent_acceptance": false,
+  "onsite_go": false,
+  "actual_natural_return": "NOT_CONNECTED",
+  "provider_or_worker_calls": 0,
+  "new_scheduler_or_queue_or_root": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN; not rewritten0",
+  "recipient": "original Mac onsite integrator; parent/Dot owns existing control queue",
+  "remaining": "original independent narrow review and consumer display of query_scope; unchanged actual readonly reader/path/OS/WAL qualification and natural return"
+}
