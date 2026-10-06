@@ -1,0 +1,11 @@
+{
+  "synthetic_only": true,
+  "frozen_r3_installer_sha256": "ece10ef2dfc205e5d55a0dbb7998ae53d3f5506702468d94147789b4184fd9d2",
+  "actual_disk_journal_status": "COMMITTED",
+  "marker_sha256": "6d8ec4bdb29b3b46eb73e5b7d4df2d17850f244e1a120c1c3b03f5d6a803789d",
+  "receiver_sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f",
+  "new_binding_with_old_marker": true,
+  "frozen_r3_recover": "NO_PENDING_INSTALL_RECOVERY",
+  "production_execution": false,
+  "provider_calls": 0
+}

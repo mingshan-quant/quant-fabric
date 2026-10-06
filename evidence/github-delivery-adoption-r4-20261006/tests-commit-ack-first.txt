@@ -1,0 +1,12 @@
+test_commit_ack_and_intent_pre_rename_failure_do_not_rollback (test_commit_ack.CommitAck.test_commit_ack_and_intent_pre_rename_failure_do_not_rollback) ... ok
+test_commit_ack_failure_then_rollback_interrupt_recovers_real_five (test_commit_ack.CommitAck.test_commit_ack_failure_then_rollback_interrupt_recovers_real_five) ... ok
+test_exact_frozen_r3_false_committed_counterexample_preserved (test_commit_ack.CommitAck.test_exact_frozen_r3_false_committed_counterexample_preserved) ... ok
+test_intent_post_rename_ack_failure_stops_targets_and_can_recover (test_commit_ack.CommitAck.test_intent_post_rename_ack_failure_stops_targets_and_can_recover) ... ok
+test_rollback_prepared_blocks_install_and_invalid_transition (test_commit_ack.CommitAck.test_rollback_prepared_blocks_install_and_invalid_transition) ... ok
+test_terminal_rollback_status_cannot_hide_new_or_drifted_targets (test_commit_ack.CommitAck.test_terminal_rollback_status_cannot_hide_new_or_drifted_targets) ... ok
+test_unexplained_false_committed_old_state_is_held_without_new_transition (test_commit_ack.CommitAck.test_unexplained_false_committed_old_state_is_held_without_new_transition) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.333s
+
+OK

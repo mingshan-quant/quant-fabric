@@ -1,0 +1,110 @@
+{
+  "schema": "quant-fabric/github-delivery-commit-ack-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "2c6a0b0d8f910d260083c9b916bdaf89efc2cb7c",
+  "predecessor": {
+    "payload_commit": "1486298a2b8195e5834d50f124b068662d5965c9",
+    "metadata_commit": "2c6a0b0d8f910d260083c9b916bdaf89efc2cb7c",
+    "namespace": "evidence/github-delivery-adoption-r3-20261006/",
+    "installer_sha256": "ece10ef2dfc205e5d55a0dbb7998ae53d3f5506702468d94147789b4184fd9d2",
+    "entry_sha256": "ccbdd124a325ff509330bdfed1a3019d18f590c91bd6468c32bcb8bd6b578638",
+    "status": "HOLD; unchanged"
+  },
+  "independent_counterexample": {
+    "source": "original parent native delegation; message ID NOT_EXPOSED",
+    "reported_review": "14payload119324B bytes/SHA/blob exact;7new checks6pass1fail; no author17/r1/r2 tests",
+    "name": "test_commit_record_write_failure_then_rollback_interrupt_must_not_leave_false_committed",
+    "failure": "COMMITTED atomic rename complete then durability ACK error; old rollback restores marker then interruption leaves falseCOMMITTED; old recover NO_PENDING",
+    "raw_independent_output_NOT_supplied": true,
+    "own_exact_reproduction": "negative-reproduction.json"
+  },
+  "delta": {
+    "installer": "same original functions, targets and existing journal; explicit ROLLBACK_PREPARED/rollback_from before target rollback; terminal state actual pre/postimages, modes and backups validation",
+    "entry": "ONLY installer SHA literal changed",
+    "new_queue_scheduler_resource_or_framework": false,
+    "intent_ACK_failure": "no more rollback writes; preserve actual state, no success inference",
+    "unexplained_falseCOMMITTED": "HELD; no invented transition"
+  },
+  "candidate_files": [
+    {
+      "path": "candidate/adopt_r2.py",
+      "size_bytes": 14148,
+      "sha256": "31bfb875d0bb5fe5d2a6fed464893b2b5fbcf75f2b609b64f58c3f231afa5383"
+    },
+    {
+      "path": "candidate/installer.py",
+      "size_bytes": 21866,
+      "sha256": "8431632167d76421e438ce298fabe3d528f04c90803824a838c02037e342321a"
+    }
+  ],
+  "runtime_closure": {
+    "new_members": [
+      "candidate/adopt_r2.py",
+      "candidate/installer.py"
+    ],
+    "retained_r2_receiver": {
+      "commit": "1b66af78c7fa915b1ee46b0e1f55d53be0200de1",
+      "path": "evidence/github-delivery-queue-r2-20261006/candidate/hub_github_delivery.py",
+      "bytes": 30464,
+      "sha256": "bcfecafc6cf8d87d4cd5ee8979f4c383b18b86fb84263be5bc64e8317d676f7f"
+    },
+    "external_originals": "exact original current config/source/observer/binding/journal/locks/marker metadata and staged request/receipt/history; r3 qualification definition fixed references; fresh actual qualification REQUIRED"
+  },
+  "test_helpers": {
+    "commit": "1486298a2b8195e5834d50f124b068662d5965c9",
+    "path": "evidence/github-delivery-adoption-r3-20261006/test_adoption.py",
+    "bytes": 22727,
+    "sha256": "0809fe3451b88fcfb6d748bf89a2db6b791f044dbf6a953b611d9ef22d329f72",
+    "use": "ONLY module/fixture setup, not any old test methods",
+    "predecessor_source_index": "same fixed r3 source-index.json; remaining fixture sources remain its exact Git references",
+    "materialization_env": [
+      "QF_ADOPTION_R3",
+      "QF_R2_FIXTURES",
+      "QF_QUEUE_R1",
+      "QF_QUEUE_PARENT"
+    ],
+    "portability_only_edit_after_execution": "QF_ADOPTION_R3 environment lookup defaults to same tested path; runtime unchanged"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 python -m unittest -v test_commit_ack > tests-commit-ack-first.txt 2>&1; capture_status; cat output; exit captured_status",
+    "shell_chunk": "dc4cc0",
+    "test_count": 7,
+    "seconds": 0.333,
+    "exit_code": 0,
+    "old_author17_author13_r1_r2_run": false,
+    "data": "explicit synthetic temporary filesystem and FakeGit; real rename/fsync/flock; no Provider/network/subprocess",
+    "frozen_r3_failure_reproduced": true,
+    "new_positive_and_negative_cases": true
+  },
+  "execution_environment": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "shell": "bash",
+    "cwd": "/workspace/github-delivery-adoption-r4-20261006",
+    "actual_routing": "NOT_EXPOSED",
+    "lifecycle_disconnected_callback_received": "reported by parent; not used to infer Shell failure",
+    "ordinary_Shell_after_callback": {
+      "chunk": "e18971",
+      "UTC": "2026-10-06T08:54:06Z",
+      "exit_code": 0,
+      "environment_switched": false,
+      "task_restarted": false
+    }
+  },
+  "rules": {
+    "actual_current_sop": "2.18",
+    "snapshot_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_main": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "historical_engineering_PR4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "PR4_merge_not_assumed": true
+  },
+  "production_execution": false,
+  "queue_or_live_marker_modified": false,
+  "provider_or_worker_calls": 0,
+  "new_signature_resource_or_budget": false,
+  "financial_status": "HELD",
+  "historical_probe_fees": "UNKNOWN; not0",
+  "visibility_status": "source/design checkpoint saved locally; paused for this priority repair, no view runtime implementation or publication yet",
+  "next_receiver": "original independent narrow reviewer, then original Mac onsite integrator; Dot original custody continuation"
+}

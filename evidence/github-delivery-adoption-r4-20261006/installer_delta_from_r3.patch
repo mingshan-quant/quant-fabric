@@ -1,0 +1,64 @@
+--- fixed-r3/installer.py
++++ candidate/installer.py
+@@ -210,7 +210,7 @@
+         for pending in report.glob('transaction-*.json'):
+             if pending.is_symlink() or pending.stat().st_size > 65536:
+                 raise ValueError('INSTALL_JOURNAL_INVALID')
+-            if json.loads(pending.read_text()).get('status') in ('PREPARED', 'UNKNOWN'):
++            if json.loads(pending.read_text()).get('status') in ('PREPARED', 'ROLLBACK_PREPARED', 'UNKNOWN'):
+                 raise ValueError('PENDING_INSTALL_RECOVERY_REQUIRED')
+         before = target.read_bytes()
+         if sha(before) != expected:
+@@ -286,6 +286,11 @@
+                 journal['status'] = 'UNKNOWN'
+                 atomic(journal_path, (json.dumps(journal, sort_keys=True, indent=2)+'\n').encode())
+                 raise ValueError('INSTALL_TARGET_DRIFT_UNKNOWN')
++            # Even if COMMITTED rename happened but its durability ACK failed,
++            # NEVER touch targets until rollback intent has a successful ACK.
++            journal['rollback_from'] = journal['status']
++            journal['status'] = 'ROLLBACK_PREPARED'
++            atomic(journal_path, (json.dumps(journal, sort_keys=True, indent=2)+'\n').encode())
+             for path, raw in reversed(list(new_bytes.items())):
+                 if path.exists() and path.read_bytes() == raw:
+                     if originals[path] is None:
+@@ -312,8 +317,11 @@
+         journal = json.loads(journal_path.read_text())
+         if journal['status'] == 'UNKNOWN':
+             raise ValueError('INSTALL_RECOVERY_UNKNOWN')
+-        if journal['status'] != 'PREPARED':
+-            return {'status': 'NO_PENDING_INSTALL_RECOVERY'}
++        status = journal['status']
++        if status not in ('PREPARED', 'ROLLBACK_PREPARED', 'COMMITTED', 'ROLLED_BACK', 'RECOVERED_ROLLBACK'):
++            raise ValueError('INSTALL_RECOVERY_STATE_INVALID')
++        if status == 'ROLLBACK_PREPARED' and journal.get('rollback_from') not in ('PREPARED', 'COMMITTED'):
++            raise ValueError('ROLLBACK_TRANSITION_INVALID')
+         if journal.get('schema') == 'quant-fabric/github-receiver-install-transaction/3':
+             allowed.add(report/'receipt.json')
+             allowed.add(root/'11_packages/github-delivery/published'/(LEGACY_ID+'.json'))
+@@ -331,6 +339,12 @@
+             current = sha(path.read_bytes()) if path.exists() else None
+             if current not in (row['new_sha256'], row['preimage_sha256']):
+                 raise ValueError('RECOVERY_CAS_MISMATCH')
++            if status == 'COMMITTED' and current != row['new_sha256']:
++                raise ValueError('COMMITTED_TARGET_MISMATCH_HELD')
++            if status in ('ROLLED_BACK', 'RECOVERED_ROLLBACK') and current != row['preimage_sha256']:
++                raise ValueError('ROLLED_BACK_TARGET_MISMATCH_HELD')
++            if path.exists() and stat.S_IMODE(path.stat().st_mode) != (row['preimage_mode'] if row['preimage_mode'] is not None else 0o600):
++                raise ValueError('RECOVERY_TARGET_MODE_MISMATCH')
+             original = None
+             if row['preimage_sha256']:
+                 backup = report/('preimage-'+row['preimage_sha256']+'.bin')
+@@ -350,6 +364,13 @@
+             elif path == root/'11_packages/github-delivery/published'/(LEGACY_ID+'.json'):
+                 raise ValueError('MARKER_METADATA_MISSING')
+             prepared.append((path, original, row['preimage_mode'], metadata))
++        if status in ('COMMITTED', 'ROLLED_BACK', 'RECOVERED_ROLLBACK'):
++            # NO_PENDING is a verified complete combination, never blind status trust.
++            return {'status': 'NO_PENDING_INSTALL_RECOVERY', 'verified_state': status}
++        journal.setdefault('rollback_from', status)
++        journal['status'] = 'ROLLBACK_PREPARED'
++        # Re-ACK the intent before any recovery write, including an earlier unknown ACK.
++        atomic(journal_path, (json.dumps(journal, sort_keys=True, indent=2)+'\n').encode())
+         for path, original, mode, metadata in reversed(prepared):
+             if original is None:
+                 if path.exists():
