@@ -1,0 +1,23 @@
+{
+  "command": "python -B delivery/tests/freqtrade_micro_finalization_r3/test_finalization.py",
+  "native_chunk": "616ad6",
+  "exit_code": 0,
+  "tests": 4,
+  "seconds": 0.012,
+  "scope": "controlled postcondition/storage/final-save doubles only; no real children/Freqtrade/Worker/network/provider",
+  "output": "test_normal_terminal_is_saved_once_last (__main__.FinalizationTests.test_normal_terminal_is_saved_once_last) ... ok\ntest_partial_final_write_is_unknown_without_retry (__main__.FinalizationTests.test_partial_final_write_is_unknown_without_retry) ... ok\ntest_scan_failure_persists_same_held_result (__main__.FinalizationTests.test_scan_failure_persists_same_held_result) ... ok\ntest_stat_failure_persists_same_held_result (__main__.FinalizationTests.test_stat_failure_persists_same_held_result) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.012s\n\nOK\n",
+  "original_r2_reproduction": {
+    "native_chunk": "e121af",
+    "exit_code": 0,
+    "cases": [
+      "scan",
+      "stat"
+    ],
+    "returned": "HELD",
+    "disk": "COMPLETE_ENGINEERING_ONLY",
+    "real_child_started": false
+  },
+  "old_10_tests_rerun": false,
+  "core_cashflow_rerun": false,
+  "candidate_sha256": "d51d78508de460fec2d9f1d0b0d7bce5c1b96a8dfbf5cef239e43ba4953091df"
+}

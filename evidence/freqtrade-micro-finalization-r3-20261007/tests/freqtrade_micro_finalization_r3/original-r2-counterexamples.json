@@ -1,0 +1,219 @@
+{
+  "source_commit": "540eaad52113a511b0b0b3f661263548a1d9306e",
+  "source_sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+  "real_child_started": false,
+  "cases": {
+    "scan": {
+      "result": {
+        "schema": "qf_freqtrade_engineering_comparison_v1",
+        "status": "HELD",
+        "economic_evidence": false,
+        "production_execution": false,
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "slots": [
+          {
+            "version": "2026.8",
+            "status": "COLLECTED",
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "elapsed_seconds": 5.879992386326194e-06,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "measurements": {}
+          },
+          {
+            "version": "2026.9",
+            "status": "COLLECTED",
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "elapsed_seconds": 5.010981112718582e-06,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "measurements": {}
+          }
+        ],
+        "comparison": {
+          "synthetic_fixture": true
+        },
+        "elapsed_seconds": 0.001721317006740719,
+        "storage_scope": "NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH",
+        "finalization_failure": "OSError"
+      },
+      "disk": {
+        "comparison": {
+          "synthetic_fixture": true
+        },
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "economic_evidence": false,
+        "elapsed_seconds": 0.001721317006740719,
+        "production_execution": false,
+        "schema": "qf_freqtrade_engineering_comparison_v1",
+        "slots": [
+          {
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "cleanup_errors": [],
+            "elapsed_seconds": 5.879992386326194e-06,
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {},
+            "pid": 123,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.8"
+          },
+          {
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "cleanup_errors": [],
+            "elapsed_seconds": 5.010981112718582e-06,
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {},
+            "pid": 123,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.9"
+          }
+        ],
+        "status": "COMPLETE_ENGINEERING_ONLY",
+        "storage_scope": "NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH"
+      },
+      "writes": [
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "COMPLETE_ENGINEERING_ONLY"
+      ],
+      "spawn_count": 2,
+      "raw_utf8": "{\"comparison\":{\"synthetic_fixture\":true},\"daily_capacity\":\"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\"economic_evidence\":false,\"elapsed_seconds\":0.001721317006740719,\"production_execution\":false,\"schema\":\"qf_freqtrade_engineering_comparison_v1\",\"slots\":[{\"argv_kind\":\"FIXED_CHILD_ABI\",\"cache\":\"none\",\"cleanup_errors\":[],\"elapsed_seconds\":5.879992386326194e-06,\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{},\"pid\":123,\"result_sha256\":\"f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d\",\"result_size_bytes\":19,\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.8\"},{\"argv_kind\":\"FIXED_CHILD_ABI\",\"cache\":\"none\",\"cleanup_errors\":[],\"elapsed_seconds\":5.010981112718582e-06,\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{},\"pid\":123,\"result_sha256\":\"f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d\",\"result_size_bytes\":19,\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.9\"}],\"status\":\"COMPLETE_ENGINEERING_ONLY\",\"storage_scope\":\"NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH\"}\n",
+      "real_child_started": false
+    },
+    "stat": {
+      "result": {
+        "schema": "qf_freqtrade_engineering_comparison_v1",
+        "status": "HELD",
+        "economic_evidence": false,
+        "production_execution": false,
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "slots": [
+          {
+            "version": "2026.8",
+            "status": "COLLECTED",
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "elapsed_seconds": 4.290021024644375e-06,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "measurements": {}
+          },
+          {
+            "version": "2026.9",
+            "status": "COLLECTED",
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "elapsed_seconds": 4.519009962677956e-06,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "measurements": {}
+          }
+        ],
+        "comparison": {
+          "synthetic_fixture": true
+        },
+        "elapsed_seconds": 0.0014563250006176531,
+        "storage_scope": "NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH",
+        "finalization_failure": "OSError"
+      },
+      "disk": {
+        "comparison": {
+          "synthetic_fixture": true
+        },
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "economic_evidence": false,
+        "elapsed_seconds": 0.0014563250006176531,
+        "production_execution": false,
+        "schema": "qf_freqtrade_engineering_comparison_v1",
+        "slots": [
+          {
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "cleanup_errors": [],
+            "elapsed_seconds": 4.290021024644375e-06,
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {},
+            "pid": 123,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.8"
+          },
+          {
+            "argv_kind": "FIXED_CHILD_ABI",
+            "cache": "none",
+            "cleanup_errors": [],
+            "elapsed_seconds": 4.519009962677956e-06,
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {},
+            "pid": 123,
+            "result_sha256": "f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d",
+            "result_size_bytes": 19,
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.9"
+          }
+        ],
+        "status": "COMPLETE_ENGINEERING_ONLY",
+        "storage_scope": "NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH"
+      },
+      "writes": [
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "PRECHECK",
+        "COMPLETE_ENGINEERING_ONLY"
+      ],
+      "spawn_count": 2,
+      "raw_utf8": "{\"comparison\":{\"synthetic_fixture\":true},\"daily_capacity\":\"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\"economic_evidence\":false,\"elapsed_seconds\":0.0014563250006176531,\"production_execution\":false,\"schema\":\"qf_freqtrade_engineering_comparison_v1\",\"slots\":[{\"argv_kind\":\"FIXED_CHILD_ABI\",\"cache\":\"none\",\"cleanup_errors\":[],\"elapsed_seconds\":4.290021024644375e-06,\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{},\"pid\":123,\"result_sha256\":\"f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d\",\"result_size_bytes\":19,\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.8\"},{\"argv_kind\":\"FIXED_CHILD_ABI\",\"cache\":\"none\",\"cleanup_errors\":[],\"elapsed_seconds\":4.519009962677956e-06,\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{},\"pid\":123,\"result_sha256\":\"f2523623df78d4f5ea4789231bd46dc216b518ae1c2c30cef369f0845adecc1d\",\"result_size_bytes\":19,\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.9\"}],\"status\":\"COMPLETE_ENGINEERING_ONLY\",\"storage_scope\":\"NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH\"}\n",
+      "real_child_started": false
+    }
+  }
+}

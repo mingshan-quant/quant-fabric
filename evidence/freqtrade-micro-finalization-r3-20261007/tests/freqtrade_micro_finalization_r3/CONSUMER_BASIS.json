@@ -1,0 +1,42 @@
+{
+  "schema": "qf-bounded-consumer-source-observation-v1",
+  "scope": "readonly fixed Git source only; not attestation of active Hub/Windows installation",
+  "observations": [
+    {
+      "path": "runtime/worker/local_worker_client.py",
+      "ref": "9ffd4d1063f2a90eba5b64b73044aae4b266fa77",
+      "repository": "aba415319ming/quant-fabric",
+      "isError": false,
+      "git_blob": "b3416a5bdf15ab3d0ad593d7dca4e66c6995ee46",
+      "body_chars": 656744,
+      "error": null
+    },
+    {
+      "path": "runtime/worker/qf_freqtrade_runtime_binding.py",
+      "ref": "9ffd4d1063f2a90eba5b64b73044aae4b266fa77",
+      "repository": "aba415319ming/quant-fabric",
+      "isError": true,
+      "git_blob": null,
+      "body_chars": null,
+      "error": [
+        {
+          "type": "text",
+          "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}"
+        }
+      ]
+    }
+  ],
+  "search_terms": [
+    "qf_freqtrade_engineering_compare",
+    "run_comparison",
+    "receipt.json",
+    "engineering_micro",
+    "engineering_comparison"
+  ],
+  "client_match_count": 0,
+  "conclusion": "actual installed caller's strict use of final return/exception NOT_VERIFIED; absence of named calls does not exclude dynamic loading",
+  "known_api": "run_comparison_request returns run_comparison's final dict; it does not register a Worker operation",
+  "core_frozen": "core-r1 calls r2 validate_runtime/within/peak_memory/confirm_child_exit, not r2 run_comparison; core/cashflow packages and pins unchanged",
+  "request_write_state": "prior core create_tree UNKNOWN; no new publication attempted",
+  "file_consumer_limit": "disk receipt alone is diagnostic, not release evidence; write uncertainty remains UNKNOWN even if disk contains parseable JSON"
+}
