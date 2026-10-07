@@ -1,0 +1,217 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "g1-full-material-consumer-r1-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+  "tree": "48c2206956654178080cfccf49d7dc72d724913a",
+  "construction_parent": "04afbd5b3c740459034fdbb68c7bb13d0ed2cf5b",
+  "files": [
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_supply_migration.py",
+      "size_bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/reuse/consume_candidate.py",
+      "size_bytes": 12334,
+      "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/reuse/preflight_material.py",
+      "size_bytes": 15855,
+      "sha256": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/reuse/research_proposal_feasibility.py",
+      "size_bytes": 8292,
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/consume_full_material.py",
+      "size_bytes": 18553,
+      "sha256": "471635141394dda932f50c0ca491a3cc4ae870baf002c69622356413bdb2bfbb"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/execution-contract.json",
+      "size_bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/input-job.json",
+      "size_bytes": 1355,
+      "sha256": "0d5346fc85047582db4ffdbd5310a0e5faf6d1ec5dc5ce30ccc1bd6fdbfa4393"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/test_full_consumer_boundaries.py",
+      "size_bytes": 5666,
+      "sha256": "3dab3e2af3427d8747e4a2fb234d588ee955fbc7a70ec5b415339db312751a59"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/tests-first.txt",
+      "size_bytes": 2598,
+      "sha256": "d65b9127b50ed313eb8ec3181e60725e9d28675299ea601fb60a4dd8ea8e3848"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/tests-final.txt",
+      "size_bytes": 1402,
+      "sha256": "bec4f1c080ba0a8b62033fc8c8f31e8db8949d51d0d2a03a1862c9c2b31194e6"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/tests-preview-reference-recheck.txt",
+      "size_bytes": 277,
+      "sha256": "c633524bed5e05182adf0e13ca78eaae2ef943a22ea2d50b4dbe905d77795a2c"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/local-cli-not-run.json",
+      "size_bytes": 799,
+      "sha256": "3f3c2a14285e61ff615a8b80904763e3811c0fe5150b24336d83d9bb98b7267d"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/FORMAL_PARENT_GAP.json",
+      "size_bytes": 1605,
+      "sha256": "0c1913510f3aa34ad8fc4f5b3a5a2b8a62dc3e7c6eb98648aa3aa5685ea1d97c"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/runtime-input-index.json",
+      "size_bytes": 3031,
+      "sha256": "85b18b4fa8548a6a99bc28392559b398d940dbfbd96feaa2a9d9817a5ad1a95b"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/verification.json",
+      "size_bytes": 4103,
+      "sha256": "eccab4d2aea2ea0d600a2e88f43eef673875e1fdadabe609dfa53fd55ede6619"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/CONSUMER.md",
+      "size_bytes": 5872,
+      "sha256": "cf8a295de7e231fcc157f847f18aa7a07b0c362417bf6d6fc0267a9d2d9e74cb"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r1-20261007/source-index.json",
+      "size_bytes": 9380,
+      "sha256": "ac2449fd5d8cb2727b6a30ef0b2e9f5ea93fa312faf369733940e82e4338c629"
+    }
+  ],
+  "payload_members": 24,
+  "total_bytes": 345935,
+  "runtime_closure": [
+    "evidence/g1-full-material-consumer-r1-20261007/originals/artifact_rebind_template.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/deterministic_hypothesis_dsl.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_material_reopen.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_materializer.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_supply_contract.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/research_material_projection.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/research_proposal_interface.py",
+    "evidence/g1-full-material-consumer-r1-20261007/originals/research_supply_migration.py",
+    "evidence/g1-full-material-consumer-r1-20261007/reuse/consume_candidate.py",
+    "evidence/g1-full-material-consumer-r1-20261007/reuse/preflight_material.py",
+    "evidence/g1-full-material-consumer-r1-20261007/reuse/research_proposal_feasibility.py",
+    "evidence/g1-full-material-consumer-r1-20261007/consume_full_material.py",
+    "evidence/g1-full-material-consumer-r1-20261007/execution-contract.json",
+    "evidence/g1-full-material-consumer-r1-20261007/input-job.json"
+  ],
+  "new_implementation": [
+    "consume_full_material.py"
+  ],
+  "retained_pure_sources": 11,
+  "candidate_contract_byte_changed": false,
+  "hypothesis_or_parameters_changed": false,
+  "original_dispatch_input_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+  "new_dispatch_task_or_claim_created": false,
+  "candidate_contract_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+  "consumer_sha256": "471635141394dda932f50c0ca491a3cc4ae870baf002c69622356413bdb2bfbb",
+  "archive_reference": {
+    "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+    "size_bytes": 458020,
+    "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+    "raw_bytes_at_cloud": "NOT_SUPPLIED_NOT_COPIED_NOT_DOWNLOADED"
+  },
+  "real_full_history_consumption": "NOT_RUN_PENDING_ORIGINAL_DATA_NODE; local CLI correctly exit2 INCOMPLETE_REQUIRED_ORIGINAL",
+  "expected_rows": {
+    "ohlcv": 9984,
+    "mark": 9984,
+    "funding": 1248
+  },
+  "local_tests": {
+    "new_passed": 7,
+    "affected_preview_reference_recheck": 1,
+    "initial_failure_preserved": "tests-first.txt:6pass/1fail, overbroad exit-summary guard corrected",
+    "old_suites_repeated": false,
+    "test_data": "Tiny structural/scalar fixtures only; cannot satisfy actual CLI pins. Existing computed48 preview reused without renderer rerun"
+  },
+  "qualification": "ENGINEERING_IMPLEMENTED_BOUNDARY_TESTS_PASS_REAL_ARCHIVE_RUNTIME_AND_INDEPENDENT_QUALIFICATION_PENDING",
+  "actual_freqtrade_merge": "NOT_RUN; exact timestamp parity is explicitly engineering-only",
+  "formal_parent_contract": "Actual fixed001 context parent_lineage=null/parent_trial=null/parent_evidence_refs=[]; formal envelope not constructed or admitted",
+  "financial_admission": "HELD",
+  "historical_fees": "UNKNOWN",
+  "new_resource_grant": false,
+  "original001_unchanged": true,
+  "request002": false,
+  "provider_worker_calls": 0,
+  "reservation_ledger_queue_writes": 0,
+  "orders_or_pnl": "NOT_RUN",
+  "source24_runtime_marker_or_signature_created": false,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "actual_routing": "NOT_EXPOSED",
+  "current_task_rules": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "merged_asserted": false
+  },
+  "report_r14": "Root reports actual onsite adopted7981d8c4059bf2207728e3ea356b3f10801739f7; original frozen bytes untouched, no Cloud rerun",
+  "source24_sdk_r7": "SEPARATE_PRESTART_REFUSAL_STOPPED_NO_ALTERNATE_EXECUTOR_OR_ROUTE",
+  "remaining_actual_dependencies": [
+    "Seven exact existing data references in runtime-input-index.json, read/hash-check at original Hub",
+    "Actual chosen data-node Python with pandas/numpy plus original zero-network/readonly/credential-inaccessible capture isolation",
+    "Full original archive candidate consumption/finite/startup/trigger summary from data-owning consumer",
+    "Applicable independent technical review; no production Source24 acceptance inferred",
+    "Actual original Freqtrade merge, canonical parent/semantic prior keys, original resource/Root/Registry/admission consumer before formal research"
+  ],
+  "recipient": "Original Root applicable review then original Mac/data-node one-shot engineering integration; persistent responsibility remains original chain"
+}

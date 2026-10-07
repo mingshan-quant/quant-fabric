@@ -1,0 +1,19 @@
+# 完整材料真实消费前置：输入已通，AST跨版本误拒待原Cloud修复
+
+事实时间：2026-10-07北京时间10:50；原UTC、PID及原始退出保留JSON。仍是原Mission、原Cloud源码写面；本Mac只新增隔离资格与原件，不改候选。
+
+固定Cloud payload31ddd6e80df69b3ea776634a5f711b0692e51179、metadata199e7f453fbf68d2941c3b70392136f1f2f2fc4e。24件345935B全部本地和Hub匹配；manifest d2979f63a5697a58b23bd4c7cbfea44e6fa80d4c1e205dd8e48c02a876ad7a07。
+
+原Hub API venv实查无pandas，未安装依赖。复用已有Freqtrade命名venv，实际Python3.11.15/pandas3.0.5/numpy2.4.6；没有启动Freqtrade或重新声称该环境是历史执行版本。
+
+首次10:46:48/PID3610659，DynamicUser实际非root，独立netns、INET拒绝、项目写拒绝、配置/ledger/root-home不可见、NoNewPrivs共8项均真；前两个行情原件可读，第三个task0600导致PermissionError。该失败完整保留。不是SDK/Provider/系统平台拒绝，也未把防护成功当故障。
+
+第二次10:48:24/PID3610909，使用nobody和同样有效隔离。原四份非秘密task/policy/request/descriptor0600保持不改，由已授权父进程核sha后提供四个只读临时副本挂在相同逻辑路径，其余原材料直接只读挂载。八项保护再次全真。原件后验全部同hash；4副本114507B已逐项核hash后回收，原件删除0。隔离资格不扩为其他生产/秘密/SDK权限。
+
+第二次在2.010秒内完成9984 futures、9984 mark、1248 funding成员读入及质量/时间/身份检查，重建原48行上下文相同，feature_scope、strict_validate、feasibility通过；但尚未全量dataframe执行。准确失败为UNCHANGED_CANDIDATE_COMPILATION / full_material:ORIGINAL_SIX_METHODS_CHANGED，exit2。没有合格full_history_consumed，没有交易、收益、Worker任务或新经济证据。
+
+定点独立表示诊断确认：相同固定rendered源码SHA8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de，在Python3.11.15得到六方法ast.dump SHA0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5。只在诊断副本为FunctionDef增加空type_params字段（不执行、不替换实际consumer），哈希精确变成Cloud预期294b00fb1772d5cf869fff5b3fb3553f543f6af21b098d9b389e6f9b49a7ad93。因此此反例是AST序列化版本身份差异，不能据它认定策略被改；也不允许略过pin或把任意语义变化放行。
+
+原Cloud已接实际反例，保持实现独占；需版本化且有语义变更负例的修复与相称独验，再由原数据端复验。Mac未更改原METHOD_AST_SHA或白名单。所有临时unit均已stop；没有模型、SDK、001/002、订单、gate或资源预约动作，旧费用UNKNOWN/financialHELD保留。
+
+本次不导出原ZIP或请求正文，Git/Google只保存身份、运行与恢复回证。SDK R7此前两次原生拒绝仍停止，此无凭据材料检验不是其替代执行。

@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stdout": "TimeoutStartUSec=30s\nResult=exit-code\nExecMainPID=3610659\nExecMainStatus=2\nMemoryMax=536870912\nTasksMax=16\nDynamicUser=yes\nPrivateNetwork=yes\nProtectHome=yes\nProtectSystem=strict\nNoNewPrivileges=yes\nRestrictAddressFamilies=[unprintable]\nBindReadOnlyPaths=[unprintable]\nTemporaryFileSystem=[unprintable]\nActiveState=failed\nSubState=failed\n",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\n** The server may need to be upgraded. See https://openssh.com/pq.html\n"
+}
