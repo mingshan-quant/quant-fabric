@@ -11,11 +11,14 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
 import types
 import unittest
+import warnings
+import zipfile
 from datetime import datetime, timezone
 from unittest import mock
 
@@ -535,7 +538,270 @@ class UpgradeTests(unittest.TestCase):
             upgrade._assert_plain(plain, tree=True)
 
 
+class PreparedArchiveTests(unittest.TestCase):
+    assert_failed = UpgradeTests.assert_failed
+
+    def setUp(self):
+        UpgradeTests.setUp(self)
+        self.package = self.base / "release"
+        (self.package / "freqtrade-staged").mkdir(parents=True)
+        self.request["source_mode"] = "prepared_archive"
+        self.policy["source_mode"] = "prepared_archive"
+        del self.policy["git_executable"]
+        self.git.unlink()
+        self.bodies = {name: b"fixture\n" for name in upgrade.REQUIREMENTS + (
+            "pyproject.toml", "ft_client/pyproject.toml", "freqtrade/__init__.py",
+            "ft_client/freqtrade_client/__init__.py", upgrade.BOT_FILE, "LICENSE", upgrade.LICENSE_FILE)}
+        self.bodies[upgrade.BOT_FILE] = b"patched bot fixture\n"
+        for patcher in (mock.patch.object(upgrade, "__file__", str(self.package / SOURCE.name)),
+                        mock.patch.object(upgrade, "BOT_SHA256", upgrade._sha(self.bodies[upgrade.BOT_FILE]))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.write_archive()
+
+    def write_archive(self, *, entries=None, change=None):
+        path = self.package / upgrade.SOURCE_ARCHIVE
+        with warnings.catch_warnings(), zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
+            warnings.simplefilter("ignore", UserWarning)
+            for name, body in entries if entries is not None else self.bodies.items():
+                bundle.writestr(name, body)
+        manifest = {
+            "schema": upgrade.SOURCE_SCHEMA, "official_repo": upgrade.OFFICIAL_REPO,
+            "tag": upgrade.TAG, "commit": upgrade.COMMIT, "patch_sha256": upgrade.PATCH_SHA256,
+            "bot_sha256": upgrade.BOT_SHA256, "archive": upgrade.SOURCE_ARCHIVE_NAME,
+            "archive_sha256": upgrade._file_sha(path), "archive_bytes": path.stat().st_size,
+            "unpacked_bytes": sum(map(len, self.bodies.values())),
+            "files": [{"path": name, "size_bytes": len(body), "sha256": upgrade._sha(body)}
+                      for name, body in self.bodies.items()],
+            "git_metadata_included": False, "secrets_or_live_state_included": False,
+            "only_patched_file": upgrade.BOT_FILE, "normalizations": [dict(upgrade.LICENSE_NORMALIZATION)],
+        }
+        if change:
+            change(manifest)
+        target = self.package / upgrade.SOURCE_MANIFEST
+        target.write_bytes(upgrade._json_bytes(manifest))
+        self.policy["prepared_archive"] = {"archive_sha256": upgrade._file_sha(path),
+                                            "manifest_sha256": upgrade._file_sha(target)}
+        return manifest
+
+    def execute(self, request=None):
+        params = normalized_install_envelope({"versioned_upgrade": request or self.request})
+        handler, _ = extracted_handler()
+        worker = types.SimpleNamespace(config={}, _run_process=self.runner,
+                                       _finalize_light_evidence=lambda task, kind, ev, et: ev)
+        with mock.patch.object(upgrade, "load_packaged_policy", return_value=copy.deepcopy(self.policy)), \
+                mock.patch.dict(sys.modules, {"qf_freqtrade_staged_upgrade": upgrade}):
+            return handler(worker, "archive-test", params)
+
+    def test_normalized_handler_installs_without_git_and_preserves_full_evidence(self):
+        result = self.execute()
+        self.assertTrue(result["status_ok"], result)
+        self.assertIsNone(result["patched_tree"])
+        self.assertEqual(result["source_file_count"], len(self.bodies))
+        self.assertEqual(result["prepared_archive"], self.policy["prepared_archive"])
+        self.assertFalse(result["production_switched"])
+        candidate = Path(result["candidate_path"])
+        self.assertEqual((candidate / "repo/ft_client/LICENSE").read_bytes(), (candidate / "repo/LICENSE").read_bytes())
+        self.assertFalse((candidate / "repo/.git").exists())
+        self.assertEqual(upgrade._file_sha(candidate / "source-manifest.json"), self.policy["prepared_archive"]["manifest_sha256"])
+        self.assertEqual(json.loads((Path(result["logs_path"]) / "source-archive.json").read_text())["status"], "VERIFIED")
+        self.assertTrue(Path(result["pip_freeze_path"]).stat().st_size > 15000)
+        self.assertTrue(any(step.get("pip_log_sha256") for step in result["log_steps"]))
+        self.assertFalse(any(step["step"] in {"init", "fetch-tag", "patch-apply", "head"} for step in result["log_steps"]))
+        for args, _, _ in self.runner.calls:
+            if "-I" in args:
+                self.assertIn("-B", args)
+        self.assertEqual((self.old / "venv-marker").read_bytes(), b"2026.8")
+        self.runner.calls.clear()
+        retried = self.execute()
+        self.assertTrue(retried["install_already_satisfied"], retried)
+        self.assertFalse(any("install" in args or "venv" in args for args, _, _ in self.runner.calls))
+        self.assertTrue((Path(result["logs_path"]) / "source-archive.json").is_file())
+
+    def test_archive_requires_package_and_rejects_mixed_modes_or_task_paths(self):
+        direct = upgrade.execute_staged_upgrade("task", {"versioned_upgrade": self.request},
+                                                self.policy, run_process=self.runner)
+        self.assert_failed(direct, "requires_packaged_policy")
+        for key in ("archive_url", "archive_path", "manifest_path", "git_executable"):
+            with self.subTest(key=key):
+                self.assert_failed(self.execute(dict(self.request, **{key: "arbitrary"})), "fields_mismatch")
+        self.policy["git_executable"] = r"C:\Git\git.exe"
+        self.assert_failed(self.execute(), "mixed_or_invalid_archive")
+        del self.policy["git_executable"]
+        self.policy["prepared_archive"]["path"] = "arbitrary"
+        self.assert_failed(self.execute(), "mixed_or_invalid_archive")
+        del self.policy["prepared_archive"]["path"]
+        self.assert_failed(self.execute(dict(self.request, source_mode="git")), "source_mode_mismatch")
+        self.policy["source_mode"] = "git"
+        self.assert_failed(self.execute(dict(self.request, source_mode="git")), "mixed_or_invalid_git")
+        self.assertFalse(self.root.exists())
+        self.assertEqual(self.runner.calls, [])
+
+    def test_archive_and_manifest_tamper_fail_before_candidate_writes(self):
+        for relative in (upgrade.SOURCE_ARCHIVE, upgrade.SOURCE_MANIFEST):
+            with self.subTest(relative=relative):
+                self.write_archive()
+                path = self.package / relative
+                path.write_bytes(path.read_bytes() + b"tampered")
+                self.assert_failed(self.execute(), "prepared_source_hash_mismatch")
+                self.assertFalse(self.root.exists())
+
+    def test_manifest_fixed_identities_and_only_license_normalization(self):
+        cases = [("official_repo", "https://other.invalid"), ("tag", "stable"), ("commit", "0" * 40),
+                 ("patch_sha256", "0" * 64), ("bot_sha256", "0" * 64), ("only_patched_file", "other.py"),
+                 ("archive", "arbitrary.zip"), ("archive_bytes", 1), ("unpacked_bytes", 1),
+                 ("git_metadata_included", 0), ("secrets_or_live_state_included", True),
+                 ("normalizations", []), ("normalizations", [dict(upgrade.LICENSE_NORMALIZATION, target="../../secret")])]
+        for key, value in cases:
+            with self.subTest(key=key):
+                self.write_archive(change=lambda m: m.update({key: value}))
+                self.assertFalse(self.execute()["status_ok"])
+                self.assertFalse(self.root.exists())
+        self.assertEqual(self.runner.calls, [])
+
+    def test_manifest_path_collisions_traversal_reserved_names_and_file_parent(self):
+        for bad in ("../escape", "/escape", "a\\b", "a:stream", "NUL", "x.", ".git/config", "A/../b"):
+            with self.subTest(bad=bad):
+                self.write_archive(change=lambda m: m["files"][0].update(path=bad))
+                self.assert_failed(self.execute(), "unsafe_source_path")
+        for names in (("LICENSE",), ("license",), ("freqtrade",), ("FREQTRADE/extra",),
+                      ("freqtrade.egg-info/PKG-INFO",)):
+            self.write_archive(change=lambda m: m["files"].extend(
+                {"path": name, "size_bytes": 0, "sha256": upgrade._sha(b"")} for name in names))
+            self.assertFalse(self.execute()["status_ok"])
+        self.assertFalse(self.root.exists())
+
+    def test_manifest_count_size_missing_license_and_duplicate_json_keys(self):
+        self.write_archive(change=lambda m: m["files"].pop())
+        self.assert_failed(self.execute(), "required_source_file_missing")
+        self.write_archive(change=lambda m: m["files"][0].update(size_bytes=upgrade.MAX_SOURCE_BYTES + 1))
+        self.assert_failed(self.execute(), "invalid_source_file_identity")
+        self.write_archive(change=lambda m: m["files"][-1].update(sha256="0" * 64))
+        self.assert_failed(self.execute(), "materialized_license_mismatch")
+        self.write_archive()
+        with mock.patch.object(upgrade, "MAX_SOURCE_FILES", 2):
+            self.assert_failed(self.execute(), "source_file_count_limit")
+        path = self.package / upgrade.SOURCE_MANIFEST
+        path.write_bytes(b'{"schema":1,"schema":2}')
+        self.policy["prepared_archive"]["manifest_sha256"] = upgrade._file_sha(path)
+        self.assert_failed(self.execute(), "duplicate_manifest_key")
+        self.assertFalse(self.root.exists())
+
+    def test_archive_missing_extra_duplicate_symlink_and_traversal_entries(self):
+        good = list(self.bodies.items())
+        linked = zipfile.ZipInfo(good[0][0])
+        linked.create_system = 3
+        linked.external_attr = (stat.S_IFLNK | 0o777) << 16
+        directory = zipfile.ZipInfo(good[0][0] + "/")
+        directory.external_attr = (stat.S_IFDIR | 0o755) << 16
+        variants = [good[:-1], good + [("extra.txt", b"extra")], good[:-1] + [good[0]],
+                    [(linked, b"target")] + good[1:], [("../escape", b"x")] + good[1:],
+                    [(directory, b"")] + good[1:]]
+        for index, entries in enumerate(variants):
+            with self.subTest(index=index):
+                self.write_archive(entries=entries)
+                result = self.execute(dict(self.request, attempt_id="badzip" + str(index)))
+                self.assertFalse(result["status_ok"], result)
+                self.assertFalse((Path(result["candidate_path"]) / "repo").exists())
+        self.assertEqual(self.runner.calls, [])
+        self.assertFalse((self.base / "escape").exists())
+
+    def test_archive_member_hash_failure_is_preserved_without_retry(self):
+        entries = [(name, b"z" * len(body) if name == "LICENSE" else body) for name, body in self.bodies.items()]
+        self.write_archive(entries=entries)
+        result = self.execute()
+        self.assert_failed(result, "archive_file_hash_mismatch")
+        candidate = Path(result["candidate_path"])
+        self.assertEqual(json.loads((candidate / "state.json").read_text())["status"], "FAILED")
+        self.assertEqual(json.loads((Path(result["logs_path"]) / "source-archive.json").read_text())["status"], "FAILED")
+        self.assert_failed(self.execute(), "explicit_recovery")
+        self.assertFalse((self.root / ".staged-upgrade.lock").exists())
+        self.assertEqual(self.runner.calls, [])
+
+    def test_dependency_failure_recovery_keeps_same_archive_identity_and_full_logs(self):
+        self.runner.fail_step = "dependencies"
+        first = self.execute()
+        self.assert_failed(first, "dependencies")
+        self.assertTrue(Path(first["failed_pip_freeze_path"]).is_file())
+        self.runner.fail_step = None
+        second = self.execute(dict(self.request, attempt_id="second", recovery_from="first"))
+        self.assertTrue(second["status_ok"], second)
+        self.assertEqual(second["preserved_failed_candidate"], first["candidate_path"])
+        self.assertTrue(Path(first["source_manifest_path"]).is_file())
+
+    def test_archive_hash_pins_are_part_of_candidate_identity(self):
+        first = self.execute()
+        self.assertTrue(first["status_ok"], first)
+        path = self.package / upgrade.SOURCE_MANIFEST
+        path.write_bytes(path.read_bytes() + b"\n")
+        self.policy["prepared_archive"]["manifest_sha256"] = upgrade._file_sha(path)
+        second = self.execute()
+        self.assertTrue(second["status_ok"], second)
+        self.assertNotEqual(first["request_identity"], second["request_identity"])
+        self.assertNotEqual(first["candidate_path"], second["candidate_path"])
+
+    def test_source_tamper_missing_extra_files_and_directories_block_ready_retry(self):
+        result = self.execute()
+        repo = Path(result["candidate_path"]) / "repo"
+        target = repo / upgrade.BOT_FILE
+        original = target.read_bytes()
+        target.write_bytes(b"tampered")
+        self.assert_failed(self.execute(), "installed_source_changed")
+        target.unlink()
+        self.assert_failed(self.execute(), "installed_source_file_missing")
+        target.write_bytes(original)
+        (repo / "extra.py").write_bytes(b"x")
+        self.assert_failed(self.execute(), "unexpected_source_file")
+        (repo / "extra.py").unlink()
+        (repo / "unknown-empty").mkdir()
+        self.assert_failed(self.execute(), "unexpected_source_directory")
+
+    def test_only_known_editable_metadata_is_allowed_and_frozen_on_retry(self):
+        def metadata(step, candidate):
+            if step == "dependencies":
+                for name in upgrade._BUILD_METADATA_ROOTS:
+                    root = candidate / "repo" / name
+                    root.mkdir()
+                    (root / "PKG-INFO").write_bytes(b"generated metadata")
+        self.runner.after = metadata
+        first = self.execute()
+        self.assertTrue(first["status_ok"], first)
+        self.assertTrue(self.execute()["install_already_satisfied"])
+        path = Path(first["candidate_path"]) / "repo/freqtrade.egg-info/PKG-INFO"
+        path.write_bytes(b"changed")
+        self.assert_failed(self.execute(), "generated_metadata_changed")
+        path.with_name("arbitrary.py").write_bytes(b"x")
+        self.assert_failed(self.execute(), "unexpected_source_file")
+
+    def test_mutation_during_pip_and_timeout_never_mark_ready(self):
+        self.runner.after = lambda step, candidate: (candidate / "repo" / upgrade.BOT_FILE).write_bytes(b"tamper") if step == "dependencies" else None
+        self.assert_failed(self.execute(), "installed_source_changed")
+        self.runner.after = None
+        self.runner.timeout_step = "dependencies"
+        result = self.execute(dict(self.request, attempt_id="timeout"))
+        self.assert_failed(result, "dependencies")
+        self.assertTrue((self.root / ".staged-upgrade.lock").exists())
+
+    def test_pycache_is_not_a_blanket_source_integrity_exception(self):
+        result = self.execute()
+        self.assertTrue(result["status_ok"], result)
+        cache = Path(result["candidate_path"]) / "repo/freqtrade/__pycache__"
+        cache.mkdir()
+        (cache / "__init__.cpython-311.pyc").write_bytes(b"unverified executable bytecode")
+        self.assert_failed(self.execute(), "unexpected_source_directory")
+
+
 class NativeAdapterTests(unittest.TestCase):
+    def test_isolated_python_explicit_no_bytecode_flag_prevents_source_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "tiny_fixture.py").write_text("value = 1\n")
+            result = subprocess.run([sys.executable, "-I", "-B", "-c",
+                                     "import sys; sys.path.insert(0, sys.argv[1]); import tiny_fixture", str(root)],
+                                    cwd=root, env={}, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse((root / "__pycache__").exists())
+
     def test_volume_probe_is_read_only_and_checks_process_result(self):
         runner = mock.Mock(return_value={"returncode": 0, "_stdout_full": '{"volume_id":"fixture"}'})
         with mock.patch.dict(os.environ, {"SystemRoot": r"C:\Windows"}):
@@ -615,6 +881,12 @@ class NativeAdapterTests(unittest.TestCase):
 
 class PackagedPolicyTests(unittest.TestCase):
     def test_task_pinned_release_provisions_policy_without_config_edit(self):
+        self.exercise_package(archive=False)
+
+    def test_archive_files_require_active_task_pinned_release_and_each_package_hash(self):
+        self.exercise_package(archive=True)
+
+    def exercise_package(self, archive):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             package = root / "release"
@@ -639,6 +911,15 @@ class PackagedPolicyTests(unittest.TestCase):
                     "commit": upgrade.COMMIT, "expected_version": upgrade.TAG,
                 }},
             }
+            if archive:
+                del policy["git_executable"]
+                policy["source_mode"] = "prepared_archive"
+                policy["prepared_archive"] = {}
+                for relative, key in ((upgrade.SOURCE_ARCHIVE, "archive_sha256"),
+                                      (upgrade.SOURCE_MANIFEST, "manifest_sha256")):
+                    path = package / relative
+                    path.write_bytes(b"package binding fixture")
+                    policy["prepared_archive"][key] = upgrade._file_sha(path)
             (package / upgrade.POLICY_FILE).write_text(json.dumps(policy))
             manifest = {"package_hash": "a" * 64, "source_hash": "b" * 64,
                         "files": [{"path": str(p.relative_to(package)), "sha256": upgrade._file_sha(p)}
@@ -661,6 +942,14 @@ class PackagedPolicyTests(unittest.TestCase):
                 self.assertEqual(loaded["volume_id"], "observed-D-guid")
                 self.assertEqual(loaded["approved_patches"][upgrade.PATCH_SOURCE]["path"], str(patch_path))
                 self.assertEqual(worker.config, {})
+                if archive:
+                    self.assertEqual(loaded["prepared_archive"], policy["prepared_archive"])
+                    for relative in (upgrade.SOURCE_ARCHIVE, upgrade.SOURCE_MANIFEST):
+                        path = package / relative
+                        path.write_bytes(b"tampered")
+                        with self.assertRaisesRegex(ValueError, "required_package_file_unbound"):
+                            upgrade.load_packaged_policy(worker)
+                        path.write_bytes(b"package binding fixture")
                 pointer_path.write_text(json.dumps(dict(pointer, task_pinned_manifest_identity_hash="unbound")))
                 with self.assertRaisesRegex(ValueError, "activation_binding"):
                     upgrade.load_packaged_policy(worker)
@@ -690,6 +979,31 @@ def extracted_handler():
     namespace = {"Path": Path, "datetime": datetime, "timezone": timezone, "now_iso": lambda: "test-time"}
     exec(compile(ast.fix_missing_locations(module), "isolated_worker_handler", "exec"), namespace)
     return namespace[handler.name], namespace
+
+
+class ActualArchiveTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("QF_TEST_PREPARED_SOURCE_DIR"), "explicit local r2 fixture directory required")
+    def test_actual_hub_r2_hashes_full_extraction_and_license_normalization(self):
+        source = Path(os.environ["QF_TEST_PREPARED_SOURCE_DIR"])
+        pins = {"archive_sha256": "6c00847d491ffa648331878fd8badebde18308e0fa237764c3262583aff29ab2",
+                "manifest_sha256": "f0bfca4a3c2065698aebc2f02736179434cccfe9f530da6f7b5571a1a413ef1d"}
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp).resolve()
+            (package / "freqtrade-staged").mkdir()
+            for original, relative in ((upgrade.SOURCE_ARCHIVE_NAME, upgrade.SOURCE_ARCHIVE),
+                                       (upgrade.SOURCE_ARCHIVE_NAME.replace(".zip", ".json"), upgrade.SOURCE_MANIFEST)):
+                shutil.copyfile(source / original, package / relative)
+            with mock.patch.object(upgrade, "__file__", str(package / SOURCE.name)):
+                archive, raw, files = upgrade._archive_inputs({"prepared_archive": pins})
+            self.assertEqual(len(files), 782)
+            self.assertEqual(sum(row["size_bytes"] for row in files.values()), 58597324)
+            self.assertEqual(archive.stat().st_size, 42776937)
+            self.assertEqual(upgrade._sha(raw), pins["manifest_sha256"])
+            repo = package / "repo"
+            upgrade._extract_source(archive, repo, files)
+            self.assertEqual(upgrade._archive_source_check(repo, files), {})
+            self.assertEqual((repo / "ft_client/LICENSE").read_bytes(), (repo / "LICENSE").read_bytes())
+            self.assertFalse((repo / ".git").exists())
 
 
 class HandlerCompatibilityTests(unittest.TestCase):

@@ -18,6 +18,31 @@ needed. Local config remains supported and is never overwritten or merged.
 No missing policy, hash or volume identity is inferred. Optional peak_bytes and
 reserve_bytes increase the 20 GiB peak / 10 GiB recovery-reserve floors.
 
+Prepared archive alternative (no Git executable, same existing handler):
+* Request AND package policy set source_mode="prepared_archive". Policy includes
+  prepared_archive={archive_sha256, manifest_sha256}; omit git_executable.
+  This mode requires the activated package policy (Worker config must not select
+  a competing local policy). Git mode defaults remain unchanged; no fallback.
+* Include SOURCE_ARCHIVE and SOURCE_MANIFEST under their fixed names in the
+  Worker ZIP and manifest.files, alongside the original POLICY_FILE/PATCH_FILE.
+  Never pass archive paths, URLs or hashes as extra task options. The package
+  policy hashes enter candidate identity, so changed supply is not a READY retry.
+* The exact r2 Hub manifest schema is SOURCE_SCHEMA. Required keys: schema,
+  official_repo, tag, commit, patch_sha256, bot_sha256, archive (the original
+  SOURCE_ARCHIVE_NAME, not an input path), archive_sha256, archive_bytes,
+  unpacked_bytes, files [{path,size_bytes,sha256}], git_metadata_included=false,
+  secrets_or_live_state_included=false, only_patched_file=BOT_FILE, and
+  normalizations=[LICENSE_NORMALIZATION]. No directory entries or links in ZIP.
+  The reviewed Hub builder archives COMMIT, replaces only BOT_FILE, materializes
+  ft_client/LICENSE from COMMIT:LICENSE and attests that provenance through the
+  authenticated package. Worker checks complete byte inventory, fixed bot/patch
+  hashes and license equality; it does not claim to reconstruct Git history.
+* Bounds: 128 MiB archive/unpacked, 8 MiB manifest, 10000 regular files. Source
+  is checked before and after install and at retry. Only known setuptools
+  egg-info files may be generated; their hashes are frozen with the READY state.
+  Patch and manifest are preserved, with a durable extraction receipt and full
+  existing subprocess/pip logs. No production routing or activation is added.
+
 Existing delivery route (not executed by this module):
 1. The existing authenticated claim/lease task ``worker_self_update`` supplies
    package_hash, source_hash, manifest_identity_hash. Its default manifest is
@@ -27,7 +52,7 @@ Existing delivery route (not executed by this module):
 2. Package local_worker_client.py, this module, POLICY_FILE and PATCH_FILE in the
    ZIP and manifest.files with their exact SHA256s. The policy has schema_version
    freqtrade_staged_upgrade_policy_v1, node_id, candidate_root, volume_id,
-   python_executable, git_executable, and approved_patches as above, except its
+   python_executable, git_executable (Git mode only), and approved_patches as above, except its
    sole patch path MUST be PATCH_FILE (relative) and source_commit CLOUD_COMMIT.
    Source bytes: ftdir/cloud-payload/third_party/freqtrade/project.patch at
    CLOUD_COMMIT; never package an arbitrary task-supplied path or URL.
@@ -69,6 +94,7 @@ import shutil
 import stat
 import sys
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 
@@ -81,6 +107,23 @@ PATCH_SHA256 = "7d27f0340cd4dd74e98e25abaa5708a37c620b9cfa910ce5b6c9989989f6d499
 PATCH_SOURCE = "cloud-" + CLOUD_COMMIT
 POLICY_FILE = "freqtrade_staged_upgrade_policy.json"
 PATCH_FILE = "freqtrade-staged/project.patch"
+SOURCE_ARCHIVE = "freqtrade-staged/source.zip"
+SOURCE_MANIFEST = "freqtrade-staged/source-manifest.json"
+SOURCE_SCHEMA = "qf_pinned_freqtrade_source_archive_v1"
+SOURCE_ARCHIVE_NAME = "freqtrade-2026.9-qf-patched-source-r2.zip"
+BOT_SHA256 = "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294"
+MAX_SOURCE_BYTES = 128 * 1024 ** 2
+MAX_SOURCE_FILES = 10000
+MAX_MANIFEST_BYTES = 8 * 1024 ** 2
+BOT_FILE = "freqtrade/freqtradebot.py"
+LICENSE_FILE = "ft_client/LICENSE"
+LICENSE_NORMALIZATION = {
+    "path": LICENSE_FILE, "upstream_type": "symlink", "target": "../LICENSE",
+    "action": "materialized_license_blob_from_same_pinned_commit_for_windows_no_links",
+}
+_BUILD_METADATA_ROOTS = {"freqtrade.egg-info", "ft_client/freqtrade_client.egg-info"}
+_BUILD_METADATA_FILES = {"PKG-INFO", "SOURCES.txt", "dependency_links.txt", "entry_points.txt",
+                         "requires.txt", "top_level.txt", "not-zip-safe", "zip-safe"}
 ROOT_NAMESPACE = PureWindowsPath(r"D:\quant-fabric\freqtrade-candidates")
 PEAK_BYTES = 20 * 1024 ** 3
 RESERVE_BYTES = 10 * 1024 ** 3
@@ -198,6 +241,17 @@ def load_packaged_policy(worker):
           patch.get("source_commit") == CLOUD_COMMIT and
           _file_sha(package / PATCH_FILE) == PATCH_SHA256, "package_patch_binding_mismatch")
     patch["path"] = str(package / PATCH_FILE)
+    if policy.get("source_mode") == "prepared_archive":
+        pins = policy.get("prepared_archive", {})
+        for name, key, limit in ((SOURCE_ARCHIVE, "archive_sha256", MAX_SOURCE_BYTES),
+                                 (SOURCE_MANIFEST, "manifest_sha256", MAX_MANIFEST_BYTES)):
+            path = package / name
+            _assert_plain(path)
+            entries = [item for item in manifest.get("files", [])
+                       if isinstance(item, dict) and item.get("path") == name]
+            _need(len(entries) == 1 and path.is_file() and path.stat().st_size <= limit and
+                  _file_sha(path) == entries[0].get("sha256") == pins.get(key),
+                  "required_package_file_unbound:" + name)
     policy["package_manifest_identity"] = manifest_id
     return policy
 
@@ -215,8 +269,19 @@ def _versioned_payload(params):
 def validate_request(params, policy):
     request = _versioned_payload(params)
     _need(isinstance(request, dict), "versioned_upgrade_must_be_object")
-    _need(_REQUIRED <= set(request) <= _REQUIRED | {"recovery_from"}, "request_fields_mismatch")
+    _need(_REQUIRED <= set(request) <= _REQUIRED | {"recovery_from", "source_mode"}, "request_fields_mismatch")
     _need(isinstance(policy, dict), "local_policy_required")
+    mode = request.get("source_mode", "git")
+    _need(mode in ("git", "prepared_archive") and mode == policy.get("source_mode", "git"),
+          "source_mode_mismatch")
+    if mode == "prepared_archive":
+        pins = policy.get("prepared_archive")
+        _need("git_executable" not in policy and isinstance(pins, dict) and
+              set(pins) == {"archive_sha256", "manifest_sha256"} and
+              all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+                  for value in pins.values()), "mixed_or_invalid_archive_policy")
+    else:
+        _need("prepared_archive" not in policy, "mixed_or_invalid_git_policy")
     for key, expected in (("repo", OFFICIAL_REPO), ("tag", TAG), ("commit", COMMIT),
                           ("expected_version", TAG)):
         _need(request.get(key) == expected, "pinned_" + key + "_mismatch")
@@ -242,7 +307,7 @@ def validate_request(params, policy):
           "patch_source_binding_mismatch")
     patch_path = _windows_path(patch.get("path"))
     _need(root != patch_path and root not in patch_path.parents, "patch_inside_candidate_root")
-    for key in ("python_executable", "git_executable"):
+    for key in (("python_executable", "git_executable") if mode == "git" else ("python_executable",)):
         executable = _windows_path(policy.get(key))
         _need(executable.suffix.lower() == ".exe", "explicit_executable_required")
     for key, floor in (("peak_bytes", PEAK_BYTES), ("reserve_bytes", RESERVE_BYTES)):
@@ -250,6 +315,147 @@ def validate_request(params, policy):
               "invalid_" + key)
     _need(request.get("recovery_from") != request["attempt_id"], "recovery_must_use_new_attempt")
     return dict(request), dict(patch)
+
+
+def _source_name(name):
+    _need(isinstance(name, str) and 0 < len(name) <= 240 and name.isascii() and
+          "\\" not in name and not name.startswith("/"), "unsafe_source_path")
+    parts = name.split("/")
+    _need(all(part not in ("", ".", "..") and part.lower() != ".git" and
+              not part.endswith((" ", ".")) and not any(c in part for c in ':<>"|?*') and
+              not any(ord(c) < 32 for c in part) and
+              not re.fullmatch(r"(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?", part)
+              for part in parts), "unsafe_source_path")
+    return name
+
+
+def _unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        _need(key not in result, "duplicate_manifest_key")
+        result[key] = value
+    return result
+
+
+def _archive_inputs(policy):
+    """Package admission authenticates provenance; these checks bind every byte."""
+    package = Path(__file__).resolve().parent
+    archive, path = package / SOURCE_ARCHIVE, package / SOURCE_MANIFEST
+    pins = policy["prepared_archive"]
+    for item, key, limit in ((archive, "archive_sha256", MAX_SOURCE_BYTES),
+                              (path, "manifest_sha256", MAX_MANIFEST_BYTES)):
+        _assert_plain(item)
+        _need(item.is_file() and item.stat().st_size <= limit and _file_sha(item) == pins[key],
+              "prepared_source_hash_mismatch:" + key)
+    raw = path.read_bytes()
+    _need(_sha(raw) == pins["manifest_sha256"], "prepared_source_manifest_changed")
+    manifest = json.loads(raw, object_pairs_hook=_unique_json)
+    expected = {"schema": SOURCE_SCHEMA, "official_repo": OFFICIAL_REPO, "tag": TAG,
+                "commit": COMMIT, "patch_sha256": PATCH_SHA256, "bot_sha256": BOT_SHA256,
+                "only_patched_file": BOT_FILE, "archive": SOURCE_ARCHIVE_NAME,
+                "archive_sha256": pins["archive_sha256"]}
+    _need(isinstance(manifest, dict) and set(manifest) == set(expected) |
+          {"files", "normalizations", "archive_bytes", "unpacked_bytes",
+           "git_metadata_included", "secrets_or_live_state_included"}
+          and all(manifest.get(key) == value for key, value in expected.items()),
+          "prepared_source_identity_mismatch")
+    _need(manifest["git_metadata_included"] is False and manifest["secrets_or_live_state_included"] is False
+          and type(manifest["archive_bytes"]) is int and manifest["archive_bytes"] == archive.stat().st_size
+          and type(manifest["unpacked_bytes"]) is int, "prepared_source_envelope_mismatch")
+    _need(manifest["normalizations"] == [LICENSE_NORMALIZATION], "source_normalization_mismatch")
+    rows = manifest["files"]
+    _need(isinstance(rows, list) and 0 < len(rows) <= MAX_SOURCE_FILES, "source_file_count_limit")
+    files, seen, directories, total = {}, set(), {}, 0
+    for row in rows:
+        _need(isinstance(row, dict) and set(row) == {"path", "size_bytes", "sha256"}, "source_file_fields")
+        name = _source_name(row["path"])
+        _need(name.casefold() not in seen, "duplicate_source_path")
+        seen.add(name.casefold())
+        _need(type(row["size_bytes"]) is int and 0 <= row["size_bytes"] <= MAX_SOURCE_BYTES and
+              isinstance(row["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
+              "invalid_source_file_identity")
+        _need(not any(name.casefold() == root.casefold() or name.casefold().startswith(root.casefold() + "/")
+                      for root in _BUILD_METADATA_ROOTS), "source_uses_build_metadata_path")
+        for end in range(1, len(name.split("/"))):
+            parent = "/".join(name.split("/")[:end])
+            _need(directories.setdefault(parent.casefold(), parent) == parent, "source_directory_case_collision")
+        total += row["size_bytes"]
+        _need(total <= MAX_SOURCE_BYTES, "source_uncompressed_limit")
+        files[name] = row
+    _need(not seen.intersection(directories), "source_file_directory_collision")
+    required = set(REQUIREMENTS) | {"pyproject.toml", "ft_client/pyproject.toml", BOT_FILE,
+                                   "LICENSE", LICENSE_FILE, "freqtrade/__init__.py",
+                                   "ft_client/freqtrade_client/__init__.py"}
+    _need(required <= set(files), "required_source_file_missing")
+    _need(total == manifest["unpacked_bytes"] and files[BOT_FILE]["sha256"] == BOT_SHA256,
+          "source_totals_or_bot_mismatch")
+    _need(all(files[LICENSE_FILE][key] == files["LICENSE"][key] for key in ("size_bytes", "sha256")),
+          "materialized_license_mismatch")
+    return archive, raw, files
+
+
+def _extract_source(archive, repo, files):
+    """Preflight the complete ZIP, then stream regular files into a new directory."""
+    with zipfile.ZipFile(archive) as bundle:
+        entries = bundle.infolist()
+        _need(len(entries) == len(files), "archive_file_set_mismatch")
+        seen = set()
+        for entry in entries:
+            _need(entry.orig_filename == entry.filename, "unsafe_source_path")
+            name = _source_name(entry.filename)
+            _need(name not in seen and name in files, "archive_file_set_mismatch")
+            seen.add(name)
+            mode = entry.external_attr >> 16
+            _need(not entry.is_dir() and not (entry.flag_bits & 1) and
+                  entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) and
+                  stat.S_IFMT(mode) in (0, stat.S_IFREG) and
+                  not (entry.external_attr & (0x10 | 0x400)), "archive_nonregular_entry")
+            _need(entry.file_size == files[name]["size_bytes"], "archive_file_size_mismatch")
+        _assert_plain(repo)
+        repo.mkdir()
+        for entry in entries:
+            target = repo.joinpath(*entry.filename.split("/"))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            _assert_plain(target)
+            digest, count = hashlib.sha256(), 0
+            with bundle.open(entry) as source, target.open("xb") as output:
+                for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                    count += len(chunk)
+                    _need(count <= files[entry.filename]["size_bytes"], "archive_file_size_mismatch")
+                    digest.update(chunk)
+                    output.write(chunk)
+            _need(count == files[entry.filename]["size_bytes"] and digest.hexdigest() ==
+                  files[entry.filename]["sha256"], "archive_file_hash_mismatch")
+
+
+def _archive_source_check(repo, files, *, installed=False):
+    _assert_plain(repo, tree=True)
+    _need(repo.is_dir(), "prepared_source_missing")
+    seen, generated = set(), {}
+    allowed_dirs = {str(Path(name).parent).replace("\\", "/") for name in files}
+    allowed_dirs |= {str(parent).replace("\\", "/") for name in files for parent in Path(name).parents}
+    if installed:
+        allowed_dirs |= _BUILD_METADATA_ROOTS
+    for base, dirs, names in os.walk(repo):
+        for name in dirs:
+            relative = (Path(base) / name).relative_to(repo).as_posix()
+            _need(relative in allowed_dirs, "unexpected_source_directory:" + relative)
+        for name in names:
+            path = Path(base) / name
+            relative = path.relative_to(repo).as_posix()
+            _need(stat.S_ISREG(path.lstat().st_mode), "source_nonregular_file")
+            if relative in files:
+                row = files[relative]
+                _need(path.stat().st_size == row["size_bytes"] and _file_sha(path) == row["sha256"],
+                      "installed_source_changed:" + relative)
+                seen.add(relative)
+            else:
+                _need(installed and path.parent.relative_to(repo).as_posix() in _BUILD_METADATA_ROOTS and
+                      name in _BUILD_METADATA_FILES and path.stat().st_size <= MAX_MANIFEST_BYTES,
+                      "unexpected_source_file:" + relative)
+                generated[relative] = _file_sha(path)
+    _need(seen == set(files), "installed_source_file_missing")
+    return generated
 
 
 _CAPACITY_SCRIPT = r'''
@@ -451,19 +657,23 @@ print(json.dumps({'version':m.version('freqtrade'),
 """
 
 
-def _verify(commands, policy, candidate, request, tree):
+def _verify(commands, policy, candidate, request, tree, source_files=None):
     repo, venv = candidate / "repo", candidate / ".venv"
     python = str(venv / "Scripts" / "python.exe")
     _assert_plain(candidate, tree=True)
-    _source_check(commands, _git(policy, candidate), repo, tree)
+    generated = None
+    if source_files is None:
+        _source_check(commands, _git(policy, candidate), repo, tree)
+    else:
+        generated = _archive_source_check(repo, source_files, installed=True)
     _need((venv / "pyvenv.cfg").is_file() and Path(python).is_file(), "candidate_venv_missing")
-    commands.run("pip-check", [python, "-I", "-m", "pip", "check"])
-    version = commands.run("version", [python, "-I", "-m", "freqtrade", "--version"])
+    commands.run("pip-check", [python, "-I", "-B", "-m", "pip", "check"])
+    version = commands.run("version", [python, "-I", "-B", "-m", "freqtrade", "--version"])
     _need(re.search(r"(?im)^Freqtrade Version:\s*freqtrade\s+" +
                     re.escape(request["expected_version"]) + r"\s*$", version), "cli_version_mismatch")
     client_version = commands.run("client-version", [str(venv / "Scripts" / "freqtrade-client.exe"), "--version"])
     _need(client_version == "freqtrade-client " + request["expected_version"], "client_cli_version_mismatch")
-    loaded = json.loads(commands.run("load-location", [python, "-I", "-c", _LOAD_PROBE]))
+    loaded = json.loads(commands.run("load-location", [python, "-I", "-B", "-c", _LOAD_PROBE]))
     _need(all(loaded.get(key) == request["expected_version"] for key in
               ("version", "client_version", "module_version")), "loaded_version_mismatch")
     expected = {"module_path": repo / "freqtrade" / "__init__.py",
@@ -473,12 +683,17 @@ def _verify(commands, policy, candidate, request, tree):
           "loaded_outside_candidate")
     _need(loaded.get("base_prefix") != loaded.get("prefix") and
           tuple(loaded.get("python", [])[:2]) >= (3, 11), "candidate_python_invalid")
-    frozen = commands.run("pip-freeze", [python, "-I", "-m", "pip", "freeze", "--all"])
+    frozen = commands.run("pip-freeze", [python, "-I", "-B", "-m", "pip", "freeze", "--all"])
     _need(bool(frozen), "empty_dependency_freeze")
     freeze_path = commands.logs / "dependencies.freeze.txt"
     freeze_path.write_text(frozen + "\n", encoding="utf-8")
-    return {"loaded": loaded, "pip_freeze_path": str(freeze_path),
-            "pip_freeze_sha256": _sha(freeze_path.read_bytes())}
+    verified = {"loaded": loaded, "pip_freeze_path": str(freeze_path),
+                "pip_freeze_sha256": _sha(freeze_path.read_bytes())}
+    if generated is not None:
+        _need(_archive_source_check(repo, source_files, installed=True) == generated,
+              "generated_metadata_changed_during_verification")
+        verified["generated_metadata_sha256"] = _sha(_json_bytes(generated))
+    return verified
 
 
 def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None):
@@ -511,7 +726,11 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
                             git_executable=shutil.which("git"),
                             next_action="assemble_reviewed_policy_in_existing_worker_package")
             return evidence
-        if policy == {} and worker is not None:
+        archive_mode = isinstance(request, dict) and request.get("source_mode") == "prepared_archive"
+        if archive_mode:
+            _need(policy == {} and worker is not None, "prepared_archive_requires_packaged_policy")
+            policy = load_packaged_policy(worker)
+        elif policy == {} and worker is not None:
             policy = load_packaged_policy(worker)
         request, patch = validate_request(params, policy)
         _need(platform.system() == "Windows", "native_windows_required")
@@ -523,16 +742,25 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
               "patch_missing_or_too_large")
         patch_bytes = patch_path.read_bytes()
         _need(bool(patch_bytes) and _sha(patch_bytes) == request["patch_sha256"], "patch_hash_mismatch")
-        for key in ("python_executable", "git_executable"):
+        source_files = None
+        if archive_mode:
+            archive, source_manifest, source_files = _archive_inputs(policy)
+        for key in (("python_executable",) if archive_mode else ("python_executable", "git_executable")):
             _assert_plain(_local_path(policy[key]))
             _need(_local_path(policy[key]).is_file(), "configured_executable_missing")
         contract = {key: value for key, value in request.items() if key not in ("attempt_id", "recovery_from")}
+        if archive_mode:
+            contract["prepared_archive"] = dict(policy["prepared_archive"])
         identity = _sha(_json_bytes(contract))
         prefix = TAG + "-" + identity[:20] + "-"
         candidate = root / (prefix + request["attempt_id"])
         evidence.update(candidate_path=str(candidate), request_identity=identity,
                         source=contract, patch_local_path=str(patch_path),
                         local_policy_sha256=_sha(_json_bytes(policy)))
+        if archive_mode:
+            evidence.update(source_mode="prepared_archive", prepared_archive=policy["prepared_archive"],
+                            source_manifest_path=str(candidate / "source-manifest.json"),
+                            source_file_count=len(source_files), source_provenance="authenticated_reviewed_hub_package")
         observed = _volume_probe(run_process)
         evidence["volume_before"] = observed
         _check_volume(observed, request, policy, installing=not candidate.exists())
@@ -561,6 +789,9 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
                   "existing_candidate_requires_explicit_recovery_new_attempt")
             _need(_sha((candidate / "source.patch").read_bytes()) == request["patch_sha256"],
                   "preserved_patch_changed")
+            if archive_mode:
+                _need(_file_sha(candidate / "source-manifest.json") == policy["prepared_archive"]["manifest_sha256"],
+                      "preserved_source_manifest_changed")
         else:
             candidate.mkdir()
             building = True
@@ -569,26 +800,45 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
             for name in ("temp", "home", "empty-hooks", "logs"):
                 (candidate / name).mkdir()
             (candidate / "source.patch").write_bytes(patch_bytes)
+            if archive_mode:
+                (candidate / "source-manifest.json").write_bytes(source_manifest)
         logs = candidate / "logs" / uuid.uuid4().hex
         logs.mkdir()
         evidence["logs_path"] = str(logs)
         commands = _Commands(run_process, candidate, logs)
         repo = candidate / "repo"
-        git = _git(policy, candidate)
         python = str(candidate / ".venv" / "Scripts" / "python.exe")
         if building:
             evidence["phase"] = "INSTALLING"
-            commands.run("init", git + ["init", "--template=" + str(candidate / "empty-hooks"), str(repo)])
-            commands.run("remote", git + ["remote", "add", "origin", OFFICIAL_REPO], repo)
-            commands.run("fetch-tag", git + ["fetch", "--depth", "1", "--no-tags", "origin",
-                          "refs/tags/" + TAG + ":refs/tags/" + TAG], repo, 1200)
-            _need(commands.run("resolve-tag", git + ["rev-parse", "refs/tags/" + TAG + "^{commit}"], repo)
-                  == COMMIT, "tag_commit_mismatch")
-            commands.run("checkout", git + ["checkout", "--detach", COMMIT], repo)
-            _source_check(commands, git, repo)
-            commands.run("patch-check", git + ["apply", "--check", "--index", str(candidate / "source.patch")], repo)
-            commands.run("patch-apply", git + ["apply", "--index", str(candidate / "source.patch")], repo)
-            state["patched_tree"] = _source_check(commands, git, repo)
+            if archive_mode:
+                receipt = {"status": "STARTED", "started_at": _now(), **policy["prepared_archive"],
+                           "files": len(source_files), "unpacked_bytes": sum(row["size_bytes"] for row in source_files.values())}
+                _write_json(logs / "source-archive.json", receipt)
+                try:
+                    _extract_source(archive, repo, source_files)
+                    _archive_source_check(repo, source_files)
+                    # No Git tree is fabricated for a Git-free source receipt.
+                    state["patched_tree"] = None
+                    receipt["status"] = "VERIFIED"
+                except Exception as exc:
+                    receipt.update(status="FAILED", failure_reason=str(exc))
+                    raise
+                finally:
+                    receipt["finished_at"] = _now()
+                    _write_json(logs / "source-archive.json", receipt)
+            else:
+                git = _git(policy, candidate)
+                commands.run("init", git + ["init", "--template=" + str(candidate / "empty-hooks"), str(repo)])
+                commands.run("remote", git + ["remote", "add", "origin", OFFICIAL_REPO], repo)
+                commands.run("fetch-tag", git + ["fetch", "--depth", "1", "--no-tags", "origin",
+                              "refs/tags/" + TAG + ":refs/tags/" + TAG], repo, 1200)
+                _need(commands.run("resolve-tag", git + ["rev-parse", "refs/tags/" + TAG + "^{commit}"], repo)
+                      == COMMIT, "tag_commit_mismatch")
+                commands.run("checkout", git + ["checkout", "--detach", COMMIT], repo)
+                _source_check(commands, git, repo)
+                commands.run("patch-check", git + ["apply", "--check", "--index", str(candidate / "source.patch")], repo)
+                commands.run("patch-apply", git + ["apply", "--index", str(candidate / "source.patch")], repo)
+                state["patched_tree"] = _source_check(commands, git, repo)
             _write_json(state_path, state)
             for name in REQUIREMENTS + ("pyproject.toml", "ft_client/pyproject.toml"):
                 _need((repo / name).is_file(), "required_dependency_manifest_missing:" + name)
@@ -598,9 +848,9 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
                 for name in REQUIREMENTS + ("pyproject.toml", "ft_client/pyproject.toml")
             }
             _write_json(state_path, state)
-            commands.run("create-venv", [policy["python_executable"], "-I", "-m", "venv",
+            commands.run("create-venv", [policy["python_executable"], "-I", "-B", "-m", "venv",
                                          str(candidate / ".venv")], timeout=600)
-            pip = [python, "-I", "-m", "pip"]
+            pip = [python, "-I", "-B", "-m", "pip"]
             commands.run("build-tools", pip + ["--log", str(logs / "build-tools.pip.log"),
                          "install", "--no-cache-dir", "--index-url", "https://pypi.org/simple",
                          "--upgrade", "pip", "setuptools", "wheel"], timeout=1200)
@@ -613,9 +863,12 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
                          requirements + ["-e", str(repo / "ft_client"), "-e", str(repo)],
                          repo, 3600)
         evidence["phase"] = "VERIFYING"
-        verified = _verify(commands, policy, candidate, request, state["patched_tree"])
+        verified = _verify(commands, policy, candidate, request, state["patched_tree"], source_files)
         if not building:
             _need(verified["pip_freeze_sha256"] == state["pip_freeze_sha256"], "dependency_freeze_changed")
+            if archive_mode:
+                _need(verified["generated_metadata_sha256"] == state.get("generated_metadata_sha256"),
+                      "generated_metadata_changed")
         observed = _volume_probe(run_process)
         evidence["volume_after"] = observed
         _check_volume(observed, request, policy, installing=False)
@@ -636,7 +889,7 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
                     python = candidate / ".venv" / "Scripts" / "python.exe"
                     _assert_plain(python)
                     if python.is_file():
-                        frozen = commands.run("failed-pip-freeze", [str(python), "-I", "-m", "pip", "freeze", "--all"])
+                        frozen = commands.run("failed-pip-freeze", [str(python), "-I", "-B", "-m", "pip", "freeze", "--all"])
                         freeze_path = commands.logs / "failed-dependencies.freeze.txt"
                         freeze_path.write_text(frozen + "\n", encoding="utf-8")
                         evidence.update(failed_pip_freeze_path=str(freeze_path),

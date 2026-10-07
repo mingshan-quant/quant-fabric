@@ -1,0 +1,12 @@
+{
+  "version": "1.1.23.135",
+  "package_sha256": "490b174b3216ebc83bbb7ad3bc1029d1b7f623fd8a76a38709a9b690d463752f",
+  "manifest_sha256": "ed2168fcdf9c36b74be74bfebba85527855c47ac90ca616de2d6d8faa8670769",
+  "source_hash": "f3ced0b1aad57fc091975adce5c7adf86bc8eab83a1b8b7fb8ef01d7b76d84bb",
+  "manifest_identity_hash": "76d33714697bfe8bb088daa6792fa38258a7ba27d22596b0e6b16387885afd5c",
+  "source_archive_sha256": "6c00847d491ffa648331878fd8badebde18308e0fa237764c3262583aff29ab2",
+  "policy_sha256": "6e0865519e533850f112e44068ad24745485e68a06025b52ae0f4450f81eaeaf",
+  "bytes": 43107494,
+  "files": 34,
+  "published": false
+}

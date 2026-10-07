@@ -1,0 +1,149 @@
+{
+  "status_ok": true,
+  "install_success": false,
+  "install_already_satisfied": false,
+  "install_method": "fixed_commit_isolated_candidate",
+  "phase": "READ_ONLY_OBSERVED",
+  "production_switched": false,
+  "state_migrated": false,
+  "old_venv_modified": false,
+  "no_trading_started": true,
+  "dry_run_started": false,
+  "live_started": false,
+  "next_action": "assemble_reviewed_policy_in_existing_worker_package",
+  "dependency_scope": "core_requirements_base_repo_and_same_source_client",
+  "optional_capabilities": {
+    "freqai": "NOT_REQUESTED_NOT_VALIDATED",
+    "hyperopt": "NOT_REQUESTED_NOT_VALIDATED",
+    "freqai_rl": "NOT_REQUESTED_NOT_VALIDATED",
+    "plot": "NOT_REQUESTED_NOT_VALIDATED"
+  },
+  "backtest_validation": "NOT_RUN",
+  "volume_observation": {
+    "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\",
+    "drive_type": 3,
+    "boot_volume": false,
+    "system_volume": false,
+    "free_bytes": 330895028224,
+    "capacity_bytes": 366389227520,
+    "filesystem": "NTFS",
+    "system_drive": "C:",
+    "observed_temp": "C:\\WINDOWS\\TEMP",
+    "capacity": {
+      "d_partition_disk": {
+        "status": "OBSERVED",
+        "source": "Get-Partition D / Get-Disk DiskNumber",
+        "partition_number": 5,
+        "disk_number": 0,
+        "partition_is_boot": false,
+        "partition_is_system": false,
+        "disk_unique_id": "eui.A428B72F64D50049",
+        "bus_type": "NVMe",
+        "disk_is_boot": true,
+        "disk_is_system": true
+      },
+      "memory": {
+        "status": "OBSERVED",
+        "source": "Win32_OperatingSystem",
+        "total_visible_bytes": 16969424896,
+        "available_physical_bytes": 9371889664,
+        "available_semantics": "FreePhysicalMemory in KiB converted to bytes; not a workload allocation guarantee"
+      },
+      "gpu": {
+        "status": "OBSERVED",
+        "source": "Win32_VideoController",
+        "truncated": false,
+        "adapters": [
+          {
+            "name": "Intel(R) Iris(R) Xe Graphics",
+            "adapter_ram_reported_bytes": 1073741824
+          }
+        ],
+        "adapter_ram_caveat": "WMI AdapterRAM is uint32; values above 4 GiB are unreliable/truncated. This is reported metadata, not verified VRAM or CUDA capability."
+      },
+      "install_paths": [
+        {
+          "target": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv",
+          "status": "PLAIN_EXISTING",
+          "ancestors": [
+            {
+              "path": "C:\\",
+              "exists": true,
+              "reparse_point": false,
+              "attributes": "Hidden, System, Directory"
+            },
+            {
+              "path": "C:\\quant-fabric",
+              "exists": true,
+              "reparse_point": false,
+              "attributes": "Directory"
+            },
+            {
+              "path": "C:\\quant-fabric\\freqtrade",
+              "exists": true,
+              "reparse_point": false,
+              "attributes": "Directory"
+            },
+            {
+              "path": "C:\\quant-fabric\\freqtrade\\freqtrade",
+              "exists": true,
+              "reparse_point": false,
+              "attributes": "Directory"
+            },
+            {
+              "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv",
+              "exists": true,
+              "reparse_point": false,
+              "attributes": "Directory"
+            }
+          ],
+          "scope": "fixed_default_ancestors_only_no_recursion"
+        },
+        {
+          "target": "D:\\quant-fabric\\freqtrade-candidates",
+          "status": "MISSING_ANCESTOR_OR_TARGET",
+          "ancestors": [
+            {
+              "path": "D:\\",
+              "exists": true,
+              "reparse_point": false,
+              "attributes": "Hidden, System, Directory"
+            },
+            {
+              "path": "D:\\quant-fabric",
+              "exists": false
+            }
+          ],
+          "scope": "fixed_default_ancestors_only_no_recursion"
+        }
+      ]
+    }
+  },
+  "process_temp": {
+    "source": "worker_process_environment",
+    "pid": 2568,
+    "TEMP": "C:\\WINDOWS\\TEMP",
+    "TMP": "C:\\WINDOWS\\TEMP"
+  },
+  "base_python_executable": "C:\\Users\\v1784\\AppData\\Roaming\\uv\\python\\cpython-3.11.15-windows-x86_64-none\\python.exe",
+  "git_executable": null,
+  "task_id": "qf-ft-upgrade-capacity-20261007-volume-observe-001",
+  "task_type": "freqtrade_install",
+  "node_id": "local-01",
+  "created_at": "2026-10-07T09:00:37.963470+00:00",
+  "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\freqtrade_install_local-01_20261007T090037Z.json",
+  "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+  "failure_reason": "",
+  "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+  "resource_request": "",
+  "can_continue_without_human": true,
+  "needs_codex": false,
+  "needs_master_resource": false,
+  "five_dimension_score": {
+    "profit_relevance": 4,
+    "efficiency": 4,
+    "stability": 4,
+    "evidence_quality": 4,
+    "evolution_gain": 4
+  }
+}

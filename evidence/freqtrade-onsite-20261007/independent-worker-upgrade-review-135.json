@@ -1,0 +1,111 @@
+{
+  "status": "QUALIFIED_WORKER135_PUBLICATION_AND_ADMITTED_ISOLATED_CANDIDATE_INSTALL_SCOPE",
+  "candidate_install_publish_qualified": true,
+  "package_sha256": "490b174b3216ebc83bbb7ad3bc1029d1b7f623fd8a76a38709a9b690d463752f",
+  "manifest_sha256": "ed2168fcdf9c36b74be74bfebba85527855c47ac90ca616de2d6d8faa8670769",
+  "manifest_sha256_semantics": "SHA256 of exact manifest file bytes",
+  "manifest_identity_sha256": "76d33714697bfe8bb088daa6792fa38258a7ba27d22596b0e6b16387885afd5c",
+  "reviewed_at_utc": "2026-10-07T09:21:45.131075+00:00",
+  "P1": 0,
+  "P2": 0,
+  "source_review": {
+    "status": "PASS",
+    "sha256": {
+      "runtime/worker/qf_freqtrade_staged_upgrade.py": "23af3f6ab081141db1bbb9b831d3870f5c8b01b0daeb46fe3a2bcda88481dafe",
+      "runtime/worker/local_worker_client.py": "f3ced0b1aad57fc091975adce5c7adf86bc8eab83a1b8b7fb8ef01d7b76d84bb",
+      "tests/test_freqtrade_staged_upgrade.py": "9a79067351b521ccfcedda7eee97548cf187af20109c9afa00b69cb6c9ca3a17",
+      "runtime/hub/safe_task_ingestion.py": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "explicit_no_bytecode_fix": "Included in pinned helper; strict source inventory retained"
+  },
+  "package_review": {
+    "status": "PASS",
+    "bytes": 43107494,
+    "members": 34,
+    "changed_members_from134": [
+      "freqtrade-staged/project.patch",
+      "freqtrade-staged/source-manifest.json",
+      "freqtrade-staged/source.zip",
+      "freqtrade_staged_upgrade_policy.json",
+      "local_worker_client.py",
+      "qf_freqtrade_staged_upgrade.py"
+    ],
+    "policy_sha256": "6e0865519e533850f112e44068ad24745485e68a06025b52ae0f4450f81eaeaf",
+    "checks": {
+      "34_safe_unique_regular_members": true,
+      "all_file_bytes_bound": true,
+      "final_package_binding": true,
+      "final_manifest_binding": true,
+      "canonical_identity": true,
+      "source_and_version_binding": true,
+      "only_expected_six_member_delta": true,
+      "worker_only_version_delta": true,
+      "actual_observation_policy_binding": true,
+      "candidate_path_only_no_git": true,
+      "source_archive_manifest_patch_pins": true,
+      "full_actual_request_normalized": true,
+      "real_package_identity_and_policy_loader": true,
+      "unbound_pointer_rejected": true,
+      "actual_policy_request_handler_candidate_ready_isolated": true,
+      "actual_package_ready_replay_no_reinstall": true,
+      "14_actual_package_envelope_negatives_no_runner": true,
+      "final_inputs_unchanged": true
+    }
+  },
+  "policy_observation_binding": {
+    "status": "PASS",
+    "observation_file_sha256": "2ae5de12e821c565b4bbb5b963b29dbe9dd1f64a67b8a3623f7d6f7859bb2b9e",
+    "observation_created_at": "2026-10-07T09:00:37.963470+00:00",
+    "volume_id_exact_match": true,
+    "base_python_windows_path_match": true,
+    "no_git_required": true,
+    "live_volume_recheck": "Helper rechecks D identity/space before candidate work; supplied observation is not current capacity guarantee"
+  },
+  "request_normalized_handler": {
+    "status": "PASS_ISOLATED_ACTUAL_PACKAGE",
+    "request_sha256": "555609614883f3d7a7f1e5a3a28b554dbc93e3f7394f677331ece64a310022fb",
+    "request_task_id": "qf-ft-upgrade-capacity-20261007-candidate-install-001",
+    "guard_injection": [
+      "live_forbidden=True",
+      "deploy_forbidden=True"
+    ],
+    "proof": "Exact full request through actual normalize_task and research identity functions, exact ZIP Worker handler, real manifest identity/file verification and policy loader; actual r2 extraction; READY replay; 14 negative envelopes",
+    "isolated_dependencies": [
+      "Hub governance reads, dispatch evaluation and semantic admission validators",
+      "Temporary synthetic task-pinned active pointer",
+      "Windows path adapters and platform",
+      "Volume probe uses saved native observation",
+      "Subprocess runner and finalizer"
+    ],
+    "production_dispatch_or_install_proven": false
+  },
+  "tests": {
+    "final_focused_suite_passed": 51,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 8.552,
+    "actual_r2_extraction_included": true,
+    "supplemental_stable_tests_passed": 8,
+    "independently_added_archive_negative_tests": 4,
+    "offline_editable_packaging": "PASS with network denied and --no-deps; source inventory unchanged; not real dependency installation"
+  },
+  "remaining": [
+    "Original governance publication/admission and Windows native install result",
+    "Native READY receipt and independent candidate validation before any separate FT switch"
+  ],
+  "scope_exclusions": [
+    "Production FT switch",
+    "Economic execution",
+    "Formal Hermes acceptance",
+    "Registry signature",
+    "Hub source provenance re-review"
+  ],
+  "source_archive_review": "User reports Lagrange 10/10 bounded PASS; not independently reissued here",
+  "prior_reviews_unchanged": [
+    133,
+    134
+  ],
+  "production_writes": false,
+  "implementation_edits": false,
+  "whole_chain_pass": false
+}
