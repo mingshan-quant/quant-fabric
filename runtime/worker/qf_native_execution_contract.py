@@ -6,6 +6,8 @@ runtime audit, never from task/config fallback. This function does not authentic
 its caller, archives, task claims, Worker sources, or runtime generations.
 Supported task scope: one strategy, static pairs, fixed stake, positive finite max,
 date-date UTC timerange, whole-minute timeframe, Freqtrade 2026.8.
+check_execution_v2 is an explicit 2026.9 native-facts-only candidate. It does not
+qualify the unchanged 2026.8 cashflow engine for a different runtime.
 """
 import hashlib
 import re
@@ -52,8 +54,62 @@ def check_execution(export, metadata, params, strategy, embedded_strategy,
                       runtime_version, summary, expected_run_seconds)
 
 
+NATIVE_FACTS_V2_SCHEMA = 'qf_native_execution_contract_v2'
+FREQTRADE_2026_9_COMMIT = '1f394eaebc2f46a83d26971388628707802f8602'
+FREQTRADE_2026_9_PROJECT_BOT_SHA256 = '74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294'
+
+
+def check_execution_v2(export, metadata, params, strategy, embedded_strategy,
+                       runtime_version, *, execution_contract, runtime_identity,
+                       summary=None, expected_run_seconds=None):
+    """Check pinned 2026.9 native facts without asserting qualified cashflows.
+
+    execution_contract is an explicit request, not an acceptance or resource.
+    runtime_identity must come from the same externally bound runtime audit as
+    runtime_version. This pure checker compares those facts; it cannot attest
+    their acquisition, task custody or installation. No config fallback exists.
+    The old public check_execution entry and every old cashflow contract stay
+    unchanged. Monetary evidence for this new version remains UNKNOWN.
+    """
+    need(all(isinstance(value, dict) for value in (export, metadata, params)) and
+         isinstance(export.get('strategy'), dict), 'object_envelope', 'INVALID')
+    expected = {
+        'schema': NATIVE_FACTS_V2_SCHEMA,
+        'freqtrade_version': '2026.9',
+        'source_commit': FREQTRADE_2026_9_COMMIT,
+        'freqtradebot_sha256': FREQTRADE_2026_9_PROJECT_BOT_SHA256,
+    }
+    need(type(execution_contract) is dict and execution_contract == expected,
+         'native_execution_contract_v2', 'INVALID')
+    with localcontext(Context(prec=256)):
+        result = _check(export, metadata, params, strategy, embedded_strategy,
+                        runtime_version, summary, expected_run_seconds,
+                        version_profile=expected, runtime_identity=runtime_identity)
+    result['execution_contract'] = dict(expected)
+    result['cashflow_qualification'] = 'NOT_QUALIFIED_FOR_2026.9'
+    return result
+
+
+def _unqualified_cashflow(version_profile):
+    # Never invoke the 2026.8 calculator under a new runtime, even if a caller
+    # supplies an old cashflow contract. Missing qualification is not fee=0.
+    return {
+        'schema': 'qf_native_cashflow_not_qualified_v1',
+        'status': 'UNKNOWN', 'valid': False, 'complete': False,
+        'count': {'observed': None, 'declared': None, 'emitted': 0},
+        'totals': None, 'trades': [], 'transactions': [],
+        'errors': [{'code': 'cashflow_version_not_qualified',
+                    'field': 'freqtrade_version'}],
+        'runtime_version': version_profile['freqtrade_version'],
+        'source_commit': version_profile['source_commit'],
+        'legacy_engine_version': '2026.8',
+        'independent_acceptance': False, 'live_trading_authorized': False,
+    }
+
+
 def _check(export, metadata, params, strategy, embedded_strategy,
-           runtime_version, summary, expected_run_seconds):
+           runtime_version, summary, expected_run_seconds, *,
+           version_profile=None, runtime_identity=None):
     checks, observed = {}, {}
 
     def record(group, operation):
@@ -85,7 +141,18 @@ def _check(export, metadata, params, strategy, embedded_strategy,
 
     def version():
         need(runtime_version is not None, 'bound_runtime_audit.version', 'UNKNOWN')
-        need(runtime_version == contract['freqtrade_version'] == '2026.8', 'runtime_version')
+        if version_profile is None:
+            need(runtime_version == contract['freqtrade_version'] == '2026.8', 'runtime_version')
+        else:
+            need(runtime_version == contract['freqtrade_version'] ==
+                 version_profile['freqtrade_version'], 'runtime_version')
+            need(type(runtime_identity) is dict,
+                 'bound_runtime_audit.identity', 'UNKNOWN')
+            for key in ('freqtrade_version', 'source_commit', 'freqtradebot_sha256'):
+                need(key in runtime_identity and runtime_identity[key] is not None,
+                     'bound_runtime_audit.' + key, 'UNKNOWN')
+                need(runtime_identity[key] == version_profile[key],
+                     'bound_runtime_audit.' + key)
         if 'freqtrade_version' in native:
             need(native['freqtrade_version'] == runtime_version, 'native.freqtrade_version')
         observed['runtime_version'] = runtime_version
@@ -189,7 +256,8 @@ def _check(export, metadata, params, strategy, embedded_strategy,
         observed['trade_observation'] = 'NO_TRADES' if not rows else 'TRADES_PRESENT'
     record('trade_dimensions', trades)
 
-    cash = build_cashflow_evidence(export, strategy, params)
+    cash = (build_cashflow_evidence(export, strategy, params) if version_profile is None
+            else _unqualified_cashflow(version_profile))
 
     def summary_binding():
         need(summary is not None, 'summary_not_supplied', 'NOT_SUPPLIED')

@@ -1,0 +1,19 @@
+test_actual_upstream_export_metadata_seconds_and_no_version_fallback (test_contract_v2.NativeContractV2.test_actual_upstream_export_metadata_seconds_and_no_version_fallback) ... ok
+test_bound_audit_absence_is_unknown_and_never_falls_back_to_params (test_contract_v2.NativeContractV2.test_bound_audit_absence_is_unknown_and_never_falls_back_to_params) ... ok
+test_bound_runtime_version_commit_or_actual_bot_drift_rejected (test_contract_v2.NativeContractV2.test_bound_runtime_version_commit_or_actual_bot_drift_rejected) ... ok
+test_contradictory_native_version_not_ignored (test_contract_v2.NativeContractV2.test_contradictory_native_version_not_ignored) ... ok
+test_inputs_not_mutated_and_decimal_context_restored (test_contract_v2.NativeContractV2.test_inputs_not_mutated_and_decimal_context_restored) ... ok
+test_legacy_complete_cashflow_and_native_outputs_unchanged (test_contract_v2.NativeContractV2.test_legacy_complete_cashflow_and_native_outputs_unchanged) ... ok
+test_legacy_negative_and_unknown_outputs_unchanged (test_contract_v2.NativeContractV2.test_legacy_negative_and_unknown_outputs_unchanged) ... ok
+test_legacy_public_entry_and_basic_helpers_ast_unchanged (test_contract_v2.NativeContractV2.test_legacy_public_entry_and_basic_helpers_ast_unchanged) ... ok
+test_old_cashflow_request_is_not_reinterpreted_as_new_version (test_contract_v2.NativeContractV2.test_old_cashflow_request_is_not_reinterpreted_as_new_version) ... ok
+test_old_entry_refuses_new_version_even_with_new_profile_in_params (test_contract_v2.NativeContractV2.test_old_entry_refuses_new_version_even_with_new_profile_in_params) ... ok
+test_v2_does_not_upgrade_legacy_valid_summary_to_cashflow_acceptance (test_contract_v2.NativeContractV2.test_v2_does_not_upgrade_legacy_valid_summary_to_cashflow_acceptance) ... ok
+test_v2_exact_profile_checks_facts_but_never_calls_legacy_cashflow (test_contract_v2.NativeContractV2.test_v2_exact_profile_checks_facts_but_never_calls_legacy_cashflow) ... ok
+test_v2_inherits_time_pair_and_balance_guards (test_contract_v2.NativeContractV2.test_v2_inherits_time_pair_and_balance_guards) ... ok
+test_v2_requires_exact_explicit_schema_and_source (test_contract_v2.NativeContractV2.test_v2_requires_exact_explicit_schema_and_source) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.084s
+
+OK
