@@ -1,0 +1,132 @@
+{
+  "schema": "qf_candidate_observation_r2_independent_review_v1",
+  "verdict": "PASS_SCOPED_READ_ONLY_COLLECTOR_SOURCE",
+  "reviewer": "Codex independent technical reviewer; not implementation author; not Hermes",
+  "review_date": "2026-10-07",
+  "collector_source_qualified": true,
+  "eligible_for_package139_build": true,
+  "code_only_publish_qualified": false,
+  "package139_publish_qualification": "PENDING_EXACT_PACKAGE_MANIFEST_AND_WORKER_VERSION_BINDING",
+  "scope": "Frozen collector r2 delta only: remove discarded duplicate pointer hash preread, retain current policy identity checks, reserve pointer size in existing 96MiB budget, compare pre/post stat, and export secret-safe failure diagnostics. No engine, install, deployment, result settlement or historical pointer repair qualification.",
+  "source": {
+    "path": "runtime/worker/qf_freqtrade_candidate_observation.py",
+    "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+    "preimage_sha256": "ff4a525ce98712b9952392e91f217d86cfb3f0b51365772d5fd5245fd78bb7b9"
+  },
+  "tests": {
+    "path": "tests/test_freqtrade_candidate_observation.py",
+    "sha256": "a1b01bdf442b5be74247a7c9b03e93ba5246628ad634ef4539c5c3a355da0efe"
+  },
+  "unchanged_dependencies": {
+    "staged_policy_loader_sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+    "runtime_binding_sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+    "worker_client_pre139_sha256": "b76714fcc84d60a7a8fb3757d6d2c7b57b0096542d9d57ac73ed9654fcf4182e",
+    "meaning": "Actual hashes checked after tests; these files have no current git delta. Worker version/package139 is not yet bound by this source review."
+  },
+  "original_counterexample": {
+    "receipt": "worker-candidate-observation-5066b72b.json",
+    "bytes": 1579,
+    "sha256": "5066b72ba8dc2305fa17d490f73502cd70f5eb665835c1b1c3ed41e189bf5ec7",
+    "phase": "VALIDATING_FIXED_OBSERVATION",
+    "failure": "nonregular_or_oversized_file",
+    "cumulative_read_bytes": 90519,
+    "accounting": "Pinned 138 external manifest 88944 LF bytes plus 1575 Windows CRLF bytes = 90519, matching the complete first read. Next call was the pointer's 65536-byte gate; 90519 is not the failing pointer size.",
+    "prior_diagnosis_sha256": "bc056400f9d1258cc764a0b1d5527ab7f8972cfe12dfb201b6ab1a030700d498",
+    "actual_pointer_size_measured_by_reviewer": false
+  },
+  "checks": [
+    "Pointer inspect uses fixed remaining MAX_BYTES minus collector bytes; regular-file and plain path checks occur before loader. Its stat size is reserved once, and every later collector read accounts for that reservation.",
+    "The original staged.load_packaged_policy still consumes the pointer and checks current top-level node, executing package path, both manifest identity fields, package hash and source hash. It still requires proven Worker identity and runtime/disk source agreement.",
+    "After loader, elapsed time, plain path and dev/inode/size/mtime are rechecked before candidate work. Changed pointer rejects; no attempt is made to accept previous_release identity.",
+    "Diagnostics contain only fixed category, numeric bound/size and regular-file boolean. policy_pointer_bytes_reserved is explicitly reserved rather than measured. No pointer/history/path/exception secret is exposed.",
+    "Existing candidate/source/READY/receipt/outbox checks and fixed params remain; no installer/engine/current-import acceptance path added."
+  ],
+  "verification": {
+    "author_suite": {
+      "command": "TMPDIR='/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007' python3 -B tests/test_freqtrade_candidate_observation.py",
+      "cwd": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+      "exit_code": 0,
+      "passed": 29,
+      "failed": 0,
+      "result": "Ran 29 tests in 4.344s; OK",
+      "method": "Actual collector/staged/binding modules imported on Mac with isolated Windows-path fixtures. Most tests mock policy loader; one added test runs ORIGINAL_POLICY_LOADER and mutates six current-pointer fields plus identity_proven/runtime-vs-disk results. Worker identity method is doubled in that test. Volume process is mocked; no live Worker/Windows/API/engine execution.",
+      "new_cases": "Large recursive history above 4MiB; 90519 first-read boundary plus pointer above64KiB; nonregular/over-budget; later total-budget accounting; pointer mutation; actual policy-loader current identity negatives."
+    },
+    "independent_pointer_negatives": {
+      "command": "python3 -B - <<'PY'\nimport importlib.util,json,os,sys,tempfile\nfrom pathlib import Path\nfrom types import SimpleNamespace\nfrom unittest import mock\ntempfile.tempdir=\"/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007\"\npath=Path(\"/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs\")/'tests/test_freqtrade_candidate_observation.py'\nspec=importlib.util.spec_from_file_location('collector_review_fixture',path)\nt=importlib.util.module_from_spec(spec);sys.modules[spec.name]=t;spec.loader.exec_module(t)\nresults=[]\nfor case in ['pointer_symlink','pointer_hardlink','pointer_reparse','pointer_inode_replaced_same_size','pointer_over_budget']:\n f=t.ObservationTests();f.setUp()\n try:\n  p=f.worker.work_dir/'active_worker_release.json'\n  if case in ('pointer_symlink','pointer_hardlink'):\n   raw=p.read_bytes();p.unlink();target=f.base/'SECRET_target';target.write_bytes(raw)\n   if case=='pointer_symlink':p.symlink_to(target)\n   else:os.link(target,p)\n  elif case=='pointer_reparse':\n   real=Path.lstat\n   def patched(path,*args,**kwargs):\n    st=real(path,*args,**kwargs)\n    if path==p:return SimpleNamespace(st_mode=st.st_mode,st_nlink=st.st_nlink,st_file_attributes=0x400)\n    return st\n   f.patch(Path,'lstat',patched)\n  elif case=='pointer_inode_replaced_same_size':\n   def mutate(worker):\n    st=p.stat();q=p.with_name('replacement');q.write_bytes(p.read_bytes())\n    os.utime(q,ns=(st.st_atime_ns,st.st_mtime_ns));os.replace(q,p)\n    return f.policy\n   f.policy_loader.side_effect=mutate\n  else:\n   p.write_bytes(b'SECRET'+b'x'*2042)\n   n=(f.package/'worker_release_manifest.json').stat().st_size\n   f.patch(t.observation,'MAX_BYTES',n+2047)\n  result=f.collect()\n  assert result['status_ok'] is False\n  assert result['failed_read']['category']=='active_worker_release_pointer'\n  assert 'SECRET' not in json.dumps(result)\n  f.run_process.assert_not_called()\n  if case=='pointer_inode_replaced_same_size':\n   assert result['failure_reason']=='file_changed_during_read'\n   f.policy_loader.assert_called_once()\n  else:\n   f.policy_loader.assert_not_called()\n  if case=='pointer_over_budget':\n   assert result['failed_read']['size_bytes']==2048 and result['failed_read']['limit_bytes']==2047\n  results.append({'case':case,'pass':True,'failure_reason':result['failure_reason'],'failed_read':result['failed_read']})\n finally:f.doCleanups()\nprint(json.dumps({'passed':len(results),'results':results,'scope':'Actual collector on temporary local pointer fixtures; policy loader mocked, volume/engine never reached. Not Windows runtime qualification.'},indent=2))\nPY",
+      "cwd": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007",
+      "exit_code": 0,
+      "result": {
+        "passed": 5,
+        "results": [
+          {
+            "case": "pointer_symlink",
+            "pass": true,
+            "failure_reason": "READ_OR_VALIDATION_FAILED",
+            "failed_read": {
+              "category": "active_worker_release_pointer",
+              "limit_bytes": 100662517
+            }
+          },
+          {
+            "case": "pointer_hardlink",
+            "pass": true,
+            "failure_reason": "READ_OR_VALIDATION_FAILED",
+            "failed_read": {
+              "category": "active_worker_release_pointer",
+              "limit_bytes": 100662517
+            }
+          },
+          {
+            "case": "pointer_reparse",
+            "pass": true,
+            "failure_reason": "READ_OR_VALIDATION_FAILED",
+            "failed_read": {
+              "category": "active_worker_release_pointer",
+              "limit_bytes": 100662517
+            }
+          },
+          {
+            "case": "pointer_inode_replaced_same_size",
+            "pass": true,
+            "failure_reason": "file_changed_during_read",
+            "failed_read": {
+              "category": "active_worker_release_pointer",
+              "limit_bytes": 100662517,
+              "size_bytes": 21,
+              "regular_file": true
+            }
+          },
+          {
+            "case": "pointer_over_budget",
+            "pass": true,
+            "failure_reason": "nonregular_or_oversized_file",
+            "failed_read": {
+              "category": "active_worker_release_pointer",
+              "limit_bytes": 2047,
+              "size_bytes": 2048,
+              "regular_file": true
+            }
+          }
+        ],
+        "scope": "Actual collector on temporary local pointer fixtures; policy loader mocked, volume/engine never reached. Not Windows runtime qualification."
+      },
+      "method": "Actual collector path using author's isolated fixture and reviewer-defined pointer negatives. Real local symlink/hardlink/inode replacement; Windows reparse flag simulated. Policy loader doubled; volume process asserted uncalled."
+    },
+    "final_source_and_test_hashes_rechecked": true
+  },
+  "findings": [],
+  "qualification_limits": [
+    "Stat reservation is admission/accounting, not measured delegated stream bytes or a hard process RSS cap. Existing policy loader reads/parses normally; pre/post stat is detection, not an atomic snapshot or prevention of an excluded concurrent writer. Existing governance exclusion remains the assumed boundary, not a new gate.",
+    "Recursive previous_release growth is not repaired, compacted, truncated or accepted as current identity. Deep/malformed JSON can still fail closed.",
+    "No installed Windows behavior or successful onsite observation is claimed by these Mac fixtures. Fresh READY/executable hashes remain observations, not independently accepted custody.",
+    "Build139 may proceed with exact qualified source, but publication still requires final package/manifest/source identity and inheritance review. No API production changes are needed or authorized."
+  ],
+  "implementation_modified": false,
+  "production_written": false,
+  "engine_invoked": false,
+  "installer_invoked": false,
+  "canonical_written": false,
+  "formal_hermes_acceptance": false,
+  "registry_acceptance": false
+}

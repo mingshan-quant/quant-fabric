@@ -21,6 +21,8 @@ import qf_freqtrade_candidate_observation as observation
 import qf_freqtrade_runtime_binding as binding
 import qf_freqtrade_staged_upgrade as staged
 
+ORIGINAL_POLICY_LOADER = staged.load_packaged_policy
+
 
 class ObservationTests(unittest.TestCase):
     def patch(self, *args, **kwargs):
@@ -222,6 +224,127 @@ class ObservationTests(unittest.TestCase):
         result = self.collect()
         self.assertFalse(result["status_ok"])
         self.assertNotIn("SECRET", json.dumps(result))
+        self.run_process.assert_not_called()
+
+    def test_recursive_activation_history_exceeding_four_mib_uses_shared_budget(self):
+        pointer = {"release_dir": "initial-synthetic-release"}
+        for number in range(900):
+            pointer = {"schema_version": "worker_active_release_pointer_v1",
+                       "worker_version": str(number), "source_hash": "a" * 64,
+                       "manifest_identity_hash": "b" * 64, "previous_release": pointer}
+        raw = (json.dumps(pointer, indent=2) + "\n").replace("\n", "\r\n").encode()
+        self.assertGreater(len(raw), 4 * 1024 ** 2)
+        path = self.worker.work_dir / "active_worker_release.json"
+        path.write_bytes(raw)
+        before = self.snapshot()
+        result = self.collect()
+        self.assertTrue(result["status_ok"], result)
+        self.assertEqual(result["policy_pointer_bytes_reserved"], len(raw))
+        self.assertLessEqual(result["bytes_read_by_collector"] + len(raw), observation.MAX_BYTES)
+        self.assertEqual(before, self.snapshot())
+        self.policy_loader.assert_called_once_with(self.worker)
+        self.assertNotIn("previous_release", json.dumps(result))
+
+    def test_manifest_90519_boundary_no_longer_precedes_pointer_size_failure(self):
+        # Published138: 88,944 LF bytes + 1,575 CRLF increments = 90,519.
+        # Recreate the byte boundary without copying release metadata/secrets.
+        manifest = dict(self.release, fixture_padding="")
+        raw = staged._json_bytes(manifest)
+        manifest["fixture_padding"] = "x" * (90519 - len(raw))
+        self.save_json(self.package / "worker_release_manifest.json", manifest)
+        self.assertEqual((self.package / "worker_release_manifest.json").stat().st_size, 90519)
+        pointer = self.worker.work_dir / "active_worker_release.json"
+        self.save_json(pointer, {"previous_release": {"synthetic_history": "x" * 70000}})
+        result = self.collect()
+        self.assertTrue(result["status_ok"], result)
+        self.assertGreater(result["policy_pointer_bytes_reserved"], 65536)
+
+    def test_pointer_nonregular_and_shared_budget_overflow_remain_rejected(self):
+        pointer = self.worker.work_dir / "active_worker_release.json"
+        pointer.unlink()
+        pointer.mkdir()
+        result = self.collect()
+        self.assertEqual(result["failure_reason"], "nonregular_or_oversized_file")
+        self.assertEqual(result["failed_read"]["category"], "active_worker_release_pointer")
+        self.assertFalse(result["failed_read"]["regular_file"])
+        pointer.rmdir()
+        pointer.write_bytes(b"x" * 2048)
+        manifest_size = (self.package / "worker_release_manifest.json").stat().st_size
+        with mock.patch.object(observation, "MAX_BYTES", manifest_size + 2047):
+            result = self.collect()
+        self.assertEqual(result["failure_reason"], "nonregular_or_oversized_file")
+        self.assertEqual(result["failed_read"], {"category": "active_worker_release_pointer",
+                         "limit_bytes": 2047, "size_bytes": 2048, "regular_file": True})
+        self.policy_loader.assert_not_called()
+        self.run_process.assert_not_called()
+
+    def test_delegated_pointer_read_counts_toward_later_total_budget(self):
+        pointer = self.worker.work_dir / "active_worker_release.json"
+        self.save_json(pointer, {"previous_release": {"synthetic_history": "x" * 70000}})
+        manifest_size = (self.package / "worker_release_manifest.json").stat().st_size
+        with mock.patch.object(observation, "MAX_BYTES", manifest_size + pointer.stat().st_size):
+            result = self.collect()
+        self.assertEqual(result["failure_reason"], "observation_byte_limit")
+        self.policy_loader.assert_called_once_with(self.worker)
+        self.run_process.assert_not_called()
+
+    def test_pointer_mutation_during_policy_validation_is_rejected(self):
+        def mutate(worker):
+            path = worker.work_dir / "active_worker_release.json"
+            path.write_bytes(path.read_bytes() + b" ")
+            return self.policy
+        self.policy_loader.side_effect = mutate
+        result = self.collect()
+        self.assertEqual(result["failure_reason"], "file_changed_during_read")
+        self.assertEqual(result["failed_read"]["category"], "active_worker_release_pointer")
+        self.run_process.assert_not_called()
+
+    def test_original_policy_loader_still_requires_all_current_pointer_bindings(self):
+        policy = copy.deepcopy(self.policy)
+        policy.update(schema_version="freqtrade_staged_upgrade_policy_v1", node_id=self.worker.node_id)
+        policy["approved_patches"][staged.PATCH_SOURCE].update(
+            path=staged.PATCH_FILE, source_commit=staged.CLOUD_COMMIT)
+        self.save_json(self.package / staged.POLICY_FILE, policy)
+        self.write(self.package / staged.PATCH_FILE, self.patch_bytes)
+        self.write(self.package / "local_worker_client.py", b"fixture client source\n")
+        for name in (staged.POLICY_FILE, staged.PATCH_FILE, "local_worker_client.py",
+                     staged.SOURCE_ARCHIVE, staged.SOURCE_MANIFEST):
+            self.release["files"].append({"path": name, "sha256": staged._file_sha(self.package / name)})
+        self.release.update(package_hash="a" * 64, source_hash="b" * 64)
+        self.save_json(self.package / "worker_release_manifest.json", self.release)
+        self.worker._manifest_identity_hash = binding._digest
+        self.worker._identity_from_manifest = mock.Mock(return_value={
+            "identity_proven": True, "runtime_source_hash": "b" * 64, "disk_source_hash": "b" * 64})
+        def native_policy_loader(worker):
+            loaded = ORIGINAL_POLICY_LOADER(worker)
+            # Only translate the fixture's POSIX temp directory back to its
+            # simulated Windows path AFTER the real binding checks succeed.
+            loaded["approved_patches"][staged.PATCH_SOURCE]["path"] = (
+                self.policy["approved_patches"][staged.PATCH_SOURCE]["path"])
+            return loaded
+        self.policy_loader.side_effect = native_policy_loader
+        pointer = {"node_id": self.worker.node_id, "release_dir": str(self.package),
+                   "task_pinned_manifest_identity_hash": binding._digest(self.release),
+                   "manifest_identity_hash": binding._digest(self.release),
+                   "package_hash": "a" * 64, "source_hash": "b" * 64,
+                   "previous_release": {"synthetic_history": "x" * 70000}}
+        path = self.worker.work_dir / "active_worker_release.json"
+        self.save_json(path, pointer)
+        reads = observation._Reads()
+        observation._package_inputs(self.worker, reads)
+        self.assertEqual(reads.policy_pointer_bytes, path.stat().st_size)
+        for key in ("node_id", "release_dir", "task_pinned_manifest_identity_hash",
+                    "manifest_identity_hash", "package_hash", "source_hash"):
+            with self.subTest(key=key):
+                self.save_json(path, dict(pointer, **{key: "SECRET_MISMATCH"}))
+                result = self.collect()
+                self.assertFalse(result["status_ok"])
+                self.assertNotIn("SECRET", json.dumps(result))
+        self.save_json(path, pointer)
+        for identity in ({"identity_proven": False}, {"identity_proven": True,
+                         "runtime_source_hash": "b" * 64, "disk_source_hash": "c" * 64}):
+            self.worker._identity_from_manifest.return_value = identity
+            self.assertFalse(self.collect()["status_ok"])
         self.run_process.assert_not_called()
 
     def test_unsigned_request_or_module_is_rejected(self):

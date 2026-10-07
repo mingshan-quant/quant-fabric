@@ -1,0 +1,26 @@
+{
+  "schema": "qf_worker_candidate_build_v1",
+  "version": "1.1.23.139",
+  "package_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.139.zip",
+  "manifest_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.139_manifest.json",
+  "package_sha256": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+  "manifest_sha256": "6a1008ac1b2686869020f6904eb095020897d242c5d47678bcc9abadc7c41870",
+  "manifest_identity_hash": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+  "source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+  "baseline_package_sha256": "c0304fcc47a4983c3fc7a289599ccbfcff78b5efe56e6984a4ad5b0d36b46aba",
+  "baseline_manifest_sha256": "11d5a164dd87ca723ac43b7b3e1f6b4d616a112cd3e47733ffeba9af5c0e0aeb",
+  "baseline_manifest_identity_hash": "4ccc0487a4c13d18f388d4618c1ced8443efd742ae7b7941b4c6f513b5a83336",
+  "collector_sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+  "bytes": 1282246,
+  "files": 38,
+  "changed_members": [
+    "local_worker_client.py",
+    "qf_freqtrade_candidate_observation.py"
+  ],
+  "unchanged_members": 36,
+  "manifest_policy_unchanged": true,
+  "research_routing_unchanged": true,
+  "review_acceptance_inferred": false,
+  "published": false,
+  "deployed": false
+}

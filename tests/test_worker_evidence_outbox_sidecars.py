@@ -153,8 +153,12 @@ class SidecarTests(unittest.TestCase):
 
     def test_version_and_glue_are_narrow(self):
         source = SOURCE.read_text()
-        self.assertIn('VERSION = "1.1.23.138"', source)
-        method = next(n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef)
+        tree = ast.parse(source)
+        version = next(ast.literal_eval(n.value) for n in tree.body
+                       if isinstance(n, ast.Assign) and any(
+                           isinstance(t, ast.Name) and t.id == 'VERSION' for t in n.targets))
+        self.assertEqual(version, '1.1.23.139')
+        method = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)
                       and n.name == '_execute_verify_freqtrade_install')
         self.assertIsInstance(method.body[0], ast.If)
         self.assertEqual(ast.unparse(method.body[0].test), "'candidate_observation' in params")

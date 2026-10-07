@@ -1,0 +1,80 @@
+{
+  "schema": "qf_worker139_builder_independent_review_v1",
+  "verdict": "PASS",
+  "builder_definition_qualified": true,
+  "reviewer": "Mencius / independent Codex engineering review, not Hermes",
+  "reviewed_at_date": "2026-10-07",
+  "scope": "Offline 138-to-139 builder definition only; no collector semantic review or actual release qualification.",
+  "builder_path": "build_worker139.py",
+  "builder_sha256": "730558b3e8bcd81d363e3560703d5d40a024b79a9e32b69c55f8e5cd04150d53",
+  "baseline": {
+    "version": "1.1.23.138",
+    "package_sha256": "c0304fcc47a4983c3fc7a289599ccbfcff78b5efe56e6984a4ad5b0d36b46aba",
+    "manifest_sha256": "11d5a164dd87ca723ac43b7b3e1f6b4d616a112cd3e47733ffeba9af5c0e0aeb",
+    "manifest_identity_hash": "4ccc0487a4c13d18f388d4618c1ced8443efd742ae7b7941b4c6f513b5a83336",
+    "client_sha256": "b76714fcc84d60a7a8fb3757d6d2c7b57b0096542d9d57ac73ed9654fcf4182e",
+    "package_bytes": 1281870,
+    "members": 38,
+    "existing_review_reused": "independent-worker-upgrade-review-138.json"
+  },
+  "findings": [],
+  "verified_contract": {
+    "client_change": "Exactly one VERSION assignment 1.1.23.138 -> 1.1.23.139; current repository client may be either exact baseline or that exact successor.",
+    "collector_change": "Must differ from baseline and match the explicit 64-lowercase-hex collector digest supplied by Main after independent semantic review; a supplied digest is not review acceptance.",
+    "changed_members": ["local_worker_client.py", "qf_freqtrade_candidate_observation.py"],
+    "unchanged_members": 36,
+    "source_closure": "29 exact runtime/worker entries, excluding __pycache__; nine archive-only inputs remain inherited from pinned baseline. Extra, missing, linked and drifted source inputs fail closed.",
+    "manifest_policy": "All keys except worker_version/current_worker_version/generated_at/package_hash/package_size_bytes/source_hash/download_url/files remain JSON-value-identical. Only two files rows change; all 38 sizes and SHA256 values verified.",
+    "historical_zip_sha256": "Inherited verbatim by design; new archive identity is package_hash. This review does not reinterpret the historical zip_sha256 as the 139 package hash.",
+    "immutability": "All three target names checked before construction and before writing; exclusive creation refuses existing files or dangling symlinks. Actual write_new collision preserves original bytes and mode 0600.",
+    "drift_recheck": "Captured baseline and all 29 source bodies plus source entry set are checked again before output creation.",
+    "partial_output_behavior": "Three-file publication is not atomic: interruption may leave partial exclusive outputs. They are retained and subsequent build refuses, not overwritten or automatically removed. Main must not publish an incomplete set."
+  },
+  "verification": {
+    "runtime": "python3 -B -I; runpy loads builder definitions only, never Worker modules",
+    "passed": 21,
+    "failed": 0,
+    "collector_input_sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+    "method": "Actual pinned baseline and current repo bytes; candidate ZIP/manifest intercepted in memory. Controlled read/list mutations exercise refusal paths. Real tiny TemporaryDirectory fixtures exercise exclusive output and linked-input rejection; cleaned on exit.",
+    "cases": [
+      "actual_repo_in_memory_38_members_exact_two_changes_36_unchanged_policy_unchanged",
+      "client_already_version139_allowed",
+      "wrong_collector_pin_rejected",
+      "malformed_collector_pin_rejected",
+      "unchanged_collector_rejected",
+      "client_extra_edit_rejected",
+      "other_source_drift_rejected",
+      "baseline_archive_drift_rejected",
+      "baseline_manifest_drift_rejected",
+      "mid_build_collector_drift_rejected",
+      "mid_build_baseline_drift_rejected",
+      "extra_source_set_rejected",
+      "missing_source_set_rejected",
+      "mid_build_extra_source_set_rejected",
+      "existing_zip_rejected",
+      "existing_manifest_rejected",
+      "existing_receipt_rejected",
+      "dangling_output_symlink_rejected",
+      "actual_write_new_exclusive_and_mode0600",
+      "actual_read_regular_symlink_refused",
+      "actual_read_regular_hardlink_refused"
+    ],
+    "all_builder_negative_cases_refused_before_output": true,
+    "builder_hash_unchanged_after_tests": true
+  },
+  "qualification_limits": [
+    "Collector semantics belong to Lagrange; the observed collector digest here is a tested input, not semantic acceptance.",
+    "No official 139 ZIP, manifest or build receipt was created; actual package_sha256 and manifest_sha256 remain unqualified.",
+    "After Main builds, independently bind the actual archive/manifest/receipt bytes, exact two-member diff, all 36 unchanged members, and collector review digest. No whole-history rerun is needed.",
+    "Trusted local exclusive build operation assumed; no hostile concurrent filesystem actor or platform-wide transactional publication guarantee.",
+    "Not publication, activation, Windows execution, research adoption, economic qualification or Hermes Registry acceptance."
+  ],
+  "actions": {
+    "implementation_modified": false,
+    "production_accessed_or_modified": false,
+    "windows_accessed": false,
+    "network_or_publication": false,
+    "formal139_outputs_created": false,
+    "collector_executed": false
+  }
+}

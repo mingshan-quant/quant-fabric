@@ -1,0 +1,25 @@
+{
+  "schema": "qf_worker139_test_only_review_addendum_v1",
+  "verdict": "PASS",
+  "base_review": "independent-worker-upgrade-review-139.json",
+  "base_review_sha256": "b95482529739f9c8e248998f3d6f0c33031b6a1e14c3a49dbaf0750fd5bd191c",
+  "base_review_preserved": true,
+  "test_path": "tests/test_worker_evidence_outbox_sidecars.py",
+  "test_sha256": "54a25f05fef5fb84847e61be8c21761414a14739dd306a4a7d22a973e0b8f271",
+  "diff_review": "One hunk in test_version_and_glue_are_narrow: replace whole-source assertIn of VERSION 138 with AST extraction of the top-level VERSION assignment and assertEqual to 139; reuse parsed tree for existing glue assertion. Other test behavior/assertions unchanged. Version mismatch no longer formats the entire Worker source as the assertIn haystack.",
+  "independent_verification": {
+    "command": "python3 -B tests/test_worker_evidence_outbox_sidecars.py",
+    "passed": 13,
+    "failed": 0,
+    "exit_code": 0,
+    "seconds": 1.215,
+    "scope": "Local temporary sidecar fixtures and AST-extracted Worker methods; mocked uploads, no Worker startup or Windows access. No whole-suite or collector rerun."
+  },
+  "main_reported_combined_result": "42 collector+sidecar tests passed; not independently rerun as a combined suite in this addendum.",
+  "package_sha256_rechecked": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+  "manifest_sha256_rechecked": "6a1008ac1b2686869020f6904eb095020897d242c5d47678bcc9abadc7c41870",
+  "package_and_manifest_unchanged": true,
+  "code_only_publication_qualification_changed": false,
+  "implementation_or_production_modified": false,
+  "findings": []
+}

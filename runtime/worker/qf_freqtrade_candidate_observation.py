@@ -78,15 +78,24 @@ class _Reads:
     def __init__(self):
         self.started = time.monotonic()
         self.bytes = 0
+        self.policy_pointer_bytes = 0
+        self.pending_read = None
 
     def tick(self):
         _need(time.monotonic() - self.started <= MAX_SECONDS, "observation_time_limit")
 
-    def file(self, path, limit, *, capture=False, expected=None):
+    def inspect(self, path, limit, category):
         self.tick()
+        self.pending_read = {"category": category, "limit_bytes": limit}
         staged._assert_plain(path)
         before = path.lstat()
+        self.pending_read.update(size_bytes=before.st_size,
+                                 regular_file=stat.S_ISREG(before.st_mode))
         _need(stat.S_ISREG(before.st_mode) and before.st_size <= limit, "nonregular_or_oversized_file")
+        return before
+
+    def file(self, path, limit, *, capture=False, expected=None, category="bounded_file"):
+        before = self.inspect(path, limit, category)
         digest, chunks, count = hashlib.sha256(), [], 0
         with path.open("rb") as stream:
             opened = os.fstat(stream.fileno())
@@ -95,7 +104,8 @@ class _Reads:
                 self.tick()
                 count += len(chunk)
                 self.bytes += len(chunk)
-                _need(count <= limit and self.bytes <= MAX_BYTES, "observation_byte_limit")
+                _need(count <= limit and self.bytes + self.policy_pointer_bytes <= MAX_BYTES,
+                      "observation_byte_limit")
                 digest.update(chunk)
                 if capture:
                     chunks.append(chunk)
@@ -105,6 +115,7 @@ class _Reads:
         _need(key(before) == key(after) and count == before.st_size, "file_changed_during_read")
         sha = digest.hexdigest()
         _need(expected is None or sha == expected, "file_hash_mismatch")
+        self.pending_read = None
         return {"size_bytes": count, "sha256": sha}, b"".join(chunks)
 
     def document(self, path, limit, expected=None):
@@ -120,8 +131,19 @@ def _package_inputs(worker, reads):
     manifest, manifest_info = reads.document(manifest_path, 4 * 1024 ** 2)
     entries = manifest.get("files")
     _need(isinstance(entries, list) and len(entries) <= 512, "package_inventory_limit")
-    reads.file(worker.work_dir / "active_worker_release.json", 65536)
+    # Activation retains previous_release recursively. Do not hash that history
+    # a second time: the existing loader validates the CURRENT pointer bindings.
+    # Its read is reserved against the shared budget, not a small pointer cap.
+    pointer = worker.work_dir / "active_worker_release.json"
+    before = reads.inspect(pointer, MAX_BYTES - reads.bytes, "active_worker_release_pointer")
+    reads.policy_pointer_bytes = before.st_size
     policy = staged.load_packaged_policy(worker)
+    reads.tick()
+    staged._assert_plain(pointer)
+    after = pointer.lstat()
+    key = lambda info: (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
+    _need(key(before) == key(after), "file_changed_during_read")
+    reads.pending_read = None
     _need(worker.node_id == NODE_ID and policy.get("source_mode") == "prepared_archive", "wrong_worker_or_mode")
     required = (Path(__file__).name, Path(binding.__file__).name, Path(staged.__file__).name,
                 REQUEST_FILE, RECEIPT_FILE)
@@ -366,4 +388,9 @@ def collect_candidate_observation(params, *, worker, run_process):
         # last_error, credentials, or subprocess stdout into the result.
         evidence["failure_reason"] = "READ_OR_VALIDATION_FAILED"
     evidence["bytes_read_by_collector"] = reads.bytes
+    # Reserved from stat for the existing policy loader; not a measured byte
+    # count from its stream and never a hash/acceptance of historical releases.
+    evidence["policy_pointer_bytes_reserved"] = reads.policy_pointer_bytes
+    if not evidence["status_ok"] and reads.pending_read is not None:
+        evidence["failed_read"] = reads.pending_read
     return evidence
