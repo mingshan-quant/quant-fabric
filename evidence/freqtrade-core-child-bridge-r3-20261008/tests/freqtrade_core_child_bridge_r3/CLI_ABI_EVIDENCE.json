@@ -1,0 +1,121 @@
+{
+  "schema": "qf_core_r3_actual_closure_cli_abi_evidence_v1",
+  "outer_path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_core_outer.py",
+  "outer_sha256": "39b4ff48b53cc3acdac8432977df09d7da2c06d5f8fc0c22488b5a15e32d2860",
+  "actual_six_paths": [
+    {
+      "path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "sha256": "1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade"
+    },
+    {
+      "path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad"
+    },
+    {
+      "path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f"
+    },
+    {
+      "path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce"
+    },
+    {
+      "path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9"
+    },
+    {
+      "path": "/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b"
+    }
+  ],
+  "capsule": {
+    "schema": "qf_core_outer_capsule_v1",
+    "binding": {
+      "contract": "freqtrade-core-maintenance-20261008-r1",
+      "task_id": "SYNTHETIC_CLOSURE_TASK",
+      "claim_id": "SYNTHETIC_CLOSURE_CLAIM",
+      "worker_generation": 145,
+      "package_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "source_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "manifest_identity": "3333333333333333333333333333333333333333333333333333333333333333",
+      "ready_sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    "request": {
+      "schema": "qf_freqtrade_offline_core_request_v1",
+      "input_id": "synthetic-core-futures-hourly-v1",
+      "run_name": "qf-ft-core-75b330940e23b3c66ab4bccf97ab1795",
+      "timeout_seconds": 120
+    },
+    "runtime_records": [
+      {
+        "version": "2026.8",
+        "python": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "python_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+        "source_root": "/tmp/tmphe_uiiwa/SYNTHETIC_NOT_INSTALLED",
+        "sys_prefix": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python"
+      },
+      {
+        "version": "2026.9",
+        "python": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "python_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+        "source_root": "/tmp/tmphe_uiiwa/SYNTHETIC_NOT_INSTALLED",
+        "sys_prefix": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python"
+      }
+    ],
+    "workspace_root": "/tmp/tmphe_uiiwa",
+    "delivery": {
+      "runtime_pins": {
+        "qf_freqtrade_backtesting_compare.py": "1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade",
+        "qf_freqtrade_backtesting_profiles.json": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+        "qf_freqtrade_engineering_compare.py": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+        "qf_freqtrade_engineering_profiles.json": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+        "qf_freqtrade_engineering_strategy.py": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+        "qf_freqtrade_offline_exchange.py": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b"
+      }
+    }
+  },
+  "capsule_sha256": "2d550170c507274654b119586c4339dffcf412484bcf273055ed2ed7b464aa0d",
+  "native_cli": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "actual_outcome": {
+    "call_seconds": 0.05364538897993043,
+    "capsule_sha256": "2d550170c507274654b119586c4339dffcf412484bcf273055ed2ed7b464aa0d",
+    "exception_type": null,
+    "final_return": {
+      "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+      "economic_evidence": false,
+      "failure": "engineering_compare:missing_file",
+      "failure_type": "ValueError",
+      "production_execution": false,
+      "schema": "qf_freqtrade_offline_core_comparison_v1",
+      "slots": [],
+      "status": "HELD",
+      "storage_bytes_before_final_receipt": 190,
+      "storage_files_before_final_receipt": 1,
+      "storage_scope": "NEW_RUN_DIRECTORY_ONLY",
+      "wall_seconds": 0.04133123700739816
+    },
+    "kind": "RETURN",
+    "schema": "qf_core_outer_outcome_v1"
+  },
+  "core_receipt": {
+    "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+    "economic_evidence": false,
+    "failure": "engineering_compare:missing_file",
+    "failure_type": "ValueError",
+    "production_execution": false,
+    "schema": "qf_freqtrade_offline_core_comparison_v1",
+    "slots": [],
+    "status": "HELD",
+    "storage_bytes_before_final_receipt": 190,
+    "storage_files_before_final_receipt": 1,
+    "storage_scope": "NEW_RUN_DIRECTORY_ONLY",
+    "wall_seconds": 0.04133123700739816
+  },
+  "actual_return_equals_receipt": true,
+  "native_engine_started": false,
+  "production_execution": false
+}

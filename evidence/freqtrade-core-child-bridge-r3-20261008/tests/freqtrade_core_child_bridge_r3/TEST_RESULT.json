@@ -1,0 +1,36 @@
+{
+  "schema": "qf_core_r3_closure_test_result_v1",
+  "command": "python -B delivery/tests/freqtrade_core_child_bridge_r3/test_runtime_closure.py",
+  "working_directory": "/workspace/freqtrade-core-child-bridge-r3-20261008",
+  "final_native": {
+    "chunk_id": "6eae78",
+    "wall_time_seconds": 0.723558045,
+    "exit_code": 0,
+    "original_token_count": 205,
+    "output": "test_actual_six_paths_capsule_and_real_cli_call_real_abi (__main__.RuntimeClosureTests.test_actual_six_paths_capsule_and_real_cli_call_real_abi) ... ok\ntest_mixed_old_compare_with_new_outer_rejected_before_import (__main__.RuntimeClosureTests.test_mixed_old_compare_with_new_outer_rejected_before_import) ... ok\ntest_mixed_old_outer_with_new_compare_rejected (__main__.RuntimeClosureTests.test_mixed_old_outer_with_new_compare_rejected) ... ok\ntest_old_capsule_pin_rejected_before_core_import (__main__.RuntimeClosureTests.test_old_capsule_pin_rejected_before_core_import) ... ok\ntest_other_dependency_drift_rejected_before_import (__main__.RuntimeClosureTests.test_other_dependency_drift_rejected_before_import) ... ok\n\n----------------------------------------------------------------------\nRan 5 tests in 0.729s\n\nOK\n"
+  },
+  "tests": 5,
+  "exit_code": 0,
+  "initial_native_failure_preserved": {
+    "chunk_id": "7b7157",
+    "wall_time_seconds": 0.72584128,
+    "exit_code": 1,
+    "original_token_count": 384,
+    "output": "test_actual_six_paths_capsule_and_real_cli_call_real_abi (__main__.RuntimeClosureTests.test_actual_six_paths_capsule_and_real_cli_call_real_abi) ... FAIL\ntest_mixed_old_compare_with_new_outer_rejected_before_import (__main__.RuntimeClosureTests.test_mixed_old_compare_with_new_outer_rejected_before_import) ... ok\ntest_mixed_old_outer_with_new_compare_rejected (__main__.RuntimeClosureTests.test_mixed_old_outer_with_new_compare_rejected) ... ok\ntest_old_capsule_pin_rejected_before_core_import (__main__.RuntimeClosureTests.test_old_capsule_pin_rejected_before_core_import) ... ok\ntest_other_dependency_drift_rejected_before_import (__main__.RuntimeClosureTests.test_other_dependency_drift_rejected_before_import) ... ok\n\n======================================================================\nFAIL: test_actual_six_paths_capsule_and_real_cli_call_real_abi (__main__.RuntimeClosureTests.test_actual_six_paths_capsule_and_real_cli_call_real_abi)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/freqtrade-core-child-bridge-r3-20261008/delivery/tests/freqtrade_core_child_bridge_r3/test_runtime_closure.py\", line 71, in test_actual_six_paths_capsule_and_real_cli_call_real_abi\n    self.assertEqual(outcome['final_return']['failure_type'],'FileNotFoundError')\nAssertionError: 'ValueError' != 'FileNotFoundError'\n- ValueError\n+ FileNotFoundError\n\n\n----------------------------------------------------------------------\nRan 5 tests in 0.722s\n\nFAILED (failures=1)\n"
+  },
+  "initial_failure_classification": "Test expected FileNotFoundError although pinned actual helper returns ValueError; test also now retains the actual named Python entry. Runtime fix stayed exactly one pin, no production guard altered.",
+  "legacy_counterexample_native": {
+    "chunk_id": "614b66",
+    "wall_time_seconds": 1.097983705,
+    "exit_code": 0,
+    "original_token_count": 478,
+    "output": "{\n  \"schema\": \"qf_core_r2_stale_outer_pin_counterexample_v1\",\n  \"outer_sha256\": \"673d1cf395d028b3453d95756742c059eba69bcccb0f8eccbc826d259b0a07a9\",\n  \"actual_runtime_pins\": {\n    \"qf_freqtrade_backtesting_compare.py\": \"1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade\",\n    \"qf_freqtrade_backtesting_profiles.json\": \"199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad\",\n    \"qf_freqtrade_engineering_compare.py\": \"a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f\",\n    \"qf_freqtrade_engineering_profiles.json\": \"8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce\",\n    \"qf_freqtrade_engineering_strategy.py\": \"2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9\",\n    \"qf_freqtrade_offline_exchange.py\": \"58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b\"\n  },\n  \"outer_runtime_pins\": {\n    \"qf_freqtrade_backtesting_compare.py\": \"05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f\",\n    \"qf_freqtrade_backtesting_profiles.json\": \"199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad\",\n    \"qf_freqtrade_engineering_compare.py\": \"a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f\",\n    \"qf_freqtrade_engineering_profiles.json\": \"8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce\",\n    \"qf_freqtrade_engineering_strategy.py\": \"2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9\",\n    \"qf_freqtrade_offline_exchange.py\": \"58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b\"\n  },\n  \"capsule_sha256\": \"397543a019ab4f4682678c582752b48f0640958fc80d1657b3980119ce66f7a4\",\n  \"reason\": \"core_outer:fixed_runtime_pins\",\n  \"native_cli\": {\n    \"returncode\": 3,\n    \"stdout\": \"\",\n    \"stderr\": \"core_outer:PRESERVATION_OR_PREFLIGHT_UNKNOWN:ValueError\\n\"\n  },\n  \"core_call_started\": false,\n  \"native_engine_started\": false,\n  \"outcome_created\": false\n}\n"
+  },
+  "real_cli_abi_artifact": "CLI_ABI_EVIDENCE.json",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "native_engine_runs": 0,
+  "old_suite_rerun": false,
+  "production_execution": false,
+  "closure_pins_independent_from_outer_constant": true
+}

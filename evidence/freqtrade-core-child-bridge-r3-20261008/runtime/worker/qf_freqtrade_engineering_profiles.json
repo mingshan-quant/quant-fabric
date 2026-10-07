@@ -1,0 +1,19 @@
+{
+  "2026.8": {
+    "source_commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "pins": {
+      "freqtrade/__init__.py": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+      "freqtrade/strategy/interface.py": "e372b562aabf5e39e444a222f36c7c14801b254fa42141f1431a4ba95d313bb0",
+      "freqtrade/persistence/trade_model.py": "c884ff5ae0009c2f9ebc6c0fb9c8cbf297fdcb416f5b48ff6486a4727bc60f9d"
+    }
+  },
+  "2026.9": {
+    "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+    "pins": {
+      "freqtrade/__init__.py": "95845714fc8f4a97c0379e2d2980181e3aac0d81398b89ff134254fe69d5c817",
+      "freqtrade/strategy/interface.py": "5d0faa6da85bd223bcea2281bd173c7ffc54c3a9647ae136e4ebc7d5685dea02",
+      "freqtrade/persistence/trade_model.py": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+    }
+  },
+  "strategy_sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9"
+}

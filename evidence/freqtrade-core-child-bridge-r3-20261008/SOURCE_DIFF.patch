@@ -1,0 +1,11 @@
+--- r2/qf_freqtrade_core_outer.py
++++ r3/qf_freqtrade_core_outer.py
+@@ -15,7 +15,7 @@
+ import time
+ 
+ RUNTIME_PINS={
+- 'qf_freqtrade_backtesting_compare.py':'05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f',
++ 'qf_freqtrade_backtesting_compare.py':'1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade',
+  'qf_freqtrade_backtesting_profiles.json':'199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad',
+  'qf_freqtrade_engineering_compare.py':'a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f',
+  'qf_freqtrade_engineering_profiles.json':'8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce',
