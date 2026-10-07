@@ -1,0 +1,158 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "report-closure-upgrade-r13-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a",
+  "tree": "afb106b51a8e2a2a53729be33252b6ece6d0c546",
+  "construction_parent": "caa7ea7c3cf75a3d00e6739916f0c7490ae8886d",
+  "files": [
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/candidate/operating_report.py",
+      "size_bytes": 105251,
+      "sha256": "9d71959306c53da609415ccfaa7a82c7c52f1d77ba0d9bbc7062df7749288406"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_evidence.py",
+      "size_bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/upgrade/closure_upgrade.py",
+      "size_bytes": 18293,
+      "sha256": "42b748af1fcfee1b7cf2b4b88db533ad78197dfa9089e776f475e8a3d96ed5fe"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/upgrade/closure_publish.py",
+      "size_bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/upgrade/bridge_template.py",
+      "size_bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/test_affected_boundaries.py",
+      "size_bytes": 12262,
+      "sha256": "f2353dd7d864935464724f013fa5970664e31bfacd9c6bf9b2cf9474c8ed128e"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/tests-first.txt",
+      "size_bytes": 1965,
+      "sha256": "fba8c094fc90729396f56ce3742cdac2c6024d7e71141253d5e2d245309c2bb6"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/tests-final.txt",
+      "size_bytes": 1348,
+      "sha256": "00ba9266e1e85f0296e469c417719c578d489770bb2ecc78c564db0ca0b6499d"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/tests-legacy-counterexample.txt",
+      "size_bytes": 414,
+      "sha256": "1dde20fb012a2d1f8fdaa15f6e14d4535b5776e4030bcb17f532c5503ff40012"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/tests-descriptor-final.txt",
+      "size_bytes": 707,
+      "sha256": "167e32b9eec325ae280cfea5cda54bb2590546d35d59936431caffbfeb4e4829"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/INCREMENT.md",
+      "size_bytes": 3830,
+      "sha256": "1e00c7234eeb38e4f2110aed774063a455861756536a58aed03222befe617a29"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/source-index.json",
+      "size_bytes": 4339,
+      "sha256": "6d178e083a47d0586ef8d41bb2c5b9ddcbdfe514681d5b8f4c3f0fd8d7acf854"
+    },
+    {
+      "path": "evidence/report-closure-upgrade-r13-20261007/verification.json",
+      "size_bytes": 2466,
+      "sha256": "a573ef6c60c35eba51727af2f7919bb05e8409978316f1c61281e68e450d0c89"
+    }
+  ],
+  "payload_members": 16,
+  "total_bytes": 332336,
+  "runtime_closure": [
+    "evidence/report-closure-upgrade-r13-20261007/candidate/operating_report.py",
+    "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_snapshot.py",
+    "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_dimensions.py",
+    "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_evidence.py",
+    "evidence/report-closure-upgrade-r13-20261007/candidate/reporting_front.py",
+    "evidence/report-closure-upgrade-r13-20261007/upgrade/closure_upgrade.py",
+    "evidence/report-closure-upgrade-r13-20261007/upgrade/closure_publish.py",
+    "evidence/report-closure-upgrade-r13-20261007/upgrade/bridge_template.py"
+  ],
+  "changed_implementation": [
+    "candidate/operating_report.py",
+    "upgrade/closure_upgrade.py"
+  ],
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "qualification": "NEW_BOUNDARY_TESTS_PASS_REAL_HUB_AND_INDEPENDENT_REVIEW_NOT_RUN",
+  "distinct_new_tests_passed": 8,
+  "affected_rechecks": 2,
+  "initial_fixture_failure_preserved": "tests-first.txt; historical positive fixture mistakenly retained new context, corrected fixture only",
+  "old18_or_prior_suites_repeated": false,
+  "r12_original_counterexamples_locally_reproduced": [
+    "Recovery claimed success but actual synthetic bridge refused unknown descriptor",
+    "Same-lock source writer invalidated pre-read index, activation still returned success",
+    "Header-only/current-context display drift wrongly classified as legacy"
+  ],
+  "fixes": [
+    "Full canonical descriptor and actual complete load binding before recovery mutation and after restoration",
+    "Re-read bounded index/getter reference closure under existing common lock and before writes/activation",
+    "Known full old structure/source-generation profile plus exact original pure frontend semantics and custody"
+  ],
+  "known_legacy_source": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea:evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py; 8687B/ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76; embedded within existing generator, no sixth report member",
+  "r12_runtime_wire_limited_go": "REPORTED_REUSED_UNCHANGED",
+  "real_current_report_json_md_replay": "NOT_RUN_BY_CLOUD",
+  "actual_hub_publish_recover_installer_cas": "NOT_RUN",
+  "production_sources_seals_sender_scheduler_changed": false,
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_actual_fees": "UNKNOWN",
+  "actual_routing": "NOT_EXPOSED",
+  "current_task_rules": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "merged_asserted": false
+  },
+  "source24_r7_latest_root_report": {
+    "candidate_unchanged": true,
+    "native_same_CreateProcess_attempts": 2,
+    "status": "REJECTED_BEFORE_START",
+    "reason": "Automatic approval does not treat forwarded direct-owner transcript in delegation as trusted direct approval",
+    "ssh_prepare_unit_sdk_provider_started": false,
+    "root_stopped_action_and_asked_owner_once": true,
+    "cloud_retry_actor_route_or_permission_change": false,
+    "not_sdk_failure": true
+  },
+  "recipient": "Same original affected independent reviewer, then original Root/Mac actual qualification/adoption; no automatic execution"
+}
