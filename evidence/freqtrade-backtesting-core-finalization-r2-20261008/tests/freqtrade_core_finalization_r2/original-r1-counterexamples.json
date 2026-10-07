@@ -1,0 +1,760 @@
+{
+  "schema": "qf-core-r1-synthetic-terminal-counterexamples/1",
+  "original_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+  "original_module_sha256": "e41919056f74c4d27f5e00af87b188df7f7bca22eb7baaeb6d62fe069ff56566",
+  "results": {
+    "scan": {
+      "result": {
+        "schema": "qf_freqtrade_offline_core_comparison_v1",
+        "status": "HELD",
+        "slots": [
+          {
+            "version": "2026.8",
+            "status": "COLLECTED",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "measurements": {
+              "peak_memory": {},
+              "child_core_wall_seconds": 0,
+              "child_core_cpu_seconds": 0
+            }
+          },
+          {
+            "version": "2026.9",
+            "status": "COLLECTED",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "measurements": {
+              "peak_memory": {},
+              "child_core_wall_seconds": 0,
+              "child_core_cpu_seconds": 0
+            }
+          }
+        ],
+        "economic_evidence": false,
+        "production_execution": false,
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "comparisons": [
+          {
+            "rows": 96,
+            "repeat": 0,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 96,
+            "repeat": 1,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 384,
+            "repeat": 0,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 384,
+            "repeat": 1,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 1536,
+            "repeat": 0,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 1536,
+            "repeat": 1,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          }
+        ],
+        "wall_seconds": 0.0012523280165623873,
+        "finalization_failure": "OSError"
+      },
+      "disk": {
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "economic_evidence": false,
+        "production_execution": false,
+        "schema": "qf_freqtrade_offline_core_comparison_v1",
+        "slots": [
+          {
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {
+              "child_core_cpu_seconds": 0,
+              "child_core_wall_seconds": 0,
+              "peak_memory": {}
+            },
+            "pid": 123,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.8"
+          },
+          {
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {
+              "child_core_cpu_seconds": 0,
+              "child_core_wall_seconds": 0,
+              "peak_memory": {}
+            },
+            "pid": 123,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.9"
+          }
+        ],
+        "status": "PRECHECK"
+      },
+      "writes": [
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "status": "PREPARED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            },
+            {
+              "status": "PREPARED",
+              "version": "2026.9"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            },
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.9"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            },
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.9"
+            }
+          ],
+          "status": "PRECHECK"
+        }
+      ],
+      "events": [
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "scan"
+      ],
+      "spawn_count": 2,
+      "raised": null,
+      "raw_utf8": "{\"daily_capacity\":\"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\"economic_evidence\":false,\"production_execution\":false,\"schema\":\"qf_freqtrade_offline_core_comparison_v1\",\"slots\":[{\"cleanup_errors\":[],\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{\"child_core_cpu_seconds\":0,\"child_core_wall_seconds\":0,\"peak_memory\":{}},\"pid\":123,\"result_sha256\":\"dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63\",\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.8\"},{\"cleanup_errors\":[],\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{\"child_core_cpu_seconds\":0,\"child_core_wall_seconds\":0,\"peak_memory\":{}},\"pid\":123,\"result_sha256\":\"dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63\",\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.9\"}],\"status\":\"PRECHECK\"}\n",
+      "real_child_started": false
+    },
+    "stat": {
+      "result": {
+        "schema": "qf_freqtrade_offline_core_comparison_v1",
+        "status": "HELD",
+        "slots": [
+          {
+            "version": "2026.8",
+            "status": "COLLECTED",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "measurements": {
+              "peak_memory": {},
+              "child_core_wall_seconds": 0,
+              "child_core_cpu_seconds": 0
+            }
+          },
+          {
+            "version": "2026.9",
+            "status": "COLLECTED",
+            "spawned": true,
+            "pid": 123,
+            "exit_confirmed": true,
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "measurements": {
+              "peak_memory": {},
+              "child_core_wall_seconds": 0,
+              "child_core_cpu_seconds": 0
+            }
+          }
+        ],
+        "economic_evidence": false,
+        "production_execution": false,
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "comparisons": [
+          {
+            "rows": 96,
+            "repeat": 0,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 96,
+            "repeat": 1,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 384,
+            "repeat": 0,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 384,
+            "repeat": 1,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 1536,
+            "repeat": 0,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          },
+          {
+            "rows": 1536,
+            "repeat": 1,
+            "exact_native_equal": {
+              "native_trade_list": true,
+              "native_result_dataframe": true,
+              "native_counters": true,
+              "native_final_balance": true,
+              "diagnostics": true,
+              "funding_calls": true
+            },
+            "engine_seconds_2026_8": 1,
+            "engine_seconds_2026_9": 1
+          }
+        ],
+        "wall_seconds": 0.0011548239854164422,
+        "finalization_failure": "OSError"
+      },
+      "disk": {
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "economic_evidence": false,
+        "production_execution": false,
+        "schema": "qf_freqtrade_offline_core_comparison_v1",
+        "slots": [
+          {
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {
+              "child_core_cpu_seconds": 0,
+              "child_core_wall_seconds": 0,
+              "peak_memory": {}
+            },
+            "pid": 123,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.8"
+          },
+          {
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "measurements": {
+              "child_core_cpu_seconds": 0,
+              "child_core_wall_seconds": 0,
+              "peak_memory": {}
+            },
+            "pid": 123,
+            "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+            "spawned": true,
+            "status": "COLLECTED",
+            "version": "2026.9"
+          }
+        ],
+        "status": "PRECHECK"
+      },
+      "writes": [
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "status": "PREPARED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            },
+            {
+              "status": "PREPARED",
+              "version": "2026.9"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            },
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.9"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.8"
+            },
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "measurements": {
+                "child_core_cpu_seconds": 0,
+                "child_core_wall_seconds": 0,
+                "peak_memory": {}
+              },
+              "pid": 123,
+              "result_sha256": "dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63",
+              "spawned": true,
+              "status": "COLLECTED",
+              "version": "2026.9"
+            }
+          ],
+          "status": "PRECHECK"
+        }
+      ],
+      "events": [
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "scan",
+        "symlink",
+        "is_file",
+        "stat"
+      ],
+      "spawn_count": 2,
+      "raised": null,
+      "raw_utf8": "{\"daily_capacity\":\"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\"economic_evidence\":false,\"production_execution\":false,\"schema\":\"qf_freqtrade_offline_core_comparison_v1\",\"slots\":[{\"cleanup_errors\":[],\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{\"child_core_cpu_seconds\":0,\"child_core_wall_seconds\":0,\"peak_memory\":{}},\"pid\":123,\"result_sha256\":\"dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63\",\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.8\"},{\"cleanup_errors\":[],\"exit_code\":0,\"exit_confirmed\":true,\"measurements\":{\"child_core_cpu_seconds\":0,\"child_core_wall_seconds\":0,\"peak_memory\":{}},\"pid\":123,\"result_sha256\":\"dec42dba9056e0b09dafdefa4ffa5adbfb924a1b7cb517a0420762e3a0a1cb63\",\"spawned\":true,\"status\":\"COLLECTED\",\"version\":\"2026.9\"}],\"status\":\"PRECHECK\"}\n",
+      "real_child_started": false
+    },
+    "cancel": {
+      "result": null,
+      "disk": {
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "economic_evidence": false,
+        "production_execution": false,
+        "schema": "qf_freqtrade_offline_core_comparison_v1",
+        "slots": [
+          {
+            "pid": 123,
+            "spawned": true,
+            "status": "RUNNING",
+            "version": "2026.8"
+          }
+        ],
+        "status": "PRECHECK"
+      },
+      "writes": [
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "status": "PREPARED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        }
+      ],
+      "events": [
+        "save:PRECHECK",
+        "save:PRECHECK",
+        "save:PRECHECK"
+      ],
+      "spawn_count": 1,
+      "raised": "KeyboardInterrupt",
+      "raw_utf8": "{\"daily_capacity\":\"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\"economic_evidence\":false,\"production_execution\":false,\"schema\":\"qf_freqtrade_offline_core_comparison_v1\",\"slots\":[{\"pid\":123,\"spawned\":true,\"status\":\"RUNNING\",\"version\":\"2026.8\"}],\"status\":\"PRECHECK\"}\n",
+      "real_child_started": false
+    }
+  },
+  "real_children": false,
+  "native_engine_calls": 0,
+  "original_outputs_rerun": false
+}

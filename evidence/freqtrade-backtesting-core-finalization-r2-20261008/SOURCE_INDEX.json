@@ -1,0 +1,104 @@
+{
+  "schema": "quant-fabric/core-finalization-source-index/1",
+  "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+  "original_metadata_commit": "017ef828a32c698438b9c37470e44bfee0ca7045",
+  "original_manifest_sha256": "fc97aff88ba1785190db4c8ef43a9197d08c686aeb61b520f5a4c7dcf80338fe",
+  "original_upstream": {
+    "2026.8": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "2026.9": "1f394eaebc2f46a83d26971388628707802f8602"
+  },
+  "runtime_closure": [
+    {
+      "new_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "size_bytes": 28031,
+      "sha256": "d97a928eafae8d1faedd63819cca455715b2d652cb555a752a334980230edbab",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "original_sha256": "e41919056f74c4d27f5e00af87b188df7f7bca22eb7baaeb6d62fe069ff56566",
+      "byte_changed": true,
+      "purpose": "modified parent/child terminal preservation"
+    },
+    {
+      "new_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "size_bytes": 3061,
+      "sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "original_sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+      "byte_changed": false,
+      "purpose": "unchanged runtime dependency closure copy"
+    },
+    {
+      "new_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "size_bytes": 22970,
+      "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "original_sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "byte_changed": false,
+      "purpose": "unchanged runtime dependency closure copy"
+    },
+    {
+      "new_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "size_bytes": 942,
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "original_sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "byte_changed": false,
+      "purpose": "unchanged runtime dependency closure copy"
+    },
+    {
+      "new_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "size_bytes": 1073,
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "original_sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "byte_changed": false,
+      "purpose": "unchanged runtime dependency closure copy"
+    },
+    {
+      "new_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "size_bytes": 3724,
+      "sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "original_sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+      "byte_changed": false,
+      "purpose": "unchanged runtime dependency closure copy"
+    }
+  ],
+  "changed_top_level_functions": [
+    "child",
+    "run_comparison_request"
+  ],
+  "other_top_level_function_asts_unchanged": 13,
+  "original_outputs": {
+    "commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+    "path": "evidence/freqtrade-backtesting-core-r1-20261007/native/native-exports.json",
+    "size_bytes": 597334,
+    "sha256": "adbc60c0252548a4030c15ab335c2ba3b6aed173f78bb73bc48c3dc973de9c87",
+    "rerun": false,
+    "reexported": false
+  },
+  "old_12_tests_rerun": false,
+  "financial_status": "HELD",
+  "new_provider_calls": 0,
+  "new_worker_dispatch": 0,
+  "rules_current": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "routing_actual": "NOT_EXPOSED",
+  "occupied_paths_untouched": [
+    "evidence/freqtrade-onsite-intake-20261008/",
+    "runtime/worker/local_worker_client.py",
+    "runtime/worker/qf_freqtrade_staged_upgrade.py",
+    "runtime/worker/qf_freqtrade_runtime_binding.py"
+  ],
+  "cashflow_review_received": "Root same-task report: limited static GO for14 identities/fixture pins and arithmetic; not reexecuted here; Order.cost not reconciled; cash.valid alone insufficient if native contract checks mismatch",
+  "environment_comparison_limit": "both environments differ in dependency versions including pandas/SQLAlchemy/TA-Lib; measured time is an environment comparison, not a Freqtrade-only causal effect; no daily capacity extrapolation",
+  "actual_handler_consumer": "NOT_VERIFIED; use final return/exception and explicit all-six-group/six-field literal-True equality; status/file alone insufficient",
+  "formal_acceptance": "NOT_SUPPLIED_FOR_CURRENT_R2; technical author evidence and custody only"
+}
