@@ -1,0 +1,49 @@
+{
+  "schema": "quant-fabric/knowledge-readback/1",
+  "observed_bjt": "2026-10-07T10:41:00+08:00",
+  "frozen_delivery_commit": "7981d8c4059bf2207728e3ea356b3f10801739f7",
+  "dots_consumption_commit": "0a4c163184794ff3b55760cadec30a35682b5e4a",
+  "google_parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "google_01": [
+    {
+      "role": "current_owner_source",
+      "id": "1cmDMPDiTZosLJiqp-Q4UUvIC6l1OoEaZ",
+      "bytes": 13217,
+      "sha256": "8318f1aedbe37e5fdf43aa800af07460a33ea6ab87ed6dcfffd9e535cf88a3cf",
+      "full_connector_text_readback_same_bytes": true
+    },
+    {
+      "role": "frozen_stage_and_raw_evidence_index",
+      "id": "1VyecwYl423oUBCZWbMlZ9j59uBGpEi1E",
+      "bytes": 7406,
+      "sha256": "4f020f57b96c8e6b9dd152e17ab40065f2a74b166912c5f2a81a8fc6d43d1e35",
+      "full_connector_text_readback_same_bytes": true
+    },
+    {
+      "role": "actual_dots_consumption_and_next_cloud_task",
+      "id": "1_CV3J_o0MaWLb-RciQxOXEGbMHlCoHDz",
+      "bytes": 2133,
+      "sha256": "73d427d83b4456e83c1c95567b85b5f60ef4d810a64bd81fd814d75d78072243",
+      "full_connector_text_readback_same_bytes": true
+    }
+  ],
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "sha256": "64087ee633101d419cb8fa1c69d0c9715515324628765e09b2a1736ecd319e02",
+    "new_section_readback": true,
+    "coverage": "current human summary and links, not full history backup"
+  },
+  "coverage_limits": [
+    "Original fixed SOP raw download and older latest-01 raw download returned HTTP403 and were not retried through alternate paths.",
+    "Prior denied 02 target unchanged; no 03 promotion.",
+    "Original Dots actual read of deployment recorded separately; no invented Hermes signature or Registry acceptance.",
+    "R14 next natural 2026-10-08 06:00/06:05 BJT effect pending original Dots verification.",
+    "Cloud full-material consumer remains in progress; new Worker economic execution not proven."
+  ],
+  "new_economic_results": 0,
+  "sdk_r7_refused_action": "STOPPED_NO_PROXY",
+  "mac_exit": {
+    "local_assets_and_remote_healthy_runtime_independent": true,
+    "complete_autonomous_governance_research_loop_proven": false
+  }
+}
