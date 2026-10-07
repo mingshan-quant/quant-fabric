@@ -1,0 +1,109 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "3376241156982e88d5edee58a2aee109f037f0d9",
+  "payload_tree": "e868027f74daeb37d4debb5eef80c484455db3e8",
+  "actual_source": "Native GitHub fetch_file at exact payload commit; full UTF-8 bytes and Git blob IDs equal frozen local bytes",
+  "matching_payload_members": 13,
+  "total_bytes": 319923,
+  "files": [
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/candidate/operating_report.py",
+      "size_bytes": 105470,
+      "sha256": "f3f803834988d36ffe530380d8436cd8a68cee22bb1b2ef38e27d02d82c46ed7",
+      "blob_id": "83e38bcbddfdd336fadd7a3774746575f323607b",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+      "blob_id": "bb660a85dd395a500dc8a293ea07ed1ecb5d10ff",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/candidate/reporting_evidence.py",
+      "size_bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+      "blob_id": "294c57bf2b532b58f32be0acb29198408822f43f",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+      "blob_id": "7ebc18e49be7293b085471e4ab0c392e49948431",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+      "blob_id": "5cd326646b183df4c85f19340576e0dc3d00419e",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/upgrade/bridge_template.py",
+      "size_bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f",
+      "blob_id": "b64c75442054ab4ee34651a44c2b138062e859b3",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/upgrade/closure_publish.py",
+      "size_bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32",
+      "blob_id": "2b0f20e0bd85effdbacec87e98a00db986416ef2",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/upgrade/closure_upgrade.py",
+      "size_bytes": 18293,
+      "sha256": "42b748af1fcfee1b7cf2b4b88db533ad78197dfa9089e776f475e8a3d96ed5fe",
+      "blob_id": "ad8b3ca5dcf4e176c3e34fbaa1a93dcc332ec0fa",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/test_legacy_json_types.py",
+      "size_bytes": 4565,
+      "sha256": "6e04540dea8ad0ae2c43013ba7e26d1070253f0d9111765b5ecbe924ecce67f0",
+      "blob_id": "c8826c85e3fc36039d5847875e4e9ca32ec1a8a6",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/tests-legacy-json-types.txt",
+      "size_bytes": 1233,
+      "sha256": "79a8971fb1fcacfe258bb271affd08b42108508f5294e7720044f36fb8ddf7a3",
+      "blob_id": "dad28c64e3b7f8f9fb5d58fed39121974c4368ba",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/INCREMENT.md",
+      "size_bytes": 2657,
+      "sha256": "899b164bdc11275cd1b648fce68c9f672351963267fb061a39ce2e1df756e454",
+      "blob_id": "b7542c53960c7c992cc0b548f7fa41d6f1034fa4",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/source-index.json",
+      "size_bytes": 4722,
+      "sha256": "cc9514215a595c23e83a991e31a501a9a7528264254462db15f834b82c0777f9",
+      "blob_id": "a44128a39a224c0ede358001704c7d99f2cb8d52",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/report-legacy-json-types-r14-20261007/verification.json",
+      "size_bytes": 1522,
+      "sha256": "d84614ba77869bafb2c5c6c79937fc56c229df754c4ac778eb32edf7a6203421",
+      "blob_id": "a514095193e5c026f5d66afa56357d9ef06c1b91",
+      "exact_content": true
+    }
+  ],
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "production_execution": false,
+  "metadata_commit": "Subsequent native terminal/final ordinary Shell receipt; no self-referential commit claim"
+}
