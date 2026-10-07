@@ -1,0 +1,18 @@
+{
+  "action": "github_create_tree",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "475b0c162bfad93bc14df75f63729d73e64f5c67"
+    },
+    "isError": false
+  },
+  "expected_tree": "475b0c162bfad93bc14df75f63729d73e64f5c67",
+  "exact_match": true,
+  "old_interrupted_request_not_relabelled": "UNKNOWN preserved"
+}

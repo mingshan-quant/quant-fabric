@@ -1,0 +1,27 @@
+{
+  "create_commit": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "fac54399f882e4d82c1861a392fb6e6f64684960"
+    },
+    "isError": false
+  },
+  "update_ref": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  },
+  "original_interrupted_tree_request": "UNKNOWN remains historical; new explicitly authorized same-route recovery succeeded"
+}

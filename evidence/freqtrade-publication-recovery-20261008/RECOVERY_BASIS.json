@@ -1,0 +1,20 @@
+{
+  "schema": "qf-github-same-route-recovery-authorization-v1",
+  "source_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "owner_delegation_date_bjt": "2026-10-08",
+  "original_action_condition": "aborted by user after 25524.7s; no native request ID/tree/Forbidden returned",
+  "readonly_receiving_object_state": {
+    "root_sha": "475b0c162bfad93bc14df75f63729d73e64f5c67",
+    "namespace_sha": "d1cd921ac20fa48bba572fcd365ae731cdb2c121",
+    "both": "GET tree404 NOT_FOUND; existing base trees/ref reads succeed"
+  },
+  "original_request_terminal_cause": "NOT_EXPOSED beyond client interruption; no request-status interface available",
+  "authorization_basis": "latest same-task Owner/Mac delegation explicitly permits lawful supported-route recovery from frozen bytes",
+  "next_action": "one new normally reviewed github_create_tree using identical frozen20files/base_tree/repository; not using repetition as a status query",
+  "repository": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "expected_parent": "22f29eef7e4879f6fb156b6b250660f41859e3e9",
+  "no_route_actor_payload_change": true,
+  "production_execution": false
+}
