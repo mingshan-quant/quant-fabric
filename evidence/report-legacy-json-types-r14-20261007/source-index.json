@@ -1,0 +1,85 @@
+{
+  "schema": "quant-fabric/cloud-candidate-source-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "preserved_r13_payload": "23da77090b40669d30d3cc01928e8a2b1ff8967a",
+  "preserved_r13_metadata": "e39316469155a0cb69c14c3541ac6f40789e2318",
+  "changed_implementation": [
+    "candidate/operating_report.py"
+  ],
+  "changed_function": "_known_legacy_front",
+  "runtime_closure": [
+    {
+      "path": "candidate/operating_report.py",
+      "size_bytes": 105470,
+      "sha256": "f3f803834988d36ffe530380d8436cd8a68cee22bb1b2ef38e27d02d82c46ed7",
+      "source": "R14 same original function-only fix"
+    },
+    {
+      "path": "candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/candidate/reporting_dimensions.py"
+    },
+    {
+      "path": "candidate/reporting_evidence.py",
+      "size_bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/candidate/reporting_evidence.py"
+    },
+    {
+      "path": "candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/candidate/reporting_front.py"
+    },
+    {
+      "path": "candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/candidate/reporting_snapshot.py"
+    },
+    {
+      "path": "upgrade/bridge_template.py",
+      "size_bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/upgrade/bridge_template.py"
+    },
+    {
+      "path": "upgrade/closure_publish.py",
+      "size_bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/upgrade/closure_publish.py"
+    },
+    {
+      "path": "upgrade/closure_upgrade.py",
+      "size_bytes": 18293,
+      "sha256": "42b748af1fcfee1b7cf2b4b88db533ad78197dfa9089e776f475e8a3d96ed5fe",
+      "source": "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/upgrade/closure_upgrade.py"
+    }
+  ],
+  "legacy_pure_source": {
+    "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+    "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+    "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+    "size_bytes": 8687,
+    "embedding": "Fixed original literal inside operating_report.py; no supplied paths executed/no sixth runtime file",
+    "generator_profile": "Exact qualified R9 five-source profile plus collector=snapshot; source pins inside _LEGACY_SOURCE_PINS",
+    "owner_operating_summary_AST_same_as_frozen_R9": true
+  },
+  "independent_findings_source": "Original Root delegation received this turn; minimal independent script/raw not yet fetched",
+  "r13_upgrade_and_source_lock_review": "REPORTED_SCOPE_PASS_REUSED_UNCHANGED_NO_RETEST",
+  "r13_legacy_type_hold": "True==1 dict equality loses explicit front revision integer guard; old R13 preserved",
+  "tests_external_fixture_sources": [
+    "23da77090b40669d30d3cc01928e8a2b1ff8967a:evidence/report-closure-upgrade-r13-20261007/test_affected_boundaries.py; helpers only, its test class not run",
+    "081d9c50afd6f1e756521402e1535ae4866ae297:evidence/report-source-bindings-r12-20261007/{test_upgrade.py,test_compatibility.py,upgrade/closure_upgrade.py,candidate/operating_report.py}",
+    "5593cc2a5d7d67962168c62623278c4a9eb0d966:evidence/report-closure-publish-r8-20261006/test_publish_load.py; helpers only"
+  ],
+  "onsite_old_seal_three_source_replay": "Root reports original Mac PASS, not Cloud execution; not R14 acceptance",
+  "onsite_construct_spec": "Root reports original Mac readonly common-lock PASS, no publish; not R14 acceptance",
+  "actual_hub_new_candidate": "NOT_RUN_BY_CLOUD",
+  "rules_sop": "2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "actual_routing": "NOT_EXPOSED"
+}

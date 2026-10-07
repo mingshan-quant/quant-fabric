@@ -1,0 +1,14 @@
+test_front_noninteger_revision_rejected_with_bound_custody (test_legacy_json_types.LegacyJsonTypes.test_front_noninteger_revision_rejected_with_bound_custody) ... ok
+test_full_known_legacy_roundtrip_and_key_order_remain_compatible (test_legacy_json_types.LegacyJsonTypes.test_full_known_legacy_roundtrip_and_key_order_remain_compatible) ... ok
+test_nested_numeric_coercion_reproduced_then_fixed (test_legacy_json_types.LegacyJsonTypes.test_nested_numeric_coercion_reproduced_then_fixed) ... ok
+test_r13_revision_bool_and_float_reproduced_then_fixed (test_legacy_json_types.LegacyJsonTypes.test_r13_revision_bool_and_float_reproduced_then_fixed) ... ok
+test_report_and_front_noninteger_revision_cannot_self_agree (test_legacy_json_types.LegacyJsonTypes.test_report_and_front_noninteger_revision_cannot_self_agree) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.139s
+
+OK
+PRESERVED_R13_LEGACY_TYPE: nested observed_count=False coerced to zero
+PRESERVED_R13_LEGACY_TYPE: nested observed_count=0.0 coerced to zero
+PRESERVED_R13_LEGACY_TYPE: front.revision=True accepted through exact synthetic custody
+PRESERVED_R13_LEGACY_TYPE: front.revision=1.0 accepted through exact synthetic custody

@@ -1,0 +1,42 @@
+{
+  "schema": "quant-fabric/cloud-bounded-verification/1",
+  "checked_at_utc": "2026-10-07T02:08:29.766119+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "runtime_identity": {
+    "cwd": "/workspace/report-legacy-json-types-r14-20261007",
+    "uid": 1000,
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "sqlite": "3.53.1",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "command": "python -B -m unittest -v test_legacy_json_types > tests-legacy-json-types.txt 2>&1",
+  "shell_chunk": "ff3e4c",
+  "exit_code": 0,
+  "new_tests_passed": 5,
+  "new_tests_seconds": 0.139,
+  "old_suites_or_r13_8_plus_2_repeated": false,
+  "synthetic_custody_only": true,
+  "counterexamples_preserved": [
+    "R13 owner_first_screen.revision True and 1.0 both accepted; R12 rejected",
+    "R13 nested observed_count False and 0.0 coerced to zero"
+  ],
+  "changed_top_level_ast_nodes": [
+    "_known_legacy_front"
+  ],
+  "unchanged_runtime_files": [
+    "candidate/reporting_dimensions.py",
+    "candidate/reporting_evidence.py",
+    "candidate/reporting_front.py",
+    "candidate/reporting_snapshot.py",
+    "upgrade/bridge_template.py",
+    "upgrade/closure_publish.py",
+    "upgrade/closure_upgrade.py"
+  ],
+  "all_8_runtime_static_compile": "PASS",
+  "actual_hub_replay_publish_recover": "NOT_RUN_BY_CLOUD",
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "independent_review": "PENDING_SAME_ORIGINAL_REVIEWER"
+}
