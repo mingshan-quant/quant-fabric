@@ -1,0 +1,20 @@
+[
+  {
+    "path": "tests/optimize/test_backtesting.py",
+    "sha": "b95822329dd9840e7efd2dceb4bd982e88ef741f",
+    "size_bytes": 110545,
+    "sha256": "db3fcf145011b9f81b483561b9ca80ee7408c33c94ccde469521b6dcff1f492e"
+  },
+  {
+    "path": "tests/conftest.py",
+    "sha": "87cbf5188b5f065db9d43ba3b7c98129a4dc4da8",
+    "size_bytes": 106334,
+    "sha256": "4bbf7a60c71ca2b12dc18a409c8658966110d43251dcc21ba6c205d8c35deb03"
+  },
+  {
+    "path": "freqtrade/optimize/backtesting.py",
+    "sha": "e26d2b457cd7ab957c1bb32441227f6f72eaeba3",
+    "size_bytes": 82552,
+    "sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1"
+  }
+]

@@ -1,0 +1,37 @@
+{
+  "schema": "quant-fabric/cloud-selected-tests/1",
+  "command": "python -B /workspace/freqtrade-compare-capacity-r1-20261007/delivery/tests/freqtrade_engineering_compare_r1/test_compare.py",
+  "native_chunk_id": "f3205e",
+  "exit_code": 0,
+  "tests": 17,
+  "reported_test_seconds": 0.128,
+  "native_wall_seconds": 0.302271717,
+  "earlier_run": {
+    "chunk_id": "c5eba0",
+    "tests": 14,
+    "exit_code": 0,
+    "reported_test_seconds": 0.1
+  },
+  "verification_scope": "isolated synthetic ABI/cost/source-fragment tests and local standard-library audit probe; parent processes mocked",
+  "installed_freqtrade": false,
+  "installed_sqlalchemy": false,
+  "actual_installed_comparison": "NOT_RUN",
+  "full_backtest": "NOT_RUN",
+  "daily_capacity": "NOT_MEASURED",
+  "provider_calls": 0,
+  "worker_dispatch": false,
+  "production_execution": false,
+  "runtime": {
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "uid": 1000,
+    "model_routing": "NOT_EXPOSED"
+  },
+  "prior_final_run": {
+    "native_chunk_id": "f5298c",
+    "tests": 16,
+    "exit_code": 0,
+    "reported_test_seconds": 0.103
+  }
+}
