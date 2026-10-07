@@ -1,0 +1,8 @@
+test_r12_false_legacy_cases_reproduced_then_fixed (test_affected_boundaries.Affected.test_r12_false_legacy_cases_reproduced_then_fixed) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.019s
+
+OK
+PRESERVED_R12_C3: header-only was accepted as historical solely through custody
+PRESERVED_R12_C3: new-context-display-drift was accepted as historical solely through custody

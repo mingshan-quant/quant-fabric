@@ -1,0 +1,21 @@
+test_complete_descriptor_recovery_has_real_bridge_load_binding (test_affected_boundaries.Affected.test_complete_descriptor_recovery_has_real_bridge_load_binding) ... ok
+test_known_complete_legacy_uses_exact_old_algorithm_and_custody (test_affected_boundaries.Affected.test_known_complete_legacy_uses_exact_old_algorithm_and_custody) ... FAIL
+test_missing_old_items_collection_new_context_and_semantic_drift_refused (test_affected_boundaries.Affected.test_missing_old_items_collection_new_context_and_semantic_drift_refused) ... ok
+test_r12_descriptor_counterexample_reproduced_then_fixed_no_mutation (test_affected_boundaries.Affected.test_r12_descriptor_counterexample_reproduced_then_fixed_no_mutation) ... ok
+test_r12_same_lock_source_writer_reproduced_then_fixed_before_write (test_affected_boundaries.Affected.test_r12_same_lock_source_writer_reproduced_then_fixed_before_write) ... ok
+test_related_original_source_pin_rechecked_under_same_lock (test_affected_boundaries.Affected.test_related_original_source_pin_rechecked_under_same_lock) ... ok
+
+======================================================================
+FAIL: test_known_complete_legacy_uses_exact_old_algorithm_and_custody (test_affected_boundaries.Affected.test_known_complete_legacy_uses_exact_old_algorithm_and_custody)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/report-closure-upgrade-r13-20261007/test_affected_boundaries.py", line 141, in test_known_complete_legacy_uses_exact_old_algorithm_and_custody
+    self.assertTrue(report._known_legacy_front(body))
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.327s
+
+FAILED (failures=1)
+PRESERVED_R12_U1: recovery claimed success, actual synthetic bridge rejected descriptor
+PRESERVED_R12_U2: legal common-lock source writer invalidated pre-read index, activation still returned success

@@ -1,0 +1,91 @@
+{
+  "schema": "quant-fabric/report-upgrade-boundary-source-index/13",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "preserved_r12_payload": "081d9c50afd6f1e756521402e1535ae4866ae297",
+  "preserved_r12_metadata": "caa7ea7c3cf75a3d00e6739916f0c7490ae8886d",
+  "changed_implementation": [
+    "candidate/operating_report.py",
+    "upgrade/closure_upgrade.py"
+  ],
+  "runtime_closure": [
+    {
+      "path": "candidate/operating_report.py",
+      "size_bytes": 105251,
+      "sha256": "9d71959306c53da609415ccfaa7a82c7c52f1d77ba0d9bbc7062df7749288406"
+    },
+    {
+      "path": "candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "candidate/reporting_evidence.py",
+      "size_bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71"
+    },
+    {
+      "path": "candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    {
+      "path": "candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "upgrade/bridge_template.py",
+      "size_bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f"
+    },
+    {
+      "path": "upgrade/closure_publish.py",
+      "size_bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32"
+    },
+    {
+      "path": "upgrade/closure_upgrade.py",
+      "size_bytes": 18293,
+      "sha256": "42b748af1fcfee1b7cf2b4b88db533ad78197dfa9089e776f475e8a3d96ed5fe"
+    }
+  ],
+  "legacy_pure_source": {
+    "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+    "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+    "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+    "size_bytes": 8687,
+    "embedding": "Fixed original literal inside operating_report.py; no supplied paths executed/no sixth runtime file",
+    "generator_profile": "Exact qualified R9 five-source profile plus collector=snapshot; source pins inside _LEGACY_SOURCE_PINS",
+    "owner_operating_summary_AST_same_as_frozen_R9": true
+  },
+  "independent_findings_source": "Original Root delegations only; complete review originals not fetched",
+  "independent_upgrader_review": {
+    "script_sha256": "3069beb809b9830e644fd9c6bcab3f189a36e4bd9182052cd6c55e302177fdd8",
+    "output_sha256": "c0097f0ba6ace04c9772ab438d609d8e723ab7f6b72775c7ef645695205fe964",
+    "report_sha256": "a545779bbc2fd49ae92a010d9c06417ae83c8083f7aa855340b58294e04a0494"
+  },
+  "independent_legacy_review": {
+    "script_sha256": "6b8cbf79946ec264f4541f613767337353d11a166cc705f0f3b48fe8c65ddcdb",
+    "output_sha256": "ae814534300b9df1fcd068db7b81dd43bc4d4582f519cce69401e9c3a65238c0"
+  },
+  "r12_runtime_wire_independent": "GO_LIMITED_REPORTED; unchanged/no rerun",
+  "tests_external_fixture_sources": [
+    "081d9c50afd6f1e756521402e1535ae4866ae297:evidence/report-source-bindings-r12-20261007/{test_upgrade.py,test_compatibility.py,upgrade/closure_upgrade.py,candidate/operating_report.py}",
+    "5593cc2a5d7d67962168c62623278c4a9eb0d966:evidence/report-closure-publish-r8-20261006/test_publish_load.py; helpers only"
+  ],
+  "current_real_report_json_md_replay": "NOT_RUN_BY_CLOUD",
+  "source24_r7_native_status": {
+    "candidate_metadata": "dc7a4480484bfbdfd4dc5e63f48472cefe3496a1",
+    "independent": "GO_LIMITED_4_OF_4_REPORTED",
+    "onsite_coordinator": "01a1140b-5771-748c-9195-984752dee9d0",
+    "CreateProcess": "REJECTED_BEFORE_START; no SSH/prepare/unit/Provider",
+    "reason_reported": "Automatic approval treated authorization as readonly/no-repeat and did not count delegation as approval",
+    "original_same_coordinator_authorization_check": "01a1140f pending; Root handling original transcript, no Cloud alternate route or SDK change",
+    "actual_sdk_fault_from_this_denial": false
+  },
+  "rules_sop": "2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "actual_routing": "NOT_EXPOSED"
+}

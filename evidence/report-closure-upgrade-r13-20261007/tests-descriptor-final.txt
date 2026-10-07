@@ -1,0 +1,9 @@
+test_complete_descriptor_recovery_has_real_bridge_load_binding (test_affected_boundaries.Affected.test_complete_descriptor_recovery_has_real_bridge_load_binding) ... ok
+test_r12_descriptor_counterexample_reproduced_then_fixed_no_mutation (test_affected_boundaries.Affected.test_r12_descriptor_counterexample_reproduced_then_fixed_no_mutation) ... ok
+test_duplicate_or_noncanonical_descriptor_never_mutates_pointer (test_affected_boundaries.Affected.test_duplicate_or_noncanonical_descriptor_never_mutates_pointer) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.264s
+
+OK
+PRESERVED_R12_U1: recovery claimed success, actual synthetic bridge rejected descriptor

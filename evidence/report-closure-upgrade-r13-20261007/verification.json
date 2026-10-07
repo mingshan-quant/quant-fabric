@@ -1,0 +1,57 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-07T01:55:45.167478+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "cwd": "/workspace/report-closure-upgrade-r13-20261007",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_affected_boundaries > tests-first.txt 2>&1",
+      "cell": "64a17b",
+      "exit_code": 1,
+      "tests_run": 6,
+      "passed": 5,
+      "failed": 1,
+      "reason": "Legacy positive fixture retained new report_source_context; guard correctly refused; fixture corrected, failure preserved"
+    },
+    {
+      "command": "python -B -m unittest -v test_affected_boundaries > tests-final.txt 2>&1",
+      "cell": "918cc0",
+      "exit_code": 0,
+      "tests_passed": 6,
+      "seconds": 0.307
+    },
+    {
+      "command": "python -B -m unittest -v test_affected_boundaries.Affected.test_r12_false_legacy_cases_reproduced_then_fixed > tests-legacy-counterexample.txt 2>&1",
+      "cell": "90596b",
+      "exit_code": 0,
+      "new_tests_passed": 1,
+      "seconds": 0.019
+    },
+    {
+      "command": "python -B -m unittest -v test_affected_boundaries.Affected.test_complete_descriptor_recovery_has_real_bridge_load_binding test_affected_boundaries.Affected.test_r12_descriptor_counterexample_reproduced_then_fixed_no_mutation test_affected_boundaries.Affected.test_duplicate_or_noncanonical_descriptor_never_mutates_pointer > tests-descriptor-final.txt 2>&1",
+      "cell": "5950d5",
+      "exit_code": 0,
+      "new_tests_passed": 1,
+      "affected_rechecks": 2,
+      "seconds": 0.264
+    }
+  ],
+  "distinct_new_tests_passed": 8,
+  "affected_rechecks": 2,
+  "old18_or_prior_suites_repeated": false,
+  "static_compile": "PASS",
+  "runtime_wire_and_sender_scheduler_unchanged": true,
+  "actual_hub_publish_recover_installer_cas": "NOT_RUN",
+  "real_old_report_replay": "NOT_RUN; positive legacy case explicitly synthetic with fixed original pure renderer",
+  "source_semantic_verification": "Getter remains responsible; installer checks bounded actual referenced-source integrity, not business/financial acceptance",
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_actual_fees": "UNKNOWN",
+  "recipient": "Same original affected independent reviewer, then original Root/Mac applicable qualification"
+}
