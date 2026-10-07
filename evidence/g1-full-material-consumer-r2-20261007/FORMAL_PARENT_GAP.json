@@ -1,0 +1,34 @@
+{
+  "status": "FORMAL_FOLLOWUP_NOT_CONSTRUCTED_NOT_ADMITTED",
+  "relation": "SAME_BASIS_FAMILY_MECHANISM_IMPROVEMENT_NOT_INDEPENDENT_MECHANISM",
+  "original_data_task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+  "dispatch_action": "NOT_CREATED_OR_CLAIMED",
+  "template_lineage": "mechanism_c455219decb555dbfe27",
+  "actual_context_parent_lineage": null,
+  "actual_context_parent_trial": null,
+  "actual_context_parent_evidence_refs": [],
+  "required_followup_fields": [
+    "execution_contract",
+    "experiment_kind",
+    "fresh_reason",
+    "parent_lineage",
+    "information_source",
+    "mechanism_relation"
+  ],
+  "missing_actual_parent_binding": true,
+  "required_real_bindings": [
+    "Actual canonical parent trial and source/evidence relation from original consumer",
+    "Original normalize_proposal prior execution keys/semantic duplicate decision",
+    "Applicable current Source24 code/runtime/independent acceptance",
+    "Original for_admission=True consumer with actual resources/current Root/Registry/admission switches",
+    "Actual Freqtrade informative merge and execution qualification"
+  ],
+  "construction_requires_own_future_signature": false,
+  "owner_text_or_template_is_grant": false,
+  "sources": {
+    "request_file_sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+    "task_file_sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+    "candidate_contract_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+    "state": "FIXED_EXISTING_ORIGINALS_NO_NEW_PROPOSAL_OR_DISPATCH"
+  }
+}

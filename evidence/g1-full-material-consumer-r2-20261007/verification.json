@@ -1,0 +1,68 @@
+{
+  "schema": "quant-fabric/engineering-verification/2",
+  "utc": "2026-10-07T02:56:53.263505+00:00",
+  "local_runtime": {
+    "cwd": "/workspace/g1-full-material-consumer-r2-20261007",
+    "uid": 1000,
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "sqlite": "3.53.1",
+    "actual_model_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_method_identity > tests-method-identity.txt 2>&1",
+      "exit_code": 0,
+      "tests_passed": 9,
+      "seconds": 0.487,
+      "shell_chunk": "1ba387"
+    },
+    {
+      "command": "Bounded compile of fourteen selected Python sources, compare thirteen retained runtime members, emit actual method identity and consumer-only diff",
+      "exit_code": 0,
+      "shell_chunk": "4be5e1",
+      "static_python_files": 14,
+      "retained_pure_helpers_sources": 11,
+      "contract_input_job_changed": false
+    }
+  ],
+  "coverage": [
+    "Actual pinned original generated_methods loading interface: same raw interpreter proof and six callables, no dataframe evaluated",
+    "Exact source plus fixed semantic proof unchanged across explicitly synthetic absent/empty type_params AST schemas",
+    "Nonempty/malformed type_params, formula drift, unknown AST field, missing/duplicate/reordered methods rejected",
+    "Full UTF8 source formula/whitespace drift rejected; diagnostic normalization leaves parsed/executable nodes unchanged"
+  ],
+  "old_suites_repeated": false,
+  "actual_mac_r1": {
+    "source_commit": "5b97947e7a70c7256c65059262c698e87ed45785",
+    "first": "DynamicUser isolation8/8, original task0600 unreadable, failure preserved; permissions unchanged",
+    "second": "nobody with four exactSHA readonly private mappings114507B reclaimed, isolation8/8 and all original hashes unchanged",
+    "seconds": 2.01,
+    "input_rows_read_checked": {
+      "ohlcv": 9984,
+      "mark": 9984,
+      "funding": 1248
+    },
+    "old48_context": "EXACT",
+    "scope_and_feasibility": "PASS",
+    "full_dataframe_execution": "NOT_RUN",
+    "exit_code": 2,
+    "stage": "UNCHANGED_CANDIDATE_COMPILATION",
+    "reason": "full_material:ORIGINAL_SIX_METHODS_CHANGED",
+    "python": "3.11.15",
+    "pandas": "3.0.5",
+    "numpy": "2.4.6",
+    "rendered_source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+    "actual_raw_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+    "diagnostic_copy_with_empty_type_params_sha256": "294b00fb1772d5cf869fff5b3fb3553f543f6af21b098d9b389e6f9b49a7ad93"
+  },
+  "r2_actual_python311_execution": "NOT_RUN_AT_CLOUD_PENDING_ORIGINAL_MAC_DATA_NODE",
+  "r2_full_dataframe_execution": "NOT_RUN_PENDING_ONSITE",
+  "qualification": "ENGINEERING_DELTA_ONLY_NOT_ADMITTED_NOT_ACCEPTED",
+  "financial_admission": "HELD",
+  "historical_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "original001_unchanged": true,
+  "request002_released": false,
+  "production_execution": false,
+  "sdk_r7": "PRESTART_REFUSALS_PRESERVED_STOPPED_NO_ALTERNATE_ACTOR_ROUTE"
+}

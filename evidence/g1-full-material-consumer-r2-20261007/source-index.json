@@ -1,0 +1,125 @@
+{
+  "schema": "quant-fabric/engineering-source-index/2",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "r1_payload": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+  "r1_metadata": "199e7f453fbf68d2941c3b70392136f1f2f2fc4e",
+  "retained_runtime_members": [
+    {
+      "path": "originals/artifact_rebind_template.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6"
+    },
+    {
+      "path": "originals/deterministic_hypothesis_dsl.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "originals/research_development_material_reopen.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "originals/research_development_materializer.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "originals/research_development_supply_contract.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "originals/research_material_projection.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "originals/research_proposal_interface.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "originals/research_supply_migration.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/originals/research_supply_migration.py",
+      "size_bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "path": "reuse/consume_candidate.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/reuse/consume_candidate.py",
+      "size_bytes": 12334,
+      "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e"
+    },
+    {
+      "path": "reuse/preflight_material.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/reuse/preflight_material.py",
+      "size_bytes": 15855,
+      "sha256": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557"
+    },
+    {
+      "path": "reuse/research_proposal_feasibility.py",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/reuse/research_proposal_feasibility.py",
+      "size_bytes": 8292,
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f"
+    },
+    {
+      "path": "execution-contract.json",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/execution-contract.json",
+      "size_bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6"
+    },
+    {
+      "path": "input-job.json",
+      "source_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+      "source_path": "evidence/g1-full-material-consumer-r1-20261007/input-job.json",
+      "size_bytes": 1355,
+      "sha256": "0d5346fc85047582db4ffdbd5310a0e5faf6d1ec5dc5ce30ccc1bd6fdbfa4393"
+    }
+  ],
+  "changed_implementation": [
+    "consume_full_material.py"
+  ],
+  "test_fixture": {
+    "path": "fixtures/rendered-strategy.py",
+    "source_commit": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+    "source_path": "evidence/source24-native-request-r1-20261007/rendered-strategy.py",
+    "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+    "role": "EXACT_RENDERED_CODE_NOT_MARKET_DATA_NOT_RUNTIME_DEPENDENCY"
+  },
+  "actual_mac_evidence": {
+    "commit": "5b97947e7a70c7256c65059262c698e87ed45785",
+    "path": "evidence/onsite-integration-20261007/full-material-r1/ONSITE_FINDING.md",
+    "git_blob": "ca441989b77048dde89d80ce2b63881f80aadb0b",
+    "local_received_sha256": "75e5502a5480cdb40db64535765a7a12a19b02ed1e9681408584a37ed87f687f",
+    "read_method": "native github_fetch_file full UTF8",
+    "not_reexported": true
+  },
+  "primary_ast_contract": {
+    "url": "https://docs.python.org/3.12/library/ast.html#ast.FunctionDef",
+    "fact": "Python3.12 adds FunctionDef.type_params"
+  },
+  "data_originals": "Seven exact references retained byte-identical in runtime-input-index.json; no archive/body export",
+  "actual_routing": "NOT_EXPOSED"
+}
