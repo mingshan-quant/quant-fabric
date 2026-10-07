@@ -1,0 +1,22 @@
+{
+  "command": "python -B delivery/tests/freqtrade_cashflow_v2_r1/test_cashflow.py",
+  "native_chunk": "849939",
+  "exit_code": 0,
+  "tests": 13,
+  "seconds": 0.113,
+  "exact_output": "test_funding_not_added_twice_and_per_trade_mismatch_retained (__main__.CashflowTests.test_funding_not_added_twice_and_per_trade_mismatch_retained) ... ok\ntest_inputs_and_decimal_context_unchanged (__main__.CashflowTests.test_inputs_and_decimal_context_unchanged) ... ok\ntest_missing_fee_and_wrong_fee_contract_not_zeroed (__main__.CashflowTests.test_missing_fee_and_wrong_fee_contract_not_zeroed) ... ok\ntest_missing_rows_boolean_count_and_amount_fail_closed (__main__.CashflowTests.test_missing_rows_boolean_count_and_amount_fail_closed) ... ok\ntest_new_funding_reprocessing_keeps_recorded_order_fee (__main__.CashflowTests.test_new_funding_reprocessing_keeps_recorded_order_fee) ... ok\ntest_offsetting_trade_errors_cannot_hide_in_aggregate (__main__.CashflowTests.test_offsetting_trade_errors_cannot_hide_in_aggregate) ... ok\ntest_old_entry_and_v2_outputs_preserved (__main__.CashflowTests.test_old_entry_and_v2_outputs_preserved) ... ok\ntest_old_request_not_upgraded (__main__.CashflowTests.test_old_request_not_upgraded) ... ok\ntest_real_fixed_core_exports_have_same_cashflows (__main__.CashflowTests.test_real_fixed_core_exports_have_same_cashflows) ... ok\ntest_source_drift_or_missing_runtime_fail_closed (__main__.CashflowTests.test_source_drift_or_missing_runtime_fail_closed) ... ok\ntest_success_and_summary_binding (__main__.CashflowTests.test_success_and_summary_binding) ... ok\ntest_unknown_funding_and_full_order_profile_not_silently_dropped (__main__.CashflowTests.test_unknown_funding_and_full_order_profile_not_silently_dropped) ... ok\ntest_v3_core_source_and_schema_bound (__main__.CashflowTests.test_v3_core_source_and_schema_bound) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.113s\n\nOK\n",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "actual_replay_chunk": "785291",
+  "actual_replay_exit": 0,
+  "native_core_reexecuted": false,
+  "financial": "HELD",
+  "provider_calls": 0,
+  "Worker_runs": 0,
+  "previous_test": {
+    "native_chunk": "78a27b",
+    "exit_code": 0,
+    "tests": 10,
+    "seconds": 0.093
+  },
+  "repeat_reason": "added missing-fee/offsetting-profit and native-v3 source-drift checks"
+}

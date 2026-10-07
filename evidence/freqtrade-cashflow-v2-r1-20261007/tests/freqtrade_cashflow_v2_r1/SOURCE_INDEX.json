@@ -1,0 +1,102 @@
+{
+  "schema": "qf-cashflow-v2-fixed-sources-v1",
+  "original_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "rules_current": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "routing_actual": "NOT_EXPOSED",
+  "legacy_arithmetic": {
+    "repo_commit": "345b0d19878992b4bed53a67c9f354e365004327",
+    "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+    "runtime_module": "qf_research_cashflow.py",
+    "reuse_scope": "source-bound pure Decimal arithmetic/parsers/report utilities; legacy version gate/build entry never invoked for2026.9"
+  },
+  "current_native_baseline": {
+    "payload_commit": "07b6e12945a2c6cd92a79ceefb6023cac1090df4",
+    "metadata_commit": "2400ad8c1b8907de5c684d0dc233b13585b8946f",
+    "sha256": "f96a018abd1b55f7bd59ab91a4a6dcacc1130b4c39712a1185923ec3dd02d9ce"
+  },
+  "upstream_comparison": {
+    "old_commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "new_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+    "byte_identical_paths": [
+      "freqtrade/optimize/optimize_reports/optimize_reports.py",
+      "freqtrade/data/btanalysis/bt_fileutils.py",
+      "freqtrade/optimize/backtest_caching.py",
+      "tests/optimize/test_optimize_reports.py"
+    ],
+    "changed_trade_model": "update_trade changes funding_fee assignment when a filled order is reprocessed; original source read, not runtime-qualified"
+  },
+  "original_legacy_fixture_pins": {
+    "legacy_cashflow.py": {
+      "size_bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "git_blob": "409584517faf0704a17204beee4b30591cf3ab47"
+    },
+    "legacy_native_contract.py": {
+      "size_bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "git_blob": "e08b87f5861d6cd770e8f92012fd40a58cd9a4b9"
+    },
+    "synthetic_export.json": {
+      "size_bytes": 3442,
+      "sha256": "71472400283b81f5bdada3c06cd8bf54c5e0c42d4cb7264ba762d5bad4e46bb8",
+      "git_blob": "eeb747efe6d38f3f8ab17da90a52fcd24ec73bfb"
+    },
+    "upstream_optimize_reports.py": {
+      "size_bytes": 32615,
+      "sha256": "6ae98213facc41065248aa1415328bba37237ba2627f391bde7d84eb699febf6",
+      "git_blob": "7f18c57da616e2e67e069781dc17c9d3c0d2fe58"
+    },
+    "upstream_test_optimize_reports.py": {
+      "size_bytes": 31396,
+      "sha256": "b813f87fe706bd453074fe76738aaae732a4d71fc594ec97068ac2ec6290267c",
+      "git_blob": "791580f44f79bc2342b2660f88c1ec0e9a9e08f5"
+    }
+  },
+  "fixture_pins": {
+    "actual-core-2026.8.json": {
+      "size_bytes": 63704,
+      "sha256": "715d78af50362ed119e41410482eba0975f897e7a01f5132599d4f30b720f510"
+    },
+    "actual-core-2026.9.json": {
+      "size_bytes": 63708,
+      "sha256": "1f2d3834b096dd3776cc5c863419e892b5f5d91ac96d3aa44d2ceb85aff3f3c1"
+    },
+    "funding-reprocess-2026.8.py": {
+      "size_bytes": 179,
+      "sha256": "3fd0ded489a32a1314717feddc54a7ab0e0131be31bd0bd25bfa3483c532475d"
+    },
+    "funding-reprocess-2026.9.py": {
+      "size_bytes": 290,
+      "sha256": "c06c90d3a45dbc1a194a88a07919cc7c242b615f81bf86a14e4750cb9a98d4b4"
+    },
+    "legacy_cashflow.py": {
+      "size_bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    "legacy_native_contract.py": {
+      "size_bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673"
+    },
+    "synthetic_export.json": {
+      "size_bytes": 3442,
+      "sha256": "71472400283b81f5bdada3c06cd8bf54c5e0c42d4cb7264ba762d5bad4e46bb8"
+    }
+  },
+  "actual_core_source": {
+    "workspace": "/workspace/freqtrade-backtesting-core-r1-20261007/qf-ft-core-native-05",
+    "candidate_sha256": "e41919056f74c4d27f5e00af87b188df7f7bca22eb7baaeb6d62fe069ff56566",
+    "payload_commit": null,
+    "publication": "UNKNOWN_CREATE_TREE_STOPPED",
+    "scope": "actual native synthetic engine outputs; stats wrapper explicitly derived; not an actual Worker CLI archive/audit"
+  },
+  "funding_fragment_scope": "original selected update_trade branches only; not full live update_trade execution",
+  "metadata_preparation_failure_preserved": {
+    "native_chunk": "890ca6",
+    "exit_code": 1,
+    "error": "IsADirectoryError reading fixture __pycache__ directory; corrected by filtering is_file, no payload/remote write occurred"
+  }
+}
