@@ -1,0 +1,142 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "report-source-bindings-r11-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "1c875c3ce1acc4a52c3c4d4f95e4b7f2b9eeae01",
+  "tree": "9c3b621bf6337523fbce979e95560ec4d108df8b",
+  "construction_parent": "c965f0c1e901a27b32089a3613da7e340145978b",
+  "files": [
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/INCREMENT.md",
+      "size_bytes": 4025,
+      "sha256": "1b4d6963d090fa3a6417f49d009fcc1f29d4f45b266823b61d9857a77d1752cf"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/operating_report.py",
+      "size_bytes": 92633,
+      "sha256": "c6dbf10ef0659e4b4f5080f4452ddc68e27681bdd60ec4dc0d1fd1dd693d95a2"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_evidence.py",
+      "size_bytes": 33403,
+      "sha256": "dd2a96f3bfc32d3b63dd2d70180fc4f7cc09cd06a496c2fe113403156f88772a"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/source-index.json",
+      "size_bytes": 2973,
+      "sha256": "e07062722aa6e05ebcf04c51c21edb39b455cde0d2f1abfed54764164c110d98"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/test_review_edges.py",
+      "size_bytes": 9375,
+      "sha256": "4ec4e6d69b5b0b7bce3f844222e464798f738625874ce4873450620b8186be1b"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/tests-initial-syntax.txt",
+      "size_bytes": 1758,
+      "sha256": "e7005211bd65aebeaff8a162c2e58097613acbb240ac2871856f2893b19f43ca"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/tests-review-edges.txt",
+      "size_bytes": 1395,
+      "sha256": "7e731e7ee588a2da972973275b458d8f1111fe050b412dcb20ce26fb188eda35"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/verification.json",
+      "size_bytes": 2197,
+      "sha256": "8864794cd55538a773c2ed698f1ccf7ab7b2bb0cc518570f35704fbd23d719de"
+    }
+  ],
+  "payload_members": 11,
+  "total_bytes": 275355,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/operating_report.py",
+      "size_bytes": 92633,
+      "sha256": "c6dbf10ef0659e4b4f5080f4452ddc68e27681bdd60ec4dc0d1fd1dd693d95a2"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_evidence.py",
+      "size_bytes": 33403,
+      "sha256": "dd2a96f3bfc32d3b63dd2d70180fc4f7cc09cd06a496c2fe113403156f88772a"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    {
+      "path": "evidence/report-source-bindings-r11-20261007/candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    }
+  ],
+  "runtime_member_count": 5,
+  "changed_runtime_members": [
+    "reporting_evidence.py",
+    "reporting_front.py"
+  ],
+  "unchanged_runtime_members": [
+    "operating_report.py",
+    "reporting_dimensions.py",
+    "reporting_snapshot.py"
+  ],
+  "frozen_r10_payload": "c7b8ac399a87686c9c5171ff5d768c0a22a7431f",
+  "frozen_r10_metadata": "c965f0c1e901a27b32089a3613da7e340145978b",
+  "source24_r5_frozen_payload": "23b3e03ccbc7ed8ba3029a6a243fc7cb6783cd8c",
+  "source24_r5_frozen_metadata": "5a91011c52aa711ee9bfcfc66dc80c2a555be37e",
+  "distinct_new_tests_passed": 7,
+  "test_elapsed_seconds": 0.036,
+  "r10_author17_or_old_suites_rerun": false,
+  "initial_import_syntax_failure_preserved": true,
+  "causal_collection_clock_gate_changed": false,
+  "explicit_event_clock_fields": [
+    "event_at",
+    "occurred_at",
+    "transition_at"
+  ],
+  "unknown_original_event_clock_semantics": "SOURCE_UNAVAILABLE_NOT_RENAMED",
+  "current_state_rule": "Maximum event clock per scoped task; contradictory statuses at same maximum clock remain UNKNOWN without qualified native version; all originals preserved",
+  "real_default_entry_independent_result": "Reported PASS by same reviewer; source output not fetched by Cloud",
+  "historical_explicit_now": "Original live-read versus offline-clock guard unchanged; historical replay consumes original sealed material",
+  "qualification": "CANDIDATE_TWO_CONFIRMED_REVIEW_EDGES_LOCAL_PASS_INDEPENDENT_REVIEW_AND_ACTUAL_INPUT_REPLAY_PENDING",
+  "current_report_replay": "NOT_RUN",
+  "production_send_or_pointer_publication": false,
+  "provider_worker_paid_calls": 0,
+  "financial_status": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "grant_signature_queue_change": false,
+  "actual_routing": "NOT_EXPOSED",
+  "fixture_original_source": "source-index.json:r10_fixture_baseline",
+  "recipient": "Same original independent reviewer for two affected findings; original Root/Mac for real source replay and applicable adoption",
+  "remaining_inputs": "Original source semantic mappings and original sealed report/current qualified closure inputs; no new Owner relay or paid call requested"
+}
