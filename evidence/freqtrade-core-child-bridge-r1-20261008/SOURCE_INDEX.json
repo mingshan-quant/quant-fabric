@@ -1,0 +1,147 @@
+{
+  "schema": "quant-fabric/core-outer-source-index/1",
+  "candidate": "freqtrade-core-child-bridge-r1-20261008",
+  "sole_outer_filename": "qf_freqtrade_core_outer.py",
+  "original_task_unchanged": true,
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "base_core_payload": "3a75b529242cd0bddc65d16e3c60cf2be719d21b",
+  "base_metadata": "1a719a0a85d4022e0f242a8648dea5e96147870e",
+  "runtime_closure": [
+    {
+      "relative_path": "runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "size_bytes": 28773,
+      "sha256": "05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f",
+      "original_payload_commit": "3a75b529242cd0bddc65d16e3c60cf2be719d21b",
+      "original_path": "evidence/freqtrade-backtesting-core-finalization-r2-20261008/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "original_sha256": "d97a928eafae8d1faedd63819cca455715b2d652cb555a752a334980230edbab",
+      "byte_changed": true,
+      "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "name": "qf_freqtrade_backtesting_compare.py"
+    },
+    {
+      "relative_path": "runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "size_bytes": 3061,
+      "sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "original_sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+      "byte_changed": false,
+      "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "name": "qf_freqtrade_backtesting_profiles.json"
+    },
+    {
+      "relative_path": "runtime/worker/qf_freqtrade_engineering_compare.py",
+      "size_bytes": 22970,
+      "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "original_sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "byte_changed": false,
+      "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "name": "qf_freqtrade_engineering_compare.py"
+    },
+    {
+      "relative_path": "runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "size_bytes": 942,
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "original_sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "byte_changed": false,
+      "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "name": "qf_freqtrade_engineering_profiles.json"
+    },
+    {
+      "relative_path": "runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "size_bytes": 1073,
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "original_sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "byte_changed": false,
+      "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "name": "qf_freqtrade_engineering_strategy.py"
+    },
+    {
+      "relative_path": "runtime/worker/qf_freqtrade_offline_exchange.py",
+      "size_bytes": 3724,
+      "sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+      "original_payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "original_path": "evidence/freqtrade-backtesting-core-r1-20261007/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "original_sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+      "byte_changed": false,
+      "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "name": "qf_freqtrade_offline_exchange.py"
+    }
+  ],
+  "unchanged_dependency_copies": 5,
+  "changed_core_top_level_functions": [
+    "run_comparison_request"
+  ],
+  "unchanged_other_core_top_level_functions": 14,
+  "Main_fixed_sources": {
+    "commit": "b8359dc0fd2d06b4806a465c3a95d870332725f4",
+    "qf_process_scope.py": {
+      "path": "runtime/worker/qf_process_scope.py",
+      "sha256": "337f74a033039c793150fa46d1e163b8276d6e1a0538871de379af668788ad09",
+      "actual_full_read_and_hash_verified": true
+    },
+    "health_source": "runtime/worker/qf_freqtrade_candidate_health.py read at same commit; not imported or modified"
+  },
+  "interface": {
+    "declared_sha256": "4cc6e23c59b3ed4697e2325a34218843f9791d15d08a907f67d96fae1cb45e9e",
+    "source": "Main complete interface text received in same original delegation",
+    "byte_hash_independently_verified": false,
+    "status": "interface only, not qualified"
+  },
+  "original_native_outputs": {
+    "commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+    "path": "evidence/freqtrade-backtesting-core-r1-20261007/native/native-exports.json",
+    "sha256": "adbc60c0252548a4030c15ab335c2ba3b6aed173f78bb73bc48c3dc973de9c87",
+    "size_bytes": 597334,
+    "members": 12,
+    "fixed_comparison_groups_per_version": 6,
+    "rerun": false,
+    "reexported": false
+  },
+  "callback_evidence": "one source-bound CLI/core ABI smoke stopped at missing synthetic source preflight, returned HELD/slots[]; no native engine child started;23 new tests passed",
+  "boundaries": {
+    "process_scope_is_full_os_sandbox": false,
+    "tree_exit_confirmed": null,
+    "gap": "BOUNDED_PROCESS_HAS_NO_JOB_ACTIVE_ZERO_RECEIPT",
+    "scope_launch_windows_tested": false,
+    "financial_status": "HELD",
+    "old_costs": "UNKNOWN",
+    "formal_acceptance": false,
+    "production_execution": false,
+    "new_provider_calls": 0,
+    "new_worker_dispatch": 0,
+    "zip_or_upload": false
+  },
+  "Main_owned_paths_untouched": [
+    "runtime/worker/qf_freqtrade_core_maintenance.py",
+    "runtime/worker/qf_process_scope.py",
+    "runtime/worker/qf_freqtrade_candidate_health.py",
+    "runtime/worker/local_worker_client.py",
+    "runtime/worker/qf_freqtrade_runtime_binding.py",
+    "runtime/worker/qf_freqtrade_staged_upgrade.py",
+    "evidence/freqtrade-onsite-intake-20261008/"
+  ],
+  "rules_current": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "historical_engineering_baseline": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a / SOP2.16 remain separate history",
+  "routing_actual": "NOT_EXPOSED",
+  "daily_20261008_bj0600_originals": "NOT_HELD; no generation/send/query performed",
+  "namespace": "evidence/freqtrade-core-child-bridge-r1-20261008",
+  "outer": {
+    "relative_path": "runtime/worker/qf_freqtrade_core_outer.py",
+    "size_bytes": 9130,
+    "sha256": "673d1cf395d028b3453d95756742c059eba69bcccb0f8eccbc826d259b0a07a9",
+    "new_outer": true,
+    "new_path": "evidence/freqtrade-core-child-bridge-r1-20261008/runtime/worker/qf_freqtrade_core_outer.py",
+    "name": "qf_freqtrade_core_outer.py"
+  },
+  "Main_existing_receiving_status": "Main reports14 original intake inputs supplied; t_0feef415 blocked receiving, not acceptance; not a compilation prerequisite"
+}

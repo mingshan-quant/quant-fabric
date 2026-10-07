@@ -1,0 +1,172 @@
+{
+  "schema": "qf_core_secondary_cancel_r2_counterexamples_v1",
+  "original_payload_commit": "3a75b529242cd0bddc65d16e3c60cf2be719d21b",
+  "original_source_sha256": "d97a928eafae8d1faedd63819cca455715b2d652cb555a752a334980230edbab",
+  "synthetic_only": true,
+  "native_engine_calls": 0,
+  "cases": {
+    "scan": {
+      "raised_is_primary": false,
+      "raised_is_secondary": true,
+      "raised_type": "SystemExit",
+      "snapshot": null,
+      "disk": {
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "economic_evidence": false,
+        "failure": "REVIEW_PRIMARY_CANCEL",
+        "failure_type": "KeyboardInterrupt",
+        "finalization_failure": "SystemExit",
+        "production_execution": false,
+        "schema": "qf_freqtrade_offline_core_comparison_v1",
+        "slots": [
+          {
+            "cleanup_errors": [],
+            "exit_code": 0,
+            "exit_confirmed": true,
+            "pid": 123,
+            "spawned": true,
+            "status": "EXIT_CONFIRMED",
+            "version": "2026.8"
+          }
+        ],
+        "status": "HELD",
+        "wall_seconds": 0.0006069589871913195
+      },
+      "spawns": 1,
+      "writes": [
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "status": "PREPARED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "failure": "REVIEW_PRIMARY_CANCEL",
+          "failure_type": "KeyboardInterrupt",
+          "finalization_failure": "SystemExit",
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "pid": 123,
+              "spawned": true,
+              "status": "EXIT_CONFIRMED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "HELD",
+          "wall_seconds": 0.0006069589871913195
+        }
+      ],
+      "raw_utf8": "{\"daily_capacity\":\"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\"economic_evidence\":false,\"failure\":\"REVIEW_PRIMARY_CANCEL\",\"failure_type\":\"KeyboardInterrupt\",\"finalization_failure\":\"SystemExit\",\"production_execution\":false,\"schema\":\"qf_freqtrade_offline_core_comparison_v1\",\"slots\":[{\"cleanup_errors\":[],\"exit_code\":0,\"exit_confirmed\":true,\"pid\":123,\"spawned\":true,\"status\":\"EXIT_CONFIRMED\",\"version\":\"2026.8\"}],\"status\":\"HELD\",\"wall_seconds\":0.0006069589871913195}\n",
+      "real_child_started": false
+    },
+    "save": {
+      "raised_is_primary": false,
+      "raised_is_secondary": true,
+      "raised_type": "SystemExit",
+      "snapshot": null,
+      "disk": null,
+      "spawns": 1,
+      "writes": [
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "status": "PREPARED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "pid": 123,
+              "spawned": true,
+              "status": "RUNNING",
+              "version": "2026.8"
+            }
+          ],
+          "status": "PRECHECK"
+        },
+        {
+          "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+          "economic_evidence": false,
+          "failure": "REVIEW_PRIMARY_CANCEL",
+          "failure_type": "KeyboardInterrupt",
+          "production_execution": false,
+          "schema": "qf_freqtrade_offline_core_comparison_v1",
+          "slots": [
+            {
+              "cleanup_errors": [],
+              "exit_code": 0,
+              "exit_confirmed": true,
+              "pid": 123,
+              "spawned": true,
+              "status": "EXIT_CONFIRMED",
+              "version": "2026.8"
+            }
+          ],
+          "status": "HELD",
+          "storage_bytes_before_final_receipt": 468,
+          "storage_files_before_final_receipt": 5,
+          "storage_scope": "NEW_RUN_DIRECTORY_ONLY",
+          "wall_seconds": 0.00043740496039390564
+        }
+      ],
+      "raw_utf8": "{\"daily_capacity\":\"N",
+      "real_child_started": false
+    }
+  }
+}

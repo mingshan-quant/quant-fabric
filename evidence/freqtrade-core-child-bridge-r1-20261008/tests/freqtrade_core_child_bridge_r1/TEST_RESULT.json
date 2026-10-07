@@ -1,0 +1,28 @@
+{
+  "schema": "quant-fabric/core-outer-targeted-tests/1",
+  "cancel_identity": {
+    "chunk_id": "e726ad",
+    "wall_time_seconds": 0.082074069,
+    "exit_code": 0,
+    "original_token_count": 100,
+    "output": "test_secondary_save_cancel_preserves_first_object_and_unknown (__main__.CancelIdentityTests.test_secondary_save_cancel_preserves_first_object_and_unknown) ... ok\ntest_secondary_scan_cancel_preserves_first_object (__main__.CancelIdentityTests.test_secondary_scan_cancel_preserves_first_object) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.016s\n\nOK\n"
+  },
+  "outer_abi": {
+    "chunk_id": "9c5d66",
+    "wall_time_seconds": 1.477999601,
+    "exit_code": 0,
+    "original_token_count": 611,
+    "output": "test_actual_return_is_preserved_once_with_exact_fields (__main__.OuterTests.test_actual_return_is_preserved_once_with_exact_fields) ... ok\ntest_atomic_publish_cannot_overwrite_racing_outcome (__main__.OuterTests.test_atomic_publish_cannot_overwrite_racing_outcome) ... ok\ntest_baseexception_cancel_is_captured (__main__.OuterTests.test_baseexception_cancel_is_captured) ... ok\ntest_capsule_escape_rejected (__main__.OuterTests.test_capsule_escape_rejected) ... ok\ntest_capsule_hash_drift_rejects_before_import (__main__.OuterTests.test_capsule_hash_drift_rejects_before_import) ... ok\ntest_delivery_pin_drift_rejected_before_import (__main__.OuterTests.test_delivery_pin_drift_rejected_before_import) ... ok\ntest_duplicate_nested_key_rejected (__main__.OuterTests.test_duplicate_nested_key_rejected) ... ok\ntest_existing_run_cannot_be_reused (__main__.OuterTests.test_existing_run_cannot_be_reused) ... ok\ntest_extra_command_field_rejected (__main__.OuterTests.test_extra_command_field_rejected) ... ok\ntest_fsync_failure_retains_partial_without_retry (__main__.OuterTests.test_fsync_failure_retains_partial_without_retry) ... ok\ntest_independent_interpreter_hash_checked (__main__.OuterTests.test_independent_interpreter_hash_checked) ... ok\ntest_nonfinite_json_rejected (__main__.OuterTests.test_nonfinite_json_rejected) ... ok\ntest_normal_return_exit0_does_not_mean_compatible (__main__.OuterTests.test_normal_return_exit0_does_not_mean_compatible) ... ok\ntest_raised_exception_is_type_only_not_stale_complete (__main__.OuterTests.test_raised_exception_is_type_only_not_stale_complete) ... ok\ntest_real_cli_real_abi_zero_engine_preflight (__main__.OuterTests.test_real_cli_real_abi_zero_engine_preflight) ... ok\ntest_runtime_order_rejected (__main__.OuterTests.test_runtime_order_rejected) ... ok\ntest_serialization_failure_is_unknown_not_return (__main__.OuterTests.test_serialization_failure_is_unknown_not_return) ... ok\ntest_symlink_capsule_rejected (__main__.OuterTests.test_symlink_capsule_rejected) ... ok\ntest_task_cannot_change_recipe_or_deadline (__main__.OuterTests.test_task_cannot_change_recipe_or_deadline) ... ok\ntest_wrong_cli_shape_rejects_before_import (__main__.OuterTests.test_wrong_cli_shape_rejects_before_import) ... ok\ntest_wrong_return_type_is_unknown (__main__.OuterTests.test_wrong_return_type_is_unknown) ... ok\n\n----------------------------------------------------------------------\nRan 21 tests in 1.434s\n\nOK\n"
+  },
+  "commands": [
+    "python -B delivery/tests/freqtrade_core_child_bridge_r1/test_cancel_identity.py",
+    "python -B delivery/tests/freqtrade_core_child_bridge_r1/test_outer.py"
+  ],
+  "passing_tests": 23,
+  "scope": "Linux Cloud stdlib fault doubles plus one real CLI/ABI rejected synthetic source preflight; no native Backtesting/SDK/provider/Worker",
+  "old_core_r2_16_or_r1_12_tests_rerun": false,
+  "old_native_outputs_rerun": false,
+  "windows_atomic_link_qualification": "NOT_RUN",
+  "windows_process_scope_qualification": "NOT_RUN",
+  "known_counterexamples": "original-r2-cancel-counterexamples.json preserves two reproduced SystemExit replacement failures; independent source e726ad passes2 corrected identity cases"
+}
