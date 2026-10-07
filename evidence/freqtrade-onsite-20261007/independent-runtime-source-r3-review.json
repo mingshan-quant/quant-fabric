@@ -1,0 +1,108 @@
+{
+  "status": "PASS_BOUNDED_R3_RUNTIME_SUBSET_AND_OFFLINE_BUILD_CLOSURE",
+  "runtime_source_subset_qualified": true,
+  "P1": 0,
+  "P2": 0,
+  "reviewed_at_utc": "2026-10-07T09:40:14.840321+00:00",
+  "source_archive_sha256": "2ec28f98ccf9260aae931f70a7696527a044bf4fac4db951f7260ddf8cf36461",
+  "source_manifest_sha256": "a9a338696c35e692f3102aab4e86a8a5f28aac10890b6adb9bcc70b4961cf9a8",
+  "parent_archive_sha256": "6c00847d491ffa648331878fd8badebde18308e0fa237764c3262583aff29ab2",
+  "parent_manifest_sha256": "f0bfca4a3c2065698aebc2f02736179434cccfe9f530da6f7b5571a1a413ef1d",
+  "schema": "qf_pinned_freqtrade_runtime_source_archive_v1",
+  "source_scope": "runtime_without_development_assets",
+  "included_files": 417,
+  "excluded_files": 365,
+  "parent_files": 782,
+  "archive_bytes": 932023,
+  "unpacked_bytes": 5918664,
+  "excluded_prefixes": {
+    "build_helpers/": {
+      "files": 8,
+      "bytes": 22499954,
+      "reason": "upstream_build_helpers_not_used_by_pinned_windows_pip_install"
+    },
+    "tests/": {
+      "files": 205,
+      "bytes": 21738654,
+      "reason": "upstream_development_tests_not_runtime"
+    },
+    "docs/": {
+      "files": 132,
+      "bytes": 8391197,
+      "reason": "upstream_documentation_not_runtime"
+    },
+    ".github/": {
+      "files": 20,
+      "bytes": 48855,
+      "reason": "upstream_ci_not_runtime"
+    }
+  },
+  "checks": {
+    "417_plus365_exact_disjoint_parent782": true,
+    "only_four_prefixes_excluded": true,
+    "included_manifest_rows_unchanged": true,
+    "excluded_original_hash_size_reason": true,
+    "new_schema_explicit_scope_parent": true,
+    "only_declared_manifest_delta": true,
+    "archive_identity_size": true,
+    "zip_sets_exact_no_duplicates": true,
+    "r3_safe_regular_entries": true,
+    "every_parent_byte_and_retained_byte_verified": true,
+    "build_manifests_and_declared_runtime_resources_retained": true,
+    "all_runtime_client_and_template_bytes_retained": true,
+    "materialized_license_preserved": true,
+    "standard_setuptools_backend_no_development_hooks": true,
+    "core_requirements_no_local_urls_includes_or_excluded_paths": true,
+    "runtime_python_no_excluded_root_imports": true,
+    "real_offline_editable_build_install": true,
+    "pip_did_not_mutate_original_source": true,
+    "no_source_additions_with_local_build_tools": true,
+    "both_distributions_version2026_9": true,
+    "original_inputs_unchanged": true
+  },
+  "closure_evidence": {
+    "full_retained_byte_equivalence": true,
+    "core_requirements_entries": 45,
+    "core_requirements_not_exactly_pinned": [
+      "httpx>=0.24.1"
+    ],
+    "build_backend": "setuptools.build_meta",
+    "runtime_static_excluded_imports": [],
+    "runtime_resource_inventory": "All freqtrade/, ft_client/ and MANIFEST.in resource inputs unchanged from r2; no removed runtime import or file input found in scoped review",
+    "development_caveat": "requirements-dev.txt still includes excluded docs/requirements-docs.txt; ft_client/test_client fixtures can reference excluded root tests. Development/docs/CI/ARM workflows are not qualified."
+  },
+  "offline_build": {
+    "status": "PASS",
+    "returncode": 0,
+    "git_available": false,
+    "network": "macOS sandbox deny network plus --no-index --no-deps --no-build-isolation",
+    "toolchain": {
+      "python": "3.12 bundled runtime",
+      "setuptools": "84.0.0",
+      "wheel": "0.48.0",
+      "pip": "26.2.1"
+    },
+    "log": "independent-runtime-source-r3-editable.log",
+    "log_sha256": "4acbe7649106bf6ee7c89cb23b0822fe2694f88375f75012f40a4f12f010f4f5",
+    "installed_distributions": [
+      "freqtrade-2026.9.dist-info",
+      "freqtrade_client-2026.9.dist-info"
+    ],
+    "source_additions": [],
+    "limitations": "Temporary local editable packaging only; not Windows dependency installation, import of all runtime modules, or native CLI validation"
+  },
+  "negative_checks": "Exact set/byte/schema checks fail closed; no new mutation test suite run for this standalone archive review",
+  "separate_pending": [
+    "Final helper r2/r3 schema delta review",
+    "Actual next Worker package/policy/request binding",
+    "Native transfer and candidate install evidence"
+  ],
+  "not_a_transport_repair": true,
+  "not_full782_delivery": true,
+  "prior_r2_and_failed117_preserved": true,
+  "production_writes": false,
+  "implementation_edits": false,
+  "registry_signature": false,
+  "formal_Hermes_acceptance": false,
+  "production_FT_switch_qualified": false
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": "worker_self_update_evidence_v2",
+  "task_id": "worker-self-update-local-01-001-117",
+  "task_type": "worker_self_update",
+  "node_id": "local-01",
+  "started_at": "2026-10-07T09:24:09.974397+00:00",
+  "current_version": "1.1.23.134",
+  "current_runtime_source_hash": "f1cdc1cca96f12a4a2bc04280336547857971c5bb8feb3cdd16b0336fe3fc0c0",
+  "current_runtime_instance_id": "c4aa5f967ef34052b3ebefadef9a6062",
+  "manifest_url": "https://47.239.19.85:18080/api/package/local-worker-client_windows_v1_manifest.json",
+  "status_ok": false,
+  "config_preserved": true,
+  "logs_preserved": true,
+  "evidence_preserved": true,
+  "update_state": "STAGE_FAILED",
+  "error": "IncompleteRead(16367616 bytes read, 26739878 more expected)",
+  "restart_after_result": false,
+  "activation_pending": false,
+  "finished_at": "2026-10-07T09:25:47.276437+00:00"
+}

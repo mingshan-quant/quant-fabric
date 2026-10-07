@@ -1,0 +1,132 @@
+{
+  "status": "QUALIFIED_WORKER136_PUBLICATION_AND_ADMITTED_ISOLATED_CANDIDATE_INSTALL_SCOPE",
+  "candidate_install_publish_qualified": true,
+  "package_sha256": "9dc745f0c21fe96189809f1ac2179c4c79de3130c210eb409633388dbfb5b67c",
+  "manifest_sha256": "9e7839ef4baffcb45bb8f00dc3b62f26d1587479ae511205fd1483e9db5e6d6c",
+  "manifest_sha256_semantics": "SHA256 of exact manifest file bytes",
+  "manifest_identity_sha256": "069d9cae7af81b01a4a9dfb4366330cb8dcbb9703fb9e64c17ae19ceaf12c7c2",
+  "reviewed_at_utc": "2026-10-07T09:44:08.062160+00:00",
+  "P1": 0,
+  "P2": 0,
+  "source_review": {
+    "status": "PASS",
+    "sha256": {
+      "runtime/worker/qf_freqtrade_staged_upgrade.py": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "runtime/worker/local_worker_client.py": "4d889e580838242db0ba33dbef2a2a77c9dddbd095383947ded26f0759e5b48c",
+      "tests/test_freqtrade_staged_upgrade.py": "5bd8fcace1655a8025acada97249d746534f0be5d1e904848a84027714ffa31b",
+      "runtime/hub/safe_task_ingestion.py": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "explicit_no_bytecode_fix": "Included in pinned helper; strict source inventory retained"
+  },
+  "package_review": {
+    "status": "PASS",
+    "bytes": 1264085,
+    "members": 34,
+    "changed_members_from134": [
+      "freqtrade-staged/project.patch",
+      "freqtrade-staged/source-manifest.json",
+      "freqtrade-staged/source.zip",
+      "freqtrade_staged_upgrade_policy.json",
+      "local_worker_client.py",
+      "qf_freqtrade_staged_upgrade.py"
+    ],
+    "policy_sha256": "185c85f58a2d470d5df3e6b6e8be2c70d0b061710976fe3a539bd4f096d330a7",
+    "checks": {
+      "34_safe_unique_regular_members": true,
+      "all_file_bytes_bound": true,
+      "final_package_binding": true,
+      "final_manifest_binding": true,
+      "canonical_identity": true,
+      "source_and_version_binding": true,
+      "only_expected_six_member_delta": true,
+      "worker_only_version_delta": true,
+      "actual_observation_policy_binding": true,
+      "candidate_path_only_no_git": true,
+      "source_archive_manifest_patch_pins": true,
+      "full_actual_request_normalized": true,
+      "real_package_identity_and_policy_loader": true,
+      "unbound_pointer_rejected": true,
+      "actual_policy_request_handler_candidate_ready_isolated": true,
+      "actual_package_ready_replay_no_reinstall": true,
+      "14_actual_package_envelope_negatives_no_runner": true,
+      "final_inputs_unchanged": true,
+      "six_real_r3_inventory_mutations_rejected_without_mocked_digest": true,
+      "real_inventory_order_independent": true
+    }
+  },
+  "policy_observation_binding": {
+    "status": "PASS",
+    "observation_file_sha256": "2ae5de12e821c565b4bbb5b963b29dbe9dd1f64a67b8a3623f7d6f7859bb2b9e",
+    "observation_created_at": "2026-10-07T09:00:37.963470+00:00",
+    "volume_id_exact_match": true,
+    "base_python_windows_path_match": true,
+    "no_git_required": true,
+    "live_volume_recheck": "Helper rechecks D identity/space before candidate work; supplied observation is not current capacity guarantee"
+  },
+  "request_normalized_handler": {
+    "status": "PASS_ISOLATED_ACTUAL_PACKAGE",
+    "request_sha256": "555609614883f3d7a7f1e5a3a28b554dbc93e3f7394f677331ece64a310022fb",
+    "request_task_id": "qf-ft-upgrade-capacity-20261007-candidate-install-001",
+    "guard_injection": [
+      "live_forbidden=True",
+      "deploy_forbidden=True"
+    ],
+    "proof": "Exact full request through actual normalize_task and research identity functions, exact ZIP Worker handler, real manifest identity/file verification and policy loader; actual r3 extraction; READY replay; 14 negative envelopes",
+    "isolated_dependencies": [
+      "Hub governance reads, dispatch evaluation and semantic admission validators",
+      "Temporary synthetic task-pinned active pointer",
+      "Windows path adapters and platform",
+      "Volume probe uses saved native observation",
+      "Subprocess runner and finalizer"
+    ],
+    "production_dispatch_or_install_proven": false
+  },
+  "tests": {
+    "final_focused_suite_passed": 59,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 11.489,
+    "actual_r2_and_r3_extraction_included": true,
+    "prior136_delta_independent_archive_tests_reused": 8,
+    "previous_stage_independently_added_archive_negative_tests": 4,
+    "offline_editable_packaging": "Reused r3 independent offline build PASS with network denied and --no-deps; not Windows dependency installation"
+  },
+  "remaining": [
+    "Original governance publication/admission and Windows native install result",
+    "Native READY receipt and independent candidate validation before any separate FT switch"
+  ],
+  "scope_exclusions": [
+    "Production FT switch",
+    "Economic execution",
+    "Formal Hermes acceptance",
+    "Registry signature",
+    "Hub source provenance re-review"
+  ],
+  "source_archive_review": "Reused separately hash-bound independent-runtime-source-r3-review.json; r2 acceptance not substituted for r3",
+  "prior_reviews_unchanged": [
+    133,
+    134,
+    135
+  ],
+  "production_writes": false,
+  "implementation_edits": false,
+  "whole_chain_pass": false,
+  "r3_subset_review": {
+    "runtime_source_subset_qualified": true,
+    "file": "independent-runtime-source-r3-review.json",
+    "sha256": "86ccd33f7b59e23cc18fe990a89dab2743022f3223e5df3e3092c84a46665770",
+    "source_archive_sha256": "2ec28f98ccf9260aae931f70a7696527a044bf4fac4db951f7260ddf8cf36461",
+    "source_manifest_sha256": "a9a338696c35e692f3102aab4e86a8a5f28aac10890b6adb9bcc70b4961cf9a8"
+  },
+  "helper_delta_review": {
+    "status": "PASS",
+    "source_scope": "r2/r3 dual schema, exact parent inventory partition and lineage reporting",
+    "real_manifest_negative_cases": 6,
+    "fixed_parent_inventory_digest_not_mocked": true
+  },
+  "not_a_transport_repair": true,
+  "previous_transport_failure117_preserved": true,
+  "native136_transfer_or_activation_proven": false,
+  "publication_gate_static_review": "136 requires candidate_install_publish_qualified, separate r3 subset qualification and source archive pin, exact package and manifest file hashes. Not executed.",
+  "publication_script_sha256": "3f139200b4e2a3a119391952de259f460c1705e8ba06bcb1104fc469424bde31"
+}

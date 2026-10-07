@@ -791,6 +791,116 @@ class PreparedArchiveTests(unittest.TestCase):
         self.assert_failed(self.execute(), "unexpected_source_directory")
 
 
+class RuntimeSubsetTests(unittest.TestCase):
+    assert_failed = UpgradeTests.assert_failed
+    write_archive = PreparedArchiveTests.write_archive
+    execute = PreparedArchiveTests.execute
+
+    def setUp(self):
+        PreparedArchiveTests.setUp(self)
+        self.bodies["runtime-extra.txt"] = b"must also be retained\n"
+        parent = dict(self.bodies)
+        parent.update({prefix + "fixture.bin": b"excluded development fixture" for prefix in upgrade.EXCLUDED_PREFIXES})
+        rows = [{"path": name, "size_bytes": len(body), "sha256": upgrade._sha(body)} for name, body in parent.items()]
+        inventory_hash = upgrade._sha(upgrade._json_bytes(sorted(rows, key=lambda row: row["path"])))
+        patcher = mock.patch.object(upgrade, "PARENT_INVENTORY_SHA256", inventory_hash)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.excluded = [dict(row, reason=next(reason for prefix, reason in upgrade.EXCLUDED_PREFIXES.items()
+                                             if row["path"].startswith(prefix)))
+                         for row in rows if row["path"] not in self.bodies]
+        self.write_subset()
+
+    def write_subset(self, change=None):
+        def amend(manifest):
+            manifest.update(schema=upgrade.RUNTIME_SOURCE_SCHEMA, archive=upgrade.RUNTIME_ARCHIVE_NAME,
+                            source_scope="runtime_without_development_assets",
+                            parent_archive_sha256=upgrade.PARENT_ARCHIVE_SHA256,
+                            excluded_files=copy.deepcopy(self.excluded))
+            if change:
+                change(manifest)
+        return self.write_archive(change=amend)
+
+    def test_subset_install_retry_and_preserved_lineage_without_new_task_fields(self):
+        result = self.execute()
+        self.assertTrue(result["status_ok"], result)
+        self.assertEqual(result["source_scope"], "runtime_without_development_assets")
+        self.assertEqual(result["excluded_file_count"], 4)
+        self.assertEqual(result["parent_archive_sha256"], upgrade.PARENT_ARCHIVE_SHA256)
+        self.assertEqual(result["parent_inventory_sha256"], upgrade.PARENT_INVENTORY_SHA256)
+        preserved = json.loads(Path(result["source_manifest_path"]).read_bytes())
+        self.assertEqual(preserved["excluded_files"], self.excluded)
+        for prefix in upgrade.EXCLUDED_PREFIXES:
+            self.assertFalse((Path(result["candidate_path"]) / "repo" / prefix).exists())
+        self.assertTrue(self.execute()["install_already_satisfied"])
+        self.assertFalse(any("git.exe" in args[0] for args, _, _ in self.runner.calls))
+
+    def test_subset_identity_schema_scope_archive_and_parent_are_strict(self):
+        for key, value in (("schema", "unknown_schema"), ("schema", upgrade.SOURCE_SCHEMA),
+                           ("archive", upgrade.SOURCE_ARCHIVE_NAME), ("parent_archive_sha256", "0" * 64),
+                           ("source_scope", "arbitrary_subset"), ("parent_manifest_sha256", "0" * 64)):
+            with self.subTest(key=key):
+                self.write_subset(lambda manifest: manifest.update({key: value}))
+                self.assert_failed(self.execute(), "prepared_source_identity_mismatch")
+                self.assertFalse(self.root.exists())
+
+    def test_exclusion_inventory_cannot_be_missing_duplicated_or_fabricated(self):
+        changes = [lambda m: m["excluded_files"].pop(),
+                   lambda m: m["excluded_files"].append(dict(m["excluded_files"][0])),
+                   lambda m: m["excluded_files"][0].update(sha256="0" * 64),
+                   lambda m: m["excluded_files"][0].update(size_bytes=1),
+                   lambda m: m["excluded_files"][0].update(path="docs/invented.txt"),
+                   lambda m: m["excluded_files"][0].update(reason="omit_anything"),
+                   lambda m: m["excluded_files"][0].update(size_bytes=True),
+                   lambda m: m.update(excluded_files=[])]
+        for change in changes:
+            with self.subTest(change=change):
+                self.write_subset(change)
+                self.assertFalse(self.execute()["status_ok"])
+                self.assertFalse(self.root.exists())
+        self.assertEqual(self.runner.calls, [])
+
+    def test_exclusions_are_only_exact_development_prefixes_with_matching_reasons(self):
+        for path in ("freqtrade/main.py", "tests-other/file", "Docs/file", "docs/../freqtrade/main.py", ".githubx/file"):
+            self.write_subset(lambda m: m["excluded_files"][0].update(path=path))
+            self.assertFalse(self.execute()["status_ok"])
+        for index, prefix in enumerate(upgrade.EXCLUDED_PREFIXES):
+            self.write_subset(lambda m: m["excluded_files"][index].update(reason="upstream_ci_not_runtime" if
+                                                                        prefix != ".github/" else "upstream_documentation_not_runtime"))
+            self.assert_failed(self.execute(), "excluded_inventory_mismatch")
+        self.assertFalse(self.root.exists())
+
+    def test_retained_optional_source_is_byte_exact_not_just_required_files(self):
+        original = dict(self.bodies)
+        del self.bodies["runtime-extra.txt"]
+        self.write_subset()
+        self.assert_failed(self.execute(), "parent_inventory_mismatch")
+        self.bodies = dict(original, **{"runtime-extra.txt": b"changed"})
+        self.write_subset()
+        self.assert_failed(self.execute(), "parent_inventory_mismatch")
+        self.bodies = dict(original, **{"arbitrary-new.txt": b"new"})
+        self.write_subset()
+        self.assert_failed(self.execute(), "parent_inventory_mismatch")
+        self.assertFalse(self.root.exists())
+
+    def test_development_files_cannot_be_retained_or_overlap_the_two_lists(self):
+        self.bodies[self.excluded[0]["path"]] = b"excluded development fixture"
+        self.write_subset()
+        self.assert_failed(self.execute(), "contains_development_asset")
+        self.assertFalse(self.root.exists())
+
+    def test_inventory_order_is_irrelevant_but_failed_install_and_source_checks_remain(self):
+        self.write_subset(lambda m: (m["files"].reverse(), m["excluded_files"].reverse()))
+        self.runner.fail_step = "dependencies"
+        result = self.execute()
+        self.assert_failed(result, "dependencies")
+        self.runner.fail_step = None
+        recovered = self.execute(dict(self.request, attempt_id="next", recovery_from="first"))
+        self.assertTrue(recovered["status_ok"], recovered)
+        (Path(recovered["candidate_path"]) / "repo/runtime-extra.txt").write_bytes(b"changed")
+        self.assert_failed(self.execute(dict(self.request, attempt_id="next")), "installed_source_changed")
+
+
 class NativeAdapterTests(unittest.TestCase):
     def test_isolated_python_explicit_no_bytecode_flag_prevents_source_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -918,7 +1028,8 @@ class PackagedPolicyTests(unittest.TestCase):
                 for relative, key in ((upgrade.SOURCE_ARCHIVE, "archive_sha256"),
                                       (upgrade.SOURCE_MANIFEST, "manifest_sha256")):
                     path = package / relative
-                    path.write_bytes(b"package binding fixture")
+                    path.write_bytes(json.dumps({"schema": upgrade.SOURCE_SCHEMA}).encode() if
+                                     relative == upgrade.SOURCE_MANIFEST else b"package binding fixture")
                     policy["prepared_archive"][key] = upgrade._file_sha(path)
             (package / upgrade.POLICY_FILE).write_text(json.dumps(policy))
             manifest = {"package_hash": "a" * 64, "source_hash": "b" * 64,
@@ -946,10 +1057,11 @@ class PackagedPolicyTests(unittest.TestCase):
                     self.assertEqual(loaded["prepared_archive"], policy["prepared_archive"])
                     for relative in (upgrade.SOURCE_ARCHIVE, upgrade.SOURCE_MANIFEST):
                         path = package / relative
+                        original = path.read_bytes()
                         path.write_bytes(b"tampered")
                         with self.assertRaisesRegex(ValueError, "required_package_file_unbound"):
                             upgrade.load_packaged_policy(worker)
-                        path.write_bytes(b"package binding fixture")
+                        path.write_bytes(original)
                 pointer_path.write_text(json.dumps(dict(pointer, task_pinned_manifest_identity_hash="unbound")))
                 with self.assertRaisesRegex(ValueError, "activation_binding"):
                     upgrade.load_packaged_policy(worker)
@@ -982,6 +1094,29 @@ def extracted_handler():
 
 
 class ActualArchiveTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("QF_TEST_PREPARED_SOURCE_DIR"), "explicit local r3 fixture directory required")
+    def test_actual_hub_r3_exact_partition_and_full_extraction(self):
+        source = Path(os.environ["QF_TEST_PREPARED_SOURCE_DIR"])
+        pins = {"archive_sha256": "2ec28f98ccf9260aae931f70a7696527a044bf4fac4db951f7260ddf8cf36461",
+                "manifest_sha256": "a9a338696c35e692f3102aab4e86a8a5f28aac10890b6adb9bcc70b4961cf9a8"}
+        with tempfile.TemporaryDirectory() as tmp:
+            package = Path(tmp).resolve()
+            (package / "freqtrade-staged").mkdir()
+            for original, relative in ((upgrade.RUNTIME_ARCHIVE_NAME, upgrade.SOURCE_ARCHIVE),
+                                       (upgrade.RUNTIME_ARCHIVE_NAME.replace(".zip", ".json"), upgrade.SOURCE_MANIFEST)):
+                shutil.copyfile(source / original, package / relative)
+            with mock.patch.object(upgrade, "__file__", str(package / SOURCE.name)):
+                archive, raw, files = upgrade._archive_inputs({"prepared_archive": pins})
+            self.assertEqual(len(files), 417)
+            self.assertEqual(len(json.loads(raw)["excluded_files"]), 365)
+            self.assertEqual(sum(row["size_bytes"] for row in files.values()), 5918664)
+            self.assertEqual(archive.stat().st_size, 932023)
+            repo = package / "repo"
+            upgrade._extract_source(archive, repo, files)
+            self.assertEqual(upgrade._archive_source_check(repo, files), {})
+            self.assertEqual((repo / "ft_client/LICENSE").read_bytes(), (repo / "LICENSE").read_bytes())
+            self.assertFalse(any(name.startswith(tuple(upgrade.EXCLUDED_PREFIXES)) for name in files))
+
     @unittest.skipUnless(os.environ.get("QF_TEST_PREPARED_SOURCE_DIR"), "explicit local r2 fixture directory required")
     def test_actual_hub_r2_hashes_full_extraction_and_license_normalization(self):
         source = Path(os.environ["QF_TEST_PREPARED_SOURCE_DIR"])
@@ -999,6 +1134,9 @@ class ActualArchiveTests(unittest.TestCase):
             self.assertEqual(sum(row["size_bytes"] for row in files.values()), 58597324)
             self.assertEqual(archive.stat().st_size, 42776937)
             self.assertEqual(upgrade._sha(raw), pins["manifest_sha256"])
+            self.assertEqual(upgrade._sha(upgrade._json_bytes(sorted(json.loads(raw)["files"],
+                                                                   key=lambda row: row["path"]))),
+                             upgrade.PARENT_INVENTORY_SHA256)
             repo = package / "repo"
             upgrade._extract_source(archive, repo, files)
             self.assertEqual(upgrade._archive_source_check(repo, files), {})

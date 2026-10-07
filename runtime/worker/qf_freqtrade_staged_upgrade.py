@@ -42,6 +42,14 @@ Prepared archive alternative (no Git executable, same existing handler):
   egg-info files may be generated; their hashes are frozen with the READY state.
   Patch and manifest are preserved, with a durable extraction receipt and full
   existing subprocess/pip logs. No production routing or activation is added.
+* r3 uses RUNTIME_SOURCE_SCHEMA and RUNTIME_ARCHIVE_NAME. All r2 fields remain;
+  add source_scope="runtime_without_development_assets", parent_archive_sha256,
+  and excluded_files entries {path,size_bytes,sha256,reason}. EXCLUDED_PREFIXES
+  fixes each permitted prefix and its exact reason. Only these prefixes are
+  omitted, all their files must be listed, and every other r2 file is retained
+  byte-identically. The sorted combined inventory must hash to the fixed r2
+  inventory digest (computed from the hash-verified original r2 manifest).
+  No extra package files, policy or task fields are needed. r2/Git are unchanged.
 
 Existing delivery route (not executed by this module):
 1. The existing authenticated claim/lease task ``worker_self_update`` supplies
@@ -111,6 +119,18 @@ SOURCE_ARCHIVE = "freqtrade-staged/source.zip"
 SOURCE_MANIFEST = "freqtrade-staged/source-manifest.json"
 SOURCE_SCHEMA = "qf_pinned_freqtrade_source_archive_v1"
 SOURCE_ARCHIVE_NAME = "freqtrade-2026.9-qf-patched-source-r2.zip"
+RUNTIME_SOURCE_SCHEMA = "qf_pinned_freqtrade_runtime_source_archive_v1"
+RUNTIME_ARCHIVE_NAME = "freqtrade-2026.9-qf-runtime-source-r3.zip"
+PARENT_ARCHIVE_SHA256 = "6c00847d491ffa648331878fd8badebde18308e0fa237764c3262583aff29ab2"
+# sha256(_json_bytes(sorted(r2_manifest['files'], key=lambda row: row['path'])))
+# Original r2 manifest SHA256: f0bfca4a3c2065698aebc2f02736179434cccfe9f530da6f7b5571a1a413ef1d
+PARENT_INVENTORY_SHA256 = "9cd3c23516e714f6d5aabc3389463ad1cb916b15c8cd15992574fe20c40f8219"
+EXCLUDED_PREFIXES = {
+    "build_helpers/": "upstream_build_helpers_not_used_by_pinned_windows_pip_install",
+    "tests/": "upstream_development_tests_not_runtime",
+    "docs/": "upstream_documentation_not_runtime",
+    ".github/": "upstream_ci_not_runtime",
+}
 BOT_SHA256 = "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294"
 MAX_SOURCE_BYTES = 128 * 1024 ** 2
 MAX_SOURCE_FILES = 10000
@@ -350,13 +370,18 @@ def _archive_inputs(policy):
     raw = path.read_bytes()
     _need(_sha(raw) == pins["manifest_sha256"], "prepared_source_manifest_changed")
     manifest = json.loads(raw, object_pairs_hook=_unique_json)
-    expected = {"schema": SOURCE_SCHEMA, "official_repo": OFFICIAL_REPO, "tag": TAG,
+    subset = isinstance(manifest, dict) and manifest.get("schema") == RUNTIME_SOURCE_SCHEMA
+    expected = {"schema": RUNTIME_SOURCE_SCHEMA if subset else SOURCE_SCHEMA,
+                "official_repo": OFFICIAL_REPO, "tag": TAG,
                 "commit": COMMIT, "patch_sha256": PATCH_SHA256, "bot_sha256": BOT_SHA256,
-                "only_patched_file": BOT_FILE, "archive": SOURCE_ARCHIVE_NAME,
+                "only_patched_file": BOT_FILE, "archive": RUNTIME_ARCHIVE_NAME if subset else SOURCE_ARCHIVE_NAME,
                 "archive_sha256": pins["archive_sha256"]}
+    if subset:
+        expected.update(source_scope="runtime_without_development_assets",
+                        parent_archive_sha256=PARENT_ARCHIVE_SHA256)
     _need(isinstance(manifest, dict) and set(manifest) == set(expected) |
           {"files", "normalizations", "archive_bytes", "unpacked_bytes",
-           "git_metadata_included", "secrets_or_live_state_included"}
+           "git_metadata_included", "secrets_or_live_state_included"} | ({"excluded_files"} if subset else set())
           and all(manifest.get(key) == value for key, value in expected.items()),
           "prepared_source_identity_mismatch")
     _need(manifest["git_metadata_included"] is False and manifest["secrets_or_live_state_included"] is False
@@ -391,7 +416,33 @@ def _archive_inputs(policy):
           "source_totals_or_bot_mismatch")
     _need(all(files[LICENSE_FILE][key] == files["LICENSE"][key] for key in ("size_bytes", "sha256")),
           "materialized_license_mismatch")
+    if subset:
+        _check_runtime_subset(manifest, files)
     return archive, raw, files
+
+
+def _check_runtime_subset(manifest, files):
+    """Prove an exact partition of the pinned r2 inventory, not a new source tree."""
+    _need(not any(name.startswith(tuple(EXCLUDED_PREFIXES)) for name in files),
+          "runtime_subset_contains_development_asset")
+    excluded = manifest.get("excluded_files")
+    _need(isinstance(excluded, list) and 0 < len(excluded) <= MAX_SOURCE_FILES - len(files),
+          "excluded_inventory_mismatch")
+    seen = {name.casefold() for name in files}
+    combined = list(files.values())
+    for row in excluded:
+        _need(isinstance(row, dict) and set(row) == {"path", "size_bytes", "sha256", "reason"},
+              "excluded_file_fields")
+        name = _source_name(row["path"])
+        reason = next((reason for prefix, reason in EXCLUDED_PREFIXES.items() if name.startswith(prefix)), None)
+        _need(name.casefold() not in seen and reason is not None and row["reason"] == reason and
+              type(row["size_bytes"]) is int and 0 <= row["size_bytes"] <= MAX_SOURCE_BYTES and
+              isinstance(row["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]),
+              "excluded_inventory_mismatch")
+        seen.add(name.casefold())
+        combined.append({key: row[key] for key in ("path", "size_bytes", "sha256")})
+    _need(_sha(_json_bytes(sorted(combined, key=lambda row: row["path"]))) == PARENT_INVENTORY_SHA256,
+          "runtime_subset_parent_inventory_mismatch")
 
 
 def _extract_source(archive, repo, files):
@@ -745,6 +796,7 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
         source_files = None
         if archive_mode:
             archive, source_manifest, source_files = _archive_inputs(policy)
+            archive_manifest = json.loads(source_manifest)
         for key in (("python_executable",) if archive_mode else ("python_executable", "git_executable")):
             _assert_plain(_local_path(policy[key]))
             _need(_local_path(policy[key]).is_file(), "configured_executable_missing")
@@ -760,7 +812,12 @@ def execute_staged_upgrade(task_id, params, policy, *, run_process, worker=None)
         if archive_mode:
             evidence.update(source_mode="prepared_archive", prepared_archive=policy["prepared_archive"],
                             source_manifest_path=str(candidate / "source-manifest.json"),
-                            source_file_count=len(source_files), source_provenance="authenticated_reviewed_hub_package")
+                            source_file_count=len(source_files), source_provenance="authenticated_reviewed_hub_package",
+                            source_scope=archive_manifest.get("source_scope", "full_pinned_source"),
+                            excluded_file_count=len(archive_manifest.get("excluded_files", [])))
+            if archive_manifest["schema"] == RUNTIME_SOURCE_SCHEMA:
+                evidence.update(parent_archive_sha256=PARENT_ARCHIVE_SHA256,
+                                parent_inventory_sha256=PARENT_INVENTORY_SHA256)
         observed = _volume_probe(run_process)
         evidence["volume_before"] = observed
         _check_volume(observed, request, policy, installing=not candidate.exists())
