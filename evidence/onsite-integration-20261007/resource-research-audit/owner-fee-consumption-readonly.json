@@ -1,0 +1,77 @@
+{
+  "observed_at": "2026-10-07T02:09:47.531960+00:00",
+  "path": "/opt/quant-fabric/09_configs/hermes/kanban.db",
+  "mode": "ro+immutable; WAL zero before and after",
+  "queries": {
+    "same_key_all_statuses": {
+      "sql": "SELECT id,status,idempotency_key,started_at,current_run_id,worker_pid,claim_lock,result FROM tasks WHERE idempotency_key=? LIMIT 31",
+      "params": [
+        "source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2"
+      ],
+      "rows": [
+        {
+          "id": "t_9174d027",
+          "status": "blocked",
+          "idempotency_key": "source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2",
+          "started_at": null,
+          "current_run_id": null,
+          "worker_pid": null,
+          "claim_lock": null,
+          "result": null
+        }
+      ],
+      "row_count": 1,
+      "projection_sha256": "e20f86b9b1e19906d7dcaf0a1a19d15786c08b7ce9e88a749f993c57824f3fa1"
+    },
+    "same_owner_controlled_events": {
+      "sql": "SELECT id,task_id,kind,payload,created_at FROM task_events WHERE kind=? AND json_extract(payload,'$.owner_approval')=? ORDER BY id LIMIT 31",
+      "params": [
+        "source24_owner_call_v1",
+        "Sentinel_0dd045ae9c8881918ef82bdeeb4eb9c2"
+      ],
+      "rows": [],
+      "row_count": 0,
+      "projection_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "original_task_all_events": {
+      "sql": "SELECT id,task_id,kind,payload,created_at FROM task_events WHERE task_id=? ORDER BY id LIMIT 31",
+      "params": [
+        "t_9174d027"
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "task_id": "t_9174d027",
+          "kind": "created",
+          "payload": "{\"assignee\": null, \"status\": \"blocked\", \"parents\": [], \"creator_task_id\": null, \"tenant\": null, \"workspace_kind\": \"scratch\", \"workspace_path\": null, \"branch_name\": null, \"project_id\": null, \"skills\": null, \"goal_mode\": null, \"model_override\": null, \"provider_override\": null}",
+          "created_at": 1791318485
+        },
+        {
+          "id": 2,
+          "task_id": "t_9174d027",
+          "kind": "blocked",
+          "payload": "{\"reason\": \"initial_status\", \"status\": \"blocked\", \"actor\": \"user\"}",
+          "created_at": 1791318485
+        }
+      ],
+      "row_count": 2,
+      "projection_sha256": "4dcbc381a23947d2c5396611e54048005da1543802e1bf60861c36b5177f7ae2"
+    },
+    "original_task_runs": {
+      "sql": "SELECT id,task_id,status,started_at,ended_at,outcome FROM task_runs WHERE task_id=? ORDER BY id LIMIT 31",
+      "params": [
+        "t_9174d027"
+      ],
+      "rows": [],
+      "row_count": 0,
+      "projection_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "no_hmac_or_secret_read": true,
+  "native_body": {
+    "bytes": 6279,
+    "sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d"
+  },
+  "stat_stable": true,
+  "cash_billing": "NOT_READ_UNKNOWN; event absence is not an account balance"
+}

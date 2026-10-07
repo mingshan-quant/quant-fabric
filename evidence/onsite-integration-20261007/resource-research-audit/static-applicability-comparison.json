@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-10-07T02:08:50.313251+00:00",
+  "authority": "STATIC_DATA_AND_SOURCE_COMPARISON_ONLY_NOT_RUNTIME_OR_HERMES_DECISION",
+  "installed_source_sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+  "installed_source_lines": [
+    264,
+    268
+  ],
+  "wrapper_sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+  "scope_policy": {
+    "bytes": 5261,
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "constructed_policy_ref": {
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "exact_dict_equality": false,
+  "reason": "extra bytes field in signed scope.policy; installed resolve demands exact equality to path+sha256 only",
+  "target_candidate_sha256": "fa115249b75138f82eafc6d19864c4c1bb6c60b296535d23a6afcef01f8ab72d",
+  "accepted_replacement_migration_sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+  "candidate_covered_by_that_source_pin": false,
+  "executed_original_consumer": false,
+  "no_new_acceptance": true
+}

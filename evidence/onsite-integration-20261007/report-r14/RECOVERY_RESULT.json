@@ -1,0 +1,171 @@
+{
+  "schema": "quant-fabric/r14-captured-real-code-recovery/1",
+  "status": "PASS_LOADED_OLD_NEW_RECOVERED_OLD",
+  "at_utc": "2026-10-07T02:13:58.561842+00:00",
+  "interpreter": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+  "pid": 3606252,
+  "isolation": {
+    "net_namespace": "net:[4026532353]",
+    "probes": {
+      "inet_socket": {
+        "blocked": true,
+        "errno": 97
+      },
+      "external_write": {
+        "blocked": true,
+        "errno": 30
+      }
+    }
+  },
+  "scope": "ISOLATED_TEMPORARY_COPY_REAL_CODE_NOT_PRODUCTION",
+  "lock_descriptor_rebound_to_isolated_directory": true,
+  "source_pins_unchanged": true,
+  "old": {
+    "files": {
+      "operating_report.py": {
+        "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+        "size_bytes": 91934
+      },
+      "reporting_dimensions.py": {
+        "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+        "size_bytes": 41637
+      },
+      "reporting_evidence.py": {
+        "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+        "size_bytes": 15597
+      },
+      "reporting_front.py": {
+        "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+        "size_bytes": 8687
+      },
+      "reporting_snapshot.py": {
+        "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+        "size_bytes": 69037
+      }
+    },
+    "generation": "new",
+    "semantics": "VERIFIED_BYTES_CAPTURED_BEFORE_EXECUTION_NOT_NEW_ACCEPTANCE",
+    "source_paths": {
+      "operating_report.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/operating_report.py",
+      "reporting_dimensions.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_dimensions.py",
+      "reporting_evidence.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_evidence.py",
+      "reporting_front.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_front.py",
+      "reporting_snapshot.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_snapshot.py"
+    },
+    "spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879"
+  },
+  "publish": {
+    "status": "ACTIVE_NEW",
+    "spec_id": "e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a",
+    "previous_spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+    "code_closure": {
+      "operating_report.py": {
+        "sha256": "f3f803834988d36ffe530380d8436cd8a68cee22bb1b2ef38e27d02d82c46ed7",
+        "size_bytes": 105470
+      },
+      "reporting_snapshot.py": {
+        "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+        "size_bytes": 71248
+      },
+      "reporting_dimensions.py": {
+        "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+        "size_bytes": 42065
+      },
+      "reporting_evidence.py": {
+        "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+        "size_bytes": 33709
+      },
+      "reporting_front.py": {
+        "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+        "size_bytes": 14283
+      }
+    },
+    "production_acceptance": "NOT_CREATED_BY_THIS_PROTOCOL"
+  },
+  "new": {
+    "files": {
+      "operating_report.py": {
+        "sha256": "f3f803834988d36ffe530380d8436cd8a68cee22bb1b2ef38e27d02d82c46ed7",
+        "size_bytes": 105470
+      },
+      "reporting_dimensions.py": {
+        "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+        "size_bytes": 42065
+      },
+      "reporting_evidence.py": {
+        "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+        "size_bytes": 33709
+      },
+      "reporting_front.py": {
+        "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+        "size_bytes": 14283
+      },
+      "reporting_snapshot.py": {
+        "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+        "size_bytes": 71248
+      }
+    },
+    "generation": "new",
+    "semantics": "VERIFIED_BYTES_CAPTURED_BEFORE_EXECUTION_NOT_NEW_ACCEPTANCE",
+    "source_paths": {
+      "operating_report.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/new/operating_report.py",
+      "reporting_dimensions.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/new/reporting_dimensions.py",
+      "reporting_evidence.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/new/reporting_evidence.py",
+      "reporting_front.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/new/reporting_front.py",
+      "reporting_snapshot.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/new/reporting_snapshot.py"
+    },
+    "spec_id": "e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a"
+  },
+  "recover": {
+    "phase": "RECOVERED_PRIOR_FULL_CLOSURE",
+    "pid": 3606252,
+    "status": "RECOVERED_PRIOR_FULL_CLOSURE",
+    "inflight_new": "RETAINS_CAPTURED_COMPLETE_CLOSURE"
+  },
+  "restored": {
+    "files": {
+      "operating_report.py": {
+        "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+        "size_bytes": 91934
+      },
+      "reporting_dimensions.py": {
+        "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+        "size_bytes": 41637
+      },
+      "reporting_evidence.py": {
+        "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+        "size_bytes": 15597
+      },
+      "reporting_front.py": {
+        "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+        "size_bytes": 8687
+      },
+      "reporting_snapshot.py": {
+        "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+        "size_bytes": 69037
+      }
+    },
+    "generation": "old",
+    "semantics": "VERIFIED_BYTES_CAPTURED_BEFORE_EXECUTION_NOT_NEW_ACCEPTANCE",
+    "source_paths": {
+      "operating_report.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/old/operating_report.py",
+      "reporting_dimensions.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/old/reporting_dimensions.py",
+      "reporting_evidence.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/old/reporting_evidence.py",
+      "reporting_front.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/old/reporting_front.py",
+      "reporting_snapshot.py": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab/run-001/lab/10_scripts/.qf-report-closure/e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a/generations/old/reporting_snapshot.py"
+    },
+    "spec_id": "e5e904d6c3edd38ffd9a27f5d5e128c1935c20803b57c22a7866481d4edd281a"
+  },
+  "production_write": false,
+  "send_or_generate": false,
+  "paid_calls": 0,
+  "source_references": [
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/owner-fee-source.json",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/runtime825a.json",
+    "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/source-bindings.json",
+    "04_reports/github_delivery_receiver_install/receipt.json",
+    "04_reports/github_delivery_receiver_install/transaction-2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3.json"
+  ],
+  "input_pointer_installed_and_recovered_to_absent": true,
+  "original_report_replay_result_is_separate": true
+}

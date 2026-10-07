@@ -1,0 +1,191 @@
+{
+  "verified_at": "2026-10-07T02:14:03.483375+00:00",
+  "scope": "artifact integrity and source consistency only, not formal acceptance",
+  "embedded_original_checks": [
+    {
+      "path": "evidence/g1-governance-applicability-r1-20261007/APPLICABILITY.md",
+      "sha256_match": true
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/mechanism-question.json",
+      "sha256_match": true
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/execution-contract.json",
+      "sha256_match": true
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/consumption-result.json",
+      "sha256_match": true
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/consumer-material-map.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/daily-r11-integration-20261007/original-sources/owner-fee-source.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/native-kanban-readonly-20261007/onsite-handoff.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/source24-zero-egress-compat-r7-onsite-20261007/onsite-blocked-receipt.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/source24-zero-egress-compat-r7-onsite-20261007/onsite-second-blocked-receipt.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/hermes-governance-readonly-20261007/fee-status-readback.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/decision.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/resource.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/receiving.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/qualification/registration/registration-qualification.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/qualification/registration/accepted-registry-event.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/registration-intent.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/publication.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/decision.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/.finite-consumed/decision-803b7e36d623d8c5750a4dda66791716cecf3bb48d2197debb31cc4b742e43a5.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/.finite-consumed/resource-789c709f1a886e45f40099c999ee5888e70758083567102aab34a9d0ab8854a0.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/14_ledgers/research_development_supply_state.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+      "sha256_match": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "sha256_match": true
+    }
+  ],
+  "errors": [],
+  "policy_plan_decision_equal": true,
+  "files": [
+    {
+      "file": "AUDIT_REPORT.md",
+      "size_bytes": 16907,
+      "sha256": "81df416e9c16271eae5c4ef6e298183a3b319a26da7f071977cb17baf8ff849c"
+    },
+    {
+      "file": "SOURCE_INDEX.json",
+      "size_bytes": 18854,
+      "sha256": "43fdb945ba2b0605f393f6ad80a6757487eba516937ac24c48e7f30f70f5b865"
+    },
+    {
+      "file": "cached-cloud-candidate-originals.json",
+      "size_bytes": 44294,
+      "sha256": "af6c28541b84a76798f790f7362a1e3c7c93f246e9c9cd8ccfe9ec948e1ab04e"
+    },
+    {
+      "file": "controlled-consumption-source.json",
+      "size_bytes": 5289,
+      "sha256": "66099f813b5b67a45234a58cca1ec7cebc25d993d9afce8bd59c53a2fb3aa9cf"
+    },
+    {
+      "file": "funding-member-readonly.json",
+      "size_bytes": 593,
+      "sha256": "64c097d2ea1cdf54e62c22ef8da01c3ef3387dab836e3f53b0ed7a19b6c47686"
+    },
+    {
+      "file": "local-owner-and-refusals.json",
+      "size_bytes": 29794,
+      "sha256": "ec172d9000a5bfdbdaf0a7fa4ddca2e195998d7bed27fcd27d1b5015309273d8"
+    },
+    {
+      "file": "owner-fee-consumption-readonly.json",
+      "size_bytes": 3065,
+      "sha256": "7ab27c79e52e080f07752edaceb06ba3f460e85b0306a11ea106e53fed2b3284"
+    },
+    {
+      "file": "remote-core-originals.json",
+      "size_bytes": 99968,
+      "sha256": "bffc48e94087cd2a08ece6864dcd973736a74406146d4e2a1376e2c168b67df0"
+    },
+    {
+      "file": "remote-material-identities.json",
+      "size_bytes": 61156,
+      "sha256": "bd89c220254418620f85afa617255af99e8141894f02688cb624cf00fc9cca53"
+    },
+    {
+      "file": "remote-source-and-reservations.json",
+      "size_bytes": 37369,
+      "sha256": "ee0b30af4c63122c64213bcb291fd7c4a107b923fa590470563faf8c8362d2b7"
+    },
+    {
+      "file": "request001-canonical-exact-commit.json",
+      "size_bytes": 1349,
+      "sha256": "3d6132cbdcd6a765beb362b38927c049349af2595436db0629528c6dcd69f896"
+    },
+    {
+      "file": "static-applicability-comparison.json",
+      "size_bytes": 1301,
+      "sha256": "9390e4ae6f0c6e9d9b40d92b52012960daaea4264d76325916323bcc663e1b25"
+    },
+    {
+      "file": "t_9174d027-readonly-snapshot.json",
+      "size_bytes": 9652,
+      "sha256": "bd6bd9689d1ac30f030e2852af7102a01f615018ce4e289a03847f09b1d16169"
+    }
+  ]
+}

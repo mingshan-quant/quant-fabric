@@ -1,0 +1,92 @@
+{
+  "mode": "ro+immutable, WAL zero",
+  "observed_at": "2026-10-07T02:03:20.043650+00:00",
+  "path": "/opt/quant-fabric/09_configs/hermes/kanban.db",
+  "queries": {
+    "task_attachments": {
+      "limit": 31,
+      "rows": [],
+      "sql": "SELECT * FROM task_attachments WHERE task_id=? LIMIT 31"
+    },
+    "task_comments": {
+      "limit": 31,
+      "rows": [],
+      "sql": "SELECT * FROM task_comments WHERE task_id=? LIMIT 31"
+    },
+    "task_events": {
+      "limit": 31,
+      "rows": [
+        {
+          "created_at": 1791318485,
+          "id": 1,
+          "kind": "created",
+          "payload": "{\"assignee\": null, \"status\": \"blocked\", \"parents\": [], \"creator_task_id\": null, \"tenant\": null, \"workspace_kind\": \"scratch\", \"workspace_path\": null, \"branch_name\": null, \"project_id\": null, \"skills\": null, \"goal_mode\": null, \"model_override\": null, \"provider_override\": null}",
+          "run_id": null,
+          "task_id": "t_9174d027"
+        },
+        {
+          "created_at": 1791318485,
+          "id": 2,
+          "kind": "blocked",
+          "payload": "{\"reason\": \"initial_status\", \"status\": \"blocked\", \"actor\": \"user\"}",
+          "run_id": null,
+          "task_id": "t_9174d027"
+        }
+      ],
+      "sql": "SELECT * FROM task_events WHERE task_id=? LIMIT 31"
+    },
+    "task_runs": {
+      "limit": 31,
+      "rows": [],
+      "sql": "SELECT * FROM task_runs WHERE task_id=? LIMIT 31"
+    },
+    "tasks": {
+      "limit": 31,
+      "rows": [
+        {
+          "assignee": null,
+          "block_kind": null,
+          "block_recurrences": 0,
+          "body": "Source24 specific governance request, locator correction R2 before first registration. Same original Mission and engineering task.\n\n{\n  \"accepted_wrapper\": {\n    \"path\": \"04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json\",\n    \"sha256\": \"f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9\"\n  },\n  \"action\": \"Compare exact fa115249 policy-reference-r1 source and complete fixed target against accepted f65722 migration wrapper. Return APPLICABLE_EXISTING_ACCEPTANCE, REQUIRES_NEW_ACCEPTANCE, or REJECT with reasons and separate Source24 runtime/research conditions.\",\n  \"batch\": \"g1g2-ascent-20260926\",\n  \"candidate_source\": {\n    \"installed_target\": \"10_scripts/research_supply_migration.py\",\n    \"repo_path\": \"candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/policy-reference-r1/candidate/research_supply_migration.py\",\n    \"sha256\": \"fa115249b75138f82eafc6d19864c4c1bb6c60b296535d23a6afcef01f8ab72d\",\n    \"size_bytes\": 40229\n  },\n  \"constructed_before_own_future_receipt\": true,\n  \"dispatch_qualified\": false,\n  \"engineering_finding\": {\n    \"authority\": \"UNSIGNED_BUILDER_ANALYSIS_NOT_HERMES_DECISION\",\n    \"classification\": \"REQUIRES_NEW_ACCEPTANCE_FOR_CHANGED_HASH_SCOPE\",\n    \"evidence\": \"Original accepted scope binds 4732b760; candidate binds fa115249 and changes all referencing descriptor hashes. Old accepted wrapper cannot be treated as accepting these new bytes.\"\n  },\n  \"execution_readiness\": \"HELD_ORIGINAL_ENTRY_CUMULATIVE_CAP_AND_CHARGED_OUTPUT_SEMANTICS_NOT_VERIFIED\",\n  \"fee_source\": {\n    \"path\": \"../source24-native-request-r1-20261007/owner-fee-source.json\",\n    \"sha256\": \"0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5\"\n  },\n  \"financial_amount_approved\": true,\n  \"locator_revision\": {\n    \"candidate_and_scope_unchanged\": true,\n    \"first_registration_only_after_original_writer_checks_all_same_key_records_including_archived_and_UNKNOWN\": true,\n    \"if_any_old_record_exists\": \"HOLD original version handling; do not overwrite/autoarchive/newkey/duplicate/create\",\n    \"old_first_registration\": \"No Cloud native submission; global absence must be proved by original affected single writer\",\n    \"original_request_sha256\": \"764f6694e639d1a47b631b3a2493870de64865b922e10264d466f38b61dfdfb0\",\n    \"version\": \"r2\"\n  },\n  \"mission\": \"CODEX-QUANT-ROOT-ASCENT-20260909\",\n  \"optional_model_contract\": {\n    \"actual_cash_cost\": null,\n    \"complete_final_body\": \"Original BudgetGuard validates final HTTPX body, route, model, tools=[] and marker. Source collection occurs before send; no followup/summary/continuation allowed.\",\n    \"conditional_maximum\": \"1,000,000*2/1,000,000 + 8192*8/1,000,000 = 2.065536 CNY only if official model context and max_tokens cover all charged input/output; qualify before send\",\n    \"conservative_peak_rates_cny_per_million\": {\n      \"input_cache_miss\": \"2\",\n      \"output\": \"8\"\n    },\n    \"expires_at\": \"2026-10-07T04:00:00Z\",\n    \"guard_limit\": \"Per-process sent counter is not global Owner-grant consumption. Original single exclusive durable intent/cap must be validated before start; UNKNOWN stays spent. No old research resource or two spent probes reused.\",\n    \"input_context_tokens_ceiling\": 1000000,\n    \"max_complete_request_body_bytes\": 131072,\n    \"max_output_tokens\": 8192,\n    \"maximum_total_cny\": \"3.00\",\n    \"original_guard\": {\n      \"repo_path\": \"evidence/governance-migration-20261005-r1/outbound_budget.py\",\n      \"sha256\": \"952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903\",\n      \"source_commit\": \"3450ee1d7211e929a682fc96ac7281a8babc966f\"\n    },\n    \"output_cap_complete_provider_semantics\": \"NOT_VERIFIED_IN_THIS_CLOUD; thinking-mode documentation fetch timed out; not silently inferred\",\n    \"physical_requests\": 1,\n    \"price_read_in_this_turn\": true,\n    \"price_receipt_recorded_utc\": \"2026-10-06T20:03:04.674228+00:00\",\n    \"price_source\": \"https://api-docs.deepseek.com/zh-cn/quick_start/pricing/\",\n    \"retries\": 0,\n    \"wait_seconds\": 150\n  },\n  \"original_task_id\": \"01a0fea2-92db-7268-a6ac-326d6661102f\",\n  \"production_execution\": false,\n  \"provider_worker_calls\": 0,\n  \"questions\": [\n    \"Can original authorized deterministic verification issue an applicable decision without a new model?\",\n    \"Does any original signed acceptance apply to this exact new scope? If not, require the original independent Hermes acceptance, never reuse old signature.\",\n    \"Which real remaining finite research resource records, current policy and runtime gates apply after acceptance? Policy validity is not remaining balance or002 release.\"\n  ],\n  \"request002_released\": false,\n  \"request_id\": \"source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2\",\n  \"schema\": \"quant-fabric/source24-governance-native-request/1\",\n  \"start_state\": \"REQUEST_PREPARED_NOT_SUBMITTED\",\n  \"target_manifest\": {\n    \"path\": \"target-manifest.unsigned.r2.json\",\n    \"sha256\": \"33db54277c81b9443e89a298f97ff1a58b2f4562b06c4dfba9dff412f70b3e92\"\n  },\n  \"terminal_contract\": {\n    \"actual_turn_reason\": [\n      \"text_response(finish_reason=stop)\",\n      \"completed\",\n      \"end_turn\",\n      \"stop\"\n    ],\n    \"independent_provider_finish_reason\": \"stop\",\n    \"reject\": [\n      \"length\",\n      \"max_iterations_reached\",\n      \"timeout\",\n      \"interrupted\",\n      \"incomplete\",\n      \"tool_call_or_missing_provider_stop\"\n    ],\n    \"require_complete_decision_json\": true,\n    \"sdk_completed\": true,\n    \"sdk_failed\": false,\n    \"signed_acceptance\": \"Separate real original consumer, never generated by Builder\"\n  }\n}\n\nUse corrected target-manifest.unsigned.r2.json and original immutable payload members. Persist only when the original writer has verified zero same-key records including archived, zero UNKNOWN mutation, existing qualified board/schema and exact body/target. Otherwise HOLD original version handling without new key/body overwrite or duplicate task. Blocked registration is not native dispatch, signed acceptance or expense authority.\n",
+          "branch_name": null,
+          "claim_expires": null,
+          "claim_lock": null,
+          "completed_at": null,
+          "completion_contract": "local-only",
+          "consecutive_failures": 0,
+          "created_at": 1791318485,
+          "created_by": "user",
+          "current_run_id": null,
+          "current_step_key": null,
+          "goal_max_turns": null,
+          "goal_mode": 0,
+          "id": "t_9174d027",
+          "idempotency_key": "source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2",
+          "last_failure_error": null,
+          "last_heartbeat_at": null,
+          "max_retries": 1,
+          "max_runtime_seconds": 150,
+          "model_override": null,
+          "priority": 0,
+          "project_id": null,
+          "provider_override": null,
+          "reasoning_effort": null,
+          "result": null,
+          "session_id": null,
+          "skills": null,
+          "started_at": null,
+          "status": "blocked",
+          "tenant": null,
+          "title": "Source24 policy-reference-r1 applicability review",
+          "worker_pid": null,
+          "worker_started_at": null,
+          "workflow_template_id": null,
+          "workspace_kind": "scratch",
+          "workspace_path": null
+        }
+      ],
+      "sql": "SELECT * FROM tasks WHERE id=? LIMIT 31"
+    }
+  },
+  "stat_stable": true
+}

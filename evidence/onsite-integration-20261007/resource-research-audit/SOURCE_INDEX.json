@@ -1,0 +1,352 @@
+{
+  "schema": "bounded-resource-research-audit/source-index/1",
+  "authority": "READONLY_AUDIT_NOT_ACCEPTANCE_OR_RESOURCE_DECISION",
+  "objects": [
+    {
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "size_bytes": 3236,
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "mtime_utc": "2026-08-24T15:50:55.307382+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "size_bytes": 8267,
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "mtime_utc": "2026-08-24T15:50:55.302382+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/decision.json",
+      "size_bytes": 9135,
+      "sha256": "c19d0d9ee0dd6667d57ab5a6f5642fb508fd5db006f56e7401c95a717b1ded43",
+      "mtime_utc": "2026-10-01T13:50:50.023153+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/resource.json",
+      "size_bytes": 2167,
+      "sha256": "8e562bffeb753239d75546a79cb0a914a4d5fe5fb8fc147393adac9231388c27",
+      "mtime_utc": "2026-10-01T13:50:49.988152+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/intake/native/receiving.json",
+      "size_bytes": 621,
+      "sha256": "87564b789ce77e83987af9e4d3f1b2ebe3da59ada95e3d32c839bf65e2527688",
+      "mtime_utc": "2026-10-01T13:50:50.056154+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/qualification/registration/registration-qualification.json",
+      "size_bytes": 7610,
+      "sha256": "1de99d66c04a2cd637337afd8fcde1325fb75eb266ba7f33c69082cd6b1d8be0",
+      "mtime_utc": "2026-10-01T13:57:09.557296+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/reports/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be/qualification/registration/accepted-registry-event.json",
+      "size_bytes": 1998,
+      "sha256": "ea1857243b957d9e5fdea1aec4be4282d64c19471e638964e0499a53376b1782",
+      "mtime_utc": "2026-10-01T13:57:09.548295+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/registration-intent.json",
+      "size_bytes": 31534,
+      "sha256": "641f88fbdec331d2a150b0797b8928d1a4d5ee548f0f5e78803cbb92eeb1f403",
+      "mtime_utc": "2026-10-01T13:57:15.932534+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/publication.json",
+      "size_bytes": 1137,
+      "sha256": "729e38edaa8c7bbf4b4b55280200a32b40c0f27f2b0e819bd4a5eddef8cf82f7",
+      "mtime_utc": "2026-10-01T13:57:28.638007+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "size_bytes": 5261,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "mtime_utc": "2026-10-01T13:57:22.043761+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/decision.json",
+      "size_bytes": 4048,
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "mtime_utc": "2026-10-01T14:15:44.806883+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/.finite-consumed/decision-803b7e36d623d8c5750a4dda66791716cecf3bb48d2197debb31cc4b742e43a5.json",
+      "size_bytes": 727,
+      "sha256": "a7587a7d4797db2dbc1a3539f8432e1e2943906b6c0792042339c3f6d3ab5985",
+      "mtime_utc": "2026-10-01T13:57:22.032761+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/.finite-consumed/resource-789c709f1a886e45f40099c999ee5888e70758083567102aab34a9d0ab8854a0.json",
+      "size_bytes": 727,
+      "sha256": "a7587a7d4797db2dbc1a3539f8432e1e2943906b6c0792042339c3f6d3ab5985",
+      "mtime_utc": "2026-10-01T13:57:22.037761+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "size_bytes": 10351,
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "mtime_utc": "2026-10-03T12:51:52.060445+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/14_ledgers/research_development_supply_state.json",
+      "size_bytes": 729,
+      "sha256": "08fc80daa9e96308a88d906fb3c7e10488d4ade63912c97be1d5c48776a42d2b",
+      "mtime_utc": "2026-10-01T14:15:44.811883+00:00",
+      "stat_stable": true,
+      "capture": "remote-core-originals.json",
+      "observed_at": "2026-10-07T02:05:27.064037+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "size_bytes": 9958,
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "pin_matches": true,
+      "mtime_utc": "2026-09-19T16:21:37.622289+00:00",
+      "capture": "remote-material-identities.json",
+      "observed_at": "2026-10-07T02:07:17.003567+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "size_bytes": 34657,
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "pin_matches": true,
+      "mtime_utc": "2026-09-20T01:31:01.537250+00:00",
+      "capture": "remote-material-identities.json",
+      "observed_at": "2026-10-07T02:07:17.003567+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+      "size_bytes": 10410,
+      "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+      "pin_matches": true,
+      "mtime_utc": "2026-10-03T12:51:52.019443+00:00",
+      "capture": "remote-material-identities.json",
+      "observed_at": "2026-10-07T02:07:17.003567+00:00"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/daily-r11-integration-20261007/original-sources/owner-fee-source.json",
+      "size_bytes": 1422,
+      "sha256": "0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5",
+      "capture": "local-owner-and-refusals.json",
+      "observed_at": "2026-10-07T02:08:14.276771+00:00"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/native-kanban-readonly-20261007/onsite-handoff.json",
+      "size_bytes": 15864,
+      "sha256": "f5a4e71ca0ba4e84b2a25ebf4912f22b20fe470da615c87966e3a6937cb60709",
+      "capture": "local-owner-and-refusals.json",
+      "observed_at": "2026-10-07T02:08:14.276771+00:00"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/source24-zero-egress-compat-r7-onsite-20261007/onsite-blocked-receipt.json",
+      "size_bytes": 4938,
+      "sha256": "8c6991cc381203fb83ee6c27c5a82a7190c08dee1ab1d7c7f5327d824e632d30",
+      "capture": "local-owner-and-refusals.json",
+      "observed_at": "2026-10-07T02:08:14.276771+00:00"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/source24-zero-egress-compat-r7-onsite-20261007/onsite-second-blocked-receipt.json",
+      "size_bytes": 2908,
+      "sha256": "71296e89046bdbbf7f0abf3625a7ca19ec496fca9618505bd39de0b352fe3389",
+      "capture": "local-owner-and-refusals.json",
+      "observed_at": "2026-10-07T02:08:14.276771+00:00"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/Codex/2026-10-03/task/hermes-governance-readonly-20261007/fee-status-readback.json",
+      "size_bytes": 1276,
+      "sha256": "49d263068c34d179633388c9f1a97098303472cb424245a2e3c68dd817e733cc",
+      "capture": "local-owner-and-refusals.json",
+      "observed_at": "2026-10-07T02:08:14.276771+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_finite_allocation.py",
+      "bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00",
+      "content_scope": "selected source excerpts, complete file hashed"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_supply_migration.py",
+      "bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00",
+      "content_scope": "selected source excerpts, complete file hashed"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_supply.py",
+      "bytes": 68335,
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00",
+      "content_scope": "selected source excerpts, complete file hashed"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00",
+      "content_scope": "selected source excerpts, complete file hashed"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_development_operational_allocation.py",
+      "bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00",
+      "content_scope": "selected source excerpts, complete file hashed"
+    },
+    {
+      "path": "evidence/g1-governance-applicability-r1-20261007/APPLICABILITY.md",
+      "bytes": 7406,
+      "sha256": "e9e4c65b317999f228bc060854f7abe1e11b43deab43eab0ab767469cde8e6e3",
+      "git_blob_sha1": "df7e758445ad1160fa59726ed7ad2f81c853d08d",
+      "capture": "cached-cloud-candidate-originals.json",
+      "observed_at": "2026-10-07T02:10:19.577590+00:00",
+      "git_commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a"
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/mechanism-question.json",
+      "bytes": 2732,
+      "sha256": "96bd56e5e5067f8c793e4438a8b4eb3e67a8986a44ef691862a8ee5b62ba762a",
+      "git_blob_sha1": "29c12c626b0fa4802bf86b255bd1d3122bd2a818",
+      "capture": "cached-cloud-candidate-originals.json",
+      "observed_at": "2026-10-07T02:10:19.577590+00:00",
+      "git_commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a"
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/execution-contract.json",
+      "bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "git_blob_sha1": "6ebe93c1289cf2a8a658605b6e2f5f878250c406",
+      "capture": "cached-cloud-candidate-originals.json",
+      "observed_at": "2026-10-07T02:10:19.577590+00:00",
+      "git_commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a"
+    },
+    {
+      "path": "evidence/source24-native-request-r1-20261007/consumption-result.json",
+      "bytes": 21869,
+      "sha256": "62a37f5559c5aed6eaac2fa2aad0be69a63adc7bfb764c57d5c09e626d870b83",
+      "git_blob_sha1": "8faefcb2f3e36ba58d62f1b6643f62d070792b72",
+      "capture": "cached-cloud-candidate-originals.json",
+      "observed_at": "2026-10-07T02:10:19.577590+00:00",
+      "git_commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a"
+    },
+    {
+      "path": "evidence/research-interface-preparation-r2-20261005/consumer-material-map.json",
+      "bytes": 4116,
+      "sha256": "4ec0a9c47f7fb402ed9dc141a8020eae5a27a8444af8f2d0223a5f136e248b5b",
+      "git_blob_sha1": "1c8c0fa1eb46c50e736147fcc43080b88c783668",
+      "capture": "cached-cloud-candidate-originals.json",
+      "observed_at": "2026-10-07T02:10:19.577590+00:00",
+      "git_commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json",
+      "bytes": 72372,
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+      "fields": {
+        "sequence": 1,
+        "policy_sha256": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+        "budget_reservation": "counts_even_if_never_executed",
+        "created_at": "2026-10-01T14:05:29.744060+00:00",
+        "requested_at": null
+      },
+      "task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+      "capture": "remote-source-and-reservations.json",
+      "observed_at": "2026-10-07T02:08:50.313251+00:00"
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+      "size_bytes": 458020,
+      "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+      "pin_matches": true,
+      "members": [
+        {
+          "member": "data/futures/BTC_USDT_USDT-1h-futures.json",
+          "bytes": 586272,
+          "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f",
+          "rows": 9984,
+          "first_ms": 1747872000000,
+          "last_ms": 1783810800000,
+          "strict_hourly": true
+        },
+        {
+          "member": "data/futures/BTC_USDT_USDT-1h-mark.json",
+          "bytes": 670536,
+          "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091",
+          "rows": 9984,
+          "first_ms": 1747872000000,
+          "last_ms": 1783810800000,
+          "strict_hourly": true
+        }
+      ],
+      "data_not_copied": true,
+      "timestamp_parity": true,
+      "capture": "remote-material-identities.json",
+      "observed_at": "2026-10-07T02:07:17.003567+00:00"
+    }
+  ],
+  "additional_sources": [{"path":"/Users/dengmingshan/Documents/Codex/2026-10-03/task/source24-zero-egress-compat-r7-onsite-20261007/frozen/controlled_once.py","bytes":19804,"sha256":"57dbb2529b33c78fb28789afca0eaef4ad3db8ed7f2a55201738da67ebd4702b","capture":"controlled-consumption-source.json","observed_at":"2026-10-07T02:13:39.745398+00:00","scope":"read source only; exact event names and consumption semantics"}],
+  "scope": {
+    "unique_output_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/resource-research-audit",
+    "remote_host": "cloud-hub-01",
+    "ssh_endpoint": "root@47.239.19.85:443",
+    "private_keys_or_api_secrets_read": false,
+    "sdk_or_model_calls": 0,
+    "production_or_git_branch_writes": 0,
+    "task_dispatch_or_messages": 0,
+    "canonical_db_access": "schema plus INDEXED exact commit 5463 only; no full DB/log read",
+    "kanban_db_access": "bounded exact task/key/owner queries; immutable read-only with zero WAL; no copy",
+    "archive_access": "one fixed 458020-byte archive; only three pinned members inspected; raw market data not retained"
+  }
+}

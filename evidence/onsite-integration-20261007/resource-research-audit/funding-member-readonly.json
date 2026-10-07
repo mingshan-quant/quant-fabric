@@ -1,0 +1,14 @@
+{
+  "observed_at": "2026-10-07T02:10:58.902650+00:00",
+  "archive_path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+  "member": "data/futures/BTC_USDT_USDT-1h-funding_rate.json",
+  "bytes": 51993,
+  "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8",
+  "manifest_pin_matches": true,
+  "row_count": 1248,
+  "first_ms": 1747872000000,
+  "last_ms": 1783785600000,
+  "strict_eight_hourly": true,
+  "copy_raw_data": false,
+  "new_candidate_trade_cashflows_or_pnl": "NOT_RUN_NOT_PROVED"
+}

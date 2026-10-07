@@ -1,0 +1,16 @@
+{
+  "schema": "quant-fabric/knowledge-source-readback/1",
+  "scope": "2026-10-07 current owner source only",
+  "file_id": "1cmDMPDiTZosLJiqp-Q4UUvIC6l1OoEaZ",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "name": "20261007_原Mac现场集成委托_原文.txt",
+  "size_bytes": 13217,
+  "sha256": "8318f1aedbe37e5fdf43aa800af07460a33ea6ab87ed6dcfffd9e535cf88a3cf",
+  "uploaded_at_utc": "2026-10-07T02:15:29.367Z",
+  "connector_metadata_readback": true,
+  "connector_full_text_readback_sha256_matches": true,
+  "all_historical_work_archived": false,
+  "sop_and_latest01_raw_HTTP403_not_retried": true,
+  "refused02_write_not_attempted": true,
+  "obsidian_current_increment": "NOT_YET_UPDATED"
+}

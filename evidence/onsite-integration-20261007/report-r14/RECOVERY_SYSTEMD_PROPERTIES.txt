@@ -1,0 +1,14 @@
+TimeoutStartUSec=1min
+Result=success
+ExecMainStartTimestamp=Wed 2026-10-07 10:13:57 CST
+ExecMainExitTimestamp=Wed 2026-10-07 10:13:58 CST
+ExecMainPID=3606252
+ExecMainStatus=0
+MemoryMax=201326592
+TasksMax=16
+ReadWritePaths=/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-r14-lab
+PrivateNetwork=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+RestrictAddressFamilies=[unprintable]
