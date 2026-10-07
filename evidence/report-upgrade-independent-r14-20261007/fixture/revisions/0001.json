@@ -1,0 +1,375 @@
+{
+  "as_of": "2026-10-07T01:10:00+00:00",
+  "authority": "DERIVED_READ_ONLY_NOT_CONTROL_OR_ACCEPTANCE",
+  "changes": [],
+  "corrections": [],
+  "coverage_complete": false,
+  "current_state": {
+    "active_tasks": [],
+    "observed_at": "2026-10-07T01:10:00Z",
+    "programs": []
+  },
+  "gaps": [],
+  "generated_at": "2026-10-07T01:10:00+00:00",
+  "generation_provenance": {
+    "clock": "SYNTHETIC_REVIEW_ONLY_CLOCK",
+    "code_sources": {
+      "collector": {
+        "path": "/SYNTHETIC_NONEXECUTABLE/collector.py",
+        "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+        "size_bytes": 69037
+      },
+      "dimensions": {
+        "path": "/SYNTHETIC_NONEXECUTABLE/dimensions.py",
+        "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+        "size_bytes": 41637
+      },
+      "evidence": {
+        "path": "/SYNTHETIC_NONEXECUTABLE/evidence.py",
+        "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+        "size_bytes": 15597
+      },
+      "front": {
+        "path": "/SYNTHETIC_NONEXECUTABLE/front.py",
+        "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+        "size_bytes": 8687
+      },
+      "generator": {
+        "path": "/SYNTHETIC_NONEXECUTABLE/generator.py",
+        "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+        "size_bytes": 91934
+      },
+      "snapshot": {
+        "path": "/SYNTHETIC_NONEXECUTABLE/snapshot.py",
+        "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+        "size_bytes": 69037
+      }
+    },
+    "collection_returned_at": "2026-10-07T01:10:00Z",
+    "runtime_qualification": "NOT_ESTABLISHED_BY_SOURCE_FILE_HASHES",
+    "schema": "quant-fabric/report-generation-provenance/1",
+    "semantics": "READ_RETURN_CONFIRMED_BY_COLLECTOR_NOT_NEW_FACT_OR_ACCEPTANCE",
+    "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+    "source_reads": {}
+  },
+  "identities": {
+    "report_schema": "operating_snapshot_v3",
+    "root": {
+      "version": "SYNTHETIC_REVIEW_ONLY"
+    }
+  },
+  "implementation_gaps": [
+    "FORMAL_ACCEPTED_AT_NOT_INTEGRATED",
+    "COMPARABLE_TRENDS_NOT_INTEGRATED",
+    "OTHER_RESEARCH_SCOPES_NOT_AUTHORIZED",
+    "NEXT_GOVERNANCE_RECEIPT_NOT_BOUND"
+  ],
+  "metrics": {
+    "account_profit_usdt": {
+      "reason": "NO_ACCOUNT_TRADE_SOURCE",
+      "value": null
+    },
+    "control_attempts_without_result": {
+      "baseline": "UNKNOWN",
+      "definition": "unique_task_claim_expired_without_result_execution_unknown",
+      "denominator": null,
+      "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+      "numerator": null,
+      "observed_count": 0,
+      "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+      "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+      "value": null,
+      "window": {
+        "end": "2026-10-06T22:00:00+00:00",
+        "interval": "[start,end)",
+        "start": "2026-10-05T22:00:00+00:00",
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "discovery_tasks": {
+      "baseline": "UNKNOWN",
+      "definition": "unique_task_claim_result_canonical_terminal_metadata_not_economic",
+      "denominator": null,
+      "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+      "numerator": null,
+      "observed_count": 0,
+      "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+      "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+      "value": null,
+      "window": {
+        "end": "2026-10-06T22:00:00+00:00",
+        "interval": "[start,end)",
+        "start": "2026-10-05T22:00:00+00:00",
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "economic_runs": {
+      "baseline": "UNKNOWN",
+      "definition": "unique_task_claim_run_by_actual_termination",
+      "denominator": null,
+      "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+      "numerator": null,
+      "observed_count": 0,
+      "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+      "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+      "value": null,
+      "window": {
+        "end": "2026-10-06T22:00:00+00:00",
+        "interval": "[start,end)",
+        "start": "2026-10-05T22:00:00+00:00",
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "engineering_failures": {
+      "baseline": "UNKNOWN",
+      "definition": "unique_task_claim_run_by_actual_termination",
+      "denominator": null,
+      "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+      "numerator": null,
+      "observed_count": 0,
+      "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+      "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+      "value": null,
+      "window": {
+        "end": "2026-10-06T22:00:00+00:00",
+        "interval": "[start,end)",
+        "start": "2026-10-05T22:00:00+00:00",
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "independently_accepted": {
+      "reason": "ACCEPTED_AT_SOURCE_NOT_INTEGRATED",
+      "value": null
+    },
+    "readonly_attestations": {
+      "baseline": "UNKNOWN",
+      "definition": "unique_task_claim_result_canonical_terminal_metadata_not_economic",
+      "denominator": null,
+      "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+      "numerator": null,
+      "observed_count": 0,
+      "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+      "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+      "value": null,
+      "window": {
+        "end": "2026-10-06T22:00:00+00:00",
+        "interval": "[start,end)",
+        "start": "2026-10-05T22:00:00+00:00",
+        "timezone": "Asia/Shanghai"
+      }
+    },
+    "trends": {
+      "30d": "UNKNOWN",
+      "7d": "UNKNOWN",
+      "previous_period": "UNKNOWN"
+    }
+  },
+  "notification_required": false,
+  "owner_evidence": {
+    "as_of": "2026-10-07T01:10:00+00:00",
+    "authority": "DERIVED_READ_ONLY_NOT_NEW_ACCEPTANCE",
+    "canonical_metrics_changed": false,
+    "coverage_semantics": "KNOWN_FIELDS_OVER_EXPECTED_FIELDS_NOT_SCORE",
+    "facts": [],
+    "full_mission_completeness_claimed": false,
+    "owner": "original report evidence publisher",
+    "recheck_if": [
+      "bind real original evidence index"
+    ],
+    "registry_semantics": "RECORDED_AT_AND_DELIVERY_EVIDENCE_DEDUPE_NOT_NEW_INDEPENDENT_VERIFICATION",
+    "schema": "quant-fabric/operating-evidence-projection/1",
+    "source": {
+      "reason": "NO_EXPLICIT_EVIDENCE_INDEX"
+    },
+    "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+    "status": "FIELD_NOT_CONNECTED",
+    "window": {
+      "end": "2026-10-06T22:00:00+00:00",
+      "interval": "[start,end)",
+      "start": "2026-10-05T22:00:00+00:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "owner_first_screen": {
+    "as_of": "2026-10-07T01:10:00+00:00",
+    "collection": {
+      "canonical_last_recorded_at": null,
+      "collection_capability": "SCOPED_SOURCE_READS_ONLY_NOT_BUSINESS_EXECUTION",
+      "completed_at": "2026-10-07T01:10:00Z",
+      "generator_sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+      "registry_last_recorded_at": null
+    },
+    "items": [
+      {
+        "display": "G1 研究/经济：声明开发执行 UNKNOWN、工程失败 UNKNOWN；实盘/OOS UNKNOWN。运营/未分类分列，覆盖不代表全项目。",
+        "economic_runs": {
+          "baseline": "UNKNOWN",
+          "definition": "unique_task_claim_run_by_actual_termination",
+          "denominator": null,
+          "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+          "numerator": null,
+          "observed_count": 0,
+          "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+          "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+          "value": null,
+          "window": {
+            "end": "2026-10-06T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-05T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        "engineering_failures": {
+          "baseline": "UNKNOWN",
+          "definition": "unique_task_claim_run_by_actual_termination",
+          "denominator": null,
+          "evidence_level": "CANONICAL_RECEIVED_NOT_ACCEPTED",
+          "numerator": null,
+          "observed_count": 0,
+          "scope": "BOUND_CANONICAL_ONLY_NOT_ALL_MISSION",
+          "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+          "value": null,
+          "window": {
+            "end": "2026-10-06T22:00:00+00:00",
+            "interval": "[start,end)",
+            "start": "2026-10-05T22:00:00+00:00",
+            "timezone": "Asia/Shanghai"
+          }
+        },
+        "id": "G1",
+        "independent_oos": "UNKNOWN",
+        "other_work": null,
+        "real_account_net_usdt": null,
+        "scope": "BOUND_DECLARED_DEVELOPMENT_NOT_ALL_MISSION"
+      },
+      {
+        "adoption_and_regression": {},
+        "aftereffect": "UNKNOWN",
+        "display": "G2 改进：采用＋回归 UNKNOWN；后效 UNKNOWN（缺未调优后续结果关联）。负结果不等于赚钱改善。",
+        "id": "G2",
+        "reason": "ADOPTION_TO_UNTUNED_FOLLOWON_RESULT_NOT_BOUND"
+      },
+      {
+        "display": "O1 接棒：计划 EXISTING_DAILY_REPORT_PRODUCER；原回执 UNKNOWN（无同任务领取/执行回执）；ACK/名称不代执行。",
+        "id": "O1",
+        "observed_handoff": null,
+        "planned_consumer": "EXISTING_DAILY_REPORT_PRODUCER",
+        "scope": "CURRENT_BOUND_TASK_RECEIPT_NOT_CLOSED_WINDOW_TOTAL"
+      },
+      {
+        "display": "阻塞≤3：REPORT_CANONICAL_SOURCE_UNAVAILABLE [REPORT_SOURCE_ONLY]；负责 EXISTING_DAILY_REPORT_PRODUCER；下一步核原治理及接收回执。全局首因 UNKNOWN。",
+        "global_first_cause": "UNKNOWN",
+        "id": "BLOCKERS",
+        "items": [
+          {
+            "next_action": "核同任务接收及当前适用治理原件；不自动放行",
+            "next_consumer": "EXISTING_DAILY_REPORT_PRODUCER",
+            "owner": "EXISTING_DAILY_REPORT_PRODUCER",
+            "reason": "UNKNOWN",
+            "scope": "REPORT_SOURCE_ONLY",
+            "status": "REPORT_CANONICAL_SOURCE_UNAVAILABLE",
+            "status_fact_at": "UNKNOWN"
+          }
+        ]
+      },
+      {
+        "actual_cost_facts": [],
+        "actual_paid_cny": null,
+        "available_bytes": null,
+        "display": "费用/资源/Owner：UNKNOWN日估计 UNKNOWN CNY（非本窗/实付）；实付/Jev UNKNOWN。可用 UNKNOWN；恢复底线 UNKNOWN；Owner必要决定 UNKNOWN，原件动作见JSON；不新增授权。",
+        "estimated_cost": {},
+        "id": "COST_RESOURCE_OWNER",
+        "jev": "UNKNOWN",
+        "owner_action_facts": [],
+        "owner_required_decision": "UNKNOWN",
+        "recovery_floor_bytes": null,
+        "resource_grant": "UNKNOWN",
+        "resource_observed_at": null
+      }
+    ],
+    "report_id": "qf-daily-20261007-bj0600",
+    "revision": 1,
+    "schema": "quant-fabric/owner-first-screen/1",
+    "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a"
+  },
+  "owner_operating_summary": {
+    "consumer_execution_proven": false,
+    "first_observed_barrier": {
+      "next_consumer": "EXISTING_DAILY_REPORT_PRODUCER",
+      "reason": "UNKNOWN",
+      "scope": "REPORT_SOURCE_ONLY",
+      "status": "REPORT_CANONICAL_SOURCE_UNAVAILABLE"
+    },
+    "global_first_barrier": "UNKNOWN",
+    "owner_action": "UNKNOWN",
+    "owner_action_reason": "NO_BOUND_RESERVED_DECISION_RECORD",
+    "program_source_age_seconds": null,
+    "real_account_orders": {
+      "reason": "NO_ACCOUNT_ORDER_SOURCE",
+      "value": null
+    },
+    "realized_account_net_usdt": {
+      "reason": "NO_ACCOUNT_TRADE_SOURCE",
+      "value": null
+    },
+    "research_level": "EXPOSED_DEVELOPMENT_NOT_INDEPENDENT_OOS_OR_LIVE",
+    "research_supply": {},
+    "schema": "owner_operating_summary_v1"
+  },
+  "report_id": "qf-daily-20261007-bj0600",
+  "reporting_health": {
+    "canonical": {
+      "error_class": null,
+      "failure_reason": null,
+      "failure_stage": null,
+      "path": null,
+      "read_budget": null,
+      "read_elapsed_ms": null,
+      "reason": null,
+      "sqlite_errorname": null,
+      "status": "UNKNOWN"
+    },
+    "first_blocker": "REPORT_CANONICAL_SOURCE_UNAVAILABLE",
+    "global_first_blocker": "UNKNOWN",
+    "global_first_blocker_reason": "CURRENT_GOVERNANCE_AND_EXECUTION_RECEIPT_JOIN_NOT_BOUND",
+    "next_action": "NEXT_NATURAL_0600_SEAL_THEN_0605_DELIVERY_AND_09_21_EVOLUTION_RECHECK",
+    "owner": "EXISTING_DAILY_REPORT_PRODUCER",
+    "schema": "reporting_source_health_v1",
+    "scope": "REPORT_SOURCE_ONLY_NOT_GLOBAL_RESEARCH_OR_BUDGET_STATE",
+    "sealed_history_policy": "PRESERVE_OLD_SEALS_AND_APPEND_ONLY_APPLICABLE_CORRECTIONS",
+    "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a"
+  },
+  "revision": 1,
+  "revision_kind": "LATE_CORRECTION",
+  "scheduled_at": "2026-10-06T22:00:00+00:00",
+  "schema_version": "operating_snapshot_v3",
+  "seal": {
+    "authority": "DERIVED_REPORT_ID_NOT_CANONICAL",
+    "immutable": true,
+    "report_id": "qf-daily-20261007-bj0600",
+    "schedule_lag_seconds": 11400,
+    "scheduled_at": "2026-10-06T22:00:00Z",
+    "sealed_at": "2026-10-07T01:10:00Z",
+    "window": {
+      "end": "2026-10-06T22:00:00+00:00",
+      "interval": "[start,end)",
+      "start": "2026-10-05T22:00:00+00:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "sent_at": null,
+  "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+  "source_observed_at": "2026-10-07T01:10:00Z",
+  "source_watermarks": {
+    "canonical": {
+      "status": "UNKNOWN"
+    }
+  },
+  "status": "PARTIAL",
+  "window": {
+    "end": "2026-10-06T22:00:00+00:00",
+    "interval": "[start,end)",
+    "start": "2026-10-05T22:00:00+00:00",
+    "timezone": "Asia/Shanghai"
+  }
+}

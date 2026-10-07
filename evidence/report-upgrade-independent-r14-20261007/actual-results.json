@@ -1,0 +1,60 @@
+{
+  "payload": "3376241156982e88d5edee58a2aee109f037f0d9",
+  "scope": "R14_LEGACY_JSON_TYPE_IDENTITY_ONLY",
+  "runtime_files_pinned": 8,
+  "synthetic_fixture_only": true,
+  "real_sealed_replay": false,
+  "collect_generate_send_publish_sdk_calls": 0,
+  "candidate_and_fixture_unchanged": true,
+  "results": [
+    {
+      "case": "strict_integer_positive",
+      "accepted": true,
+      "legacy_gate": true,
+      "expected": true,
+      "files_unchanged": true,
+      "pass": true
+    },
+    {
+      "case": "front_revision_bool",
+      "accepted": false,
+      "legacy_gate": false,
+      "expected": false,
+      "files_unchanged": true,
+      "pass": true
+    },
+    {
+      "case": "front_revision_float",
+      "accepted": false,
+      "legacy_gate": false,
+      "expected": false,
+      "files_unchanged": true,
+      "pass": true
+    },
+    {
+      "case": "nested_count_bool",
+      "accepted": false,
+      "legacy_gate": false,
+      "expected": false,
+      "files_unchanged": true,
+      "pass": true
+    },
+    {
+      "case": "nested_count_float",
+      "accepted": false,
+      "legacy_gate": false,
+      "expected": false,
+      "files_unchanged": true,
+      "pass": true
+    },
+    {
+      "case": "key_order_positive",
+      "accepted": true,
+      "legacy_gate": true,
+      "expected": true,
+      "files_unchanged": true,
+      "pass": true
+    }
+  ],
+  "pass": true
+}

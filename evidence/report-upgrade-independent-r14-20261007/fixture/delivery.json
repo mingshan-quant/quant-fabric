@@ -1,0 +1,19 @@
+{
+  "artifact": {
+    "json_sha256": "279a1ac580f4af6c41818cbf6b90c767f4cc4034d80c16f8ada1e734c25aca34",
+    "md_sha256": "4bd09b1f85b891829efcf4d204fab0cd2bcf683e31b107f4c64160ae9a9b3710",
+    "seal_sha256": "364561464221ae60a9cb646a5a24a9da68de77a917bf676f952cb33df7e9149a"
+  },
+  "job_id": "fa3182fe5911",
+  "kind": "MAIN",
+  "message_sha256": "4bd09b1f85b891829efcf4d204fab0cd2bcf683e31b107f4c64160ae9a9b3710",
+  "report_id": "qf-daily-20261007-bj0600",
+  "revision": 1,
+  "source_identity": "e46c4b21bd135ab9a46b0f47d1965645579857757e0ec6de3019432bdb7b167a",
+  "window": {
+    "end": "2026-10-06T22:00:00+00:00",
+    "interval": "[start,end)",
+    "start": "2026-10-05T22:00:00+00:00",
+    "timezone": "Asia/Shanghai"
+  }
+}
