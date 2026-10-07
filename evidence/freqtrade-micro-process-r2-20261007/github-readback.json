@@ -1,0 +1,57 @@
+{
+  "schema": "quant-fabric/github-payload-readback/1",
+  "repo_id": 1400728485,
+  "payload_commit": "540eaad52113a511b0b0b3f661263548a1d9306e",
+  "payload_tree": "f3159639d20eddaf214893af195e1ac7375b3dba",
+  "matched_files": 7,
+  "total_bytes": 34580,
+  "files": [
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "match": true,
+      "blob": "498f03afc985538aadb08272fed8f16a7582166f",
+      "blob_match": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "match": true,
+      "blob": "66965dc24bcae23b0ba096b5f162f5994e8b690a",
+      "blob_match": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "match": true,
+      "blob": "f156a4cc2a05ddd5e07c87ab5077928ad63dc428",
+      "blob_match": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/DELTA.md",
+      "match": true,
+      "blob": "dba25bc8352f09e3479682d1b93da66680774fdd",
+      "blob_match": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/native-test-result.json",
+      "match": true,
+      "blob": "9b731688f7def314aeb10d5a343e48da10d50491",
+      "blob_match": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/prior-counterexample.json",
+      "match": true,
+      "blob": "6b1bbb9a9088394129de365c9dfb5ce4625fddde",
+      "blob_match": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/test_cleanup.py",
+      "match": true,
+      "blob": "a259bf7ee221514c64b6a5291c6d42c6122c1795",
+      "blob_match": true
+    }
+  ],
+  "native_terminal": "CREATE_TREE_COMPLETED_COMMIT_COMPLETED_REF_SUCCESS_TRUE",
+  "unknown_writes": 0,
+  "actual_child_execution": false,
+  "worker_dispatch": false,
+  "production_execution": false
+}

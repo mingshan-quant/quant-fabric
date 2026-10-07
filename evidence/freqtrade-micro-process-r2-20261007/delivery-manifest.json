@@ -1,0 +1,84 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repo": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "freqtrade-micro-process-r2-custody-20261007",
+  "task_id_role": "artifact_version_not_new_task",
+  "native_task_id": null,
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "commit": "540eaad52113a511b0b0b3f661263548a1d9306e",
+  "tree": "f3159639d20eddaf214893af195e1ac7375b3dba",
+  "files": [
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "size_bytes": 22970,
+      "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "git_blob": "498f03afc985538aadb08272fed8f16a7582166f"
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "size_bytes": 942,
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "git_blob": "66965dc24bcae23b0ba096b5f162f5994e8b690a"
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "size_bytes": 1073,
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "git_blob": "f156a4cc2a05ddd5e07c87ab5077928ad63dc428"
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/DELTA.md",
+      "size_bytes": 1609,
+      "sha256": "ad9280205163fd0f427727ea31305455c3f7f83212eb205b48f62fb86dd08209",
+      "git_blob": "dba25bc8352f09e3479682d1b93da66680774fdd"
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/native-test-result.json",
+      "size_bytes": 1845,
+      "sha256": "a3ba8599dadf2c77022a9cc8401e92e0f0cc2cc4b11c521dde97f4eddf386aa3",
+      "git_blob": "9b731688f7def314aeb10d5a343e48da10d50491"
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/prior-counterexample.json",
+      "size_bytes": 849,
+      "sha256": "fbee238404f814da6f6c78dbde95f8758e986011b25311f1c9b4649d74496071",
+      "git_blob": "6b1bbb9a9088394129de365c9dfb5ce4625fddde"
+    },
+    {
+      "path": "evidence/freqtrade-micro-process-r2-20261007/tests/freqtrade_micro_process_r2/test_cleanup.py",
+      "size_bytes": 5292,
+      "sha256": "6252115a9a3bc068763c18abddbb181f5ba6798f90bfa6ddb1dde2eb979c03c5",
+      "git_blob": "a259bf7ee221514c64b6a5291c6d42c6122c1795"
+    }
+  ],
+  "total_files": 7,
+  "total_bytes": 34580,
+  "purpose": "engineering_custody_only",
+  "production_execution": false,
+  "formal_acceptance": false,
+  "scope": "post-spawn cleanup/persistence repair only",
+  "prior_frozen": {
+    "payload": "0eb9777eb09f91a99343811a91a621e1af8cedf9",
+    "metadata": "36bca2356a2a949f267269587a0db5974b1976d9",
+    "unchanged": true
+  },
+  "test_result": {
+    "native_chunk": "4d2748",
+    "exit_code": 0,
+    "tests": 10,
+    "scope": "controlled doubles only; old17 not rerun"
+  },
+  "remaining": [
+    "same independent reviewer delta review",
+    "trusted installation binding, OS supervisor and legitimate controlled Worker task integration",
+    "actual installed execution not run"
+  ],
+  "financial_status": "HELD",
+  "model_routing": "NOT_EXPOSED",
+  "rules_baseline": {
+    "current": "SOP-2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  }
+}
