@@ -1,0 +1,223 @@
+[
+  {
+    "local_path": "payload/FINDING.md",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/FINDING.md",
+    "git_blob": "c87ec220b23e7c1e27ddf0a7c2235c02cd53f235",
+    "size_bytes": 9004,
+    "sha256": "58400d981c0ed5e776648bfd97dadfc092505a91d409d83e3629d3cc6e6a1aad",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/FINDING.md"
+  },
+  {
+    "local_path": "payload/existing-consumers.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/existing-consumers.json",
+    "git_blob": "b6ad6d794571dba44afb5a7081284b304a981ae5",
+    "size_bytes": 5688,
+    "sha256": "da589ac0335b76129b02d3159a62b56650cbd015c2b35d8ffddd562e57109c0a",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/existing-consumers.json"
+  },
+  {
+    "local_path": "payload/fixtures/execution-contract.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/fixtures/execution-contract.json",
+    "git_blob": "6ebe93c1289cf2a8a658605b6e2f5f878250c406",
+    "size_bytes": 3587,
+    "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/fixtures/execution-contract.json"
+  },
+  {
+    "local_path": "payload/fixtures/rendered-strategy.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/fixtures/rendered-strategy.py",
+    "git_blob": "239f61b20b7e2d844fb60a4430cdb13fbd432ba1",
+    "size_bytes": 10709,
+    "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/fixtures/rendered-strategy.py"
+  },
+  {
+    "local_path": "payload/installed-source-locator.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/installed-source-locator.json",
+    "git_blob": "f5ede954cddb3fdf3c9dc3b6d509b8603819a8f7",
+    "size_bytes": 1817,
+    "sha256": "51a7e3d681a9c1be8798711bd4a88b757ad1b37425dc4d969d6376a0fe15d182",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/installed-source-locator.json"
+  },
+  {
+    "local_path": "payload/pure_merge_probe.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/pure_merge_probe.py",
+    "git_blob": "2c20ad8ea1af708654d1618aee8108937864a521",
+    "size_bytes": 6147,
+    "sha256": "cbfccb201b1f275814bf6b70575b4b37722a5e4afa34d6dde453bc30528c6d10",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/pure_merge_probe.py"
+  },
+  {
+    "local_path": "payload/reuse/consume_candidate.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/reuse/consume_candidate.py",
+    "git_blob": "361921a1f5a8608c05da09a1c6decdc837b821f3",
+    "size_bytes": 12334,
+    "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/reuse/consume_candidate.py"
+  },
+  {
+    "local_path": "payload/reuse/research_development_supply_contract.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/reuse/research_development_supply_contract.py",
+    "git_blob": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+    "size_bytes": 24413,
+    "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/reuse/research_development_supply_contract.py"
+  },
+  {
+    "local_path": "payload/source-index.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/source-index.json",
+    "git_blob": "7a790f109bafdb084bdcb4298e03e27d8192d1b2",
+    "size_bytes": 3585,
+    "sha256": "82326b5e15ac85abba2d7b4e423bde5f9324ef3180d3fbf40b78364731067e31",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/source-index.json"
+  },
+  {
+    "local_path": "payload/test_formal_consumers.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/test_formal_consumers.py",
+    "git_blob": "e6b3178a674cbf83f4ca1c2caca282bd4efd4b9e",
+    "size_bytes": 2810,
+    "sha256": "f6fb3ac64013f91d2e0412b1e37217ece569b5af0293a7414c9d624dfdfbc978",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/test_formal_consumers.py"
+  },
+  {
+    "local_path": "payload/test_pure_merge.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/test_pure_merge.py",
+    "git_blob": "c475c12af86ed15032b9e70e3103dd82d7a8aae8",
+    "size_bytes": 6195,
+    "sha256": "a19e61c82aeaa713e8b97796b279c6137e4f7db02ea334ce5675f37839c53a0c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/test_pure_merge.py"
+  },
+  {
+    "local_path": "payload/tests-first.txt",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/tests-first.txt",
+    "git_blob": "fb05ee186cd018aa105c7a815f742ce6eedebb32",
+    "size_bytes": 1687,
+    "sha256": "ed0b2246fb4bb5edebb547a44987b4856a407983631015e1456de0eda1ebb79d",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/tests-first.txt"
+  },
+  {
+    "local_path": "payload/tests-formal-guards.txt",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/tests-formal-guards.txt",
+    "git_blob": "253aeadc1512131f3fa95c5828a54866b1fceaac",
+    "size_bytes": 418,
+    "sha256": "b593b214bde5cfff71f3f386251ac4782a36d0b99f43258d54e9acc16afeba29",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/tests-formal-guards.txt"
+  },
+  {
+    "local_path": "payload/time-semantics-finding.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/time-semantics-finding.json",
+    "git_blob": "f5403860e1e1f9768adfaaaab3ddd760a3a3b1ba",
+    "size_bytes": 3711,
+    "sha256": "3b7592c180b4695843b7b18eed687310c33018c759914c79ac1bada15928b67b",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/time-semantics-finding.json"
+  },
+  {
+    "local_path": "payload/upstream/exchange_utils_timeframe.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/upstream/exchange_utils_timeframe.py",
+    "git_blob": "ead8e0e18aadb1317b6289e6e6efb444542df92a",
+    "size_bytes": 3250,
+    "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/upstream/exchange_utils_timeframe.py"
+  },
+  {
+    "local_path": "payload/upstream/informative_decorator.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/upstream/informative_decorator.py",
+    "git_blob": "9c2a99f2343676e90d976f6ac8f34c898cf3e278",
+    "size_bytes": 12173,
+    "sha256": "8b2ea5ca1d4086f077e37fbe85d354e5675d008afc2ab3f459bf4ec4bec8b6ac",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/upstream/informative_decorator.py"
+  },
+  {
+    "local_path": "payload/upstream/strategy_helper.py",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/upstream/strategy_helper.py",
+    "git_blob": "6312e09b6bee7cd7d0eedbcebd7f48f8cdc51765",
+    "size_bytes": 9343,
+    "sha256": "5435fb6752df7c8af2101e81b8ef86d0f3d8f17d285f63d895b2570732faa4e5",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/upstream/strategy_helper.py"
+  },
+  {
+    "local_path": "payload/verification.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+    "path": "evidence/g1-informative-time-semantics-r1-20261007/verification.json",
+    "git_blob": "fa64eefbec708ac704ed7d8ce7277cd071f7628c",
+    "size_bytes": 1150,
+    "sha256": "5304faddb1f386945185507450f841fc7243f5fe3c517f47f909c17d10963f85",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/fedd9d8ade5a34bb0448268f8180bdd35bd52762/evidence/g1-informative-time-semantics-r1-20261007/verification.json"
+  },
+  {
+    "local_path": "delivery-manifest.json",
+    "repository": "aba415319ming/quant-fabric",
+    "commit": "b2591e52d58c443f7ca95a12b2de42a3af26fe1c",
+    "git_blob": "b1e92993054007a924182c138e6e1d898158cc87",
+    "sha256": "3622236dcd42f0893dd03c3d7881d5feb48ac51923f55113468c546a2ca26929",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/b2591e52d58c443f7ca95a12b2de42a3af26fe1c/evidence/g1-informative-time-semantics-r1-20261007/delivery-manifest.json"
+  },
+  {
+    "local_path": "payload/upstream/strategy_helper.py",
+    "repository": "freqtrade/freqtrade",
+    "commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "path": "freqtrade/strategy/strategy_helper.py",
+    "git_blob": "6312e09b6bee7cd7d0eedbcebd7f48f8cdc51765",
+    "size_bytes": 9343,
+    "sha256": "5435fb6752df7c8af2101e81b8ef86d0f3d8f17d285f63d895b2570732faa4e5",
+    "url": "https://github.com/freqtrade/freqtrade/blob/9f10e357a93c1dcf10c2a2b367659214d89c073e/freqtrade/strategy/strategy_helper.py",
+    "exact_upstream_full_content_equal": true
+  },
+  {
+    "local_path": "payload/upstream/informative_decorator.py",
+    "repository": "freqtrade/freqtrade",
+    "commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "path": "freqtrade/strategy/informative_decorator.py",
+    "git_blob": "9c2a99f2343676e90d976f6ac8f34c898cf3e278",
+    "size_bytes": 12173,
+    "sha256": "8b2ea5ca1d4086f077e37fbe85d354e5675d008afc2ab3f459bf4ec4bec8b6ac",
+    "url": "https://github.com/freqtrade/freqtrade/blob/9f10e357a93c1dcf10c2a2b367659214d89c073e/freqtrade/strategy/informative_decorator.py",
+    "exact_upstream_full_content_equal": true
+  },
+  {
+    "local_path": "payload/upstream/exchange_utils_timeframe.py",
+    "repository": "freqtrade/freqtrade",
+    "commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "path": "freqtrade/exchange/exchange_utils_timeframe.py",
+    "git_blob": "ead8e0e18aadb1317b6289e6e6efb444542df92a",
+    "size_bytes": 3250,
+    "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+    "url": "https://github.com/freqtrade/freqtrade/blob/9f10e357a93c1dcf10c2a2b367659214d89c073e/freqtrade/exchange/exchange_utils_timeframe.py",
+    "exact_upstream_full_content_equal": true
+  }
+]

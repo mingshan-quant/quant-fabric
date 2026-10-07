@@ -1,0 +1,24 @@
+{
+  "schema": "g1-informative-time-independent-review-packet/1",
+  "source_payload": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+  "source_metadata": "b2591e52d58c443f7ca95a12b2de42a3af26fe1c",
+  "files": [
+    {
+      "path": "REVIEW_REPORT.md",
+      "size_bytes": 6323,
+      "sha256": "d87f375aec4e6ade5d8d1c1e8be3307d740e95e1f7dcf3862823807460db3876"
+    },
+    {
+      "path": "independent-observations.json",
+      "size_bytes": 1527,
+      "sha256": "27404b09e2e82d71652361f03f12737723c001fadb6f1e77b974f0fee3c93bbd"
+    },
+    {
+      "path": "github-readback.json",
+      "size_bytes": 13213,
+      "sha256": "4b6561b60d56d9c437277bb72d42625ba1b20bfc94677bb503c77815d13ea006"
+    }
+  ],
+  "secrets_or_original_market_data_included": false,
+  "qualification": "CONDITIONAL_SOURCE_BOUND_ONLY_NOT_ADMISSION"
+}

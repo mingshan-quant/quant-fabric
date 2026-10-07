@@ -1,0 +1,35 @@
+{
+  "verdict": "GO_CONDITIONAL_SOURCE_TIME_FINDING_WITH_EXPLICIT_GRID_BOUNDARY",
+  "new_observations": [
+    {
+      "case": "leading_fill_offgrid_future_label",
+      "observed": {
+        "base_label": "2000-01-01T00:00:00+00:00",
+        "merged_mark_label": "2000-01-01T00:30:00+00:00",
+        "merged_mark_close": 110.0
+      },
+      "status": "COUNTEREXAMPLE_OUTSIDE_FIXED_PROFILE",
+      "meaning": "General same-timeframe helper does not enforce past-only labels on off-grid leading gaps. Exact complete ordered source grid remains required. No claim this occurred on actual data."
+    },
+    {
+      "case": "empty_fixture_prior_and_unverified_parent_string",
+      "status": "PARSER_ACCEPTS_NOT_ADMISSION",
+      "execution_key": "47765fe0ac8bd5d83e19145ea0964f4d6444398507016b46133bd6b2f0091c01",
+      "independent_mechanism_increment": false,
+      "meaning": "The normalizer relies on caller-supplied inventory and parent binding. An accepted syntactic fixture proves neither an empty actual inventory nor a canonical parent. Real inventory was not read."
+    }
+  ],
+  "author_merge_tests_run": false,
+  "author_normalizer_tests_run": false,
+  "prior_suites_run": false,
+  "real_data_or_site_run": false,
+  "generated_six_methods_data_execution": false,
+  "dependency_doubles": [
+    "one_hour_minutes",
+    "mark_only_provider",
+    "CandleType/column_names/exception",
+    "dict_cache_not_TLRU",
+    "identity_normalizer_validator_with_feasibility_off"
+  ],
+  "original_001_002_or_candidate_changed": false
+}
