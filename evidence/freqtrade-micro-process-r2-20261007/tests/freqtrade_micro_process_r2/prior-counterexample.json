@@ -1,0 +1,30 @@
+{
+  "source_commit": "0eb9777eb09f91a99343811a91a621e1af8cedf9",
+  "mock_only": true,
+  "prior_result": {
+    "schema": "qf_freqtrade_engineering_comparison_v1",
+    "status": "HELD",
+    "economic_evidence": false,
+    "production_execution": false,
+    "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+    "slots": [
+      {
+        "version": "2026.8",
+        "status": "RUNNING",
+        "argv_kind": "FIXED_CHILD_ABI",
+        "cache": "none",
+        "pid": 123
+      }
+    ],
+    "failure_type": "PermissionError",
+    "failure": "SYNTHETIC_DENIAL",
+    "elapsed_seconds": 3,
+    "storage_scope": "NEW_RUN_DIRECTORY_ONLY_NOT_ENVIRONMENT_SIZE_OR_DAILY_GROWTH",
+    "storage_bytes_before_final_receipt": 731,
+    "storage_files_before_final_receipt": 4
+  },
+  "process_double_calls": [
+    "terminate"
+  ],
+  "real_child_started": false
+}

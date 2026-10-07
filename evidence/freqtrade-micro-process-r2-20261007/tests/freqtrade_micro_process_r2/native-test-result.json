@@ -1,0 +1,12 @@
+{
+  "schema": "quant-fabric/cloud-selected-tests/1",
+  "command": "python -B /workspace/freqtrade-micro-process-r2-20261007/delivery/tests/freqtrade_micro_process_r2/test_cleanup.py",
+  "chunk_id": "4d2748",
+  "wall_time_seconds": 0.084098017,
+  "exit_code": 0,
+  "original_token_count": 340,
+  "output": "test_already_exited_child_not_signalled (__main__.Tests.test_already_exited_child_not_signalled) ... ok\ntest_failed_signal_but_wait_confirms_exit_is_held (__main__.Tests.test_failed_signal_but_wait_confirms_exit_is_held) ... ok\ntest_noninteger_exit_not_confirmation (__main__.Tests.test_noninteger_exit_not_confirmation) ... ok\ntest_poll_oserror_falls_back_to_wait (__main__.Tests.test_poll_oserror_falls_back_to_wait) ... ok\ntest_running_save_failure_cleans_and_never_retries_partial_write (__main__.Tests.test_running_save_failure_cleans_and_never_retries_partial_write) ... ok\ntest_running_save_failure_unconfirmed_process_stays_unknown (__main__.Tests.test_running_save_failure_unconfirmed_process_stays_unknown) ... ok\ntest_stat_failure_always_cleans_spawned_child (__main__.Tests.test_stat_failure_always_cleans_spawned_child) ... ok\ntest_stat_failure_with_unconfirmed_exit_is_unknown (__main__.Tests.test_stat_failure_with_unconfirmed_exit_is_unknown) ... ok\ntest_timeout_signal_permission_error_without_exit_is_unknown (__main__.Tests.test_timeout_signal_permission_error_without_exit_is_unknown) ... ok\ntest_wait_oserror_and_kill_permission_error_never_infer_exit (__main__.Tests.test_wait_oserror_and_kill_permission_error_never_infer_exit) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.009s\n\nOK\n",
+  "scope": "controlled post-spawn fault doubles; no real child, Freqtrade, provider or Worker",
+  "production_execution": false,
+  "model_routing": "NOT_EXPOSED"
+}
