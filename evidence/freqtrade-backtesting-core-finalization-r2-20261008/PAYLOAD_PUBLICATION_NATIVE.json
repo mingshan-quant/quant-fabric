@@ -1,0 +1,45 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "parent": "2c885a7ed6f7306d0e83f0dd10404f51a777f6dc",
+  "payload_commit": "3a75b529242cd0bddc65d16e3c60cf2be719d21b",
+  "payload_tree": "298e996bf87a767351d3ae9cfddca8c5a72650c2",
+  "tree_native": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "298e996bf87a767351d3ae9cfddca8c5a72650c2"
+    },
+    "isError": false
+  },
+  "commit_native": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "3a75b529242cd0bddc65d16e3c60cf2be719d21b"
+    },
+    "isError": false
+  },
+  "ref_native": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  },
+  "production_execution": false
+}
