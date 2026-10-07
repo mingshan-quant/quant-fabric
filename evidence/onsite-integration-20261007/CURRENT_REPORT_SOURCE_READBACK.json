@@ -1,0 +1,288 @@
+{
+  "active": {
+    "generation": "new",
+    "schema": "quant-fabric/report-closure-pointer/1",
+    "spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879"
+  },
+  "common_lock": {
+    "dev": 64771,
+    "inode": 834571,
+    "path": "/opt/quant-fabric/10_scripts/.qf-report-closure/entry.lock",
+    "shared_nonblocking_acquired": true
+  },
+  "current_spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+  "database_queried": false,
+  "descriptor": {
+    "bridge_sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+    "original_entry_mode": 420,
+    "schema": "quant-fabric/report-closure-descriptor/1",
+    "spec": {
+      "new": {
+        "operating_report.py": {
+          "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+          "size_bytes": 91934
+        },
+        "reporting_dimensions.py": {
+          "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+          "size_bytes": 41637
+        },
+        "reporting_evidence.py": {
+          "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+          "size_bytes": 15597
+        },
+        "reporting_front.py": {
+          "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+          "size_bytes": 8687
+        },
+        "reporting_snapshot.py": {
+          "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+          "size_bytes": 69037
+        }
+      },
+      "old": {
+        "operating_report.py": {
+          "sha256": "026cc17ec05172422f70a6fd18539a5ac448eb34c873a6a3cd1c30a73d795f69",
+          "size_bytes": 84577
+        },
+        "reporting_dimensions.py": {
+          "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841",
+          "size_bytes": 40689
+        },
+        "reporting_evidence.py": null,
+        "reporting_front.py": null,
+        "reporting_snapshot.py": {
+          "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850",
+          "size_bytes": 68166
+        }
+      },
+      "schema": "quant-fabric/report-closure-first-migration/1",
+      "scope": "BOUNDED_DAILY_ENGINEERING_CANDIDATE",
+      "task_id": "source24-daily-closure-r9-target-lock-r1"
+    },
+    "spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+    "target_lock_identity": {
+      "entry": "operating_report.py",
+      "live_directory_device": 64771,
+      "live_directory_inode": 654101,
+      "lock_device": 64771,
+      "lock_inode": 834571
+    }
+  },
+  "files": {
+    "04_reports/github_delivery_receiver_install/receipt.json": {
+      "bytes": 746,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 835851,
+      "mode": "0o600",
+      "sha256": "e1a75043ef4204cbe676bb619320cc540050e488d86d1898e97f90c4fe80a945",
+      "uid": 0
+    },
+    "04_reports/github_delivery_receiver_install/transaction-2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3.json": {
+      "bytes": 5771,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 829688,
+      "mode": "0o600",
+      "sha256": "66a3d0360248cb2d375bed40cbe28fdaa08d47307f9b28944a77601cf172af97",
+      "uid": 0
+    },
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/current.json": {
+      "bytes": 397,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 1478782,
+      "mode": "0o644",
+      "sha256": "24ddf5d6bc8fb4fde36301e1226a3baa8d6a53e263bac6ac2d115036b69434e5",
+      "uid": 0
+    },
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/delivery.json": {
+      "bytes": 1646,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 1478787,
+      "mode": "0o644",
+      "sha256": "b60f67b43fe12b825539dbdc6e2539d46448fcc67a5f9532f5db2d4b47b8e748",
+      "uid": 0
+    },
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/delivery_message.md": {
+      "bytes": 2970,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 1478785,
+      "mode": "0o644",
+      "sha256": "f502523bdfabdc99b7d9e866df0c65958fe008de4f5ee0b3c86dc3f0b4a9df03",
+      "uid": 0
+    },
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/revisions/0001.json": {
+      "bytes": 324075,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 1478780,
+      "mode": "0o644",
+      "sha256": "3f5f07ec15dfaeb801944ece58105aecb28e95fd659511eed2ba3b35a2992e7a",
+      "uid": 0
+    },
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/revisions/0001.md": {
+      "bytes": 2970,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 1478781,
+      "mode": "0o644",
+      "sha256": "f502523bdfabdc99b7d9e866df0c65958fe008de4f5ee0b3c86dc3f0b4a9df03",
+      "uid": 0
+    },
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/seal.json": {
+      "bytes": 415,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 1478778,
+      "mode": "0o644",
+      "sha256": "274c0f7ffe38d808a60d2f0f83104c044dbc12875c267b38cc0ee691f43457d3",
+      "uid": 0
+    },
+    "09_configs/hermes/scripts/daily_report_deliver_existing.sh": {
+      "bytes": 412,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 832523,
+      "mode": "0o755",
+      "sha256": "8188c2728b24f90a5b8af1e3bb5ddca9b6a08e2a62a27902b8ca9fba429eeb9e",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/active.json": {
+      "bytes": 160,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 835744,
+      "mode": "0o644",
+      "sha256": "e63b6d85631d0062c903e5599794b1bac773b21597ec0f92fa334c7d55f66d4d",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/descriptor.json": {
+      "bytes": 1992,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 835741,
+      "mode": "0o644",
+      "sha256": "c376bad5ba53ed52be203b0f8cc44995e6fc9744e8513433b1bdbcada02a74dc",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/operating_report.py": {
+      "bytes": 91934,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 834580,
+      "mode": "0o444",
+      "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_dimensions.py": {
+      "bytes": 41637,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 834581,
+      "mode": "0o444",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_evidence.py": {
+      "bytes": 15597,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 834582,
+      "mode": "0o444",
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_front.py": {
+      "bytes": 8687,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 834583,
+      "mode": "0o444",
+      "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+      "uid": 0
+    },
+    "10_scripts/.qf-report-closure/5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879/generations/new/reporting_snapshot.py": {
+      "bytes": 69037,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 834584,
+      "mode": "0o444",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "uid": 0
+    },
+    "10_scripts/daily_report.sh": {
+      "bytes": 2262,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 692067,
+      "mode": "0o755",
+      "sha256": "23542ab23dbdfa3439adf9e926803befddf1e5e021cdc87d43adf76935498d40",
+      "uid": 0
+    },
+    "10_scripts/daily_report_v6.py": {
+      "bytes": 69839,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 706519,
+      "mode": "0o644",
+      "sha256": "5625da72bd146f171c5e78d8f8d7849fa42617fa44944a98bdc8c8e8ae9e6474",
+      "uid": 0
+    },
+    "10_scripts/operating_report.py": {
+      "bytes": 7735,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 705668,
+      "mode": "0o644",
+      "sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+      "uid": 0
+    },
+    "10_scripts/reporting_dimensions.py": {
+      "bytes": 40689,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 691904,
+      "mode": "0o644",
+      "sha256": "27d3601f37d0d71585684787ccff5f5015286f99489bd135b056c4bbfc9ab841",
+      "uid": 0
+    },
+    "10_scripts/reporting_snapshot.py": {
+      "bytes": 68166,
+      "dev": 64771,
+      "gid": 0,
+      "inode": 691433,
+      "mode": "0o644",
+      "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850",
+      "uid": 0
+    }
+  },
+  "finished_at_utc": "2026-10-07T02:02:33.842087+00:00",
+  "missing": [
+    "10_scripts/reporting_evidence.py",
+    "10_scripts/reporting_front.py",
+    "14_ledgers/operating_report_inputs.json"
+  ],
+  "production_written": false,
+  "project_modules_imported": false,
+  "receiver_receipt_schema": "quant-fabric/github-receiver-install/2",
+  "receiver_witness_schema": "quant-fabric/github-receiver-install-transaction/4",
+  "schema": "quant-fabric/r11-current-originals-readonly/1",
+  "sealed_report_identity": {
+    "as_of": "2026-10-06T22:00:00+00:00",
+    "report_id": "qf-daily-20261007-bj0600",
+    "revision": 1,
+    "source_identity": "bc56e931f28821be2e86087f9105a50ab80076ca2d67ea3c672e5724c5766d5c",
+    "window": {
+      "end": "2026-10-06T22:00:00+00:00",
+      "interval": "[start,end)",
+      "start": "2026-10-05T22:00:00+00:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "started_at_utc": "2026-10-07T02:02:33.803406+00:00",
+  "status": "CURRENT_ORIGINALS_READ",
+  "total_bytes": 757137
+}

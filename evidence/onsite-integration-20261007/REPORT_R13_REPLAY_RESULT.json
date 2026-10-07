@@ -1,0 +1,78 @@
+{
+  "schema": "quant-fabric/r13-actual-sealed-report-replay/1",
+  "status": "PASS_REAL_SEALED_CUSTODY_AND_THREE_SOURCE_CONTEXTS",
+  "observed_at_utc": "2026-10-07T02:03:30.807102+00:00",
+  "payload_commit": "23da77090b40669d30d3cc01928e8a2b1ff8967a",
+  "loaded": [
+    {
+      "module": "reporting_snapshot",
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+      "size_bytes": 71248
+    },
+    {
+      "module": "reporting_dimensions",
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+      "size_bytes": 42065
+    },
+    {
+      "module": "reporting_evidence",
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+      "size_bytes": 33709
+    },
+    {
+      "module": "reporting_front",
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+      "size_bytes": 14283
+    },
+    {
+      "module": "operating_report",
+      "sha256": "9d71959306c53da609415ccfaa7a82c7c52f1d77ba0d9bbc7062df7749288406",
+      "size_bytes": 105251
+    }
+  ],
+  "report_id": "qf-daily-20261007-bj0600",
+  "revision": 1,
+  "original_json": {
+    "size_bytes": 324075,
+    "sha256": "3f5f07ec15dfaeb801944ece58105aecb28e95fd659511eed2ba3b35a2992e7a"
+  },
+  "original_markdown": {
+    "size_bytes": 2970,
+    "sha256": "f502523bdfabdc99b7d9e866df0c65958fe008de4f5ee0b3c86dc3f0b4a9df03"
+  },
+  "actual_current_seal_MAIN_and_read_ready": true,
+  "source_statuses": [
+    {
+      "kind": "runtime_state_return",
+      "status": "SOURCE_REPORTED_OBSERVATION",
+      "period": "OBSERVATION_CONTEXT_NOT_EVENT_OR_CLOSED_WINDOW"
+    },
+    {
+      "kind": "receiver_install",
+      "status": "SOURCE_REPORTED",
+      "period": "ARRIVAL_UNBOUND_SOURCE_CONTEXT_ONLY"
+    },
+    {
+      "kind": "owner_fee_source",
+      "status": "SOURCE_REPORTED",
+      "period": "ARRIVAL_UNBOUND_SOURCE_CONTEXT_ONLY"
+    }
+  ],
+  "input_pointer_candidate_only": {
+    "schema": "quant-fabric/report-input-refs/1",
+    "evidence_index": null,
+    "source_bindings": {
+      "path": "14_ledgers/report_source_inputs/r13-20261007/source-bindings.json",
+      "sha256": "8a429ed55731c8f73f77671ee81d77c6f836b7e8afba3a907ca8edcb5c7966e3"
+    }
+  },
+  "originals_unchanged": true,
+  "canonical_metrics_changed": false,
+  "full_mission_coverage_complete": false,
+  "python_audit_observer_only_not_OS_sandbox": true,
+  "audit_denials": [],
+  "provider_or_worker_calls": 0,
+  "production_deployment": false,
+  "send_collect_or_generate_called": false,
+  "independent_acceptance": false
+}
