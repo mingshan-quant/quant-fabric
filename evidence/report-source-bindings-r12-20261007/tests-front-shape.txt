@@ -1,0 +1,8 @@
+test_exact_historical_front_and_md_ready_without_rewrite (test_compatibility.Compatibility.test_exact_historical_front_and_md_ready_without_rewrite) ... ok
+test_historical_front_has_no_unbound_renderer_bypass (test_compatibility.Compatibility.test_historical_front_has_no_unbound_renderer_bypass) ... ok
+test_unknown_front_schema_or_inner_identity_not_legacy_permission (test_compatibility.Compatibility.test_unknown_front_schema_or_inner_identity_not_legacy_permission) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.024s
+
+OK

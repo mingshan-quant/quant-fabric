@@ -1,0 +1,8 @@
+test_pointer_cas_before_new_active_and_recovery_preserves_prior_absence (test_upgrade.Upgrade.test_pointer_cas_before_new_active_and_recovery_preserves_prior_absence) ... ok
+test_pointer_index_or_preimage_drift_never_overwrites_unknown_bytes (test_upgrade.Upgrade.test_pointer_index_or_preimage_drift_never_overwrites_unknown_bytes) ... ok
+test_new_pointer_enabled_on_complete_successor_only (test_upgrade.Upgrade.test_new_pointer_enabled_on_complete_successor_only) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.239s
+
+OK

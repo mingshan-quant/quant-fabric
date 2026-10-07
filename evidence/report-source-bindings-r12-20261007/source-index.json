@@ -1,0 +1,89 @@
+{
+  "schema": "quant-fabric/report-compatibility-source-index/12",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "preserved_r11_payload": "1c875c3ce1acc4a52c3c4d4f95e4b7f2b9eeae01",
+  "preserved_r11_metadata": "72fefbc183081aec066dcd4a9438c18c44d39469",
+  "runtime_closure": [
+    {
+      "path": "candidate/operating_report.py",
+      "size_bytes": 93719,
+      "sha256": "cd48214d73dc46c21c6a17f85d4cf1eb48d1dd816b20e7b21b0f6bae0b1d0e2e"
+    },
+    {
+      "path": "candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "candidate/reporting_evidence.py",
+      "size_bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71"
+    },
+    {
+      "path": "candidate/reporting_front.py",
+      "size_bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    {
+      "path": "candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "upgrade/bridge_template.py",
+      "size_bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f"
+    },
+    {
+      "path": "upgrade/closure_publish.py",
+      "size_bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32"
+    },
+    {
+      "path": "upgrade/closure_upgrade.py",
+      "size_bytes": 14839,
+      "sha256": "e70ab7833b52074019f7c9ea85eafe8e9827965f74663282b7e6a553ce42fa95"
+    }
+  ],
+  "runtime_original": {
+    "commit": "825a479be85a769f9617328c8574f52936ffa6db",
+    "path": "states/d4854d0968320c8c436df7514c6d566040da3e6dfbd88e513fa8dbd680252ae4.json",
+    "size_bytes": 9756,
+    "sha256": "ab25aba4c651bdfd5963b49c99048e6113bbe12eb85cad1fd2726e0518e0f9d7",
+    "cloud_exact_native_read": true,
+    "fixture": "fixtures/runtime-return-825a.json",
+    "not_new_business_execution": true
+  },
+  "original_r9_protocol": "6eef431aae24fe24d6033a1a2832a27b18d0e224:evidence/report-closure-lock-domain-r9-20261006",
+  "original_r9_copied_helper_bytes_unchanged": true,
+  "onsite_reported_not_full_original_read": {
+    "current_observed_at": "2026-10-07T00:59:04.076343Z",
+    "bridge_sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+    "bridge_size_bytes": 7735,
+    "spec_id": "5f8dd8a88d8c7c15257844efc6297c22601f0c2399c84053cc0227d0a0265879",
+    "active_generation": "new",
+    "active_pointer_sha256": "e63b6d85631d0062c903e5599794b1bac773b21597ec0f92fa334c7d55f66d4d",
+    "top_level_evidence_front": "ABSENT",
+    "actual_five_generation_pins": "Original R9 closure-contract.json new pins, reported by Root; no production reads by Cloud",
+    "old_owner_front_schema": "quant-fabric/owner-first-screen/1",
+    "old_report_schema": "operating_snapshot_v3",
+    "old_front_missing_new_context_fields": true,
+    "old_owner_front_object_sha256": "fdbbc8e0dc873b7a101cb01f09e6b18729066b4d0eb85a045ce724b4ef4273d7",
+    "old_generation_provenance_object_sha256": "bbfedb4b1787484da5501e7369637ebeb49d822710bc37e86bd32935ab1eafe6",
+    "report_counterexample_bytes": 63027,
+    "report_counterexample_sha256": "4d6b60f81eb64fc3f1eb56f9b30e810372c3d0581ad9d5c4d0662813b94bcf13",
+    "source_projection_bytes": 22887,
+    "source_projection_sha256": "d3b9e7333300b083209c839131085633754626ae753974eb86b3953bf2f13bfc"
+  },
+  "locally_constructed_r9_bridge_exact_reported_hash": true,
+  "old_suite_fixture_helper_reference": "5593cc2a5d7d67962168c62623278c4a9eb0d966:evidence/report-closure-publish-r8-20261006/test_publish_load.py (synthetic/root helper functions only, old tests not run; materialize sibling fixture for tests)",
+  "current_report_original_json_md_read_by_cloud": false,
+  "current_report_real_replay": "NOT_RUN",
+  "current_live_descriptor_target_inode_snapshot": "Original onsite construct-spec must capture actual current identity; known pins are not marked missing or invented",
+  "real_report_input_pointer": "NOT_CONSTRUCTED; original index/arrival/business-event producers remain independently qualified; CLI --with-inputs supports exact bounded existing sources",
+  "actual_routing": "NOT_EXPOSED",
+  "rules_sop": "2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+}

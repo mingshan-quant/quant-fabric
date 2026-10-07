@@ -1,0 +1,56 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-07T01:25:23.166663+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "cwd": "/workspace/report-source-bindings-r12-20261007",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_compatibility test_upgrade > tests-first.txt 2>&1",
+      "cell": "618810",
+      "exit_code": 0,
+      "new_tests_passed": 13,
+      "seconds": 0.446
+    },
+    {
+      "command": "python -B -m unittest -v test_upgrade.Upgrade.test_pointer_cas_before_new_active_and_recovery_preserves_prior_absence test_upgrade.Upgrade.test_pointer_index_or_preimage_drift_never_overwrites_unknown_bytes test_upgrade.Upgrade.test_new_pointer_enabled_on_complete_successor_only > tests-input-pointer.txt 2>&1",
+      "cell": "accbe8",
+      "exit_code": 0,
+      "new_tests_passed": 3,
+      "seconds": 0.239
+    },
+    {
+      "command": "python -B -m unittest -v test_compatibility.Compatibility.test_exact_historical_front_and_md_ready_without_rewrite test_compatibility.Compatibility.test_historical_front_has_no_unbound_renderer_bypass test_compatibility.Compatibility.test_unknown_front_schema_or_inner_identity_not_legacy_permission > tests-front-shape.txt 2>&1",
+      "cell": "8b4b19",
+      "exit_code": 0,
+      "new_tests_passed": 1,
+      "affected_cases_rechecked": 2,
+      "seconds": 0.024
+    },
+    {
+      "command": "python -B -m unittest -v test_upgrade.Upgrade.test_construct_cli_reads_current_without_managed_writes_or_future_receipt > tests-construct-cli.txt 2>&1",
+      "cell": "3cd9e0",
+      "exit_code": 0,
+      "new_tests_passed": 1,
+      "seconds": 0.097
+    }
+  ],
+  "distinct_new_tests_passed": 18,
+  "affected_rechecks": 2,
+  "static_compile": "PASS",
+  "old_suites_or_onsite_reports_repeated": false,
+  "actual_sdk_provider_worker_calls": 0,
+  "live_pointer_installer_cas": "NOT_RUN",
+  "real_historical_json_md_replay": "NOT_RUN_BY_CLOUD",
+  "local_fixed_r9_bridge_reconstruction": "7735B/390b25af... matches exact reported installed identity",
+  "sender_scheduler_seal_fact_definitions_changed": false,
+  "qualification": "CANDIDATE_LOCAL_TECHNICAL_TESTS_ONLY",
+  "financial_status": "HELD",
+  "historical_actual_fees": "UNKNOWN",
+  "recipient": "Same original affected independent reviewer, then original Root/Mac integration under current applicable qualification"
+}

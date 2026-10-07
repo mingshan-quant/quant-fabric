@@ -1,0 +1,18 @@
+test_actual_runtime_original_accepts_original_wire_identity_context_only (test_compatibility.Compatibility.test_actual_runtime_original_accepts_original_wire_identity_context_only) ... ok
+test_exact_historical_front_and_md_ready_without_rewrite (test_compatibility.Compatibility.test_exact_historical_front_and_md_ready_without_rewrite) ... ok
+test_existing_delivery_identity_wrong_source_report_revision_or_hash_still_refused (test_compatibility.Compatibility.test_existing_delivery_identity_wrong_source_report_revision_or_hash_still_refused) ... ok
+test_historical_front_has_no_unbound_renderer_bypass (test_compatibility.Compatibility.test_historical_front_has_no_unbound_renderer_bypass) ... ok
+test_inner_snapshot_drift_rejected_even_with_recomputed_envelope (test_compatibility.Compatibility.test_inner_snapshot_drift_rejected_even_with_recomputed_envelope) ... ok
+test_other_renderer_failure_is_not_historical_custody_permission (test_compatibility.Compatibility.test_other_renderer_failure_is_not_historical_custody_permission) ... ok
+test_pretty_digest_is_not_alternative_runtime_identity (test_compatibility.Compatibility.test_pretty_digest_is_not_alternative_runtime_identity) ... ok
+test_descriptor_pointer_top_dependency_or_candidate_drift_rejected (test_upgrade.Upgrade.test_descriptor_pointer_top_dependency_or_candidate_drift_rejected) ... ok
+test_each_commit_boundary_recovers_prior_full_active_closure (test_upgrade.Upgrade.test_each_commit_boundary_recovers_prior_full_active_closure) ... ok
+test_real_bridge_api_complete_successor_and_untouched_missing_top_modules (test_upgrade.Upgrade.test_real_bridge_api_complete_successor_and_untouched_missing_top_modules) ... ok
+test_replaced_common_lock_or_unknown_pointer_not_repaired (test_upgrade.Upgrade.test_replaced_common_lock_or_unknown_pointer_not_repaired) ... ok
+test_stale_first_migration_does_not_become_current_preimage (test_upgrade.Upgrade.test_stale_first_migration_does_not_become_current_preimage) ... ok
+test_uncooperative_change_after_admission_is_preserved (test_upgrade.Upgrade.test_uncooperative_change_after_admission_is_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.446s
+
+OK

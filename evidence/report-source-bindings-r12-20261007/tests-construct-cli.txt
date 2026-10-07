@@ -1,0 +1,6 @@
+test_construct_cli_reads_current_without_managed_writes_or_future_receipt (test_upgrade.Upgrade.test_construct_cli_reads_current_without_managed_writes_or_future_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.097s
+
+OK
