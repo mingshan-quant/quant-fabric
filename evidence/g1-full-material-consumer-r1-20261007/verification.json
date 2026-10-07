@@ -1,0 +1,84 @@
+{
+  "schema": "quant-fabric/cloud-bounded-verification/1",
+  "checked_at_utc": "2026-10-07T02:34:12.980050+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "runtime_identity": {
+    "cwd": "/workspace/g1-full-material-consumer-r1-20261007",
+    "uid": 1000,
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "sqlite": "3.53.1",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "selected_tests": [
+    {
+      "command": "python -B -m unittest -v test_full_consumer_boundaries > tests-first.txt 2>&1",
+      "chunk": "1f448e",
+      "exit_code": 1,
+      "passed": 6,
+      "failed": 1,
+      "failure": "Overbroad new summary guard rejected legal exit-any when another feature missing; preserved, code corrected"
+    },
+    {
+      "command": "python -B -m unittest -v test_full_consumer_boundaries > tests-final.txt 2>&1",
+      "chunk": "71fc0c",
+      "exit_code": 0,
+      "passed": 7,
+      "seconds": 0.013
+    },
+    {
+      "command": "python -B -m unittest -v test_full_consumer_boundaries.FullConsumerBoundaries.test_existing_48_row_execution_is_never_full_startup_ready > tests-preview-reference-recheck.txt 2>&1",
+      "chunk": "98893a",
+      "exit_code": 0,
+      "passed": 1,
+      "reason": "Fixture source path made portable and exact preview SHA added"
+    }
+  ],
+  "local_cli": {
+    "command": "python -B consume_full_material.py --root /workspace/source24-pr4-offline > local-cli-not-run.json 2> local-cli-stderr.txt",
+    "chunk": "8e4bf6",
+    "exit_code": 2,
+    "outcome": "INCOMPLETE_REQUIRED_ORIGINAL",
+    "full_history_consumed": false,
+    "stderr_bytes": 0
+  },
+  "strict_original_closure_pins": {
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+    "research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "research_material_projection.py": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+    "research_supply_migration.py": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+    "research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+    "artifact_rebind_template.py": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+    "research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+    "deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+  },
+  "retained_reuse_pins": {
+    "preflight_material.py": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557",
+    "consume_candidate.py": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e",
+    "research_proposal_feasibility.py": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f"
+  },
+  "static_compile_files": [
+    "consume_full_material.py",
+    "test_full_consumer_boundaries.py",
+    "reuse/consume_candidate.py",
+    "reuse/preflight_material.py",
+    "reuse/research_proposal_feasibility.py",
+    "originals/artifact_rebind_template.py",
+    "originals/deterministic_hypothesis_dsl.py",
+    "originals/research_development_material_reopen.py",
+    "originals/research_development_materializer.py",
+    "originals/research_development_supply_contract.py",
+    "originals/research_material_projection.py",
+    "originals/research_proposal_interface.py",
+    "originals/research_supply_migration.py"
+  ],
+  "old_suites": "NOT_REPEATED",
+  "real_archive_rows_copied_or_fabricated": false,
+  "test_fixture_scope": "Two-row structural zip and four scalar summary rows only; actual CLI fixed pins reject them. Existing48 preview vectors reused, not renderer rerun",
+  "full_original_archive_consumption": "NOT_RUN_PENDING_ORIGINAL_DATA_NODE",
+  "real_freqtrade_merge": "NOT_RUN",
+  "provider_worker_calls": 0,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "r14_onsite": "Root reports actual adopted 7981d8c4059bf2207728e3ea356b3f10801739f7; no Cloud rerun"
+}

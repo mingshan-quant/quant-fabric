@@ -1,0 +1,53 @@
+{
+  "schema": "quant-fabric/full-material-runtime-input-index/1",
+  "root": "/opt/quant-fabric",
+  "references": {
+    "archive_reference": {
+      "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+      "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+    },
+    "manifest_reference": {
+      "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+    },
+    "task_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+    },
+    "policy_reference": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    "request_reference": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json",
+      "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+    },
+    "initial_descriptor_reference": {
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+      "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+    },
+    "specification_reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/specification.json",
+      "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95"
+    }
+  },
+  "projection_reference": {
+    "reference": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/projection.json",
+      "sha256": "dac8be339f8f89ab10e021f1986aca9896a4c0141047ec8639671c02278f2779"
+    },
+    "role": "PROVENANCE_REFERENCE; inline frozen request projection is reconstructed and compared, not a required extra file read"
+  },
+  "archive_bytes_at_cloud": "NOT_SUPPLIED_NOT_DOWNLOADED",
+  "archive_at_original_hub": "ROOT_MAC_REPORTED_PRESENT_HASH_MATCH; consumer must actually read verified bytes",
+  "archive_expected_size_bytes": 458020,
+  "full_member_rows_expected": {
+    "ohlcv": 9984,
+    "mark": 9984,
+    "funding": 1248
+  },
+  "dispatch_source_task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+  "dispatch_action": "NONE_ENGINEERING_ONLY",
+  "library_or_endpoint_bypass": false,
+  "input_reference_source": "ba1daeb7c588f32f602892f904a90c6a4397e03d:evidence/onsite-integration-20261007/resource-research-audit/AUDIT_REPORT.md and prior frozen originals"
+}

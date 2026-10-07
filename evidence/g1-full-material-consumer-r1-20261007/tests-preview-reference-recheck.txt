@@ -1,0 +1,6 @@
+test_existing_48_row_execution_is_never_full_startup_ready (test_full_consumer_boundaries.FullConsumerBoundaries.test_existing_48_row_execution_is_never_full_startup_ready) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK

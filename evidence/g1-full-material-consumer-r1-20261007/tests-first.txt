@@ -1,0 +1,26 @@
+test_alternate_small_archive_cannot_replace_fixed_real_scope (test_full_consumer_boundaries.FullConsumerBoundaries.test_alternate_small_archive_cannot_replace_fixed_real_scope) ... ok
+test_duplicate_zip_member_and_embedded_manifest_drift_fail_closed (test_full_consumer_boundaries.FullConsumerBoundaries.test_duplicate_zip_member_and_embedded_manifest_drift_fail_closed) ... ok
+test_eligibility_masks_startup_window_and_feature_missing_independently (test_full_consumer_boundaries.FullConsumerBoundaries.test_eligibility_masks_startup_window_and_feature_missing_independently) ... ok
+test_existing_48_row_execution_is_never_full_startup_ready (test_full_consumer_boundaries.FullConsumerBoundaries.test_existing_48_row_execution_is_never_full_startup_ready) ... ERROR
+test_full_mark_geometry_includes_every_retained_row (test_full_consumer_boundaries.FullConsumerBoundaries.test_full_mark_geometry_includes_every_retained_row) ... ok
+test_missing_real_archive_is_precise_incomplete_without_fake_rows (test_full_consumer_boundaries.FullConsumerBoundaries.test_missing_real_archive_is_precise_incomplete_without_fake_rows) ... ok
+test_parent_template_does_not_invent_actual_trial_or_grant (test_full_consumer_boundaries.FullConsumerBoundaries.test_parent_template_does_not_invent_actual_trial_or_grant) ... ok
+
+======================================================================
+ERROR: test_existing_48_row_execution_is_never_full_startup_ready (test_full_consumer_boundaries.FullConsumerBoundaries.test_existing_48_row_execution_is_never_full_startup_ready)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/g1-full-material-consumer-r1-20261007/test_full_consumer_boundaries.py", line 69, in test_existing_48_row_execution_is_never_full_startup_ready
+    r=c.execution_summary(frame,contract,rows[0]['timestamp_ms'],rows[-1]['timestamp_ms']+c.HOUR)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/g1-full-material-consumer-r1-20261007/consume_full_material.py", line 123, in execution_summary
+    require(not (active&~all_finite).any(),'SIGNAL_WITH_MISSING_FEATURES')
+  File "/workspace/g1-full-material-consumer-r1-20261007/consume_full_material.py", line 35, in require
+    if not ok:raise ValueError('full_material:'+reason)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: full_material:SIGNAL_WITH_MISSING_FEATURES
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.013s
+
+FAILED (errors=1)

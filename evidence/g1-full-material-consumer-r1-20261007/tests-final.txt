@@ -1,0 +1,12 @@
+test_alternate_small_archive_cannot_replace_fixed_real_scope (test_full_consumer_boundaries.FullConsumerBoundaries.test_alternate_small_archive_cannot_replace_fixed_real_scope) ... ok
+test_duplicate_zip_member_and_embedded_manifest_drift_fail_closed (test_full_consumer_boundaries.FullConsumerBoundaries.test_duplicate_zip_member_and_embedded_manifest_drift_fail_closed) ... ok
+test_eligibility_masks_startup_window_and_feature_missing_independently (test_full_consumer_boundaries.FullConsumerBoundaries.test_eligibility_masks_startup_window_and_feature_missing_independently) ... ok
+test_existing_48_row_execution_is_never_full_startup_ready (test_full_consumer_boundaries.FullConsumerBoundaries.test_existing_48_row_execution_is_never_full_startup_ready) ... ok
+test_full_mark_geometry_includes_every_retained_row (test_full_consumer_boundaries.FullConsumerBoundaries.test_full_mark_geometry_includes_every_retained_row) ... ok
+test_missing_real_archive_is_precise_incomplete_without_fake_rows (test_full_consumer_boundaries.FullConsumerBoundaries.test_missing_real_archive_is_precise_incomplete_without_fake_rows) ... ok
+test_parent_template_does_not_invent_actual_trial_or_grant (test_full_consumer_boundaries.FullConsumerBoundaries.test_parent_template_does_not_invent_actual_trial_or_grant) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.013s
+
+OK
