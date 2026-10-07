@@ -1,0 +1,64 @@
+{
+  "schema": "quant-fabric/zero-egress-namespace-source-index/7",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "r6_payload": "5bce5275007508d1717697040742828d8cccdd5a",
+  "r6_metadata": "9a20c511986f235f689cdf0297f9e19f0f124b00",
+  "runtime_closure": [
+    {
+      "path": "namespace_profile.py",
+      "size_bytes": 11557,
+      "sha256": "cfb7d0ccc3159c07e4f7d32c3aa7f436c8ad55afca7bd97924998e68d78d3726"
+    },
+    {
+      "path": "inspect_child.py",
+      "size_bytes": 43163,
+      "sha256": "b76a689098a504c79f5cdf4e3bbe9cfd6ffe5345ab4d051ff80049f9e836bf9f"
+    },
+    {
+      "path": "sdk_call.py",
+      "size_bytes": 11571,
+      "sha256": "2cf39b7172ee88fa64e57e0d3de48036fe61f5ade7c758fa6f48f25856b8e93c"
+    },
+    {
+      "path": "controlled_once.py",
+      "size_bytes": 19804,
+      "sha256": "57dbb2529b33c78fb28789afca0eaef4ad3db8ed7f2a55201738da67ebd4702b"
+    }
+  ],
+  "unchanged_guard": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+  "original_sdk_bridge": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007/sdk_call.py",
+  "controlled_source_same_bytes": true,
+  "material_paths_and_other_sources": "Original R6 prepare spec unchanged; sdk and controlled paths use this same complete four-file directory, exact pins verified before import",
+  "r6_actual_reported_not_full_original_read": {
+    "window": [
+      "2026-10-07T00:54:57.020891Z",
+      "2026-10-07T00:57:21.089994Z"
+    ],
+    "parent_pid": 3592217,
+    "main_pid": 3592247,
+    "last_checkpoint": "READONLY_NATIVE_TASK_AND_GUARD_VERIFIED",
+    "checkpoint_time": "NOT_RETAINED",
+    "actual_stall_module_or_stack": "NOT_RETAINED",
+    "live_bootstrap_stdout_bytes": 0,
+    "live_bootstrap_stderr_bytes": 0,
+    "unit_result": "timeout",
+    "runtime_max_seconds": 144,
+    "capture_exit_code": 1,
+    "systemd_version": "239-82.0.4.5.al8.5",
+    "os_and_guard_checkpoint": "PASS_REPORTED; per-role success values not exported",
+    "session_final_qualification_private_index": "MISSING_NOT_RECONSTRUCTED",
+    "provider_claim_reserve": 0,
+    "onsite_original_bytes": 76554,
+    "onsite_original_sha256": "c721dc1a11628c2af727e34779ce10d5069b57cbb8176fb7df775e791bf64bfa",
+    "local_saved_projection_bytes": 22887,
+    "projection_sha256": "d3b9e7333300b083209c839131085633754626ae753974eb86b3953bf2f13bfc",
+    "source": "Original Root delegations01a113d8/01a113ea; not Cloud full-body read"
+  },
+  "unknown_actual_stall_not_inferred_from_source_line": true,
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "actual_routing": "NOT_EXPOSED"
+}

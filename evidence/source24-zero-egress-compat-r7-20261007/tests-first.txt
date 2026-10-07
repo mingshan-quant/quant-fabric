@@ -1,0 +1,12 @@
+test_cleanup_stages_are_persisted_even_after_deadline (test_progress.Progress.test_cleanup_stages_are_persisted_even_after_deadline) ... ok
+test_every_finite_stage_persists_clock_before_public_emit (test_progress.Progress.test_every_finite_stage_persists_clock_before_public_emit) ... ok
+test_fixture_constructor_conversation_inspection_stop_close_exact_order_no_send (test_progress.Progress.test_fixture_constructor_conversation_inspection_stop_close_exact_order_no_send) ... ok
+test_namespace_caps_expiry_mounts_and_native_reserve_functions_frozen (test_progress.Progress.test_namespace_caps_expiry_mounts_and_native_reserve_functions_frozen) ... ok
+test_noninspection_caller_refused_before_sdk_constructor (test_progress.Progress.test_noninspection_caller_refused_before_sdk_constructor) ... ok
+test_partial_timeout_is_not_session_or_final_qualification (test_progress.Progress.test_partial_timeout_is_not_session_or_final_qualification) ... ok
+test_unknown_secret_phase_and_nonfinite_clock_refused (test_progress.Progress.test_unknown_secret_phase_and_nonfinite_clock_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.160s
+
+OK
