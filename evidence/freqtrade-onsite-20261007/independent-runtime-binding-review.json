@@ -1,0 +1,107 @@
+{
+  "schema_version": "independent_freqtrade_runtime_binding_review_v1",
+  "review_date": "2026-10-07",
+  "verdict": "QUALIFIED_PURE_MODULE_FOR_CONTROLLED_INTEGRATION_ONLY",
+  "pure_module_integration_qualified": true,
+  "native_adoption_qualified": false,
+  "activation_qualified": false,
+  "cashflow_qualified": false,
+  "hermes_registry_acceptance": "NOT_CLAIMED",
+  "scope": "Frozen qf_freqtrade_runtime_binding.py and its tests, ROUTING_INTEGRATION.md, and narrowly referenced existing helper definitions. No production, client, source implementation, task dispatch, installation or research writes.",
+  "source_binding": {
+    "repository": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+    "module": "runtime/worker/qf_freqtrade_runtime_binding.py",
+    "module_sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+    "tests": "tests/test_freqtrade_runtime_binding.py",
+    "tests_sha256": "a2b7d34b6ea1b51c0675f73235250566c53f0f7d2146736616586c8587c9c45d",
+    "helper": "runtime/worker/qf_freqtrade_staged_upgrade.py",
+    "helper_sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+    "integration_document": "ROUTING_INTEGRATION.md",
+    "integration_document_sha256": "c1252913f3cfb9f624714ed4fa0840687e96f8c9ee97d2f2e5675538e52b162b",
+    "requested_frozen_hashes_match": true,
+    "module_and_tests_unchanged_during_supplemental_tests": true
+  },
+  "findings": [],
+  "p1_count": 0,
+  "p2_count": 0,
+  "verification": {
+    "author_suite": {
+      "command": "python3 -B tests/test_freqtrade_runtime_binding.py",
+      "independently_executed": true,
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "reported_duration_seconds": 2.138
+    },
+    "supplemental_suite": {
+      "command": "python3 -B independent-runtime-binding-probe.py",
+      "probe_sha256": "a8b4b7863650d8ad5b5b3720bb6ccfefab5dde8eda1e2a705f4db5805372c26e",
+      "results_file": "independent-runtime-binding-test-results.json",
+      "results_sha256": "e55b38a9ed909fccaf7c47b7415ab1bb408a2941307b253e1e8699e783ed6ff9",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "reported_duration_seconds": 0.819,
+      "coverage": [
+        "Every candidate executable/source path stays under candidate; every mutable path stays under separate D workspace; launch pins include engine and client entrypoints",
+        "Different installation attempt cannot reuse previous receipt; different archive identity cannot reuse READY",
+        "READY-file symlink, venv-directory alias, missing engine entrypoint, receipt/READY proof disagreement fail closed",
+        "Non-Windows adapter fails; recovery identity omission, unknown profile, case-distinct task IDs and task-ID escapes handled",
+        "Pure unverified binding cannot launch; probe rejects arguments and offline mode",
+        "Real synthetic host process rejects incorrect editable install mapping without repairing sys.path",
+        "Real synthetic host process rejects base-Python mismatch before engine entry"
+      ]
+    },
+    "test_environment": "Mac host, temporary mapped Windows paths and actual local venv with tiny synthetic packages; no network or pip install. These are not actual Windows, Freqtrade/CCXT or production execution proofs.",
+    "prior_helper_and_source_reviews": "Not rerun or expanded; dependency hash rechecked only. No whole-repository audit."
+  },
+  "reviewed_properties": [
+    {
+      "property": "Fixed source/venv pairing and separated mutable workspace",
+      "reference": "runtime/worker/qf_freqtrade_runtime_binding.py:59",
+      "conclusion": "PASS_WITH_TRUSTED_INPUT_PRECONDITION",
+      "detail": "Reuses staged request validation, fixed official identity and D candidate namespace. Computes candidate repo and .venv from the same contract and installation attempt; receipt and READY must agree. Current run cwd/config/data/strategies/results/temp are separate fixed-D paths, not C defaults. Exact task ID is hashed with request identity, including case differences."
+    },
+    {
+      "property": "No legacy cwd/PYTHONPATH source shadow",
+      "reference": "runtime/worker/qf_freqtrade_runtime_binding.py:240",
+      "conclusion": "PASS_LOCAL_PROCESS_TESTS",
+      "detail": "Author tests reproduce OLD_SOURCE with actual legacy command AST, then NEW_SOURCE under -I -B bootstrap. Bootstrap checks hashes, cwd, interpreter/prefix/base-prefix/Python version and both import origins/versions before engine entry. Supplemental real process rejects an incorrectly mapped editable installation rather than concealing it by inserting source into sys.path. No engine ran in these negative cases."
+    },
+    {
+      "property": "Read-only integrity adapter",
+      "reference": "runtime/worker/qf_freqtrade_runtime_binding.py:175",
+      "conclusion": "PASS_MAPPED_FIXTURES",
+      "detail": "Requires a separately trusted READY hash and observed volume identity; rejects retained lock, links/junctions/hardlinks, changed prepared source/patch/manifest/generated metadata/dependency manifests/freeze bytes, missing venv and system-site-packages. Read path creates no workspace and does not execute Freqtrade. Full source inventory is checked at read time; launch rechecks critical pinned files, not the entire venv or source tree."
+    },
+    {
+      "property": "Original-run recovery routing",
+      "reference": "runtime/worker/qf_freqtrade_runtime_binding.py:151",
+      "conclusion": "PASS_PURE_ROOT_DERIVATION",
+      "detail": "Versioned recovery recomputes the original identity and fixed D result root from original task ID. It does not require the engine to remain installed or READY. Explicit wrong profiles/identities fail. Legacy remains fixed C and cannot carry a versioned request identity. Native recovery filesystem checks, capsule pins and provenance remain mandatory caller responsibilities."
+    },
+    {
+      "property": "Constrained command/environment construction",
+      "reference": "runtime/worker/qf_freqtrade_runtime_binding.py:283",
+      "conclusion": "PASS_INTERNAL_INTERFACE_SCOPE",
+      "detail": "Only probe, --version and backtesting entry commands; fixed offline helper must match authenticated package-manifest bytes and offline failure stops engine. Inherited Python paths, proxy variables and secrets are not carried wholesale. Explicit QF values and CLI arguments require caller validation: this module is not their admission validator or a security sandbox."
+    }
+  ],
+  "mandatory_integration_preconditions": [
+    "Authenticate this module in the active Worker package manifest. Obtain policy via staged.load_packaged_policy(worker); obtain request, installation receipt and READY SHA from approved immutable original custody, not task params or blind hashing of current disk state.",
+    "Retain installation-policy hash separately from current-package policy hash. A newly authenticated package may reauthorize unchanged source identity; do not rewrite original receipt or assume the two policy hashes must match.",
+    "Call task_profile on original task params before mutations; reject unsupported handlers and arbitrary path/config/data/strategy overrides. Carry verified binding explicitly, never via task-controlled runtime_binding or params.",
+    "Materialize only the returned D workspace and runtime home/temp directories; execute with binding cwd and runtime_environment. Never use candidate repo or old C repo as execution cwd, or bypass runtime_command for the new profile.",
+    "Use fresh validated task config/strategy and verified data snapshot under the returned data path. Existing research artifact preparation must not silently replace that path with C/shared data. Preserve original 2026.8 C source, venv, data, config and results.",
+    "Before real admission, require actual Windows READY revalidation, pip-check/freeze/import proof and successful isolated runtime probe with retained exact identities. This module checks retained freeze bytes; it does not independently attest all currently installed venv files or install-time executable hashes.",
+    "Enforce ACL/exclusive-claim protection against concurrent source/venv/workspace mutation; recheck source after execution. -B prevents bytecode writes, not arbitrary application writes. Full-source/read-to-launch races are not solved by this module.",
+    "Validate complete Windows paths including original task-ID export suffixes; do not infer universal MAX_PATH safety from the tested compact metadata path or truncate identity.",
+    "Bind profile, request identity, original task/claim/generation, trusted READY hash, checked source/import identities and actual consumed input snapshot into existing result/custody evidence before D exports can be recovered or accepted.",
+    "Recover only from authenticated original-run profile/task/identity and retained policy/request; reject missing versioned custody instead of falling back to C. Check native path ancestors/reparse points and capsule/archive pins on each actual read. No C/D glob, current-maintenance-task root, current-default root or arbitrary recorded result path.",
+    "Preserve historical fixed-C export recovery contract; qualify new native consumer/Cloud v2 and cashflow gates separately. Never lower require_trade_cashflows or reuse 2026.8 validation to grant 2026.9 acceptance.",
+    "The false-abandoned original installer incident remains separate: no duplicate install, claim repair, outbox force-acceptance or concurrent Windows task is authorized by this review."
+  ],
+  "remaining_proof": "Main-owned client integration and native Windows real-consumer/result-recovery proof under existing admission are still required. Pure-module qualification is not a package publication receipt, installation acceptance, activation, FT routing switch, economic success, financial-gate change or Hermes Registry signoff."
+}

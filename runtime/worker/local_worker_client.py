@@ -46,7 +46,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.136"
+VERSION = "1.1.23.138"
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -2356,12 +2356,28 @@ class LocalWorker:
 
     def _flush_evidence_outbox(self):
         for meta_path in sorted(self.evidence_outbox_dir.glob("*.json")):
+            meta_valid = False
             try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                queued_file = Path(meta.get("queued_file", ""))
-                if not queued_file.exists():
-                    meta_path.unlink(missing_ok=True)
+                if meta_path.is_symlink() or getattr(meta_path.lstat(), "st_file_attributes", 0) & 0x400:
                     continue
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                # Payload JSON and retry metadata share this directory. Only an
+                # exact sibling sidecar may drive upload, mutation or deletion.
+                if not isinstance(meta, dict) or meta.get("kind") != "evidence":
+                    continue
+                queued_name = meta.get("queued_file")
+                if not isinstance(queued_name, str) or not queued_name:
+                    continue
+                queued_file = Path(queued_name)
+                if (queued_file.parent.resolve() != self.evidence_outbox_dir.resolve()
+                        or meta_path.name != queued_file.name + ".json"
+                        or not isinstance(meta.get("task_id"), str) or not meta["task_id"]
+                        or not isinstance(meta.get("evidence_type"), str) or not meta["evidence_type"]):
+                    continue
+                meta_valid = True
+                if (not queued_file.is_file() or queued_file.is_symlink()
+                        or getattr(queued_file.lstat(), "st_file_attributes", 0) & 0x400):
+                    raise ValueError("outbox_payload_missing_or_not_plain")
                 result = self._upload_evidence_once(
                     meta.get("task_id", ""),
                     str(queued_file),
@@ -2375,14 +2391,16 @@ class LocalWorker:
                     self.hub_valve.record_success()
             except Exception as exc:
                 try:
+                    if not meta_valid:
+                        continue
                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
                     meta["attempts"] = int(meta.get("attempts", 0)) + 1
-                    meta["last_error"] = str(exc)[:500]
+                    meta["last_error"] = type(exc).__name__
                     meta["last_attempt_at"] = now_iso()
                     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
                 except Exception:
                     pass
-                self.logger.warning(f"Outbox evidence flush delayed: {meta_path.name}: {exc}")
+                self.logger.warning(f"Outbox evidence flush delayed: {meta_path.name}: {type(exc).__name__}")
 
     def _flush_result_outbox(self):
         for meta_path in sorted(self.result_outbox_dir.glob("*.json")):
@@ -4168,6 +4186,16 @@ class LocalWorker:
         }
 
     def _execute_verify_freqtrade_install(self, task_id, params):
+        if "candidate_observation" in params:
+            from qf_freqtrade_candidate_observation import collect_candidate_observation
+
+            evidence = collect_candidate_observation(
+                params, worker=self, run_process=self._run_process
+            )
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_candidate_observation", evidence,
+                "freqtrade_candidate_observation"
+            )
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         node_id = self.node_id
         install_base = Path(params.get("install_path") or r"C:\quant-fabric\freqtrade")

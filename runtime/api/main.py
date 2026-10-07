@@ -3184,9 +3184,18 @@ def recover_stale_current_task_if_needed(node_id: str, state: dict | None = None
     evidence_after_start = bool(since_dt and latest_evidence and latest_evidence >= since_dt)
     has_prior_success = bool(task_latest_result(current_task, task_state).get("status") == "success" or task_has_evidence(current_task))
 
-    # Conservative release: install tasks are idempotent and have already been
-    # accepted before. Do not release long-running data/backtest work here.
-    release_allowed = normalized_type in INSTALL_TASK_TYPES or (has_prior_success and "install" in normalized_type)
+    # Installation age is not completion. Modern claims can still own a live
+    # child process even if no final evidence has been uploaded yet.
+    params = task_state.get("params") or {}
+    fenced_or_versioned = bool(
+        task_state.get("lease_fencing_required") or task_state.get("claim_id")
+        or task_state.get("lease_expires_at")
+        or (isinstance(params, dict) and "versioned_upgrade" in params)
+    )
+    release_allowed = (
+        not fenced_or_versioned and has_prior_success
+        and (normalized_type in INSTALL_TASK_TYPES or "install" in normalized_type)
+    )
     truth_backed_release = bool(completion_truth.get("release_current_task"))
     if not truth_backed_release:
         if not since_dt:

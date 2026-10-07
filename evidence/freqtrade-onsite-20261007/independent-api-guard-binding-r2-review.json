@@ -1,0 +1,90 @@
+{
+  "schema_version": "independent_api_guard_binding_candidate_review_v1",
+  "review_date": "2026-10-07",
+  "reviewer_identity": "Codex independent technical reviewer; not Hermes",
+  "verdict": "TECHNICALLY_QUALIFIED_OWNER_AUTHORIZED_ENGINEERING_CANDIDATE",
+  "candidate_byte_qualified": true,
+  "owner_authorized_narrow_engineering_compatibility_qualified": true,
+  "formal_canonical_acceptance": false,
+  "formal_acceptance_status": "NOT_REQUESTED_FROM_ACTOR_BY_THIS_REVIEW; requires actual Hermes actor if Canonical acceptance is requested",
+  "production_deployment_verified": false,
+  "production_written": false,
+  "signer_invoked": false,
+  "signing_secret_accessed": false,
+  "new_paid_review_required_by_inspected_receivers": false,
+  "p1_count_in_candidate": 0,
+  "p2_count_in_candidate": 0,
+  "clarification_of_prior_diagnosis": "The prebuild diagnosis is superseded only as to actual r2 candidate byte qualification and authority precision. There is no demonstrated live code gate that requires a new research-migration acceptance or new paid review for this Owner-authorized API/owner/launcher maintenance while research gates remain held. A Codex technical receipt is valid engineering evidence but is NOT a registered Canonical acceptance. If using the existing Canonical acceptance path, its Hermes-only actor gate is mandatory. Original SOURCE24 acceptance/resource is preserved and not transferred.",
+  "candidate_binding": {
+    "manifest": "api-guard-binding-r2/manifest.json",
+    "manifest_sha256": "5f22b3ba9d780bc88690b96c69e82025229432b2db45a400353fb3575088f354",
+    "owner_scope": "api-guard-binding-r2/consumer_owner_scope.json",
+    "owner_scope_sha256": "cf53dbd47c1e37d20340d5523a2ae2c66c705c470a67dcdac30ad877bbd350c8",
+    "old_owner_scope_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "old_main_sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+    "new_main_sha256": "f421a96cfda03f9a039f85ffa1f7c69f6f4705db6dd113791a79372fb5e0254b",
+    "unchanged_research_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "unchanged_bootstrap_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "builder": "build_api_guard_binding.py",
+    "builder_sha256": "609a03186035d6ea00c5ece61ea1148ad2d3d1c4c4f93ef244d269dc57163483",
+    "owner_allowed_changes_verified": ["entrypoints['/opt/quant-fabric/06_services/cloud-hub-api/main.py']", "import_modules.main.sha256"],
+    "owner_entrypoint_count": 10,
+    "owner_import_module_count": 2,
+    "all_other_owner_content_unchanged": true,
+    "four_launcher_candidates": [
+      {"target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh", "preimage_sha256": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508", "candidate_sha256": "ac7f044c362fc76db14572800ce7910a92a5769029e95644a9b8ab80c0b4b83c"},
+      {"target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh", "preimage_sha256": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b", "candidate_sha256": "99d38b486233a65080978948aacf3d605136cecc65b7c740069f15256888cb43"},
+      {"target": "/etc/cron.d/quant-fabric-research-observer", "preimage_sha256": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7", "candidate_sha256": "2bd92635f4f75aaca7717734d29a85ad20d52525510b0e665c4bff2c89a9b599"},
+      {"target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf", "preimage_sha256": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71", "candidate_sha256": "b3bca9d6e7802197ff97e1f45aa2980d37d20279804f3481400f606f761ad0f3"}
+    ],
+    "launcher_delta_verified": "Exactly one old --owner-scope path/hash pair replaced per launcher. Interpreter/bootstrap/research scope/entry/TLS tail/cron schedule/flock/unit semantics preserved byte-for-byte outside that replacement.",
+    "preimages_match": "Both retained original deployment hashes and the independent 10:31 UTC actual-consumer inventory; Main must repeat CAS at write time."
+  },
+  "tests": {
+    "static_byte_checks_passed": 25,
+    "bootstrap_replays_passed": 16,
+    "failures": 0,
+    "test_artifact": "independent-api-guard-binding-r2-test-results.json",
+    "test_artifact_sha256": "5f9ac78cb4f107eceb269b208312287cf39c16863b331bd9e299ecd9e55a4c3c",
+    "probe_sha256": "e395facb1d7e84bf059e07ea920ef471d2df62138562f64c99ed387656f2e757",
+    "description": "Actual candidate launcher argv, exact owner document and actual observed bootstrap. All four successor entries reach intercepted execute_entry; old and either half-updated owner reject all four against real candidate API bytes. Unchanged dependency checks virtualized, no API/daemon/observer entry executed.",
+    "retained_guard_review": {"file": "independent-installer-guard-review.json", "sha256": "c52ba17e6a1953091f973633c392bded0f37f61d7d500167d1ac03ad86cff0dd", "independent_tests_passed": 18, "author_tests_independently_passed": 8}
+  },
+  "exact_authority_rules": {
+    "receiver_source": {"path": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py", "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d", "live_and_repository_match": true},
+    "registry_source": {"path": "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py", "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff", "live_and_repository_match": true},
+    "actor_gate": [
+      "hub_canonical_accept.py:182-195 exposes no actor/reviewed-by option; line 283 hardcodes reviewed_by='cloud-hub-01 / Hermes'.",
+      "canonical_delivery_registry.py:40-43 allows only 'cloud-hub-01 / Hermes' and 'cloud-hub-01/Hermes'; lines 452-453 add reviewed_by_not_allowed for truthful Codex identity.",
+      "SSH/root access is not reviewer identity. Neither Main nor this Codex reviewer may call the signer to label their own decision Hermes. No signer modification, new allowlist entry, handmade HMAC receipt or unsigned Registry event is proposed."
+    ],
+    "root_binding": {
+      "mechanism": "hub_canonical_accept.py:216 obtains load_active_root(ROOT)['sha256']; lines 217-221 hash manifest ID, actual manifest SHA and active Root SHA into delivery identity. active_root_contract.load_active_root verifies current_root_package pointer and the actual file under 00_root_seed.",
+      "actual_pointer": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "actual_pointer_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "actual_root_path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "actual_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "pointer_matches_actual_bytes": true,
+      "native_actor_must_recheck_when_accepting": true
+    },
+    "formal_acceptance_method": "An actual independently authorized native Hermes actor must review the exact new engineering scope and use the existing hub_canonical_accept receiver with the actual manifest and P0/P1/P2 evidence. The receiver copies immutable snapshots under 15_hub_acceptance/review_snapshots and signs a canonical_delivery_acceptance_v3 record. Existing Registry consume_acceptances then verifies reviewer allowlist, snapshot hashes, HMAC and manifest/Root-bound delivery identity before CANONICAL_ACCEPTED. This review invokes none of those writing paths.",
+    "conditional_existing_review_controls": "hub_canonical_accept.py:65-134 and Registry v9_r2_review_control_errors enforce pre-registered criteria and runtime attestation when frozen_review_criteria_required is true; engineering value assessment is required when its existing manifest gate is true. Do not strip required gates or fabricate criteria/attestation to fit this repair. An accepted independent technical report does not itself impersonate that actor receipt.",
+    "no_general_paid_gate_found": "Inspected signer/Registry acceptance paths do not call a model provider or impose a paid-model-review quota. Deterministic signer work is not evidence that an actual Hermes reasoning/runtime invocation is free. Its configured expense/resource status was not inspected or consumed. No expired-or-spent historic grant is treated as permission or as a universal denial of new zero-paid Owner-authorized maintenance.",
+    "actual_native_actor_handoff_scope": "Owner-authorized zero-new-research engineering maintenance only: exact f421a96... API guard, cf53dbd... owner, four hash-bound launcher substitutions, independent guard and r2 binding reviews, current Root, original SOURCE24 acceptance preserved. No model/paid work is requested by this reviewer; use an actually authorized native Hermes execution path and its actual applicable resource policy if formal reception is required."
+  },
+  "why_old_research_acceptance_does_not_block_technical_binding": [
+    "Unchanged research_consumer_bootstrap.py:114-125 verifies owner schema/hash and actual source paths. It does not require owner bytes equal a consumer_owner_scope field in an old accepted manifest, and does not consume a new signature itself.",
+    "Production research_supply_migration.py:100-145 signed_receipt checks the unchanged consumer_migration_scope and original Registry/signature; it does not compare current owner/launcher files. accepted_source60:148-207 returns the retained 24-source pins. resolve:392-405 validates those unchanged 24 files and loaded identities; API main.py is not in that set.",
+    "Registry manifest_identity:205-233 binds immutable manifest bytes and Root, not a recursive rehash of every current deployment file. Keeping original manifest/scope/signature/event files unchanged therefore does not silently rewrite original acceptance.",
+    "The explicit current-launcher hard gate is production research_supply_migration.py:460-465 in transport_admission, after the separate current research-runtime gate at 425-445. It requires a qualifying runtime receipt whose deployment covers all four current launcher hashes. It is not an unconditional bootstrap or engineering-maintenance gate. Initial transport and material reopen remain held false.",
+    "Future research transport must qualify its then-current four-launcher closure through its existing separate runtime path; this maintenance receipt grants no request002 release, allocation, economic retry or cashflow acceptance."
+  ],
+  "main_execution_constraints": [
+    "Before any authorized write, recheck exact API/four-launcher preimages and all unchanged source/owner pins. Candidate replay mocked unchanged dependencies and is not a full live preflight.",
+    "Stage the immutable owner at the exact candidate-referenced path. Protect the API plus four launchers with original quiescence/admission/claim fences and byte-CAS; preserve preimages and avoid mixed-owner windows for cron/service starts.",
+    "Read back systemd effective daemon arguments after the authorized reload and verify both API/TLS stable PID and NRestarts over spaced observations plus real Worker heartbeat/lease. Do not count a short active sample as success.",
+    "Keep original research scope, signatures, Registry/request history, 24 source pins and disabled research/financial gates unchanged. Do not run the old one-shot transport deployer or transfer its engineering permission.",
+    "Do not create another Windows task, repeat candidate installation, restore an abandoned claim by assertion, force-accept an old result or discard the original outbox/failure history. No FT activation follows.",
+    "If Main elects or requires formal Canonical reception before deployment, wait for the actual native Hermes actor and matching Registry result. This technically qualified Codex receipt is not that acceptance."
+  ]
+}

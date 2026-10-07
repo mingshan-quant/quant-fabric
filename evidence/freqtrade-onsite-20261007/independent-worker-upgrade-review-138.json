@@ -1,0 +1,140 @@
+{
+  "schema": "independent-worker-upgrade-review-v1",
+  "version": "1.1.23.138",
+  "status": "QUALIFIED_CODE_ONLY_PUBLICATION_EXACT_FROZEN138",
+  "review_role": "Independent bounded delta review only; reviewer did not implement, publish, activate or execute the native Worker.",
+  "code_only_publish_qualified": true,
+  "package_sha256": "c0304fcc47a4983c3fc7a289599ccbfcff78b5efe56e6984a4ad5b0d36b46aba",
+  "manifest_sha256": "11d5a164dd87ca723ac43b7b3e1f6b4d616a112cd3e47733ffeba9af5c0e0aeb",
+  "source_hash": "b76714fcc84d60a7a8fb3757d6d2c7b57b0096542d9d57ac73ed9654fcf4182e",
+  "manifest_identity_hash": "4ccc0487a4c13d18f388d4618c1ced8443efd742ae7b7941b4c6f513b5a83336",
+  "package_bytes": 1281870,
+  "package_files": 38,
+  "qualification_meaning": "Only this exact immutable Worker138 code package for fixed read-only original-candidate observation and evidence-sidecar repair may pass the existing publication gate. Does not certify that publication/activation succeeded, Windows observation ran, original claim settled or any research/trading runtime switched.",
+  "findings": [],
+  "closed_findings": [
+    {
+      "id": "W137-R1",
+      "status": "CLOSED_FOR138_NOT137",
+      "source": "runtime/worker/local_worker_client.py:2372",
+      "fix": "Removed only is_absolute rejection; exact resolved-parent containment, sidecar basename identity, nonempty task/evidence types, payload plain-file/symlink/reparse checks retained. Existing legitimate relative records replay under the unchanged Worker cwd/config convention.",
+      "verification": "Frozen138 real queue+flush, original receipt bytes: failed upload preserves payload/source and original claim, updates only sidecar; subsequent success uploads same bytes/claim, removes queued pair; third flush does not upload again.",
+      "original137": "Frozen137 package and held review unchanged; not retroactively qualified."
+    }
+  ],
+  "delta": {
+    "basis_version": "1.1.23.137",
+    "basis_package_sha256": "81a769ba98d1ecacd422202d9eeb40555c074f7dd8ed3069490e85006eb8768f",
+    "added_files": [],
+    "removed_files": [],
+    "changed_files": [
+      "local_worker_client.py"
+    ],
+    "only_changes": [
+      "VERSION 1.1.23.137 -> 1.1.23.138",
+      "Remove not queued_file.is_absolute() from sidecar validation"
+    ],
+    "exact_text_delta_checked": true,
+    "all_other_37_members_byte_identical": true,
+    "manifest_changed_keys": [
+      "current_worker_version",
+      "download_url",
+      "files",
+      "generated_at",
+      "package_hash",
+      "package_size_bytes",
+      "source_hash",
+      "worker_version"
+    ],
+    "manifest_scope_unchanged": true
+  },
+  "package_checks": {
+    "member_count": 38,
+    "unique_and_casefold_unique": true,
+    "manifest_exact_member_closure": true,
+    "all_sizes_and_sha256_verified": true,
+    "no_absolute_traversal_backslash_colon_or_symlink_zip_members": true,
+    "original_receipt_byte_identical": true,
+    "original_receipt_sha256": "b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f",
+    "source_matches_tested_repository_bytes": true,
+    "build_receipt": "worker138-candidate-build.json",
+    "build_receipt_sha256": "be64aba00b885358cecf68078bdcd0c7083461e4755f719d6fe3778a65f03c8f"
+  },
+  "inherited_review": {
+    "path": "independent-worker-upgrade-review-137.json",
+    "sha256": "4df605f760f1c34b49e37fa5cba573165a7acd69e159ecc272ae39e586b25400",
+    "reuse": "Reuse scoped unchanged-component assessments, NOT its denied publication status.",
+    "collector_sha256": "ff4a525ce98712b9952392e91f217d86cfb3f0b51365772d5fd5245fd78bb7b9",
+    "binding_sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+    "preserved": [
+      "Fixed packaged original request/receipt and source pins",
+      "Read-only candidate collector; historical imports and fresh hashes explicitly distinguished from acceptance",
+      "Secret-safe field projection and prior sentinel tests",
+      "Pure binding use only; no research runtime routing integration",
+      "Original finalizer/legacy verify tail/result outbox/fee and cashflow code unchanged",
+      "Original source archive, policy, patch and installer unchanged"
+    ],
+    "previous_tests": "137 review ran23 collector+12 sidecar+18 pure binding+3 policy+3 installer glue=59. These are prior results, not138 reruns. Current13 sidecar suite includes138 version assertion and new relative replay test."
+  },
+  "verification": {
+    "command": "python3 -B -I independent-worker138-probe.py",
+    "cwd": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007",
+    "probe_sha256": "2a169b7ee0473c2a4c5d305204dd1265bc2e3416fb4dc43caadc2b74cf1c8400",
+    "exit_code": 0,
+    "author_sidecar_tests": {
+      "count": 13,
+      "errors": 0,
+      "failures": 0,
+      "test_sha256": "d34586efbb4136638e4bf2ab0661ecd0addf96a8a63f209cbe06b1022a2bb3d9",
+      "actual_source_sha256": "b76714fcc84d60a7a8fb3757d6d2c7b57b0096542d9d57ac73ed9654fcf4182e"
+    },
+    "independent_checks": {
+      "passed": 4,
+      "checks": [
+        "actual_relative_queue_failure_preserves_bytes_success_preserves_claim_then_replay_noop",
+        "relative_parent_escape_rejected_without_upload_or_mutation",
+        "contained_relative_payload_wrong_sidecar_name_rejected",
+        "windows_payload_reparse_attribute_rejected_simulated_on_mac"
+      ],
+      "original_receipt_sha256": "b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f",
+      "network_or_worker_started": false
+    },
+    "scope": "Mac offline fixtures and AST-extracted frozen queue/flush; upload mocked. Process/socket operations audit-denied. Temporary fixtures confined under ftdir and cleaned. No dependency installation, full Worker startup, Windows SDK execution or actual upload.",
+    "limits": "Simulated reparse attribute is not native NTFS validation. Existing trusted Worker cwd/config and governance assumptions remain; no new concurrency or hostile-operator guarantee."
+  },
+  "publication": {
+    "script": "publish_worker_release.py",
+    "sha256": "3f139200b4e2a3a119391952de259f460c1705e8ba06bcb1104fc469424bde31",
+    "executed": false,
+    "scope": "Existing gate requires true code_only_publish_qualified and exact archive/manifest hashes. Preserve its live baseline identity/idle/freshness checks and exclusive backup behavior. This report does not bypass those checks.",
+    "rollback": "Script preserves current active manifest and ZIP before replacement. Prior local136 recovery archive unchanged per reused review; remote active baseline and newly-created backups must be established by actual publish receipts, not this source review."
+  },
+  "production_switch_qualified": false,
+  "research_switch_qualified": false,
+  "native_windows_observation_qualified": false,
+  "old_task_settlement_qualified": false,
+  "hermes_registry_acceptance": false,
+  "canonical_acceptance": false,
+  "micro": "Not rerun, restarted or requalified. Existing r3 diagnostic counterexample remains separate for original Cloud author.",
+  "commands": [
+    {
+      "command": "python3 -B -I independent-worker138-probe.py",
+      "exit_code": 0,
+      "output": ".............\n----------------------------------------------------------------------\nRan 13 tests in 1.279s\n\nOK\nCLOSURE {\"package_sha256\": \"c0304fcc47a4983c3fc7a289599ccbfcff78b5efe56e6984a4ad5b0d36b46aba\", \"manifest_sha256\": \"11d5a164dd87ca723ac43b7b3e1f6b4d616a112cd3e47733ffeba9af5c0e0aeb\", \"source_hash\": \"b76714fcc84d60a7a8fb3757d6d2c7b57b0096542d9d57ac73ed9654fcf4182e\", \"all37_other_members_identical_to137\": true, \"exact_two_edits_only\": true, \"manifest_changed_keys\": [\"current_worker_version\", \"download_url\", \"files\", \"generated_at\", \"package_hash\", \"package_size_bytes\", \"source_hash\", \"worker_version\"]}\nAUTHOR_TESTS {\"count\": 13, \"errors\": 0, \"failures\": 0, \"test_sha256\": \"d34586efbb4136638e4bf2ab0661ecd0addf96a8a63f209cbe06b1022a2bb3d9\", \"actual_source_sha256\": \"b76714fcc84d60a7a8fb3757d6d2c7b57b0096542d9d57ac73ed9654fcf4182e\"}\nINDEPENDENT_CHECKS {\"passed\": 4, \"checks\": [\"actual_relative_queue_failure_preserves_bytes_success_preserves_claim_then_replay_noop\", \"relative_parent_escape_rejected_without_upload_or_mutation\", \"contained_relative_payload_wrong_sidecar_name_rejected\", \"windows_payload_reparse_attribute_rejected_simulated_on_mac\"], \"original_receipt_sha256\": \"b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f\", \"network_or_worker_started\": false}\n"
+    },
+    {
+      "command": "shasum -a 256 independent-worker138-probe.py independent-worker-upgrade-review-137.json worker138-candidate-build.json publish_worker_release.py",
+      "exit_code": 0
+    }
+  ],
+  "actions": {
+    "production_changes": false,
+    "publication": false,
+    "activation": false,
+    "original_evidence_rewrites": false,
+    "source_changes": false,
+    "network_provider_calls": false,
+    "dependency_installation": false,
+    "micro_rerun": false
+  }
+}
