@@ -1,0 +1,48 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-07T00:42:51.011710+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "cwd": "/workspace/source24-zero-egress-compat-r6-20261007",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "Pure fixed R5 argv_for with synthetic config; compare exact TemporaryFileSystem versus ReadWritePaths destinations",
+      "cell": "08f41a",
+      "exit_code": 0,
+      "observed_duplicate_destinations": 4,
+      "actual_systemd_execution": false
+    },
+    {
+      "command": "Compile all new Python files without imports; python -B -m unittest -v test_mount_plan > tests-mount-plan.txt 2>&1",
+      "cell": "8d8d9d",
+      "static_compile": "PASS",
+      "exit_code": 0,
+      "tests_passed": 6,
+      "test_elapsed_seconds": 0.053,
+      "output": "tests-mount-plan.txt"
+    }
+  ],
+  "old_r5_r4_suites_or_onsite_runs_repeated": false,
+  "actual_unit_or_sdk_started_by_cloud": false,
+  "new_provider_worker_calls": 0,
+  "same_mount_target_scope": true,
+  "live_home_board_readonly_guard_relaxed": false,
+  "tmpfs_type_quota_guard_relaxed": false,
+  "signal_gateway_expiry_retention_session_logic_changed": false,
+  "root_canonical_queue_signature_resource_change": false,
+  "real_r6_namespace_qualification": "NOT_RUN",
+  "actual_systemd_host_causality": "NOT_VERIFIED",
+  "financial_status": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "original_deadline_utc": "2026-10-07T04:00:00Z",
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "qualification_capture_requirements": "qualification-capture-contract.json; requires actual evidence, not produced future receipt",
+  "recipient": "Original same independent reviewer, then original Root coordinator for applicable zero-Provider qualification; no automatic Mac retry",
+  "report_r11_fixed_payload": "1c875c3ce1acc4a52c3c4d4f95e4b7f2b9eeae01",
+  "report_r11_fixed_metadata": "72fefbc183081aec066dcd4a9438c18c44d39469"
+}

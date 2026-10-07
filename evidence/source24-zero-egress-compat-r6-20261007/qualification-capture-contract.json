@@ -1,0 +1,45 @@
+{
+  "schema": "quant-fabric/source24-qualification-evidence-contract/1",
+  "scope": "Original coordinator's next separately applicable zero-Provider qualification; not an execution permission or current acceptance",
+  "actual_execution_by_cloud": false,
+  "prepared_plan": {
+    "authority": "PREPARED_NOT_EXECUTED",
+    "required": ["exact_namespace_and_child_source_sha256", "schema", "profile", "stage", "real_home", "existing_role_pid_and_observed_at", "tmpfs_destinations_options_and_quotas", "preview_argv", "preview_generated_at", "absolute_monotonic_deadline", "original_utc_expiry"],
+    "preview_is_not_actual_argv": true
+  },
+  "native_invocation": {
+    "authority": "Actual original native executor boundary/capture, not inferred from preparation",
+    "required": ["exact_actual_argv_array_passed_to_native_capture", "argv_sha256", "invocation_at", "remaining_deadline_at_invocation", "unit_name", "parent_pid", "observed_main_pid", "native_exit_code", "execution_reason", "error_class", "raw_complete", "timeout_or_interruption", "capture_origin"],
+    "prepared_actual_argv_may_differ": "RuntimeMaxSec is generated from remaining absolute deadline; do not replace actual array with earlier plan.json",
+    "no_environment_or_config_secret_body": true,
+    "if_not_observed": "NOT_RETAINED_OR_UNKNOWN_NOT_SYNTHESIZED"
+  },
+  "effective_properties": {
+    "required": ["TemporaryFileSystem", "BindPaths", "BindReadOnlyPaths", "ReadOnlyPaths", "ReadWritePaths", "ProtectSystem", "ProtectHome", "PrivateNetwork", "PrivateDevices", "NoNewPrivileges", "CapabilityBoundingSet", "AmbientCapabilities", "SystemCallFilter", "RootDirectory", "RootImage"],
+    "structured_mount_values": "Original host getter must retain the unit's actual typed mount property values; [unprintable] remains unknown if no structured value was captured",
+    "installed_systemd_version": "Actual saved value if collected under applicable qualification; never inferred from primary-source tag",
+    "unit_and_process_binding": "Same actual unit/MainPID/invocation epoch; not an unrelated unit or later disappearing unit",
+    "forbidden": ["Environment secret values", "production credential/config bodies", "unbounded properties dump"],
+    "no_new_probe_requested_now": true
+  },
+  "effective_mounts": {
+    "roles": ["CACHE", "LOGS", "SESSIONS", "OUTPUT"],
+    "required_private_nonsecret": ["actual opened FD mnt_id", "matching mountinfo record", "relevant same-path/ancestor mount records", "fstatvfs f_flag/f_blocks/f_frsize", "exact_destination_match", "filesystem_type", "mount_rw_ro", "statvfs_rw", "quota_bound_result"],
+    "public_metadata": "Existing fixed role/predicate/finite filesystem enums and booleans; no arbitrary paths/messages/sources",
+    "original_values_missing": "NOT_RETAINED; do not fill from candidate declarations",
+    "empty_check": "Only enumerate already verified writable quota-limited tmpfs; never inspect original unqualified SDK state"
+  },
+  "failed_boundary": {
+    "sdk_or_guard_started": false,
+    "session": "Absent until an actual native start; never reconstruct from unqualified output",
+    "unqualified_raw_retention": "No reads/writes/index construction; safe public frame retained by original parent",
+    "old_failure_preservation": true
+  },
+  "finance": {
+    "status": "HELD",
+    "historical_actual_fees": "UNKNOWN",
+    "original_expiry_utc": "2026-10-07T04:00:00Z",
+    "extension_or_new_grant": false,
+    "qualification_is_not_paid_go": true
+  }
+}

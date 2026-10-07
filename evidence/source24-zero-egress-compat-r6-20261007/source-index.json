@@ -1,0 +1,98 @@
+{
+  "schema": "quant-fabric/zero-egress-namespace-source-index/6",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "72fefbc183081aec066dcd4a9438c18c44d39469",
+  "preserved_r5_payload": "23b3e03ccbc7ed8ba3029a6a243fc7cb6783cd8c",
+  "preserved_r5_metadata": "5a91011c52aa711ee9bfcfc66dc80c2a555be37e",
+  "runtime_closure": [
+    {
+      "path": "namespace_profile.py",
+      "size_bytes": 11557,
+      "sha256": "1eee60d13305fbdbce70c2a39df172f924a9c7cf14269d31125dc336b9edcbc2"
+    },
+    {
+      "path": "inspect_child.py",
+      "size_bytes": 40145,
+      "sha256": "ebcb1ca1984b4069862d05e337fc3115b867eba80f9184586c9051b4bd8022c1"
+    }
+  ],
+  "declared_mount_targets_not_expanded": true,
+  "only_unit_property_values_changed": [
+    "TemporaryFileSystem explicit rw",
+    "ReadWritePaths remove duplicate tmpfs destinations"
+  ],
+  "original_onsite_source": "Dot01a0f1a4 messages: original coordinators01a113c0/01a113c7/01a113ca; saved-value extraction only, full original bodies not read by Cloud",
+  "r5_actual_reported": {
+    "started_at_utc": "2026-10-07T00:27:32Z",
+    "parent_pid": 3589873,
+    "child_pid": 3589892,
+    "exit_code": 2,
+    "status": "HELD",
+    "three_role_mount_id_bound": true,
+    "three_role_exact_mountpoint": true,
+    "mount_rw": true,
+    "statvfs_rw": true,
+    "mount_ro": false,
+    "fs_type_public": "OTHER",
+    "quota_within_bound": false,
+    "primary_predicate": "TMPFS_TYPE",
+    "nosuid_nodev_noexec": false,
+    "empty": null,
+    "errno": null,
+    "sdk_guard_started": false,
+    "provider_claim_reserve": 0,
+    "unit_exited_at_utc": "2026-10-07T00:31:16Z",
+    "gateway_active_pid": 2237631,
+    "coordinator_receipt_bytes_reported": 40660,
+    "coordinator_receipt_sha256_reported_not_read": "f7b67224948e399759b5c98f67752acc5cc293500139170d8b177f12e74dd948"
+  },
+  "saved_effective_values": {
+    "ReadOnlyPaths": "/opt/quant-fabric /tmp/qf-source24-zero-egress-rw809p96",
+    "ReadWritePaths": "/opt/quant-fabric/09_configs/hermes/state.db /opt/quant-fabric/09_configs/hermes/state.db-wal /opt/quant-fabric/09_configs/hermes/state.db-shm /opt/quant-fabric/09_configs/hermes/cache /opt/quant-fabric/09_configs/hermes/logs /opt/quant-fabric/09_configs/hermes/sessions /tmp/qf-source24-zero-egress-rw809p96/output /tmp/qf-source24-zero-egress-rw809p96/retained-originals",
+    "TemporaryFileSystem": "[unprintable]",
+    "BindPaths": "[unprintable]",
+    "BindReadOnlyPaths": "[unprintable]",
+    "ProtectSystem": "strict",
+    "ProtectHome": "read-only",
+    "PrivateNetwork": "yes",
+    "PrivateDevices": "yes",
+    "NoNewPrivileges": "yes",
+    "capabilities": "EMPTY_REPORTED",
+    "SystemCallFilter": "Reported expanded denylist includes socket/network/mount/debug and six signal-send syscalls"
+  },
+  "actual_capture_reported": {
+    "error": null,
+    "native_exit_code": 2,
+    "origin": "observed_process",
+    "raw_complete": true,
+    "reason": "exited",
+    "wrapper_signal": null
+  },
+  "not_retained": [
+    "actual_complete_argv",
+    "actual_installed_systemd_version",
+    "raw_mountinfo_records",
+    "numeric_mnt_ids",
+    "RestrictFileSystems"
+  ],
+  "saved_plan_extract_bytes_reported": 21402,
+  "saved_plan_extract_sha256_reported_not_read": "f38b1b209b520fa2df037a0da5aa258c8438ce914b6f94c0dd09c8bb18a3b457",
+  "causal_status": "FIXED_SOURCE_PLAN_COLLISION_CONFIRMED; actual host causality compatible, not finally proven",
+  "primary_semantics_reference": [
+    "https://raw.githubusercontent.com/systemd/systemd/v252/src/core/namespace.c",
+    "https://raw.githubusercontent.com/systemd/systemd/main/src/core/namespace.c"
+  ],
+  "primary_refs_not_installed_version_evidence": true,
+  "r4_missing_stopping_details_not_backfilled": true,
+  "unchanged_bridge": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007",
+  "original_guard": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+  "installed_sdk": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "fixture_baseline": "Preserved R5 namespace_profile.py and inspect_child.py sibling directory; Git identity above",
+  "original_sources_and_private_raw_reexported": false,
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "actual_routing": "NOT_EXPOSED"
+}

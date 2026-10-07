@@ -1,0 +1,11 @@
+test_exact_source_bind_collision_refused_before_argv (test_mount_plan.MountPlan.test_exact_source_bind_collision_refused_before_argv) ... ok
+test_old_four_collisions_are_reproduced_and_new_plan_removes_them (test_mount_plan.MountPlan.test_old_four_collisions_are_reproduced_and_new_plan_removes_them) ... ok
+test_positive_tmpfs_and_non_tmpfs_or_oversize_still_fail_closed (test_mount_plan.MountPlan.test_positive_tmpfs_and_non_tmpfs_or_oversize_still_fail_closed) ... ok
+test_precise_fs_enum_never_exports_dynamic_source_or_unknown_class (test_mount_plan.MountPlan.test_precise_fs_enum_never_exports_dynamic_source_or_unknown_class) ... ok
+test_signal_role_expiry_mount_id_and_raw_session_functions_are_unchanged (test_mount_plan.MountPlan.test_signal_role_expiry_mount_id_and_raw_session_functions_are_unchanged) ... ok
+test_tmpfs_has_exact_rw_quota_mode_without_host_rw_or_bind_collision (test_mount_plan.MountPlan.test_tmpfs_has_exact_rw_quota_mode_without_host_rw_or_bind_collision) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.053s
+
+OK
