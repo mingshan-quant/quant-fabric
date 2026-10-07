@@ -1,0 +1,113 @@
+{
+  "commit": "bf59b08fcc99b40e616a1481e9c26dd445464bbd",
+  "path": "states/de468f4812f288843b3493dadf6341f79e7221cbf3c074e9585724acc51851a1.json",
+  "bytes": 9757,
+  "sha256": "85e83303d83e953cf525e103d7bf4ddff6a4d6bdb4db1b0dfc4477cf50e5904b",
+  "full_mac_git_readback": true,
+  "control": {
+    "branch": "codex/hub-deliveries",
+    "commit": "9879d6664ec177d384238a84ac517ac8354c55aa",
+    "control_blob_sha256": "9b1a2de9d847f2cf9bbc519a0e3731d11f53dcff9ff95cc44893c7f387400f8b",
+    "path": "docs/hub-delivery-requests.json",
+    "request_field_sha256": "de468f4812f288843b3493dadf6341f79e7221cbf3c074e9585724acc51851a1"
+  },
+  "request_id": "dot-runtime-state-20261007T022941Z",
+  "collected_at": "2026-10-07T03:00:21.268411+00:00",
+  "authority": "READ_ONLY_STATE_NOT_CUSTODY_OR_GOVERNANCE_ACCEPTANCE",
+  "worker": {
+    "canonical_authoritative": true,
+    "canonical_runtime_freshness_proven": true,
+    "canonical_runtime_observed_at": "2026-10-07T03:00:09.872635+00:00",
+    "current_claim_id": null,
+    "current_task": null,
+    "freshness": {
+      "age_seconds": 13.131641,
+      "display_ttl_seconds": 1800,
+      "reason": "SOURCE_EVENT_AGE",
+      "status": "FRESH"
+    },
+    "last_seen": "2026-10-07T03:00:08.136770+00:00",
+    "load_mode_semantics": "WORKER_LOAD_VALVE_NOT_TRADING_MODE",
+    "node_id": "local-01",
+    "runtime_pid": 2968,
+    "runtime_pid_semantics": "HEARTBEAT_DECLARATION_NOT_OS_PROCESS_VERIFICATION",
+    "status": "READ",
+    "trading_mode": "UNKNOWN",
+    "trading_mode_reason": "NO_BOUND_EXECUTION_MODE_SOURCE",
+    "worker_load_mode": "medium"
+  },
+  "gaps": [
+    {
+      "reason": "UNKNOWN",
+      "source": "canonical"
+    },
+    {
+      "reason": "SOURCE_NOT_CONNECTED",
+      "source": "report_summary"
+    },
+    {
+      "reason": "RESEARCH_SOURCE_STALE",
+      "source": "programs"
+    },
+    {
+      "reason": "RESEARCH_SOURCE_STALE",
+      "source": "supply"
+    }
+  ],
+  "services": [
+    {
+      "freshness": {
+        "age_seconds": 0.241915,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-07T03:00:21.026496+00:00",
+      "source_status": "READ",
+      "unit": "cloud-hub-api.service"
+    },
+    {
+      "freshness": {
+        "age_seconds": 0.241915,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-07T03:00:21.026496+00:00",
+      "source_status": "READ",
+      "unit": "quant-fabric-self-operating-daemon.service"
+    },
+    {
+      "freshness": {
+        "age_seconds": 0.241915,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-07T03:00:21.026496+00:00",
+      "source_status": "READ",
+      "unit": "hermes-gateway-cloud-hub.service"
+    },
+    {
+      "freshness": {
+        "age_seconds": 0.241915,
+        "display_ttl_seconds": 1800,
+        "reason": "SOURCE_EVENT_AGE",
+        "status": "FRESH"
+      },
+      "health": "active",
+      "health_only_not_task_or_trading": true,
+      "observed_at": "2026-10-07T03:00:21.026496+00:00",
+      "source_status": "READ",
+      "unit": "crond.service"
+    }
+  ],
+  "root_actual_consumption": "Original Dots message to original Cloud at 03:02Z read by Mac",
+  "mac_triggered_or_forwarded_this_query": false
+}

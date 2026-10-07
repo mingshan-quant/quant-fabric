@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stdout": "{\"utc\": \"2026-10-07T03:14:31.680910+00:00\", \"block_size\": 4096, \"total\": 41881894912, \"used\": 33667072000, \"available\": 6279180288, \"inodes\": 2608144, \"inodes_free\": 2204532}\n",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\n** The server may need to be upgraded. See https://openssh.com/pq.html\n"
+}
