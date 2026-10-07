@@ -51,6 +51,42 @@ function Restore-Preimage {
     }
 }
 
+function Copy-LifecyclePreimage([string]$Relative) {
+    # Fixed node-local recovery set only. Never follow a junction into secrets
+    # outside that set; copy bytes without parsing result payloads/credentials.
+    $Source = Join-Path $BaseDir $Relative
+    if (-not (Test-Path -LiteralPath $Source)) { return }
+    $Ancestor = $BaseDir
+    foreach ($Part in @(".") + $Relative.Split("\")) {
+        $Ancestor = Join-Path $Ancestor $Part
+        if ((Get-Item -LiteralPath $Ancestor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "reparse point in lifecycle recovery set"
+        }
+    }
+    $Pending = New-Object 'Collections.Generic.Stack[string]'
+    $Pending.Push($Source)
+    while ($Pending.Count -gt 0) {
+        $Current = Get-Item -LiteralPath ($Pending.Pop()) -Force
+        if ($Current.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "reparse point in lifecycle recovery set"
+        }
+        $Suffix = $Current.FullName.Substring($BaseDir.Length).TrimStart("\")
+        $Target = Join-Path $BackupDir $Suffix
+        if ($Current.PSIsContainer) {
+            New-Item -ItemType Directory -Force -Path $Target | Out-Null
+            foreach ($Child in Get-ChildItem -LiteralPath $Current.FullName -Force) {
+                $Pending.Push($Child.FullName)
+            }
+        } else {
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Target) | Out-Null
+            Copy-Item -LiteralPath $Current.FullName -Destination $Target -Force
+            if ((Get-Sha256 $Current.FullName) -ne (Get-Sha256 $Target)) {
+                throw "lifecycle recovery copy hash mismatch"
+            }
+        }
+    }
+}
+
 Assert-Administrator
 if (-not (Test-Path $ConfigPath)) { throw "node-local credential config missing: $ConfigPath" }
 New-Item -ItemType Directory -Force -Path $TempRoot, $ExtractDir, $BackupDir, $WorkDir, $LogDir | Out-Null
@@ -105,6 +141,9 @@ try {
         $TokenRotated = $true
     }
 
+    foreach ($Relative in @("work\worker_release_history", "work\pending_worker_release.json", "outbox\results")) {
+        Copy-LifecyclePreimage $Relative
+    }
     $PointerPath = Join-Path $WorkDir "active_worker_release.json"
     if (Test-Path $PointerPath) {
         New-Item -ItemType Directory -Force -Path (Join-Path $BackupDir "work") | Out-Null

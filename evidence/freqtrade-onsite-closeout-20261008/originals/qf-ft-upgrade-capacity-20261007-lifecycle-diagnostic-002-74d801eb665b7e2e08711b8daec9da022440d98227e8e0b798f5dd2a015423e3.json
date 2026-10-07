@@ -1,0 +1,30 @@
+{
+  "status_ok": false,
+  "contract": "freqtrade-upgrade-worker-lifecycle-20261008-v1",
+  "phase": "MAINTENANCE_HELD",
+  "result_accepted": false,
+  "research_run": false,
+  "pointer_modified": false,
+  "failure_stage": "VALIDATING_FIXED_WORK_AND_OUTBOX",
+  "failure_reason": "original_outbox_directory_required",
+  "error_category": "CustodyError",
+  "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-002",
+  "task_type": "worker_lifecycle_maintenance",
+  "node_id": "local-01",
+  "created_at": "2026-10-07T21:37:30.742876+00:00",
+  "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\worker_lifecycle_maintenance_local-01_20261007T213730Z.json",
+  "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+  "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+  "next_action": "retry_or_escalate_by_rule",
+  "resource_request": "none unless official public data source remains unreachable after retries",
+  "can_continue_without_human": false,
+  "needs_codex": false,
+  "needs_master_resource": false,
+  "five_dimension_score": {
+    "profit_relevance": 2,
+    "efficiency": 3,
+    "stability": 3,
+    "evidence_quality": 3,
+    "evolution_gain": 3
+  }
+}

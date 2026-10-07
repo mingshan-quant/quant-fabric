@@ -1,0 +1,57 @@
+{
+  "daemon_dependencies_unchanged": true,
+  "daemon_loaded_owner_scope_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+  "daemon_loaded_owner_scope_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+  "daemon_restart_authorized": false,
+  "frozen_acceptance_rewritten": false,
+  "funding_or_research_authority_granted": false,
+  "launchers": [
+    {
+      "candidate": "api-run-candidate.sh",
+      "candidate_sha256": "f3023e79dc30be015c8e0245da64642ae2c53819e01f23005b0fc04db1008580",
+      "preimage": "api-guard-binding-r4-r2/preimages/api-run-candidate.sh",
+      "preimage_sha256": "3891128354c1ad1ddb04f649a27e5fca4e47030a9b312a5e4cfea12cdf8b9b9a",
+      "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh"
+    },
+    {
+      "candidate": "api-run-tls-candidate.sh",
+      "candidate_sha256": "17ff5618dcf996e0841442b5d4ca2a64b526b20fbf815932eda8c4ce9eafd247",
+      "preimage": "api-guard-binding-r4-r2/preimages/api-run-tls-candidate.sh",
+      "preimage_sha256": "35bdab531798fbe21c383b8023793dd08453a6d2a74270a548660a48be9d308e",
+      "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh"
+    },
+    {
+      "candidate": "observer-launcher-candidate",
+      "candidate_sha256": "4e414e10f881e1cd8d7cf51c20ec13d17ad448adf7be3cdf38a01d35f52b35bd",
+      "preimage": "api-guard-binding-r4-r2/preimages/observer-launcher-candidate",
+      "preimage_sha256": "67ad8347c512e66048b7c7b8696df064e0697f481daa6cf708ae1547d0a52fa9",
+      "target": "/etc/cron.d/quant-fabric-research-observer"
+    },
+    {
+      "candidate": "daemon-launcher-candidate.conf",
+      "candidate_sha256": "a749fc59ff52694385dcc93966f4e5a43f068c7fc4c8c074b1b4f57c8442500f",
+      "preimage": "api-guard-binding-r4-r2/preimages/daemon-launcher-candidate.conf",
+      "preimage_sha256": "387e676d40a02f616e63b52cab7fefe4858131a962756ceacf46ddd4b45afcdc",
+      "target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+    }
+  ],
+  "new_main_sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+  "new_owner_scope_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r4-r2/consumer_owner_scope.json",
+  "new_owner_scope_sha256": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+  "old_main_sha256": "41702f5c628ea7e0a83c9a26ed2d0662a454952c99b7e59959c96028e4ff7a94",
+  "old_owner_scope_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r3/consumer_owner_scope.json",
+  "old_owner_scope_sha256": "e52f802b83a40fc79d4a254ef6ae79405d1cc5d3214c2370bc1773da2135580e",
+  "other_entrypoints_and_modules_unchanged": true,
+  "owner_authority_statement": "Successor binding for this existing Owner-authorized zero-paid maintenance batch only; no Root, research permission or formal acceptance change.",
+  "owner_scope_change": [
+    "entrypoints:/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+    "import_modules:main:sha256"
+  ],
+  "production_action": "NONE_BUILD_ONLY",
+  "required_before_deploy": "independent API3d7, binding and exact deployer review; fresh live CAS/exclusion; inherited R3 recovery and stable observation",
+  "schema": "qf_api_installer_guard_binding_candidate_v1",
+  "source_review_sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a",
+  "status": "CANDIDATE_NOT_ACCEPTED_NOT_DEPLOYED",
+  "unchanged_research_migration_scope_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+  "unchanged_research_migration_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+}

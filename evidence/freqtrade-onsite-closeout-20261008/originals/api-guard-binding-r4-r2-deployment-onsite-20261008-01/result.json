@@ -1,0 +1,12 @@
+{
+  "apis_may_be_paused": false,
+  "daemon_loaded_owner_expected": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+  "daemon_preflight_loaded_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+  "daemon_stopped": false,
+  "error": null,
+  "formal_hermes_acceptance": false,
+  "original_history_modified": false,
+  "recovery_state": "NOT_ATTEMPTED",
+  "status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+  "utc": "2026-10-07T20:27:26.530960+00:00"
+}

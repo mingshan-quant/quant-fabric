@@ -1,0 +1,59 @@
+{
+  "schema": "independent_maintenance_ingestion_technical_attestation_v1",
+  "decision": "QUALIFIED_EXACT_OWNER_APPROVED_TWO_INPUT_INGESTION_VIA_ORIGINAL_BOOTSTRAP",
+  "reviewer": "Codex independent technical reviewer, not candidate implementer",
+  "attested_at_utc": "2026-10-07T20:52:50Z",
+  "signature_kind": "reviewer_technical_attestation_identified_by_file_SHA256",
+  "cryptographic_signature": false,
+  "hermes_or_registry_signature": false,
+  "platform_or_resource_grant": false,
+  "pins": {
+    "parent_owner": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+    "candidate_owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "candidate_manifest": "ffcc00cbab62a10a731b749a2d1dcae0c8f3b57f8501131604b7e796dae4d95b",
+    "safe_task_ingestion.py": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+    "research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "unchanged_scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "unchanged_API": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407"
+  },
+  "approved_input_sha256": {
+    "worker140-lifecycle-inspect-request.json": "027472a3bd0025186b502cc4357361190fd14ef566d17272459e36491b2022ee",
+    "worker140-candidate-health-request.json": "dc6cc8819f85318bd8c4d39de60e4073d7319cdc6a45a5650592a4a1aaae1245"
+  },
+  "task_ids": [
+    "qf-ft-upgrade-capacity-20261007-lifecycle-inspect-001",
+    "qf-ft-upgrade-capacity-20261007-candidate-health-001"
+  ],
+  "entry": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+  "execution_limits": {
+    "root": "/opt/quant-fabric",
+    "QF_ROOT": "unset or /opt/quant-fabric only",
+    "same_bootstrap_required": true,
+    "scope_f4_unchanged": true,
+    "payload_bytes_must_match_two_pins": true,
+    "operations": ["inspect", "fixed_candidate_health"],
+    "dry_run_then_original_admitted_delivery": "Main executes under existing Owner approval; reviewer did not execute",
+    "protect_hot_or_other_task_mutation": false,
+    "permanent_shared_owner_replacement": false,
+    "API_daemon_cron_binding_changes": false,
+    "Root_resource_or_research_expansion": false,
+    "arbitrary_script_or_paid_model_task_permission": false,
+    "dynamic_safe_gate_refusal_must_be_honored": true,
+    "direct_CLI_or_other_bypass": false
+  },
+  "checks": {
+    "only_one_exact_entry_added": true,
+    "existing_10_entries_and_import_modules_unchanged": true,
+    "source_gates_static_reviewed": true,
+    "five_pure_negative_controls_rejected": true,
+    "read_only_SSH_source_and_parent_scope_hashes_match": true,
+    "actual140_startup_canary": "user-reported prerequisite, not re-reviewed here",
+    "bootstrap_or_ingest_executed_by_reviewer": false,
+    "ledger_or_production_config_written_by_reviewer": false
+  },
+  "evidence": {
+    "results.json": "cbf7c8c7a2f5476957b4ffc0b81f6a4c884571409ff39e2ed8a87f585de2510b",
+    "verify_scope.py": "4db935f175818e58e483f100f847c72339d4459c82d9f7e879d6488870edd3fe"
+  },
+  "limitation": "Manifest and this attestation bind two approved inputs; bootstrap owner format itself does not enforce payload hashes or a two-task allowlist. Main must preserve those exact inputs and original gates. No actual ingestion success or future receipt is asserted."
+}

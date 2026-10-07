@@ -1,0 +1,956 @@
+{
+  "FT_registry_rows": [
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "d1dd0fb92473e364535d002e63bd69a51d8f4536740de7ee110cf292234d9f0e",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/evidence/freqtrade-engineering-compare-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "d7b50327a6374408344e34ba4f1998acaf1f0a3d9263cb586f266b215779fe70",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "47f0f07ba0113cb85a7a7c9aa368250ed72e623cca636418b4aa2d8ed8277185",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-payload/third_party/freqtrade/delivery-manifest-2026.9-r1.json",
+      "manifest_sha256": "519968d2edfb41ac2dcb90763f2cc525678e4ff365803a6f4c33ab07f034a1df",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "97fab6fee881d4cece77b26d7b5ac6eac8e8d2b06b3816381d078ffea3b04053",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-payload/third_party/freqtrade/delivery-manifest-2026.9-r2.json",
+      "manifest_sha256": "e70ca466cc63e830550b207b55376ce38364e634e5dd8ab5b0eb2884177c4fd7",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "02da1a521216b74de93588e6e2a613992620f7598fb52bb1ec010516ff02efd2",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.141_manifest.json",
+      "manifest_sha256": "9987ee6e4dbba4fecb1ca6790173298ee3a64bf7a89e2f39e6b48a176268c787",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "29caf753a75a740018e05aea13c5d470b418b20da48e7599e53c33eb285bbdf2",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.136_manifest.json",
+      "manifest_sha256": "9e7839ef4baffcb45bb8f00dc3b62f26d1587479ae511205fd1483e9db5e6d6c",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "5d5a1aee57d8c0d599e2f0f4b47357712cf7ff5e36c61a0abfde49c356bd43d6",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.138_manifest.json",
+      "manifest_sha256": "11d5a164dd87ca723ac43b7b3e1f6b4d616a112cd3e47733ffeba9af5c0e0aeb",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "5d89ee2e3f1e56893813d09711870cb689f9342ec2eee9f7009b8fda5d0bbb49",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.133_manifest.json",
+      "manifest_sha256": "3cd11d13f13d3882ce19f52d7263412cc19da7484523551d406505e5f0fdb69e",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "823b61c4944115c3ddf95a2e704e61734684383f5aa5734170643056612ea5f9",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.140_manifest.json",
+      "manifest_sha256": "c3a01018327a088431df2366bc2a60d86d7a195f9027ee956aa2cded61d95c24",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "b39324f84953fd1c655cafe1d687c736218af4caa6538d0d6f0adcd0cf733086",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.134_manifest.json",
+      "manifest_sha256": "6558118c868b7a08dc114a80b40917c8fd7868ed4ef87976bb2472149b5cf420",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "c562512433e03a8942dc97f8bf714e8b86fe64aba00c049a85eebbbd3c800061",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.135_manifest.json",
+      "manifest_sha256": "ed2168fcdf9c36b74be74bfebba85527855c47ac90ca616de2d6d8faa8670769",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "d8db557455433e70c7808b1d7b4af49ac6f1b23b1e10b02c1a54705775f12f48",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.139_manifest.json",
+      "manifest_sha256": "6a1008ac1b2686869020f6904eb095020897d242c5d47678bcc9abadc7c41870",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "e17fd7565a98c239ae7732fa833c8f2ae076efad70a5156426178997a719a129",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/pre-1.1.23.134-manifest.json",
+      "manifest_sha256": "5438fc8b1662e9fe8faed971e3b35b97ebf3812873301789a553996f02659e35",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "e4d476f5c9c14d88e2ced592f6ef25eeb9276a52a7e96494751e376e5135740e",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.142_manifest.json",
+      "manifest_sha256": "d5428fdc5b5cd6c206ac6d0363e506a5991bdfb9dc6be2ad13c35adb8b28819b",
+      "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+      "status": "PACKAGE_MANIFEST_DEPENDENCY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "0ff30c19c3ea65cfb394f6c42ee784d404ce51dfa506d52a4e750a35951b4f19",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-ingestion-v1/manifest.json",
+      "manifest_sha256": "ffcc00cbab62a10a731b749a2d1dcae0c8f3b57f8501131604b7e796dae4d95b",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "393cc07d0b8d22d4e4899461aff77cd5741374b555c224b75d2417d991258db4",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r3/manifest.json",
+      "manifest_sha256": "11251cd972d47cbb1cb331aabd11626912e0883f065182a082feb78c95a9257c",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "5c42401afb70cbe1bf8b990b8bd1f2ac736e5fb1654b63ef04e5e8cb3174cab9",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r4-r2/manifest.json",
+      "manifest_sha256": "d7a51c075746f4af57abbb2643b5b3b6d42383adb1a0e52eb633169bf6ee1733",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    },
+    {
+      "canonical_accepted": false,
+      "delivery_identity": "f48f650d0cdb13f9815536ad9ff4a977c0fcb9e4f81655dddacebafc0b7b228e",
+      "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-ingestion-v3/manifest.json",
+      "manifest_sha256": "8aed73a23e4f6acafde0e2327df66cad0b66dacf256a643086dedcfcf8604ee7",
+      "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+      "status": "HISTORICAL_FROZEN_DELIVERY"
+    }
+  ],
+  "actions": {
+    "Acceptance_or_Registry_signatures": 0,
+    "DB_copies": 0,
+    "Heisenberg_live_surface_operations": 0,
+    "external_notifications_or_messages": 0,
+    "key_body_reads": 0,
+    "large_graph_reads": 0,
+    "local_output_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/governance-qualification-20261008-r1",
+    "model_or_Provider_calls": 0,
+    "old_probe_restarts": 0,
+    "remote_business_writes": 0,
+    "task_creates": 0,
+    "task_unblocks": 0
+  },
+  "actual_Hermes_running_receivers": {
+    "existing_agent_delegation": {
+      "enabled": true,
+      "fire_claim": null,
+      "id": "157960a3d7e7",
+      "last_run_at": "2026-10-08T05:20:12.445048+08:00",
+      "last_status": "ok",
+      "model": null,
+      "name": "delegation-continuity",
+      "next_run_at": "2026-10-08T05:50:12.445048+08:00",
+      "no_agent": false,
+      "provider": null,
+      "repeat": {
+        "completed": 969,
+        "times": null
+      },
+      "run_claim": null,
+      "script": null,
+      "state": "scheduled"
+    },
+    "notification": {
+      "enabled": true,
+      "fire_claim": null,
+      "id": "d786d873fc34",
+      "last_run_at": "2026-10-08T05:21:16.906433+08:00",
+      "last_status": "ok",
+      "model": null,
+      "name": "codex-window-and-delivery-observer",
+      "next_run_at": "2026-10-08T05:31:16.906433+08:00",
+      "no_agent": true,
+      "provider": null,
+      "repeat": {
+        "completed": 10182,
+        "times": null
+      },
+      "run_claim": null,
+      "script": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "state": "scheduled"
+    }
+  },
+  "actual_received": {
+    "Hermes_assignee": null,
+    "body_sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+    "claimed": false,
+    "current_FT_scope": false,
+    "original_task": {
+      "assignee": null,
+      "block_kind": null,
+      "claim_expires": null,
+      "completed_at": null,
+      "consecutive_failures": 0,
+      "created_at": 1791318485,
+      "created_by": "user",
+      "current_run_id": null,
+      "id": "t_9174d027",
+      "last_failure_error": null,
+      "max_retries": 1,
+      "max_runtime_seconds": 150,
+      "model_override": null,
+      "provider_override": null,
+      "session_id": null,
+      "started_at": null,
+      "status": "blocked",
+      "title": "Source24 policy-reference-r1 applicability review",
+      "worker_pid": null
+    },
+    "run_count": 0,
+    "same_key_count": 1
+  },
+  "concurrent_worker_transition_not_reviewed_or_written": true,
+  "distinct_caps": {
+    "r48_parent_total_seconds": 14400,
+    "successor12": {
+      "max_concurrent_executions": 1,
+      "max_economic_executions": 1,
+      "max_model_seconds": 300,
+      "max_proposals": 2,
+      "max_task_seconds": 1800
+    },
+    "successor12_reservation_seconds": 2400
+  },
+  "expired_objects": {
+    "r48_parent": "2026-09-26T20:41:29.012197+00:00",
+    "settlement_receiver": "2026-10-02T07:27:28.466267+00:00",
+    "specific_owner_3CNY": "2026-10-07T04:00:00Z",
+    "successor12": "2026-10-07T13:49:29Z"
+  },
+  "financial_command_scope": {
+    "exact_types": [
+      "engineering_resource_inventory_v1",
+      "engineering_funding_allocation_v1"
+    ],
+    "limitation": "No records under candidate funding ABI names; not exhaustive proof of all possible project resources",
+    "matching": 0
+  },
+  "first_blocker_formal_FT_acceptance": "NO_OBSERVED_APPLICABLE_FT_FROZEN_ACCEPTANCE_REQUEST_OR_GENUINE_HERMES_REVIEW_CLAIM; no-agent notice is not review",
+  "first_blocker_new_research": "CURRENT_REGISTERED_SUPPLY_POLICY_EXPIRED; new finite issue and registration plus runtime ABI required, not old002 retry",
+  "formal_FT_acceptance_observed": false,
+  "global_Hermes_incapability_inferred": false,
+  "historical_SDK_probes": [
+    {
+      "acceptance_signed": false,
+      "completed": false,
+      "cost": "UNKNOWN",
+      "financial": "HELD",
+      "grant_effective": false,
+      "outbound_requests": 1,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/native-result.json",
+      "sha256": "26f8156dbd7dece9fa89b49f3a7748abe3405b8fd5248c99b808fa5857a437f0"
+    },
+    {
+      "acceptance_signed": false,
+      "completed": false,
+      "cost": "UNKNOWN",
+      "financial": "HELD",
+      "grant_effective": false,
+      "outbound_requests": 1,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/native-result.json",
+      "sha256": "17baf6e697d96b6be50fde52cbd0905ae22dfb783b492e1033e8b30a810adf92"
+    }
+  ],
+  "model_current_price": "NOT_VERIFIED_THIS_READONLY_HUB_SCOPE",
+  "new_research_minimum_compute_proposal": {
+    "conditional": "Cannot dispatch before genuine Hermes finite decision/register, source/runtime/cashflow ABI and novelty/value/risk/exposure gates; not a universal new strategy allowance",
+    "max_new_model_calls": 0,
+    "max_new_paid_provider_requests": 0,
+    "max_research_backtests": 1,
+    "max_reserved_Worker_seconds": 1800,
+    "max_task_seconds": 1800,
+    "new_funds_or_trading": false,
+    "only_existing_frozen_qualified_material": true,
+    "parallel": 1,
+    "proposed_expires_at_utc": "2026-10-09T04:00:00Z",
+    "retries": 0,
+    "status": "PROPOSAL_NOT_ISSUED_NOT_REGISTERED"
+  },
+  "observed_through_utc": "2026-10-07T21:38:51.393008+00:00",
+  "old_3CNY_not_applied_to_FT": true,
+  "ordinary_maintenance_authorization_valid": true,
+  "owner_new_decision_required_now": "NOT_ESTABLISHED_FOR_ZERO_PAID_PREPARATION",
+  "paid_path": "HELD_IF_SELECTED: fresh applicable spending scope, available inventory, charged-output/current-price/cumulative guard and true issuer required",
+  "root": {
+    "canonical_owner": "cloud-hub-01 / Hermes",
+    "pointer_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+    "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "version": "V9"
+  },
+  "schema": "readonly-governance-qualification-r1",
+  "sdk_limited_qualification_reused": {
+    "disposition": "LIMITED_PROFILE_TECHNICALLY_QUALIFIED_READY_FOR_EXISTING_CONSUMER_HANDOFF",
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/sdk-r11-onsite-20261005/INDEPENDENT_FINAL_LIMITED_REVIEW.json",
+    "qualification": {
+      "Hermes_signature": false,
+      "Provider_financial_admission": "HELD",
+      "Registry_consumption": false,
+      "Registry_signature": false,
+      "actual_installed_venv_import_and_profile_postconditions": "SUPPORTED_PASS",
+      "actual_process_OS_predicates": "SUPPORTED_24_OF_24",
+      "applicable_bound_venv_synthetic_fixtures": "SUPPORTED_16_OF_16",
+      "canonical_acceptance": false,
+      "cold_prune": "NOT_QUALIFIED",
+      "financial_admission": "HELD",
+      "full_AIAgent_construction_run_startup_or_recovery": "NOT_QUALIFIED",
+      "grant": false,
+      "history_or_stale_scratch_recovery": "NOT_QUALIFIED",
+      "no_additional_review_layer_required_by_this_report": true,
+      "process_scanning_or_reaping": "NOT_QUALIFIED",
+      "production_config_or_adoption": "NOT_QUALIFIED",
+      "profile": "FRESH_HOME_EMPTY_SCRATCH_RECENT_MAINTENANCE_FIXTURE"
+    },
+    "rerun": false,
+    "sha256": "0102ba468eced564d70baa5d7d0233f6cd50763822adb7caf507e262881387b4"
+  },
+  "sources": [
+    {
+      "bytes": 10351,
+      "label": "program_registry",
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "phase": 1,
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 1053177,
+      "label": "registry_state",
+      "path": "/opt/quant-fabric/14_ledgers/canonical_delivery_registry_state.json",
+      "phase": 1,
+      "sha256": null,
+      "stable": null,
+      "status": "OVER_BOUND_NOT_READ"
+    },
+    {
+      "bytes": 729,
+      "label": "research_supply",
+      "path": "/opt/quant-fabric/14_ledgers/research_development_supply_state.json",
+      "phase": 1,
+      "sha256": "08fc80daa9e96308a88d906fb3c7e10488d4ade63912c97be1d5c48776a42d2b",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 3236,
+      "label": "root_pointer",
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "phase": 1,
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 13617,
+      "label": "accept_source",
+      "path": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py",
+      "phase": 2,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 9325,
+      "label": "active_program",
+      "path": "/opt/quant-fabric/11_packages/research_programs/economic-loop-c01-finite-governed-successor-10-run-02/active-program.json",
+      "phase": 2,
+      "sha256": "3b90634eb12dbfd0a4f5ff6a3bbe3dd5f99bf3deeafa45cb3a5327b134d306f2",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 1053177,
+      "label": "current_registry",
+      "path": "/opt/quant-fabric/14_ledgers/canonical_delivery_registry_state.json",
+      "phase": 2,
+      "sha256": "c8f739d515e1712a014052468690a5d79aef07c3696049612fcc1a10fe65b208",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 11855,
+      "label": "dispatch_source",
+      "path": "/opt/quant-fabric/10_scripts/canonical_delivery_notification_dispatch.py",
+      "phase": 2,
+      "sha256": "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 354,
+      "label": "gateway_launcher",
+      "path": "/opt/quant-fabric/10_scripts/hermes_gateway_cloud_hub_run.sh",
+      "phase": 2,
+      "sha256": "c8a99f87c404b090a9063fa1ce84e1bcd388205e4d7e7ab65d4a2e6e522ef6dd",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 35827,
+      "label": "governance_source",
+      "path": "/opt/quant-fabric/10_scripts/research_development_governance.py",
+      "phase": 2,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 4478,
+      "label": "parent_envelope",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "phase": 2,
+      "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 5261,
+      "label": "policy12",
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "phase": 2,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 10631,
+      "label": "settlement_receiver",
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver.json",
+      "phase": 2,
+      "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 4048,
+      "label": "supply_decision1",
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/decision.json",
+      "phase": 2,
+      "sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 450,
+      "label": "authorization_pool_metadata",
+      "path": "/opt/quant-fabric/14_ledgers/authorization_pool.jsonl",
+      "phase": 3,
+      "sha256": null,
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 11855,
+      "label": "dispatch_source",
+      "path": "/opt/quant-fabric/10_scripts/canonical_delivery_notification_dispatch.py",
+      "phase": 3,
+      "sha256": "f99a846828ff4c82516ba7b2a67c3ceb3a86637d1ba7a14564d7aabcef3fb061",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 766,
+      "label": "gateway_state",
+      "path": "/opt/quant-fabric/09_configs/hermes/gateway_state.json",
+      "phase": 3,
+      "sha256": "929d9fc2eed853a4e66be593cd057d80697166bddaad06f3631b5c36f9e5a47d",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 71493,
+      "label": "hermes_jobs",
+      "path": "/opt/quant-fabric/09_configs/hermes/cron/jobs.json",
+      "phase": 3,
+      "sha256": "3948715450fca1bbe5b883cd6eff2e2c998e3c2ebbd34062aa6ce557e7baa5ca",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 3631,
+      "label": "notification_policy",
+      "path": "/opt/quant-fabric/09_configs/hermes/notification_policy.json",
+      "phase": 3,
+      "sha256": "2da5ce0f9bafca216dcabe84d5641d9c379bf29d476ff5d237dfeca0a2ec0a9a",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 5848,
+      "label": "receiver_resource_revision",
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+      "phase": 3,
+      "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 31534,
+      "label": "successor12_registration",
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/registration-intent.json",
+      "phase": 3,
+      "sha256": "641f88fbdec331d2a150b0797b8928d1a4d5ee548f0f5e78803cbb92eeb1f403",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 450,
+      "label": "authorization_pool",
+      "path": "/opt/quant-fabric/14_ledgers/authorization_pool.jsonl",
+      "phase": 4,
+      "sha256": "1de40cf2c372fd8351153b997d9b3a05b678a97b7782406e75a8beefc472809d",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 4290,
+      "label": "canonical_review",
+      "path": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_review.py",
+      "phase": 4,
+      "sha256": "913a9db38c30e896e7422fabf182290aa229430f23a05b4b2994c61581e98ec3",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 4808,
+      "label": "capacity_review",
+      "path": "/opt/quant-fabric/09_configs/hermes/scripts/r14_capacity_review_20261003.py",
+      "phase": 4,
+      "sha256": "07f97e887a0cb8096f4b68e4e296acc8b474e43741bcbae44cad6c6c1d17ad84",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 5949,
+      "label": "choices_contract",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/choices_contract34.py",
+      "phase": 4,
+      "sha256": "40b9c8bba09f5c39b5f359ed17861a8cb46f19e703f4b4e070d30188819e7be9",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 28676,
+      "label": "intake_helper",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/prepare_native_intake34.py",
+      "phase": 4,
+      "sha256": "0f75998470fea3d005501e9b240923d6f60731ed5229fc6c2eda3e7427d9324b",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 16468,
+      "label": "latest_node_state",
+      "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+      "phase": 4,
+      "sha256": "c6935e5c52ceefd2193c1d18906aa9ee28d7510bf2a26718d09d5cc99163f22f",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 70644,
+      "label": "operating_resource_guard",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+      "phase": 4,
+      "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 21560,
+      "label": "qualification_adapter",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/qualification_adapter34.py",
+      "phase": 4,
+      "sha256": "cb147bba055a33475df598b606f816e2eabbfeeb19af1e6f122c9f69ea0a180a",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 4797,
+      "label": "scope_review",
+      "path": "/opt/quant-fabric/09_configs/hermes/scripts/lease_scope_review_20261003.py",
+      "phase": 4,
+      "sha256": "1f60630f753435d6afa2f8f629fecc598013f659ea3288a92b132496ac7b8f06",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 4809,
+      "label": "workflow_review",
+      "path": "/opt/quant-fabric/09_configs/hermes/scripts/workflow_integration_review_20261003.py",
+      "phase": 4,
+      "sha256": "5f78e128da4571b5a0957bbc9e1133aa7ce018bb6d00ad13e05b175232824320",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 1292,
+      "label": "capacity_resource",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/capacity-resource.json",
+      "phase": 5,
+      "sha256": "a1252b7db327b6d303d8e29a23e4d9fb2cace5c1f3ffc72f8e559a31cfd60f29",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 999,
+      "label": "lease_resource",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-resource.json",
+      "phase": 5,
+      "sha256": "6bc071d1734154bc4de2a3c584b733486e766db0bdce5e0a9d4c23a5fddf22ed",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 31277,
+      "label": "native_capture",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/native-capture-r4/native_run.py",
+      "phase": 5,
+      "sha256": "7172269e05a70c23d1ead8fc5458c0a4cc0628a9f837756c8f11100297da2975",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 422,
+      "label": "notification_latest",
+      "path": "/opt/quant-fabric/04_reports/canonical_delivery_notification_latest.json",
+      "phase": 5,
+      "sha256": "9e77dc9fc7faccb3be85bb5046666039db05c78945d0b0cc41fa04d7ebc17305",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 516,
+      "label": "provider_models_cache",
+      "path": "/opt/quant-fabric/09_configs/hermes/provider_models_cache.json",
+      "phase": 5,
+      "sha256": "c627efa422364e286f9484401f7f3658452234f1e11109c35c95eccfbe83a54a",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 1186,
+      "label": "review_resource",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/review-resource.json",
+      "phase": 5,
+      "sha256": "1e49024c1aa28b913a86c0b2886fe699e4a8a22ff37022f90a5e2ef970dc2810",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": null,
+      "label": "sdk_known",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/sdk.py",
+      "phase": 5,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING"
+    },
+    {
+      "bytes": 394,
+      "label": "capacity_intent",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/capacity-native-review/dispatch-intent.json",
+      "phase": 6,
+      "sha256": "0c1de7262e048e8284e3f7a1665273eb0b435a8e68349fdf2e39aa6bfeb831ce",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 17361,
+      "label": "kanban_ops",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_ops.py",
+      "phase": 6,
+      "sha256": "4e6f1a4032716f3355240d18cd03b80be06b2bcde33e0f6b27f6e635150308e8",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 28455,
+      "label": "kanban_parser",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_parser.py",
+      "phase": 6,
+      "sha256": "bad2147005a85070a3a9444f25bed7d9f55132f1c98bc4f08befd48d7aeb4a97",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 393,
+      "label": "lease_intent",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-native-review/dispatch-intent.json",
+      "phase": 6,
+      "sha256": "e97c72e1b59f360a697e60f08b60dd113445b925b7ab8ad8934c088a8ed73e30",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 2676,
+      "label": "readonly_resource_audit",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/research-active-resource-preflight.json",
+      "phase": 6,
+      "sha256": "5009c58f8ef40fbac9c4237bbdf5c5a41a57f72526da7e04e91c6838f1b4cfd1",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 402,
+      "label": "review_intent",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/native-review/dispatch-intent.json",
+      "phase": 6,
+      "sha256": "667f62ce2889226f4489e24c71f910abf62519060c56ce66e719a397b6314a07",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 8267,
+      "label": "root_selected",
+      "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "phase": 6,
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": null,
+      "label": "sdk_corrected_summary",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/summary.json",
+      "phase": 6,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING"
+    },
+    {
+      "bytes": null,
+      "label": "sdk_probe_summary",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-01/summary.json",
+      "phase": 6,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING"
+    },
+    {
+      "bytes": 2263,
+      "label": "sdk_runtime",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/R5_RUNTIME_RECEIPT.json",
+      "phase": 6,
+      "sha256": "1b06ae88f99b165aea3f85f9a0d4558f5a3ba002cf44077c3b5a77d0b15dedf8",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 4664,
+      "label": "funding_contract_source",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-executor-r1-20261005/funding_contract.py",
+      "phase": 7,
+      "sha256": "0739afd7dccac0f35f072eb63b9db5af6d88e82330b130c28e91e0412a08aaaa",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 5606,
+      "label": "native_probe",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/native_governance_probe.py",
+      "phase": 7,
+      "sha256": "0fa4fdaef7598f5c4c5319ea94fdffb3cd7678bdca9462f345c1e53c3be43d4e",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 12614,
+      "label": "sdk_executor_source",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-executor-r1-20261005/sdk_executor.py",
+      "phase": 7,
+      "sha256": "d350a4d813cb391da7432c5d141d61ca7094467dfc69ea9fe71c57648a8450ee",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": null,
+      "label": "successor12_req2",
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/002/request.json",
+      "phase": 7,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING"
+    },
+    {
+      "bytes": null,
+      "label": "successor12_req2_decision",
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/002/decision.json",
+      "phase": 7,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING"
+    },
+    {
+      "bytes": 28455,
+      "label": "kanban_create_contract",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_parser.py",
+      "phase": 8,
+      "sha256": "bad2147005a85070a3a9444f25bed7d9f55132f1c98bc4f08befd48d7aeb4a97",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 1301,
+      "label": "sdk_current_binding",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/sdk-install-binding-r4-20261005/qualification-binding.json",
+      "phase": 8,
+      "sha256": "92bdad045ffd5bdb849add2866d7d2bacfc72acff8c5d8f1c03bd06de2a770b5",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 6485,
+      "label": "sdk_probe02",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/native-result.json",
+      "phase": 8,
+      "sha256": "26f8156dbd7dece9fa89b49f3a7748abe3405b8fd5248c99b808fa5857a437f0",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": 65962,
+      "label": "sdk_probe03",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/native-result.json",
+      "phase": 8,
+      "sha256": "17baf6e697d96b6be50fde52cbd0905ae22dfb783b492e1033e8b30a810adf92",
+      "stable": true,
+      "status": null
+    },
+    {
+      "bytes": null,
+      "label": "sdk_r11_bindings",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/r11-qualification-20261005/receipt.json",
+      "phase": 8,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING"
+    },
+    {
+      "bytes": 8487,
+      "label": "board_resolver",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_boards.py",
+      "phase": 9,
+      "sha256": "cf4547b53e7d8ae51ea5c654590b5e081375264248b7eb92341d9aa91811e4c3",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 64755,
+      "label": "kanban_entry",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban.py",
+      "phase": 9,
+      "sha256": "35269c2ad3c37dbf8e1b7165c277f32c56f44d071375e3c6d90504552329d216",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 89614,
+      "label": "worker_manifest",
+      "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+      "phase": 9,
+      "sha256": "d5428fdc5b5cd6c206ac6d0363e506a5991bdfb9dc6be2ad13c35adb8b28819b",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": null,
+      "label": "kanban/active-board.json",
+      "path": "/opt/quant-fabric/09_configs/hermes/kanban/active-board.json",
+      "phase": 10,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING_OR_NOT_SMALL_FILE"
+    },
+    {
+      "bytes": null,
+      "label": "kanban/current",
+      "path": "/opt/quant-fabric/09_configs/hermes/kanban/current",
+      "phase": 10,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING_OR_NOT_SMALL_FILE"
+    },
+    {
+      "bytes": null,
+      "label": "kanban/current.json",
+      "path": "/opt/quant-fabric/09_configs/hermes/kanban/current.json",
+      "phase": 10,
+      "sha256": null,
+      "stable": null,
+      "status": "MISSING_OR_NOT_SMALL_FILE"
+    },
+    {
+      "bytes": 200739,
+      "label": "kanban_db.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_db.py",
+      "phase": 10,
+      "sha256": "b51a4ea1d2fe614f9c69c79e8c9a5345e711b2f1171916840a4ada5edb106edf",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 56415,
+      "label": "kanban_db_connect.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_db_connect.py",
+      "phase": 10,
+      "sha256": "e275e08d03b8af82213452e33db4bd246f485f6cba4db52434c6cdc5944e319f",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 9012,
+      "label": "kanban_db_graph.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_db_graph.py",
+      "phase": 10,
+      "sha256": "b3aada2c8ec77fa0b4bcdcd6be084e2e91b9c9d57c68f7200b872232b94360ed",
+      "stable": null,
+      "status": null
+    },
+    {
+      "bytes": 28455,
+      "label": "kanban_parser.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_parser.py",
+      "phase": 10,
+      "sha256": "bad2147005a85070a3a9444f25bed7d9f55132f1c98bc4f08befd48d7aeb4a97",
+      "stable": null,
+      "status": null
+    }
+  ],
+  "worker_at_final": {
+    "canonical_runtime_observed_at": "2026-10-07T21:36:08.385362+00:00",
+    "current_task": "durable-autonomy-f0283cbdefdd709e-4e24b24ea1594d4d-phase-a-lease-local-01",
+    "manifest_identity_hash": "f0283cbdefdd709ebdc5b1396c253bc53cc7deb1f31f32337b35e367232c5f23",
+    "package_hash": "53dece84e39f4bc60d359b7b9f03f4b60f7b629b66b643b5e3139136e8024c12",
+    "source_hash": "ba9c26225c5e5d683d4b294d19c4f49e03d0c5378435dc59229510be13d1040e",
+    "worker_version": "1.1.23.142"
+  },
+  "worker_at_start": {
+    "canonical_runtime_observed_at": "2026-10-07T21:19:11.383894+00:00",
+    "manifest_identity_hash": "7f227d6515fa11580cd881d02fe25d1cd9998683179551e4115d7c730e13a14c",
+    "package_hash": "dd5f1f9a9d411e00682cb857f2b5e21b855f20d495c9d795275bc15bc5b2e22d",
+    "source_hash": "16f2cc36bf971a9fc86e06fd3619e3239c311e7fe3a69fb05c409d0df56c2a7c",
+    "worker_version": "1.1.23.140"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "qf_api_guard_binding_r4_r2_binding_review_v1",
+  "verdict": "PASS",
+  "reviewer": "Galileo",
+  "review_date": "2026-10-08",
+  "review_scope": "Independent owner/launcher byte binding and narrow zero-paid engineering compatibility; not production acceptance.",
+  "candidate_byte_qualified": true,
+  "owner_authorized_narrow_engineering_compatibility_qualified": true,
+  "blocking_findings": [],
+  "manifest_sha256": "d7a51c075746f4af57abbb2643b5b3b6d42383adb1a0e52eb633169bf6ee1733",
+  "builder_sha256": "ce242bfb368536e2186375426380fa9e86e4d44dd8fe5a907d7decfafc1adc1e",
+  "deployer_unfilled_sha256": "e8813518363e79010895478531e2bb1958ee37bb7d76f0b4cd4fa9ad9d097a43",
+  "deployer_next_step": "Main may fill only BINDING_REVIEW_SHA with this file hash; exact filled source requires the separate deployer review before apply.",
+  "author_tests_sha256": "ec10750850302744ee3ffcc965e6a47005dd40c1d545c50d8e08582586529ee5",
+  "source_review_sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a",
+  "old_main_sha256": "41702f5c628ea7e0a83c9a26ed2d0662a454952c99b7e59959c96028e4ff7a94",
+  "new_main_sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+  "old_owner_sha256": "e52f802b83a40fc79d4a254ef6ae79405d1cc5d3214c2370bc1773da2135580e",
+  "new_owner_sha256": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+  "unchanged_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "unchanged_bootstrap_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+  "daemon_loaded_owner_expected_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+  "daemon_live_identity_observed_by_reviewer": false,
+  "daemon_restart_authorized": false,
+  "owner_zero_paid_maintenance_scope": true,
+  "exclusive_target_writer_confirmed": true,
+  "exclusive_writer_basis": {
+    "source": "Direct human instruction in this review: Main is the sole onsite integrator under original Owner authorization.",
+    "meaning": "Responsibility/exclusivity assignment confirmed; NOT an observation of current production lock or quiescence.",
+    "fresh_actual_lock_verified_by_reviewer": false,
+    "fresh_live_preflight_required": true
+  },
+  "owner_source": {
+    "path": "OWNER_SOURCE_20261008.json",
+    "sha256": "9fcc7d4ad2f4a113dec9c3549cf26f753384cc0a3b45ad41c2ed0cc3dafc8d4d",
+    "authorization_basis": "Original Owner maintenance request plus direct current review instruction; no new research, Root or paid resource authority."
+  },
+  "verified": [
+    "Owner retains all ten entrypoints and two import modules; only main entrypoint and main import sha move417->3d7b.",
+    "Four launchers are exact old owner-path/hash pair replacements; original f4 scope path and hash, bootstrap and all other arguments unchanged.",
+    "All listed SHA256SUMS match; builder render reproduces all frozen output bytes without production build.",
+    "Source review4 independent tests reused for identical3d7b bytes; no API rerun. Author61 deployer and27 API logs hash verified.",
+    "Selected23 offline bundle/deployer tests passed, zero failures/errors; no API/server import, SSH or real service commands.",
+    "Loaded daemon5fb differs from disk/effective-next R3/e52. Apply requires same loaded process identity and binding; only next config moves to3a2. Rollback restores nextR3/e52 without restarting daemon.",
+    "Static eighteen same-module reconciler dependencies unchanged417->3d7b; no ensure_worker_upgrade_task reachability. This is not live process-memory proof.",
+    "CAS covers five exact targets using bytes/inode/metadata preimages, journaled staged files, immediate recheck, owned-image rollback and refusal on concurrent drift.",
+    "Fresh idle Worker identity binds current trusted manifest and generation; actual authoritative heartbeat and bounded claim window checked again after API drain under claim lock.",
+    "Recovery permits stale timestamps only after qualified idle baseline, refuses changed identity/new claim, resumes only coherent closure and never force-overwrites concurrent files.",
+    "Acceptance requires three stable samples over at least10seconds, new real heartbeat, correct API process owner, unchanged daemon/crond identity and post-write current-crond RELOAD ACK."
+  ],
+  "preconditions": [
+    "Main must confirm sole live target writer and acquire fresh applicable observer/claim exclusion on host. Reviewer has not queried production locks.",
+    "Existing API417/owner e52/four R3 launcher preimages and immutable loaded-owner5fb closure must match; a natural daemon restart or drift invalidates applicability pending reassessment.",
+    "No concurrent Worker update/canary or new claim; current Worker must be fresh, authoritative, idle and at current package/source/manifest identity.",
+    "Immutable new owner/bundle/reviews must be staged at fixed destinations with exact hashes; filled deployer must pass its separate exact-source review.",
+    "CAS is optimistic within exclusive-writer conditions, not atomic against uncooperative writers. Drift or incomplete recovery requires preserved evidence/manual authorized recovery, never force.",
+    "No daemon restart, new research/funding scope, canonical acceptance/result/fee rewriting or future receipt as review prerequisite."
+  ],
+  "stage": "BINDING_REVIEW_COMPLETE_EXACT_FILLED_DEPLOYER_REVIEW_PENDING",
+  "production_applied": false,
+  "formal_hermes_acceptance": false
+}

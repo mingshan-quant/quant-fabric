@@ -46,7 +46,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.139"
+VERSION = "1.1.23.144"
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -2164,6 +2164,8 @@ class LocalWorker:
         handoff launcher is used only while migrating an older installation;
         launcher creation/health is proven before the current worker exits.
         """
+        import qf_worker_lifecycle as lifecycle
+
         pending_path = self.work_dir / "pending_worker_release.json"
         active_path = self.work_dir / "active_worker_release.json"
         try:
@@ -2184,29 +2186,22 @@ class LocalWorker:
                 "actual": actual_source_hash,
             }
         try:
-            previous = json.loads(active_path.read_text(encoding="utf-8"))
-        except Exception:
-            previous = {
+            active = lifecycle.activate_pointer(self.work_dir, pending, {
                 "release_dir": str(Path(__file__).resolve().parent),
                 "worker_version": VERSION,
                 "source_hash": self._runtime_source_hash,
-            }
-        activation_nonce = str(pending.get("activation_nonce") or uuid.uuid4().hex)
-        active = dict(pending)
-        active.update({
-            "schema_version": "worker_active_release_pointer_v1",
-            "status": "ACTIVATING",
-            "activation_nonce": activation_nonce,
-            "activated_at": now_iso(),
-            "previous_release": previous,
-        })
-        atomic_write_json(active_path, active)
+            }, now_iso())
+        except Exception as exc:
+            return {"ok": False, "reason": "release_pointer_custody_failed",
+                    "error_class": type(exc).__name__}
+        activation_nonce = active["activation_nonce"]
+        active_sha256 = hashlib.sha256(lifecycle._encoded(active)).hexdigest()
         pending["status"] = "ACTIVATING"
         pending["activated_at"] = active["activated_at"]
         atomic_write_json(pending_path, pending)
 
         def rollback_pointer(reason: str) -> dict:
-            atomic_write_json(active_path, previous)
+            lifecycle.rollback_pointer(self.work_dir, active_sha256)
             pending["status"] = "STAGED_HANDOFF_RETRY"
             pending["last_handoff_error"] = reason
             pending["last_handoff_attempt_at"] = now_iso()
@@ -2307,14 +2302,13 @@ class LocalWorker:
             return {"status": "failed", "error": f"queue_evidence_outbox_failed: {exc}; original={error}"}
 
     def _queue_pending_result(self, payload, error):
+        import qf_worker_lifecycle as lifecycle
+
         try:
-            task_id = payload.get("task_id", "unknown")
-            meta_path = self.result_outbox_dir / f"pending_result_{task_id}_{int(time.time())}.json"
-            meta = {"kind": "result", "payload": payload, "error": str(error)[:500], "queued_at": now_iso(), "attempts": 0}
-            meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-            return {"status": "queued_pending_result", "outbox_meta": str(meta_path), "task_id": task_id}
+            return lifecycle.queue_result(self.result_outbox_dir, payload, error, now_iso())
         except Exception as exc:
-            return {"status": "failed", "error": f"queue_pending_result_failed: {exc}; original={error}"}
+            return {"status": "failed", "error": "queue_pending_result_failed",
+                    "error_class": type(exc).__name__}
 
     def _upload_evidence_once(
         self, task_id, file_path, evidence_type, claim_context: Optional[dict] = None,
@@ -2403,23 +2397,31 @@ class LocalWorker:
                 self.logger.warning(f"Outbox evidence flush delayed: {meta_path.name}: {type(exc).__name__}")
 
     def _flush_result_outbox(self):
+        import qf_worker_lifecycle as lifecycle
+
         for meta_path in sorted(self.result_outbox_dir.glob("*.json")):
+            raw = None
             try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                payload = meta.get("payload") or {}
-                resp = retry_request(lambda: self.client.post("/api/task/result", payload), self.logger, max_retries=2)
+                if lifecycle.result_is_held(meta_path):
+                    continue
+                raw, meta = lifecycle.read_result(meta_path)
+                payload = meta["payload"]
+                resp = retry_request(lambda: lifecycle.post_result(self.client, payload), self.logger, max_retries=2)
                 self.logger.info(f"Outbox result flushed: {payload.get('task_id')} -> {resp.get('status')}")
-                meta_path.unlink(missing_ok=True)
+                lifecycle.remove_acked_result(meta_path, raw)
+            except lifecycle.ResultConflict as exc:
+                try:
+                    lifecycle.hold_result(meta_path, raw, exc.reason, now_iso())
+                    self.logger.warning("Outbox result held for original Hub reconciliation; not accepted")
+                except Exception as preservation_error:
+                    self.logger.error("Outbox result preservation incomplete: %s", type(preservation_error).__name__)
             except Exception as exc:
                 try:
-                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                    meta["attempts"] = int(meta.get("attempts", 0)) + 1
-                    meta["last_error"] = str(exc)[:500]
-                    meta["last_attempt_at"] = now_iso()
-                    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+                    if raw is not None:
+                        lifecycle.record_retry(meta_path, raw, meta, exc, now_iso())
                 except Exception:
                     pass
-                self.logger.warning(f"Outbox result flush delayed: {meta_path.name}: {exc}")
+                self.logger.warning("Outbox result flush delayed: %s", type(exc).__name__)
 
     # ── API Actions ──────────────────────────────────────
 
@@ -2853,6 +2855,8 @@ class LocalWorker:
         return details
 
     def submit_result(self, task_id: str, status: str, summary: str, details: dict = None, task: dict = None):
+        import qf_worker_lifecycle as lifecycle
+
         details = self._ensure_autonomy_result_fields(task_id, status, summary, details or {})
         task = task or {}
         payload = {"node_id": self.node_id, "task_id": task_id, "status": status,
@@ -2862,13 +2866,13 @@ class LocalWorker:
                    "worker_generation": task.get("worker_generation") or self._runtime_instance_id}
         max_retries = int(self.config.get("result_max_retries", 6))
         try:
-            resp = retry_request(lambda: self.client.post("/api/task/result", payload), self.logger, max_retries=max_retries)
+            resp = retry_request(lambda: lifecycle.post_result(self.client, payload), self.logger, max_retries=max_retries)
             self._record_hub_http_success("/api/task/result")
             self.logger.info(f"Result submitted: {task_id} -> {status}")
             return resp
         except Exception as e:
             self._record_hub_http_failure("/api/task/result", e)
-            self.logger.error(f"Failed to submit result for {task_id}; queued pending_result: {e}")
+            self.logger.error("Failed to submit result; preserving pending result: %s", type(e).__name__)
             return self._queue_pending_result(payload, e)
 
 
@@ -4186,6 +4190,20 @@ class LocalWorker:
         }
 
     def _execute_verify_freqtrade_install(self, task_id, params):
+        if "worker_lifecycle_maintenance" in params:
+            from qf_worker_lifecycle_maintenance import run_maintenance
+
+            evidence = run_maintenance(task_id, params, worker=self)
+            return self._finalize_light_evidence(
+                task_id, "worker_lifecycle_maintenance", evidence, "worker_lifecycle_maintenance"
+            )
+        if "candidate_health" in params:
+            from qf_freqtrade_candidate_health import collect_candidate_health
+
+            evidence = collect_candidate_health(params, worker=self, run_process=self._run_process)
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_candidate_health", evidence, "freqtrade_candidate_health"
+            )
         if "candidate_observation" in params:
             from qf_freqtrade_candidate_observation import collect_candidate_observation
 

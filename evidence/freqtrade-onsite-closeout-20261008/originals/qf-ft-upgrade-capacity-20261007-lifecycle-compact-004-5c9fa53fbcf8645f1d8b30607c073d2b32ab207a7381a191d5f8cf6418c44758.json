@@ -1,0 +1,63 @@
+{
+  "status_ok": true,
+  "contract": "freqtrade-upgrade-worker-lifecycle-20261008-v1",
+  "phase": "MAINTENANCE_COMPLETED_NOT_ACCEPTANCE",
+  "result_accepted": false,
+  "research_run": false,
+  "pointer_modified": true,
+  "failure_stage": null,
+  "operation": "compact",
+  "before_sha256": "0a0b983720493cc77b23c838f17b9dbb43536cc082212db04b1aaa6fc30a363b",
+  "before_bytes": 1065,
+  "source_hash": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+  "maintenance_claim_verified": true,
+  "maintenance_claim_id": "c6fb531c4c874a6cb673ca7b419fec86",
+  "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+  "after_sha256": "0a0b983720493cc77b23c838f17b9dbb43536cc082212db04b1aaa6fc30a363b",
+  "after_bytes": 1065,
+  "historical_reference": {
+    "legacy_depth": 0,
+    "sha256": "e994b2ac561254c38770746d436e54c60449f8471016b3daebb9ca051e5a03e1",
+    "size_bytes": 1067
+  },
+  "holds": [
+    {
+      "status": "HELD_NOT_ACCEPTED",
+      "original_sha256": "a44d0fea92090381463cfb1f6ba7ae346446224ef7fb8e30638b1cedb0a8b7fb",
+      "size_bytes": 19533,
+      "filename": "pending_result_qf-ft-upgrade-capacity-20261007-candidate-install-001_1791368381.json",
+      "reason": "task_not_active:stale_current_task",
+      "identity": {
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-install-001",
+        "node_id": "local-01",
+        "claim_id": "0150b13b5ec8466ca88818d378a857b5",
+        "worker_generation": "34ea8f618e4147a49be6b87aca1d1e1d"
+      },
+      "credential_status": "SET",
+      "consumer": "LocalWorker._flush_result_outbox; original Hub governance/authorized maintenance",
+      "recovery": "explicit_original_identity_probe_after_authorized_hub_reconciliation",
+      "held_at": "2026-10-07T20:32:51.187943+00:00",
+      "marker_sha256": "dbf4c65f5a1020eda7d4bd75b4cc91fbd006b28051f3c0b7fb93aae06ea031f9"
+    }
+  ],
+  "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-compact-004",
+  "task_type": "worker_lifecycle_maintenance",
+  "node_id": "local-01",
+  "created_at": "2026-10-07T22:16:54.750381+00:00",
+  "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\worker_lifecycle_maintenance_local-01_20261007T221654Z.json",
+  "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+  "failure_reason": "",
+  "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+  "next_action": "continue_without_human",
+  "resource_request": "",
+  "can_continue_without_human": true,
+  "needs_codex": false,
+  "needs_master_resource": false,
+  "five_dimension_score": {
+    "profit_relevance": 2,
+    "efficiency": 4,
+    "stability": 4,
+    "evidence_quality": 4,
+    "evolution_gain": 4
+  }
+}

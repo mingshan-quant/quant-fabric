@@ -2582,6 +2582,16 @@ def record_worker_update_retry_delay(node_id, target, decision):
 
 
 def ensure_worker_upgrade_task(node_id: str, reason: str):
+    # Serialize the fresh decision with native result acceptance and lease writes.
+    TASK_CLAIM_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    with TASK_CLAIM_LOCK.open("a+b") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        v8_project_pending(root=PROJECT_ROOT)
+        return _ensure_worker_upgrade_task_locked(node_id, reason)
+
+
+def _ensure_worker_upgrade_task_locked(node_id: str, reason: str):
+    # Only the public lock entry and task_result's held claim-lock scope call this.
     ensure_failure_pattern_worker_self_update_cascade()
     manifest = current_worker_manifest()
     target_worker_version = normalize_worker_version(
@@ -2645,6 +2655,40 @@ def ensure_worker_upgrade_task(node_id: str, reason: str):
                 "administrator recovery remains required until canonical supervisor runtime proof",
             )
         return ""
+    # A successful staging result is still an in-flight update, not a retry.
+    # Never supersede its accepted activation receipt or queue a second installer.
+    activation_tasks = []
+    for task_id, task in states.items():
+        if task.get("target_node") != node_id or task.get("status") != "pending_activation":
+            continue
+        task_type = str(task.get("task_type") or "").lower().replace("-", "_")
+        if task_type not in {"worker_self_update", "self_update", "worker_update", "upgrade_worker"}:
+            continue
+        params = task.get("params") if isinstance(task.get("params"), dict) else {}
+        version, package_hash = self_update_task_target(task)
+        source_hash = str(params.get("source_hash") or task.get("activation_target_source_hash") or "")
+        manifest_hash = str(params.get("manifest_identity_hash") or "")
+        same_target = (
+            version == target_worker_version
+            and (not target_package_hash or package_hash == target_package_hash)
+            and (not target_source_hash or source_hash == target_source_hash)
+            and (not target_manifest_identity_hash or manifest_hash == target_manifest_identity_hash)
+        )
+        activation_tasks.append((task_id, same_target))
+    if activation_tasks:
+        same_target_id = next((task_id for task_id, same in activation_tasks if same), "")
+        append_task_generation({
+            "event": "task_generation_deduped" if same_target_id else "task_generation_skipped",
+            "generation_id": f"self-update-activation-{node_id}-{uuid.uuid4().hex[:8]}",
+            "target_node": node_id,
+            "task_type": "worker_self_update",
+            "trigger_reason": reason,
+            "target_version": target_worker_version,
+            "package_hash": target_package_hash,
+            "created_task_id": same_target_id,
+            "skip_reason": "pending_activation_same_identity" if same_target_id else "pending_activation_different_identity",
+        })
+        return same_target_id
     intervention = self_update_admin_intervention(
         node_id,
         target_worker_version,
@@ -4308,7 +4352,7 @@ def task_result(body: TaskResultRequest, request: Request, auth: dict = Depends(
             if unknown_handler:
                 task_update["failure_reason"] = "worker_version_mismatch"
                 task_update["retry_after_worker_upgrade"] = True
-                ensure_worker_upgrade_task(body.node_id, "Unknown task type reported by worker; upgrade required before retry")
+                _ensure_worker_upgrade_task_locked(body.node_id, "Unknown task type reported by worker; upgrade required before retry")
             if task_type == "worker_state_reset" and result_status == "success":
                 stale_event_id = current.get("stale_event_id") or (current.get("params") or {}).get("stale_event_id") or body.details.get("stale_event_id", "")
                 reset_generation_id = current.get("reset_generation_id") or (current.get("params") or {}).get("reset_generation_id") or body.details.get("reset_generation_id", uuid.uuid4().hex[:12])

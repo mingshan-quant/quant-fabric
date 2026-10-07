@@ -1,0 +1,101 @@
+{
+  "schema": "qf_api_guard_binding_r4_r2_deployer_review_v1",
+  "verdict": "PASS",
+  "reviewer": "Galileo",
+  "review_date": "2026-10-08",
+  "deployer_sha256": "2e4b02f03e1912b79979a4be2d066444dfd745ff233bf7e589b17346f847f7dd",
+  "binding_review_sha256": "cf92ea636546aff6a4ff9cd90dc87c7c3bb535073be7c6b4c09656fcd6378e99",
+  "owner_zero_paid_maintenance_scope": true,
+  "exclusive_target_writer_confirmed": true,
+  "blocking_findings": [],
+  "qualification": "Exact filled deployer and fixed R4-r2 binding qualified for original Owner-authorized zero-paid narrow maintenance, conditional on Main's fresh onsite lock/CAS/idle authoritative heartbeat preflight. Not a production observation or acceptance.",
+  "reviewed_paths": {
+    "deployer": "deploy_api_guard_binding_r4_r2.py",
+    "binding_review": "independent-api-guard-binding-r4-r2-review.json",
+    "manifest": "api-guard-binding-r4-r2/manifest.json",
+    "source_review": "api-pending-review-r1/r2/review.json"
+  },
+  "manifest_sha256": "d7a51c075746f4af57abbb2643b5b3b6d42383adb1a0e52eb633169bf6ee1733",
+  "source_sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+  "new_owner_sha256": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+  "scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "source_review_sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a",
+  "original_unfilled_deployer_sha256": "e8813518363e79010895478531e2bb1958ee37bb7d76f0b4cd4fa9ad9d097a43",
+  "exact_delta_verification": {
+    "changed_assignment": "BINDING_REVIEW_SHA",
+    "old_value": null,
+    "new_value": "cf92ea636546aff6a4ff9cd90dc87c7c3bb535073be7c6b4c09656fcd6378e99",
+    "other_change": "Only its inline comment: Fill only from the applicable independent frozen review. -> Applicable independent frozen review.",
+    "reverse_scalar_and_comment_exact_bytes_match_original_sha256": true,
+    "normalized_ast_equal": true,
+    "no_other_deployer_changes": true,
+    "source_unchanged_during_verification": true
+  },
+  "effect_checks": {
+    "require_final_binding": "PASS with actual filled pin",
+    "validate_bundle": "PASS using actual binding review and actual fixed bundle, five exact payloads",
+    "cli_pass_case": "Exact required fields reach mocked Transaction only; no actual Host or service command",
+    "cli_rejection_cases": [
+      "wrong schema",
+      "verdict FAIL",
+      "wrong deployer_sha256",
+      "wrong binding_review_sha256",
+      "owner_zero_paid_maintenance_scope false",
+      "exclusive_target_writer_confirmed false"
+    ],
+    "cli_cases_passed": 7,
+    "cli_cases_failed": 0,
+    "cli_cases_errors": 0,
+    "production_adapter": "Host and Transaction mocked; platform/uid gates simulated only in process; no system changes",
+    "synthetic_review_files_written": false
+  },
+  "reused_evidence": {
+    "binding_review_selected_offline_checks": {
+      "passed": 23,
+      "failed": 0,
+      "rerun_for_scalar": false
+    },
+    "api_independent_checks": {
+      "passed": 4,
+      "failed": 0,
+      "rerun": false,
+      "qualification": "same exact3d7b source, previously frozen review"
+    },
+    "author_deployer_checks": {
+      "reported_passed": 61,
+      "log_hash_previously_verified": true,
+      "rerun_for_scalar": false
+    },
+    "author_api_checks": {
+      "reported_passed": 27,
+      "log_hash_previously_verified": true,
+      "rerun_for_scalar": false
+    }
+  },
+  "authority_and_exclusivity": {
+    "basis": "Direct original Owner/current review instruction assigns Main sole onsite integration and exclusive target writer for this zero-paid maintenance.",
+    "owner_source_path": "OWNER_SOURCE_20261008.json",
+    "owner_source_sha256": "9fcc7d4ad2f4a113dec9c3549cf26f753384cc0a3b45ad41c2ed0cc3dafc8d4d",
+    "exclusive_target_writer_confirmed_meaning": "Confirmed responsibility assignment, not observed possession of a live production lock.",
+    "fresh_production_lock_observed_by_reviewer": false,
+    "remote_preflight_performed_by_reviewer": false
+  },
+  "mandatory_main_preflight": [
+    "Confirm current exclusive target writer and acquire applicable existing fresh observer/claim locks. No concurrent package publication, update, canary or other target writer.",
+    "Verify exact API417, owner e52 and all four R3 launcher CAS preimages plus immutable new owner3a2 and reviewed bundle/review bytes.",
+    "Require fresh authoritative idle Worker heartbeat matching current trusted package/source/manifest/generation, empty current task/claim, and covered no-new-claim window; recheck after API drain under claim lock.",
+    "Confirm daemon actual loaded owner5fb and baseline nextR3/e52. Natural daemon restart or different loaded binding requires applicability reassessment, not blind restart.",
+    "Retain original intent, preimages, failed attempts and recovery evidence. On drift/new claim, follow existing refusal/coherent recovery path; never force CAS or fabricate result acceptance."
+  ],
+  "deployment_limits": [
+    "Only five reviewed CAS targets and original zero-paid maintenance scope. Original scopef4 and all non-main pins unchanged.",
+    "Daemon remains running at its observed original identity; only next config moves R3/e52 to R4-r2/3a2. Rollback restores nextR3; no daemon stop/restart.",
+    "Optimistic CAS is qualified only with exclusive-writer preconditions; no atomicity claim against uncooperative writers.",
+    "Success still requires actual stable API/daemon/crond identities, new heartbeat and current crond RELOAD acknowledgement. This PASS does not substitute those observations.",
+    "No Root/research/funding expansion, no canonical acceptance/signature/result/fee rewriting, no future receipt circular prerequisite.",
+    "Reviewer wrote reports only. No code changes, package/build changes, apply, SSH, service control or live task."
+  ],
+  "production_applied": false,
+  "live_runtime_qualified": false,
+  "formal_hermes_acceptance": false
+}

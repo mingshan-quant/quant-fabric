@@ -1,0 +1,44 @@
+{
+  "schema": "independent-cloud-core-r2-affected-decision-v1",
+  "payload": "3a75b529242cd0bddc65d16e3c60cf2be719d21b",
+  "metadata": "1a719a0a85d4022e0f242a8648dea5e96147870e",
+  "manifest_sha256": "cffb1ae0c8e3394e9d8055ac0a8b7e602c3c062fc8ea8e56cd7b677ce0d06d00",
+  "module_sha256": "d97a928eafae8d1faedd63819cca455715b2d652cb555a752a334980230edbab",
+  "namespace": "evidence/freqtrade-backtesting-core-finalization-r2-20261008",
+  "affected_static_technical_adoption": "CONDITIONAL_GO_WITH_OPEN_P2_ORIGINAL_CANCEL_PROVENANCE",
+  "r1_F1": "PASS_TESTED_TERMINAL_AND_CLEANUP_PRESERVATION_UNDER_FINAL_RETURN_EXCEPTION_ABI",
+  "r1_F2": "PASS_TESTED_BOUNDED_EARLY_FAILURE_DIAGNOSTICS",
+  "unqualified_full_pass": false,
+  "findings": [
+    {"id": "R2-C1", "priority": 2, "file": "qf_freqtrade_backtesting_compare.py", "line": 371, "related_line": 377, "title": "secondary cancellation replaces original pending cancellation", "unsafe_success_observed": false, "cleanup_loss_observed": false, "author_repair_required_for_full_original_exception_contract": true}
+  ],
+  "main_typed_maintenance": "GO_TO_IMPLEMENT_AND_INDEPENDENTLY_REVIEW_NOT_DEPLOY_OR_DISPATCH",
+  "actual_runtime_execution_qualification": "NOT_VERIFIED_HELD",
+  "economic_acceptance": false,
+  "Registry_signed": false,
+  "source_files_modified": false,
+  "tests": {
+    "author_initial14": {"passed": 14, "skipped": 0},
+    "author_additional2": {"passed": 2, "skipped": 0},
+    "paired_r1_r2_affected_reproductions": 5,
+    "review_only_consumer_cases": 156,
+    "independent_child_callback_cases_passed": 3,
+    "independent_primary_cancel_counterexamples_confirmed": 1,
+    "old12_suite_runs": 0,
+    "cashflow_suite_runs": 0,
+    "real_engine_runs": 0
+  },
+  "consumer_requirements": [
+    "trusted actual final return and no exception, never raw-file-only acceptance",
+    "exactly six ordered typed integer rows/repeat groups",
+    "exactly six native equality fields in every group and each value is literally True",
+    "both expected collected runtime slots have confirmed integer exit code zero",
+    "actual handler source/runtime/venv/workspace/task/claim/resource/custody binding",
+    "external UNKNOWN recovery for cancellation, partial write or absent final return"
+  ],
+  "performance": "ENVIRONMENT_COMPARISON_NOT_FREQTRADE_ONLY_CAUSAL_EFFECT_NO_CAPACITY_EXTRAPOLATION",
+  "cashflow_and_core_r1_scope": "REUSED_WITH_BYTE_HASH_RECHECK_NO_SCOPE_EXPANSION_OR_SUITE_RERUN",
+  "external_messages_sent": false,
+  "Cloud_return": "LOCAL_HANDOFF_PREPARED_NOT_TRANSMITTED",
+  "evidence": ["REPORT.md", "custody.json", "results.json", "source-diff.patch", "CLOUD_AUTHOR_RETURN.md"]
+}

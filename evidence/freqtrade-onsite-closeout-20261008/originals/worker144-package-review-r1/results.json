@@ -1,0 +1,118 @@
+{
+  "verdict": "QUALIFIED_EXACT144_OUTBOX_BINDING_PACKAGE_AND_PUBLISHER",
+  "package_sha256": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+  "manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+  "source_hash": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+  "diagnostic_module_sha256": "00f9f9137ec94c8da912fb0908ae0c69e6644d2ee383ce0ad1d3b4cb891774c0",
+  "publisher_sha256": "85d18f132e10900c41d577c6e8c20d0e4994fbc1a2084ecedc6311ca445fa969",
+  "diagnostic_source_qualified": true,
+  "diagnostic_review_relative_path": "lifecycle-review-r1/\u62a5\u544a/outbox-r8-results.json",
+  "diagnostic_review_sha256": "09a973791513ef11d0b8be9f699bae8c1b4dce498be4d0b356f7535b2b2a5f47",
+  "diagnostic_prose_review_sha256": "d78a83835c883edeb81d45c6a940010ef5a1be71ef282a14f53f8a3d516a2166",
+  "manifest_identity_hash": "52f2af0446829ceef9c198688a1eeeadd14e2c1b29115dd588c2f8d8bbc55fcd",
+  "every_member_verified": 42,
+  "unchanged_members": 40,
+  "changed_members": [
+    "local_worker_client.py",
+    "qf_worker_lifecycle_maintenance.py"
+  ],
+  "added_or_removed": [],
+  "version_only_client_render": true,
+  "policy_recovery_Helper_Core_observation_health_originals_unchanged": true,
+  "publisher_semantics_only_exact_pin_version_path_scope_label_changes": true,
+  "backup_dangling_negative": {
+    "repaired": true,
+    "dangling": true,
+    "FileExistsError": true,
+    "wrote_outside_fixture_BASE": false,
+    "production_publisher_run": false,
+    "all_fixture_writes_within_review_directory": true
+  },
+  "normal_backup": {
+    "repaired": true,
+    "dangling": false,
+    "FileExistsError": false,
+    "wrote_outside_fixture_BASE": false,
+    "production_publisher_run": false,
+    "all_fixture_writes_within_review_directory": true
+  },
+  "publisher_controls": [
+    {
+      "case": "valid",
+      "rejected": false
+    },
+    {
+      "case": "review_SHA",
+      "rejected": true
+    },
+    {
+      "case": "package_pin",
+      "rejected": true
+    },
+    {
+      "case": "publisher_pin",
+      "rejected": true
+    },
+    {
+      "case": "source_qualification",
+      "rejected": true
+    },
+    {
+      "case": "source_review_SHA",
+      "rejected": true
+    },
+    {
+      "case": "healthy",
+      "rejected": false
+    },
+    {
+      "case": "busy",
+      "rejected": true
+    },
+    {
+      "case": "wrong_version",
+      "rejected": true
+    },
+    {
+      "case": "wrong_source",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "missing_generation",
+      "rejected": true
+    },
+    {
+      "case": "stale",
+      "rejected": true
+    },
+    {
+      "case": "future",
+      "rejected": true
+    }
+  ],
+  "source_tests_reused_not_rerun": {
+    "author": 9,
+    "independent": 12
+  },
+  "input_hashes": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.144.zip": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.142.zip": "53dece84e39f4bc60d359b7b9f03f4b60f7b629b66b643b5e3139136e8024c12",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.144_manifest.json": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.142_manifest.json": "d5428fdc5b5cd6c206ac6d0363e506a5991bdfb9dc6be2ad13c35adb8b28819b",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-candidate-build.json": "c0c67d6e809d2ecb11104c9c81fab88b295131e4ecc5812d241325e2617d8140",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_worker_lifecycle_maintenance.py": "00f9f9137ec94c8da912fb0908ae0c69e6644d2ee383ce0ad1d3b4cb891774c0",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/lifecycle-review-r1/\u62a5\u544a/outbox-r8-results.json": "09a973791513ef11d0b8be9f699bae8c1b4dce498be4d0b356f7535b2b2a5f47",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/lifecycle-review-r1/\u62a5\u544a/DIAGNOSTIC_R8.md": "d78a83835c883edeb81d45c6a940010ef5a1be71ef282a14f53f8a3d516a2166",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/publish_worker144_outbox_binding.py": "85d18f132e10900c41d577c6e8c20d0e4994fbc1a2084ecedc6311ca445fa969",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/publish_worker142_diagnostic_r2.py": "f6450f176559a9d25bea51708dfe177811a246636a4bb488f892c227efface42",
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker142-package-review-r2/verify_package_and_publisher.py": "55d986463d93c6b0e29860779c0f54ba8949ccc804545d7a38639f3c5a339a1b"
+  },
+  "production_or_Windows_or_native_task_executed": false,
+  "author_or_shared_config_writes": false,
+  "future_native_receipt_required_before_source_package_review": false,
+  "qualification_scope": "finite exact144 configured-outbox correction under original authority; not actual repair/Registry/Root/resource/research grant"
+}

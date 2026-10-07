@@ -1,0 +1,277 @@
+{
+  "observed_utc": "2026-10-07T22:13:21.889532+00:00",
+  "operation": "READ_ONLY",
+  "source_metadata": {
+    "latest_node_state": {
+      "sha256": "a3449eac0990e32a9b265a408c4c83e6ded6ac0c2ced9726fca67009daaeb5ad",
+      "bytes": 16378
+    },
+    "autonomy": {
+      "sha256": "07139c233e9427db3f3d494f8546ac8ad6d2b2efc023d629e0102ff962719fc8",
+      "bytes": 6688
+    },
+    "manifest": {
+      "sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+      "bytes": 89614
+    }
+  },
+  "worker": {
+    "timestamp": "2026-10-07T22:12:25.559354+00:00",
+    "worker_version": "1.1.23.144",
+    "current_task": "",
+    "current_claim_id": "",
+    "runtime_instance_id": "24e0c51ce22c4f9daabda949e410ef08",
+    "runtime_pid": 2908,
+    "runtime_source_hash": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+    "package_hash": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+    "manifest_identity_hash": "52f2af0446829ceef9c198688a1eeeadd14e2c1b29115dd588c2f8d8bbc55fcd",
+    "startup_owner": "task_scheduler_worker_host",
+    "canonical_authoritative": true
+  },
+  "desired": {
+    "worker_version": "V1.1.23.144",
+    "package_hash": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+    "source_hash": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698"
+  },
+  "autonomy": {
+    "generated_at": "2026-10-07T22:13:02.317186+00:00",
+    "status": "DURABLE_AUTONOMY_PROVEN",
+    "desired_worker_identity": {
+      "worker_version": "V1.1.23.144",
+      "package_hash": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+      "source_hash": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+      "manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+      "capability_count": 192
+    },
+    "canonical_closure_eligible": true
+  },
+  "proofs": {
+    "lease_continuity_proofs": {
+      "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+      "status": "completed",
+      "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+      "result_fence_status": "lease_fence_match",
+      "duration_seconds": 184.779388,
+      "evidence_checkpoint_count": 18,
+      "runtime_generations": [
+        "24e0c51ce22c4f9daabda949e410ef08"
+      ],
+      "runtime_pids": [
+        "2908"
+      ],
+      "runtime_source_hashes": [
+        "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698"
+      ],
+      "pass": true
+    },
+    "update_proofs": {
+      "task_id": "worker-self-update-local-01-001-125",
+      "task_status": "completed",
+      "activation_target_version": "1.1.23.144",
+      "runtime_proved_desired_after_update": true,
+      "completed_only_after_runtime_proof": true
+    },
+    "supervisor_recovery_proofs": {
+      "task_id": "durable-autonomy-9fa93261c903b392-ea7ea0a8f1617b43-phase-b-recovery-local-01",
+      "task_status": "completed",
+      "pass": true,
+      "runtime_instance_id_before": "7ede0363540e4cb1b0dd0ddf7d84e3d6",
+      "runtime_instance_id_after": "24e0c51ce22c4f9daabda949e410ef08",
+      "runtime_pid_before": 14480,
+      "runtime_pid_after": 2908,
+      "startup_owner_after": "task_scheduler_worker_host",
+      "governance_proof_pass": true
+    }
+  },
+  "lineage": {
+    "tasks.jsonl": [
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "task_created",
+        "timestamp": "2026-10-07T22:06:40.468824+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6126,
+        "_v8_commit_sha256": "86e5284f0c20c43bbae99d5494adbd802b1119fdcb65758990f2e40abd3fa7a7"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:07:24.982231+00:00",
+        "status": "claimed",
+        "claim_id": "729c8c5464c643319593a6ad1ac1baa1",
+        "worker_generation": "7ba449615de7445a9ad396343234fa8b",
+        "_v8_commit_seq": 6127,
+        "_v8_commit_sha256": "f9255e0412d1ac42a6aa3fb42aca0aaf36d243d43671ef3924705c189bfe9694"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:07:24.982231+00:00",
+        "status": "running",
+        "claim_id": "729c8c5464c643319593a6ad1ac1baa1",
+        "worker_generation": "7ba449615de7445a9ad396343234fa8b",
+        "_v8_commit_seq": 6127,
+        "_v8_commit_sha256": "f9255e0412d1ac42a6aa3fb42aca0aaf36d243d43671ef3924705c189bfe9694"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:07:35.407625+00:00",
+        "status": "pending_activation",
+        "result_status": "success",
+        "claim_id": "729c8c5464c643319593a6ad1ac1baa1",
+        "worker_generation": "7ba449615de7445a9ad396343234fa8b",
+        "result_id": "result:d5acff4dbdc2d46f9bad713694d14147a86721029b6f8c42769ed13b9e15370c",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6129,
+        "_v8_commit_sha256": "7da2328e906731c6cee0bc5aed8a9806a1faa28eeefd36a24f515af7c47895a9"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:07:55.540978+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "729c8c5464c643319593a6ad1ac1baa1",
+        "worker_generation": "7ba449615de7445a9ad396343234fa8b",
+        "result_id": "result:d5acff4dbdc2d46f9bad713694d14147a86721029b6f8c42769ed13b9e15370c",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6131,
+        "_v8_commit_sha256": "7385cbf2eb2abc1e757e8579016e88f55e9a0cadf1ee03323383b3ae9818ae8c"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:09:03.932925+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6140,
+        "_v8_commit_sha256": "9d186fa60b9bf58c4e472d2013e5231b43d54838cbf2d5277be00befdfcd7c21"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:09:09.090898+00:00",
+        "status": "claimed",
+        "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+        "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+        "_v8_commit_seq": 6142,
+        "_v8_commit_sha256": "1dbd84083df1f07ee36e9e215b5365ac8dfaa47827f5c25a3ca318102e86c40f"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:09:09.090898+00:00",
+        "status": "running",
+        "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+        "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+        "_v8_commit_seq": 6142,
+        "_v8_commit_sha256": "1dbd84083df1f07ee36e9e215b5365ac8dfaa47827f5c25a3ca318102e86c40f"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:10:10.850094+00:00",
+        "status": "running",
+        "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+        "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+        "_v8_commit_seq": 6143,
+        "_v8_commit_sha256": "b42036cbd0a5ed0a37a501bd158a8e8b39f60fbeac2adf9dde21c3d078440da6"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:11:18.437534+00:00",
+        "status": "running",
+        "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+        "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+        "_v8_commit_seq": 6144,
+        "_v8_commit_sha256": "88ba29a2dda4f9feecf854b117251106540e504459bc38e0a0b9cfa796905de2"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:12:13.870279+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+        "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+        "result_id": "result:19717e30366f0aee461357946dd3298b24b56a4e175c382c81d0a1f31015e859",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6146,
+        "_v8_commit_sha256": "5d0006ef6f577f8356fe19c67676962a0743681a08adc0ed9589414272f2904c"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T22:12:21.638103+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "515c9dbc32a8411db811e7c643ddc9fc",
+        "worker_generation": "24e0c51ce22c4f9daabda949e410ef08",
+        "result_id": "result:19717e30366f0aee461357946dd3298b24b56a4e175c382c81d0a1f31015e859",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6148,
+        "_v8_commit_sha256": "1b056c5f0734104524ef4e25498693e5fd951993d1ade7517e7cb4470f800108"
+      }
+    ],
+    "results.jsonl": [
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "task_result",
+        "timestamp": "2026-10-07T22:07:35.407500+00:00",
+        "status": "success",
+        "result_id": "result:d5acff4dbdc2d46f9bad713694d14147a86721029b6f8c42769ed13b9e15370c",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6129,
+        "_v8_commit_sha256": "7da2328e906731c6cee0bc5aed8a9806a1faa28eeefd36a24f515af7c47895a9"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "task_result",
+        "timestamp": "2026-10-07T22:12:13.870141+00:00",
+        "status": "success",
+        "result_id": "result:19717e30366f0aee461357946dd3298b24b56a4e175c382c81d0a1f31015e859",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6146,
+        "_v8_commit_sha256": "5d0006ef6f577f8356fe19c67676962a0743681a08adc0ed9589414272f2904c"
+      }
+    ],
+    "evidence_index.jsonl": [
+      {
+        "task_id": "durable-autonomy-9fa93261c903b392-ea7ea0a8f1617b43-phase-b-recovery-local-01",
+        "event": "evidence_upload",
+        "timestamp": "2026-09-28T00:11:10.532833+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 5115,
+        "_v8_commit_sha256": "cf98a25de2e9b7f78c65c76ea8d4469876fda9d6f681d7dc5b1d23d1db27ba26"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-125",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T22:07:31.638115+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6128,
+        "_v8_commit_sha256": "33ddb5e4117544f1c3c3c3c622dc51996a0c36d20c7d70410d95d6b646a5a9da"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T22:12:11.250665+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6145,
+        "_v8_commit_sha256": "c14fd6f683bfe414456fc8da6613c898b82fe28124ba179a7349ef95d8531b04"
+      },
+      {
+        "task_id": "durable-autonomy-52f2af0446829cee-90b826cf28f7eb6d-phase-a-lease-local-01",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T22:12:20.368985+00:00",
+        "_v8_commit_seq": 6147,
+        "_v8_commit_sha256": "c4521249f5ab3a39b9c3b1e30cc5e6b9f6cdffda86d9293f0d506ee8ea4d7a24"
+      }
+    ]
+  }
+}

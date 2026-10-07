@@ -1,0 +1,26 @@
+# Worker 144 actual maintenance closure (2026-10-08 local)
+
+Scope: Worker lifecycle diagnostic/outbox binding and zero-paid maintenance only. This is an evidence handoff to Main, not Hermes/Registry acceptance or a new research run.
+
+## Preserved baseline and fix
+
+- Worker 140 and 142 publication/evidence remain preserved. Worker 141 was withdrawn unpublished; the preliminary 143 candidate was also withdrawn unpublished (`worker143-unpublished-preservation.json`). Neither was installed or used to overwrite 142.
+- Canonical diagnostic-002 failed at commits 6124/6125 with `VALIDATING_FIXED_WORK_AND_OUTBOX/original_outbox_directory_required`; original SHA `74d801eb665b7e2e08711b8daec9da022440d98227e8e0b798f5dd2a015423e3` is preserved. It was not replayed.
+- The maintenance source now derives the fixed outbox from the Worker-owned `outbox_dir`/`result_outbox_dir` configuration using the same relative/absolute resolution contract as `qf_freqtrade_candidate_observation._outbox_inventory`. It still requires the configured `results` child inside the fixed Worker namespace, plain-path/reparse/hold checks, actual claim and lease, and fixed work identity. Source SHA `00f9f9137ec94c8da912fb0908ae0c69e6644d2ee383ce0ad1d3b4cb891774c0`; author tests 9/9 and combined tests 38/38.
+- Aquinas independent source review: `lifecycle-review-r1/报告/DIAGNOSTIC_R8.md` SHA `d78a83835c883edeb81d45c6a940010ef5a1be71ef282a14f53f8a3d516a2166`, verdict `QUALIFIED_R8_CONFIGURED_OUTBOX_SOURCE_ONLY`, independent tests 12/12. Hubble independent package/publisher review: `worker144-package-review-r1/results.json` SHA `8b74744eb018f8b69160bc49e25171b2d8400fd4501b48ef4572c586f2c15c8a`, verdict `QUALIFIED_EXACT144_OUTBOX_BINDING_PACKAGE_AND_PUBLISHER`.
+
+## Actual publication and native use
+
+- Exact Worker 144 ZIP SHA `c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391`; manifest SHA `1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29`; source SHA `83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698`. Hub current package/manifest were read back at these hashes after maintenance.
+- Original publisher receipt `worker144-publication.json` SHA `c021b124edf3afb1795ef26d87f91732aa8aa6fcc13b917ede2c21c32e142a45` used the exact idle 142 preimage and original lock. Native update-125 completed at commit 6131. WorkerHost generation `24e0c51ce22c4f9daabda949e410ef08`, PID 2908, startup `task_scheduler_worker_host`, and >180-second stable native canary `DURABLE_AUTONOMY_PROVEN` are in `worker144-native-readback-20261007T221321954100Z.json` SHA `ec6513d74c2458e2ca436b9e0d477fcea9d558205346924fb65dec3302a1f951` and subsequent readback.
+- Both new requests used the original pinned `research_consumer_bootstrap` scope SHA `f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3`, owner scope SHA `0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97`, and entry `/opt/quant-fabric/10_scripts/safe_task_ingestion.py` SHA `da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65`. No direct CLI bypass or Windows operation.
+
+## Fixed-input tasks and state
+
+- New diagnostic-003 was ingested at canonical 6149, claimed 6151, evidence 6152, completed/success 6153 with verified producer attestation and matching lease fence. Original SHA `774da1106ced2563582915e4c5ac51dc7b8d6aa6502da8b3240e5f7fc9b97d98`; collection report SHA `5553a690dd23870660c5c3e4abbc146aa02fd3272bfe930d9f56869c07dbdff4`. Actual result: `MAINTENANCE_COMPLETED_NOT_ACCEPTANCE`, `inspect`, pointer before/after SHA `0a0b983720493cc77b23c838f17b9dbb43536cc082212db04b1aaa6fc30a363b`, `pointer_modified=false`, `result_accepted=false`, `research_run=false`.
+- After observing the original held outbox remain stable, compact-004 was ingested at canonical 6154, claimed 6156, evidence 6157, completed/success 6158 with verified attestation and matching lease fence. Original SHA `5c9fa53fbcf8645f1d8b30607c073d2b32ab207a7381a191d5f8cf6418c44758`; collection report SHA `a85a7999e2ebf38d34c41c7463e8dd7c2d2f863618c1106f5a8373165b4d1340`. It reported `pointer_modified=true` because the original atomic write path executed, but before/after bytes and SHA were identical (`0a0b...`, 1065 bytes). This was an idempotent content rewrite of an already compacted pointer, not a new semantic compaction or acceptance. No second compact was sent.
+- Both originals show the same historical reference SHA `e994b2ac561254c38770746d436e54c60449f8471016b3daebb9ca051e5a03e1`, 1067 bytes, depth 0; the same `HELD_NOT_ACCEPTED` install-001 pending original SHA `a44d0fea92090381463cfb1f6ba7ae346446224ef7fb8e30638b1cedb0a8b7fb`, 19533 bytes, marker SHA `dbf4c65f5a1020eda7d4bd75b4cc91fbd006b28051f3c0b7fb93aae06ea031f9`, reason `task_not_active:stale_current_task`. Credential status was read only as `SET`. Neither task accepted the held result or ran research.
+
+## Remaining receiver
+
+Main may integrate this actual evidence, while the original Hub governance/authorized maintenance receiver retains the held install-001 identity reconciliation and explicit recovery decision. Formal research stays at 2026.8 until its own acceptance chain. No Hermes/Registry receipt, model/paid budget change, FT reinstall, new economic result, or held-result settlement is asserted here.
