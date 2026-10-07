@@ -1,0 +1,142 @@
+[
+  {
+    "local_path": "site/ACTUAL_CONSUMPTION.json",
+    "git_blob": "31ad952f3164196d2ecbdbe313a6ed4cc7c9dd26",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/ACTUAL_CONSUMPTION.json",
+    "sha256": "d28b8682ecba295559bbedaba195d8a1cdbf2c573e9607805f1e5190806105fd",
+    "size_bytes": 24151
+  },
+  {
+    "local_path": "site/ACTUAL_ISOLATION.json",
+    "git_blob": "8b196d8fcd81dcca4702343103dd143494155f8d",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/ACTUAL_ISOLATION.json",
+    "sha256": "b33b57231920b4608b2c9bb5a8353c74a733f7286b326b3bcde9aaa279c7d1aa",
+    "size_bytes": 585
+  },
+  {
+    "local_path": "site/ONSITE_RUN.json",
+    "git_blob": "b7e102c42f38aff33fedcc7ec404d2c725e40cd7",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/ONSITE_RUN.json",
+    "sha256": "6d4634ba335d5720da4bb8a0cbdf5afbc8f635383ef985ed6e4dc68502a1ad8f",
+    "size_bytes": 19772
+  },
+  {
+    "local_path": "site/ORIGINALS_AFTER.json",
+    "git_blob": "c0a89c756170b4e231cd1ffe8896a4305598e32d",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/ORIGINALS_AFTER.json",
+    "sha256": "00031fdc58cfb2e78078720cf4d84498ae5471176e3d9c4c9d6c86732420f7ca",
+    "size_bytes": 2263
+  },
+  {
+    "local_path": "site/PRIVATE_VIEW_PREPARE.json",
+    "git_blob": "741dfcd5db40ce0ddf8796be0b1573dc62e5361d",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/PRIVATE_VIEW_PREPARE.json",
+    "sha256": "d27c24d9b20a488172be412fed2336deea555f20a64643bbf15b1b7c002fd7bc",
+    "size_bytes": 3588
+  },
+  {
+    "local_path": "site/REMOTE_PIN_CHECK.json",
+    "git_blob": "c0a89c756170b4e231cd1ffe8896a4305598e32d",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/REMOTE_PIN_CHECK.json",
+    "sha256": "00031fdc58cfb2e78078720cf4d84498ae5471176e3d9c4c9d6c86732420f7ca",
+    "size_bytes": 2263
+  },
+  {
+    "local_path": "site/RUN_INTENT.json",
+    "git_blob": "8b139388218566ed1dcef24145616e76f887f617",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/RUN_INTENT.json",
+    "sha256": "a18375b4ad225fcac7bb813ffe98f503700340cca92e333bc475609a4a947aa1",
+    "size_bytes": 4195
+  },
+  {
+    "local_path": "site/STOP_TEMPORARY_UNIT.json",
+    "git_blob": "77872dd82565395540205b50222462325e379073",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/STOP_TEMPORARY_UNIT.json",
+    "sha256": "9b31cf64b6b23ebe6aef021abc2701383572309d6328e03084a471ffb917a4fd",
+    "size_bytes": 382
+  },
+  {
+    "local_path": "site/SYSTEMD_PROPERTIES.json",
+    "git_blob": "b37d98e1357b43cb4d5268345d8d3e42c34aceba",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/SYSTEMD_PROPERTIES.json",
+    "sha256": "b2c8095ef126608c08e6a3881da64271c5b4652ff8cd8002c27b884916956f59",
+    "size_bytes": 623
+  },
+  {
+    "local_path": "site/TEMPORARY_INPUT_CLEANUP.json",
+    "git_blob": "ad0d06c0cf14ff66907d2e7f25cbbfe359342a67",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/attempt01-private-view/TEMPORARY_INPUT_CLEANUP.json",
+    "sha256": "7595af02e5673a95b693c221b0fd4c34885e30cc80cd166f00938745e9754683",
+    "size_bytes": 364
+  },
+  {
+    "local_path": "site/onsite_probe.py",
+    "git_blob": "3cfa7ac8c25c28f71a39d6c9e59603d50441a946",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/onsite_probe.py",
+    "sha256": "1b93572c9cf8cec43f7eaa4fbc72528639ae76a88461133583dd795586b78399",
+    "size_bytes": 3204
+  },
+  {
+    "local_path": "site/run_onsite.py",
+    "git_blob": "0f345cebc62eca045509f09dd2db5a8b06f7a59c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/run_onsite.py",
+    "sha256": "67dcae93c4ea01f9dbc4273f891daa15d6224fc84bca84b284a3f083718b2e2b",
+    "size_bytes": 7436
+  },
+  {
+    "local_path": "site/CLOUD_DELIVERY_MANIFEST.json",
+    "git_blob": "61c82acb024c2c5bf3a5a835c8089e2769c71203",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/7cdadd7b717cd6104cc787affb0ff394ddff0938/evidence/onsite-integration-20261007/full-material-r2/CLOUD_DELIVERY_MANIFEST.json",
+    "sha256": "0bd98c017a336f4164285fff3b27b64d72e94964d7cc30bcacb61427508acc7a",
+    "size_bytes": 11772
+  },
+  {
+    "local_path": "CONSUMER.md",
+    "git_blob": "f0342b407ce2dce2436d330ced1e890a02972906",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/f514328c42ba35bd17f1c8d22ec1bcad53877352/evidence/g1-full-material-consumer-r2-20261007/CONSUMER.md",
+    "sha256": "07a1219e265b1aa51e94cd3cee397c66d3532a72a5ecb88e62b9f61b3e918c53",
+    "size_bytes": 5649
+  },
+  {
+    "local_path": "consume_full_material.py",
+    "git_blob": "1a8ed4b63cf62c7dfb12ea71e989cfe2d7177050",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/f514328c42ba35bd17f1c8d22ec1bcad53877352/evidence/g1-full-material-consumer-r2-20261007/consume_full_material.py",
+    "sha256": "0c62a8849d722e683b914728097bcc0a5a22bdd3066602228673dd42630a6a99",
+    "size_bytes": 20803
+  },
+  {
+    "local_path": "consumer-delta.diff",
+    "git_blob": "5a0888f22244c412ac667561634af1d883849f9c",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/f514328c42ba35bd17f1c8d22ec1bcad53877352/evidence/g1-full-material-consumer-r2-20261007/consumer-delta.diff",
+    "sha256": "5f7901b2cefb6c771b0fbc79ac42b095bfe6eddb30b8ee6bd02b76346f80b71c",
+    "size_bytes": 4397
+  },
+  {
+    "local_path": "method-identity.json",
+    "git_blob": "10ef75f117e62de4aef4b7a177b9cf605546fa75",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/f514328c42ba35bd17f1c8d22ec1bcad53877352/evidence/g1-full-material-consumer-r2-20261007/method-identity.json",
+    "sha256": "a037ca291b62fe812d4038b1ca927f4626e900cab130088185c59659e42be451",
+    "size_bytes": 562
+  },
+  {
+    "local_path": "source-index.json",
+    "git_blob": "e1c9a5de679ce0f7685bd2a98905908def0c121b",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/f514328c42ba35bd17f1c8d22ec1bcad53877352/evidence/g1-full-material-consumer-r2-20261007/source-index.json",
+    "sha256": "ba968ac089f90ea09b539df31ee14e4cbc2cb3b4db54d8ae2658ae274f70c74a",
+    "size_bytes": 6122
+  },
+  {
+    "local_path": "verification.json",
+    "git_blob": "f7ab38986bf225b50513535325f1c9b8836fcfdd",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/f514328c42ba35bd17f1c8d22ec1bcad53877352/evidence/g1-full-material-consumer-r2-20261007/verification.json",
+    "sha256": "504c3927314bb3b892e3445af5cb0a78025d775fd5ccb5868d2bdd374a5ef117",
+    "size_bytes": 3052
+  },
+  {
+    "local_path": "delivery-manifest.json",
+    "git_blob": "61c82acb024c2c5bf3a5a835c8089e2769c71203",
+    "url": "https://github.com/aba415319ming/quant-fabric/blob/9f3a2cd7eab9858d672ef25ba7e9b2ce8975d5f9/evidence/g1-full-material-consumer-r2-20261007/delivery-manifest.json",
+    "sha256": "0bd98c017a336f4164285fff3b27b64d72e94964d7cc30bcacb61427508acc7a",
+    "size_bytes": 11772
+  }
+]

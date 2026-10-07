@@ -1,0 +1,36 @@
+{
+  "schema": "g1-r2-independent-review-packet/1",
+  "purpose": "Scoped AST compatibility and fixed retained site-result review; no admission signature",
+  "source_payload": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+  "source_metadata": "9f3a2cd7eab9858d672ef25ba7e9b2ce8975d5f9",
+  "site_commit": "7cdadd7b717cd6104cc787affb0ff394ddff0938",
+  "files": [
+    {
+      "path": "REVIEW_REPORT.md",
+      "size_bytes": 6240,
+      "sha256": "544ba1bc4453db927965b3cfd714b4048c96cf0fa471344960e591edc3857442"
+    },
+    {
+      "path": "independent-ast-results.json",
+      "size_bytes": 3574,
+      "sha256": "aabd5e8a6a4f72c4513ea5cd098299b64ade511b4fe9ef19eccd77b08a99c86e"
+    },
+    {
+      "path": "site-binding-results.json",
+      "size_bytes": 4342,
+      "sha256": "a13a9558e4ceb6fc089d91def19a01df3bf00de71394c6ced1a303eae349bd4b"
+    },
+    {
+      "path": "github-fixed-readback.json",
+      "size_bytes": 8191,
+      "sha256": "77d810df1b45f60c2f33ff383386e4a98d326da2e24cf2a5f64e7cfcdd437c41"
+    },
+    {
+      "path": "prior-representation-diagnosis.json",
+      "size_bytes": 892,
+      "sha256": "8b29b17b367a664c671c9072ffc7c5932aa3b05403c1113572904ddcbb303a1b"
+    }
+  ],
+  "market_data_or_secrets_included": false,
+  "original_chain_publication_not_performed_by_reviewer": true
+}

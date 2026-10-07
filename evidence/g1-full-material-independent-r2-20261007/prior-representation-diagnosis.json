@@ -1,0 +1,32 @@
+{
+  "scope": "Representation-only diagnosis of pinned stored source; no methods compiled/executed, no strategy/data run",
+  "rendered_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+  "native_python312_ast_sha256": "294b00fb1772d5cf869fff5b3fb3553f543f6af21b098d9b389e6f9b49a7ad93",
+  "modeled_python311_fields_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+  "empty_fields": [
+    {
+      "node": "FunctionDef",
+      "name": "_source_series"
+    },
+    {
+      "node": "FunctionDef",
+      "name": "_transform"
+    },
+    {
+      "node": "FunctionDef",
+      "name": "_condition"
+    },
+    {
+      "node": "FunctionDef",
+      "name": "populate_indicators"
+    },
+    {
+      "node": "FunctionDef",
+      "name": "populate_entry_trend"
+    },
+    {
+      "node": "FunctionDef",
+      "name": "populate_exit_trend"
+    }
+  ]
+}

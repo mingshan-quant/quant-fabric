@@ -1,0 +1,109 @@
+{
+  "verdict": "GO_REPRESENTATION_COMPATIBILITY_DELTA_ONLY",
+  "source_sha256": "0c62a8849d722e683b914728097bcc0a5a22bdd3066602228673dd42630a6a99",
+  "local_runtime": "Python3.12.14",
+  "modeled311_is_not_actual311_execution": true,
+  "cases": [
+    {
+      "case": "native312_empty_fields",
+      "status": "PASS",
+      "proof": {
+        "schema": "quant-fabric/rendered-method-identity/2",
+        "rendered_source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+        "ordered_methods": [
+          "_source_series",
+          "_transform",
+          "_condition",
+          "populate_indicators",
+          "populate_entry_trend",
+          "populate_exit_trend"
+        ],
+        "semantic_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+        "interpreter_ast_sha256": "294b00fb1772d5cf869fff5b3fb3553f543f6af21b098d9b389e6f9b49a7ad93",
+        "python": "3.12.14",
+        "normalization": "OMIT_ONLY_ABSENT_OR_EMPTY_FUNCTIONDEF_TYPE_PARAMS_ON_DIAGNOSTIC_COPY"
+      }
+    },
+    {
+      "case": "modeled311_absent_fields",
+      "status": "PASS",
+      "proof": {
+        "schema": "quant-fabric/rendered-method-identity/2",
+        "rendered_source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+        "ordered_methods": [
+          "_source_series",
+          "_transform",
+          "_condition",
+          "populate_indicators",
+          "populate_entry_trend",
+          "populate_exit_trend"
+        ],
+        "semantic_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+        "interpreter_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+        "python": "3.12.14",
+        "normalization": "OMIT_ONLY_ABSENT_OR_EMPTY_FUNCTIONDEF_TYPE_PARAMS_ON_DIAGNOSTIC_COPY"
+      }
+    },
+    {
+      "case": "nonempty_type_params",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:METHOD_TYPE_PARAMS_NOT_EMPTY"
+    },
+    {
+      "case": "malformed_type_params_none",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:METHOD_TYPE_PARAMS_NOT_EMPTY"
+    },
+    {
+      "case": "malformed_type_params_tuple",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:METHOD_TYPE_PARAMS_NOT_EMPTY"
+    },
+    {
+      "case": "changed_method_semantics",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:ORIGINAL_SIX_METHODS_CHANGED"
+    },
+    {
+      "case": "unknown_field_retained_not_erased",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:ORIGINAL_SIX_METHODS_CHANGED"
+    },
+    {
+      "case": "method_order_changed",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:SIX_METHOD_ORDER_OR_CARDINALITY"
+    },
+    {
+      "case": "method_duplicate",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:SIX_METHOD_ORDER_OR_CARDINALITY"
+    },
+    {
+      "case": "full_source_pin_retained",
+      "status": "PASS_REJECTED",
+      "reason": "full_material:ORIGINAL_RENDERED_SOURCE_CHANGED"
+    },
+    {
+      "case": "unchanged_old_boundaries_static",
+      "status": "PASS",
+      "functions": [
+        "encode",
+        "execution_summary",
+        "full_members",
+        "main",
+        "module",
+        "parent_gap",
+        "parse",
+        "pinned",
+        "require",
+        "sha"
+      ],
+      "only_new_function": "method_identity"
+    }
+  ],
+  "author_suites_run": false,
+  "r1_suite_repeated": false,
+  "dataframe_archive_or_site_executed": false,
+  "production_implementation_changed": false
+}
