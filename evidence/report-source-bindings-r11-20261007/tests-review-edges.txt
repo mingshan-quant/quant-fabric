@@ -1,0 +1,12 @@
+test_causal_provenance_gate_collector_sender_and_getter_remain_frozen (test_review_edges.ReviewEdges.test_causal_provenance_gate_collector_sender_and_getter_remain_frozen) ... ok
+test_equal_event_time_conflicts_without_bound_version_never_infer_winner (test_review_edges.ReviewEdges.test_equal_event_time_conflicts_without_bound_version_never_infer_winner) ... ok
+test_equal_status_duplicates_and_different_scoped_tasks_remain_deterministic (test_review_edges.ReviewEdges.test_equal_status_duplicates_and_different_scoped_tasks_remain_deterministic) ... ok
+test_explicit_event_transition_occurrence_fields_keep_exact_original (test_review_edges.ReviewEdges.test_explicit_event_transition_occurrence_fields_keep_exact_original) ... ok
+test_material_order_uses_event_time_without_promoting_qualification (test_review_edges.ReviewEdges.test_material_order_uses_event_time_without_promoting_qualification) ... ok
+test_native_row_permutations_keep_newest_blocked_and_same_business_identity (test_review_edges.ReviewEdges.test_native_row_permutations_keep_newest_blocked_and_same_business_identity) ... ok
+test_observation_collection_and_unknown_clocks_rejected_by_producer_and_getter (test_review_edges.ReviewEdges.test_observation_collection_and_unknown_clocks_rejected_by_producer_and_getter) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.036s
+
+OK

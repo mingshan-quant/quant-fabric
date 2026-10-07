@@ -1,0 +1,52 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-07T00:32:10.461832+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "cwd": "/workspace/report-source-bindings-r11-20261007",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_review_edges > tests-review-edges.txt 2>&1",
+      "cell": "3ada7a",
+      "exit_code": 1,
+      "tests_executed": 0,
+      "failure": "Display string line-break SyntaxError at import; preserved original",
+      "output": "tests-initial-syntax.txt"
+    },
+    {
+      "command": "Compile five candidate Python sources and test_review_edges.py without imports; python -B -m unittest -v test_review_edges > tests-review-edges.txt 2>&1",
+      "cell": "0edd15",
+      "static_compile": "PASS",
+      "exit_code": 0,
+      "tests_passed": 7,
+      "test_elapsed_seconds": 0.036,
+      "output": "tests-review-edges.txt"
+    }
+  ],
+  "r10_author17_or_old_suite_rerun": false,
+  "independent_positive_combination_rerun": false,
+  "only_two_confirmed_findings_repaired": true,
+  "third_explicit_now_observation": "DEFAULT_REAL_ENTRY_REPORTED_PASS; historical offline clock contract remains guarded",
+  "causal_clock_gate_changed": false,
+  "collector_generator_dimensions_bytes_changed": false,
+  "r10_old_failures_and_payload_changed": false,
+  "source24_r5_frozen_changed": false,
+  "provider_worker_paid_calls": 0,
+  "production_send_or_pointer_publication": false,
+  "root_canonical_grant_signature_queue_change": false,
+  "real_current_report_same_source_replay": "NOT_RUN",
+  "closure_install": "NOT_RUN",
+  "financial_status": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "recipient": "Original same independent reviewer for two affected findings; original Root/Mac for real input replay and applicable adoption",
+  "remaining": [
+    "Independent affected-scope technical review",
+    "Actual producer event-clock semantic mappings/qualified source records",
+    "Original sealed current-report same-source replay/current closure qualification"
+  ]
+}
