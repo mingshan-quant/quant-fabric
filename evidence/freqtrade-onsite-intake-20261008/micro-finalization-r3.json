@@ -1,0 +1,74 @@
+{
+  "adapter_owner": "original Mac onsite transport integrator",
+  "commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+  "files": [
+    {
+      "git_blob": "c889ab4cb43216a9175b906606dd53eeb69212e5",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "sha256": "d51d78508de460fec2d9f1d0b0d7bce5c1b96a8dfbf5cef239e43ba4953091df",
+      "size_bytes": 23309
+    },
+    {
+      "git_blob": "66965dc24bcae23b0ba096b5f162f5994e8b690a",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "size_bytes": 942
+    },
+    {
+      "git_blob": "f156a4cc2a05ddd5e07c87ab5077928ad63dc428",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "size_bytes": 1073
+    },
+    {
+      "git_blob": "9b543bbe3d0714af6cd538c1db890beeccaeb1c7",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/CONSUMER_BASIS.json",
+      "sha256": "bcbe7e4cd1c4988496efaf025676823523293d4b304b0b3a61b516203e64bb54",
+      "size_bytes": 1860
+    },
+    {
+      "git_blob": "c50ea6a53339f7c2cbeb5bdfb37f03d50d38ce76",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/DELTA.md",
+      "sha256": "81823179701b4c11271336cdc81dd49ea1b35915b7ac064a9dcf64c802e94e6d",
+      "size_bytes": 2553
+    },
+    {
+      "git_blob": "4dcde1900b816a92885ac0dab33d8abfab0ebc52",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/TEST_RESULT.json",
+      "sha256": "6ef6dec0a24436afaff32c960940ebe1a63f5e5e7af7b37460e5e17423087b90",
+      "size_bytes": 1309
+    },
+    {
+      "git_blob": "89c672c7578387e7fd81dac538f360d4266ad211",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/original-r2-counterexamples.json",
+      "sha256": "e6f8db28b5f90fe598c4137d8fc211268e7b0b41fdf00d40528c20f2ff361e10",
+      "size_bytes": 9498
+    },
+    {
+      "git_blob": "8e965b8e49824cca26adbfa1029720da83294ebe",
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/test_finalization.py",
+      "sha256": "af135dc4686ae7e37f8ea1b0c2465ea2c8f95ad94cd59bdc5dd94714e2052471",
+      "size_bytes": 3989
+    }
+  ],
+  "formal_acceptance": false,
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "new_resource": false,
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "production_execution": false,
+  "reason": "Versioned exact transport descriptor for current receiver field contract; original frozen source remains unchanged",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "scope": "engineering_custody_only",
+  "source_bytes_changed": false,
+  "source_manifest": {
+    "candidate": "micro-finalization-r3",
+    "evidence": "four controlled author tests and two preserved r2 counterexamples; no real child or installed consumer qualification",
+    "manifest_path": "evidence/freqtrade-micro-finalization-r3-20261007/delivery-manifest.json",
+    "manifest_sha256": "ca4dc849761e2d3d5ad95c33aab35370380f95d7d52c542b8e6cef5fdda8567c",
+    "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385"
+  },
+  "task_id": "freqtrade-micro-finalization-r3-custody-20261007-hub-intake-v1",
+  "tree": "45af1ba039b8392ef964c8f26d7ea9ecacd6dc8c"
+}

@@ -1,0 +1,35 @@
+{
+  "schema": "qf_transport_successor_build_v1",
+  "frozen_source_commit": "70a643caf7699aa799de03deb7d103baa9364858",
+  "receiver_contract_source_sha256": "961faf0b01600a9faf12c287d48e161fee4f949147345f1f6a6b34705925977e",
+  "scope": "transport_only_not_execution_acceptance",
+  "deliveries": [
+    {
+      "candidate": "core-r1",
+      "task_id": "freqtrade-backtesting-core-r1-20261007-custody-v1-hub-intake-v1",
+      "manifest_path": "evidence/freqtrade-onsite-intake-20261008/core-r1.json",
+      "manifest_sha256": "6ada524f4bf8e05ee83149c997264e1cb7f372339b3138ea29845d8d73110d2b",
+      "payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "files": 20,
+      "source_manifest_sha256": "fc97aff88ba1785190db4c8ef43a9197d08c686aeb61b520f5a4c7dcf80338fe"
+    },
+    {
+      "candidate": "cashflow-v2-r1",
+      "task_id": "freqtrade-cashflow-v2-r1-20261007-custody-v1-hub-intake-v1",
+      "manifest_path": "evidence/freqtrade-onsite-intake-20261008/cashflow-v2-r1.json",
+      "manifest_sha256": "e1facc1b3bd79b9a0ed611c8c1ccd0e11e79082d68e047c48c24539705eae2e0",
+      "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+      "files": 14,
+      "source_manifest_sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e"
+    },
+    {
+      "candidate": "micro-finalization-r3",
+      "task_id": "freqtrade-micro-finalization-r3-custody-20261007-hub-intake-v1",
+      "manifest_path": "evidence/freqtrade-onsite-intake-20261008/micro-finalization-r3.json",
+      "manifest_sha256": "0723ab461b21b4841edd50d63c7493c9274000f77c4c978e17060db06bcb30e9",
+      "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+      "files": 8,
+      "source_manifest_sha256": "ca4dc849761e2d3d5ad95c33aab35370380f95d7d52c542b8e6cef5fdda8567c"
+    }
+  ]
+}
