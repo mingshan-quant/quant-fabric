@@ -1,0 +1,37 @@
+{
+  "schema": "qf_ft_stage_evidence_index_v1",
+  "observed_bjt": "2026-10-07T20:35:00+08:00",
+  "scope": "PARTIAL_NOT_FORMAL_ACCEPTANCE",
+  "files": [
+    {
+      "path": "STAGE_RETURN_20261007T2035_BJT.md",
+      "bytes": 6181,
+      "sha256": "62a789748c71a1d5fae6f030c37e52ae99efbc8743172eaf0fd8b1b951d3e932"
+    },
+    {
+      "path": "worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json",
+      "bytes": 5594,
+      "sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de"
+    },
+    {
+      "path": "candidate-observation-r2-reception-20261007T122922Z.json",
+      "bytes": 7922,
+      "sha256": "e2bce3719c45837bf1a63db99c02ab68112b8b1bebc672226596ace70aed3d9e"
+    },
+    {
+      "path": "independent-candidate-observation-r2-onsite-review.json",
+      "bytes": 8172,
+      "sha256": "666b860994749875c65711e094fa21c6bc008aad57cfa1ba797d7f1c1c762ff2"
+    },
+    {
+      "path": "independent-candidate-observation-r2-onsite-evidence.json",
+      "bytes": 27579,
+      "sha256": "5cc43a6e86ab4875db67a7dfb4399de3d24b8c0eac3c1c2baf40bd82d130b44f"
+    },
+    {
+      "path": "worker139-handoff-redundancy-review.json",
+      "bytes": 6269,
+      "sha256": "f115b0927c4371696d0789dc50c364c7814b25d4e73f9748109154906993e98c"
+    }
+  ]
+}

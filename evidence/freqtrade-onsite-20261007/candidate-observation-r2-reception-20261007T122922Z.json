@@ -1,0 +1,166 @@
+{
+  "observed_utc": "2026-10-07T12:29:22.149822+00:00",
+  "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+  "economic_result": false,
+  "originals": [
+    {
+      "original_path": "/opt/quant-fabric/03_evidence/inbox/2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+      "custody_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json",
+      "sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+      "bytes": 5594,
+      "status_ok": true,
+      "phase": "READ_ONLY_OBSERVED_NOT_ACCEPTED",
+      "failure_reason": "",
+      "index_identity": {
+        "_v8_command_id": "evidence_acceptance:ece114c102c5af3a3bcdabfcd106a54478111b01d9a0204b85eaf0f7ace0a75b",
+        "_v8_commit_seq": 6039,
+        "_v8_commit_sha256": "e0b83b05f8dc43d96ea38b4ba5b61810c44dae3e6add18b5abc0213c440f719d",
+        "_v8_payload_sha256": "86cd4c34064aecc619e851827ffaf17ff6a68c536af166339b6da662ff5974f7",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "content_sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+        "contract_identity_mismatches": [],
+        "contract_identity_status": "NOT_APPLICABLE_OR_LEGACY_TASK",
+        "contract_market_type": "",
+        "contract_pair": "",
+        "event": "evidence_upload",
+        "evidence_id": "evidence:1917ea5a548a3049a627d6ea1755512851bd7f792b9cac77bcb34fbec24b908f",
+        "evidence_type": "freqtrade_candidate_observation",
+        "filename": "freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+        "node_id": "local-01",
+        "producer_attestation": {
+          "artifact_binding": {
+            "artifact_id": "2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+            "artifact_sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+            "bound": true,
+            "expected_registration": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "hub_computed": true,
+            "producer_claim": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "source": "hub_computed_evidence_content"
+          },
+          "attestation_hash": "6fc990fa993d74b311d9347ae7a34c5e37894bbc759fff455cc279004b386aa1",
+          "attestation_status": "VERIFIED",
+          "authenticated_scope": "node_bound",
+          "conflicts": [],
+          "lineage": {
+            "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+            "evidence_id": "evidence:1917ea5a548a3049a627d6ea1755512851bd7f792b9cac77bcb34fbec24b908f",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001"
+          },
+          "model": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "node_id": "local-01",
+          "producer_role": "worker_responder",
+          "provider": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "runtime_identity": {
+            "manifest_identity_hash": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+            "package_hash": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+            "runtime_instance_id": "70773ce3c68f4feeb6a8b8fd63460646",
+            "runtime_source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+            "source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+            "startup_owner": "task_scheduler_worker_host",
+            "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+            "worker_version": "1.1.23.139"
+          },
+          "runtime_identity_claim": {},
+          "runtime_identity_match": true,
+          "schema_version": "v10_ed1_producer_attestation_v1",
+          "verification_basis": [
+            "authenticated_request_context",
+            "authenticated_node_bound_request",
+            "hub_authoritative_latest_node_state",
+            "hub_computed_evidence_content",
+            "append_only_evidence_projection"
+          ]
+        },
+        "producer_attestation_status": "VERIFIED",
+        "size_bytes": 5594,
+        "stored_as": "2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:28:59.985811+00:00"
+      }
+    }
+  ],
+  "lineage": {
+    "tasks.jsonl": [
+      {
+        "event": "task_lifecycle",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:28:38.261153+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6036,
+        "_v8_commit_sha256": "7d04894a5afb6ec696a82af6150c50717800f4a5841170eab3d27d8882a31004"
+      },
+      {
+        "event": "task_lifecycle",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:28:49.543376+00:00",
+        "status": "claimed",
+        "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+        "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+        "_v8_commit_seq": 6038,
+        "_v8_commit_sha256": "42939809b294bcd98d316bb856eda677945db50dadec2a80ceacdeba439e6448"
+      },
+      {
+        "event": "task_lifecycle",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:28:49.543376+00:00",
+        "status": "running",
+        "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+        "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+        "_v8_commit_seq": 6038,
+        "_v8_commit_sha256": "42939809b294bcd98d316bb856eda677945db50dadec2a80ceacdeba439e6448"
+      },
+      {
+        "event": "task_lifecycle",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:29:03.678074+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "result_summary": "freqtrade_candidate_observation success \u2014 freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+        "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+        "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+        "result_id": "result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6040,
+        "_v8_commit_sha256": "324a053a4d4d3aaa4326630889df0d0a27dec3b42e94d15fc5f59d3f211c3ef8"
+      }
+    ],
+    "results.jsonl": [
+      {
+        "event": "task_result",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:29:03.677925+00:00",
+        "status": "success",
+        "result_id": "result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6040,
+        "_v8_commit_sha256": "324a053a4d4d3aaa4326630889df0d0a27dec3b42e94d15fc5f59d3f211c3ef8"
+      }
+    ],
+    "evidence_index.jsonl": [
+      {
+        "event": "evidence_upload",
+        "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+        "timestamp": "2026-10-07T12:28:59.985811+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6039,
+        "_v8_commit_sha256": "e0b83b05f8dc43d96ea38b4ba5b61810c44dae3e6add18b5abc0213c440f719d"
+      }
+    ]
+  }
+}

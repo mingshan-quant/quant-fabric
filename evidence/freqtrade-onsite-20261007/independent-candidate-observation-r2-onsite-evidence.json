@@ -1,0 +1,315 @@
+{
+  "schema": "qf_candidate_observation_r2_onsite_evidence_v1",
+  "local_comparison": {
+    "command": "python3 -B - <<'PY'\nimport hashlib,json,zipfile\nfrom pathlib import Path\ndef sha(x):return hashlib.sha256(x).hexdigest()\nobs=json.loads(Path('worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json').read_bytes())\nraw=Path('worker-install-original-b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f.json').read_bytes();assert sha(raw)==obs['original_receipt_sha256']\nold=json.loads(raw);c=obs['candidate']\nchecks={}\nfor key,value in [('candidate_path',c['candidate_path']),('request_identity',c['request_identity']),('source_file_count',417),('pip_freeze_sha256',c['freeze']['sha256']),('generated_metadata_sha256',c['generated_metadata_sha256'])]:\n if key in old:\n  checks[key]=old[key]==value\nassert all(checks.values())\nbuild=json.loads(Path('worker139-candidate-build.json').read_bytes())\nmanifestraw=Path('local-worker-client_windows_v1.1.23.139_manifest.json').read_bytes()\nassert sha(manifestraw)==build['manifest_sha256']\nmanifest=json.loads(manifestraw)\nassert sha(json.dumps(manifest,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode())==obs['package_manifest_identity']==build['manifest_identity_hash']\nzraw=Path('local-worker-client_windows_v1.1.23.139.zip').read_bytes();assert sha(zraw)==build['package_sha256']\nwith zipfile.ZipFile('local-worker-client_windows_v1.1.23.139.zip') as z:\n names=[n for n in z.namelist() if n.endswith('qf_freqtrade_candidate_observation.py')]\n assert len(names)==1\n source=z.read(names[0]);assert sha(source)=='41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90'\nassert c['verified_source_files']==417 and c['ready_hash_basis']=='FIRST_FRESH_OBSERVATION_NOT_INDEPENDENT_ACCEPTANCE'\nassert c['current_engine_probe']==c['current_pip_check']=='NOT_RUN'\nassert all(v['hash_status']=='CURRENT_OBSERVATION_NOT_ACCEPTED_PIN' for v in c['executables'].values())\nallowed={'size_bytes','sha256','filename','attempts','error_class','credential_status'}\nassert all(set(row)==allowed for row in obs['result_outbox']['files'])\nprint(json.dumps({'original_install_receipt_correspondence':checks,'original_receipt_keys_available':[k for k in old if 'volume' in k or 'metadata' in k or 'freeze' in k],'package139_archive_sha256':build['package_sha256'],'package139_manifest_sha256':sha(manifestraw),'manifest_identity':obs['package_manifest_identity'],'packaged_collector_sha256':sha(source),'source_file_count':417,'pointer_bytes_reserved':obs['policy_pointer_bytes_reserved'],'sum_measured_and_reserved':obs['bytes_read_by_collector']+obs['policy_pointer_bytes_reserved'],'receipt_flags_preserved':True,'outbox_rows_secret_safe_allowlist':True},indent=2))\nPY",
+    "exit_code": 0,
+    "result": {
+      "original_install_receipt_correspondence": {
+        "candidate_path": true,
+        "request_identity": true,
+        "source_file_count": true,
+        "pip_freeze_sha256": true,
+        "generated_metadata_sha256": true
+      },
+      "original_receipt_keys_available": [
+        "volume_before",
+        "volume_before_dependencies",
+        "volume_after",
+        "pip_freeze_path",
+        "pip_freeze_sha256",
+        "generated_metadata_sha256"
+      ],
+      "package139_archive_sha256": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+      "package139_manifest_sha256": "6a1008ac1b2686869020f6904eb095020897d242c5d47678bcc9abadc7c41870",
+      "manifest_identity": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+      "packaged_collector_sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "source_file_count": 417,
+      "pointer_bytes_reserved": 169105,
+      "sum_measured_and_reserved": 8537929,
+      "receipt_flags_preserved": true,
+      "outbox_rows_secret_safe_allowlist": true
+    }
+  },
+  "canonical_and_custody": {
+    "command": "ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o ControlMaster=no -o ControlPath=none cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B -' <<'PY'\nimport hashlib,json,sqlite3\nfrom pathlib import Path\nbase=Path('/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007')\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\nnames={'worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json':'7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de','candidate-observation-r2-reception-20261007T122922Z.json':'e2bce3719c45837bf1a63db99c02ab68112b8b1bebc672226596ace70aed3d9e'}\nhashes={}\nfor name,pin in names.items():\n raw=(base/name).read_bytes();assert sha(raw)==pin;hashes[name]={'sha256':sha(raw),'bytes':len(raw)}\nreception=json.loads((base/list(names)[1]).read_bytes())\nitem=reception['originals'][0];original=Path(item['original_path']).read_bytes()\nassert sha(original)==item['sha256']==names[list(names)[0]] and len(original)==5594\ntarget='qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001'\nold='qf-ft-upgrade-capacity-20261007-candidate-install-001'\nconn=sqlite3.connect('file:/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3?mode=ro',uri=True,timeout=5)\nconn.execute('PRAGMA query_only=ON')\nkeys=('event','task_id','node_id','timestamp','status','result_status','claim_id','worker_generation','result_id','result_fence_status','producer_attestation_status','content_sha256','size_bytes','evidence_id','stored_as')\nrows=conn.execute('SELECT o.commit_seq,o.ordinal,o.ledger_path,o.payload_sha256,o.payload_json,c.command_id,c.commit_sha256 FROM outbox o JOIN commits c ON c.commit_seq=o.commit_seq WHERE o.commit_seq IN (6036,6038,6039,6040) ORDER BY o.commit_seq,o.ordinal').fetchall()\nsafe=[]\nfor seq,ordinal,ledger,payloadsha,payload,command,commitsha in rows:\n d=json.loads(payload)\n if d.get('task_id')!=target:continue\n a=d.get('producer_attestation') or {}\n safe.append({'commit_seq':seq,'ordinal':ordinal,'ledger':ledger,'payload_sha256':payloadsha,'projected_utf8_sha256':sha(payload.encode()),'commit_sha256':commitsha,'command_id':command,'record':{k:d.get(k) for k in keys if k in d},'attestation':{k:a.get(k) for k in ('attestation_status','attestation_hash','runtime_identity_match','runtime_identity','lineage','artifact_binding') if k in a}})\nassert any(x['commit_seq']==6040 and x['record'].get('result_fence_status')=='lease_fence_match' and x['record'].get('producer_attestation_status')=='VERIFIED' for x in safe)\nassert any(x['commit_seq']==6039 and x['record'].get('content_sha256')==sha(original) for x in safe)\nold_results=conn.execute(\"SELECT count(*) FROM outbox WHERE ledger_path='results.jsonl' AND json_extract(payload_json,'$.task_id')=?\",(old,)).fetchone()[0]\nheads={}\nfor task in (target,old):\n row=conn.execute(\"SELECT commit_seq,payload_json FROM outbox WHERE ledger_path='tasks.jsonl' AND json_extract(payload_json,'$.task_id')=? ORDER BY commit_seq DESC,ordinal DESC LIMIT 1\",(task,)).fetchone()\n if row:\n  d=json.loads(row[1]);heads[task]={'commit_seq':row[0],'record':{k:d.get(k) for k in keys if k in d},'projected_utf8_sha256':sha(row[1].encode())}\nworker=json.loads(Path('/opt/quant-fabric/14_ledgers/latest_node_state.json').read_bytes())['workers']['local-01']\nwk=('worker_version','package_hash','runtime_source_hash','source_hash','manifest_identity_hash','worker_generation','runtime_instance_id','startup_owner','runtime_pid','timestamp','lease_canary_status','lease_canary_proven','activation_status')\nprint(json.dumps({'remote_files':hashes,'inbox_original':{'path':item['original_path'],'sha256':sha(original),'bytes':len(original)},'canonical_rows':safe,'latest_task_heads':heads,'original_installer_canonical_result_row_count':old_results,'worker_identity':{k:worker[k] for k in wk if k in worker},'worker_canary_key_names':[k for k in worker if 'canary' in k],'readonly_sqlite':True,'production_writes':False},separators=(',',':')))\nPY",
+    "exit_code": 0,
+    "result": {
+      "remote_files": {
+        "worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json": {
+          "sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+          "bytes": 5594
+        },
+        "candidate-observation-r2-reception-20261007T122922Z.json": {
+          "sha256": "e2bce3719c45837bf1a63db99c02ab68112b8b1bebc672226596ace70aed3d9e",
+          "bytes": 7922
+        }
+      },
+      "inbox_original": {
+        "path": "/opt/quant-fabric/03_evidence/inbox/2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+        "sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+        "bytes": 5594
+      },
+      "canonical_rows": [
+        {
+          "commit_seq": 6036,
+          "ordinal": 0,
+          "ledger": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+          "payload_sha256": "7d8eb7dea6fccee9bdd77f71e64f7fd6d512b88aaf4a51e14d4c5e154b68c499",
+          "projected_utf8_sha256": "ce381183811e45fda91da96ffe589351282ca2643ba356f4077f58ead0b7d3bc",
+          "commit_sha256": "7d04894a5afb6ec696a82af6150c50717800f4a5841170eab3d27d8882a31004",
+          "command_id": "task_ingestion:e57f857c2af6e0bb751e40b4d37cd58824db798dba68a349e4354e838ce53378",
+          "record": {
+            "event": "task_lifecycle",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "timestamp": "2026-10-07T12:28:38.261153+00:00",
+            "status": "pending"
+          },
+          "attestation": {}
+        },
+        {
+          "commit_seq": 6038,
+          "ordinal": 0,
+          "ledger": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+          "payload_sha256": "a748382d10f176f76dd4b238646686b3f0223c306c5b5f3b5ae535d833e18fbe",
+          "projected_utf8_sha256": "1f467e93c6fcce234a92fce823981e7e00d3ea4392155252870f72f87cc03b91",
+          "commit_sha256": "42939809b294bcd98d316bb856eda677945db50dadec2a80ceacdeba439e6448",
+          "command_id": "task_claim:qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001:7f12d70476bd48169aa25f65d0fb9381",
+          "record": {
+            "event": "task_lifecycle",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "timestamp": "2026-10-07T12:28:49.543376+00:00",
+            "status": "claimed",
+            "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+            "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646"
+          },
+          "attestation": {}
+        },
+        {
+          "commit_seq": 6038,
+          "ordinal": 1,
+          "ledger": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+          "payload_sha256": "3d9ba97a9dedcf58566c54641d092d130a63c6d2b43504c44d62d25b0e271db1",
+          "projected_utf8_sha256": "559fc89b3f11331d3ccdab0bccee4da042bedd6bcdf5d9bcc7b5d1f194cd94bc",
+          "commit_sha256": "42939809b294bcd98d316bb856eda677945db50dadec2a80ceacdeba439e6448",
+          "command_id": "task_claim:qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001:7f12d70476bd48169aa25f65d0fb9381",
+          "record": {
+            "event": "task_lifecycle",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "timestamp": "2026-10-07T12:28:49.543376+00:00",
+            "status": "running",
+            "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+            "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646"
+          },
+          "attestation": {}
+        },
+        {
+          "commit_seq": 6039,
+          "ordinal": 0,
+          "ledger": "/opt/quant-fabric/14_ledgers/evidence_index.jsonl",
+          "payload_sha256": "86cd4c34064aecc619e851827ffaf17ff6a68c536af166339b6da662ff5974f7",
+          "projected_utf8_sha256": "93215d5aad17a01641f34b7c4952ce50950d6a594578628ec93483438e126744",
+          "commit_sha256": "e0b83b05f8dc43d96ea38b4ba5b61810c44dae3e6add18b5abc0213c440f719d",
+          "command_id": "evidence_acceptance:ece114c102c5af3a3bcdabfcd106a54478111b01d9a0204b85eaf0f7ace0a75b",
+          "record": {
+            "event": "evidence_upload",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "node_id": "local-01",
+            "timestamp": "2026-10-07T12:28:59.985811+00:00",
+            "producer_attestation_status": "VERIFIED",
+            "content_sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+            "size_bytes": 5594,
+            "evidence_id": "evidence:1917ea5a548a3049a627d6ea1755512851bd7f792b9cac77bcb34fbec24b908f",
+            "stored_as": "2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json"
+          },
+          "attestation": {
+            "attestation_status": "VERIFIED",
+            "attestation_hash": "6fc990fa993d74b311d9347ae7a34c5e37894bbc759fff455cc279004b386aa1",
+            "runtime_identity_match": true,
+            "runtime_identity": {
+              "manifest_identity_hash": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+              "package_hash": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+              "runtime_instance_id": "70773ce3c68f4feeb6a8b8fd63460646",
+              "runtime_source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+              "source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+              "startup_owner": "task_scheduler_worker_host",
+              "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+              "worker_version": "1.1.23.139"
+            },
+            "lineage": {
+              "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+              "evidence_id": "evidence:1917ea5a548a3049a627d6ea1755512851bd7f792b9cac77bcb34fbec24b908f",
+              "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001"
+            },
+            "artifact_binding": {
+              "artifact_id": "2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+              "artifact_sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+              "bound": true,
+              "expected_registration": {
+                "artifact_id": "",
+                "artifact_sha256": ""
+              },
+              "hub_computed": true,
+              "producer_claim": {
+                "artifact_id": "",
+                "artifact_sha256": ""
+              },
+              "source": "hub_computed_evidence_content"
+            }
+          }
+        },
+        {
+          "commit_seq": 6040,
+          "ordinal": 0,
+          "ledger": "/opt/quant-fabric/14_ledgers/results.jsonl",
+          "payload_sha256": "64226d58327956694ce4e01f31053bc65c56b3b18b588623f8f5029c4f5c22d8",
+          "projected_utf8_sha256": "213a1e71a6436489f89d7f3e46f0fd788eabed2329e94b683a300d4090f59f2c",
+          "commit_sha256": "324a053a4d4d3aaa4326630889df0d0a27dec3b42e94d15fc5f59d3f211c3ef8",
+          "command_id": "task_result:local-01:qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001:success:f0d0d40052bf944d82942ef568e3d1fa4d10e9c4a35d71cc11f35d452b81060f",
+          "record": {
+            "event": "task_result",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "node_id": "local-01",
+            "timestamp": "2026-10-07T12:29:03.677925+00:00",
+            "status": "success",
+            "result_id": "result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+            "producer_attestation_status": "VERIFIED"
+          },
+          "attestation": {
+            "attestation_status": "VERIFIED",
+            "attestation_hash": "1c6c4f85ff90d86b24f5785cae0b73261137777a836f3a8d9b4e556d0d1555b1",
+            "runtime_identity_match": true,
+            "runtime_identity": {
+              "manifest_identity_hash": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+              "package_hash": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+              "runtime_instance_id": "70773ce3c68f4feeb6a8b8fd63460646",
+              "runtime_source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+              "source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+              "startup_owner": "task_scheduler_worker_host",
+              "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+              "worker_version": "1.1.23.139"
+            },
+            "lineage": {
+              "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+              "result_id": "result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+              "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001"
+            },
+            "artifact_binding": {
+              "artifact_id": "result-envelope:result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+              "artifact_sha256": "6347fde57cdb85fd7d16c21c5ba05826e8a7a3b1fa9552b913b92fb38a1a5a2f",
+              "bound": true,
+              "expected_registration": {
+                "artifact_id": "",
+                "artifact_sha256": ""
+              },
+              "hub_computed": true,
+              "producer_claim": {
+                "artifact_id": "",
+                "artifact_sha256": ""
+              },
+              "source": "hub_computed_result_envelope"
+            }
+          }
+        },
+        {
+          "commit_seq": 6040,
+          "ordinal": 1,
+          "ledger": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+          "payload_sha256": "e659cc2d2f084c6d9c21276ee6d447c3556615bcd7409fb162b9338eb563449a",
+          "projected_utf8_sha256": "1ad6b028e2f2f4d631d897fdd637086ffd2efa9dcc2abae7782462765d26f371",
+          "commit_sha256": "324a053a4d4d3aaa4326630889df0d0a27dec3b42e94d15fc5f59d3f211c3ef8",
+          "command_id": "task_result:local-01:qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001:success:f0d0d40052bf944d82942ef568e3d1fa4d10e9c4a35d71cc11f35d452b81060f",
+          "record": {
+            "event": "task_lifecycle",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "timestamp": "2026-10-07T12:29:03.678074+00:00",
+            "status": "completed",
+            "result_status": "success",
+            "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+            "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+            "result_id": "result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+            "result_fence_status": "lease_fence_match",
+            "producer_attestation_status": "VERIFIED"
+          },
+          "attestation": {}
+        }
+      ]
+    }
+  },
+  "current_heads": {
+    "command": "ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o ControlMaster=no -o ControlPath=none cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B -' <<'PY'\nimport hashlib,json,sqlite3\nfrom pathlib import Path\nbase=Path('/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007')\ndef sha(raw):return hashlib.sha256(raw).hexdigest()\nnames={'worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json':'7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de','candidate-observation-r2-reception-20261007T122922Z.json':'e2bce3719c45837bf1a63db99c02ab68112b8b1bebc672226596ace70aed3d9e'}\nhashes={}\nfor name,pin in names.items():\n raw=(base/name).read_bytes();assert sha(raw)==pin;hashes[name]={'sha256':sha(raw),'bytes':len(raw)}\nreception=json.loads((base/list(names)[1]).read_bytes())\nitem=reception['originals'][0];original=Path(item['original_path']).read_bytes()\nassert sha(original)==item['sha256']==names[list(names)[0]] and len(original)==5594\ntarget='qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001'\nold='qf-ft-upgrade-capacity-20261007-candidate-install-001'\nconn=sqlite3.connect('file:/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3?mode=ro',uri=True,timeout=5)\nconn.execute('PRAGMA query_only=ON')\nkeys=('event','task_id','node_id','timestamp','status','result_status','claim_id','worker_generation','result_id','result_fence_status','producer_attestation_status','content_sha256','size_bytes','evidence_id','stored_as')\nrows=conn.execute('SELECT o.commit_seq,o.ordinal,o.ledger_path,o.payload_sha256,o.payload_json,c.command_id,c.commit_sha256 FROM outbox o JOIN commits c ON c.commit_seq=o.commit_seq WHERE o.commit_seq IN (6036,6038,6039,6040) ORDER BY o.commit_seq,o.ordinal').fetchall()\nsafe=[]\nfor seq,ordinal,ledger,payloadsha,payload,command,commitsha in rows:\n d=json.loads(payload)\n if d.get('task_id')!=target:continue\n a=d.get('producer_attestation') or {}\n safe.append({'commit_seq':seq,'ordinal':ordinal,'ledger':ledger,'payload_sha256':payloadsha,'projected_utf8_sha256':sha(payload.encode()),'commit_sha256':commitsha,'command_id':command,'record':{k:d.get(k) for k in keys if k in d},'attestation':{k:a.get(k) for k in ('attestation_status','attestation_hash','runtime_identity_match','runtime_identity','lineage','artifact_binding') if k in a}})\nassert any(x['commit_seq']==6040 and x['record'].get('result_fence_status')=='lease_fence_match' and x['record'].get('producer_attestation_status')=='VERIFIED' for x in safe)\nassert any(x['commit_seq']==6039 and x['record'].get('content_sha256')==sha(original) for x in safe)\nassert conn.execute(\"SELECT count(*) FROM outbox WHERE commit_seq=6040 AND ledger_path='/opt/quant-fabric/14_ledgers/results.jsonl'\").fetchone()[0]==1\nold_results=conn.execute(\"SELECT count(*) FROM outbox WHERE ledger_path='/opt/quant-fabric/14_ledgers/results.jsonl' AND json_extract(payload_json,'$.task_id')=?\",(old,)).fetchone()[0]\nheads={}\nfor task in (target,old):\n row=conn.execute(\"SELECT commit_seq,payload_json FROM outbox WHERE ledger_path='/opt/quant-fabric/14_ledgers/tasks.jsonl' AND json_extract(payload_json,'$.task_id')=? ORDER BY commit_seq DESC,ordinal DESC LIMIT 1\",(task,)).fetchone()\n if row:\n  d=json.loads(row[1]);heads[task]={'commit_seq':row[0],'record':{k:d.get(k) for k in keys if k in d},'projected_utf8_sha256':sha(row[1].encode())}\nworker=json.loads(Path('/opt/quant-fabric/14_ledgers/latest_node_state.json').read_bytes())['workers']['local-01']\nwk=('worker_version','package_hash','runtime_source_hash','source_hash','manifest_identity_hash','worker_generation','runtime_instance_id','startup_owner','runtime_pid','timestamp','lease_canary_status','lease_canary_proven','activation_status')\nprint(json.dumps({'remote_files':hashes,'inbox_original':{'path':item['original_path'],'sha256':sha(original),'bytes':len(original)},'canonical_rows_verified_count':len(safe),'latest_task_heads':heads,'original_installer_canonical_result_row_count':old_results,'worker_identity':{k:worker[k] for k in wk if k in worker},'worker_canary_key_names':[k for k in worker if 'canary' in k],'readonly_sqlite':True,'production_writes':False},separators=(',',':')))\nPY",
+    "exit_code": 0,
+    "result": {
+      "remote_files": {
+        "worker-candidate-observation-r2-7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de.json": {
+          "sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+          "bytes": 5594
+        },
+        "candidate-observation-r2-reception-20261007T122922Z.json": {
+          "sha256": "e2bce3719c45837bf1a63db99c02ab68112b8b1bebc672226596ace70aed3d9e",
+          "bytes": 7922
+        }
+      },
+      "inbox_original": {
+        "path": "/opt/quant-fabric/03_evidence/inbox/2026-10-07T12-28-59_local-01_a0033c228ac6_freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+        "sha256": "7faa4e4b8cae76c939735c7213dd5e7fa944fa2fc7098c06f7b5847168c5b7de",
+        "bytes": 5594
+      },
+      "canonical_rows_verified_count": 6,
+      "latest_task_heads": {
+        "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001": {
+          "commit_seq": 6040,
+          "record": {
+            "event": "task_lifecycle",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+            "timestamp": "2026-10-07T12:29:03.678074+00:00",
+            "status": "completed",
+            "result_status": "success",
+            "claim_id": "7f12d70476bd48169aa25f65d0fb9381",
+            "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+            "result_id": "result:45cf16bbbe95fa95aeac9af711b8681a14e58cfa8cc07ec6961ba72fccfb866e",
+            "result_fence_status": "lease_fence_match",
+            "producer_attestation_status": "VERIFIED"
+          },
+          "projected_utf8_sha256": "1ad6b028e2f2f4d631d897fdd637086ffd2efa9dcc2abae7782462765d26f371"
+        },
+        "qf-ft-upgrade-capacity-20261007-candidate-install-001": {
+          "commit_seq": 5970,
+          "record": {
+            "event": "task_lifecycle",
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-install-001",
+            "timestamp": "2026-10-07T10:07:35.504483+00:00",
+            "status": "stale_current_task",
+            "result_status": "stale_current_task_recovered",
+            "claim_id": "0150b13b5ec8466ca88818d378a857b5",
+            "worker_generation": "34ea8f618e4147a49be6b87aca1d1e1d"
+          },
+          "projected_utf8_sha256": "ea5f44da2c683d1850e135fa234bb33267267e36c5274ac35e84280f2ef17330"
+        }
+      },
+      "original_installer_canonical_result_row_count": 0,
+      "worker_identity": {
+        "worker_version": "1.1.23.139",
+        "package_hash": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+        "runtime_source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+        "source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+        "manifest_identity_hash": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+        "worker_generation": "70773ce3c68f4feeb6a8b8fd63460646",
+        "runtime_instance_id": "70773ce3c68f4feeb6a8b8fd63460646",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_pid": 5380,
+        "timestamp": "2026-10-07T12:31:35.415885+00:00"
+      },
+      "worker_canary_key_names": [],
+      "readonly_sqlite": true,
+      "production_writes": false
+    }
+  },
+  "query_note": "Fixed-commit canonical rows were valid in the first query. Initial latest-head/result-count filters incorrectly used basename ledger paths and were not used for conclusions; corrected query uses actual absolute ledger paths and a known 6040 result-row positive control.",
+  "volume_comparison": {
+    "method": "Read-only JSON comparison against original installer receipt volume_before, volume_before_dependencies and volume_after; compare volume_id/drive_type/boot_volume/system_volume/capacity_bytes/filesystem/system_drive.",
+    "all_three_match": true,
+    "current_free_bytes": 330247286784,
+    "current_capacity_bytes": 366389227520
+  },
+  "scope": "Local hashes/ZIP member bytes and existing JSON; read-only SSH file reads and SQLite URI mode=ro plus query_only. No collector, installer, engine, API task or canonical writer executed."
+}

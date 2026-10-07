@@ -1,0 +1,126 @@
+{
+  "status_ok": true,
+  "phase": "READ_ONLY_OBSERVED_NOT_ACCEPTED",
+  "contract": "freqtrade-2026.9-onsite-001-readiness-v1",
+  "read_only": true,
+  "independent_acceptance": false,
+  "production_switched": false,
+  "runtime_binding_review": "QUALIFIED_PURE_MODULE_FOR_CONTROLLED_INTEGRATION_ONLY",
+  "installer_run": false,
+  "engine_run": false,
+  "outbox_modified": false,
+  "candidate_modified": false,
+  "snapshot_consistency": "BOUNDED_READS_NOT_ATOMIC",
+  "package_manifest_identity": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+  "original_request_sha256": "555609614883f3d7a7f1e5a3a28b554dbc93e3f7394f677331ece64a310022fb",
+  "original_receipt_sha256": "b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f",
+  "volume": {
+    "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\",
+    "drive_type": 3,
+    "boot_volume": false,
+    "system_volume": false,
+    "free_bytes": 330247286784,
+    "capacity_bytes": 366389227520,
+    "filesystem": "NTFS",
+    "system_drive": "C:",
+    "reserve_satisfied": true
+  },
+  "candidate": {
+    "candidate_path": "D:\\quant-fabric\\freqtrade-candidates\\2026.9-e31076b6e307a26c14a7-onsite-001",
+    "request_identity": "e31076b6e307a26c14a7cf6df12bdfb4992a5f3aea2f8199a6219513cd0a1506",
+    "ready_sha256": "e1a4bd28f4ba6aa9fddaed0bba64f5712d992bf03eb6593706761b459fc2c336",
+    "ready_size_bytes": 2424,
+    "ready_hash_basis": "FIRST_FRESH_OBSERVATION_NOT_INDEPENDENT_ACCEPTANCE",
+    "verified_source_files": 417,
+    "generated_metadata_sha256": "a4adbd919cb976d3c49d605366132c837408fca1882fefdc753cd853f1b3d36c",
+    "generated_metadata_files": 13,
+    "freeze": {
+      "size_bytes": 1849,
+      "sha256": "12b86fac72e1c28193620e57ac29649005c2d0f3a7cae93889d103c7525f08e9"
+    },
+    "venv_config": {
+      "size_bytes": 433,
+      "sha256": "d4b73088cbabc8d22a9a5e24dba520768990df89ef52aa938215e618f3b9a77c"
+    },
+    "executables": {
+      "candidate_python": {
+        "size_bytes": 262144,
+        "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6",
+        "path": "D:\\quant-fabric\\freqtrade-candidates\\2026.9-e31076b6e307a26c14a7-onsite-001\\.venv\\Scripts\\python.exe",
+        "hash_status": "CURRENT_OBSERVATION_NOT_ACCEPTED_PIN"
+      },
+      "freqtrade_executable": {
+        "size_bytes": 108397,
+        "sha256": "63dbbe0c8f9216c377c4eb41c73f798641dac15eee343b4260c349fbfec5685c",
+        "path": "D:\\quant-fabric\\freqtrade-candidates\\2026.9-e31076b6e307a26c14a7-onsite-001\\.venv\\Scripts\\freqtrade.exe",
+        "hash_status": "CURRENT_OBSERVATION_NOT_ACCEPTED_PIN"
+      },
+      "client_executable": {
+        "size_bytes": 108409,
+        "sha256": "eecb3212be5b3614f301cf256a6a723d1f32d784a6c14e8e882fcfedef42a94f",
+        "path": "D:\\quant-fabric\\freqtrade-candidates\\2026.9-e31076b6e307a26c14a7-onsite-001\\.venv\\Scripts\\freqtrade-client.exe",
+        "hash_status": "CURRENT_OBSERVATION_NOT_ACCEPTED_PIN"
+      },
+      "base_python": {
+        "size_bytes": 91648,
+        "sha256": "79da12a25593240a25a214c3de88bcec67c93d2641d8a9bfd1d329bfdf7a27b5",
+        "path": "C:\\Users\\v1784\\AppData\\Roaming\\uv\\python\\cpython-3.11.15-windows-x86_64-none\\python.exe",
+        "hash_status": "CURRENT_OBSERVATION_NOT_ACCEPTED_PIN"
+      },
+      "worker_python": {
+        "size_bytes": 262144,
+        "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6",
+        "path": "C:\\quant-fabric\\workers\\local-01\\worker-venv\\Scripts\\python.exe",
+        "hash_status": "CURRENT_OBSERVATION_NOT_ACCEPTED_PIN"
+      }
+    },
+    "receipt_version": "2026.9",
+    "worker_python_version": [
+      3,
+      11,
+      15
+    ],
+    "loaded_facts_basis": "ORIGINAL_INSTALL_RECEIPT_NOT_FRESH_IMPORT",
+    "lock_absent": true,
+    "current_engine_probe": "NOT_RUN",
+    "current_pip_check": "NOT_RUN"
+  },
+  "result_outbox": {
+    "status": "MATCHING_PENDING",
+    "files": [
+      {
+        "size_bytes": 19533,
+        "sha256": "04df2639a7b56ba7bcaf3b21ed3e084fa45103be856823d3da3178c31b31d0f8",
+        "filename": "pending_result_qf-ft-upgrade-capacity-20261007-candidate-install-001_1791368381.json",
+        "attempts": 197,
+        "error_class": "CLAIM_OR_FENCE",
+        "credential_status": "SET"
+      }
+    ],
+    "worker_credential_status": "SET",
+    "selection": "EXACT_ORIGINAL_TASK_CLAIM_GENERATION",
+    "bounded_directory_entries": 1
+  },
+  "bytes_read_by_collector": 8368824,
+  "policy_pointer_bytes_reserved": 169105,
+  "task_id": "qf-ft-upgrade-capacity-20261007-candidate-observe-r2-001",
+  "task_type": "freqtrade_candidate_observation",
+  "node_id": "local-01",
+  "created_at": "2026-10-07T12:28:58.261685+00:00",
+  "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\freqtrade_candidate_observation_local-01_20261007T122858Z.json",
+  "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+  "failure_reason": "",
+  "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+  "next_action": "continue_without_human",
+  "resource_request": "",
+  "can_continue_without_human": true,
+  "needs_codex": false,
+  "needs_master_resource": false,
+  "five_dimension_score": {
+    "profit_relevance": 4,
+    "efficiency": 4,
+    "stability": 4,
+    "evidence_quality": 4,
+    "evolution_gain": 4
+  }
+}

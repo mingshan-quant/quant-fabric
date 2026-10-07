@@ -1,0 +1,127 @@
+{
+  "schema": "worker139_handoff_redundancy_read_only_review_v1",
+  "scope": "Only tasks worker-self-update-local-01-001-121 and -122 in the specified receipt; production API function read; no ledger/database scan.",
+  "review_status": "READ_ONLY_EVIDENCE_AND_PROPOSAL_NOT_IMPLEMENTED",
+  "source": {
+    "receipt_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/onsite-receipt-20261007T122417Z.json",
+    "receipt_sha256": "bf4fc10b5e137c98f02499dee3a1b0b465f38a04f8ab982bbc12da210d6d4617",
+    "receipt_observed_utc": "2026-10-07T12:24:17.118116+00:00",
+    "receipt_original_scope": "existing safe reader, last300records up to2MiB; not whole-history audit",
+    "api_path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+    "api_sha256": "41702f5c628ea7e0a83c9a26ed2d0662a454952c99b7e59959c96028e4ff7a94"
+  },
+  "worker_snapshot": {
+    "version": "1.1.23.139",
+    "observed_utc": "2026-10-07T12:24:04.857465+00:00",
+    "package_hash": "ead8ca721e5a288d7b4756dba6be41308614a9997f9e859063be5ac51fc392b6",
+    "runtime_source_hash": "14ae0e0a1b2c8d0101f638af95d4a538720e911b2ddcde080007f78491a42f0a",
+    "manifest_identity_hash": "3d39b3e236efd10c8e13eae6a1b77c9ba478eca1d699d005bf1a0847539c74b5",
+    "generation": "70773ce3c68f4feeb6a8b8fd63460646",
+    "pid": 5380,
+    "startup_owner": "task_scheduler_worker_host",
+    "package_identity_status": "release_manifest_proof"
+  },
+  "timeline": [
+    {
+      "task": "worker-self-update-local-01-001-121",
+      "utc": "2026-10-07T12:21:49.512682+00:00",
+      "status": "claimed",
+      "commit_seq": 6006,
+      "claim_id": "e4ade76305b64b62ac2efdeed1db1bea"
+    },
+    {
+      "task": "worker-self-update-local-01-001-121",
+      "utc": "2026-10-07T12:22:26.301637+00:00",
+      "status": "pending_activation",
+      "result_status": "success",
+      "summary": "worker_self_update success target=V1.1.23.139 state=STAGED_WAITING_RESULT_ACK",
+      "commit_seq": 6009,
+      "commit_sha256": "c909c0dd5ea53a8f41f645a81905221ffb814765ae62aaa5a36bbefc52645188"
+    },
+    {
+      "task": "worker-self-update-local-01-001-122",
+      "utc": "2026-10-07T12:22:34.340390+00:00",
+      "status": "pending",
+      "commit_seq": 6010,
+      "commit_sha256": "934e66b4c09d4ee830cdfec5a33a3d4fd9c89360b44958009d6d1d1725ecdcac"
+    },
+    {
+      "task": "worker-self-update-local-01-001-121",
+      "utc": "2026-10-07T12:22:39.057032+00:00",
+      "status": "completed",
+      "result_status": "success",
+      "commit_seq": 6012,
+      "commit_sha256": "687084b71e5a420363091fe95c406ac30ed16df5f6e6212fd0bdf39e21b95402"
+    },
+    {
+      "task": "worker-self-update-local-01-001-122",
+      "utc": "2026-10-07T12:23:09.817552+00:00",
+      "status": "claimed",
+      "commit_seq": 6016,
+      "claim_id": "25c9ac508c484f9885da38a9edae6de1",
+      "generation": "70773ce3c68f4feeb6a8b8fd63460646"
+    },
+    {
+      "task": "worker-self-update-local-01-001-122",
+      "utc": "2026-10-07T12:23:18.258675+00:00",
+      "status": "completed",
+      "result_status": "success",
+      "summary": "worker_self_update success already_satisfied target=V1.1.23.139",
+      "result_fence_status": "lease_fence_match",
+      "commit_seq": 6018,
+      "commit_sha256": "725b38f4e1d5c0d2022ae0bb3fb6f42c5d36b71b15ef45dac8c25fc577879262"
+    }
+  ],
+  "finding": {
+    "function": "ensure_worker_upgrade_task",
+    "function_line": 2584,
+    "dedupe_filter_line": 2679,
+    "actual_active_statuses": [
+      "pending",
+      "claimed",
+      "running"
+    ],
+    "missing_status": "pending_activation",
+    "mechanism": "After successful staging is accepted but before the new runtime is reflected as at-target, the same-target active-task loop ignores the existing pending_activation task. The observed task122 creation is inside this exact task121 window.",
+    "pending_activation_window_seconds": 12.755395,
+    "task122_created_seconds_after_pending_activation": 8.038753,
+    "confidence": "Production status-filter omission and actual window placement verified; specific invoking request/trigger reason not included in the bounded receipt."
+  },
+  "impact": {
+    "extra_tasks_created": 1,
+    "extra_distinct_claims": 1,
+    "task122_claim_to_completed_seconds": 8.441123,
+    "second_install": false,
+    "second_install_basis": "Accepted already_satisfied summary plus existing Worker early-return path before ZIP download/extract/activation; no full process trace claimed.",
+    "costs": "Additional task creation/claim, identity/manifest verification, evidence upload and result commit. CPU/network bytes and monetary costs not measured.",
+    "economic_execution_or_ft_switch_proven": false,
+    "observe_r2_delay_seconds": null
+  },
+  "proposal": {
+    "scope": "A separate narrow ensure_worker_upgrade_task same-target activation-window dedupe fix and focused tests only; do not change Worker version or current observation.",
+    "change": "Recognize the original same-target pending_activation task as in flight using current pinned target identity. Preserve activation nonce/new-generation proof and existing failure/intervention/recovery rules; do not mark staging completed or add arbitrary grace timers.",
+    "tests": [
+      "Successful accepted staging + old runtime identity + pending_activation: reuse original task, no second append.",
+      "New verified runtime activation: normal at-target skip; no synthetic completion.",
+      "Different pinned target must not be suppressed; failed/partial/intervention handling remains unchanged."
+    ],
+    "not_in_scope": [
+      "Global scheduler/locking redesign",
+      "Historic task removal or rewriting",
+      "Replaying121/122",
+      "Worker release publication",
+      "Observe-r2 execution or changes"
+    ]
+  },
+  "limits": [
+    "The receipt does not expose task_generation trigger_reason or activation_checks; the exact triggering HTTP request and why122 was not superseded are not established here.",
+    "No further logs, full ledgers, process trace or database were scanned."
+  ],
+  "actions": {
+    "production_writes": false,
+    "source_changes": false,
+    "new_version_enabled": false,
+    "task_dispatch": false,
+    "local_report_files_only": true
+  }
+}
