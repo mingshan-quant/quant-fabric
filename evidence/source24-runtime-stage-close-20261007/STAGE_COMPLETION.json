@@ -1,0 +1,145 @@
+{
+  "schema": "quant-fabric/cloud-engineering-stage-close/1",
+  "recorded_at_utc": "2026-10-07T00:08:25.069452+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "branch": "codex/source24-loader-offline-20261003",
+  "repository_id": 1400728485,
+  "stage": "R7_FIXED_PREWRITE_AND_READONLY_STATE_TRANSPORT",
+  "status": "CLOSED_LIMITED_ENGINEERING_SCOPE",
+  "new_task_created": false,
+  "new_runtime_version_created": false,
+  "original_cloud_payload_commit": "a242c9425e1fd44f453f6cf1c73b6c91ce062f0c",
+  "original_cloud_metadata_commit": "d72eeb7a8f6b8dcaa854a998dbcc8d7f4f32b506",
+  "original_tests_distinct_passed": 11,
+  "tests_rerun_this_close": false,
+  "onsite_source_commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+  "onsite_frozen_payload_commit": "cc3ac7de7dee531286ab487198d3aa0da87cbf30",
+  "onsite_bundle": {
+    "members": 37,
+    "bytes": 215266,
+    "manifest_sha256": "3dd61d41453a3ac1904ef28b88af987471e1584838a8637cfa6f78c2dbf81c05",
+    "whole_bundle_reread_by_cloud_this_close": false
+  },
+  "cloud_direct_readback_sources": [
+    {
+      "local": "CUSTODY_MANIFEST.json",
+      "path": "evidence/onsite-integration-20261006/CUSTODY_MANIFEST.json",
+      "blob_id": "2c1a874416b300c59e6037c25bb6eb46fb3ba39f",
+      "size_bytes": 6977,
+      "sha256": "3dd61d41453a3ac1904ef28b88af987471e1584838a8637cfa6f78c2dbf81c05",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    },
+    {
+      "local": "STAGE_RETURN.md",
+      "path": "evidence/onsite-integration-20261006/STAGE_RETURN.md",
+      "blob_id": "5eda032958ad1b3d0be0dde667579bc0120e7f3a",
+      "size_bytes": 5538,
+      "sha256": "2cb8866318b09e0e65bc868d6ab681a326d26f3f62da3c2736e3e487bc3aa32f",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    },
+    {
+      "local": "PROOF_BOUNDARIES.md",
+      "path": "evidence/onsite-integration-20261006/PROOF_BOUNDARIES.md",
+      "blob_id": "a0d7d4935279942ec1d4330964292c889708811a",
+      "size_bytes": 1628,
+      "sha256": "c307b07fb46356b965de928fd8559aa0e520c24fa836c294553fe9ca3de5d987",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    },
+    {
+      "local": "NATURAL_RECEIVER_TERMINAL.json",
+      "path": "evidence/onsite-integration-20261006/NATURAL_RECEIVER_TERMINAL.json",
+      "blob_id": "2512419aedd26c2fe45b1c1bc3cd9e757eb42876",
+      "size_bytes": 1428,
+      "sha256": "4b533dcbd69beb850df0fd2c3f1ad4d6fe38aa0cf174b67a37629e9c64e08a53",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    },
+    {
+      "local": "NATURAL_STATE_RESPONSE.json",
+      "path": "evidence/onsite-integration-20261006/NATURAL_STATE_RESPONSE.json",
+      "blob_id": "cfcdbd04a3c6b43d81b923e99b18c5ccf775ee08",
+      "size_bytes": 9757,
+      "sha256": "48c6e71ce6fb39cdb176255cea97bf31d5609c35e446e016e91b71fbe676d561",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    },
+    {
+      "local": "ACTUAL_ADOPTION_RESULT.json",
+      "path": "evidence/onsite-integration-20261006/runtime-r7/ACTUAL_ADOPTION_RESULT.json",
+      "blob_id": "eaebbd0df03249c13fec81935a453fe2de737887",
+      "size_bytes": 1640,
+      "sha256": "a3931536e1b226d49133083ab576b2a1c63a336604912af266b609557f98c13f",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    },
+    {
+      "local": "INDEPENDENT_RESULT.json",
+      "path": "evidence/onsite-integration-20261006/r6-independent-review/r7-incremental-review/result.json",
+      "blob_id": "0e1bd17fa28050f0f356b14d0f57771dd44a32cc",
+      "size_bytes": 3245,
+      "sha256": "739a98f1e2a72f370b63c8089e060a5e3cb94e5bdb77f9bb14fdb56fbbc8534b",
+      "commit": "6a180c62c78868128057dc48ceadd61691fa6edb",
+      "verification": "EXACT_GIT_BLOB_ID_FROM_NATIVE_FETCH_FILE"
+    }
+  ],
+  "onsite_adoption": {
+    "actor": "Original Mac019e40ff",
+    "status": "COMMITTED",
+    "transaction": "2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3",
+    "finished_at_utc": "2026-10-06T14:18:05.224746+00:00",
+    "formal_acceptance": false
+  },
+  "independent_technical_review": {
+    "same_original_nonimplementing_reviewer": true,
+    "decision": "NARROW_TECHNICAL_GO_TWO_REPAIRS_AND_AFFECTED_TOOLING",
+    "affected_scenarios": 8,
+    "hermes_signature": false,
+    "r6_findings_preserved": true
+  },
+  "natural_return": {
+    "trigger": "hub_cognitive_observer",
+    "control_commit": "982d21bad668f5180f2cf230ef730ab0d3c29fb6",
+    "business_identity": "d4854d0968320c8c436df7514c6d566040da3e6dfbd88e513fa8dbd680252ae4",
+    "collected_at": "2026-10-06T14:30:24.767954+00:00",
+    "control_source_commit": "982d21bad668f5180f2cf230ef730ab0d3c29fb6",
+    "custody_acceptance_or_claim": false,
+    "feedback_commit": "825a479be85a769f9617328c8574f52936ffa6db",
+    "model_or_provider_or_worker_calls": 0,
+    "read_status": "OBSERVED_WITH_GAPS",
+    "request_branch": "codex/hub-deliveries",
+    "status": "STATE_RETURNED",
+    "query_trigger_provenance": "Mac adoption notification preceded Dot query creation; not an independently initiated new research task"
+  },
+  "remaining": {
+    "canonical_status": "UNKNOWN",
+    "report_source": "NOT_CONNECTED",
+    "program_and_supply": "STALE",
+    "hermes_formal_acceptance": "NOT_VERIFIED",
+    "registry_consumption": "NOT_VERIFIED",
+    "resource_and_financial_admission": "HELD",
+    "historical_paid_probe_actual_fees": "UNKNOWN",
+    "new_research_claim": "NOT_VERIFIED"
+  },
+  "actions_this_close": {
+    "production_write": false,
+    "merge": false,
+    "deploy": false,
+    "queue_change": false,
+    "request001": false,
+    "request002": false,
+    "provider_worker_calls": 0,
+    "signature_or_grant_created": false
+  },
+  "successor_policy": "No automatic successor; original authorized recipient must establish value and applicable resources.",
+  "rules": {
+    "historical_engineering_commit": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "task_adopted_sop": "2.18",
+    "task_adopted_sop_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "actual_routing": "NOT_EXPOSED"
+}
