@@ -1,0 +1,31 @@
+{
+  "target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/final-afe3d78",
+  "checked": [
+    {
+      "path": "FINAL_STAGE_20261007.md",
+      "bytes": 8877,
+      "sha256": "710003f13a617c089ead684f897c6a9569f7899bb3d6f02600f26c0e6fd38e63"
+    },
+    {
+      "path": "R2_REVIEW_AND_SUCCESSOR_RECEIPT.json",
+      "bytes": 1906,
+      "sha256": "a41bac27056e1b24fe01c9183c1fa87f1c9d469b004f21f7e6ad4c2864668636"
+    },
+    {
+      "path": "NATURAL_STATE_RECEIPT.json",
+      "bytes": 3618,
+      "sha256": "65e396aa92a0e4b8cabef6a524dddb3bcb52bf7480dd1492285cb15b75b06525"
+    },
+    {
+      "path": "CAPACITY_AFTER_MATERIAL.json",
+      "bytes": 470,
+      "sha256": "6d3585a9e0fbfe953922dc3cd3f7b27c3377c4dff2e1c081d3b599c46907cdeb"
+    },
+    {
+      "path": "CAPACITY_AFTER_MATERIAL_PY36_FAILURE.json",
+      "bytes": 546,
+      "sha256": "f1dec7b5f45b2feef3fed8e86f45468ed894fd47b048322973d52aa352371c4b"
+    }
+  ],
+  "manifest_sha256": "ddafee32467dbb8cb1d9f6d1bf066016740c147220c2874842831a3bd6ea417e"
+}

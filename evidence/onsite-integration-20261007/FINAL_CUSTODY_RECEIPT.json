@@ -1,0 +1,42 @@
+{
+  "schema": "quant-fabric/final-custody-receipt/1",
+  "observed_bjt": "2026-10-07T11:23:16+08:00",
+  "stage_commit": "afe3d7838a8ae4aa2cc9079a6de085926b287f63",
+  "remote_branch_readback_equal": true,
+  "stage_path": "evidence/onsite-integration-20261007/FINAL_STAGE_20261007.md",
+  "stage_bytes": 8877,
+  "stage_sha256": "710003f13a617c089ead684f897c6a9569f7899bb3d6f02600f26c0e6fd38e63",
+  "hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/final-afe3d78",
+  "hub_manifest_sha256": "ddafee32467dbb8cb1d9f6d1bf066016740c147220c2874842831a3bd6ea417e",
+  "hub_manifest_entries_read_and_verified": 5,
+  "google": {
+    "file_id": "1xcLVEueDpE5DTF5JatTggvau0siojQnC",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "modified_utc": "2026-10-07T03:22:01.550Z",
+    "size": 8877,
+    "full_readable_content_utf8_equal_to_local": true,
+    "readback_sha256": "710003f13a617c089ead684f897c6a9569f7899bb3d6f02600f26c0e6fd38e63",
+    "not_claimed": "All project history fully mirrored or every source copied into Drive",
+    "this_turn_previous_verified_source_ids": ["1cmDMPDiTZosLJiqp-Q4UUvIC6l1OoEaZ", "1VyecwYl423oUBCZWbMlZ9j59uBGpEi1E", "1_CV3J_o0MaWLb-RciQxOXEGbMHlCoHDz"]
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "bytes": 19364,
+    "sha256": "ca1c915a1dbabea832f85f2af3c5f5183c91effe6e6f45dda7d2e7d79819499a",
+    "readback_contains_current_source_id": true,
+    "coverage": "Human summary and fixed evidence links; not full backup"
+  },
+  "late_thread_observation": {
+    "dots_turn": "01a11457-354e-7517-9820-6b8217ebfb68",
+    "status": "interrupted",
+    "ended_utc": "2026-10-07T03:22:01Z",
+    "does_not_erase_completed_side_effects": ["5db953b6 independent review publication and readback", "original Cloud successor actually started"],
+    "cloud_turn": "01a1145e-515e-72c0-9980-7830baef430d",
+    "cloud_status": "inProgress",
+    "continuous_dots_execution_claimed": false
+  },
+  "economic_result_delta": 0,
+  "new_provider_calls": 0,
+  "new_worker_execution": 0,
+  "restricted_02_main_or_sdk_actions_retried": false
+}
