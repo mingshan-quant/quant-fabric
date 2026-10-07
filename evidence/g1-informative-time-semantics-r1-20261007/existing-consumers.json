@@ -1,0 +1,153 @@
+{
+  "schema": "quant-fabric/existing-consumer-map/1",
+  "observed_scope": "Pinned source inspection, not live Registry/parent/resource consumption",
+  "entries": [
+    {
+      "source": {
+        "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+        "path": "runtime/hub/research_development_supply.py",
+        "size_bytes": 66995,
+        "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+        "git_blob": "ecd294d009688814011e7d2e6a713f101b50ae99",
+        "full_native_read_verified_against_local_snapshot": true,
+        "not_imported_or_run": true
+      },
+      "functions": [
+        {
+          "name": "compact_context",
+          "lines": [
+            484,
+            533
+          ],
+          "role": "Uses actually observed canonical program trials/evidence for parent_trial/semantic_lineage_sha256/evidence refs; explicit parentless reviewed context is not a fabricated parent"
+        },
+        {
+          "name": "observed_execution_keys",
+          "lines": [
+            732,
+            750
+          ],
+          "role": "Checks hash-bound registry programs/contracts, adds only trials in observed_program_evidence; semantic_dsl and behavior_dsl identities both used"
+        },
+        {
+          "name": "validate_request",
+          "lines": [
+            656,
+            733
+          ],
+          "role": "for_admission True current policy/Registry/governance/material/request reconstruction; False archived custody is separate"
+        },
+        {
+          "name": "_proposal_interface",
+          "lines": [
+            29,
+            38
+          ],
+          "role": "research_supply_versions.verify_current then selected material/proposal interface"
+        },
+        {
+          "name": "observer_candidate (received proposal handling)",
+          "lines": [
+            1006,
+            1040
+          ],
+          "role": "Rounds keys plus observed_execution_keys; validate_received -> normalize_proposal; behavior duplicate and exact request.context.parent_lineage checks"
+        },
+        {
+          "name": "observer_candidate (prior visible publication recovery)",
+          "lines": [
+            856,
+            894
+          ],
+          "role": "Only existing publication/intent recovery: authenticated canonical result with for_admission=False, prior_keys=set() here is not an inventory for new admission; retains original reservation"
+        }
+      ]
+    },
+    {
+      "source": {
+        "commit": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+        "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_supply_contract.py",
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+      },
+      "functions": [
+        {
+          "name": "normalize_proposal",
+          "lines": [
+            117,
+            160
+          ],
+          "role": "Six followup fields, required parent_lineage for improvement/replication and exact semantic prior-key rejection; names/prose are not fresh semantics"
+        },
+        {
+          "name": "semantic_dsl",
+          "lines": [
+            88,
+            109
+          ],
+          "role": "Retains threshold/time/risk semantics while normalizing labels and all/any order"
+        }
+      ]
+    },
+    {
+      "source": {
+        "commit": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+        "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_supply_migration.py",
+        "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+      },
+      "functions": [
+        {
+          "name": "resolve",
+          "lines": [
+            228,
+            405
+          ],
+          "role": "Known v4 Source24 contract: exact24 sources/three replacements, applicable signed scope and replacement pins BEFORE import; then actual module file/_QF_VERIFIED_SOURCE_SHA pin. This frozen code is not proof of current live resolver selection"
+        },
+        {
+          "name": "transport_admission",
+          "lines": [
+            416,
+            485
+          ],
+          "role": "Separate actual runtime qualification/current pointer/event; held migration acceptance alone cannot admit sequence2"
+        },
+        {
+          "name": "initial_transport_marker",
+          "lines": [
+            496,
+            535
+          ],
+          "role": "Keeps old001 unchanged and binds prospective prior rejection/frozen-material reuse/current runtime pin; not invoked here"
+        }
+      ]
+    },
+    {
+      "source": {
+        "commit": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+        "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_material_reopen.py",
+        "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+      },
+      "functions": [
+        {
+          "name": "verify_initial_context",
+          "lines": [
+            533,
+            546
+          ],
+          "role": "Reconstructs exact original context/projection and applicable grammar; material validity is not a canonical parent"
+        }
+      ]
+    }
+  ],
+  "known_candidate_semantic_key": "47765fe0ac8bd5d83e19145ea0964f4d6444398507016b46133bd6b2f0091c01",
+  "actual_frozen001_parent": {
+    "parent_lineage": null,
+    "parent_trial": null,
+    "parent_evidence_refs": []
+  },
+  "real_prior_inventory": "NOT_READ; neither unknown/stale nor empty fixture can establish empty actual inventory",
+  "formal_followup": "NOT_CONSTRUCTED_NOT_SUBMITTED_NOT_ADMITTED",
+  "accepted_source24_current_live_state": "NOT_READ_NOT_ASSERTED",
+  "financial_admission": "HELD",
+  "historical_fees": "UNKNOWN"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "quant-fabric/bounded-installed-source-request/1",
+  "purpose": "Resolve only actual helper/decorator source identity; not a replay, SDK, library import or new resource request",
+  "original_mac": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "same_existing_python_entry": "/opt/quant-fabric/06_services/freqtrade/venv-2026.8-20260902T001001+0800/bin/python",
+  "recorded_installation_from_existing_repo_evidence": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.8-20260902T001001+0800",
+  "request": [
+    {
+      "relative_file": "freqtrade/strategy/strategy_helper.py",
+      "expected_upstream_sha256": "5435fb6752df7c8af2101e81b8ef86d0f3d8f17d285f63d895b2570732faa4e5",
+      "need": "Actual resolved source path/bytes/hash and its match to already fixed upstream; if matched, metadata only, no duplicate body"
+    },
+    {
+      "relative_file": "freqtrade/strategy/informative_decorator.py",
+      "expected_upstream_sha256": "8b2ea5ca1d4086f077e37fbe85d354e5675d008afc2ab3f459bf4ec4bec8b6ac",
+      "need": "Same; no actual cache/live provider execution requested"
+    },
+    {
+      "relative_file": "freqtrade/exchange/exchange_utils_timeframe.py",
+      "expected_upstream_sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+      "need": "Same; if editable installation, existing distribution metadata/pth locator without importing strategy or reading config/secret values"
+    }
+  ],
+  "limits": "3 source files already fixed, total24766B if changed originals needed; never whole environment/data or another current SDK action",
+  "framework_dispatch_and_cache": "Not qualified by this source proof; full live/backtest/TTL not requested",
+  "requires_owner_relay_or_future_own_signature": false,
+  "production_writes": false,
+  "requests_paid_worker": "NONE"
+}

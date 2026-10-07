@@ -1,0 +1,85 @@
+{
+  "schema": "quant-fabric/engineering-source-index/2",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "upstream": {
+    "repository": "freqtrade/freqtrade",
+    "commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "source": "Existing quant-fabric evidence/freqtrade-upstream.json recorded installation; exact upstream files actually fetched via native GitHub",
+    "files": [
+      {
+        "path": "upstream/strategy_helper.py",
+        "size_bytes": 9343,
+        "sha256": "5435fb6752df7c8af2101e81b8ef86d0f3d8f17d285f63d895b2570732faa4e5",
+        "git_blob": "6312e09b6bee7cd7d0eedbcebd7f48f8cdc51765"
+      },
+      {
+        "path": "upstream/informative_decorator.py",
+        "size_bytes": 12173,
+        "sha256": "8b2ea5ca1d4086f077e37fbe85d354e5675d008afc2ab3f459bf4ec4bec8b6ac",
+        "git_blob": "9c2a99f2343676e90d976f6ac8f34c898cf3e278"
+      },
+      {
+        "path": "upstream/exchange_utils_timeframe.py",
+        "size_bytes": 3250,
+        "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+        "git_blob": "ead8e0e18aadb1317b6289e6e6efb444542df92a"
+      }
+    ],
+    "fresh_hub_loaded_library_identity": "NOT_OBSERVED; upstream/recorded-installation binding is not a new physical Hub identity"
+  },
+  "retained_r2": {
+    "payload": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+    "metadata": "9f3a2cd7eab9858d672ef25ba7e9b2ce8975d5f9",
+    "source_files": [
+      {
+        "path": "fixtures/execution-contract.json",
+        "size_bytes": 3587,
+        "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6"
+      },
+      {
+        "path": "fixtures/rendered-strategy.py",
+        "size_bytes": 10709,
+        "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de"
+      },
+      {
+        "path": "reuse/consume_candidate.py",
+        "size_bytes": 12334,
+        "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e"
+      },
+      {
+        "path": "reuse/research_development_supply_contract.py",
+        "size_bytes": 24413,
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+      }
+    ]
+  },
+  "r2_actual_onsite": {
+    "commit": "7cdadd7b717cd6104cc787affb0ff394ddff0938",
+    "artifact": "ACTUAL_CONSUMPTION.json",
+    "git_blob": "31ad952f3164196d2ecbdbe313a6ed4cc7c9dd26",
+    "status": "ACTUAL_PYTHON311_FULL_MATERIAL_ENGINEERING_CONSUMPTION_CONFIRMED_NOT_ADMITTED",
+    "not_repeated": true
+  },
+  "independent_r2": {
+    "commit": "5db953b6ba88b8fb4c907c03792a778e2cf32574",
+    "path": "evidence/g1-full-material-independent-r2-20261007/REVIEW_REPORT.md",
+    "size_bytes": 6240,
+    "sha256": "544ba1bc4453db927965b3cfd714b4048c96cf0fa471344960e591edc3857442",
+    "git_blob": "58a43a8afed6adfea8c55ba4494dd38b76ad77ff",
+    "full_native_read_and_sha_checked": true,
+    "decision": "LIMITED_GO_NOT_HERMES_ACCEPTANCE",
+    "not_reexported": true
+  },
+  "original_supply_consumer": {
+    "commit": "397320214806c49cb86ce6758f7906faaadc6626",
+    "path": "runtime/hub/research_development_supply.py",
+    "size_bytes": 66995,
+    "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+    "git_blob": "ecd294d009688814011e7d2e6a713f101b50ae99",
+    "full_native_read_verified_against_local_snapshot": true,
+    "not_imported_or_run": true
+  },
+  "historical_2026_6_decorator": "Previously frozen6288B source read only; not used as current2026.8 helper or qualification",
+  "actual_routing": "NOT_EXPOSED"
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "quant-fabric/engineering-time-semantics-finding/1",
+  "status": "PURE_FUNCTION_CONDITIONAL_SOURCE_BOUND_FINDING_NOT_RUNTIME_QUALIFICATION",
+  "source_commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+  "frozen_rendered_source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+  "candidate_contract_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+  "candidate_changed": false,
+  "condition_for_equality": [
+    "Pinned recorded upstream helper/decorator match actual chosen installation",
+    "Both frames exactly1h UTC candle-open times",
+    "Complete unique identical timestamp grids with unchanged member bytes",
+    "Identity informative callback, mark_{column}, current frozen contract lag1, fresh/unchanged cache inputs"
+  ],
+  "same_timeframe_merge": "date_merge=date; NO additional1h forward shift",
+  "six_method_features_at_label_t": {
+    "futures_lag1": "futures.close[t-1]",
+    "mark_lag1": "mark.close[t-1]",
+    "basis_value": "futures.close[t-1]/mark.close[t-1]-1",
+    "basis_compression": "basis[t]-basis[t-1], raw bars through t-2",
+    "futures_direction": "pct_change of futures_lag1, raw bars through t-2",
+    "fresh_true": "condition[t] and not condition[t-1]"
+  },
+  "signal_time": {
+    "row_label": "UTC_CANDLE_OPEN",
+    "lagged_features_available_no_later_than": "row t open (raw prior1h bar closed); not proof of live publication latency",
+    "current_volume_gate": "volume[t]>0 is current candle information; signal cannot be asserted before t close",
+    "first_signal_open_and_close_fields": "Labels only, not execution prices or times",
+    "future_values_or_orders_consumed": false,
+    "trade_execution": "NOT_RUN"
+  },
+  "complete_fixed_archive": "R2 actual parity/all-row result reused unchanged; conditional equality of deterministic inputs/methods, NOT another full-history merged run",
+  "exceptions_demonstrated": [
+    "Missing informative row: default ffill reuses a past value and changes effective lag; outside fixed complete no-fill input profile",
+    "Manually shifting same1h merge by1h adds an unintended extra lag",
+    "Duplicate informative date can expand merge rows; original material validator rejects first",
+    "Changed historical row with same row count/last candle may retain stale original prepared cache; synthetic counterexample, no onsite cache drift claimed"
+  ],
+  "tests": {
+    "pure_merge": 10,
+    "formal_guards": 2,
+    "original_market_history_repeated": false,
+    "fixtures": "10 structural candles and parser-only proposal; NOT real marketdata/9984 substitute",
+    "dependency_doubles": [
+      "Only1h duration60min (CCXT absent)",
+      "Mark-only fake DataProvider",
+      "Synthetic dict cache; TLRU TTL/installed state not run",
+      "Candle type/column list, OperationalException doubles",
+      "Normalizer validator double for already fixed/onsite-validated contract; feasibility off in guard-only cases"
+    ]
+  },
+  "r2_unchanged_observed_counts": {
+    "effective_rows": 9744,
+    "eligible_long_predicates": 800,
+    "eligible_short_predicates": 106,
+    "role": "Original onsite result, not recomputed or promoted to trades/returns"
+  },
+  "original_runtime_cap_readback": "NOT_OBSERVED; no onsite rerun requested just to fill it",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "request001_unchanged": true,
+  "request002_released": false,
+  "financial_admission": "HELD",
+  "historical_fees": "UNKNOWN",
+  "sdk_r7": "REFUSALS_PRESERVED_STOPPED",
+  "next_applicable_consumer": "Original Root independent technical delta review and existing data/source consumer; formal parent/prior/source24/resource acceptance separate"
+}

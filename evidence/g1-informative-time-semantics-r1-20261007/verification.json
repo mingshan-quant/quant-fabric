@@ -1,0 +1,38 @@
+{
+  "utc": "2026-10-07T03:28:36.333384+00:00",
+  "local_runtime": {
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "uid": 1000,
+    "sqlite": "3.53.1",
+    "pandas": "2.2.3",
+    "numpy": "2.3.5",
+    "freqtrade_ccxt_cachetools": "NOT_INSTALLED_NOT_IMPORTED"
+  },
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_pure_merge > tests-first.txt 2>&1",
+      "shell_chunk": "43f3bd",
+      "exit_code": 0,
+      "tests": 10,
+      "seconds": 0.219
+    },
+    {
+      "command": "python -B -m unittest -v test_formal_consumers > tests-formal-guards.txt 2>&1",
+      "shell_chunk": "660705",
+      "exit_code": 0,
+      "tests": 2,
+      "seconds": 0.011
+    },
+    {
+      "command": "Bounded compile selected package Python files; verify fixed original source bytes",
+      "exit_code": 0,
+      "python_files": 9
+    }
+  ],
+  "prior_source24_r2_r14_tests_and_onsite_repeated": false,
+  "actual_full_dataframe_r2": "Reused existing7cdadd7; not repeated",
+  "actual_library_qualification": "NOT_RUN",
+  "actual_model_routing": "NOT_EXPOSED",
+  "production_execution": false,
+  "provider_worker_calls": 0
+}

@@ -1,0 +1,15 @@
+test_current_volume_gate_is_close_time_information (test_pure_merge.PureMerge.test_current_volume_gate_is_close_time_information) ... ok
+test_dependency_double_and_source_pin_cannot_be_broadened (test_pure_merge.PureMerge.test_dependency_double_and_source_pin_cannot_be_broadened) ... ok
+test_duplicate_timestamps_expand_native_merge_not_valid_fixed_profile (test_pure_merge.PureMerge.test_duplicate_timestamps_expand_native_merge_not_valid_fixed_profile) ... ok
+test_fresh_dictionary_cache_and_same_input_hit_match_uncached (test_pure_merge.PureMerge.test_fresh_dictionary_cache_and_same_input_hit_match_uncached) ... ok
+test_future_mark_change_cannot_change_earlier_or_same_row_features (test_pure_merge.PureMerge.test_future_mark_change_cannot_change_earlier_or_same_row_features) ... ok
+test_history_revision_with_same_last_row_can_leave_cached_past_stale (test_pure_merge.PureMerge.test_history_revision_with_same_last_row_can_leave_cached_past_stale) ... ok
+test_manual_one_bar_forward_shift_would_change_frozen_meaning (test_pure_merge.PureMerge.test_manual_one_bar_forward_shift_would_change_frozen_meaning) ... ok
+test_missing_mark_row_is_filled_from_past_not_future_and_differs (test_pure_merge.PureMerge.test_missing_mark_row_is_filled_from_past_not_future_and_differs) ... ok
+test_original_decorator_defaults_and_exact_same_bar (test_pure_merge.PureMerge.test_original_decorator_defaults_and_exact_same_bar) ... ok
+test_original_six_methods_equal_direct_parity_on_complete_grid (test_pure_merge.PureMerge.test_original_six_methods_equal_direct_parity_on_complete_grid) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.219s
+
+OK
