@@ -1,0 +1,39 @@
+{
+  "schema": "quant-fabric/onsite-post-freeze-custody/1",
+  "observed_bjt": "2026-10-07T10:29:00+08:00",
+  "frozen_commit": "7981d8c4059bf2207728e3ea356b3f10801739f7",
+  "frozen_manifest_sha256": "c177b998b60f97b5cc6c1350dc4879862bff23c4dbf8935eb084cde0fd6bb166",
+  "hub_freeze": {
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/freeze-7981d8c",
+    "files": 45,
+    "bytes": 451409,
+    "all_readback_match": true
+  },
+  "google_stage": {
+    "id": "1VyecwYl423oUBCZWbMlZ9j59uBGpEi1E",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "bytes": 7406,
+    "sha256": "4f020f57b96c8e6b9dd152e17ab40065f2a74b166912c5f2a81a8fc6d43d1e35",
+    "full_connector_text_readback_same_bytes": true
+  },
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/RESUME_INTEGRATION_20261005.md",
+    "sha256": "9c2d549a4473ffda489ce287caa0b3e941efa7fc5dd432831663ffccdef12bae",
+    "scope": "This increment human summary only; not all history backup",
+    "readback": true
+  },
+  "dots_consumption": {
+    "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "predeploy_evidence_commit_actually_read": "ba1daeb7c588f32f602892f904a90c6a4397e03d",
+    "independent_review_published": "77efcbd3ebcb6ff8f413f6b8b10296b503926ec7",
+    "conditional_r14_adoption_decision_read_by_original_mac": true,
+    "resource_audit_used_to_delegate_original_cloud_full_material_preparation": true,
+    "cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "postdeploy_7981d8c_final_consumption": "PENDING_ACTUAL_READBACK",
+    "direct_dots_to_original_mac_interface": "NOT_FOUND_NOT_CLAIMED_FIXED"
+  },
+  "economic_results_delta": 0,
+  "sdk_r7_refused_action": "STOPPED_NO_PROXY",
+  "formal_hermes_or_registry_acceptance_created_by_mac": false,
+  "r14_next_natural_cycle": "PENDING_20261008_0600_0605_BJT"
+}
