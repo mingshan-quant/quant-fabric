@@ -1,0 +1,219 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "g1-informative-time-semantics-r1-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "fedd9d8ade5a34bb0448268f8180bdd35bd52762",
+  "tree": "e66f9f8403287af903c21fabcb36f06a7810f72b",
+  "construction_parent": "9f3a2cd7eab9858d672ef25ba7e9b2ce8975d5f9",
+  "files": [
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/FINDING.md",
+      "size_bytes": 9004,
+      "sha256": "58400d981c0ed5e776648bfd97dadfc092505a91d409d83e3629d3cc6e6a1aad"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/existing-consumers.json",
+      "size_bytes": 5688,
+      "sha256": "da589ac0335b76129b02d3159a62b56650cbd015c2b35d8ffddd562e57109c0a"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/fixtures/execution-contract.json",
+      "size_bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/fixtures/rendered-strategy.py",
+      "size_bytes": 10709,
+      "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/installed-source-locator.json",
+      "size_bytes": 1817,
+      "sha256": "51a7e3d681a9c1be8798711bd4a88b757ad1b37425dc4d969d6376a0fe15d182"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/pure_merge_probe.py",
+      "size_bytes": 6147,
+      "sha256": "cbfccb201b1f275814bf6b70575b4b37722a5e4afa34d6dde453bc30528c6d10"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/reuse/consume_candidate.py",
+      "size_bytes": 12334,
+      "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/reuse/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/source-index.json",
+      "size_bytes": 3585,
+      "sha256": "82326b5e15ac85abba2d7b4e423bde5f9324ef3180d3fbf40b78364731067e31"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/test_formal_consumers.py",
+      "size_bytes": 2810,
+      "sha256": "f6fb3ac64013f91d2e0412b1e37217ece569b5af0293a7414c9d624dfdfbc978"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/test_pure_merge.py",
+      "size_bytes": 6195,
+      "sha256": "a19e61c82aeaa713e8b97796b279c6137e4f7db02ea334ce5675f37839c53a0c"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/tests-first.txt",
+      "size_bytes": 1687,
+      "sha256": "ed0b2246fb4bb5edebb547a44987b4856a407983631015e1456de0eda1ebb79d"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/tests-formal-guards.txt",
+      "size_bytes": 418,
+      "sha256": "b593b214bde5cfff71f3f386251ac4782a36d0b99f43258d54e9acc16afeba29"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/time-semantics-finding.json",
+      "size_bytes": 3711,
+      "sha256": "3b7592c180b4695843b7b18eed687310c33018c759914c79ac1bada15928b67b"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/upstream/exchange_utils_timeframe.py",
+      "size_bytes": 3250,
+      "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/upstream/informative_decorator.py",
+      "size_bytes": 12173,
+      "sha256": "8b2ea5ca1d4086f077e37fbe85d354e5675d008afc2ab3f459bf4ec4bec8b6ac"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/upstream/strategy_helper.py",
+      "size_bytes": 9343,
+      "sha256": "5435fb6752df7c8af2101e81b8ef86d0f3d8f17d285f63d895b2570732faa4e5"
+    },
+    {
+      "path": "evidence/g1-informative-time-semantics-r1-20261007/verification.json",
+      "size_bytes": 1150,
+      "sha256": "5304faddb1f386945185507450f841fc7243f5fe3c517f47f909c17d10963f85"
+    }
+  ],
+  "payload_members": 18,
+  "total_bytes": 118021,
+  "runtime_closure": [
+    "evidence/g1-informative-time-semantics-r1-20261007/fixtures/execution-contract.json",
+    "evidence/g1-informative-time-semantics-r1-20261007/fixtures/rendered-strategy.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/pure_merge_probe.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/reuse/consume_candidate.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/reuse/research_development_supply_contract.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/test_formal_consumers.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/test_pure_merge.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/upstream/exchange_utils_timeframe.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/upstream/informative_decorator.py",
+    "evidence/g1-informative-time-semantics-r1-20261007/upstream/strategy_helper.py"
+  ],
+  "closure_role": "OFFLINE_CHECK_SOURCES_AND_TESTS_ONLY_NOT_PRODUCTION_RUNTIME",
+  "finding": "time-semantics-finding.json",
+  "report": "FINDING.md",
+  "existing_consumers": "existing-consumers.json",
+  "bounded_actual_source_request": "installed-source-locator.json",
+  "retained_strategy_contract_source": {
+    "payload": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+    "metadata": "9f3a2cd7eab9858d672ef25ba7e9b2ce8975d5f9",
+    "candidate_changed": false,
+    "original_six_methods_changed": false,
+    "candidate_contract_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+    "rendered_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de"
+  },
+  "source_authority": {
+    "repository": "freqtrade/freqtrade",
+    "commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+    "source": "Existing quant-fabric evidence/freqtrade-upstream.json recorded installation; exact upstream files actually fetched via native GitHub",
+    "files": [
+      {
+        "path": "upstream/strategy_helper.py",
+        "size_bytes": 9343,
+        "sha256": "5435fb6752df7c8af2101e81b8ef86d0f3d8f17d285f63d895b2570732faa4e5",
+        "git_blob": "6312e09b6bee7cd7d0eedbcebd7f48f8cdc51765"
+      },
+      {
+        "path": "upstream/informative_decorator.py",
+        "size_bytes": 12173,
+        "sha256": "8b2ea5ca1d4086f077e37fbe85d354e5675d008afc2ab3f459bf4ec4bec8b6ac",
+        "git_blob": "9c2a99f2343676e90d976f6ac8f34c898cf3e278"
+      },
+      {
+        "path": "upstream/exchange_utils_timeframe.py",
+        "size_bytes": 3250,
+        "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+        "git_blob": "ead8e0e18aadb1317b6289e6e6efb444542df92a"
+      }
+    ],
+    "fresh_hub_loaded_library_identity": "NOT_OBSERVED; upstream/recorded-installation binding is not a new physical Hub identity"
+  },
+  "actual_existing_r2_evidence": {
+    "onsite": "7cdadd7b717cd6104cc787affb0ff394ddff0938",
+    "independent": "5db953b6ba88b8fb4c907c03792a778e2cf32574",
+    "independent_report_sha256": "544ba1bc4453db927965b3cfd714b4048c96cf0fa471344960e591edc3857442",
+    "whole_original_replays": false,
+    "engineering_consumption_closed": "YES_IN_ORIGINAL_REVIEW_SCOPE",
+    "full_runtime_cap_readback": "NOT_OBSERVED_NOT_REPLAYED"
+  },
+  "technical_conclusions": {
+    "equal_one_hour_complete_parity": "No extra date shift, exact same six-method input vectors conditional on pinned installation source and fixed immutable complete grids",
+    "signal_label": "CANDLE_OPEN_LABEL_SIGNAL_NOT_BEFORE_CLOSE_CURRENT_VOLUME_GATE",
+    "ffill_duplicate_cached_revision": "Explicit bounded counterexamples, not broadened fixed profile"
+  },
+  "local_tests": {
+    "merge_time": 10,
+    "original_normalizer_guards": 2,
+    "actual_dependencies_doubled": [
+      "Only1h duration60min (CCXT absent)",
+      "Mark-only fake DataProvider",
+      "Synthetic dict cache; TLRU TTL/installed state not run",
+      "Candle type/column list, OperationalException doubles",
+      "Normalizer validator double for already fixed/onsite-validated contract; feasibility off in guard-only cases"
+    ],
+    "raw_outputs": [
+      "tests-first.txt",
+      "tests-formal-guards.txt"
+    ],
+    "fixture_scope": "10 synthetic structural candles and parser-only proposal; no market history/model/economic run",
+    "old_suites_repeated": false
+  },
+  "remaining_actual_dependencies": [
+    "Three actual resolved library source paths/SHA vs already fixed upstream; source match only, no SDK/Worker/backtest replay",
+    "Original applicable independent review of this conditional source/time finding",
+    "Actual formal canonical parent/semantic prior inventory and current source24/runtime/Root/Registry/resource/admission remain original consumers"
+  ],
+  "installed_library_qualification": "NOT_OBSERVED; package does not import Freqtrade/CCXT/cachetools or claim real TLRU/provider execution",
+  "formal_followup": "NOT_CONSTRUCTED_NOT_SUBMITTED_NOT_ADMITTED",
+  "real_prior_inventory": "NOT_READ_NOT_ASSUMED_EMPTY",
+  "finance": "HELD",
+  "historical_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "new_paid_model_calls": 0,
+  "request001_unchanged": true,
+  "request002_released": false,
+  "sdk_r7": "Refusals preserved, stopped; no alternative actor or route",
+  "hub_queue_registry_ledger_writes": 0,
+  "runtime_grant_signature_marker_created": false,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "actual_routing": "NOT_EXPOSED",
+  "current_task_rules": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "merged_asserted": false
+  },
+  "recipient": "Original Root technical consumer; original Mac source binding only when available/value exists, no Owner relay or future own-signature prerequisite"
+}
