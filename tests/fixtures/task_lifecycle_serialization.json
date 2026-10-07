@@ -1,0 +1,22 @@
+{
+  "description": "Synthetic regression inputs only; no live token or canonical payload. Incidents 5984 accepted terminal, 5985 stale running, 5987 completed without proof motivate the test-only lock-removal counterexample. This fixture is not an original receipt.",
+  "task": {
+    "task_id": "governance-fixture",
+    "task_type": "worker_governance",
+    "status": "running",
+    "claimed_by": "local-01",
+    "claim_id": "same-claim",
+    "worker_generation": "same-generation"
+  },
+  "lost_terminal_fields": [
+    "result_id",
+    "result_status",
+    "result_details_hash",
+    "result_summary",
+    "completed_by",
+    "completed_at",
+    "result_fence_status",
+    "producer_attestation_status",
+    "producer_attestation_hash"
+  ]
+}

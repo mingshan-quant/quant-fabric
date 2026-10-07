@@ -1,0 +1,136 @@
+{
+  "schema_version": "independent_api_guard_binding_candidate_review_v1",
+  "review_date": "2026-10-07",
+  "reviewer_identity": "Codex independent technical reviewer; not implementation author; not Hermes",
+  "verdict": "TECHNICALLY_QUALIFIED_OWNER_AUTHORIZED_ENGINEERING_CANDIDATE",
+  "candidate_byte_qualified": true,
+  "source_lifecycle_lock_qualified": true,
+  "owner_authorized_narrow_engineering_compatibility_qualified": true,
+  "formal_canonical_acceptance": false,
+  "production_deployment_verified": false,
+  "production_written": false,
+  "signer_invoked": false,
+  "signing_secret_accessed": false,
+  "governance_correction_writer_reviewed": false,
+  "governance_correction_execution_qualified": false,
+  "p1_count_in_candidate": 0,
+  "p2_count_in_candidate": 0,
+  "scope": "Final frozen API lifecycle r2 source 41702 plus final r3 owner/manifest/four-launcher binding only. This is an independent narrow technical qualification for Owner-authorized engineering maintenance, not production success, whole-project safety, Hermes/Registry acceptance, research/financial admission or historical correction-writer approval.",
+  "source_sha256": "41702f5c628ea7e0a83c9a26ed2d0662a454952c99b7e59959c96028e4ff7a94",
+  "manifest_sha256": "11251cd972d47cbb1cb331aabd11626912e0883f065182a082feb78c95a9257c",
+  "owner_scope_sha256": "e52f802b83a40fc79d4a254ef6ae79405d1cc5d3214c2370bc1773da2135580e",
+  "candidate_binding": {
+    "source": "api-main-task-lifecycle-lock-r2.py",
+    "repo_api_and_main_binding_candidate_match": true,
+    "manifest": "api-guard-binding-r3/manifest.json",
+    "owner_scope": "api-guard-binding-r3/consumer_owner_scope.json",
+    "old_main_sha256": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+    "source_diff_baseline_sha256": "f421a96cfda03f9a039f85ffa1f7c69f6f4705db6dd113791a79372fb5e0254b",
+    "baseline_location": "git HEAD:runtime/api/main.py; working-tree API is now the final 41702 candidate",
+    "old_owner_scope_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "unchanged_research_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "unchanged_bootstrap_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "patch_sha256": "3e781504ca670557c29a96f2188f69be26a3778d73735e7fa7768faa86d0f44c",
+    "source_builder_sha256": "bee9c51063abb485af74ceb7dc98aab51d43f12d3ca0d51e95b9e06e91243a69",
+    "author_test_sha256": "bd0ed191bb92dca4c6102fa3604c832dfa45dadf14aa60947cacbda7eaf5b8ff",
+    "active_install_test_sha256": "b643b70a51217eb15d09425e2621ac0258a2e0213fb678cc67616e855f3c32eb",
+    "owner_allowed_changes_verified": [
+      "entrypoints['/opt/quant-fabric/06_services/cloud-hub-api/main.py']",
+      "import_modules.main.sha256"
+    ],
+    "owner_entrypoint_count": 10,
+    "owner_import_module_count": 2,
+    "all_other_owner_content_unchanged": true,
+    "four_launcher_candidates": [
+      {
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+        "preimage_sha256": "972650562f6784a494267c23d52821e76660993654846259d2181e2b81117508",
+        "candidate_sha256": "3891128354c1ad1ddb04f649a27e5fca4e47030a9b312a5e4cfea12cdf8b9b9a"
+      },
+      {
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+        "preimage_sha256": "3dcdff2290f04441bbefbcc4fa34ed33ab7d9394f91da76f7e216dd92630bb2b",
+        "candidate_sha256": "35bdab531798fbe21c383b8023793dd08453a6d2a74270a548660a48be9d308e"
+      },
+      {
+        "target": "/etc/cron.d/quant-fabric-research-observer",
+        "preimage_sha256": "a76e5f2c074438ffc8308a592802d329b36f6cd3e6ff63e8cbaacd70d1ad57b7",
+        "candidate_sha256": "67ad8347c512e66048b7c7b8696df064e0697f481daa6cf708ae1547d0a52fa9"
+      },
+      {
+        "target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf",
+        "preimage_sha256": "e7ce7f30b36a49c4fe603d9ddab19b31a77bb348df19fd2a2bb51ee3c44e7d71",
+        "candidate_sha256": "387e676d40a02f616e63b52cab7fefe4858131a962756ceacf46ddd4b45afcdc"
+      }
+    ],
+    "launcher_delta": "Exactly the owner path/hash argument replacement in each of four captured consumers. Interpreter, bootstrap, research scope, entry, TLS tail, cron schedule, flock and service semantics otherwise retained.",
+    "superseded_object_excluded": "b013 lifecycle r1 and preimage-b013 binding are not qualified by this receipt."
+  },
+  "findings": [
+    {
+      "id": "S1",
+      "status": "RESOLVED_IN_FINAL_R2",
+      "conclusion": "Renewal, terminal result and stale-current-task recovery share original task_claim.lock. Each projects pending canonical writes and reads fresh task state within its flock before decision/write. No recursive acquisition or inverse kernel/task-claim order was found in the scoped inspected callees."
+    },
+    {
+      "id": "S2",
+      "status": "RESOLVED_IN_FINAL_R2",
+      "conclusion": "Recovery additionally rereads worker state after locking, rejects changed current task or existing worker release, and checks canonical task release marker. This covers the stale caller snapshot and repeated-release counterexamples missing from b013."
+    },
+    {
+      "id": "S3",
+      "status": "RETAINED_GUARDS",
+      "conclusion": "Only the three scoped method bodies changed relative to f421. Existing fence/installer 409, failed-result status, attestation error and deduplication behavior are retained by source comparison and focused tests. No monitor-fence, funds, original claims or result signatures are changed by the patch."
+    },
+    {
+      "id": "B1",
+      "status": "PASS",
+      "conclusion": "Exact two owner leaves updated; all other owner pins and original research scope retained. All four candidate launcher argument sets pass captured-bootstrap replay with actual final source bytes; old owner, half-updated owners and previous f421 owner all reject. Replay intercepts execute_entry and virtualizes unchanged dependencies, so it is not live service execution."
+    }
+  ],
+  "tests": {
+    "artifact": "independent-api-guard-binding-r3-test-results.json",
+    "artifact_sha256": "d1034ef6219fcc081e4e50794b5557412fed1dd7ac69840b76fca1188ebcdc32",
+    "author_lifecycle_independently_run": 17,
+    "active_install_independently_run": 8,
+    "reviewer_actual_multiprocess_kernel_cases": 3,
+    "binding_static_checks": 26,
+    "binding_bootstrap_replays": 20,
+    "failures_in_final_runs": 0,
+    "main_merged_38": "User-reported only; not represented as reviewer execution.",
+    "important_distinction": "17 and 8 tests execute source-extracted actual methods with doubled surroundings, not an imported installed API. Independent three-case probe adds actual spawned processes/flock/core canonical SQLite+JSONL, but doubles auth/attestation/external effects. No HTTP/service/live claim execution. Probe development errors and corrections are preserved in the test artifact.",
+    "source_guard_inheritance": {
+      "review": "independent-api-guard-binding-r2-review.json",
+      "sha256": "ff7ad13c0241a584d1213ec01e5e3618249075634ed80d81c8066404740356e2",
+      "meaning": "Retain prior f421 installer-guard and authority review; independently reviewed final lifecycle delta and final binding. Do not relabel the earlier source as current."
+    }
+  },
+  "observed_incident": {
+    "receipt": "onsite-receipt-20261007T110528Z.json",
+    "sha256": "44c27f7135c2768210b5dc08bd5e50d53e74e23706eb7a53dc2b7ea0cf712343",
+    "provenance": "Read-only SSH receipt and canonical SQLite reads already performed in this review; no mutation.",
+    "task_id": "durable-autonomy-4ccc0487a4c13d18-d6578b46d7774959-governance-local-01",
+    "sequence": "5984 accepted terminal with result/fence/attestation -> 5985 late renewal lacking terminal fields -> 5987 completed release still lacking those fields.",
+    "task_projection_utf8_sha256": {
+      "5984": "bb6d630a7d2331c55344a6e18e05cc6c089b800c0443ea595c19a287d1d57ae6",
+      "5985": "7fc1ffb2d8dc0c39c331aefdb81658d709cce376e254b3cf10204917df2e6ec7",
+      "5987": "9729e9d5f698bcc286175b029f18f37a5bcd7ce5c837e08433ec0c27c04b44cf"
+    },
+    "scope": "Evidence motivates source fix only. Historical correction writer is excluded and separately owned/reviewed; no force-accept of unrelated installer 409."
+  },
+  "authority": {
+    "inherit_prior_r2_authority_analysis": true,
+    "formal_acceptance_status": "NOT_SIGNED; technical report is not Canonical acceptance. Actual authorized Hermes actor required if formal reception is requested.",
+    "original_source24_acceptance_preserved": true,
+    "new_paid_review_required_by_previously_inspected_receivers": false,
+    "research_transport_and_financial_gates_remain_held": true,
+    "no_research_or_funding_permission_transferred": true
+  },
+  "remaining_execution_conditions": [
+    "Separate deployer review and Owner-authorized execution remain required; this review did not deploy, start, reload or restart any service.",
+    "At write time recheck exact current API/four-launcher preimages and unchanged pins. Local final hashes were rechecked; prior live consumer inventory is not a fresh CAS for a later deployment.",
+    "Preserve original quiescence/admission/claim fences, immutable owner staging, rollback preimages and avoid mixed-owner cron/service starts.",
+    "After authorized deployment verify effective arguments, stable API/TLS process state and actual Worker heartbeat/lease. Offline/AST/virtualized replay does not establish these.",
+    "Keep original research acceptance/scope/signatures/Registry/24-source pins and disabled financial/transport gates unchanged. No installer rerun, old-claim force acceptance or historical ledger correction is authorized here."
+  ]
+}

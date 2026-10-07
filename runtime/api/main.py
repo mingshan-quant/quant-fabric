@@ -2752,32 +2752,36 @@ def renew_worker_task_lease(body: HeartbeatRequest) -> dict:
     task_id = str(body.current_task or "")
     if not task_id:
         return {"renewed": False, "reason": "no_current_task"}
-    current = latest_task_states().get(task_id, {})
-    if current.get("status") not in {"claimed", "running"}:
-        return {"renewed": False, "reason": "task_not_running"}
-    if current.get("claimed_by") != body.node_id:
-        return {"renewed": False, "reason": "node_mismatch"}
-    if current.get("claim_id") != body.current_claim_id:
-        return {"renewed": False, "reason": "claim_id_mismatch"}
-    generation = body.worker_generation or body.runtime_instance_id
-    if current.get("worker_generation") != generation:
-        return {"renewed": False, "reason": "worker_generation_mismatch"}
-    token_hash = hashlib.sha256(str(body.lease_token or "").encode("utf-8")).hexdigest()
-    if token_hash != current.get("lease_token_sha256"):
-        return {"renewed": False, "reason": "lease_token_mismatch"}
-    lease_seconds = task_lease_seconds(current)
-    renewed = dict(current)
-    renewed.update({
-        "event": "task_lifecycle",
-        "timestamp": now_iso(),
-        "status": "running",
-        "lease_renewed_at": now_iso(),
-        "lease_expires_at": (
-            datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)
-        ).isoformat(),
-    })
-    append_jsonl(TASKS_LEDGER, renewed)
-    return {"renewed": True, "task_id": task_id, "lease_expires_at": renewed["lease_expires_at"]}
+    # Keep the fresh read, decision and canonical projection in one claim-lock scope.
+    with TASK_CLAIM_LOCK.open("a+b") as lifecycle_lock:
+        fcntl.flock(lifecycle_lock.fileno(), fcntl.LOCK_EX)
+        v8_project_pending(root=PROJECT_ROOT)
+        current = latest_task_states().get(task_id, {})
+        if current.get("status") not in {"claimed", "running"}:
+            return {"renewed": False, "reason": "task_not_running"}
+        if current.get("claimed_by") != body.node_id:
+            return {"renewed": False, "reason": "node_mismatch"}
+        if current.get("claim_id") != body.current_claim_id:
+            return {"renewed": False, "reason": "claim_id_mismatch"}
+        generation = body.worker_generation or body.runtime_instance_id
+        if current.get("worker_generation") != generation:
+            return {"renewed": False, "reason": "worker_generation_mismatch"}
+        token_hash = hashlib.sha256(str(body.lease_token or "").encode("utf-8")).hexdigest()
+        if token_hash != current.get("lease_token_sha256"):
+            return {"renewed": False, "reason": "lease_token_mismatch"}
+        lease_seconds = task_lease_seconds(current)
+        renewed = dict(current)
+        renewed.update({
+            "event": "task_lifecycle",
+            "timestamp": now_iso(),
+            "status": "running",
+            "lease_renewed_at": now_iso(),
+            "lease_expires_at": (
+                datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)
+            ).isoformat(),
+        })
+        append_jsonl(TASKS_LEDGER, renewed)
+        return {"renewed": True, "task_id": task_id, "lease_expires_at": renewed["lease_expires_at"]}
 
 
 def complete_pending_worker_activation(record: dict) -> list[str]:
@@ -3170,116 +3174,126 @@ def recover_stale_current_task_if_needed(node_id: str, state: dict | None = None
     if state.get("current_task_release_id"):
         return None
 
-    task_state = latest_task_states().get(current_task, {})
-    task_type = str(task_state.get("task_type") or "").lower().replace("_", "-")
-    normalized_type = str(task_state.get("task_type") or "").lower().replace("-", "_")
-    completion_truth = task_completion_truth(current_task, task_state)
-    since_text = task_state.get("running_at") or task_state.get("claimed_at") or task_state.get("timestamp") or state.get("last_heartbeat")
-    since_dt = parse_iso(since_text)
-    age_seconds = max(0.0, (datetime.now(timezone.utc) - since_dt).total_seconds()) if since_dt else 0.0
+    # Keep the fresh read, decision and canonical projection in one claim-lock scope.
+    with TASK_CLAIM_LOCK.open("a+b") as lifecycle_lock:
+        fcntl.flock(lifecycle_lock.fileno(), fcntl.LOCK_EX)
+        v8_project_pending(root=PROJECT_ROOT)
+        state = worker_state_info(node_id)
+        fresh_task = state.get("raw_current_task") or state.get("current_task") or ""
+        if fresh_task != current_task or state.get("current_task_release_id"):
+            return None
+        task_state = latest_task_states().get(current_task, {})
+        if task_state.get("current_task_release_id"):
+            return None
+        task_type = str(task_state.get("task_type") or "").lower().replace("_", "-")
+        normalized_type = str(task_state.get("task_type") or "").lower().replace("-", "_")
+        completion_truth = task_completion_truth(current_task, task_state)
+        since_text = task_state.get("running_at") or task_state.get("claimed_at") or task_state.get("timestamp") or state.get("last_heartbeat")
+        since_dt = parse_iso(since_text)
+        age_seconds = max(0.0, (datetime.now(timezone.utc) - since_dt).total_seconds()) if since_dt else 0.0
 
-    latest_result = latest_result_time(current_task, task_state)
-    latest_evidence = latest_evidence_time(current_task)
-    result_after_start = bool(since_dt and latest_result and latest_result >= since_dt)
-    evidence_after_start = bool(since_dt and latest_evidence and latest_evidence >= since_dt)
-    has_prior_success = bool(task_latest_result(current_task, task_state).get("status") == "success" or task_has_evidence(current_task))
+        latest_result = latest_result_time(current_task, task_state)
+        latest_evidence = latest_evidence_time(current_task)
+        result_after_start = bool(since_dt and latest_result and latest_result >= since_dt)
+        evidence_after_start = bool(since_dt and latest_evidence and latest_evidence >= since_dt)
+        has_prior_success = bool(task_latest_result(current_task, task_state).get("status") == "success" or task_has_evidence(current_task))
 
-    # Installation age is not completion. Modern claims can still own a live
-    # child process even if no final evidence has been uploaded yet.
-    params = task_state.get("params") or {}
-    fenced_or_versioned = bool(
-        task_state.get("lease_fencing_required") or task_state.get("claim_id")
-        or task_state.get("lease_expires_at")
-        or (isinstance(params, dict) and "versioned_upgrade" in params)
-    )
-    release_allowed = (
-        not fenced_or_versioned and has_prior_success
-        and (normalized_type in INSTALL_TASK_TYPES or "install" in normalized_type)
-    )
-    truth_backed_release = bool(completion_truth.get("release_current_task"))
-    if not truth_backed_release:
-        if not since_dt:
-            return None
-        if age_seconds < STALE_CURRENT_TASK_SECONDS:
-            return None
-        if not release_allowed or result_after_start or evidence_after_start:
-            return None
-        recovery_status = "stale_current_task"
-        recovery_result_status = "stale_current_task_recovered"
-        reason = (
-            f"current_task {current_task} exceeded {STALE_CURRENT_TASK_SECONDS}s without new evidence/result; "
-            "install task already has prior evidence/result and is treated as stale residual"
+        # Installation age is not completion. Modern claims can still own a live
+        # child process even if no final evidence has been uploaded yet.
+        params = task_state.get("params") or {}
+        fenced_or_versioned = bool(
+            task_state.get("lease_fencing_required") or task_state.get("claim_id")
+            or task_state.get("lease_expires_at")
+            or (isinstance(params, dict) and "versioned_upgrade" in params)
         )
-    else:
-        recovery_status = completion_truth.get("release_status") or task_state.get("status") or "completed"
-        recovery_result_status = "current_task_released_result_evidence_truth"
-        reason = (
-            f"current_task {current_task} points to task already backed by "
-            f"{completion_truth.get('truth_source')}; release stale heartbeat residual and skip worker_state_reset"
+        release_allowed = (
+            not fenced_or_versioned and has_prior_success
+            and (normalized_type in INSTALL_TASK_TYPES or "install" in normalized_type)
         )
+        truth_backed_release = bool(completion_truth.get("release_current_task"))
+        if not truth_backed_release:
+            if not since_dt:
+                return None
+            if age_seconds < STALE_CURRENT_TASK_SECONDS:
+                return None
+            if not release_allowed or result_after_start or evidence_after_start:
+                return None
+            recovery_status = "stale_current_task"
+            recovery_result_status = "stale_current_task_recovered"
+            reason = (
+                f"current_task {current_task} exceeded {STALE_CURRENT_TASK_SECONDS}s without new evidence/result; "
+                "install task already has prior evidence/result and is treated as stale residual"
+            )
+        else:
+            recovery_status = completion_truth.get("release_status") or task_state.get("status") or "completed"
+            recovery_result_status = "current_task_released_result_evidence_truth"
+            reason = (
+                f"current_task {current_task} points to task already backed by "
+                f"{completion_truth.get('truth_source')}; release stale heartbeat residual and skip worker_state_reset"
+            )
 
-    release_id = uuid.uuid4().hex[:12]
-    evidence_type = (
-        "current_task_terminal_release"
-        if truth_backed_release
-        else "stale_current_task_recovery"
-    )
-    evidence = write_recovery_evidence(node_id, current_task, {
-        "release_id": release_id,
-        "reason": reason,
-        "current_task": current_task,
-        "current_task_type": task_state.get("task_type"),
-        "current_task_status": task_state.get("status"),
-        "age_seconds": age_seconds,
-        "threshold_seconds": STALE_CURRENT_TASK_SECONDS,
-        "result_after_start": result_after_start,
-        "evidence_after_start": evidence_after_start,
-        "latest_result_time": latest_result.isoformat() if latest_result else "",
-        "latest_evidence_time": latest_evidence.isoformat() if latest_evidence else "",
-        "completion_truth": completion_truth,
-        "heartbeat_ok": state.get("heartbeat_ok"),
-        "process_visibility": "hub_cannot_inspect_local_child_process; release only when result/evidence truth or idempotent install residual proves reset is unnecessary",
-        "stale_current_task_recovered": not truth_backed_release,
-        "current_task_terminal_released": truth_backed_release,
-        "can_claim_task": True,
-    }, evidence_type=evidence_type)
+        release_id = uuid.uuid4().hex[:12]
+        evidence_type = (
+            "current_task_terminal_release"
+            if truth_backed_release
+            else "stale_current_task_recovery"
+        )
+        evidence = write_recovery_evidence(node_id, current_task, {
+            "release_id": release_id,
+            "reason": reason,
+            "current_task": current_task,
+            "current_task_type": task_state.get("task_type"),
+            "current_task_status": task_state.get("status"),
+            "age_seconds": age_seconds,
+            "threshold_seconds": STALE_CURRENT_TASK_SECONDS,
+            "result_after_start": result_after_start,
+            "evidence_after_start": evidence_after_start,
+            "latest_result_time": latest_result.isoformat() if latest_result else "",
+            "latest_evidence_time": latest_evidence.isoformat() if latest_evidence else "",
+            "completion_truth": completion_truth,
+            "heartbeat_ok": state.get("heartbeat_ok"),
+            "process_visibility": "hub_cannot_inspect_local_child_process; release only when result/evidence truth or idempotent install residual proves reset is unnecessary",
+            "stale_current_task_recovered": not truth_backed_release,
+            "current_task_terminal_released": truth_backed_release,
+            "can_claim_task": True,
+        }, evidence_type=evidence_type)
 
-    update = dict(task_state) if task_state else {"task_id": current_task}
-    update.update({
-        "event": "task_lifecycle",
-        "timestamp": now_iso(),
-        "task_id": current_task,
-        "status": recovery_status,
-        "current_task_release_status": recovery_result_status,
-        "previous_status": task_state.get("status"),
-        "released_at" if truth_backed_release else "stale_at": now_iso(),
-        "release_reason" if truth_backed_release else "stale_reason": reason,
-        "recovery_evidence": evidence.get("stored_as"),
-        "current_task_release_id": release_id,
-        "current_task_cleanup_owner": "results_first_recovery_guard" if truth_backed_release else "stale_recovery",
-    })
-    if not truth_backed_release:
-        update["result_status"] = recovery_result_status
-    append_jsonl(TASKS_LEDGER, update)
-    record = {
-        "event": "current_task_released" if truth_backed_release else "stale_current_task_recovered",
-        "timestamp": now_iso(),
-        "node_id": node_id,
-        "task_id": current_task,
-        "release_id": release_id,
-        "worker_status": "idle",
-        "current_task": "",
-        "raw_current_task": current_task,
-        "can_claim_task": True,
-        "stale_current_task_recovered": not truth_backed_release,
-        "current_task_terminal_released": truth_backed_release,
-        "release_reason" if truth_backed_release else "stale_reason": reason,
-        "recovery_evidence": evidence.get("stored_as"),
-        "completion_truth": completion_truth,
-        "current_task_cleanup_owner": "results_first_recovery_guard" if truth_backed_release else "stale_recovery",
-    }
-    append_jsonl(WORKER_STATE_LEDGER, record)
-    return record
+        update = dict(task_state) if task_state else {"task_id": current_task}
+        update.update({
+            "event": "task_lifecycle",
+            "timestamp": now_iso(),
+            "task_id": current_task,
+            "status": recovery_status,
+            "current_task_release_status": recovery_result_status,
+            "previous_status": task_state.get("status"),
+            "released_at" if truth_backed_release else "stale_at": now_iso(),
+            "release_reason" if truth_backed_release else "stale_reason": reason,
+            "recovery_evidence": evidence.get("stored_as"),
+            "current_task_release_id": release_id,
+            "current_task_cleanup_owner": "results_first_recovery_guard" if truth_backed_release else "stale_recovery",
+        })
+        if not truth_backed_release:
+            update["result_status"] = recovery_result_status
+        append_jsonl(TASKS_LEDGER, update)
+        record = {
+            "event": "current_task_released" if truth_backed_release else "stale_current_task_recovered",
+            "timestamp": now_iso(),
+            "node_id": node_id,
+            "task_id": current_task,
+            "release_id": release_id,
+            "worker_status": "idle",
+            "current_task": "",
+            "raw_current_task": current_task,
+            "can_claim_task": True,
+            "stale_current_task_recovered": not truth_backed_release,
+            "current_task_terminal_released": truth_backed_release,
+            "release_reason" if truth_backed_release else "stale_reason": reason,
+            "recovery_evidence": evidence.get("stored_as"),
+            "completion_truth": completion_truth,
+            "current_task_cleanup_owner": "results_first_recovery_guard" if truth_backed_release else "stale_recovery",
+        }
+        append_jsonl(WORKER_STATE_LEDGER, record)
+        return record
 
 
 def latest_completed_reset_by_event(node_id: str) -> dict[str, dict]:
@@ -4162,171 +4176,174 @@ def task_claim(body: TaskClaimRequest, request: Request, auth: dict = Depends(au
 def task_result(body: TaskResultRequest, request: Request, auth: dict = Depends(auth_required)):
     auth = require_node_auth(auth, body.node_id)
     require_secure_bootstrap_transport(request, auth)
-    v8_project_pending(root=PROJECT_ROOT)
-    current = latest_task_states().get(body.task_id, {})
-    details_hash = result_details_hash(body.details)
-    result_id = "result:" + hashlib.sha256(
-        f"{body.node_id}|{body.task_id}|{body.status}|{details_hash}".encode("utf-8")
-    ).hexdigest()
-    existing = find_existing_result(body.node_id, body.task_id, body.status, body.summary, details_hash)
-    if existing:
-        return {
-            "status": "received",
-            "task_id": body.task_id,
-            "idempotent": True,
-            "idempotent_reason": "same_node_task_terminal_status",
-            "task_status": current.get("status", "unknown"),
-        }
-    fence_ok, fence_reason = result_fence_state(body, current)
-    if not fence_ok:
-        append_jsonl(FAILURE_PATTERNS_LEDGER, {
-            "event": "failure_pattern_observed",
-            "timestamp": now_iso(),
-            "pattern_name": "stale_worker_generation_result_rejected",
-            "task_id": body.task_id,
-            "node_id": body.node_id,
-            "claim_id": body.claim_id,
-            "worker_generation": body.worker_generation,
-            "expected_claim_id": current.get("claim_id", ""),
-            "expected_worker_generation": current.get("worker_generation", ""),
-            "reason": fence_reason,
-            "status": "blocked_by_fence",
-        })
-        raise HTTPException(status_code=409, detail={
-            "error": "stale_worker_generation_rejected",
-            "reason": fence_reason,
-            "task_id": body.task_id,
-        })
-    try:
-        result_envelope_sha256 = result_envelope_hash(body)
-        record = {
-            "event": "task_result",
-            "node_id": body.node_id,
-            "task_id": body.task_id,
-            "result_id": result_id,
-            "status": body.status,
-            "summary": body.summary,
-            "details": body.details,
-            "details_hash": details_hash,
-            "timestamp": now_iso(),
-        }
-        producer_attestation = build_producer_attestation(
-            node_id=body.node_id,
-            auth=auth,
-            canonical_node=latest_node_record(body.node_id),
-            payload=body.details,
-            lineage={
+    # Keep the fresh read, decision and canonical projection in one claim-lock scope.
+    with TASK_CLAIM_LOCK.open("a+b") as lifecycle_lock:
+        fcntl.flock(lifecycle_lock.fileno(), fcntl.LOCK_EX)
+        v8_project_pending(root=PROJECT_ROOT)
+        current = latest_task_states().get(body.task_id, {})
+        details_hash = result_details_hash(body.details)
+        result_id = "result:" + hashlib.sha256(
+            f"{body.node_id}|{body.task_id}|{body.status}|{details_hash}".encode("utf-8")
+        ).hexdigest()
+        existing = find_existing_result(body.node_id, body.task_id, body.status, body.summary, details_hash)
+        if existing:
+            return {
+                "status": "received",
                 "task_id": body.task_id,
-                "claim_id": body.claim_id,
-                "result_id": result_id,
-            },
-            artifact={
-                "artifact_id": "result-envelope:" + result_id,
-                "artifact_sha256": result_envelope_sha256,
-                "binding_source": "hub_computed_result_envelope",
-            },
-            expected_artifact={
-                "artifact_id": (current.get("params") or {}).get("artifact_id") or current.get("artifact_id", ""),
-                "artifact_sha256": (current.get("params") or {}).get("artifact_sha256") or current.get("artifact_sha256", ""),
-            },
-            projection="result",
-        )
-        record["producer_attestation"] = producer_attestation
-        record["producer_attestation_status"] = producer_attestation["attestation_status"]
-        unknown_handler = "unknown type" in body.summary.lower() and ("acknowledged" in body.summary.lower() or "no handler" in body.summary.lower())
-        result_status = "worker_version_mismatch" if unknown_handler else body.status
-        if unknown_handler:
-            lifecycle_status = "need_worker_upgrade"
-        elif (
-            result_status == "success"
-            and current.get("task_type") == "worker_self_update"
-            and body.details.get("activation_pending")
-        ):
-            lifecycle_status = "pending_activation"
-        elif result_status == "success":
-            lifecycle_status = "completed"
-        else:
-            lifecycle_status = result_status
-        task_update = dict(current) if current else {"task_id": body.task_id}
-        task_update.update({
-            "event": "task_lifecycle",
-            "timestamp": now_iso(),
-            "task_id": body.task_id,
-            "status": lifecycle_status,
-            "result_status": result_status,
-            "completed_by": body.node_id,
-            "completed_at": now_iso(),
-            "result_summary": body.summary,
-            "result_details_hash": details_hash,
-            "has_evidence": task_has_evidence(body.task_id),
-            "result_fence_status": fence_reason,
-            "result_id": result_id,
-            "producer_attestation_status": producer_attestation["attestation_status"],
-            "producer_attestation_hash": producer_attestation["attestation_hash"],
-        })
-        if lifecycle_status == "pending_activation":
-            task_update.update({
-                "activation_nonce": body.details.get("activation_nonce", ""),
-                "activation_target_version": normalize_worker_version(body.details.get("target_version", "")),
-                "activation_target_package_hash": body.details.get("actual_package_hash", ""),
-                "activation_target_source_hash": body.details.get("actual_source_hash", ""),
-                "activation_result_received_at": now_iso(),
-            })
-            classification = self_update_admin_failure(body.details)
-            if classification:
-                task_update.update({
-                    "activation_blocked": "ADMIN_RECOVERY_REQUIRED",
-                    "activation_block_reason": classification,
-                })
-                record_worker_upgrade_intervention({
-                    "status": "ADMIN_RECOVERY_REQUIRED",
-                    "node_id": body.node_id,
-                    "target_worker_version": task_update["activation_target_version"],
-                    "target_package_hash": task_update["activation_target_package_hash"],
-                    "source_task_id": body.task_id,
-                    "classification": classification,
-                })
-        retry_tasks = []
-        task_type = current.get("task_type")
-        if unknown_handler:
-            task_update["failure_reason"] = "worker_version_mismatch"
-            task_update["retry_after_worker_upgrade"] = True
-            ensure_worker_upgrade_task(body.node_id, "Unknown task type reported by worker; upgrade required before retry")
-        if task_type == "worker_state_reset" and result_status == "success":
-            stale_event_id = current.get("stale_event_id") or (current.get("params") or {}).get("stale_event_id") or body.details.get("stale_event_id", "")
-            reset_generation_id = current.get("reset_generation_id") or (current.get("params") or {}).get("reset_generation_id") or body.details.get("reset_generation_id", uuid.uuid4().hex[:12])
-            reset_action = body.details.get("reset_action", "cleaned")
-            if stale_event_id:
-                task_update["state_reset_completed"] = True
-                task_update["last_state_reset_at"] = now_iso()
-                task_update["reset_generation_id"] = reset_generation_id
-                task_update["stale_event_id"] = stale_event_id
-                record_state_reset_completed(body.node_id, body.task_id, stale_event_id, reset_generation_id, reset_action)
-        v8_submit_command(
-            f"task_result:{body.node_id}:{body.task_id}:{body.status}:{details_hash}",
-            "task_result_acceptance",
-            [(RESULTS_LEDGER, record), (TASKS_LEDGER, task_update)],
-            root=PROJECT_ROOT,
-            metadata={
+                "idempotent": True,
+                "idempotent_reason": "same_node_task_terminal_status",
+                "task_status": current.get("status", "unknown"),
+            }
+        fence_ok, fence_reason = result_fence_state(body, current)
+        if not fence_ok:
+            append_jsonl(FAILURE_PATTERNS_LEDGER, {
+                "event": "failure_pattern_observed",
+                "timestamp": now_iso(),
+                "pattern_name": "stale_worker_generation_result_rejected",
                 "task_id": body.task_id,
                 "node_id": body.node_id,
+                "claim_id": body.claim_id,
+                "worker_generation": body.worker_generation,
+                "expected_claim_id": current.get("claim_id", ""),
+                "expected_worker_generation": current.get("worker_generation", ""),
+                "reason": fence_reason,
+                "status": "blocked_by_fence",
+            })
+            raise HTTPException(status_code=409, detail={
+                "error": "stale_worker_generation_rejected",
+                "reason": fence_reason,
+                "task_id": body.task_id,
+            })
+        try:
+            result_envelope_sha256 = result_envelope_hash(body)
+            record = {
+                "event": "task_result",
+                "node_id": body.node_id,
+                "task_id": body.task_id,
+                "result_id": result_id,
+                "status": body.status,
+                "summary": body.summary,
+                "details": body.details,
+                "details_hash": details_hash,
+                "timestamp": now_iso(),
+            }
+            producer_attestation = build_producer_attestation(
+                node_id=body.node_id,
+                auth=auth,
+                canonical_node=latest_node_record(body.node_id),
+                payload=body.details,
+                lineage={
+                    "task_id": body.task_id,
+                    "claim_id": body.claim_id,
+                    "result_id": result_id,
+                },
+                artifact={
+                    "artifact_id": "result-envelope:" + result_id,
+                    "artifact_sha256": result_envelope_sha256,
+                    "binding_source": "hub_computed_result_envelope",
+                },
+                expected_artifact={
+                    "artifact_id": (current.get("params") or {}).get("artifact_id") or current.get("artifact_id", ""),
+                    "artifact_sha256": (current.get("params") or {}).get("artifact_sha256") or current.get("artifact_sha256", ""),
+                },
+                projection="result",
+            )
+            record["producer_attestation"] = producer_attestation
+            record["producer_attestation_status"] = producer_attestation["attestation_status"]
+            unknown_handler = "unknown type" in body.summary.lower() and ("acknowledged" in body.summary.lower() or "no handler" in body.summary.lower())
+            result_status = "worker_version_mismatch" if unknown_handler else body.status
+            if unknown_handler:
+                lifecycle_status = "need_worker_upgrade"
+            elif (
+                result_status == "success"
+                and current.get("task_type") == "worker_self_update"
+                and body.details.get("activation_pending")
+            ):
+                lifecycle_status = "pending_activation"
+            elif result_status == "success":
+                lifecycle_status = "completed"
+            else:
+                lifecycle_status = result_status
+            task_update = dict(current) if current else {"task_id": body.task_id}
+            task_update.update({
+                "event": "task_lifecycle",
+                "timestamp": now_iso(),
+                "task_id": body.task_id,
+                "status": lifecycle_status,
                 "result_status": result_status,
-                "lifecycle_status": lifecycle_status,
-                "fence_status": fence_reason,
-            },
-        )
-        remember_result_record(record)
-        if task_type == "worker_self_update" and result_status == "success" and lifecycle_status == "completed":
-            supersede_other_self_update_tasks(body.node_id, body.task_id, "worker_self_update completed; older active update tasks superseded")
-            retry_tasks = create_retry_tasks_after_upgrade(body.node_id)
-        if task_type == "worker_state_reset" and result_status == "success":
-            retry_tasks = create_retry_tasks_after_state_reset(body.node_id)
-        return {"status": "received", "task_id": body.task_id, "task_status": lifecycle_status, "retry_tasks_created": retry_tasks, "idempotent": False}
-    except HTTPException:
-        raise
-    except Exception as exc:
-        record_api_error("/api/task/result", exc, {"node_id": body.node_id, "task_id": body.task_id, "status": body.status})
-        raise HTTPException(status_code=500, detail={"error": "task_result_write_failed", "message": str(exc)[:200], "task_id": body.task_id})
+                "completed_by": body.node_id,
+                "completed_at": now_iso(),
+                "result_summary": body.summary,
+                "result_details_hash": details_hash,
+                "has_evidence": task_has_evidence(body.task_id),
+                "result_fence_status": fence_reason,
+                "result_id": result_id,
+                "producer_attestation_status": producer_attestation["attestation_status"],
+                "producer_attestation_hash": producer_attestation["attestation_hash"],
+            })
+            if lifecycle_status == "pending_activation":
+                task_update.update({
+                    "activation_nonce": body.details.get("activation_nonce", ""),
+                    "activation_target_version": normalize_worker_version(body.details.get("target_version", "")),
+                    "activation_target_package_hash": body.details.get("actual_package_hash", ""),
+                    "activation_target_source_hash": body.details.get("actual_source_hash", ""),
+                    "activation_result_received_at": now_iso(),
+                })
+                classification = self_update_admin_failure(body.details)
+                if classification:
+                    task_update.update({
+                        "activation_blocked": "ADMIN_RECOVERY_REQUIRED",
+                        "activation_block_reason": classification,
+                    })
+                    record_worker_upgrade_intervention({
+                        "status": "ADMIN_RECOVERY_REQUIRED",
+                        "node_id": body.node_id,
+                        "target_worker_version": task_update["activation_target_version"],
+                        "target_package_hash": task_update["activation_target_package_hash"],
+                        "source_task_id": body.task_id,
+                        "classification": classification,
+                    })
+            retry_tasks = []
+            task_type = current.get("task_type")
+            if unknown_handler:
+                task_update["failure_reason"] = "worker_version_mismatch"
+                task_update["retry_after_worker_upgrade"] = True
+                ensure_worker_upgrade_task(body.node_id, "Unknown task type reported by worker; upgrade required before retry")
+            if task_type == "worker_state_reset" and result_status == "success":
+                stale_event_id = current.get("stale_event_id") or (current.get("params") or {}).get("stale_event_id") or body.details.get("stale_event_id", "")
+                reset_generation_id = current.get("reset_generation_id") or (current.get("params") or {}).get("reset_generation_id") or body.details.get("reset_generation_id", uuid.uuid4().hex[:12])
+                reset_action = body.details.get("reset_action", "cleaned")
+                if stale_event_id:
+                    task_update["state_reset_completed"] = True
+                    task_update["last_state_reset_at"] = now_iso()
+                    task_update["reset_generation_id"] = reset_generation_id
+                    task_update["stale_event_id"] = stale_event_id
+                    record_state_reset_completed(body.node_id, body.task_id, stale_event_id, reset_generation_id, reset_action)
+            v8_submit_command(
+                f"task_result:{body.node_id}:{body.task_id}:{body.status}:{details_hash}",
+                "task_result_acceptance",
+                [(RESULTS_LEDGER, record), (TASKS_LEDGER, task_update)],
+                root=PROJECT_ROOT,
+                metadata={
+                    "task_id": body.task_id,
+                    "node_id": body.node_id,
+                    "result_status": result_status,
+                    "lifecycle_status": lifecycle_status,
+                    "fence_status": fence_reason,
+                },
+            )
+            remember_result_record(record)
+            if task_type == "worker_self_update" and result_status == "success" and lifecycle_status == "completed":
+                supersede_other_self_update_tasks(body.node_id, body.task_id, "worker_self_update completed; older active update tasks superseded")
+                retry_tasks = create_retry_tasks_after_upgrade(body.node_id)
+            if task_type == "worker_state_reset" and result_status == "success":
+                retry_tasks = create_retry_tasks_after_state_reset(body.node_id)
+            return {"status": "received", "task_id": body.task_id, "task_status": lifecycle_status, "retry_tasks_created": retry_tasks, "idempotent": False}
+        except HTTPException:
+            raise
+        except Exception as exc:
+            record_api_error("/api/task/result", exc, {"node_id": body.node_id, "task_id": body.task_id, "status": body.status})
+            raise HTTPException(status_code=500, detail={"error": "task_result_write_failed", "message": str(exc)[:200], "task_id": body.task_id})
 
 # ── POST /api/evidence/upload ────────────────────────────
 

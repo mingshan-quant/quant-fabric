@@ -1,7 +1,9 @@
 """Replay the actual API recovery function without API imports or side effects."""
 import ast
+import fcntl
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import Mock
 
@@ -24,7 +26,13 @@ class ActiveInstallRecoveryTests(unittest.TestCase):
         self.result = {}
         self.has_evidence = False
         self.write = Mock(side_effect=TerminalPath)
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.state = {'current_task': 'fixed-install', 'heartbeat_ok': True}
         self.ns = {'datetime': datetime, 'timezone': timezone, 'uuid': __import__('uuid'),
+                   'fcntl': fcntl, 'TASK_CLAIM_LOCK': Path(scratch.name) / 'task_claim.lock',
+                   'PROJECT_ROOT': Path(scratch.name), 'v8_project_pending': lambda **kw: None,
+                   'worker_state_info': lambda node: dict(self.state),
                    'parse_iso': lambda s: datetime.fromisoformat(s) if s else None,
                    'latest_task_states': lambda: {'fixed-install': self.task},
                    'task_completion_truth': lambda *a: self.truth,
