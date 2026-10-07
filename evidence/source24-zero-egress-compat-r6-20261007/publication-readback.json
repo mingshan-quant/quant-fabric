@@ -1,0 +1,74 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "5bce5275007508d1717697040742828d8cccdd5a",
+  "payload_tree": "6f298579251190ac486c6660b6cc46f0895e473c",
+  "actual_source": "Native GitHub fetch_file at exact payload commit; full UTF-8 content and Git blob IDs match local frozen bytes",
+  "matching_payload_members": 8,
+  "total_bytes": 74337,
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/INCREMENT.md",
+      "size_bytes": 4143,
+      "sha256": "6afb05b07ec77a991cc10eb717610c9729730603821c977a4f3808a885914bfa",
+      "blob_id": "37fb61a3163ebd00184d69ebb190d173600c1b9f",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/inspect_child.py",
+      "size_bytes": 40145,
+      "sha256": "ebcb1ca1984b4069862d05e337fc3115b867eba80f9184586c9051b4bd8022c1",
+      "blob_id": "a178aedd65a44daa4e7ffa96bd5d3982bae6919f",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/namespace_profile.py",
+      "size_bytes": 11557,
+      "sha256": "1eee60d13305fbdbce70c2a39df172f924a9c7cf14269d31125dc336b9edcbc2",
+      "blob_id": "dea845134ddb67034369e3f3560ebbc2378049c8",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/qualification-capture-contract.json",
+      "size_bytes": 3495,
+      "sha256": "2490312a7937ce85e1be098d2f4d20a88c0f8c895fc4ae5f9bff6927ed1a1835",
+      "blob_id": "b2e90babde85d6f1f99ef52e306ac1d171be3934",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/source-index.json",
+      "size_bytes": 4505,
+      "sha256": "a3656db1d8dde8279f2226fc7af1ee389ba8a827e154cfff53a4f26960fe6be8",
+      "blob_id": "78b5a0e84062836bb927fd3655989e93eda59e94",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/test_mount_plan.py",
+      "size_bytes": 7301,
+      "sha256": "7e2bfbaacd72be2421cf70e20aa32be62fc8a85bc14eff330de6f8c91154bdc8",
+      "blob_id": "a0a582bb8bfb4c02c1a6fbbc05becd598934daf6",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/tests-mount-plan.txt",
+      "size_bytes": 1092,
+      "sha256": "b5547146390fbb0208eb97cb33c12ea2dee222c34dc17f8d9a2d500b1050c10b",
+      "blob_id": "963cc6da69fe3786703b4ef59ffccd2052b8e4a7",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r6-20261007/verification.json",
+      "size_bytes": 2099,
+      "sha256": "7b87f7dd144816f7f94c91bcd9d0ce5df9a480ed5e352356821413abfc4e5a76",
+      "blob_id": "03fb5a6fb72fb1ccb36905b195e25ad87868c427",
+      "exact_content": true
+    }
+  ],
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "production_execution": false,
+  "metadata_commit": "Recorded subsequently in native terminal/final Shell receipt; not a self-referential commit claim"
+}
