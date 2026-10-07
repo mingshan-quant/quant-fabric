@@ -1,0 +1,153 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "report-source-bindings-r10-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "c7b8ac399a87686c9c5171ff5d768c0a22a7431f",
+  "tree": "d8bba40cb6cdcf128ab4de13e593034770a1a564",
+  "construction_parent": "5a91011c52aa711ee9bfcfc66dc80c2a555be37e",
+  "files": [
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/PAUSED-CHECKPOINT.json",
+      "size_bytes": 2110,
+      "sha256": "9de7eaf1fa97f5792bcb9e486039805fcf22cf861cea17c4d60597c6b7a1bf45"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/README.md",
+      "size_bytes": 3469,
+      "sha256": "eafae79f758232b280f7a1b912adcb8d9c31f384effe2c2c32468560155aeedb"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/SOURCE_CONTRACT.md",
+      "size_bytes": 7075,
+      "sha256": "a7cc7813ec4d143af9dab198bdfe91d1105e6e8698757952a706fccfb09ad8fe"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/operating_report.py",
+      "size_bytes": 92633,
+      "sha256": "c6dbf10ef0659e4b4f5080f4452ddc68e27681bdd60ec4dc0d1fd1dd693d95a2"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_evidence.py",
+      "size_bytes": 33350,
+      "sha256": "e8a6fc8f6ff185ff8b8bf182e69e5ec6a8a61d4826e9f56bd11b1452eea7d64b"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_front.py",
+      "size_bytes": 12257,
+      "sha256": "528b541d69dd0111dd10755b0f32ca8402e6f922e5e4eda8132286816cf39b6e"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/source-index.json",
+      "size_bytes": 4946,
+      "sha256": "ad14cbb60c543db86e0185a0b55696037279a06b75adbaf406a286c8bfaee5b9"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/test_source_bindings.py",
+      "size_bytes": 20457,
+      "sha256": "3d82dce82d4a52dceb7a1c538c4e77a420225f34177f722502e77f0891d8f015"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/tests-final.txt",
+      "size_bytes": 3751,
+      "sha256": "0761f891ce1099080c2bdf564440f01b8e8884550e0fe2fd06289d4de29d9ef4"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/tests-initial.txt",
+      "size_bytes": 5051,
+      "sha256": "cb5a725d61ea69c1c1deb5cf5a4a20d0170674ad2fbed6081ec9de8462fa6cf4"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/tests-last-verified.txt",
+      "size_bytes": 3174,
+      "sha256": "a5739d61fa7ae870e11b01338ede0b9f175bc2f9bee44a9666c833ce2d8efc97"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/tests-second.txt",
+      "size_bytes": 4709,
+      "sha256": "f7d2bb8f04de5bd1809fbca78486cb4b140363422664692db67eeb88ee5fdc98"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/tests-third.txt",
+      "size_bytes": 2808,
+      "sha256": "76b11639e4b86c1d69a4f60bbaf093c804b8b5c2e2583ae12267d6a5c44be7a2"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/verification.json",
+      "size_bytes": 2128,
+      "sha256": "1590a1d6a37341ddd323dbe5950dc657a4e331052f3df1b77a4c9e8a98448fa1"
+    }
+  ],
+  "payload_members": 16,
+  "total_bytes": 311231,
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "runtime_closure": [
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/operating_report.py",
+      "size_bytes": 92633,
+      "sha256": "c6dbf10ef0659e4b4f5080f4452ddc68e27681bdd60ec4dc0d1fd1dd693d95a2"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_evidence.py",
+      "size_bytes": 33350,
+      "sha256": "e8a6fc8f6ff185ff8b8bf182e69e5ec6a8a61d4826e9f56bd11b1452eea7d64b"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_front.py",
+      "size_bytes": 12257,
+      "sha256": "528b541d69dd0111dd10755b0f32ca8402e6f922e5e4eda8132286816cf39b6e"
+    },
+    {
+      "path": "evidence/report-source-bindings-r10-20261007/candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    }
+  ],
+  "runtime_member_count": 5,
+  "original_runtime_dependencies": "source-index.json:original_five_sources",
+  "existing_qualified_closure": "6eef431aae24fe24d6033a1a2832a27b18d0e224:evidence/report-closure-lock-domain-r9-20261006",
+  "new_entry_or_scheduler": false,
+  "original_delivery_getter_and_sender_ast_unchanged": true,
+  "default_input_pointer": "14_ledgers/operating_report_inputs.json; not created on production",
+  "input_contract": "SOURCE_CONTRACT.md",
+  "distinct_tests_passed": 17,
+  "test_elapsed_seconds": 0.123,
+  "tests_rerun_for_publication": false,
+  "earlier_failed_outputs_and_historical_pause_preserved": true,
+  "real_current_report_replay": "NOT_RUN",
+  "current_sealed_report_rewritten": false,
+  "actual_producer_hooks": "NOT_BOUND_NOT_EXECUTED",
+  "actual_closure_install": "NOT_RUN",
+  "actual_natural_or_manual_delivery": "NOT_RUN",
+  "actual_provider_worker_paid_calls": 0,
+  "financial_status": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "qualification": "CANDIDATE_ORIGINAL_CONSUMER_CLOSURE_LOCAL_TESTS_PASS_ACTUAL_INPUT_REPLAY_AND_ADOPTION_PENDING",
+  "source24_frozen_runtime_candidates_changed": false,
+  "root_canonical_grant_signature_queue_change": false,
+  "actual_routing": "NOT_EXPOSED",
+  "recipient": "Original Root/authorized producer publishers and original Mac integrator for bounded input mapping/same-source replay/current qualified closure adoption; not Owner relay/new task",
+  "remaining_inputs": "SOURCE_CONTRACT.md:Minimum actual integration requirements"
+}
