@@ -1,0 +1,50 @@
+{
+  "schema": "quant-fabric/frozen-delivery-index/1",
+  "repo_id": 1400728485,
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "purpose": "engineering_custody_only",
+  "production_execution": false,
+  "formal_acceptance": false,
+  "payloads": [
+    {
+      "candidate": "core-r1",
+      "payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "metadata_commit": "017ef828a32c698438b9c37470e44bfee0ca7045",
+      "manifest_path": "evidence/freqtrade-backtesting-core-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "fc97aff88ba1785190db4c8ef43a9197d08c686aeb61b520f5a4c7dcf80338fe",
+      "evidence": "source-pinned actual Cloud old/new Backtesting core; 12 targeted author tests; full native synthetic exports; prior failures; exact remote readback"
+    },
+    {
+      "candidate": "cashflow-v2-r1",
+      "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+      "metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+      "manifest_path": "evidence/freqtrade-cashflow-v2-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e",
+      "evidence": "13 targeted author tests; six fixed core-export old/new pure ledger replays; v3 contract fixtures are explicitly synthetic"
+    },
+    {
+      "candidate": "micro-finalization-r3",
+      "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+      "manifest_path": "evidence/freqtrade-micro-finalization-r3-20261007/delivery-manifest.json",
+      "manifest_sha256": "ca4dc849761e2d3d5ad95c33aab35370380f95d7d52c542b8e6cef5fdda8567c",
+      "evidence": "four controlled author tests and two preserved r2 counterexamples; no real child or installed consumer qualification"
+    }
+  ],
+  "total_payload_files": 42,
+  "total_payload_bytes": 1276951,
+  "bundle_semantics": "three distinct candidate packages with separate purposes, 20/14/8 members; not one active42 Hub bundle, not a mechanical queue split; no queues written",
+  "metadata_self_binding": "this index is constructed before its own metadata commit; actual metadata commit/ref and its exact readback are in the final native receipt and response, without rewriting this historical construction state",
+  "original_interrupted_call": {
+    "action": "github_create_tree",
+    "native_error": "aborted by user after 25524.7s",
+    "tree": "UNKNOWN",
+    "original_commit_ref": "NOT_REQUESTED",
+    "permission_rejection": "NOT_EXPOSED",
+    "request_tracking_id": "NOT_EXPOSED"
+  },
+  "recovery": "same original connector/repo/branch, exact frozen bytes; expected content-addressed tree/namespace404 and stable base/ref checked; new authorized create_tree/commit/ref succeeded normally; does not resolve original aborted request terminal state",
+  "tests_rerun_in_publication": false,
+  "routing_actual": "NOT_EXPOSED",
+  "formal_status_path": "evidence/freqtrade-publication-recovery-20261008/FORMAL_ACCEPTANCE_INPUT_STATUS.json"
+}

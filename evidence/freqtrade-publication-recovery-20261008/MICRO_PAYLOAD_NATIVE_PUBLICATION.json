@@ -1,0 +1,46 @@
+{
+  "schema": "quant-fabric/native-github-publication-receipt/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+  "payload_tree": "45af1ba039b8392ef964c8f26d7ea9ecacd6dc8c",
+  "parent_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+  "tree_native": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "45af1ba039b8392ef964c8f26d7ea9ecacd6dc8c"
+    },
+    "isError": false
+  },
+  "commit_native": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385"
+    },
+    "isError": false
+  },
+  "ref_native": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  },
+  "production_execution": false
+}

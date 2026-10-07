@@ -1,0 +1,89 @@
+{
+  "schema": "quant-fabric/formal-acceptance-input-status/1",
+  "scope": "current frozen core-r1/cashflow-v2-r1/micro-finalization-r3 batch only",
+  "repository": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "status": "STAGE_INDEX_PARTIAL_NOT_FORMAL_ACCEPTANCE",
+  "purpose": "bounded factual handoff metadata; no new gate or resource",
+  "technical_materials_available": [
+    {
+      "candidate": "core-r1",
+      "payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "metadata_commit": "017ef828a32c698438b9c37470e44bfee0ca7045",
+      "manifest_path": "evidence/freqtrade-backtesting-core-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "fc97aff88ba1785190db4c8ef43a9197d08c686aeb61b520f5a4c7dcf80338fe",
+      "evidence": "source-pinned actual Cloud old/new Backtesting core; 12 targeted author tests; full native synthetic exports; prior failures; exact remote readback"
+    },
+    {
+      "candidate": "cashflow-v2-r1",
+      "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+      "metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+      "manifest_path": "evidence/freqtrade-cashflow-v2-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e",
+      "evidence": "13 targeted author tests; six fixed core-export old/new pure ledger replays; v3 contract fixtures are explicitly synthetic"
+    },
+    {
+      "candidate": "micro-finalization-r3",
+      "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+      "manifest_path": "evidence/freqtrade-micro-finalization-r3-20261007/delivery-manifest.json",
+      "manifest_sha256": "ca4dc849761e2d3d5ad95c33aab35370380f95d7d52c542b8e6cef5fdda8567c",
+      "evidence": "four controlled author tests and two preserved r2 counterexamples; no real child or installed consumer qualification"
+    }
+  ],
+  "applicable_review": {
+    "r2": "Root limited independent postspawn cleanup technical GO only; does not extend to new r3, full core, cashflow or formal acceptance",
+    "r3": "NOT_SUPPLIED_FOR_THIS_FIXED_R3",
+    "core_cashflow": "formal independent acceptance NOT_SUPPLIED for current batch"
+  },
+  "exact_missing_fields": [
+    {
+      "field": "formal_request.request_id / native_task_id",
+      "status": "NOT_SUPPLIED_FOR_CURRENT_BATCH",
+      "next": "actual lawful handler records original request/task in existing stage; artifact task_id is custody version only"
+    },
+    {
+      "field": "formal_request.payload_manifest_refs",
+      "status": "exact Git manifests now available; current formal request binding NOT_SUPPLIED",
+      "next": "bind exact applicable payload/metadata identities without changing frozen files"
+    },
+    {
+      "field": "handler.installation_identity / canonical_consumer_contract",
+      "status": "current request-to-installed-handler linkage NOT_VERIFIED",
+      "next": "Mac verifies existing lawful Hermes entry, original installation409 settlement responsible party and contract"
+    },
+    {
+      "field": "resource.current_identity / authority / validity / spent / cost_bound",
+      "status": "applicable current handler resource basis NOT_SUPPLIED",
+      "next": "original governance validates actual finite applicable resources; Owner text, Builder config, wrapper, old expired/spent tickets and technical acceptance do not provide spending authority"
+    },
+    {
+      "field": "review.P0 / P1 / P2 / signature / Registry binding",
+      "status": "NOT_SUPPLIED_FOR_CURRENT_BATCH",
+      "next": "applicable actual independent review and authorized governance consume exact source; no future receipt is a construction prerequisite"
+    },
+    {
+      "field": "active_Root.contract_identity / pointer / applicable_request_binding",
+      "status": "current batch formal activeRoot linkage NOT_VERIFIED",
+      "next": "bind actual current Root and Registry at lawful acceptance, never infer current identity from historical sources"
+    },
+    {
+      "field": "receipt.request_identity / canonical_acceptance / original_stage_readback",
+      "status": "NOT_OCCURRED_IN_THIS_CLOUD_PUBLICATION",
+      "next": "existing authorized consumer produces actual receipt; Git custody and notifier ACK do not constitute signatures"
+    }
+  ],
+  "existing_background": "hub_canonical_accept.py, Registry and original installed sources exist as supplied background; this does not prove current batch formal linkage, nor assert whole-system absence",
+  "conditional_fields": "VALUE/frozencriteria/attestation/workerpreflight are required only if the actual applicable manifest/contract demands them; this metadata adds no generic prerequisite",
+  "notifier_boundary": "no_agent/modelnull is notifier configuration evidence only; no claim that ACK is Hermes review or signature",
+  "worker_scope": "actual Windows both environments, source+venv+workspace+recovery binding and legal maintenance operation remain Mac-owned qualifications; no arbitrary-script task or research-gate bypass",
+  "economic_status": "FINANCIAL_HELD; historical probe costs UNKNOWN; no new paid/provider/Worker/research001002 actions in this publishing turn",
+  "production_execution": false,
+  "formal_acceptance": false,
+  "new_resource": false,
+  "new_queue": false,
+  "self_signed": false,
+  "ordinary_engineering": "authorized ordinary maintenance/implementation remains within original task; formal or economic gaps do not globally prohibit it",
+  "recipient": "original Mac onsite integrator and original Root/Dots governance chain; no Owner file courier requested"
+}

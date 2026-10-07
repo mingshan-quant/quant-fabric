@@ -1,0 +1,164 @@
+{
+  "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+  "metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+  "metadata_tree": "1a665f0e63b8e061f2cf7fe24cf88f0b6b4a907c",
+  "payload": {
+    "schema": "qf-exact-remote-readback-v1",
+    "repo_id": 1400728485,
+    "repository": "aba415319ming/quant-fabric",
+    "branch": "codex/source24-loader-offline-20261003",
+    "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+    "payload_tree": "0d003ff071fd96e84e5fc25359cad316d6213828",
+    "files": [
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/ACTUAL_CORE_CASHFLOW_REPLAY.json",
+        "size_bytes": 8001,
+        "sha256": "9c7eb9dde70ce3bfc435d65637b95c5b2bd73859a950abd683290715ebb9bf74",
+        "git_blob": "a58108066be706f648c974a417c4aeca48a2b215",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/MIGRATION.md",
+        "size_bytes": 3493,
+        "sha256": "3ee966a846054c6a274dae1e69b51f89229f375b8f7db409cb7650aa9a8edc8d",
+        "git_blob": "65cd756ec8b329271656798215b77b8419c9298a",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/VERIFICATION.json",
+        "size_bytes": 2402,
+        "sha256": "b9d3612be04d6e4b9361ddbb1f59c8088de5e6349196ae3bb9d0429131eeca7e",
+        "git_blob": "d6a6f9dd1dd98c08fe4983a4b635f8b547e47a44",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker/qf_native_cashflow_v2.py",
+        "size_bytes": 10552,
+        "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+        "git_blob": "46b033698534731afc12df98812ceb1dd69a3569",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker/qf_native_execution_contract.py",
+        "size_bytes": 19283,
+        "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+        "git_blob": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/SOURCE_INDEX.json",
+        "size_bytes": 4449,
+        "sha256": "b03c3f5a494b271db86546622aa2e7a9860bbd8ecc88d53bcd893d575ad84fa4",
+        "git_blob": "b48b3f3599b5618a2c982ea9d70fd1e5f7162eb0",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/actual-core-2026.8.json",
+        "size_bytes": 63704,
+        "sha256": "715d78af50362ed119e41410482eba0975f897e7a01f5132599d4f30b720f510",
+        "git_blob": "4503aabae879a737ab1bab390421fcb9838040fd",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/actual-core-2026.9.json",
+        "size_bytes": 63708,
+        "sha256": "1f2d3834b096dd3776cc5c863419e892b5f5d91ac96d3aa44d2ceb85aff3f3c1",
+        "git_blob": "8e7baa91cdc8e7554e6e02130912543d1a365727",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/funding-reprocess-2026.8.py",
+        "size_bytes": 179,
+        "sha256": "3fd0ded489a32a1314717feddc54a7ab0e0131be31bd0bd25bfa3483c532475d",
+        "git_blob": "b4f8123b66448c38897f6c26c2bf2fa3b9217f29",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/funding-reprocess-2026.9.py",
+        "size_bytes": 290,
+        "sha256": "c06c90d3a45dbc1a194a88a07919cc7c242b615f81bf86a14e4750cb9a98d4b4",
+        "git_blob": "7bd8ed4d7eec394340d03dbe49d9be1c0ceeae7f",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/legacy_cashflow.py",
+        "size_bytes": 29493,
+        "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+        "git_blob": "409584517faf0704a17204beee4b30591cf3ab47",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/legacy_native_contract.py",
+        "size_bytes": 11851,
+        "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+        "git_blob": "e08b87f5861d6cd770e8f92012fd40a58cd9a4b9",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/synthetic_export.json",
+        "size_bytes": 3442,
+        "sha256": "71472400283b81f5bdada3c06cd8bf54c5e0c42d4cb7264ba762d5bad4e46bb8",
+        "git_blob": "eeb747efe6d38f3f8ab17da90a52fcd24ec73bfb",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/test_cashflow.py",
+        "size_bytes": 11335,
+        "sha256": "7260d8bb07454e8ba994154a87babbebe20d74a93d4a3a9ab46d4929cbe9b5c4",
+        "git_blob": "7dea86814c0a2b289bebe0d40facb33e9ea2b2f3",
+        "match": true,
+        "full_remote_utf8_read": true
+      }
+    ],
+    "total_files": 14,
+    "total_bytes": 232182,
+    "all_match": true,
+    "production_execution": false,
+    "new_compute": false
+  },
+  "metadata_files": [
+    {
+      "path": "evidence/freqtrade-cashflow-v2-r1-20261007/delivery-manifest.json",
+      "size_bytes": 7340,
+      "sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e",
+      "git_blob": "59eed98a133d19f56726299e47fbe67c88f77c5f",
+      "match": true
+    },
+    {
+      "path": "evidence/freqtrade-cashflow-v2-r1-20261007/github-readback.json",
+      "size_bytes": 5370,
+      "sha256": "90fa914d33d747553ea308c2d1411711cfee01820105dc8aa868922f9b38bc96",
+      "git_blob": "c844d7363e55689a0749e8723d6226d510fc425f",
+      "match": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/original-cashflow-delivery-definition.pending.json",
+      "size_bytes": 6813,
+      "sha256": "8dc8fa55d462a048b01842c38543773a9c43ddc53d716cccff04158c8c9fec5f",
+      "git_blob": "38b8f7cf8a5e864f0cff6df29aeece13ceb317b0",
+      "match": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/CASH_PAYLOAD_NATIVE_PUBLICATION.json",
+      "size_bytes": 683,
+      "sha256": "c4f7fb050a2a0cd8e4f6e0b16e3604364acec9aae5b7fb1fb9bfa54a8aff0020",
+      "git_blob": "8b3e517a416bd4efa2ffc43edd1c9a535451e93b",
+      "match": true
+    }
+  ],
+  "all_match": true,
+  "unknown_new_writes": 0
+}

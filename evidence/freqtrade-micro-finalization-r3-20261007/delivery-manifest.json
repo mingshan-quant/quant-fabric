@@ -1,0 +1,114 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repo": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "task_id": "freqtrade-micro-finalization-r3-custody-20261007",
+  "task_id_role": "artifact_version_not_new_task",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+  "tree": "45af1ba039b8392ef964c8f26d7ea9ecacd6dc8c",
+  "files": [
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "size_bytes": 23309,
+      "sha256": "d51d78508de460fec2d9f1d0b0d7bce5c1b96a8dfbf5cef239e43ba4953091df",
+      "git_blob": "c889ab4cb43216a9175b906606dd53eeb69212e5"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "size_bytes": 942,
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "git_blob": "66965dc24bcae23b0ba096b5f162f5994e8b690a"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "size_bytes": 1073,
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "git_blob": "f156a4cc2a05ddd5e07c87ab5077928ad63dc428"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/CONSUMER_BASIS.json",
+      "size_bytes": 1860,
+      "sha256": "bcbe7e4cd1c4988496efaf025676823523293d4b304b0b3a61b516203e64bb54",
+      "git_blob": "9b543bbe3d0714af6cd538c1db890beeccaeb1c7"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/DELTA.md",
+      "size_bytes": 2553,
+      "sha256": "81823179701b4c11271336cdc81dd49ea1b35915b7ac064a9dcf64c802e94e6d",
+      "git_blob": "c50ea6a53339f7c2cbeb5bdfb37f03d50d38ce76"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/TEST_RESULT.json",
+      "size_bytes": 1309,
+      "sha256": "6ef6dec0a24436afaff32c960940ebe1a63f5e5e7af7b37460e5e17423087b90",
+      "git_blob": "4dcde1900b816a92885ac0dab33d8abfab0ebc52"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/original-r2-counterexamples.json",
+      "size_bytes": 9498,
+      "sha256": "e6f8db28b5f90fe598c4137d8fc211268e7b0b41fdf00d40528c20f2ff361e10",
+      "git_blob": "89c672c7578387e7fd81dac538f360d4266ad211"
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/test_finalization.py",
+      "size_bytes": 3989,
+      "sha256": "af135dc4686ae7e37f8ea1b0c2465ea2c8f95ad94cd59bdc5dd94714e2052471",
+      "git_blob": "8e965b8e49824cca26adbfa1029720da83294ebe"
+    }
+  ],
+  "total_files": 8,
+  "total_bytes": 44533,
+  "purpose": "engineering_custody_only",
+  "production_execution": false,
+  "formal_acceptance": false,
+  "runtime_approval": false,
+  "financial_status": "HELD",
+  "routing_actual": "NOT_EXPOSED",
+  "rules_current": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "original_pending_definition": {
+    "sha256": "04620a3e7cb1d5292104e7903e60ee030732ab765db84b351a1860874fa02c41",
+    "bytes": 4494,
+    "unchanged": true,
+    "old_null_commit_and_prior_export_stop_preserved": true
+  },
+  "parent_payload": "540eaad52113a511b0b0b3f661263548a1d9306e",
+  "parent_metadata": "22f29eef7e4879f6fb156b6b250660f41859e3e9",
+  "old_packages_unchanged": true,
+  "delta": "run_comparison completes storage/scan/stat postconditions before saving its final result; failures preserve HELD/UNKNOWN; a failed final write is UNKNOWN without retry",
+  "tests": {
+    "command": "python -B delivery/tests/freqtrade_micro_finalization_r3/test_finalization.py",
+    "native_chunk": "616ad6",
+    "tests": 4,
+    "seconds": 0.012,
+    "exit_code": 0,
+    "controlled_doubles_only": true,
+    "no_rerun_during_publication": true
+  },
+  "independent_review": "r2 postspawn cleanup limited technical review does not accept new r3 finalization or its actual installed consumer",
+  "consumer_boundaries": [
+    "final return/exception must be consumed; a file alone can remain parseable after an UNKNOWN final write",
+    "fixed Mac source consumer search is not an attestation of actual active dynamic callers"
+  ],
+  "core_relation": "frozen core payload keeps its original r2 helper and does not call micro run_comparison; no implicit substitution",
+  "readback": "all8 payload members full UTF8 read and exact content/size/SHA256/Gitblob match",
+  "remaining": [
+    "independent limited r3 review",
+    "actual installed return/file consumer semantics",
+    "real installation/OS/handler qualification",
+    "separate applicable formal governance"
+  ],
+  "not_authorized": [
+    "merge",
+    "deploy",
+    "Worker dispatch",
+    "new paid model/resource",
+    "research001002",
+    "self-signing"
+  ]
+}
