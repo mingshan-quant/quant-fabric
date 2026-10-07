@@ -1,0 +1,14 @@
+test_absent_duplicate_oversize_or_unknown_kernel_id_is_held (test_sdk_mounts.MountBoundary.test_absent_duplicate_oversize_or_unknown_kernel_id_is_held) ... ok
+test_affected_delta_keeps_signal_gateway_session_raw_retention_unchanged (test_sdk_mounts.MountBoundary.test_affected_delta_keeps_signal_gateway_session_raw_retention_unchanged) ... ok
+test_early_failure_three_diagnostics_without_sdk_or_private_raw (test_sdk_mounts.MountBoundary.test_early_failure_three_diagnostics_without_sdk_or_private_raw) ... ok
+test_kernel_fd_id_selects_active_layer_not_line_order (test_sdk_mounts.MountBoundary.test_kernel_fd_id_selects_active_layer_not_line_order) ... ok
+test_mount_shape_type_rw_statvfs_quota_nonempty_each_fail_closed (test_sdk_mounts.MountBoundary.test_mount_shape_type_rw_statvfs_quota_nonempty_each_fail_closed) ... ok
+test_open_failure_preserves_errno_all_roles_and_no_arbitrary_values (test_sdk_mounts.MountBoundary.test_open_failure_preserves_errno_all_roles_and_no_arbitrary_values) ... ok
+test_public_rows_reject_unknown_role_strings_flags_nonbool_and_duplicates (test_sdk_mounts.MountBoundary.test_public_rows_reject_unknown_role_strings_flags_nonbool_and_duplicates) ... ok
+test_three_good_roles_bind_same_fd_quota_empty_and_close (test_sdk_mounts.MountBoundary.test_three_good_roles_bind_same_fd_quota_empty_and_close) ... ok
+test_unit_plan_unchanged_precise_rw_exceptions_not_home_or_board (test_sdk_mounts.MountBoundary.test_unit_plan_unchanged_precise_rw_exceptions_not_home_or_board) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.141s
+
+OK

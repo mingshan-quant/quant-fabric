@@ -1,0 +1,51 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-07T00:14:38.237790+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "cwd": "/workspace/source24-zero-egress-compat-r5-20261007",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "command": "python -B -m unittest -v test_sdk_mounts > tests-final.txt 2>&1",
+      "cell": "e83a7e",
+      "exit_code": 0,
+      "distinct_tests": 9,
+      "test_elapsed_seconds": 0.141,
+      "output": "tests-final.txt"
+    },
+    {
+      "command": "python -B -m unittest -v test_sdk_mounts.MountBoundary.test_public_rows_reject_unknown_role_strings_flags_nonbool_and_duplicates > tests-public-types.txt 2>&1",
+      "cell": "21172e",
+      "exit_code": 0,
+      "tests_rechecked": 1,
+      "reason": "Post-pass exact type checks added for nested/nonhashable diagnostic values",
+      "output": "tests-public-types.txt"
+    },
+    {
+      "command": "Local tempfile exact O_PATH object selection using actual /proc/self/mountinfo and same-FD /proc/self/fdinfo mnt_id",
+      "cell": "21172e",
+      "exit_code": 0,
+      "observed_filesystem": "tmpfs",
+      "host_namespace_qualification": false
+    }
+  ],
+  "static_compile": "PASS",
+  "old_r3_r4_suites_rerun": false,
+  "frozen_r4_changed": false,
+  "namespace_changed": false,
+  "actual_hub_systemd_execution": "NOT_RUN",
+  "hub_effective_mount_root_cause": "NOT_VERIFIED",
+  "actual_sdk_provider_worker_calls": 0,
+  "sdk_session_created": false,
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "financial_status": "HELD",
+  "historical_paid_probe_actual_fees": "UNKNOWN",
+  "original_deadline_utc": "2026-10-07T04:00:00Z",
+  "new_authorization_or_signature": false,
+  "recipient": "Original same independent reviewer for affected scope; original Root coordinator for applicable onsite qualification; Mac not automatically triggered"
+}

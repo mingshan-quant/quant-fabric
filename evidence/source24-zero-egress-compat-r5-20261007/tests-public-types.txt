@@ -1,0 +1,6 @@
+test_public_rows_reject_unknown_role_strings_flags_nonbool_and_duplicates (test_sdk_mounts.MountBoundary.test_public_rows_reject_unknown_role_strings_flags_nonbool_and_duplicates) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

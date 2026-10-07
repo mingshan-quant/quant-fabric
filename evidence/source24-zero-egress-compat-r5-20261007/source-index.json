@@ -1,0 +1,54 @@
+{
+  "schema": "quant-fabric/zero-egress-namespace-source-index/5",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "de722bbc4195477983d9142c31c8924fb24dfc9d",
+  "preserved_r4_payload": "006513e5d1ec2d1815ec0e216378e814c4feee1a",
+  "preserved_r4_metadata": "48b478e1866e2370278b81615380a8b567ed1e3e",
+  "runtime_closure": [
+    {
+      "path": "namespace_profile.py",
+      "sha256": "3f42b8463a5363f377bd2e0bee44678cf71c4eafa59d066b2550f6bbb85e5d44",
+      "size_bytes": 10875
+    },
+    {
+      "path": "inspect_child.py",
+      "sha256": "81d64c3a8798bf91515b10dc5262ff446c0d3c20590f81f3dbd3b7f2be2bea5d",
+      "size_bytes": 40034
+    }
+  ],
+  "namespace_bytes_unchanged": true,
+  "actual_onsite_source": "Original coordinator message received during current turn; R4 specific role/predicate missing, no raw original fetched",
+  "r4_observation": {
+    "started_at_utc": "2026-10-07T00:04:05.472Z",
+    "finished_at_utc": "2026-10-07T00:04:05.830Z",
+    "parent_pid": 3587688,
+    "main_pid": 3587707,
+    "exit_code": 2,
+    "raw_complete": true,
+    "timeout": false,
+    "phase": "OS_BOUNDARY",
+    "check_group": "EPHEMERAL_SDK_STATE",
+    "check_id": "ephemeral_sdk_dir",
+    "error_class": "InspectionBoundaryError",
+    "errno": null,
+    "specific_role": "NOT_RETAINED",
+    "specific_predicate": "NOT_RETAINED",
+    "sdk_session": null,
+    "provider_claim_reserve_unblock": 0,
+    "onsite_receipt_size_bytes_reported": 1067,
+    "onsite_receipt_sha256_reported_not_read": "01d19a8fd40160d3e670167b0d413f961a223374084e1074252618e333dd308e",
+    "coordinator_return_size_bytes_reported": 21568,
+    "coordinator_return_sha256_reported_not_read": "b6ded28c2f668c8c11c201d3b042bb910e89b5c5cf6bdba5536ec05b9e257a6d"
+  },
+  "r3_stopping_check": "NOT_RETAINED_NOT_INFERRED",
+  "unchanged_r3_bridge": "509eb4d42fb739b4a42bf19e10b2c74d44160db8:evidence/source24-controlled-call-r3-20261007",
+  "original_guard": "3450ee1d7211e929a682fc96ac7281a8babc966f:evidence/governance-migration-20261005-r1/outbound_budget.py",
+  "installed_sdk": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "actual_routing": "NOT_EXPOSED",
+  "current_rules": "SOP2.18",
+  "current_rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+  "private_raw_originals_reexported": false
+}
