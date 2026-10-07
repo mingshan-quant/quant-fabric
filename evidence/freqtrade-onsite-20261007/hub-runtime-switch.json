@@ -1,0 +1,32 @@
+{
+  "started_utc": "2026-10-07T08:42:48.911448+00:00",
+  "scope": "Hub_import_and_strategy_loading_only",
+  "before": {
+    "freqtrade": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.8-20260902T001001+0800",
+    "venv": "/opt/quant-fabric/06_services/freqtrade/venv-2026.8-20260902T001001+0800"
+  },
+  "candidate": {
+    "freqtrade": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate",
+    "venv": "/opt/quant-fabric/06_services/freqtrade/venv-2026.9-20261007-candidate"
+  },
+  "state": "ADOPTED_SCOPED_PENDING_CANONICAL_RECEPTION",
+  "live_databases_modified": false,
+  "hermes_acceptance": "NOT_CLAIMED",
+  "worker_upgraded": false,
+  "old_runtime_retained_for_recovery": true,
+  "consumer_check": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": "Running as unit: qf-ft-active-20261007.service\nFinished with result: success\nMain processes terminated with: code=exited/status=0\nService runtime: 19.356s\n"
+  },
+  "material_check": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": "Running as unit: qf-ft-active-material-20261007.service\nFinished with result: success\nMain processes terminated with: code=exited/status=0\nService runtime: 3.155s\n"
+  },
+  "after": {
+    "freqtrade": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate",
+    "venv": "/opt/quant-fabric/06_services/freqtrade/venv-2026.9-20261007-candidate"
+  },
+  "finished_utc": "2026-10-07T08:43:11.478702+00:00"
+}

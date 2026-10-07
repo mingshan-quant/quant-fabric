@@ -1,0 +1,102 @@
+{
+  "status": "QUALIFIED_WORKER134_CODE_ONLY_PUBLICATION_AND_ISOLATED_NORMALIZED_OBSERVE",
+  "reviewed_at_utc": "2026-10-07T08:52:05.515288+00:00",
+  "code_only_publish_qualified": true,
+  "package_sha256": "3b3b449fc7c7c52ccaf546499dc6f9d90f4f831c18bdf41ac39ee67247cb6cda",
+  "manifest_sha256": "6558118c868b7a08dc114a80b40917c8fd7868ed4ef87976bb2472149b5cf420",
+  "manifest_sha256_semantics": "SHA256 of exact current manifest file bytes, as required by publish_worker_release.py",
+  "manifest_identity_sha256": "a62c2270cb166a20ebda8216a67fd3825c015016feb781990db8c947932e488b",
+  "package_size_bytes": 281204,
+  "package_members": 30,
+  "source_sha256": {
+    "runtime/worker/qf_freqtrade_staged_upgrade.py": "f03d72c3ed333ece8a049b22e19d3f8a2fca3a1462518e63ec532c8a3a1cffb4",
+    "runtime/worker/local_worker_client.py": "f1cdc1cca96f12a4a2bc04280336547857971c5bb8feb3cdd16b0336fe3fc0c0",
+    "tests/test_freqtrade_staged_upgrade.py": "786cbdd45a12b6b0b58f7c6dcc3bad6cd9251b68f39a361cc87404e742d38fc7",
+    "runtime/hub/safe_task_ingestion.py": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "P1": 0,
+  "P2": 0,
+  "source_review": {
+    "status": "PASS",
+    "scope": "Guard-only helper change and VERSION134; no whole-project requalification"
+  },
+  "normalized_envelope_proof": {
+    "status": "PASS_ISOLATED_ACTUAL_FUNCTION_BODY",
+    "input_params": {
+      "versioned_upgrade": {
+        "observe_only": true
+      }
+    },
+    "output_params": {
+      "versioned_upgrade": {
+        "observe_only": true
+      },
+      "live_forbidden": true,
+      "deploy_forbidden": true
+    },
+    "method": "Execute source normalize_task body via test AST adapter; pass output through real AST-extracted Worker handler into exact ZIP helper",
+    "isolated_dependencies": [
+      "Hub governance reads and dispatch gate",
+      "research identity attachment and semantic validators",
+      "Windows platform and volume probe",
+      "Worker evidence finalizer"
+    ],
+    "negative_handler_cases": 20,
+    "production_hub_to_windows_proof": false
+  },
+  "package_review": {
+    "status": "PASS",
+    "changed_members_from133": [
+      "local_worker_client.py",
+      "qf_freqtrade_staged_upgrade.py"
+    ],
+    "checks": {
+      "30_unique_safe_nonlink_members": true,
+      "exact_manifest_members": true,
+      "all_member_hashes_sizes": true,
+      "archive_hash_size": true,
+      "source_binding": true,
+      "version134": true,
+      "preserved133_archive": true,
+      "only_helper_and_worker_changed": true,
+      "worker_version_only_delta": true,
+      "actual_normalize_task_body_envelope": true,
+      "code_only_no_policy_patch": true,
+      "packaged134_actual_handler_observe": true,
+      "observe_no_policy_or_installer_runner": true,
+      "20_negative_handler_cases_no_fallback": true,
+      "params_unchanged": true,
+      "preserved133_counterexample_reproduced": true,
+      "inputs_stable": true
+    }
+  },
+  "focused_tests": {
+    "command": "/opt/homebrew/opt/python@3.13/bin/python3.13 -B tests/test_freqtrade_staged_upgrade.py",
+    "passed": 34,
+    "failed": 0,
+    "skipped": 0,
+    "returncode": 0,
+    "unittest_seconds": 1.562
+  },
+  "worker133_failure": {
+    "preserved": true,
+    "same_envelope_rejection_reproduced": true,
+    "prior_observe_qualification_restored": false
+  },
+  "publish_script_review": {
+    "scope": "Static inspection only: exact review byte-hash bindings checked before package replacement; no handcrafted update dispatch",
+    "sha256": "b3366e75011d92f1af6f439b707b19e9b3b3f090903129c90616cb09bb9603bb",
+    "executed": false,
+    "not_qualified": "Whole publication workflow, multi-file crash atomicity, distributed exclusion, or formal governance acceptance"
+  },
+  "not_proven_not_blocking_code_only_scope": [
+    "Native Windows observe execution",
+    "Native candidate installation",
+    "Freqtrade switch or economic capability"
+  ],
+  "production_writes": false,
+  "implementation_edits": false,
+  "registry_signature": false,
+  "hermes_acceptance": false,
+  "whole_chain_pass": false
+}

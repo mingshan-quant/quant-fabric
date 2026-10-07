@@ -46,7 +46,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.132"
+VERSION = "1.1.23.134"
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -3866,6 +3866,19 @@ class LocalWorker:
         return expected in core and expected in client
 
     def _execute_install_freqtrade_native_windows(self, task_id, params):
+        if "versioned_upgrade" in params:
+            from qf_freqtrade_staged_upgrade import execute_staged_upgrade
+
+            evidence = execute_staged_upgrade(
+                task_id, params,
+                self.config.get("freqtrade_staged_upgrade", {}),
+                run_process=self._run_process,
+                worker=self,
+            )
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_install", evidence, "freqtrade_install"
+            )
+
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         node_id = self.node_id
         install_base = Path(params.get("install_path") or r"C:\quant-fabric\freqtrade")

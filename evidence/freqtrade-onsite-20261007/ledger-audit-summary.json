@@ -1,0 +1,510 @@
+{
+  "audit_script_sha256": "5779605a86aaee034a5fc3af39648824939f302e0af4f9fcfc331e6e91927293",
+  "authoritative_audit_output": "ledger-audit-20261007-v2.json",
+  "authoritative_output_sha256": "0b13f3217ee44e72bc2cd038eda878d306cbe8211b21f05f7ff84f2355795fab",
+  "capacity_caveat": "Observed latest result per task; no daily throughput extrapolation. Hub running-to-result includes upload/control overhead; command times are engine-only. Failed/partial samples retained.",
+  "capacity_last_7d_by_type": {
+    "deepseek_harness_real_research": {
+      "engine_command": {
+        "n": 0
+      },
+      "engine_returncode_counts": {},
+      "hub_running_to_result": {
+        "max_s": 67.589214,
+        "min_s": 42.485147,
+        "n": 4,
+        "p50_s": 53.546002,
+        "p95_method": "nearest_rank",
+        "p95_s": 67.589214
+      },
+      "n_results": 4,
+      "node_counts": {
+        "local-01": 4
+      },
+      "status_counts": {
+        "failed": 1,
+        "success": 3
+      }
+    },
+    "freqtrade_basic_doctor": {
+      "engine_command": {
+        "n": 0
+      },
+      "engine_returncode_counts": {},
+      "hub_running_to_result": {
+        "max_s": 104.933593,
+        "min_s": 7.471379,
+        "n": 28,
+        "p50_s": 19.832289,
+        "p95_method": "nearest_rank",
+        "p95_s": 99.074639
+      },
+      "n_results": 28,
+      "node_counts": {
+        "local-01": 28
+      },
+      "status_counts": {
+        "success": 28
+      }
+    },
+    "freqtrade_download_sample_data": {
+      "engine_command": {
+        "n": 0
+      },
+      "engine_returncode_counts": {},
+      "hub_running_to_result": {
+        "max_s": 185.332091,
+        "min_s": 22.765225,
+        "n": 14,
+        "p50_s": 62.594153,
+        "p95_method": "nearest_rank",
+        "p95_s": 185.332091
+      },
+      "n_results": 14,
+      "node_counts": {
+        "local-01": 14
+      },
+      "status_counts": {
+        "success": 14
+      }
+    },
+    "freqtrade_list_strategies": {
+      "engine_command": {
+        "n": 0
+      },
+      "engine_returncode_counts": {},
+      "hub_running_to_result": {
+        "max_s": 101.281535,
+        "min_s": 13.768159,
+        "n": 27,
+        "p50_s": 31.107086,
+        "p95_method": "nearest_rank",
+        "p95_s": 90.947364
+      },
+      "n_results": 27,
+      "node_counts": {
+        "local-01": 27
+      },
+      "status_counts": {
+        "success": 27
+      }
+    },
+    "freqtrade_min_backtest": {
+      "engine_command": {
+        "max_s": 25.436936,
+        "min_s": 25.436936,
+        "n": 1,
+        "p50_s": 25.436936,
+        "p95_method": "nearest_rank",
+        "p95_s": 25.436936
+      },
+      "engine_returncode_counts": {
+        "0": 1
+      },
+      "hub_running_to_result": {
+        "max_s": 42.066997,
+        "min_s": 42.066997,
+        "n": 1,
+        "p50_s": 42.066997,
+        "p95_method": "nearest_rank",
+        "p95_s": 42.066997
+      },
+      "n_results": 1,
+      "node_counts": {
+        "local-01": 1
+      },
+      "status_counts": {
+        "partial": 1
+      }
+    },
+    "worker_lease_continuity_canary": {
+      "engine_command": {
+        "n": 0
+      },
+      "engine_returncode_counts": {},
+      "hub_running_to_result": {
+        "max_s": 100.741819,
+        "min_s": 100.741819,
+        "n": 1,
+        "p50_s": 100.741819,
+        "p95_method": "nearest_rank",
+        "p95_s": 100.741819
+      },
+      "n_results": 1,
+      "node_counts": {
+        "local-01": 1
+      },
+      "status_counts": {
+        "success": 1
+      }
+    }
+  },
+  "counts": {
+    "asset_scoped_executions": 333,
+    "asset_scoped_mechanism_lineages": 26,
+    "backtest_task_ids_without_canonical_execution": 119,
+    "candidate_artifact_version_pairs": 43,
+    "candidate_ids": 43,
+    "canonical_distinct_task_ids_missing_results": 1,
+    "canonical_distinct_task_ids_missing_task_ledger": 101,
+    "canonical_execution_rows_without_direct_evidence_id_link": 323,
+    "canonical_execution_rows_without_evidence_index_task_link": 0,
+    "canonical_records_without_trial_link": 2,
+    "canonical_stats": {
+      "candidate_stage_count": 44,
+      "canonical_execution_count": 334,
+      "canonical_record_count": 338,
+      "classification_identity_pass": true,
+      "correction_record_count": 329,
+      "cross_execution_superseded_count": 179,
+      "current_control_plane_count": 155,
+      "duplicate_execution_snapshot_count": 120,
+      "duplicate_or_repair_rows_removed": 354,
+      "execution_trade_count_identity_pass": true,
+      "keyed_record_count": 603,
+      "non_execution_envelope_count": 4,
+      "projection_fingerprint": "66d969128d0a3818b39901291b693f6407b2c8c31dbac631afe5616d5c8c4a3f",
+      "raw_record_count": 692,
+      "schema_version": "canonical_research_evidence_projection_v2",
+      "superseded_record_count": 234,
+      "terminal_record_count": 458,
+      "trade_count_unknown_execution_count": 4,
+      "trade_producing_execution_count": 325,
+      "zero_trade_execution_count": 5
+    },
+    "completion_evidence_classes": {
+      "completion_not_independently_established": 24,
+      "explicit_engine_export_eligible": 36,
+      "successful_task_plus_structured_count_not_native_export_revalidated": 274
+    },
+    "current_task_backtest_count": 214,
+    "current_task_backtest_statuses": {
+      "completed": 110,
+      "expired": 1,
+      "failed": 87,
+      "partial": 11,
+      "stale_claim": 5
+    },
+    "executions_missing_artifact_hash": 272,
+    "executions_missing_candidate_id": 271,
+    "extra_result_rows_per_task_not_proven_duplicate_execution": 2560,
+    "forward_candidate": 0,
+    "independent_oos_completion": "NOT_ESTABLISHED; no protected return read/analysis",
+    "known_quarantined_physical_lines": 2,
+    "live_readiness": {
+      "authorization_scope_exists": false,
+      "forward_candidate": 0,
+      "gates_passed": 0,
+      "gates_total": 6,
+      "live_canary_first_trade": false,
+      "live_canary_total_trades": 0,
+      "ready": false,
+      "verified_positive": 0
+    },
+    "mechanism_independence_caveat": "Existing family classifier, not verified statistical independence. One additional out-of-scope incomplete pair identity is not promoted to a 27th strategy.",
+    "missing_result_task_ids": [
+      "matrix-l02-futures-btc-15m-bt-003"
+    ],
+    "parameter_executions": 195,
+    "raw_results": 6733,
+    "result_task_ids": 4173,
+    "results_without_tasks": 1978,
+    "state_trial_rows": 336,
+    "task_ids": 2291,
+    "tasks_without_results": 96,
+    "trial_non_execution_envelopes": 3,
+    "trial_rows": 802,
+    "unique_trial_ids": 766,
+    "unknown_parse_errors": 0,
+    "verified_positive": 0
+  },
+  "coverage_caveat": "Only listed current retained 14_ledgers files. No rotated archive, native export, protected OOS return series or DB payload coverage. Per-file stable, not cross-file transaction-atomic. Source absence is not proof of lost original evidence.",
+  "cutoff_asia_shanghai": "2026-10-07T16:16:33.136863+08:00",
+  "earlier_output": "ledger-audit-20261007.json retained; superseded by v2 for summary",
+  "git_action": "No git add, commit, or production write performed. Both large derived outputs remain local.",
+  "historical_market_window": [
+    "20250601",
+    "20260829"
+  ],
+  "most_important_next_gap": "Original results qualification/terminal-state coverage is newer than structured/trial projection. Main integration must retain the 4240 INVALID as an explicit failed/unabsorbed terminal record and distinguish 336 trial records from 333 in-scope economic executions; do not rerun, relax max_trades, promote exposed samples, or equate returncode 0 with economic acceptance.",
+  "preserved_results": [
+    {
+      "in_canonical_executions": true,
+      "original_trial_classifications": [
+        "ECONOMIC_REJECT"
+      ],
+      "qualification": {
+        "canonical_sha256": "8c27a9c0f3110471f155f5fe45d9e1d707fa9bb0f41121b2267dd6b758ee3a86",
+        "complete": true,
+        "contract": {
+          "evidence_class": "development",
+          "max_trades": 1000
+        },
+        "contract_sha256": "bee23876fe3b5d85863682217582a231c14f49567c22f51d50239f0aa50bd8f2",
+        "count": {
+          "declared": 846,
+          "emitted": 846,
+          "observed": 846
+        },
+        "evidence_class": "development",
+        "independent_acceptance": false,
+        "input_sha256": "277297d0469d29b6ac597d1341403337a1d1b56c6187374d13860476d182f128",
+        "live_trading_authorized": false,
+        "oos_promotion_eligible": false,
+        "status": "VALID",
+        "valid": true
+      },
+      "result_timestamp": "2026-09-29T01:37:07.648970+00:00",
+      "task_id": "economic-loop-c01-finite-governed-successor-08-run-01-trial-001"
+    },
+    {
+      "in_canonical_executions": false,
+      "original_trial_classifications": [],
+      "qualification": {
+        "canonical_sha256": "73fb461ae7e082b631914bd21f2fa3760dedfdc0dcb66b9e9d4c5028ee87f5b6",
+        "complete": false,
+        "contract": {
+          "evidence_class": "development",
+          "max_trades": 1000
+        },
+        "contract_sha256": "0bd1f9b4c5d4e6c12395cbb545c5e4e9c06dcf1bfa22f099b7ded894745fbf87",
+        "count": {
+          "declared": null,
+          "emitted": 0,
+          "observed": 4240
+        },
+        "evidence_class": "development",
+        "independent_acceptance": false,
+        "input_sha256": null,
+        "live_trading_authorized": false,
+        "oos_promotion_eligible": false,
+        "status": "INVALID",
+        "valid": false
+      },
+      "result_timestamp": "2026-09-30T20:07:03.078136+00:00",
+      "task_id": "economic-loop-c01-finite-governed-successor-10-run-02-trial-001"
+    }
+  ],
+  "source_hashes": [
+    {
+      "bytes": 15312,
+      "hash_scope": "full_file",
+      "mtime_ns": 1785040360063701055,
+      "path": "/opt/quant-fabric/10_scripts/canonical_research_evidence.py",
+      "sha256": "6d6b44c03e19fe447ed67a0a41fcb1d8eb6a2c293f7e5aa3a42408a94f141fac"
+    },
+    {
+      "bytes": 10626,
+      "hash_scope": "full_file",
+      "mtime_ns": 1787897617293233096,
+      "path": "/opt/quant-fabric/10_scripts/jsonl_safe_reader.py",
+      "sha256": "606094b64ef344a7693f2f7816345ed504c553cff6e5a717fa4188f2d606c876"
+    },
+    {
+      "bytes": 7082,
+      "hash_scope": "full_file",
+      "mtime_ns": 1784776841691578426,
+      "path": "/opt/quant-fabric/10_scripts/canonical_research_evidence_projector.py",
+      "sha256": "42a8844b2989bbff775fc74f04abb379651427f8e8fff3727c26983b82e3e056"
+    },
+    {
+      "bytes": 90864,
+      "hash_scope": "full_file",
+      "mtime_ns": 1788661300150734918,
+      "path": "/opt/quant-fabric/10_scripts/strategy_family_proposer.py",
+      "sha256": "acbf5e1dd02efc5c6a49401e9591b9fc9062e57d1af0e0546e8f0c3a0560850a"
+    },
+    {
+      "bytes": 3247,
+      "hash_scope": "full_file",
+      "mtime_ns": 1791360896895867113,
+      "path": "/opt/quant-fabric/14_ledgers/canonical_research_evidence_state.json",
+      "sha256": "93e05299d5863cd2102bfbaad6078d83afb5f79707df88ec91f0d4060835137b"
+    },
+    {
+      "bytes": 4837,
+      "hash_scope": "full_file",
+      "mtime_ns": 1791360911216400488,
+      "path": "/opt/quant-fabric/14_ledgers/research_trial_ledger_state.json",
+      "sha256": "7e7998df36f2b0142cc5e10bc00b562542f0f224a49f6542d4dc0d1dba34777f"
+    },
+    {
+      "bytes": 5186,
+      "hash_scope": "full_file",
+      "mtime_ns": 1780306918669083286,
+      "path": "/opt/quant-fabric/14_ledgers/backtest_capacity_planner.json",
+      "sha256": "9bf77397f2617112d66564d295c4bb5aba7ae99bcdbc7cf6d09023d3933315aa"
+    },
+    {
+      "bytes": 13359382,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1790646249956845352,
+      "path": "/opt/quant-fabric/14_ledgers/structured_backtest_results.jsonl",
+      "sha256": "69d8ac41f8452c788e94605a7f6470584246bb5d3ecb8f17ce52227e5d0e16e3"
+    },
+    {
+      "bytes": 3006,
+      "hash_scope": "full_file",
+      "mtime_ns": 1783056342182278584,
+      "path": "/opt/quant-fabric/14_ledgers/execution_quality_ledger_quarantine_index.json",
+      "sha256": "527bd5e95b3a3a56c5779b8296e0b2e33151e2e9cef32d706ae86a8b1ae350a6"
+    },
+    {
+      "bytes": 6676185,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1790646249978846172,
+      "path": "/opt/quant-fabric/14_ledgers/execution_quality_ledger.jsonl",
+      "sha256": "ae391d9bf432cbba669ee0a0b96b73fe138a1a2f7e8c8374dc086307ee013bd5"
+    },
+    {
+      "bytes": 1081336,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1790646312704183260,
+      "path": "/opt/quant-fabric/14_ledgers/research_trial_ledger.jsonl",
+      "sha256": "26a63e26c0ce131e95b96e4c86412e91bd792292d445fbe8e02aaf05592480c5"
+    },
+    {
+      "bytes": 673,
+      "hash_scope": "full_file",
+      "mtime_ns": 1783607770862509167,
+      "path": "/opt/quant-fabric/14_ledgers/tasks_quarantine_index.json",
+      "sha256": "a95664276875b8a8eaaf0a8a2f57e85021f3d75d2ef15afbedddb30da024c2ec"
+    },
+    {
+      "bytes": 54025606,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1791359971605512638,
+      "path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "sha256": "104e18ab9fb68b7f6ee48c00278187d1f5380fbef88b5b76556e131d3f0a5656"
+    },
+    {
+      "bytes": 1024,
+      "hash_scope": "full_file",
+      "mtime_ns": 1783091486639844997,
+      "path": "/opt/quant-fabric/14_ledgers/results_quarantine_index.json",
+      "sha256": "9570c0a9310ae420c87dd89c6a369c3096534d7761e8488f544beae57d1ad26c"
+    },
+    {
+      "bytes": 621424219,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1791359971572511409,
+      "path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "sha256": "b50eb6247b6f6375b2fcb389e0b179dca53511457b227924048acbf655080523"
+    },
+    {
+      "bytes": 13069948,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1791359969803445541,
+      "path": "/opt/quant-fabric/14_ledgers/evidence_index.jsonl",
+      "sha256": "1badb335e1f92d3c56a9895f432fa0546681fcc7e933d849246fee3d775046e0"
+    },
+    {
+      "bytes": 551000,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1784371862016575342,
+      "path": "/opt/quant-fabric/14_ledgers/dry_run_lifecycle_absorption_manifest.jsonl",
+      "sha256": "84ca7a080e9b0c1a8889236a43466d0fa5dc9e2508ea70b1e87057be7fded7ca"
+    },
+    {
+      "bytes": 1027999,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1791360012841049237,
+      "path": "/opt/quant-fabric/14_ledgers/live_canary_ledger.jsonl",
+      "sha256": "38ffa6f7ea0ef6bd4d6565b7f260ce816a347454a0b2e1d398ca9a1a5c15cb8b"
+    },
+    {
+      "bytes": 2227,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1781116124413258406,
+      "path": "/opt/quant-fabric/14_ledgers/live_small_ledger.jsonl",
+      "sha256": "6963c9336d4d7db4744f7d767b57d77b9c42035ca13694f0b8d0172af02611b4"
+    },
+    {
+      "bytes": 406621,
+      "hash_scope": "initial_size_prefix",
+      "mtime_ns": 1791360014066094885,
+      "path": "/opt/quant-fabric/14_ledgers/live_small_readiness_ledger.jsonl",
+      "sha256": "51d35eb60de6edf0e4cf72a0a6cc1c2c2969ab372822d80c3127b73e07d2141d"
+    }
+  ],
+  "status": "READ_ONLY_AUDIT_COMPLETE_NOT_PRODUCTION_ACCEPTANCE",
+  "time_windows": {
+    "canonical_executions": {
+      "all_rows": 334,
+      "first_utc": "2026-05-25T12:57:05.602291+00:00",
+      "future_timestamps": 0,
+      "known_timestamp_rows": 194,
+      "last_24h": 0,
+      "last_7d": 0,
+      "last_utc": "2026-09-29T01:37:02.657127+00:00",
+      "timestamp_field": "canonical_observed_at",
+      "unknown_or_naive": 140
+    },
+    "latest_results": {
+      "all_rows": 4173,
+      "first_utc": "2026-06-18T13:41:06.678206+00:00",
+      "future_timestamps": 0,
+      "known_timestamp_rows": 4173,
+      "last_24h": 11,
+      "last_7d": 76,
+      "last_utc": "2026-10-07T07:59:31.045623+00:00",
+      "timestamp_field": "timestamp",
+      "unknown_or_naive": 0
+    },
+    "raw_results": {
+      "all_rows": 6733,
+      "first_utc": "2026-06-18T13:00:39+00:00",
+      "future_timestamps": 0,
+      "known_timestamp_rows": 6733,
+      "last_24h": 11,
+      "last_7d": 77,
+      "last_utc": "2026-10-07T07:59:31.045623+00:00",
+      "timestamp_field": "timestamp",
+      "unknown_or_naive": 0
+    },
+    "raw_structured": {
+      "all_rows": 692,
+      "first_utc": "2026-05-25T12:57:05.602291+00:00",
+      "future_timestamps": 0,
+      "known_timestamp_rows": 427,
+      "last_24h": 0,
+      "last_7d": 0,
+      "last_utc": "2026-09-29T01:37:02.657127+00:00",
+      "timestamp_field": "timestamp",
+      "unknown_or_naive": 265
+    },
+    "task_created": {
+      "all_rows": 2291,
+      "first_utc": "2026-07-01T08:35:24.388155+00:00",
+      "future_timestamps": 0,
+      "known_timestamp_rows": 2284,
+      "last_24h": 11,
+      "last_7d": 75,
+      "last_utc": "2026-10-07T07:58:42.678235+00:00",
+      "timestamp_field": "created_at",
+      "unknown_or_naive": 7
+    },
+    "trial_append": {
+      "all_rows": 802,
+      "first_utc": "2026-07-12T11:05:27.686013+00:00",
+      "future_timestamps": 0,
+      "known_timestamp_rows": 802,
+      "last_24h": 0,
+      "last_7d": 0,
+      "last_utc": "2026-09-29T01:45:12.705245+00:00",
+      "timestamp_field": "recorded_at",
+      "unknown_or_naive": 0
+    }
+  },
+  "verification": {
+    "all_sources_stable_during_own_read": true,
+    "canonical_fingerprints_match": true,
+    "canonical_partition": true,
+    "development_negative_846_preserved": true,
+    "invalid_4240_preserved": true,
+    "narrow_tests_pass": true,
+    "script_matches_final_audit": true,
+    "script_matches_test": true,
+    "trial_partition": true
+  }
+}

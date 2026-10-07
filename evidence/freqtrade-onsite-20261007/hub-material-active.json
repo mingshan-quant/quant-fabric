@@ -1,0 +1,38 @@
+{
+  "at_utc": "2026-10-07T08:43:11.285035+00:00",
+  "scope": "synthetic_engineering_only",
+  "producer_path": "/opt/quant-fabric/10_scripts/research_artifact_revision_producer.py",
+  "producer_sha256": "30acc08c5be279f2b641895a839307645a9ccee4dd825687a3e3ccb1a74fe658",
+  "fixture_sha256": "8614c0397029b6f84884414da6dc67a41ce30b90f2fcfb04fc065a006e3486e7",
+  "netns": "net:[4026532229]",
+  "pid1_netns": "net:[4026531994]",
+  "results": {
+    "active": {
+      "rows": [
+        [
+          1767229200000,
+          2.0,
+          3.0,
+          1.0,
+          2.5,
+          11.0
+        ],
+        [
+          1767232800000,
+          3.0,
+          4.0,
+          2.0,
+          3.5,
+          12.0
+        ]
+      ],
+      "expected_match": true,
+      "negatives": {
+        "missing_column": true
+      },
+      "effective_reader": "/opt/quant-fabric/06_services/freqtrade/venv/bin/python"
+    }
+  },
+  "passed": true,
+  "root_mount_read_only": true
+}

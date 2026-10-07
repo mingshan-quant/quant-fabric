@@ -1,0 +1,75 @@
+{
+  "at_utc": "2026-10-07T08:42:49.067713+00:00",
+  "type": "engineering_runtime_compatibility_not_economic_evidence",
+  "source": "/opt/quant-fabric/10_scripts/strategy_research_frontend.py",
+  "source_sha256": "2f34cc33be17fd5c1d6d3f90b747824639c22a7117d0131f60cd341a7eeb092a",
+  "network_namespace": "net:[4026532229]",
+  "mount_namespace": "mnt:[4026532289]",
+  "original_network_namespace": "net:[4026531994]",
+  "runtimes": {
+    "active": {
+      "venv": "/opt/quant-fabric/06_services/freqtrade/venv",
+      "commands": {
+        "version": {
+          "exit": 0,
+          "stdout": "Operating System:\tLinux-5.10.134-19.3.1.al8.x86_64-x86_64-with-glibc2.32\nPython Version:\t\tPython 3.11.15\nCCXT Version:\t\t4.5.84\n\nFreqtrade Version:\tfreqtrade 2026.9\n",
+          "stderr": ""
+        },
+        "pip_check": {
+          "exit": 0,
+          "stdout": "No broken requirements found.\n",
+          "stderr": ""
+        },
+        "loaded": {
+          "exit": 0,
+          "stdout": "{\"prefix\": \"/opt/quant-fabric/06_services/freqtrade/venv-2026.9-20261007-candidate\", \"module\": \"/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/__init__.py\", \"version\": \"2026.9\", \"ccxt\": \"4.5.84\", \"pandas\": \"3.0.6\"}\n",
+          "stderr": ""
+        }
+      },
+      "consumer_checks": [
+        {
+          "path": "/opt/quant-fabric/11_packages/strategy_family_candidates/BNBAroonVolatilityTransitionV1.py",
+          "sha256": "dabff0e683a283635d076fdfddd1b29c1be115c3dcfc00cd6509dd0713280e0b",
+          "class": "BNBAroonVolatilityTransitionV1",
+          "result": {
+            "python_compile": true,
+            "ast_safe": true,
+            "ast_errors": [],
+            "freqtrade_load_checked": true,
+            "freqtrade_returncode": 0,
+            "freqtrade_class_detected": true,
+            "freqtrade_detection_source": "list_strategies_one_column",
+            "freqtrade_duplicate_name": false,
+            "stdout_tail": "BNBAroonVolatilityTransitionV1\n",
+            "stderr_tail": "2026-10-07 16:42:56,286 - freqtrade - INFO - freqtrade 2026.9\n2026-10-07 16:42:56,809 - numexpr.utils - INFO - NumExpr defaulting to 2 threads.\n2026-10-07 16:43:01,200 - freqtrade.configuration.configuration - INFO - Parameter --no-color detected ...\n2026-10-07 16:43:01,202 - freqtrade.loggers - INFO - Logfile configured\n2026-10-07 16:43:01,203 - freqtrade.loggers - INFO - Verbosity set to 0\n2026-10-07 16:43:01,204 - freqtrade.configuration.configuration - INFO - Using user-data directory: \n/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-strategy-load-347qq8i4/user_data ...\n2026-10-07 16:43:01,204 - freqtrade.configuration.configuration - INFO - Using data directory: \n/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-strategy-load-347qq8i4/user_data/data ...\n2026-10-07 16:43:01,206 - freqtrade.configuration.config_validation - INFO - Validating configuration ...\n",
+            "passed": true,
+            "classification": "LOADABLE"
+          }
+        },
+        {
+          "path": "/opt/quant-fabric/11_packages/strategy_family_candidates/BNBBasisDislocationRelativeValueReversionV1.py",
+          "sha256": "d315158ebf32bc62a527be778ced88f31b8de0162deed4a6ca515fb0b19296a9",
+          "class": "BNBBasisDislocationRelativeValueReversionV1",
+          "result": {
+            "python_compile": true,
+            "ast_safe": true,
+            "ast_errors": [],
+            "freqtrade_load_checked": true,
+            "freqtrade_returncode": 0,
+            "freqtrade_class_detected": true,
+            "freqtrade_detection_source": "list_strategies_one_column",
+            "freqtrade_duplicate_name": false,
+            "stdout_tail": "BNBBasisDislocationRelativeValueReversionV1\n",
+            "stderr_tail": "2026-10-07 16:43:02,774 - freqtrade - INFO - freqtrade 2026.9\n2026-10-07 16:43:03,268 - numexpr.utils - INFO - NumExpr defaulting to 2 threads.\n2026-10-07 16:43:06,896 - freqtrade.configuration.configuration - INFO - Parameter --no-color detected ...\n2026-10-07 16:43:06,898 - freqtrade.loggers - INFO - Logfile configured\n2026-10-07 16:43:06,899 - freqtrade.loggers - INFO - Verbosity set to 0\n2026-10-07 16:43:06,900 - freqtrade.configuration.configuration - INFO - Using user-data directory: \n/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-strategy-load-gr421mcl/user_data ...\n2026-10-07 16:43:06,901 - freqtrade.configuration.configuration - INFO - Using data directory: \n/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-strategy-load-gr421mcl/user_data/data ...\n2026-10-07 16:43:06,902 - freqtrade.configuration.config_validation - INFO - Validating configuration ...\n",
+            "passed": true,
+            "classification": "LOADABLE"
+          }
+        }
+      ]
+    }
+  },
+  "no_production_pointer_changed": true,
+  "passed": true,
+  "active_identity_match": true,
+  "root_mount_read_only": true
+}
