@@ -1,0 +1,280 @@
+{
+  "schema": "quant-fabric/installed-report-r14-readonly-verification/1",
+  "status": "PASS_ACTUAL_INSTALLED_BRIDGE_AND_SOURCE_POINTER",
+  "at_utc": "2026-10-07T02:21:59.068052+00:00",
+  "pid": 3607710,
+  "interpreter": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+  "identity": {
+    "spec_id": "74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595",
+    "generation": "new",
+    "files": {
+      "operating_report.py": {
+        "sha256": "f3f803834988d36ffe530380d8436cd8a68cee22bb1b2ef38e27d02d82c46ed7",
+        "size_bytes": 105470
+      },
+      "reporting_dimensions.py": {
+        "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+        "size_bytes": 42065
+      },
+      "reporting_evidence.py": {
+        "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+        "size_bytes": 33709
+      },
+      "reporting_front.py": {
+        "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+        "size_bytes": 14283
+      },
+      "reporting_snapshot.py": {
+        "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+        "size_bytes": 71248
+      }
+    },
+    "source_paths": {
+      "operating_report.py": "/opt/quant-fabric/10_scripts/.qf-report-closure/74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595/generations/new/operating_report.py",
+      "reporting_dimensions.py": "/opt/quant-fabric/10_scripts/.qf-report-closure/74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595/generations/new/reporting_dimensions.py",
+      "reporting_evidence.py": "/opt/quant-fabric/10_scripts/.qf-report-closure/74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595/generations/new/reporting_evidence.py",
+      "reporting_front.py": "/opt/quant-fabric/10_scripts/.qf-report-closure/74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595/generations/new/reporting_front.py",
+      "reporting_snapshot.py": "/opt/quant-fabric/10_scripts/.qf-report-closure/74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595/generations/new/reporting_snapshot.py"
+    },
+    "semantics": "VERIFIED_BYTES_CAPTURED_BEFORE_EXECUTION_NOT_NEW_ACCEPTANCE"
+  },
+  "original_report_hashes_before_after": {
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/current.json": "24ddf5d6bc8fb4fde36301e1226a3baa8d6a53e263bac6ac2d115036b69434e5",
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/seal.json": "274c0f7ffe38d808a60d2f0f83104c044dbc12875c267b38cc0ee691f43457d3",
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/delivery.json": "b60f67b43fe12b825539dbdc6e2539d46448fcc67a5f9532f5db2d4b47b8e748",
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/delivery_message.md": "f502523bdfabdc99b7d9e866df0c65958fe008de4f5ee0b3c86dc3f0b4a9df03",
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/revisions/0001.json": "3f5f07ec15dfaeb801944ece58105aecb28e95fd659511eed2ba3b35a2992e7a",
+    "04_reports/operating_daily/qf-daily-20261007-bj0600/revisions/0001.md": "f502523bdfabdc99b7d9e866df0c65958fe008de4f5ee0b3c86dc3f0b4a9df03"
+  },
+  "input_pointer": {
+    "source_bindings": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/source-bindings.json",
+      "sha256": "e3acd54a51c8a786130cea1d7c3551144ea702938397a04ee3face739800364b"
+    }
+  },
+  "source_projection": {
+    "schema": "quant-fabric/report-source-context/1",
+    "status": "READ",
+    "records": [
+      {
+        "id": "runtime825a",
+        "kind": "runtime_state_return",
+        "source": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/runtime825a.json",
+          "sha256": "ab25aba4c651bdfd5963b49c99048e6113bbe12eb85cad1fd2726e0518e0f9d7"
+        },
+        "status": "SOURCE_REPORTED_OBSERVATION",
+        "value": {
+          "status": "OBSERVED_WITH_GAPS",
+          "snapshot_identity": "8d38beae7494f01b422f011edb8b3bc1c6d1a2a7832f9e158c56fd445f7e5efc"
+        },
+        "event_at": null,
+        "known_at": null,
+        "observed_at": "2026-10-06T14:30:24.767954+00:00",
+        "fact_scope": "SOURCE_REPORTED_NOT_REVERIFIED",
+        "independent_acceptance": false,
+        "is_closed_window_total": false,
+        "changes_canonical_metrics": false,
+        "source_reads": {
+          "canonical": {
+            "collection_at": "2026-10-06T14:30:24.767887+00:00",
+            "coverage_complete": false,
+            "event_at": null,
+            "hash_kind": "OBSERVATION",
+            "projection_sha256": "669a31f158809fa2bc73b9a39b97e74cdc18df4b40e393cf35eea2aa9d91f393",
+            "reason": "CANONICAL_READONLY_OPEN_OR_QUERY_UNAVAILABLE",
+            "received_at": null,
+            "sha256": "669a31f158809fa2bc73b9a39b97e74cdc18df4b40e393cf35eea2aa9d91f393",
+            "source_observed_at": "2026-10-06T14:30:24.767887+00:00",
+            "status": "UNKNOWN",
+            "version": "readonly_sources_r4"
+          },
+          "programs": {
+            "collection_at": "2026-10-06T14:30:24.756910+00:00",
+            "coverage_complete": false,
+            "event_at": "2026-10-06T05:55:22.145162+00:00",
+            "hash_kind": "RAW_FILE",
+            "projection_sha256": "33e45c8ae5d2e186890921a680f477d7ccc1f4b3425130e9728aab723ed52d09",
+            "reason": "UNKNOWN",
+            "received_at": null,
+            "sha256": "d22dc7b70511ce034bde8225f161f0b796bcf3b89820b3058c8966c4f41e776a",
+            "source_observed_at": "2026-10-06T14:30:24.756910+00:00",
+            "status": "READ",
+            "version": "readonly_sources_r4"
+          },
+          "report_summary": {
+            "collection_at": null,
+            "coverage_complete": false,
+            "event_at": null,
+            "hash_kind": "UNKNOWN",
+            "projection_sha256": null,
+            "reason": "SOURCE_NOT_CONNECTED",
+            "received_at": null,
+            "sha256": null,
+            "source_observed_at": null,
+            "status": "NOT_CONNECTED",
+            "version": "UNKNOWN"
+          },
+          "services": {
+            "collection_at": "2026-10-06T14:30:24.399179+00:00",
+            "coverage_complete": false,
+            "event_at": "2026-10-06T14:30:24.399179+00:00",
+            "hash_kind": "OBSERVATION",
+            "projection_sha256": "3b77bde7235e43facd46fbdfd4646593c78b76816afd2b61274d1da0bcc614f7",
+            "reason": "UNKNOWN",
+            "received_at": null,
+            "sha256": "3b77bde7235e43facd46fbdfd4646593c78b76816afd2b61274d1da0bcc614f7",
+            "source_observed_at": "2026-10-06T14:30:24.399179+00:00",
+            "status": "READ",
+            "version": "original_is_active_adapter_r3"
+          },
+          "supply": {
+            "collection_at": "2026-10-06T14:30:24.767489+00:00",
+            "coverage_complete": false,
+            "event_at": "2026-10-01T14:15:44.811783+00:00",
+            "hash_kind": "RAW_FILE",
+            "projection_sha256": "4b284dcd77f166540222aeec8557a66f90683dfff25d44a4068b7cd810428711",
+            "reason": "UNKNOWN",
+            "received_at": null,
+            "sha256": "08fc80daa9e96308a88d906fb3c7e10488d4ade63912c97be1d5c48776a42d2b",
+            "source_observed_at": "2026-10-06T14:30:24.767489+00:00",
+            "status": "READ",
+            "version": "readonly_sources_r4"
+          },
+          "workers": {
+            "collection_at": "2026-10-06T14:30:24.744154+00:00",
+            "coverage_complete": false,
+            "event_at": null,
+            "hash_kind": "RAW_FILE",
+            "projection_sha256": "c9e4173c2eb7b1f2715941e6f68587343b4c9163752bbbd2fb509993e77893cf",
+            "reason": "UNKNOWN",
+            "received_at": null,
+            "sha256": "806b2d74144d13b8839a3bac55b6b825d85a4fed3e0c3687d7540d5ad8a605ca",
+            "source_observed_at": "2026-10-06T14:30:24.744154+00:00",
+            "status": "READ",
+            "version": "readonly_sources_r4"
+          }
+        },
+        "scope": "BOUNDED_ALLOWLISTED_STATE_AND_HEADERS_NOT_FINANCIAL_OR_ALL_HISTORY",
+        "successful_read_completed_at": "2026-10-07T02:21:59.065414+00:00",
+        "period": "OBSERVATION_CONTEXT_NOT_EVENT_OR_CLOSED_WINDOW"
+      },
+      {
+        "id": "receiver-current",
+        "kind": "receiver_install",
+        "source": {
+          "path": "04_reports/github_delivery_receiver_install/receipt.json",
+          "sha256": "e1a75043ef4204cbe676bb619320cc540050e488d86d1898e97f90c4fe80a945"
+        },
+        "status": "SOURCE_REPORTED",
+        "value": {
+          "status": "COMMITTED",
+          "transaction": "2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3",
+          "regression_verified": null
+        },
+        "event_at": "2026-10-06T14:18:05.096955+00:00",
+        "known_at": null,
+        "observed_at": null,
+        "fact_scope": "SOURCE_REPORTED_NOT_REVERIFIED",
+        "independent_acceptance": false,
+        "is_closed_window_total": false,
+        "changes_canonical_metrics": false,
+        "scope": "SPECIFIC_REPORTED_FORWARD_CAS_NOT_CURRENT_RUNTIME_OR_ACCEPTANCE",
+        "successful_read_completed_at": "2026-10-07T02:21:59.066067+00:00",
+        "period": "ARRIVAL_UNBOUND_SOURCE_CONTEXT_ONLY"
+      },
+      {
+        "id": "owner-specific-source24",
+        "kind": "owner_fee_source",
+        "source": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/owner-fee-source.json",
+          "sha256": "0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5"
+        },
+        "status": "SOURCE_REPORTED",
+        "value": {
+          "status": "SPECIFIC_OWNER_APPROVAL_SOURCE_REPORTED",
+          "approval_message_id": "Sentinel_0dd045ae9c8881918ef82bdeeb4eb9c2",
+          "proposal_message_id": "Sentinel_2c7027180a348191aa7e850c7965be35",
+          "maximum_cny": "3.00",
+          "maximum_physical_requests": 1,
+          "expires_at": "2026-10-07T04:00:00+00:00",
+          "native_transcript_independently_fetched": false,
+          "actual_paid_cny": null,
+          "resource_grant": "UNKNOWN",
+          "remaining_funds": "UNKNOWN"
+        },
+        "event_at": "2026-10-06T19:47:52+00:00",
+        "known_at": null,
+        "observed_at": null,
+        "fact_scope": "SOURCE_REPORTED_NOT_REVERIFIED",
+        "independent_acceptance": false,
+        "is_closed_window_total": false,
+        "changes_canonical_metrics": false,
+        "scope": "Source24 fixed target acceptance and finite research resource applicability governance only",
+        "successful_read_completed_at": "2026-10-07T02:21:59.066505+00:00",
+        "period": "ARRIVAL_UNBOUND_SOURCE_CONTEXT_ONLY"
+      }
+    ],
+    "reads": {
+      "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/source-bindings.json": {
+        "status": "READ",
+        "sha256": "e3acd54a51c8a786130cea1d7c3551144ea702938397a04ee3face739800364b",
+        "size_bytes": 1278,
+        "successful_read_completed_at": "2026-10-07T02:21:59.065091+00:00",
+        "clock": "ACTUAL_READER_CLOCK",
+        "event_at": null,
+        "source_clock_semantics": "READ_NOT_EVENT_OR_ARRIVAL"
+      },
+      "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/runtime825a.json": {
+        "status": "READ",
+        "sha256": "ab25aba4c651bdfd5963b49c99048e6113bbe12eb85cad1fd2726e0518e0f9d7",
+        "size_bytes": 9756,
+        "successful_read_completed_at": "2026-10-07T02:21:59.065414+00:00",
+        "clock": "ACTUAL_READER_CLOCK",
+        "event_at": null,
+        "source_clock_semantics": "READ_NOT_EVENT_OR_ARRIVAL"
+      },
+      "04_reports/github_delivery_receiver_install/receipt.json": {
+        "status": "READ",
+        "sha256": "e1a75043ef4204cbe676bb619320cc540050e488d86d1898e97f90c4fe80a945",
+        "size_bytes": 746,
+        "successful_read_completed_at": "2026-10-07T02:21:59.066067+00:00",
+        "clock": "ACTUAL_READER_CLOCK",
+        "event_at": null,
+        "source_clock_semantics": "READ_NOT_EVENT_OR_ARRIVAL"
+      },
+      "04_reports/github_delivery_receiver_install/transaction-2b2ca3056512f5d1099d0bee3c93b88209bfddccd5fcf5075dbd5c1ba21a64f3.json": {
+        "status": "READ",
+        "sha256": "66a3d0360248cb2d375bed40cbe28fdaa08d47307f9b28944a77601cf172af97",
+        "size_bytes": 5771,
+        "successful_read_completed_at": "2026-10-07T02:21:59.066282+00:00",
+        "clock": "ACTUAL_READER_CLOCK",
+        "event_at": null,
+        "source_clock_semantics": "READ_NOT_EVENT_OR_ARRIVAL"
+      },
+      "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/owner-fee-source.json": {
+        "status": "READ",
+        "sha256": "0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5",
+        "size_bytes": 1422,
+        "successful_read_completed_at": "2026-10-07T02:21:59.066505+00:00",
+        "clock": "ACTUAL_READER_CLOCK",
+        "event_at": null,
+        "source_clock_semantics": "READ_NOT_EVENT_OR_ARRIVAL"
+      }
+    },
+    "scope": "EXPLICIT_REPORT_SOURCES_NOT_ALL_MISSION",
+    "full_mission_coverage_complete": false,
+    "canonical_metrics_changed": false,
+    "index": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/source-bindings.json",
+      "sha256": "e3acd54a51c8a786130cea1d7c3551144ea702938397a04ee3face739800364b"
+    },
+    "bytes_read": 18973,
+    "report_id": "qf-daily-20261007-bj0600",
+    "as_of": "2026-10-06T22:00:00+00:00"
+  },
+  "network_socket_blocked": true,
+  "send_generate_collect_called": false,
+  "formal_acceptance_created": false,
+  "natural_next_0600_0605": "PENDING"
+}

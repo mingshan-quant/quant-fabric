@@ -1,0 +1,9 @@
+TimeoutStartUSec=1min
+Result=success
+ExecMainStartTimestamp=Wed 2026-10-07 10:21:37 CST
+ExecMainExitTimestamp=Wed 2026-10-07 10:21:37 CST
+ExecMainPID=3607612
+ExecMainStatus=0
+ReadWritePaths=/opt/quant-fabric/10_scripts /opt/quant-fabric/14_ledgers
+PrivateNetwork=yes
+ProtectSystem=strict

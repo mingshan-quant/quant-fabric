@@ -1,0 +1,46 @@
+{
+  "at_utc": "2026-10-07T02:23:21.622134+00:00",
+  "generator_cron": [
+    "0 6 * * * /opt/quant-fabric/10_scripts/daily_report.sh >> /opt/quant-fabric/05_logs/cron/daily_report.log 2>&1"
+  ],
+  "delivery": {
+    "id": "fa3182fe5911",
+    "name": "daily-report-v6-bj-0605-delivery",
+    "enabled": true,
+    "no_agent": true,
+    "schedule": {
+      "display": "5 6 * * *",
+      "expr": "5 6 * * *",
+      "kind": "cron"
+    },
+    "state": "scheduled",
+    "script": "daily_report_deliver_existing.sh",
+    "last_run_at": "2026-10-07T06:05:46.896134+08:00",
+    "last_status": "ok",
+    "next_run_at": "2026-10-08T06:05:00+08:00",
+    "last_dispatch": {
+      "scheduled_at": "2026-10-07T06:05:00+08:00",
+      "dispatched_at": "2026-10-07T06:05:31.642026+08:00",
+      "lateness_seconds": 31.6,
+      "kind": "on_time"
+    },
+    "last_error": null,
+    "last_delivery_error": null
+  },
+  "wrappers": {
+    "10_scripts/daily_report.sh": {
+      "size_bytes": 2262,
+      "sha256": "23542ab23dbdfa3439adf9e926803befddf1e5e021cdc87d43adf76935498d40"
+    },
+    "10_scripts/daily_report_v6.py": {
+      "size_bytes": 69839,
+      "sha256": "5625da72bd146f171c5e78d8f8d7849fa42617fa44944a98bdc8c8e8ae9e6474"
+    },
+    "09_configs/hermes/scripts/daily_report_deliver_existing.sh": {
+      "size_bytes": 412,
+      "sha256": "8188c2728b24f90a5b8af1e3bb5ddca9b6a08e2a62a27902b8ca9fba429eeb9e"
+    }
+  },
+  "natural_r14_generation_delivery": "PENDING",
+  "job_changed_or_invoked": false
+}

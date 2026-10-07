@@ -1,0 +1,233 @@
+{
+  "schema": "quant-fabric/onsite-evidence-manifest/1",
+  "files": [
+    {
+      "path": "CAPACITY_AFTER.txt",
+      "size_bytes": 123,
+      "sha256": "45f900d90fe82e958f694a7020a7978aca16dbbc6a902c7ea333556843c35d9f"
+    },
+    {
+      "path": "CURRENT_REPORT_SOURCE_READBACK.json",
+      "size_bytes": 9897,
+      "sha256": "ff15e1207287d589c8a6c1c3482de41ed5aa5b36b306ef7b5f5493787a61f6c4"
+    },
+    {
+      "path": "GOOGLE_SOURCE_RECEIPT.json",
+      "size_bytes": 701,
+      "sha256": "fdce68637032e591c5be8faceb95d023fed17d72016b465f5b06b1d017930a1d"
+    },
+    {
+      "path": "QUALIFICATION_CHECKPOINT.md",
+      "size_bytes": 1792,
+      "sha256": "4bd31c22262282d7a2c37c70e3cdf340c3c5c0024f907075ade894557d70be02"
+    },
+    {
+      "path": "RECEIVED.md",
+      "size_bytes": 1957,
+      "sha256": "91ddc12e2051e139aa4971218bf848ed61cb2e94f390865f74969cb968d1814c"
+    },
+    {
+      "path": "REPORT_R13_REPLAY_RESULT.json",
+      "size_bytes": 2564,
+      "sha256": "a64575603fe30040064c6755e90191cbfb756b980e0169724077eea910e4e250"
+    },
+    {
+      "path": "STAGE_RETURN.md",
+      "size_bytes": 7406,
+      "sha256": "4f020f57b96c8e6b9dd152e17ab40065f2a74b166912c5f2a81a8fc6d43d1e35"
+    },
+    {
+      "path": "freeze_manifest.py",
+      "size_bytes": 1010,
+      "sha256": "bec876250e705410f00b9b72e79127ded988110c6cb72340165eb5a746f93670"
+    },
+    {
+      "path": "qualify_saved_report.py",
+      "size_bytes": 6742,
+      "sha256": "403b58e6ac3808e7ee41f801ffd1ee050f5dc17934ebaf1e8b598b98747c1ad4"
+    },
+    {
+      "path": "read_current_originals.py",
+      "size_bytes": 5517,
+      "sha256": "e2b90fa63d873fd33e3799004d6ef8b7178cdb33333a6dada0301d502016e10d"
+    },
+    {
+      "path": "report-r13/RECOVERY_RESULT.json",
+      "size_bytes": 9603,
+      "sha256": "5388a3b8ef277f1b6e8aafdbcea2c8a619653c03ce357becb7cdd42022a35461"
+    },
+    {
+      "path": "report-r13/RECOVERY_SYSTEMD_PROPERTIES.txt",
+      "size_bytes": 479,
+      "sha256": "b38db6b15f86d2128da1e90d0368668fab703231d996e129260f4d6ee9ceb207"
+    },
+    {
+      "path": "report-r13/SOURCE_CONTEXT_PREPARATION.json",
+      "size_bytes": 823,
+      "sha256": "2f73a559b3bf5c69a408b2bc5486833090204ffe6b94649895dec13f5e56beff"
+    },
+    {
+      "path": "report-r13/prepare_source_context.py",
+      "size_bytes": 2259,
+      "sha256": "9494ff42294cec911dd39a39838279c5f329cb4c6afb9a24a6960983fd2b6e33"
+    },
+    {
+      "path": "report-r13/qualify_upgrade_lab.py",
+      "size_bytes": 4605,
+      "sha256": "362e6ede93d8f6e2efa9ca65be0e595926688f7f0f803dd80c0ad84ff565e277"
+    },
+    {
+      "path": "report-r14/EXISTING_NATURAL_CONSUMERS.json",
+      "size_bytes": 1486,
+      "sha256": "b4c9546144bf898bba1c2195eb3ea491cd96e18376259d16e8decb2be26baeb9"
+    },
+    {
+      "path": "report-r14/HUB_RUNTIME_CLOSURE_VERIFIED.json",
+      "size_bytes": 439,
+      "sha256": "822e9ec26b8b8eeca223316b070ca2106bf35b76fe0d261c9080ffbd417a136a"
+    },
+    {
+      "path": "report-r14/INSTALLED_ACTIVE.json",
+      "size_bytes": 160,
+      "sha256": "1ced3bd6ccebd22bff033fe7e6a11619aade67bddead2792e94218df76fe8d4a"
+    },
+    {
+      "path": "report-r14/INSTALLED_DESCRIPTOR.json",
+      "size_bytes": 5530,
+      "sha256": "d056c717cc9f2a7cf445cda7a64eaa8105340f762d425f8113735a2e1779825d"
+    },
+    {
+      "path": "report-r14/POST_INSTALL_NATIVE.txt",
+      "size_bytes": 1243,
+      "sha256": "2f84bb800030144697e29f0465048b08695b1101947873601439cdd285707ad0"
+    },
+    {
+      "path": "report-r14/POST_INSTALL_RESULT.json",
+      "size_bytes": 13892,
+      "sha256": "5d23d6aab4b2f82e7c5a17e8efe2f407ad22d72eb41d7e5fb9c35f4d380edf42"
+    },
+    {
+      "path": "report-r14/PUBLISH_NATIVE.txt",
+      "size_bytes": 2038,
+      "sha256": "cf2022a777415d1e227d4409fa4d870faaf7967b9b0d3295e2d30167d06649cd"
+    },
+    {
+      "path": "report-r14/PUBLISH_SYSTEMD_PROPERTIES.txt",
+      "size_bytes": 288,
+      "sha256": "596adf719ca811d25425e57af08896066f7d66c6d734d0d5258afa1614c723e8"
+    },
+    {
+      "path": "report-r14/QUALIFIED_WITH_INPUTS_SPEC.json",
+      "size_bytes": 2581,
+      "sha256": "d1caca12a192ba612759eb40d81e7d775a7b16f3151b51dcb3c42e0e5ecd62db"
+    },
+    {
+      "path": "report-r14/RECOVERY_RESULT.json",
+      "size_bytes": 10293,
+      "sha256": "e8f3a802bbcdf06d299de81b62232d108e543cd959cc8b4ab96037dda851e275"
+    },
+    {
+      "path": "report-r14/RECOVERY_SYSTEMD_PROPERTIES.txt",
+      "size_bytes": 455,
+      "sha256": "b4b59a7a1c3c9b1ed56fc36ae82e6acc90a62e9d79bff4edcf0cfb7a969f8e0e"
+    },
+    {
+      "path": "report-r14/REPLAY_RESULT.json",
+      "size_bytes": 2564,
+      "sha256": "aedf69100c3d12ed1b92c6315b1feb6895c0c1e58a262a6aa607e091c45ce376"
+    },
+    {
+      "path": "report-r14/qualify_saved_report.py",
+      "size_bytes": 6762,
+      "sha256": "c7bcfba795c119e7df6af4157efe7315eadc54c5af37a0467c57fcf4e1886f16"
+    },
+    {
+      "path": "report-r14/qualify_upgrade_lab.py",
+      "size_bytes": 5698,
+      "sha256": "fd313e33a36012e3c6e9854f6853a7ddb0b8ae2659502413d83962d80acf931a"
+    },
+    {
+      "path": "report-r14/read_daily_schedule.py",
+      "size_bytes": 1338,
+      "sha256": "0f57a11861fdee1af46f20dd6de6edebe88dcd579cc986cd106a505b9a82217e"
+    },
+    {
+      "path": "report-r14/verify_installed_report.py",
+      "size_bytes": 3004,
+      "sha256": "6608383a9173da1a760d593a300938ddd5e0c1caa4f294a210db097b896b6c1a"
+    },
+    {
+      "path": "resource-research-audit/AUDIT_REPORT.md",
+      "size_bytes": 16907,
+      "sha256": "81df416e9c16271eae5c4ef6e298183a3b319a26da7f071977cb17baf8ff849c"
+    },
+    {
+      "path": "resource-research-audit/SOURCE_INDEX.json",
+      "size_bytes": 18854,
+      "sha256": "43fdb945ba2b0605f393f6ad80a6757487eba516937ac24c48e7f30f70f5b865"
+    },
+    {
+      "path": "resource-research-audit/VERIFICATION.json",
+      "size_bytes": 8569,
+      "sha256": "5339b1a553b7437a7d25f9c9260abc9eed66bb00284dcf276c86a3b09483cbf7"
+    },
+    {
+      "path": "resource-research-audit/cached-cloud-candidate-originals.json",
+      "size_bytes": 44294,
+      "sha256": "af6c28541b84a76798f790f7362a1e3c7c93f246e9c9cd8ccfe9ec948e1ab04e"
+    },
+    {
+      "path": "resource-research-audit/controlled-consumption-source.json",
+      "size_bytes": 5289,
+      "sha256": "66099f813b5b67a45234a58cca1ec7cebc25d993d9afce8bd59c53a2fb3aa9cf"
+    },
+    {
+      "path": "resource-research-audit/funding-member-readonly.json",
+      "size_bytes": 593,
+      "sha256": "64c097d2ea1cdf54e62c22ef8da01c3ef3387dab836e3f53b0ed7a19b6c47686"
+    },
+    {
+      "path": "resource-research-audit/local-owner-and-refusals.json",
+      "size_bytes": 29794,
+      "sha256": "ec172d9000a5bfdbdaf0a7fa4ddca2e195998d7bed27fcd27d1b5015309273d8"
+    },
+    {
+      "path": "resource-research-audit/owner-fee-consumption-readonly.json",
+      "size_bytes": 3065,
+      "sha256": "7ab27c79e52e080f07752edaceb06ba3f460e85b0306a11ea106e53fed2b3284"
+    },
+    {
+      "path": "resource-research-audit/remote-core-originals.json",
+      "size_bytes": 99968,
+      "sha256": "bffc48e94087cd2a08ece6864dcd973736a74406146d4e2a1376e2c168b67df0"
+    },
+    {
+      "path": "resource-research-audit/remote-material-identities.json",
+      "size_bytes": 61156,
+      "sha256": "bd89c220254418620f85afa617255af99e8141894f02688cb624cf00fc9cca53"
+    },
+    {
+      "path": "resource-research-audit/remote-source-and-reservations.json",
+      "size_bytes": 37369,
+      "sha256": "ee0b30af4c63122c64213bcb291fd7c4a107b923fa590470563faf8c8362d2b7"
+    },
+    {
+      "path": "resource-research-audit/request001-canonical-exact-commit.json",
+      "size_bytes": 1349,
+      "sha256": "3d6132cbdcd6a765beb362b38927c049349af2595436db0629528c6dcd69f896"
+    },
+    {
+      "path": "resource-research-audit/static-applicability-comparison.json",
+      "size_bytes": 1301,
+      "sha256": "9390e4ae6f0c6e9d9b40d92b52012960daaea4264d76325916323bcc663e1b25"
+    },
+    {
+      "path": "resource-research-audit/t_9174d027-readonly-snapshot.json",
+      "size_bytes": 9652,
+      "sha256": "bd6bd9689d1ac30f030e2852af7102a01f615018ce4e289a03847f09b1d16169"
+    }
+  ],
+  "file_count": 45,
+  "total_bytes": 451409,
+  "scope": "BUILDER_ONSITE_EVIDENCE_NOT_CANONICAL_ACCEPTANCE"
+}
