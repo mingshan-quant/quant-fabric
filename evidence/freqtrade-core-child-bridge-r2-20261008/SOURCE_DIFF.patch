@@ -1,0 +1,21 @@
+--- r1/qf_freqtrade_backtesting_compare.py
++++ r2/qf_freqtrade_backtesting_compare.py
+@@ -348,8 +348,17 @@
+                         need((slot/'stdout.txt').stat().st_size<=MAX_RAW and (slot/'stderr.txt').stat().st_size<=MAX_RAW,'raw_limit')
+                         need(time.monotonic()-start<=deadline,'timeout')
+                         time.sleep(.02)
++                except BaseException as exc:
++                    # Remember the first cancellation before fallible cleanup.
++                    remember_failure(exc,'child_execution')
++                    raise
+                 finally:
+-                    if proc is not None:q.confirm_child_exit(proc,state)
++                    if proc is not None:
++                        try:q.confirm_child_exit(proc,state)
++                        except BaseException as exc:
++                            remember_failure(exc,'child_cleanup')
++                            if pending_cancel is not None:raise pending_cancel
++                            raise
+             need(state.get('exit_confirmed') is True,'UNKNOWN_PROCESS_EXIT');need(state['exit_code']==0,'child_nonzero')
+             need(time.monotonic()-start<=deadline,'deadline_at_collect')
+             need((slot/'stdout.txt').stat().st_size<=MAX_RAW and (slot/'stderr.txt').stat().st_size<=MAX_RAW,'raw_limit')

@@ -1,0 +1,61 @@
+{
+  "schema": "qf_core_poll_cleanup_original_counterexample_v1",
+  "source_sha256": "05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f",
+  "result": {
+    "raised_is_primary": false,
+    "raised_is_secondary": true,
+    "raised_type": "SystemExit",
+    "snapshot": {
+      "schema": "qf_freqtrade_offline_core_comparison_v1",
+      "status": "UNKNOWN",
+      "slots": [
+        {
+          "version": "2026.8",
+          "status": "RUNNING",
+          "spawned": true,
+          "pid": 123
+        }
+      ],
+      "economic_evidence": false,
+      "production_execution": false,
+      "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+      "failure_type": "SystemExit",
+      "failure": "73",
+      "wall_seconds": 0.0013917710166424513,
+      "storage_bytes_before_final_receipt": 405,
+      "storage_files_before_final_receipt": 4,
+      "storage_scope": "NEW_RUN_DIRECTORY_ONLY"
+    },
+    "disk": {
+      "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+      "economic_evidence": false,
+      "failure": "73",
+      "failure_type": "SystemExit",
+      "production_execution": false,
+      "schema": "qf_freqtrade_offline_core_comparison_v1",
+      "slots": [
+        {
+          "pid": 123,
+          "spawned": true,
+          "status": "RUNNING",
+          "version": "2026.8"
+        }
+      ],
+      "status": "UNKNOWN",
+      "storage_bytes_before_final_receipt": 405,
+      "storage_files_before_final_receipt": 4,
+      "storage_scope": "NEW_RUN_DIRECTORY_ONLY",
+      "wall_seconds": 0.0013917710166424513
+    },
+    "counters": {
+      "spawns": 1,
+      "poll": 2,
+      "terminate": 1,
+      "wait": 0,
+      "kill": 0,
+      "sleep": 1
+    },
+    "real_child_started": false,
+    "actual_cleanup_helper_sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "qf_core_poll_cleanup_test_result_v1",
+  "command": "python -B delivery/tests/freqtrade_core_child_bridge_r2/test_poll_cleanup_cancel.py",
+  "working_directory": "/workspace/freqtrade-core-child-bridge-r2-20261008",
+  "native": {
+    "chunk_id": "85ab12",
+    "wall_time_seconds": 0.146218608,
+    "exit_code": 0,
+    "original_token_count": 189,
+    "output": "test_cleanup_only_cancel_is_not_swallowed_or_turned_into_primary (__main__.PollCleanupCancelTests.test_cleanup_only_cancel_is_not_swallowed_or_turned_into_primary) ... ok\ntest_poll_cancel_then_terminate_cancel_preserves_first_object (__main__.PollCleanupCancelTests.test_poll_cancel_then_terminate_cancel_preserves_first_object) ... ok\ntest_primary_cancel_with_confirmed_cleanup_remains_held (__main__.PollCleanupCancelTests.test_primary_cancel_with_confirmed_cleanup_remains_held) ... ok\ntest_sleep_cancel_then_terminate_cancel_preserves_first_object (__main__.PollCleanupCancelTests.test_sleep_cancel_then_terminate_cancel_preserves_first_object) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.087s\n\nOK\n"
+  },
+  "tests": 4,
+  "exit_code": 0,
+  "legacy_counterexample_native": {
+    "chunk_id": "bc24fc",
+    "wall_time_seconds": 0.094219972,
+    "exit_code": 0,
+    "original_token_count": 457,
+    "output": "{\n  \"schema\": \"qf_core_poll_cleanup_original_counterexample_v1\",\n  \"source_sha256\": \"05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f\",\n  \"result\": {\n    \"raised_is_primary\": false,\n    \"raised_is_secondary\": true,\n    \"raised_type\": \"SystemExit\",\n    \"snapshot\": {\n      \"schema\": \"qf_freqtrade_offline_core_comparison_v1\",\n      \"status\": \"UNKNOWN\",\n      \"slots\": [\n        {\n          \"version\": \"2026.8\",\n          \"status\": \"RUNNING\",\n          \"spawned\": true,\n          \"pid\": 123\n        }\n      ],\n      \"economic_evidence\": false,\n      \"production_execution\": false,\n      \"daily_capacity\": \"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\n      \"failure_type\": \"SystemExit\",\n      \"failure\": \"73\",\n      \"wall_seconds\": 0.0013917710166424513,\n      \"storage_bytes_before_final_receipt\": 405,\n      \"storage_files_before_final_receipt\": 4,\n      \"storage_scope\": \"NEW_RUN_DIRECTORY_ONLY\"\n    },\n    \"disk\": {\n      \"daily_capacity\": \"NOT_MEASURED_DO_NOT_EXTRAPOLATE\",\n      \"economic_evidence\": false,\n      \"failure\": \"73\",\n      \"failure_type\": \"SystemExit\",\n      \"production_execution\": false,\n      \"schema\": \"qf_freqtrade_offline_core_comparison_v1\",\n      \"slots\": [\n        {\n          \"pid\": 123,\n          \"spawned\": true,\n          \"status\": \"RUNNING\",\n          \"version\": \"2026.8\"\n        }\n      ],\n      \"status\": \"UNKNOWN\",\n      \"storage_bytes_before_final_receipt\": 405,\n      \"storage_files_before_final_receipt\": 4,\n      \"storage_scope\": \"NEW_RUN_DIRECTORY_ONLY\",\n      \"wall_seconds\": 0.0013917710166424513\n    },\n    \"counters\": {\n      \"spawns\": 1,\n      \"poll\": 2,\n      \"terminate\": 1,\n      \"wait\": 0,\n      \"kill\": 0,\n      \"sleep\": 1\n    },\n    \"real_child_started\": false,\n    \"actual_cleanup_helper_sha256\": \"a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f\"\n  }\n}\n"
+  },
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "actual_cleanup_helper_used": true,
+  "real_engine_children": 0,
+  "old_suites_rerun": false,
+  "changed_functions": [
+    "run_comparison_request"
+  ],
+  "unchanged_other_functions": 14,
+  "all_five_dependencies_and_outer_byte_identical": true,
+  "production_execution": false
+}
