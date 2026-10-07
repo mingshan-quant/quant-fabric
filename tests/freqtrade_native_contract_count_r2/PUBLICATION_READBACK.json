@@ -1,0 +1,59 @@
+{
+  "payload_commit": "07b6e12945a2c6cd92a79ceefb6023cac1090df4",
+  "files": [
+    {
+      "path": "runtime/worker/qf_native_execution_contract.py",
+      "size_bytes": 16505,
+      "sha256": "f96a018abd1b55f7bd59ab91a4a6dcacc1130b4c39712a1185923ec3dd02d9ce",
+      "git_blob": "53d66a74c0d3c72385c9186b3a89cd1b2a1dd41e",
+      "readback": "EXACT"
+    },
+    {
+      "path": "tests/freqtrade_native_contract_count_r2/DELTA.md",
+      "size_bytes": 2070,
+      "sha256": "f156f6b112a54390151d438590608b8d1d33f23918993bef679de99ac6a6796b",
+      "git_blob": "0a753243b0a04c50418332712df4918f6af3a313",
+      "readback": "EXACT"
+    },
+    {
+      "path": "tests/freqtrade_native_contract_count_r2/VERIFICATION.json",
+      "size_bytes": 903,
+      "sha256": "f83ba0014bdb0ff1e2f3a092e0de5eda4437f802adad27a99d619cf16d528412",
+      "git_blob": "899ab11fc61060203944831373778249eff715f3",
+      "readback": "EXACT"
+    },
+    {
+      "path": "tests/freqtrade_native_contract_count_r2/fixtures/prior_v2.py",
+      "size_bytes": 15569,
+      "sha256": "f02a8fcb7c6b43899ea3f2652cd9b59e0d19cacc693dda4e0c3926d9d1da9f15",
+      "git_blob": "9b2da1f024a48d6433a241a71bb46c4079125219",
+      "readback": "EXACT"
+    },
+    {
+      "path": "tests/freqtrade_native_contract_count_r2/test_count_r2.py",
+      "size_bytes": 6607,
+      "sha256": "1e033a410d082997057a65b8f0136e330e8a964c7b6054770e1ddcae34fe9551",
+      "git_blob": "9e942bde921f288eb8a36fa2b281efeb1bd281a0",
+      "readback": "EXACT"
+    },
+    {
+      "path": "tests/freqtrade_native_contract_count_r2/tests-final.txt",
+      "size_bytes": 1358,
+      "sha256": "33375462c1ec020399b99ec204acbcd780e822bf8ddbc285e349fccc08ce58e5",
+      "git_blob": "94029c0728fbb498e87275f5d5fece2bc362eae0",
+      "readback": "EXACT"
+    },
+    {
+      "path": "tests/freqtrade_native_contract_count_r2/tests.txt",
+      "size_bytes": 1198,
+      "sha256": "78893b1e05f50e45c5a970dcc1d72db84dc8528842da2c323324bbd9de20ded4",
+      "git_blob": "d2b21921f0e88816dfe0f998fa35c8ce4363f1a9",
+      "readback": "EXACT"
+    }
+  ],
+  "total_files": 7,
+  "total_bytes": 44210,
+  "unknown_writes": 0,
+  "production_execution": false,
+  "native_task_id": null
+}
