@@ -1,0 +1,21 @@
+{
+  "schema": "quant-fabric/original-receiver-observation/1",
+  "source_commit": "afe3d7838a8ae4aa2cc9079a6de085926b287f63",
+  "source_google_id": "1xcLVEueDpE5DTF5JatTggvau0siojQnC",
+  "dots_thread": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "dots_turn": "01a11463-c8ad-7717-98a6-e33c612f10b7",
+  "observed_actual_actions": [
+    "github.fetch of exact FINAL_STAGE_20261007.md completed",
+    "cloud_threads.send_message to original Cloud completed",
+    "original receiver explicitly confirmed source read, retained existing successor and natural report responsibility"
+  ],
+  "receiver_statement_excerpt": "Root已实际读取afe3d7838a8ae4aa2cc9079a6de085926b287f63/evidence/onsite-integration-20261007/FINAL_STAGE_20261007.md；Mac已实核5db953b6独验和现有后继绑定，现场阶段收口可退出，不需在线或替我转发。",
+  "existing_cloud_successor": "01a1145e-515e-72c0-9980-7830baef430d",
+  "no_additional_implementation_task_created_by_mac": true,
+  "dots_turn_terminal_status": "interrupted",
+  "completed_effects_retained_without_claiming_continuous_execution": true,
+  "formal_hermes_or_registry_acceptance_claimed": false,
+  "new_economic_result_claimed": false,
+  "google_original_01_consolidation": "Original Dots publisher responsibility; this new stage source separately uploaded and read back by Mac",
+  "remaining_native_sdk_refusal": "Stopped; no proxy retry"
+}
