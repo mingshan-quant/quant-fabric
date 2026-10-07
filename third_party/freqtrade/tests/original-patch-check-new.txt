@@ -1,0 +1,3 @@
+exit_code=1
+error: patch failed: freqtrade/freqtradebot.py:70
+error: freqtrade/freqtradebot.py: patch does not apply

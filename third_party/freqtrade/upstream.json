@@ -1,0 +1,97 @@
+{
+  "schema": "quant-fabric/freqtrade-vendor-candidate/1",
+  "source": "https://github.com/freqtrade/freqtrade.git",
+  "tag": "2026.9",
+  "commit": "1f394eaebc2f46a83d26971388628707802f8602",
+  "release_published_at": "2026-09-29T17:06:05Z",
+  "release_draft": false,
+  "release_prerelease": false,
+  "checked_at": "2026-10-07T08:00:33.433205+00:00",
+  "previous_commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+  "engineering_branch_base": "b2591e52d58c443f7ca95a12b2de42a3af26fe1c",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "actual_model_routing": "NOT_EXPOSED",
+  "tracked_delta": [
+    "freqtrade/freqtradebot.py"
+  ],
+  "test_sources": {
+    "old/freqtradebot.py": {
+      "sha256": "aaaab618f81e1a6e497741988826f890f95f24e9e0b7cd452353e6ece24b3c16",
+      "size_bytes": 114001,
+      "git_blob": "f339841a47a450dad2643e61f0f205d3c6b195cc"
+    },
+    "new/freqtradebot.py": {
+      "sha256": "6fb6c7bcc00c14412c65978de80480e1d8a5c3dd8161f1d6f33d60bea364c5e4",
+      "size_bytes": 122137,
+      "git_blob": "68d26c97d63c1db46fb67f5eac2f2223d4cfd155"
+    },
+    "new/exceptions.py": {
+      "sha256": "9508e6d118e4d065989b49fb3f93739ea4b6b7f5f19037e17b3397a1746b15ab",
+      "size_bytes": 2200,
+      "git_blob": "8b2c9c99373318933ff3c4f61aa591ae5eb30313"
+    },
+    "new/worker.py": {
+      "sha256": "9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65",
+      "size_bytes": 8733,
+      "git_blob": "cc7d966c99508c2fe2e3cd52ea1a05582cc16a47"
+    },
+    "new/main.py": {
+      "sha256": "caa5ba0b21e6c120d0805c29e286b8ac1ccb2ac255b9539d0e2f108116ce611a",
+      "size_bytes": 2532,
+      "git_blob": "884c41bbcf3e1c4fa52bc5f63e5ce30356962192"
+    },
+    "new/trade_commands.py": {
+      "sha256": "3aa06d0e34f94ee9f863551f16f07521fdf3914dc818207ab9c3d084a21ac288",
+      "size_bytes": 744,
+      "git_blob": "59e38c98ba073c8465601fef7739545d1ae47404"
+    },
+    "old-project.patch": {
+      "sha256": "f1d662dfa7286926fe921a9696d39078e2e6f0848327fc10a4318370e83297d5",
+      "size_bytes": 6738,
+      "git_blob": "20de6ffbc05ac9914f617c9897ff717e408da289"
+    }
+  },
+  "candidate_bot_sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294",
+  "production_execution": false,
+  "installed_identity": "NOT_VERIFIED_BY_CLOUD",
+  "previous_installed_path_historical": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.8-20260902T001001+0800",
+  "financial_admission": "HELD",
+  "upstream_files": {
+    "requirements.txt": {
+      "size_bytes": 1085,
+      "sha256": "b528924d7ed9d5eb5f76a596052dfde15f4d61f5e41e81606b7d6605e2600c40",
+      "git_blob": "6638584ea1b7ba5b08e894a8c847140aedaf1639"
+    },
+    "pyproject.toml": {
+      "size_bytes": 8584,
+      "sha256": "d117adc31c7f2d5499e84aa9d20a06bb4d5e51553649339cd944f38dd7255c8d",
+      "git_blob": "996b466f1531426e6d6c733f57bdc5047a368f3b"
+    },
+    "freqtrade/freqtradebot.py": {
+      "size_bytes": 122137,
+      "sha256": "6fb6c7bcc00c14412c65978de80480e1d8a5c3dd8161f1d6f33d60bea364c5e4",
+      "git_blob": "68d26c97d63c1db46fb67f5eac2f2223d4cfd155"
+    },
+    "freqtrade/exceptions.py": {
+      "size_bytes": 2200,
+      "sha256": "9508e6d118e4d065989b49fb3f93739ea4b6b7f5f19037e17b3397a1746b15ab",
+      "git_blob": "8b2c9c99373318933ff3c4f61aa591ae5eb30313"
+    },
+    "freqtrade/worker.py": {
+      "size_bytes": 8733,
+      "sha256": "9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65",
+      "git_blob": "cc7d966c99508c2fe2e3cd52ea1a05582cc16a47"
+    },
+    "freqtrade/main.py": {
+      "size_bytes": 2532,
+      "sha256": "caa5ba0b21e6c120d0805c29e286b8ac1ccb2ac255b9539d0e2f108116ce611a",
+      "git_blob": "884c41bbcf3e1c4fa52bc5f63e5ce30356962192"
+    },
+    "freqtrade/trade_commands.py": {
+      "size_bytes": 744,
+      "sha256": "3aa06d0e34f94ee9f863551f16f07521fdf3914dc818207ab9c3d084a21ac288",
+      "git_blob": "59e38c98ba073c8465601fef7739545d1ae47404"
+    }
+  }
+}

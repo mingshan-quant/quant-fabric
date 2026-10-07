@@ -1,9 +1,8 @@
 diff --git a/freqtrade/freqtradebot.py b/freqtrade/freqtradebot.py
-index f339841..2ed2aac 100644
 --- a/freqtrade/freqtradebot.py
 +++ b/freqtrade/freqtradebot.py
-@@ -70,6 +70,43 @@ from freqtrade.wallets import Wallets
- logger = logging.getLogger(__name__)
+@@ -85,6 +85,43 @@
+     liquidation_price: float
  
  
 +from decimal import Decimal, InvalidOperation
@@ -46,18 +45,18 @@ index f339841..2ed2aac 100644
  class FreqtradeBot(LoggingMixin):
      """
      Freqtrade is the main class of the bot.
-@@ -209,7 +246,9 @@ class FreqtradeBot(LoggingMixin):
-         try:
-             # Wrap db activities in shutdown to avoid problems if database is gone,
+@@ -236,7 +273,9 @@
              # and raises further exceptions.
--            if self.config.get("cancel_open_orders_on_exit"):
-+            if self.config.get("cancel_open_orders_on_exit") and not getattr(
-+                self, "_startup_reconciliation_pending", False
-+            ):
-                 self.cancel_all_open_orders()
+             # Trade.session is missing if startup failed before init_db().
+             if hasattr(Trade, "session"):
+-                if self.config.get("cancel_open_orders_on_exit"):
++                if self.config.get("cancel_open_orders_on_exit") and not getattr(
++                    self, "_startup_reconciliation_pending", False
++                ):
+                     self.cancel_all_open_orders()
  
-             self.check_for_open_trades()
-@@ -400,51 +439,34 @@ class FreqtradeBot(LoggingMixin):
+                 self.check_for_open_trades()
+@@ -568,51 +607,34 @@
          Trade.commit()
  
      def startup_update_open_orders(self):
@@ -67,16 +66,16 @@ index f339841..2ed2aac 100644
 -        """
 -        if self.config["dry_run"] or self.config["exchange"].get("skip_open_order_update", False):
 -            # Updating open orders in dry-run does not make sense and will fail.
--            return
 +        """Reconcile existing orders or stop startup without synthesizing effects."""
 +        from freqtrade.exceptions import ExchangeError, OperationalException
 +        from freqtrade.persistence import Order
- 
++
++        if self.config['dry_run']:
+             return
+-
 -        orders = Order.get_open_orders()
 -        logger.info(f"Updating {len(orders)} open orders.")
 -        for order in orders:
-+        if self.config['dry_run']:
-+            return
 +        self._startup_reconciliation_pending = True
 +        if self.config['exchange'].get('skip_open_order_update', False):
 +            raise OperationalException('QF_RECONCILIATION_DISABLED: startup refused')
@@ -86,9 +85,7 @@ index f339841..2ed2aac 100644
              try:
 -                fo = self.exchange.fetch_order_or_stoploss_order(
 -                    order.order_id, order.ft_pair, order.ft_order_side == "stoploss"
-+                observed = self.exchange.fetch_order_or_stoploss_order(
-+                    order.order_id, order.ft_pair, order.ft_order_side == 'stoploss'
-                 )
+-                )
 -                if not order.trade:
 -                    # This should not happen, but it does if trades were deleted manually.
 -                    # This can only incur on sqlite, which doesn't enforce foreign constraints.
@@ -119,6 +116,9 @@ index f339841..2ed2aac 100644
 -
 -            except ExchangeError as e:
 -                logger.warning(f"Error updating Order {order.order_id} due to {e}")
++                observed = self.exchange.fetch_order_or_stoploss_order(
++                    order.order_id, order.ft_pair, order.ft_order_side == 'stoploss'
++                )
 +                validate_order_observation(order, observed)
 +            except (ExchangeError, ValueError):
 +                # Do not include raw exchange exceptions, signatures, or account data.
