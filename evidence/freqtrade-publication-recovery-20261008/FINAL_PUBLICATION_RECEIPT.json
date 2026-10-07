@@ -1,0 +1,80 @@
+{
+  "schema": "quant-fabric/frozen-publication-terminal-receipt/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repo_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "recorded_utc": "2026-10-07 19:35:21 UTC",
+  "recorded_bjt": "2026-10-08T03:35:21+08:00",
+  "verified_payload_and_metadata_head": "7f74ad2b878c3487250b02aa6e5908b004986f44",
+  "deliveries": [
+    {
+      "candidate": "core-r1",
+      "payload_commit": "fac54399f882e4d82c1861a392fb6e6f64684960",
+      "metadata_commit": "017ef828a32c698438b9c37470e44bfee0ca7045",
+      "files": 20,
+      "bytes": 1000236,
+      "manifest_path": "evidence/freqtrade-backtesting-core-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "fc97aff88ba1785190db4c8ef43a9197d08c686aeb61b520f5a4c7dcf80338fe",
+      "all_payload_and_metadata_readback": true
+    },
+    {
+      "candidate": "cashflow-v2-r1",
+      "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+      "metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+      "files": 14,
+      "bytes": 232182,
+      "manifest_path": "evidence/freqtrade-cashflow-v2-r1-20261007/delivery-manifest.json",
+      "manifest_sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e",
+      "all_payload_and_metadata_readback": true
+    },
+    {
+      "candidate": "micro-finalization-r3",
+      "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+      "metadata_commit": "7f74ad2b878c3487250b02aa6e5908b004986f44",
+      "files": 8,
+      "bytes": 44533,
+      "manifest_path": "evidence/freqtrade-micro-finalization-r3-20261007/delivery-manifest.json",
+      "manifest_sha256": "ca4dc849761e2d3d5ad95c33aab35370380f95d7d52c542b8e6cef5fdda8567c",
+      "all_payload_and_metadata_readback": true
+    }
+  ],
+  "original_interrupted_request": {
+    "action": "github_create_tree",
+    "native_terminal": "aborted by user after 25524.7s",
+    "tree": "UNKNOWN",
+    "commit": "NOT_REQUESTED",
+    "ref": "NOT_REQUESTED",
+    "explicit_denial": "NOT_EXPOSED",
+    "request_tracking_id": "NOT_EXPOSED",
+    "not_reclassified_by_recovery": true
+  },
+  "new_same_route_publication": {
+    "tree": "SUCCESS_EXACT_SHA",
+    "commit": "SUCCESS_EXACT_SHA",
+    "ref": "SUCCESS_EXPECTED_HEAD_LEASE",
+    "all42_remote_readback": true,
+    "total_files": 42,
+    "total_bytes": 1276951,
+    "unknown_writes": 0,
+    "route_changed": false,
+    "actor_switched": false,
+    "payload_changed": false
+  },
+  "tests": "existing fixed core12/cashflow13/micro-r3four evidence reused; no tests or core calculations rerun during publishing",
+  "financial_status": "HELD",
+  "old_costs": "UNKNOWN",
+  "new_paid_calls": 0,
+  "new_worker_dispatch": 0,
+  "merge": false,
+  "deploy": false,
+  "research001002": false,
+  "queue_written": false,
+  "self_signing": false,
+  "formal_acceptance": false,
+  "formal_inputs_status": "evidence/freqtrade-publication-recovery-20261008/FORMAL_ACCEPTANCE_INPUT_STATUS.json",
+  "artifact_semantics": "engineering custody only; three candidate scopes, not a combined42 active Hub bundle; no assertion of production acceptance, installed caller qualification or daily throughput",
+  "receipt_self_binding": "this receipt precedes its own Git metadata append; append commit/ref and exact readback are separately reported, without rewriting frozen receipt bytes",
+  "routing_actual": "NOT_EXPOSED"
+}

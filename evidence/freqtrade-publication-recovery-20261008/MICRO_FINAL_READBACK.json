@@ -1,0 +1,198 @@
+{
+  "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+  "metadata_commit": "7f74ad2b878c3487250b02aa6e5908b004986f44",
+  "metadata_tree": "251939bebf41a64abea8c05a5770a64423aa9634",
+  "payload": {
+    "schema": "qf-exact-remote-readback-v1",
+    "repo_id": 1400728485,
+    "repository": "aba415319ming/quant-fabric",
+    "branch": "codex/source24-loader-offline-20261003",
+    "payload_commit": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+    "payload_tree": "45af1ba039b8392ef964c8f26d7ea9ecacd6dc8c",
+    "files": [
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_compare.py",
+        "size_bytes": 23309,
+        "sha256": "d51d78508de460fec2d9f1d0b0d7bce5c1b96a8dfbf5cef239e43ba4953091df",
+        "git_blob": "c889ab4cb43216a9175b906606dd53eeb69212e5",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_profiles.json",
+        "size_bytes": 942,
+        "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+        "git_blob": "66965dc24bcae23b0ba096b5f162f5994e8b690a",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/runtime/worker/qf_freqtrade_engineering_strategy.py",
+        "size_bytes": 1073,
+        "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+        "git_blob": "f156a4cc2a05ddd5e07c87ab5077928ad63dc428",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/CONSUMER_BASIS.json",
+        "size_bytes": 1860,
+        "sha256": "bcbe7e4cd1c4988496efaf025676823523293d4b304b0b3a61b516203e64bb54",
+        "git_blob": "9b543bbe3d0714af6cd538c1db890beeccaeb1c7",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/DELTA.md",
+        "size_bytes": 2553,
+        "sha256": "81823179701b4c11271336cdc81dd49ea1b35915b7ac064a9dcf64c802e94e6d",
+        "git_blob": "c50ea6a53339f7c2cbeb5bdfb37f03d50d38ce76",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/TEST_RESULT.json",
+        "size_bytes": 1309,
+        "sha256": "6ef6dec0a24436afaff32c960940ebe1a63f5e5e7af7b37460e5e17423087b90",
+        "git_blob": "4dcde1900b816a92885ac0dab33d8abfab0ebc52",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/original-r2-counterexamples.json",
+        "size_bytes": 9498,
+        "sha256": "e6f8db28b5f90fe598c4137d8fc211268e7b0b41fdf00d40528c20f2ff361e10",
+        "git_blob": "89c672c7578387e7fd81dac538f360d4266ad211",
+        "match": true,
+        "full_remote_utf8_read": true
+      },
+      {
+        "path": "evidence/freqtrade-micro-finalization-r3-20261007/tests/freqtrade_micro_finalization_r3/test_finalization.py",
+        "size_bytes": 3989,
+        "sha256": "af135dc4686ae7e37f8ea1b0c2465ea2c8f95ad94cd59bdc5dd94714e2052471",
+        "git_blob": "8e965b8e49824cca26adbfa1029720da83294ebe",
+        "match": true,
+        "full_remote_utf8_read": true
+      }
+    ],
+    "total_files": 8,
+    "total_bytes": 44533,
+    "all_match": true,
+    "production_execution": false,
+    "new_compute": false
+  },
+  "metadata_files": [
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/delivery-manifest.json",
+      "size_bytes": 5177,
+      "sha256": "ca4dc849761e2d3d5ad95c33aab35370380f95d7d52c542b8e6cef5fdda8567c",
+      "git_blob": "650e953ab1b6dba02d09eab52338398cfaecb22a",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-micro-finalization-r3-20261007/github-readback.json",
+      "size_bytes": 3355,
+      "sha256": "670dfcebf00a47feab70a0ba39689e98a7e77cc7450b69ec1570c035122122a8",
+      "git_blob": "96974afe5da11dc2a47ea7266a7f7c8967b9fcba",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/original-micro-delivery-definition.pending.json",
+      "size_bytes": 4494,
+      "sha256": "04620a3e7cb1d5292104e7903e60ee030732ab765db84b351a1860874fa02c41",
+      "git_blob": "53a5bbef31532d60218b8c343622832ea9068df1",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/MICRO_PAYLOAD_NATIVE_PUBLICATION.json",
+      "size_bytes": 1086,
+      "sha256": "c923cc5e8985073cdc840086c73ff4fe7554113e606e4f94b7e50d2548895cb1",
+      "git_blob": "7b589001925b8a57047ccf23ddb09e1426683aeb",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/FORMAL_ACCEPTANCE_INPUT_STATUS.json",
+      "size_bytes": 5698,
+      "sha256": "2511306b92461c53442e997a39eb762d7fd500e31180f41af3a31a973b6e8e6a",
+      "git_blob": "b3a13c9a8e16e2b050b6bb89855e6ba95ac82c2b",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/DELIVERY_INDEX.json",
+      "size_bytes": 3016,
+      "sha256": "8396a7174e5da2ef8040443f5570347d12fdcc3aa865345765b93c3262bb69b0",
+      "git_blob": "99a898c068b788aad8522a9de9798a9ca642d4b1",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/CORE_FINAL_READBACK.json",
+      "size_bytes": 10588,
+      "sha256": "a6dd63cd0fbe4b864cce44b0d386f0b0c4c69a4048cdb65047e93ef0c14eb829",
+      "git_blob": "bf9568b6920d7e2fbae6a9375ddff2529f9114e6",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-publication-recovery-20261008/CASH_FINAL_READBACK.json",
+      "size_bytes": 7108,
+      "sha256": "10d2b1a60237b81e85ecd3445971cac976e5e2ad12cb500250210d644e188d06",
+      "git_blob": "a77488359b5255cbe46b782733efaa5b05d97c18",
+      "match": true,
+      "full_remote_utf8_read": true
+    }
+  ],
+  "remote_ref": {
+    "ref": "refs/heads/codex/source24-loader-offline-20261003",
+    "node_id": "REF_kwDOU31rpdoAMXJlZnMvaGVhZHMvY29kZXgvc291cmNlMjQtbG9hZGVyLW9mZmxpbmUtMjAyNjEwMDM",
+    "url": "https://api.github.com/repos/aba415319ming/quant-fabric/git/refs/heads/codex/source24-loader-offline-20261003",
+    "object": {
+      "sha": "7f74ad2b878c3487250b02aa6e5908b004986f44",
+      "type": "commit",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/git/commits/7f74ad2b878c3487250b02aa6e5908b004986f44"
+    }
+  },
+  "remote_metadata_commit": {
+    "sha": "7f74ad2b878c3487250b02aa6e5908b004986f44",
+    "node_id": "C_kwDOU31rpdoAKDdmNzRhZDJiODc4YzM0ODcyNTBiMDJhYTZlNTkwOGIwMDQ5ODZmNDQ",
+    "url": "https://api.github.com/repos/aba415319ming/quant-fabric/git/commits/7f74ad2b878c3487250b02aa6e5908b004986f44",
+    "html_url": "https://github.com/aba415319ming/quant-fabric/commit/7f74ad2b878c3487250b02aa6e5908b004986f44",
+    "author": {
+      "name": "aba415319ming",
+      "email": "aba415319@gmail.com",
+      "date": "2026-10-07T19:34:29Z"
+    },
+    "committer": {
+      "name": "aba415319ming",
+      "email": "aba415319@gmail.com",
+      "date": "2026-10-07T19:34:29Z"
+    },
+    "tree": {
+      "sha": "251939bebf41a64abea8c05a5770a64423aa9634",
+      "url": "https://api.github.com/repos/aba415319ming/quant-fabric/git/trees/251939bebf41a64abea8c05a5770a64423aa9634"
+    },
+    "message": "Bind frozen micro r3 delivery and factual publication acceptance gaps",
+    "parents": [
+      {
+        "sha": "d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+        "url": "https://api.github.com/repos/aba415319ming/quant-fabric/git/commits/d3d6eb3aea4bf4477334cff088e42fb42cfb8385",
+        "html_url": "https://github.com/aba415319ming/quant-fabric/commit/d3d6eb3aea4bf4477334cff088e42fb42cfb8385"
+      }
+    ],
+    "verification": {
+      "verified": false,
+      "reason": "unsigned",
+      "signature": null,
+      "payload": null,
+      "verified_at": null
+    }
+  },
+  "ref_and_commit_verified": true,
+  "all_match": true,
+  "unknown_new_writes": 0
+}
