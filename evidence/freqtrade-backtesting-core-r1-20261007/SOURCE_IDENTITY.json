@@ -1,0 +1,86 @@
+{
+  "schema": "qf-source-identity-v1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "routing_actual": "NOT_EXPOSED",
+  "rules_current": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "historical_rules": "SOP2.16 original engineering baseline retained; current2.18 distinct",
+  "branch": "codex/source24-loader-offline-20261003",
+  "profiles": {
+    "2026.8": {
+      "source_commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
+      "pins": {
+        "freqtrade/__init__.py": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+        "freqtrade/strategy/interface.py": "e372b562aabf5e39e444a222f36c7c14801b254fa42141f1431a4ba95d313bb0",
+        "freqtrade/persistence/trade_model.py": "c884ff5ae0009c2f9ebc6c0fb9c8cbf297fdcb416f5b48ff6486a4727bc60f9d",
+        "freqtrade/optimize/backtesting.py": "2420410f96451cb993a7b475e9f7a4232d89480185cc25c59da8883551be6384",
+        "freqtrade/exchange/exchange.py": "7789f81eb7420bdfa8f3fe108f624351c04e34a53b007b0f2b6f0b4dc35a2d21",
+        "freqtrade/wallets.py": "28a6c1e166520d4775a97b852049f136c41cdda97bd9f10b801c9c302d237db8",
+        "freqtrade/data/dataprovider.py": "2cbc4b775cc441f8391b825f6da55a224cc167aa81583ca94945e64bcc8f9c5f",
+        "freqtrade/plugins/pairlistmanager.py": "d046acf397867160b778e2594b950ae99432e317986f9de50e6f5c3e58397d7a",
+        "freqtrade/plugins/pairlist/StaticPairList.py": "d3d75c5b6122332d36417f27ae619124220aedb2462f4d17fefc47a898245efd",
+        "freqtrade/plugins/pairlist/IPairList.py": "8b9c2b10f2ea34ae7eed179e7083c7bb8326680be001ef7853e215d7143c729d",
+        "freqtrade/resolvers/strategy_resolver.py": "394d55c6c1ce8f07bee80aac068deb560cf57897540b644d06000f7e68f94fe3",
+        "freqtrade/leverage/liquidation_price.py": "fc51e207f5b07ec164d9908d65ac48da0a54e3c4e91e9511f50309171ef7ec57"
+      }
+    },
+    "2026.9": {
+      "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+      "pins": {
+        "freqtrade/__init__.py": "95845714fc8f4a97c0379e2d2980181e3aac0d81398b89ff134254fe69d5c817",
+        "freqtrade/strategy/interface.py": "5d0faa6da85bd223bcea2281bd173c7ffc54c3a9647ae136e4ebc7d5685dea02",
+        "freqtrade/persistence/trade_model.py": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6",
+        "freqtrade/optimize/backtesting.py": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+        "freqtrade/exchange/exchange.py": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+        "freqtrade/wallets.py": "6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370",
+        "freqtrade/data/dataprovider.py": "3222d862fea2ca9dd566063b83845f99c421ba4f5eb20773ba5e64be68b0ba0e",
+        "freqtrade/plugins/pairlistmanager.py": "d046acf397867160b778e2594b950ae99432e317986f9de50e6f5c3e58397d7a",
+        "freqtrade/plugins/pairlist/StaticPairList.py": "d3d75c5b6122332d36417f27ae619124220aedb2462f4d17fefc47a898245efd",
+        "freqtrade/plugins/pairlist/IPairList.py": "918438a462dcf357b78217f046f6cf32e9f908d24d9609d8fc102187b13c24f4",
+        "freqtrade/resolvers/strategy_resolver.py": "394d55c6c1ce8f07bee80aac068deb560cf57897540b644d06000f7e68f94fe3",
+        "freqtrade/leverage/liquidation_price.py": "fc51e207f5b07ec164d9908d65ac48da0a54e3c4e91e9511f50309171ef7ec57"
+      }
+    },
+    "strategy_sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+    "micro_helper_sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f"
+  },
+  "official_test_route": "tests/optimize/test_backtesting.py:test_backtest_one at 1f394eaebc2f46a83d26971388628707802f8602; Backtesting(config,exchange=injected fixture), advise_all_indicators, backtest; engine and strategy methods not mocked",
+  "helper_source": {
+    "payload_commit": "540eaad52113a511b0b0b3f661263548a1d9306e",
+    "metadata_commit": "22f29eef7e4879f6fb156b6b250660f41859e3e9",
+    "namespace": "evidence/freqtrade-micro-process-r2-20261007/runtime/worker/",
+    "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f"
+  },
+  "native_run": {
+    "command": "Python API run_comparison_request(request, [old-runtime-record,new-runtime-record], /workspace/freqtrade-backtesting-core-r1-20261007)",
+    "request": {
+      "schema": "qf_freqtrade_offline_core_request_v1",
+      "input_id": "synthetic-core-futures-hourly-v1",
+      "run_name": "qf-ft-core-native-05",
+      "timeout_seconds": 120
+    },
+    "native_session": 43512,
+    "native_final_chunk": "86159d",
+    "exit_code": 0,
+    "candidate_sha256": "e41919056f74c4d27f5e00af87b188df7f7bca22eb7baaeb6d62fe069ff56566",
+    "raw_stdout_stderr": {
+      "each_child": {
+        "size_bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "engineering_not_economic": true
+  },
+  "core_execution_network": "SOCKET_CREATION_DENIED; urllib3 IPv6 capability false only during import, CPython flag restored; no ExchangeResolver/Exchange constructor, no CCXT client constructed",
+  "read_probe_scope": [
+    "/usr/share/zoneinfo/UTC read only",
+    "/proc/stat read only"
+  ],
+  "fees": "native signed aggregate plus price-notional fee once; NOT real fill/slippage/funding-history qualification",
+  "capacity": "only measured two repeats on fixed synthetic single-pair tiers, no daily extrapolation",
+  "worker_handler": "NOT_ADDED; Mac owns maintained entry admission/runtime-binding/workspace recovery and OS qualification",
+  "financial": "HELD; previous fees UNKNOWN; no research tickets used"
+}

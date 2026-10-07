@@ -1,0 +1,656 @@
+[
+  {
+    "attempt": "cloud-native-attempt-01",
+    "relative_path": "cloud-native-attempt-01/result.json",
+    "sha256": "2bb7d83d6665b79a9a97a1cd404462059f54f9e0d49024ddbe0d4f054013cc9b",
+    "size_bytes": 494,
+    "terminal_complete": false,
+    "runs": [],
+    "audit_events": null,
+    "boundary_observations": null,
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "cloud-native-attempt-01",
+    "relative_path": "cloud-native-attempt-01/stderr.txt",
+    "sha256": "98105fa5b7a37c41205a5aad52587c04c29a9500e0f0e04dc6107fcff1228f0e",
+    "size_bytes": 97463,
+    "bounded_original": null,
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "cloud-native-attempt-02",
+    "relative_path": "cloud-native-attempt-02/result.json",
+    "sha256": "44a708329630ffb4f95a89dd8e5bfc3d4450e511a2e7faad34b9c94555300afc",
+    "size_bytes": 1106,
+    "terminal_complete": false,
+    "runs": [
+      {
+        "engine_seconds": 0.054607486992608756,
+        "path": "exports/rows-96-repeat-0.json",
+        "process_peak_so_far": {
+          "bytes": 308146176,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 0,
+        "rows": 96,
+        "sha256": "df7b0a7413dbaca61f25aa5ed413da28eb8a7015b1c2e060bd19fb364a2b2e87",
+        "size_bytes": 63705,
+        "trades": 14
+      }
+    ],
+    "audit_events": [
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      },
+      {
+        "event": "socket.__new__",
+        "reason": "network_or_nested_process"
+      },
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      },
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      },
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      }
+    ],
+    "boundary_observations": null,
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "cloud-native-attempt-02",
+    "relative_path": "cloud-native-attempt-02/stderr.txt",
+    "sha256": "5c177529bb3040d632911c779ce5ce6c810bff623dc6c915c39751bb13685df0",
+    "size_bytes": 693,
+    "bounded_original": "Traceback (most recent call last):\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 288, in <module>\n    try:child(sys.argv[2])\n        ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 177, in child\n    need(not denied,'audit_denials')\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 32, in need\n    if not ok:raise ValueError('offline_core:'+reason)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: offline_core:audit_denials\n",
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "cloud-native-attempt-03",
+    "relative_path": "cloud-native-attempt-03/result.json",
+    "sha256": "ab3f9b7abdc05cb74d7a02bd5e52e1a0c5e3160e427d1cb42781be10469a4dfc",
+    "size_bytes": 6180,
+    "terminal_complete": false,
+    "runs": [
+      {
+        "engine_seconds": 0.04790629097260535,
+        "path": "exports/rows-96-repeat-0.json",
+        "process_peak_so_far": {
+          "bytes": 305856512,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 0,
+        "rows": 96,
+        "sha256": "2a1032207241cb537ca99f9391c6d9006e44b40d8440acfd4570255e7648022e",
+        "size_bytes": 63705,
+        "trades": 14
+      }
+    ],
+    "audit_events": [
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      },
+      {
+        "event": "socket.__new__",
+        "reason": "network_or_nested_process"
+      },
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      },
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      },
+      {
+        "event": "open",
+        "reason": "read_outside_bound_roots"
+      }
+    ],
+    "boundary_observations": [
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/dateutil/tz/tz.py",
+            "function": "__init__",
+            "line": 464
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/dateutil/tz/tz.py",
+            "function": "nocache",
+            "line": 1640
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/dateutil/tz/tz.py",
+            "function": "__call__",
+            "line": 1557
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 1301
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1360
+          }
+        ],
+        "path": "/usr/share/zoneinfo/UTC"
+      },
+      {
+        "event": "socket.__new__",
+        "frames": [
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py",
+            "function": "__init__",
+            "line": 233
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/urllib3/util/connection.py",
+            "function": "_has_ipv6",
+            "line": 126
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/urllib3/util/connection.py",
+            "function": "<module>",
+            "line": 137
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1360
+          }
+        ],
+        "path": null,
+        "socket_family_type_protocol": [
+          10,
+          1,
+          0
+        ]
+      },
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "_scputimes_ntuple",
+            "line": 209
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "wrapper",
+            "line": 326
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "<module>",
+            "line": 227
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          }
+        ],
+        "path": "/proc/stat"
+      },
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "cpu_times",
+            "line": 509
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "cpu_times",
+            "line": 1713
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 1719
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          }
+        ],
+        "path": "/proc/stat"
+      },
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "per_cpu_times",
+            "line": 522
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "cpu_times",
+            "line": 1715
+          },
+          {
+            "file": "/workspace/freqtrade-backtesting-core-r1-20261007/core-check-venv/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 1726
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          }
+        ],
+        "path": "/proc/stat"
+      }
+    ],
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "cloud-native-attempt-03",
+    "relative_path": "cloud-native-attempt-03/stderr.txt",
+    "sha256": "f3bcdec52c9c9e5d998f7d2e37851cf97f03470c1723db215eb3855709c01078",
+    "size_bytes": 693,
+    "bounded_original": "Traceback (most recent call last):\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 308, in <module>\n    try:child(sys.argv[2])\n        ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 197, in child\n    need(not denied,'audit_denials')\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 32, in need\n    if not ok:raise ValueError('offline_core:'+reason)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: offline_core:audit_denials\n",
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "qf-ft-core-native-04",
+    "relative_path": "qf-ft-core-native-04/2026.8/result.json",
+    "sha256": "dd00e0d98f26dcc1806f745bb04fe97b20bd0c6721049831fcf6ceb72ae1189c",
+    "size_bytes": 6948,
+    "terminal_complete": false,
+    "runs": [
+      {
+        "engine_seconds": 0.06413184700068086,
+        "path": "exports/rows-96-repeat-0.json",
+        "process_peak_so_far": {
+          "bytes": 303038464,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 0,
+        "rows": 96,
+        "sha256": "0813d32e8dcad67438905cc79f8395edb158cbfcd51a2a4570222ad0b6e28ce4",
+        "size_bytes": 63705,
+        "trades": 14
+      },
+      {
+        "engine_seconds": 0.05715346898068674,
+        "path": "exports/rows-96-repeat-1.json",
+        "process_peak_so_far": {
+          "bytes": 303169536,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 1,
+        "rows": 96,
+        "sha256": "621db06320e0c14a79d9ba6c8a05c65e336a831d953923da8498049397515f42",
+        "size_bytes": 63705,
+        "trades": 14
+      },
+      {
+        "engine_seconds": 0.19325462900451384,
+        "path": "exports/rows-384-repeat-0.json",
+        "process_peak_so_far": {
+          "bytes": 303955968,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 0,
+        "rows": 384,
+        "sha256": "fbafa5985b5addef096a9f4419f694be78270ea8803d8356663224140bfdf243",
+        "size_bytes": 276042,
+        "trades": 61
+      },
+      {
+        "engine_seconds": 0.19297921599354595,
+        "path": "exports/rows-384-repeat-1.json",
+        "process_peak_so_far": {
+          "bytes": 304349184,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 1,
+        "rows": 384,
+        "sha256": "f5bc8860f0d9bf409824b8383909484f47591ce790e55a71c6a2a1b2f8168800",
+        "size_bytes": 276043,
+        "trades": 61
+      },
+      {
+        "engine_seconds": 0.75751738899271,
+        "path": "exports/rows-1536-repeat-0.json",
+        "process_peak_so_far": {
+          "bytes": 310521856,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 0,
+        "rows": 1536,
+        "sha256": "b9128afefba86d21fdfbb659dcbac45afd0a63af8177c5ad339e0079c42e6f3a",
+        "size_bytes": 1116257,
+        "trades": 247
+      },
+      {
+        "engine_seconds": 0.7573871080239769,
+        "path": "exports/rows-1536-repeat-1.json",
+        "process_peak_so_far": {
+          "bytes": 313536512,
+          "method": "OS_RUSAGE_SELF_PEAK",
+          "scope": "whole_child_including_imports"
+        },
+        "repeat": 1,
+        "rows": 1536,
+        "sha256": "b89b0333361adf1c63dbf71dc3501e419a912a812759fb2b8f021dfc2fe4f506",
+        "size_bytes": 1116261,
+        "trades": 247
+      }
+    ],
+    "audit_events": [],
+    "boundary_observations": [
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/dateutil/tz/tz.py",
+            "function": "__init__",
+            "line": 464
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/dateutil/tz/tz.py",
+            "function": "nocache",
+            "line": 1640
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/dateutil/tz/tz.py",
+            "function": "__call__",
+            "line": 1557
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 1301
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load",
+            "line": 1360
+          }
+        ],
+        "path": "/usr/share/zoneinfo/UTC"
+      },
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "_scputimes_ntuple",
+            "line": 209
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "wrapper",
+            "line": 326
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "<module>",
+            "line": 227
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          }
+        ],
+        "path": "/proc/stat"
+      },
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "cpu_times",
+            "line": 509
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "cpu_times",
+            "line": 1713
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 1719
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          }
+        ],
+        "path": "/proc/stat"
+      },
+      {
+        "event": "open",
+        "frames": [
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_common.py",
+            "function": "open_binary",
+            "line": 682
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/_pslinux.py",
+            "function": "per_cpu_times",
+            "line": 522
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "cpu_times",
+            "line": 1715
+          },
+          {
+            "file": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/psutil/__init__.py",
+            "function": "<module>",
+            "line": 1726
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_call_with_frames_removed",
+            "line": 488
+          },
+          {
+            "file": "<frozen importlib._bootstrap_external>",
+            "function": "exec_module",
+            "line": 999
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_load_unlocked",
+            "line": 935
+          },
+          {
+            "file": "<frozen importlib._bootstrap>",
+            "function": "_find_and_load_unlocked",
+            "line": 1331
+          }
+        ],
+        "path": "/proc/stat"
+      }
+    ],
+    "original_kept_locally": true
+  },
+  {
+    "attempt": "qf-ft-core-native-04",
+    "relative_path": "qf-ft-core-native-04/2026.8/stderr.txt",
+    "sha256": "4e1b877e1e0d9652e987ed10b3596f070e4e8fbd7ef98e5e77fd9e6f43e44497",
+    "size_bytes": 770,
+    "bounded_original": "Traceback (most recent call last):\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 343, in <module>\n    try:child(sys.argv[2])\n        ^^^^^^^^^^^^^^^^^^\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 239, in child\n    need(str(mod.__version__)==expected and q.within(mod.__file__,sys.prefix),'final_dependency:'+name)\n  File \"/workspace/freqtrade-backtesting-core-r1-20261007/delivery/runtime/worker/qf_freqtrade_backtesting_compare.py\", line 32, in need\n    if not ok:raise ValueError('offline_core:'+reason)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: offline_core:final_dependency:psutil\n",
+    "original_kept_locally": true
+  }
+]
