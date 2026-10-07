@@ -1,0 +1,65 @@
+{
+  "status": "PAUSED_FOR_SOURCE24_ONSITE_EARLY_FAILURE",
+  "observed_at": "2026-10-06T23:50:17.650620+00:00",
+  "last_verified_tests": {
+    "count": 14,
+    "seconds": 0.104,
+    "exit_code": 0
+  },
+  "subsequent_delta": "Pure original publisher capture adapter and its fixture added; not yet tested. Fixture placement repaired at safe checkpoint.",
+  "published": false,
+  "source24_frozen_files_modified": false,
+  "provider_calls": 0,
+  "files": [
+    {
+      "path": "candidate/operating_report.py",
+      "size_bytes": 92644,
+      "sha256": "0ba9b7d306f3596978aae826db6782b5fa0c6c9837985099ebc8d75257f8b174"
+    },
+    {
+      "path": "candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "candidate/reporting_evidence.py",
+      "size_bytes": 31327,
+      "sha256": "d81571936901d4bc2fd0be7f6cd7d1944ee79663030ba6a9e39be7195a55ad0c"
+    },
+    {
+      "path": "candidate/reporting_front.py",
+      "size_bytes": 12204,
+      "sha256": "a310d182f83c804d5fbe3ab65ec1c947c23659001c26a62eba71a25e4d9e67d0"
+    },
+    {
+      "path": "candidate/reporting_snapshot.py",
+      "size_bytes": 70913,
+      "sha256": "480572e221800e7134e1cbebd314e4a0417914ee57fb329c5f70fd3a1e253995"
+    },
+    {
+      "path": "test_source_bindings.py",
+      "size_bytes": 18630,
+      "sha256": "d9114c2feff5f4f8effdaaa0a2c9a792adb12731b75033f1494c534fd0dc77ff"
+    },
+    {
+      "path": "tests-initial.txt",
+      "size_bytes": 5051,
+      "sha256": "cb5a725d61ea69c1c1deb5cf5a4a20d0170674ad2fbed6081ec9de8462fa6cf4"
+    },
+    {
+      "path": "tests-last-verified.txt",
+      "size_bytes": 3174,
+      "sha256": "a5739d61fa7ae870e11b01338ede0b9f175bc2f9bee44a9666c833ce2d8efc97"
+    },
+    {
+      "path": "tests-second.txt",
+      "size_bytes": 4709,
+      "sha256": "f7d2bb8f04de5bd1809fbca78486cb4b140363422664692db67eeb88ee5fdc98"
+    },
+    {
+      "path": "tests-third.txt",
+      "size_bytes": 2808,
+      "sha256": "76b11639e4b86c1d69a4f60bbaf093c804b8b5c2e2583ae12267d6a5c44be7a2"
+    }
+  ]
+}

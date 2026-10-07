@@ -1,0 +1,57 @@
+{
+  "schema": "quant-fabric/bounded-engineering-verification/1",
+  "recorded_at_utc": "2026-10-07T00:19:08.519565+00:00",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "last_actual_command": "python -B -m unittest -v test_source_bindings",
+  "actual_cell": "82fa5d",
+  "cwd": "/workspace/report-source-bindings-r10-20261007",
+  "actual_exit_code": 0,
+  "tests_passed": 17,
+  "elapsed_test_seconds": 0.123,
+  "actual_output": "tests-final.txt",
+  "rerun_during_freeze": false,
+  "historical_failed_outputs": [
+    "tests-initial.txt",
+    "tests-second.txt"
+  ],
+  "historical_partial_pass_outputs": [
+    "tests-third.txt",
+    "tests-last-verified.txt"
+  ],
+  "historical_checkpoint": "PAUSED-CHECKPOINT.json remains original bytes/pins and is not current candidate hash definition",
+  "syntax_compile_at_freeze": "PASS_FIVE_MODULES",
+  "unchanged_ast_checked_at_freeze": [
+    "read_ready",
+    "_main_delivery_bound",
+    "_correction_delivery_bound",
+    "deliver",
+    "run_delivery",
+    "native_sender",
+    "_queue_correction"
+  ],
+  "real_generate_test": "ISOLATED_SYNTHETIC_ROOT_TWO_REVISIONS_SEAL_PRESERVED_NO_SEND",
+  "runtime": {
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "uid": 1000,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "real_current_report_same_source_replay": "NOT_RUN",
+  "delivery_size_actual_current_report": "NOT_RUN",
+  "natural_delivery": "NOT_RUN",
+  "closure_cas_install": "NOT_RUN",
+  "production_pointer_or_producer_publication": "NOT_RUN",
+  "provider_worker_paid_calls": 0,
+  "manual_send": false,
+  "old_frozen_report_rewritten": false,
+  "source24_frozen_candidates_changed": false,
+  "root_canonical_financial_grant_queue_changed": false,
+  "financial_status": "HELD",
+  "historical_paid_probe_fees": "UNKNOWN",
+  "coverage_claim": "EXPLICIT_BOUND_SOURCES_ONLY_NOT_COMPLETE_MISSION",
+  "remaining": [
+    "Original current sealed report JSON/MD for bounded same-source replay",
+    "Exact accessible producer records/arrival and path/hash mappings",
+    "Original qualified current-entry/preimage/lock/CAS and independent technical adoption verification"
+  ]
+}

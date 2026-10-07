@@ -1,0 +1,28 @@
+test_2201_failure_never_enters_2200_closed_identity (test_source_bindings.SourceBindings.test_2201_failure_never_enters_2200_closed_identity) ... ok
+test_actual_fixed_owner_source_remains_forwarded_context_not_bill_or_grant (test_source_bindings.SourceBindings.test_actual_fixed_owner_source_remains_forwarded_context_not_bill_or_grant) ... ok
+test_auxiliary_reads_have_actual_distinct_completion_not_last_event (test_source_bindings.SourceBindings.test_auxiliary_reads_have_actual_distinct_completion_not_last_event) ... ok
+test_existing_collector_records_source_return_not_one_global_timestamp (test_source_bindings.SourceBindings.test_existing_collector_records_source_return_not_one_global_timestamp) ... ok
+test_existing_delivery_functions_and_historical_getters_unchanged (test_source_bindings.SourceBindings.test_existing_delivery_functions_and_historical_getters_unchanged) ... ok
+test_existing_main_forwards_both_inputs_and_delivery_rejects_them (test_source_bindings.SourceBindings.test_existing_main_forwards_both_inputs_and_delivery_rejects_them) ... usage: python -m unittest [-h] [--root ROOT] [--window-end WINDOW_END]
+                          [--revise] [--output OUTPUT]
+                          [--evidence-index EVIDENCE_INDEX]
+                          [--source-bindings SOURCE_BINDINGS]
+                          [--drilldown DRILLDOWN] [--revision REVISION]
+                          [--expected-md-sha256 EXPECTED_MD_SHA256]
+                          [--deliver-requested]
+                          [{generate,deliver,request-correction,reconcile-correction}]
+python -m unittest: error: Source inputs apply only to existing generate action
+ok
+test_install_needs_same_committed_journal_and_receipt_target_pin (test_source_bindings.SourceBindings.test_install_needs_same_committed_journal_and_receipt_target_pin) ... ok
+test_late_prior_event_changes_closed_identity_only_on_same_report_revision (test_source_bindings.SourceBindings.test_late_prior_event_changes_closed_identity_only_on_same_report_revision) ... ok
+test_malformed_source_schema_and_fake_arrival_witness_are_rejected (test_source_bindings.SourceBindings.test_malformed_source_schema_and_fake_arrival_witness_are_rejected) ... ok
+test_missing_index_and_pin_drift_are_unknown_not_zero (test_source_bindings.SourceBindings.test_missing_index_and_pin_drift_are_unknown_not_zero) ... ok
+test_producer_status_must_come_from_pinned_original (test_source_bindings.SourceBindings.test_producer_status_must_come_from_pinned_original) ... ok
+test_real_generate_consumes_bindings_then_appends_superseding_revision (test_source_bindings.SourceBindings.test_real_generate_consumes_bindings_then_appends_superseding_revision) ... ok
+test_runtime_return_is_only_observation_and_keeps_each_source_clock (test_source_bindings.SourceBindings.test_runtime_return_is_only_observation_and_keeps_each_source_clock) ... ok
+test_scoped_zero_and_unobserved_read_clock_are_not_global_completeness (test_source_bindings.SourceBindings.test_scoped_zero_and_unobserved_read_clock_are_not_global_completeness) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.104s
+
+OK

@@ -1,0 +1,109 @@
+{
+  "schema": "quant-fabric/report-source-binding-candidate-index/1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "construction_parent": "5a91011c52aa711ee9bfcfc66dc80c2a555be37e",
+  "original_five_sources": [
+    {
+      "commit": "c21ca9ab0d00fe8323a0c3c3935bf43c18948bf0",
+      "path": "evidence/report-missing-pointer-r7-20261006/candidate/operating_report.py",
+      "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+      "size_bytes": 91934
+    },
+    {
+      "commit": "f2feafb730328bb9801bc04dbc5e79de8b66f3ea",
+      "path": "evidence/report-adoption-preparation-r6-20261006/candidate/reporting_front.py",
+      "sha256": "ebf535f8a4ae9344c81511aa4817a6555a85f76b313ad0486fe55a114d7ffe76",
+      "size_bytes": 8687
+    },
+    {
+      "blob_id": "3e9404e8ef9f9d35ef95b84a46fc1a1e490475e6",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_dimensions.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "c34ba68901ba097ca1dcc0226fab2bb37677d458521ef9d7c02aff7f1e2c79c1",
+      "size_bytes": 41637
+    },
+    {
+      "blob_id": "a4d6d4690040272cb44a4909071628e0f2ee98c3",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_evidence.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "3ba5d041d40b392892072dde75dec1cc71028bd89a767e0465f720c69d853fa6",
+      "size_bytes": 15597
+    },
+    {
+      "blob_id": "c8b27acf74a8b8f542ed9f8581504e9acb31757e",
+      "commit": "9d2c4d9645457d84f19208b1d701f58b48c6bb46",
+      "path": "evidence/report-evidence-r2-20261004/candidate/reporting_snapshot.py",
+      "physical_runtime_mapping": "MAC_ACTUAL_PATH_AND_LOADED_IDENTITY_REQUIRED",
+      "role": "ISOLATED_CODE_AND_DEPENDENCIES_NOT_INSTALLED",
+      "sha256": "e327ddf7393f6fa33c2d1562aa5acc9b999567be961f822c578c1c60ffba2c24",
+      "size_bytes": 69037
+    }
+  ],
+  "new_five_sources": [
+    {
+      "path": "candidate/operating_report.py",
+      "size_bytes": 92633,
+      "sha256": "c6dbf10ef0659e4b4f5080f4452ddc68e27681bdd60ec4dc0d1fd1dd693d95a2"
+    },
+    {
+      "path": "candidate/reporting_dimensions.py",
+      "size_bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "candidate/reporting_evidence.py",
+      "size_bytes": 33350,
+      "sha256": "e8a6fc8f6ff185ff8b8bf182e69e5ec6a8a61d4826e9f56bd11b1452eea7d64b"
+    },
+    {
+      "path": "candidate/reporting_front.py",
+      "size_bytes": 12257,
+      "sha256": "528b541d69dd0111dd10755b0f32ca8402e6f922e5e4eda8132286816cf39b6e"
+    },
+    {
+      "path": "candidate/reporting_snapshot.py",
+      "size_bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    }
+  ],
+  "existing_guarded_closure_reference": "6eef431aae24fe24d6033a1a2832a27b18d0e224:evidence/report-closure-lock-domain-r9-20261006",
+  "existing_bridge_sha256": "390b25afcd5a6585244f50dec5951a169b050ad4e2eec5626ebd60d2c7595042",
+  "old_first_migration_spec_not_automatically_applicable_to_active_bridge": true,
+  "fixture_dependencies": [
+    {
+      "local": "/workspace/report-missing-pointer-r7/candidate/operating_report.py",
+      "purpose": "Unchanged old getter/sender AST comparison",
+      "git": {
+        "commit": "c21ca9ab0d00fe8323a0c3c3935bf43c18948bf0",
+        "path": "evidence/report-missing-pointer-r7-20261006/candidate/operating_report.py",
+        "sha256": "eb3ffc603441dddc12bbda69dc806d6540605e5a556821f56476b92b1649daf7",
+        "size_bytes": 91934
+      }
+    },
+    {
+      "local": "/workspace/source24-native-request-r1-20261007/owner-fee-source.json",
+      "purpose": "Actual forwarded approval source parser branch, no bill/grant or provider run",
+      "commit": "d3c367cf114745f98e0dd8cde722622d14e884b6",
+      "path": "evidence/source24-native-request-r1-20261007/owner-fee-source.json",
+      "sha256": "0840e58f43453cf7e47023d82f79a8589566cf69dbb3e3bd069d96ecfd0ca3e5"
+    }
+  ],
+  "optional_legacy_fixture_path": "/workspace/daily-report-evidence-r2/candidate; new five-module directory precedes it; no dependency body exported",
+  "source_kind_interfaces": [
+    "runtime_state_return",
+    "receiver_install",
+    "owner_fee_source",
+    "producer_event"
+  ],
+  "current_report_originals": "NOT_SUPPLIED_NOT_REPLAYED",
+  "actual_producer_writer_hooks": "NOT_BOUND_NOT_EXECUTED",
+  "actual_routing": "NOT_EXPOSED",
+  "rules_sop": "2.18",
+  "rules_sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+}
