@@ -1,0 +1,126 @@
+{
+  "schema": "quant-fabric/exact-remote-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "b6a56e7c1bf2519392eccd54b0deb692d549a651",
+  "tree": "2a0320a69eaa879fcdd16afb0e607aa0c236c93c",
+  "files": [
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/README.md",
+      "size_bytes": 3714,
+      "sha256": "bb896839531d8aecb450fdf66d1d9d9d77bc7385fe6cf395e1f3ecca5901f3b9",
+      "git_blob": "2a3a9fce3e1c290eabae8f5506aa63a1a84562fe",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/SOURCE_DIFF.patch",
+      "size_bytes": 663,
+      "sha256": "19d6eb2ef542a078a1ff86f6f4447e287ea501beae6ef7f5ccceb1d639df974e",
+      "git_blob": "60ffc9841a241bc57908967d390328b94866a129",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/SOURCE_INDEX.json",
+      "size_bytes": 7811,
+      "sha256": "ab30bb45644b5504b02e01e769967f15adf2ca9ff19226c5b9715b40171a8c64",
+      "git_blob": "b6ec8490c8c5c3dfbeaa8e82718649f6c070212c",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "size_bytes": 29244,
+      "sha256": "1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade",
+      "git_blob": "4bfdf01634f026e520bdacc427ed86ffb04f475f",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "size_bytes": 3061,
+      "sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+      "git_blob": "ba0299c0d42a729a7e2835a12f86a888fe5f109c",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_core_outer.py",
+      "size_bytes": 9130,
+      "sha256": "39b4ff48b53cc3acdac8432977df09d7da2c06d5f8fc0c22488b5a15e32d2860",
+      "git_blob": "ce0ab091f6449116e502cf55fd868494258bd8bd",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "size_bytes": 22970,
+      "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "git_blob": "498f03afc985538aadb08272fed8f16a7582166f",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "size_bytes": 942,
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "git_blob": "66965dc24bcae23b0ba096b5f162f5994e8b690a",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "size_bytes": 1073,
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "git_blob": "f156a4cc2a05ddd5e07c87ab5077928ad63dc428",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "size_bytes": 3724,
+      "sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+      "git_blob": "9260139223716a21f433571c8759827978987641",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/tests/freqtrade_core_child_bridge_r3/CLI_ABI_EVIDENCE.json",
+      "size_bytes": 5667,
+      "sha256": "a2593b264feea4b317c9385708ecabd232a44b8a9152b2ab9dd8afdf77d9d42f",
+      "git_blob": "598591310f48e149e8dec31f336a7a0cda9d9d0f",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/tests/freqtrade_core_child_bridge_r3/TEST_RESULT.json",
+      "size_bytes": 5739,
+      "sha256": "aef5da5917290e0e6091a685af24cbf199009b9f487b48777ed3db0356b7df35",
+      "git_blob": "45136b2f628d1b0be00739b27d7d6caf22034fb2",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/tests/freqtrade_core_child_bridge_r3/original-r2-stale-pin-counterexample.json",
+      "size_bytes": 1911,
+      "sha256": "6f603bbef2737dfb0767dc4ef2e0d7e682feb84bd06c50d811001501f28764eb",
+      "git_blob": "094682f5ad22d67bbc8016ecd2576f6c62d3f99f",
+      "match": true,
+      "full_remote_utf8_read": true
+    },
+    {
+      "path": "evidence/freqtrade-core-child-bridge-r3-20261008/tests/freqtrade_core_child_bridge_r3/test_runtime_closure.py",
+      "size_bytes": 8670,
+      "sha256": "44e606137af77a882bcae36517ec75688f869e617fee44ba4feb0643b7785b21",
+      "git_blob": "cc87a6b85779f96317f7091514f1f247e01321da",
+      "match": true,
+      "full_remote_utf8_read": true
+    }
+  ],
+  "total_files": 14,
+  "total_bytes": 104319,
+  "all_match": true,
+  "production_execution": false
+}

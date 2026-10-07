@@ -1,0 +1,38 @@
+{
+  "tree": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "2a0320a69eaa879fcdd16afb0e607aa0c236c93c"
+    },
+    "isError": false
+  },
+  "commit": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "b6a56e7c1bf2519392eccd54b0deb692d549a651"
+    },
+    "isError": false
+  },
+  "ref": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  }
+}
