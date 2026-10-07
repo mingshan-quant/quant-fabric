@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "configs_hidden": true,
+    "inet_socket_denied": true,
+    "ledgers_hidden": true,
+    "no_new_privileges": true,
+    "nonroot": true,
+    "project_write_denied": true,
+    "root_home_hidden": true,
+    "separate_network_namespace": true
+  },
+  "host_netns": "net:[4026531994]",
+  "netns": "net:[4026532353]",
+  "pid": 3612762,
+  "python": "/opt/quant-fabric/06_services/freqtrade/venv-2026.8-20260902T001001+0800/bin/python",
+  "record": "actual_isolation",
+  "socket_errno": 97,
+  "uid": 65534,
+  "utc": "2026-10-07T03:04:55.385466+00:00",
+  "write_errno": 30
+}

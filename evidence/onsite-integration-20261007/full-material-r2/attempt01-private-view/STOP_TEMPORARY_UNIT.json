@@ -1,0 +1,5 @@
+{
+  "returncode": 5,
+  "stdout": "",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\n** The server may need to be upgraded. See https://openssh.com/pq.html\nFailed to stop qf-g1-material-20261007-r2.service: Unit qf-g1-material-20261007-r2.service not loaded.\n"
+}

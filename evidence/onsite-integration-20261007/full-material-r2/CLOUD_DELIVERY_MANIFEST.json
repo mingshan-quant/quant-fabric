@@ -1,0 +1,237 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "g1-full-material-consumer-r2-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+  "tree": "36b90cc60f20a80610df401a4650363a13017ee7",
+  "construction_parent": "199e7f453fbf68d2941c3b70392136f1f2f2fc4e",
+  "files": [
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/CONSUMER.md",
+      "size_bytes": 5649,
+      "sha256": "07a1219e265b1aa51e94cd3cee397c66d3532a72a5ecb88e62b9f61b3e918c53"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/FORMAL_PARENT_GAP.json",
+      "size_bytes": 1605,
+      "sha256": "0c1913510f3aa34ad8fc4f5b3a5a2b8a62dc3e7c6eb98648aa3aa5685ea1d97c"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/consume_full_material.py",
+      "size_bytes": 20803,
+      "sha256": "0c62a8849d722e683b914728097bcc0a5a22bdd3066602228673dd42630a6a99"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/consumer-delta.diff",
+      "size_bytes": 4397,
+      "sha256": "5f7901b2cefb6c771b0fbc79ac42b095bfe6eddb30b8ee6bd02b76346f80b71c"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/execution-contract.json",
+      "size_bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/fixtures/rendered-strategy.py",
+      "size_bytes": 10709,
+      "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/input-job.json",
+      "size_bytes": 1355,
+      "sha256": "0d5346fc85047582db4ffdbd5310a0e5faf6d1ec5dc5ce30ccc1bd6fdbfa4393"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/method-identity.json",
+      "size_bytes": 562,
+      "sha256": "a037ca291b62fe812d4038b1ca927f4626e900cab130088185c59659e42be451"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/originals/research_supply_migration.py",
+      "size_bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/reuse/consume_candidate.py",
+      "size_bytes": 12334,
+      "sha256": "ab465ed19e756f8b2c884266cae1c2568f64a9329d3feb646280d6ac0200017e"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/reuse/preflight_material.py",
+      "size_bytes": 15855,
+      "sha256": "8fd0fb8ea32c9f4b78330b153fc7d46ccc106e29cfb1e58e8cff276734ad8557"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/reuse/research_proposal_feasibility.py",
+      "size_bytes": 8292,
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/runtime-input-index.json",
+      "size_bytes": 3031,
+      "sha256": "85b18b4fa8548a6a99bc28392559b398d940dbfbd96feaa2a9d9817a5ad1a95b"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/source-index.json",
+      "size_bytes": 6122,
+      "sha256": "ba968ac089f90ea09b539df31ee14e4cbc2cb3b4db54d8ae2658ae274f70c74a"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/test_method_identity.py",
+      "size_bytes": 5706,
+      "sha256": "ba1907839ae6a5069f03ea40b8ee2cf94d277e202e2eaa11339685f287370ac5"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/tests-method-identity.txt",
+      "size_bytes": 1475,
+      "sha256": "d84d2203ed15ccb2691fa52d8f8439feb6be80d6d0083d9f523b9ba9ac20a13a"
+    },
+    {
+      "path": "evidence/g1-full-material-consumer-r2-20261007/verification.json",
+      "size_bytes": 3052,
+      "sha256": "504c3927314bb3b892e3445af5cb0a78025d775fd5ccb5868d2bdd374a5ef117"
+    }
+  ],
+  "payload_members": 24,
+  "total_bytes": 355760,
+  "runtime_closure": [
+    "evidence/g1-full-material-consumer-r2-20261007/originals/artifact_rebind_template.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/deterministic_hypothesis_dsl.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_material_reopen.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_materializer.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/research_development_supply_contract.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/research_material_projection.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/research_proposal_interface.py",
+    "evidence/g1-full-material-consumer-r2-20261007/originals/research_supply_migration.py",
+    "evidence/g1-full-material-consumer-r2-20261007/reuse/consume_candidate.py",
+    "evidence/g1-full-material-consumer-r2-20261007/reuse/preflight_material.py",
+    "evidence/g1-full-material-consumer-r2-20261007/reuse/research_proposal_feasibility.py",
+    "evidence/g1-full-material-consumer-r2-20261007/consume_full_material.py",
+    "evidence/g1-full-material-consumer-r2-20261007/execution-contract.json",
+    "evidence/g1-full-material-consumer-r2-20261007/input-job.json"
+  ],
+  "retained_pure_sources_helpers": 11,
+  "retained_runtime_members": 13,
+  "new_implementation": [
+    "consume_full_material.py"
+  ],
+  "consumer_sha256": "0c62a8849d722e683b914728097bcc0a5a22bdd3066602228673dd42630a6a99",
+  "candidate_contract_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+  "candidate_contract_byte_changed": false,
+  "hypothesis_parameters_costs_data_changed": false,
+  "original_dispatch_input_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+  "new_dispatch_task_or_claim_created": false,
+  "method_identity": {
+    "schema": "quant-fabric/rendered-method-identity/2",
+    "complete_rendered_source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+    "semantic_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+    "normalization": "Only absent or empty FunctionDef.type_params on deep diagnostic copies; nonempty/malformed reject; all other fields retained",
+    "raw_runtime_ast": "Still emitted and must match original pinned extraction helper on same interpreter",
+    "executable_ast_modified": false
+  },
+  "old_r1": {
+    "payload_commit": "31ddd6e80df69b3ea776634a5f711b0692e51179",
+    "metadata_commit": "199e7f453fbf68d2941c3b70392136f1f2f2fc4e",
+    "manifest_sha256": "d2979f63a5697a58b23bd4c7cbfea44e6fa80d4c1e205dd8e48c02a876ad7a07",
+    "frozen_unchanged": true,
+    "actual_mac_failure_preserved": true,
+    "members_read_checked": {
+      "ohlcv": 9984,
+      "mark": 9984,
+      "funding": 1248
+    },
+    "old48_scope_feasibility": "PASS",
+    "full_dataframe_execution": "NOT_RUN_REJECTED_AT_COMPILATION",
+    "exit_code": 2,
+    "reason": "full_material:ORIGINAL_SIX_METHODS_CHANGED"
+  },
+  "actual_mac_original_binding": {
+    "commit": "5b97947e7a70c7256c65059262c698e87ed45785",
+    "path": "evidence/onsite-integration-20261007/full-material-r1/ONSITE_FINDING.md",
+    "native_git_blob": "ca441989b77048dde89d80ce2b63881f80aadb0b",
+    "native_size_bytes": 2966,
+    "native_sha256": "c89bffcba1903d9c64af585e38dde004bbeef9f80a0e550e078ae90ae4bd26b3",
+    "source_index_local_received_sha256": "75e5502a5480cdb40db64535765a7a12a19b02ed1e9681408584a37ed87f687f",
+    "local_receipt_envelope": "Initial local receipt adds one EOF LF; its labeled local_received_sha256 is not the native original SHA. Exact native Git blob/full bytes independently verified here."
+  },
+  "actual_full_material_r2": "NOT_RUN_PENDING_ORIGINAL_MAC_INDEPENDENT_DELTA_REVIEW_AND_SAME_PROTECTION_DATA_NODE_QUALIFICATION",
+  "local_tests": {
+    "passed": 9,
+    "command": "python -B -m unittest -v test_method_identity > tests-method-identity.txt 2>&1",
+    "runtime": "Cloud Python3.12.14",
+    "python311_local": "NOT_INSTALLED_NOT_RUN; absent/empty AST schema tests explicitly simulated; actual3.11 source diagnosis from Mac original",
+    "old_suites_repeated": false,
+    "archive_or_dataframe_evaluated": false
+  },
+  "archive_bytes_at_cloud": "NOT_SUPPLIED_NOT_COPIED_NOT_DOWNLOADED",
+  "runtime_input_index": "runtime-input-index.json retained exact bytes and seven original data references",
+  "actual_freqtrade_merge": "NOT_RUN",
+  "formal_parent_contract": "FORMAL_PARENT_GAP.json retained unchanged; no formal followup admitted",
+  "financial_admission": "HELD",
+  "historical_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "reservation_ledger_queue_writes": 0,
+  "original001_unchanged": true,
+  "request002_released": false,
+  "source24_runtime_signature_marker_created": false,
+  "source24_sdk_r7": "TWO_PRESTART_REFUSALS_PRESERVED_STOPPED_NO_RETRY_OR_ALTERNATE_ACTOR",
+  "remaining_actual_dependencies": [
+    "Original same data-node isolated Python3.11/pandas/numpy full dataframe consumption and exact hashes/postchecks",
+    "Applicable independent AST compatibility delta review; no technical acceptance self-signed",
+    "Actual Freqtrade informative merge/canonical parent/prior keys and original resource/Root/Registry/admission before formal research"
+  ],
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "actual_routing": "NOT_EXPOSED",
+  "current_task_rules": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "merged_asserted": false
+  },
+  "recipient": "Original Root independent delta review and original Mac019e40ff-ce83-7791-9a83-5768cfa08586 same data-node isolated engineering integration"
+}

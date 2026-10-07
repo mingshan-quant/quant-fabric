@@ -1,0 +1,691 @@
+{
+  "elapsed_seconds": 0.7826101258397102,
+  "record": "actual_candidate_result",
+  "result": {
+    "actual_cashflow_funding": "NOT_RUN",
+    "calls": [
+      "UNCHANGED research_material_projection.build_feature_material_projection (all-member validator; old48 output retained)",
+      "research_proposal_interface.strict_validate",
+      "research_development_materializer._validate_dsl",
+      "research_development_supply_contract.validate_proposal_feature_scope",
+      "research_proposal_feasibility.reject_provably_impossible_entries",
+      "deterministic_hypothesis_dsl.render_strategy_source",
+      "Six exact original rendered dataframe methods on every futures/mark row"
+    ],
+    "execution": {
+      "after_startup_window_rows": 9744,
+      "eligible_all_feature_rows": 9744,
+      "entry_trigger_diagnostic": "HAS_ELIGIBLE_ENTRY_PREDICATES",
+      "entry_trigger_scope": "PREDICATE_ACTIVITY_ONLY_NOT_ECONOMIC_VALUE",
+      "feature_vector_sha256": {
+        "basis_compression": "a198fbaa2287aac55f635cd27d9ac60c0b3a4da77c6d8573b399b17c31f63bd6",
+        "basis_value": "ae3d8f6ef08c411dd850dfcca6d98107be2ed9f39427c6dc6e0d74c871a08825",
+        "futures_direction": "1fcf1f088affd882aa2098ed05a4d550f0a494ef36f4812233be51b361aef0b6",
+        "futures_lag1": "57571fef57758ad2c1538b8a872c8503e6525e55cbe5c0e385df629f899f242a",
+        "mark_lag1": "e4cc5f5a216e7291751b3c5ed66e7ea4a10efc75a3081d529937ccc044e26a99"
+      },
+      "finite_rows_by_feature": {
+        "basis_compression": 9982,
+        "basis_value": 9983,
+        "futures_direction": 9982,
+        "futures_lag1": 9983,
+        "mark_lag1": 9983
+      },
+      "informative_merge": "EXACT_ORIGINAL_TIMESTAMP_PARITY_ENGINEERING_ONLY_REAL_FREQTRADE_MERGE_NOT_RUN",
+      "input_rows": 9984,
+      "rows_before_startup": 240,
+      "rows_in_research_window": 9744,
+      "rows_lost": 0,
+      "signals": {
+        "enter_long": {
+          "after_startup_window_finite_events": 800,
+          "first_eligible_signal_candle_close_ms": 1748822400000,
+          "first_eligible_signal_candle_open_ms": 1748818800000,
+          "raw_predicate_events": 814,
+          "signal_vector_sha256": "3c7439df5b10acab965617732de335733d6f09241e83d5adfee5013a81f53171"
+        },
+        "enter_short": {
+          "after_startup_window_finite_events": 106,
+          "first_eligible_signal_candle_close_ms": 1750129200000,
+          "first_eligible_signal_candle_open_ms": 1750125600000,
+          "raw_predicate_events": 109,
+          "signal_vector_sha256": "4ba9b04e263499f66962bb57a96c2df1826896366b700bfe63c958e438ced1e2"
+        },
+        "exit_long": {
+          "after_startup_window_finite_events": 6849,
+          "first_eligible_signal_candle_close_ms": 1748739600000,
+          "first_eligible_signal_candle_open_ms": 1748736000000,
+          "raw_predicate_events": 7025,
+          "signal_vector_sha256": "437305f15c1c8acc557802e2ccfcb560e40cf1e427506d48ab8fd0e12180e9fb"
+        },
+        "exit_short": {
+          "after_startup_window_finite_events": 8655,
+          "first_eligible_signal_candle_close_ms": 1748739600000,
+          "first_eligible_signal_candle_open_ms": 1748736000000,
+          "raw_predicate_events": 8860,
+          "signal_vector_sha256": "067f58dbe0d15351299f76137e093d4f0f013f1be6b1939f7acca138d81b5f62"
+        }
+      },
+      "startup_candle_count": 240,
+      "time_semantics": {
+        "event": "UTC_CANDLE_OPEN_MS",
+        "historical_revision_availability": "NOT_PROVEN_BY_RETAINED_ARCHIVE",
+        "input_lag_min_bars": 1,
+        "values_available": "AFTER_CANDLE_CLOSE"
+      }
+    },
+    "feasibility": {
+      "active_entries": {
+        "enter_long": {
+          "possible_truth_values": [
+            false,
+            true
+          ],
+          "proven_impossible": false
+        },
+        "enter_short": {
+          "possible_truth_values": [
+            false,
+            true
+          ],
+          "proven_impossible": false
+        }
+      },
+      "atomic_witnesses": [],
+      "contract": "research_entry_impossibility_v1",
+      "execution_contract_sha256": "3d8f9e15ff2a88b8010e871947d229bafff33d51e46226557ef8e73c2bbb9093",
+      "features": {
+        "basis_compression": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "prior_feature_range"
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:difference",
+              "transform_index": 0
+            }
+          ]
+        },
+        "basis_value": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "prior_feature_range"
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:divide",
+              "transform_index": 0
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:subtract",
+              "transform_index": 1
+            }
+          ]
+        },
+        "futures_direction": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "prior_feature_range"
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:pct_change",
+              "transform_index": 0
+            }
+          ]
+        },
+        "futures_lag1": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "source_range_unknown"
+            }
+          ]
+        },
+        "mark_lag1": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "source_range_unknown"
+            }
+          ]
+        }
+      },
+      "hash_scope": "validated_execution_contract_sorted_ascii_compact_json",
+      "independent_mechanism_or_economic_claim": false,
+      "no_outcome_or_observed_hit_rate_used": true,
+      "reject": false,
+      "status": "NOT_PROVEN_IMPOSSIBLE"
+    },
+    "feature_scope": {
+      "candle": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "informative": [
+        "mark_close"
+      ],
+      "informative_pairs": [
+        {
+          "candle_type": "mark",
+          "fmt": "mark_{column}",
+          "method_name": "populate_informative_0",
+          "pair": "BTC/USDT:USDT",
+          "timeframe": "1h"
+        }
+      ],
+      "native_mark_and_funding": "mark_explicitly_declared_closed_bar_features_funding_retained_cost_events_only",
+      "sidecars": []
+    },
+    "feature_scope_closure": {
+      "function_ast_sha256": "56f5d4111dd195b011a657750748ae450bca2f694746520dee1fa8582b9089cb",
+      "functions": [
+        {
+          "first_line": 88,
+          "last_line": 108,
+          "name": "semantic_dsl"
+        },
+        {
+          "first_line": 164,
+          "last_line": 179,
+          "name": "validate_proposal_feature_scope"
+        },
+        {
+          "first_line": 213,
+          "last_line": 273,
+          "name": "typed_dsl_guidance_v2"
+        }
+      ]
+    },
+    "financial_admission": "HELD",
+    "formal_parent_contract": {
+      "actual_context_parent_evidence_refs": [],
+      "actual_context_parent_lineage": null,
+      "actual_context_parent_trial": null,
+      "construction_requires_own_future_signature": false,
+      "dispatch_action": "NOT_CREATED_OR_CLAIMED",
+      "missing_actual_parent_binding": true,
+      "original_data_task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+      "owner_text_or_template_is_grant": false,
+      "relation": "SAME_BASIS_FAMILY_MECHANISM_IMPROVEMENT_NOT_INDEPENDENT_MECHANISM",
+      "required_followup_fields": [
+        "execution_contract",
+        "experiment_kind",
+        "fresh_reason",
+        "parent_lineage",
+        "information_source",
+        "mechanism_relation"
+      ],
+      "required_real_bindings": [
+        "Actual canonical parent trial and source/evidence relation from original consumer",
+        "Original normalize_proposal prior execution keys/semantic duplicate decision",
+        "Applicable current Source24 code/runtime/independent acceptance",
+        "Original for_admission=True consumer with actual resources/current Root/Registry/admission switches",
+        "Actual Freqtrade informative merge and execution qualification"
+      ],
+      "status": "FORMAL_FOLLOWUP_NOT_CONSTRUCTED_NOT_ADMITTED",
+      "template_lineage": "mechanism_c455219decb555dbfe27"
+    },
+    "full_history_consumed": true,
+    "funding_scope": {
+      "role": "FULL_RETAINED_EVENTS_CHECKED_NOT_FEATURES_OR_POSITION_CASHFLOWS",
+      "rows": 1248
+    },
+    "generated_method_consumer_closure": {
+      "function_ast_sha256": "8d06b124c5c55cfbeb9f7b432adc5c402f86d3423e005e33772d85f85479e373",
+      "functions": [
+        {
+          "first_line": 68,
+          "last_line": 85,
+          "name": "generated_methods"
+        },
+        {
+          "first_line": 87,
+          "last_line": 90,
+          "name": "evaluate"
+        }
+      ]
+    },
+    "historical_fees": "UNKNOWN",
+    "member_scope": [
+      {
+        "artifact_path": "data/futures/BTC_USDT_USDT-1h-futures.json",
+        "byte_size": 586272,
+        "component": "ohlcv",
+        "row_count": 9984,
+        "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f"
+      },
+      {
+        "artifact_path": "data/futures/BTC_USDT_USDT-1h-mark.json",
+        "byte_size": 670536,
+        "component": "mark",
+        "row_count": 9984,
+        "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091"
+      },
+      {
+        "artifact_path": "data/futures/BTC_USDT_USDT-1h-funding_rate.json",
+        "byte_size": 51993,
+        "component": "funding",
+        "row_count": 1248,
+        "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8"
+      }
+    ],
+    "method_identity": {
+      "interpreter_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+      "normalization": "OMIT_ONLY_ABSENT_OR_EMPTY_FUNCTIONDEF_TYPE_PARAMS_ON_DIAGNOSTIC_COPY",
+      "ordered_methods": [
+        "_source_series",
+        "_transform",
+        "_condition",
+        "populate_indicators",
+        "populate_entry_trend",
+        "populate_exit_trend"
+      ],
+      "python": "3.11.15",
+      "rendered_source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+      "schema": "quant-fabric/rendered-method-identity/2",
+      "semantic_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5"
+    },
+    "orders_simulated": false,
+    "original001_unchanged": true,
+    "outcome": "FULL_FIXED_MATERIAL_ENGINEERING_CONSUMED_NOT_ADMITTED",
+    "pnl": null,
+    "production_execution": false,
+    "provider_worker_calls": 0,
+    "read_references": [
+      {
+        "reference": {
+          "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+          "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+        },
+        "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+        "size_bytes": 458020
+      },
+      {
+        "reference": {
+          "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+          "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+        },
+        "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+        "size_bytes": 9958
+      },
+      {
+        "reference": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+          "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+        },
+        "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+        "size_bytes": 34657
+      },
+      {
+        "reference": {
+          "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+          "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+        },
+        "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+        "size_bytes": 5261
+      },
+      {
+        "reference": {
+          "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/request.json",
+          "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba"
+        },
+        "sha256": "45142891ad6e5064e51749d1ce1b6f8157c914521c93e96990dd02787cae0aba",
+        "size_bytes": 72372
+      },
+      {
+        "reference": {
+          "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+          "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+        },
+        "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c",
+        "size_bytes": 2217
+      },
+      {
+        "reference": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/specification.json",
+          "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95"
+        },
+        "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95",
+        "size_bytes": 1278
+      }
+    ],
+    "rendered_methods_ast_sha256": "0119442470ef1042471c99e3db6d7e4d80eff26a488044cc4dc87976f4dde1a5",
+    "request002_released": false,
+    "reservation_ledger_queue_writes": 0,
+    "runtime_dependencies": {
+      "numpy": "2.4.6",
+      "pandas": "3.0.5",
+      "python": "3.11.15"
+    },
+    "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+    "schema": "quant-fabric/engineering-full-material-consumer/1",
+    "source_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+    "sources": [
+      {
+        "function_ast_sha256": "fe8f5ae568822e5217e5978eb388c76bae1a3e2a4fed306d5bac2ba69098183a",
+        "functions": [
+          {
+            "first_line": 16,
+            "last_line": 17,
+            "name": "encoded"
+          },
+          {
+            "first_line": 20,
+            "last_line": 21,
+            "name": "sha"
+          },
+          {
+            "first_line": 24,
+            "last_line": 25,
+            "name": "digest"
+          }
+        ],
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/research_development_supply_contract.py",
+        "role": "research_development_supply_contract.py",
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+        "size_bytes": 24413
+      },
+      {
+        "function_ast_sha256": "c6d26f00fba80ee51d394300fa0f361b865d59949fd35c5d77ddbbc022733da8",
+        "functions": [
+          {
+            "first_line": 26,
+            "last_line": 28,
+            "name": "require"
+          },
+          {
+            "first_line": 31,
+            "last_line": 39,
+            "name": "read_reference"
+          },
+          {
+            "first_line": 42,
+            "last_line": 45,
+            "name": "json_reference"
+          },
+          {
+            "first_line": 464,
+            "last_line": 498,
+            "name": "initial_material"
+          }
+        ],
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/research_development_material_reopen.py",
+        "role": "research_development_material_reopen.py",
+        "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+        "size_bytes": 41962
+      },
+      {
+        "function_ast_sha256": "368acb2ea07235a62390db85393770011c8bd5b3fe0ec8702b22f04be2d08190",
+        "functions": [
+          {
+            "first_line": 27,
+            "last_line": 29,
+            "name": "require"
+          },
+          {
+            "first_line": 32,
+            "last_line": 33,
+            "name": "sha"
+          },
+          {
+            "first_line": 36,
+            "last_line": 37,
+            "name": "canonical"
+          },
+          {
+            "first_line": 40,
+            "last_line": 41,
+            "name": "encoded"
+          },
+          {
+            "first_line": 44,
+            "last_line": 45,
+            "name": "digest"
+          },
+          {
+            "first_line": 48,
+            "last_line": 50,
+            "name": "integer"
+          },
+          {
+            "first_line": 53,
+            "last_line": 54,
+            "name": "keys"
+          },
+          {
+            "first_line": 57,
+            "last_line": 64,
+            "name": "reference"
+          },
+          {
+            "first_line": 67,
+            "last_line": 77,
+            "name": "load"
+          },
+          {
+            "first_line": 80,
+            "last_line": 83,
+            "name": "aware"
+          },
+          {
+            "first_line": 86,
+            "last_line": 94,
+            "name": "normalized_numbers"
+          },
+          {
+            "first_line": 97,
+            "last_line": 116,
+            "name": "parent_semantics"
+          },
+          {
+            "first_line": 119,
+            "last_line": 182,
+            "name": "parent_excerpts"
+          },
+          {
+            "first_line": 185,
+            "last_line": 220,
+            "name": "material_fingerprint"
+          },
+          {
+            "first_line": 223,
+            "last_line": 346,
+            "name": "build_material_projection"
+          },
+          {
+            "first_line": 349,
+            "last_line": 423,
+            "name": "build_feature_material_projection"
+          },
+          {
+            "first_line": 426,
+            "last_line": 429,
+            "name": "verify_material_projection"
+          }
+        ],
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/research_material_projection.py",
+        "role": "research_material_projection.py",
+        "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+        "size_bytes": 55893
+      },
+      {
+        "execution": "NOT_LOADED_CONSTANT_AST_ONLY_NO_RESOLVE",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/research_supply_migration.py",
+        "role": "research_supply_migration.py",
+        "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+        "size_bytes": 39376
+      },
+      {
+        "function_ast_sha256": "7274472b8f2736e572272d2f1642aa5c889765b0715382fd51a879806198bcd6",
+        "functions": [
+          {
+            "first_line": 52,
+            "last_line": 53,
+            "name": "InterfaceDrift"
+          },
+          {
+            "first_line": 56,
+            "last_line": 58,
+            "name": "require"
+          },
+          {
+            "first_line": 172,
+            "last_line": 204,
+            "name": "strict_validate"
+          },
+          {
+            "first_line": 265,
+            "last_line": 293,
+            "name": "fixture"
+          },
+          {
+            "first_line": 296,
+            "last_line": 318,
+            "name": "request_expression_v3"
+          }
+        ],
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/research_proposal_interface.py",
+        "role": "research_proposal_interface.py",
+        "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+        "size_bytes": 19941
+      },
+      {
+        "function_ast_sha256": "03c6a7d2ec20272e3535c59445b76214f3645021bac314743210233af7881325",
+        "functions": [
+          {
+            "first_line": 17,
+            "last_line": 19,
+            "name": "canonical"
+          },
+          {
+            "first_line": 22,
+            "last_line": 23,
+            "name": "sha"
+          },
+          {
+            "first_line": 26,
+            "last_line": 27,
+            "name": "digest"
+          },
+          {
+            "first_line": 30,
+            "last_line": 32,
+            "name": "require"
+          }
+        ],
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/artifact_rebind_template.py",
+        "role": "artifact_rebind_template.py",
+        "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+        "size_bytes": 10225
+      },
+      {
+        "function_ast_sha256": "8bcb291da8facd1de6f5e158da8c3faa82a65e079cadaa13496e08b9b973303e",
+        "functions": [
+          {
+            "first_line": 54,
+            "last_line": 56,
+            "name": "integer"
+          },
+          {
+            "first_line": 59,
+            "last_line": 62,
+            "name": "number"
+          },
+          {
+            "first_line": 65,
+            "last_line": 66,
+            "name": "keys"
+          },
+          {
+            "first_line": 103,
+            "last_line": 220,
+            "name": "_validate_dsl"
+          }
+        ],
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/research_development_materializer.py",
+        "role": "research_development_materializer.py",
+        "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+        "size_bytes": 33930
+      },
+      {
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/originals/deterministic_hypothesis_dsl.py",
+        "role": "deterministic_hypothesis_dsl.py",
+        "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+        "size_bytes": 25486
+      }
+    ],
+    "stage": "ENGINEERING_COMPLETE_FORMAL_GAPS_RETAINED",
+    "status": "NOT_QUALIFIED",
+    "worker_backtest": false
+  }
+}
