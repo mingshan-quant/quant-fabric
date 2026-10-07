@@ -1,0 +1,99 @@
+{
+  "schema": "qf_governance_5991_actual_use_review_v1",
+  "verdict": "ACTUAL_CORRECTION_REPLAY_AND_NATIVE_HANDOFF_VERIFIED",
+  "reviewer": "Mencius / independent Codex technical reviewer; not Hermes",
+  "scope": "Actual use of exact 512403 correction writer, preservation of original accepted evidence, exact no-op replay and native downstream admission/claim only",
+  "evidence": {
+    "file": "independent-governance-5991-onsite-evidence.json",
+    "sha256": "ef4ff584a86b7906899f2fc5b2d612b7a143942219b4b4764987a238f9b7eb49",
+    "last_read_utc": "2026-10-07T11:58:43.158234+00:00",
+    "timezone_for_display": "Asia/Shanghai",
+    "method": "Read-only SSH, fixed receipt paths, exact command/commit SQLite mode=ro queries, bounded post-correction identity selection and at most 2 MiB per tasks/results tail. No full database or full ledger read/copy. No orchestrator or correction execution.",
+    "read_scope_limit": "No claim of all historical result uniqueness or complete current canary state. Other task payloads were not included in the evidence projection."
+  },
+  "source_binding": {
+    "actual_hub_writer_filename": "apply_governance_5984_correction_r2.py",
+    "wrapper_sha256": "512403df8c1e96fc92a15f278f2169f178a3d34d465d96be26dc8c5d7fa78494",
+    "helper_sha256": "6eab5e831e7fc3fbcdd34424cdffabf885b5565bf717e984dc5bd773f17310ae",
+    "kernel_sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+    "engineering_review_sha256": "ffda4805b1bd5f0e8c0bf13a49b817aeeff4079abed0bff99f6d5e24e9173121",
+    "persistent_intent_sha256": "5d56a7deb869eaf45d92b438d407f260b5fe26c18962c114bbff7906edd662e2",
+    "prepared_sha256": "7f3d1deaab457060ec641892cc1e16bdec1b96d3a30892269529ed7fba0830d0"
+  },
+  "correction": {
+    "command_id": "task_terminal_projection_correction:durable-autonomy-4ccc0487a4c13d18-d6578b46d7774959-governance-local-01:5984:5987",
+    "commit_seq": 5991,
+    "commit_sha256": "1e625f17e77ec39c00fbed504ca5804496e32a061e2879e7e5406769f818c2b4",
+    "projected_payload_utf8_sha256": "646a376dbd625478afbb5dd9ab68ce6913fa332c784f0b094f8cb7834cd1ca8e",
+    "first_result_receipt_sha256": "3d1dd5f0b4349b036e5f27f3ec96116e94413da13d128d2c368d81113534ad05",
+    "completed_at_bjt": "2026-10-07T19:54:53.186863+08:00",
+    "exact_local_helper_reconstruction_matches": true,
+    "persistent_prepared_hash_matches": true,
+    "restored_status": "completed",
+    "restored_fence": "lease_fence_match",
+    "retained_attestation_status": "VERIFIED",
+    "retained_result_id": "result:da426f5dda9a322efed2e4e9e4b59703a6b30af25386cf7c17f7a4dd933ec579",
+    "retained_completed_at": "2026-10-07T11:01:45.597717+00:00",
+    "counts": {
+      "correction_commands": 1,
+      "correction_commits": 1,
+      "correction_outbox_task_projections": 1,
+      "correction_result_projections": 0,
+      "physical_correction_rows_in_bounded_tail": 1
+    }
+  },
+  "originals_preserved": {
+    "canonical_outbox_and_physical_task_rows_match_original_bytes": true,
+    "5984_task_sha256": "bb6d630a7d2331c55344a6e18e05cc6c089b800c0443ea595c19a287d1d57ae6",
+    "5985_task_sha256": "7fc1ffb2d8dc0c39c331aefdb81658d709cce376e254b3cf10204917df2e6ec7",
+    "5987_task_sha256": "9729e9d5f698bcc286175b029f18f37a5bcd7ce5c837e08433ec0c27c04b44cf",
+    "5984_result_sha256": "87a20a55c6e331482118fb1af97aa1b882d0fcfa008aa51268a3dd33d301aa5a",
+    "result_scope": "5991 contains no result projection. The bounded physical results tail contains the original 5984 result with the same ID, not a new replacement result. No all-history scan was performed."
+  },
+  "replay": {
+    "result_receipt_sha256": "be04d6abe57d64324438b31cc485eff46000bc77fe7b7ada5e6625b2f3008803",
+    "completed_at_bjt": "2026-10-07T19:55:37.374446+08:00",
+    "state": "ALREADY_PROJECTED_NOOP",
+    "idempotent": true,
+    "same_commit_seq_and_sha256": true,
+    "new_projection_count": 0,
+    "recovered_projection_count": 0,
+    "projection_errors": [],
+    "persistent_intent_and_review_binding_retained": true,
+    "evidence_limit": "Verified receipt plus one canonical command/commit and one physical correction row; not a bytewise before/after audit of the entire live database."
+  },
+  "native_handoff": {
+    "onsite_receipt": "onsite-receipt-20261007T115514Z.json",
+    "onsite_receipt_sha256": "32e1e6ecafd18d5a81495c353793aa59419d83b5f58d0306b4b184eaf6ab3b8a",
+    "observed_status_at_195514_bjt": "LEASE_CONTINUITY_PROOF_PENDING",
+    "task_id": "durable-autonomy-4ccc0487a4c13d18-d6578b46d7774959-phase-a-lease-local-01",
+    "task_type": "worker_lease_continuity_canary",
+    "admission_commit_seq": 5992,
+    "admission_commit_sha256": "5cfcff10f047086cc88693842aab4f877bc5d8736cc5d9c7aae69db62bcf25e5",
+    "admission_source": "durable_worker_autonomy_orchestrator",
+    "admission_payload": "durable_worker_autonomy_canary_sequence",
+    "ingested_by": "safe_task_ingestion_v7",
+    "claim_commit_seq": 5994,
+    "claim_time_bjt": "2026-10-07T19:55:34.487439+08:00",
+    "claim_id": "86551536ee504262986fe0cd36fc49ec",
+    "worker_generation": "1313bf9e197948229c1c969c82540026",
+    "last_inspected_phase_event": {"commit_seq": 5995, "status": "running", "timestamp_utc": "2026-10-07T11:56:34.667115+00:00"},
+    "interpretation": "Native orchestrator admission and real Worker claim/run are proven, beyond a proposed next step. Owner reports Main did not manually invoke orchestrator; canonical source metadata corroborates the native producer path but this review did not audit all possible manual invocations.",
+    "canary_completion_verified": false,
+    "durable_autonomy_completion_verified": false
+  },
+  "deployment_context": {
+    "receipt_status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+    "receipt_time_bjt": "2026-10-07T19:54:21.377318+08:00",
+    "receipt_sha256": "9d419afea5ae8716df3044aa6dd253194b1fa9bfe81668d67edad6cf3622707d",
+    "qualification": "Read as prior execution context only; no new deployment review. Daemon natural restart/adoption remains explicitly pending."
+  },
+  "remaining_gap": "Actual completion and qualification of the new phase-a-lease proof, followed by native subsequent acceptance. No task was dispatched or waited to completion by this reviewer.",
+  "reviewer_production_writes": false,
+  "reviewer_orchestrator_invoked": false,
+  "reviewer_correction_or_replay_executed": false,
+  "formal_hermes_acceptance": false,
+  "registry_acceptance": false,
+  "installer409_acceptance": false,
+  "freqtrade_activation_or_financial_qualification": false
+}

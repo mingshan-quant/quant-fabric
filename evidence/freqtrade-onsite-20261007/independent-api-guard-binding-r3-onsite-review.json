@@ -1,0 +1,123 @@
+{
+  "schema": "qf_api_guard_binding_r3_onsite_review_v1",
+  "verdict": "PASS_SCOPED_API_AND_CRON_ADOPTION_DAEMON_RUNTIME_PENDING",
+  "reviewer": "Codex independent technical reviewer; not implementer/deployer; not Hermes",
+  "observed_at": "2026-10-07T11:56:30.918644+00:00",
+  "scope": "Read-only verification of attempt03: exact five deployed files, two API process bindings/stability, original authoritative heartbeat and actual post-write crond RELOAD. Limited onsite engineering adoption only.",
+  "scoped_onsite_adoption_qualified": true,
+  "five_target_bytes_verified": true,
+  "api_process_binding_and_stability_verified": true,
+  "postwrite_authoritative_heartbeat_verified": true,
+  "cron_configuration_reload_verified": true,
+  "daemon_effective_next_start_configuration_verified": true,
+  "daemon_runtime_adoption_verified": false,
+  "all_four_consumers_runtime_adoption_qualified": false,
+  "formal_hermes_acceptance": false,
+  "registry_acceptance": false,
+  "reviewer_production_writes": false,
+  "reviewer_service_actions": false,
+  "reviewer_canonical_writes": false,
+  "attempt_directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r3-deployment-attempt03",
+  "original_result_sha256": "9d419afea5ae8716df3044aa6dd253194b1fa9bfe81668d67edad6cf3622707d",
+  "original_result_status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+  "completed_at_utc": "2026-10-07T11:54:21.377318+00:00",
+  "completed_at_bjt": "2026-10-07 19:54:21 +08:00",
+  "five_target_sha256": {
+    "/opt/quant-fabric/06_services/cloud-hub-api/main.py": "41702f5c628ea7e0a83c9a26ed2d0662a454952c99b7e59959c96028e4ff7a94",
+    "/opt/quant-fabric/06_services/cloud-hub-api/run.sh": "3891128354c1ad1ddb04f649a27e5fca4e47030a9b312a5e4cfea12cdf8b9b9a",
+    "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh": "35bdab531798fbe21c383b8023793dd08453a6d2a74270a548660a48be9d308e",
+    "/etc/cron.d/quant-fabric-research-observer": "67ad8347c512e66048b7c7b8696df064e0697f481daa6cf708ae1547d0a52fa9",
+    "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf": "387e676d40a02f616e63b52cab7fefe4858131a962756ceacf46ddd4b45afcdc"
+  },
+  "current_binding_sha256": {
+    "deploy_api_guard_binding_r3.py": "2975a9be5b8888242cc963765e801c0b3a39601c73fb7ae374fb18a732223331",
+    "api-guard-binding-r3/manifest.json": "11251cd972d47cbb1cb331aabd11626912e0883f065182a082feb78c95a9257c",
+    "api-guard-binding-r3/consumer_owner_scope.json": "e52f802b83a40fc79d4a254ef6ae79405d1cc5d3214c2370bc1773da2135580e",
+    "independent-api-guard-binding-r3-deployer-cron-review.json": "68d4909a3f86e17b3bc1685424d846e3a9eed633a097fbe405948b9765967829"
+  },
+  "original_steps": {
+    "total_steps_read": 134,
+    "step_filename_hash_index_sha256": "4d180035d93a13794f3e7671a5516617472b14149442aba3cbe2f4ae10fa0585",
+    "review_bound": "step-001.json binds final source/binding review 049ed527... and deployer cron review 68d4909a...",
+    "stable_sample_count": 13,
+    "first": {
+      "file": "step-038.json",
+      "sha256": "0bdacdb310bb396c13adf17cebe65b3a26752da3027497711d1ab9d38dbf73d5",
+      "utc": "2026-10-07T11:53:19.920482+00:00"
+    },
+    "last": {
+      "file": "step-134.json",
+      "sha256": "1a5160f709311bc5c3382f77e393d439421bb93694b88fee2942f96d11e5511d",
+      "utc": "2026-10-07T11:54:21.375022+00:00"
+    },
+    "conclusion": "All 13 recorded API identities agree. First sample had neither fresh heartbeat nor cron ACK; final sample has both. No inference from result.json alone."
+  },
+  "api_stability": {
+    "pids": {
+      "cloud-hub-api.service": "42699",
+      "cloud-hub-api-tls.service": "42700"
+    },
+    "nrestarts_both": 0,
+    "original_observation_span_seconds": 61.45454,
+    "independent_read_times_utc": [
+      "2026-10-07T11:56:20.885141+00:00",
+      "2026-10-07T11:56:30.918644+00:00"
+    ],
+    "independent_read_spacing_seconds": 10.033503,
+    "independent_current_identity_matches_deployment_samples": true,
+    "process_owner_sha256": "e52f802b83a40fc79d4a254ef6ae79405d1cc5d3214c2370bc1773da2135580e",
+    "method": "Read-only systemctl show plus /proc/PID/cmdline. Both active/running with unchanged PID/start/InvocationID/NRestarts, correct new owner/scope/entry; disk source hash matches and deployment records show replacement before new process startup.",
+    "limitation": "Process startup and hash-bound bootstrap evidence support the loaded binding. No in-process Python module-memory attestation or new HTTP/TLS functional probe was performed; this is not a claim of all API handler behavior."
+  },
+  "heartbeat": {
+    "timestamp": "2026-10-07T11:54:20.485360+00:00",
+    "worker_generation": "1313bf9e197948229c1c969c82540026",
+    "runtime_pid": 1824,
+    "canonical_authoritative": true,
+    "current_task": "",
+    "current_claim_id": "",
+    "original_ledger_line_sha256_without_newline": "7188fa23fade907a89ab3bf8e500fa26ad52e5e221de62acfe867cca18a930eb",
+    "method": "Exact deployment-final heartbeat timestamp independently found in bounded raw heartbeats.jsonl read; newer than pre-restart heartbeat, same generation and idle authoritative state. No claim of end-to-end Worker response ACK beyond this persisted heartbeat."
+  },
+  "cron": {
+    "actual_pid": "6969",
+    "postwrite_reload_utc": "2026-10-07T11:54:01.293483+00:00",
+    "file": "/etc/cron.d/quant-fabric-research-observer",
+    "message": "(*system*) RELOAD (/etc/cron.d/quant-fabric-research-observer)",
+    "raw_journal_output_sha256": "e280d47a00b7e06e0f988a2b25879937dcb7d8d0263052aab09862daca735896",
+    "method": "Independent journalctl exact-file RELOAD query bounded from cron replace_done to attempt result, matching current crond PID and timestamp.",
+    "limitation": "Confirms crond loaded the changed cron file; does not claim a new observer research cycle or research/financial permission."
+  },
+  "daemon": {
+    "pid": "6959",
+    "nrestarts": 0,
+    "loaded_owner_sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "effective_next_owner_sha256": "e52f802b83a40fc79d4a254ef6ae79405d1cc5d3214c2370bc1773da2135580e",
+    "conclusion": "Actual running daemon retains old owner and original identity; effective ExecStart contains the new owner. Natural-restart runtime adoption remains pending. Reviewer did not restart it."
+  },
+  "failed_attempts": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r3-deployment/result.json",
+      "sha256": "166eeaf392c608118bd8c170ca2dde85a9abca633f46aba7f4f26d18dce466d3",
+      "status": "REFUSED_BEFORE_TRANSACTION",
+      "error": "FileNotFoundError"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r3-deployment-attempt02/result.json",
+      "sha256": "e1a3ed01e48ff671f83168225305d6bf12844b5169ad8a7aba2134e9254e32f3",
+      "status": "REFUSED_PREWRITE",
+      "error": "exact_cron_reload_observation_channel_unproved"
+    }
+  ],
+  "evidence": {
+    "file": "independent-api-guard-binding-r3-onsite-evidence.json",
+    "sha256": "d6a3dc328474d1561a1289936e352b1a6b1cc8c9c0cb1532ea343e86bcd42f36",
+    "description": "Actual read-only commands, selected original step bytes and hashes, independent process snapshots, raw cron entry and heartbeat identity."
+  },
+  "findings": [],
+  "exclusions": [
+    "No new deployment, stop/restart/reload, tests against live APIs or canonical writes by this reviewer.",
+    "5984 governance correction is separately reviewed/executed; neither validated nor modified in this onsite review.",
+    "No Hermes/Registry signature, research transport release, Freqtrade trading qualification, historical claim force-acceptance or full-project audit."
+  ]
+}
