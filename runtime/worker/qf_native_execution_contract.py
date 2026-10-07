@@ -234,12 +234,28 @@ def _check(export, metadata, params, strategy, embedded_strategy,
         need(actual == expected, 'starting_balance_vs_requested_cli_float')
     record('balance_agreement', balance)
 
+    def v2_trade_count():
+        # Cashflow v1 checked this independently. The new facts-only branch
+        # must retain the non-monetary invariant without running that engine.
+        rows = native.get('trades')
+        need(isinstance(rows, list) and len(rows) <= 10000, 'bounded_trades')
+        count = native.get('total_trades')
+        need(count is not None, 'native.total_trades', 'UNKNOWN')
+        need(type(count) is int and 0 <= count <= 10000, 'native.total_trades')
+        limit = contract.get('max_trades')
+        need(limit is not None, 'contract.max_trades', 'UNKNOWN')
+        need(type(limit) is int and 1 <= limit <= 10000, 'contract.max_trades')
+        need(count <= limit, 'native.total_trades_bound')
+        need(count == len(rows), 'native.total_trades_vs_records')
+
     def trades():
         frame = re.fullmatch('([1-9][0-9]{0,3})([mhdw])', params['timeframe'])
         need(frame is not None, 'whole_minute_timeframe_scope', 'UNKNOWN')
         minutes = int(frame[1]) * {'m': 1, 'h': 60, 'd': 1440, 'w': 10080}[frame[2]]
         rows = native['trades']
         need(isinstance(rows, list) and len(rows) <= 10000, 'bounded_trades')
+        if version_profile is not None:
+            v2_trade_count()
         for i, trade in enumerate(rows):
             prefix = 'trades.' + str(i) + '.'
             need(trade['pair'] in pairs, prefix + 'pair')
@@ -261,6 +277,8 @@ def _check(export, metadata, params, strategy, embedded_strategy,
 
     def summary_binding():
         need(summary is not None, 'summary_not_supplied', 'NOT_SUPPLIED')
+        if version_profile is not None:
+            v2_trade_count()
         need(summary.get('native_profit_fields') == native_profit_fields_for_json(native),
              'lossless_native_profit_fields')
         need(type(summary.get('total_trades')) is int and

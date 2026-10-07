@@ -1,0 +1,13 @@
+test_bool_count_cannot_equal_summary_integer (test_count_r2.CountDelta.test_bool_count_cannot_equal_summary_integer) ... ok
+test_both_reported_counterexamples_reproduce_on_fixed_predecessor (test_count_r2.CountDelta.test_both_reported_counterexamples_reproduce_on_fixed_predecessor) ... ok
+test_false_summary_count_remains_rejected (test_count_r2.CountDelta.test_false_summary_count_remains_rejected) ... ok
+test_legacy_branch_output_unchanged_for_affected_cases (test_count_r2.CountDelta.test_legacy_branch_output_unchanged_for_affected_cases) ... ok
+test_legal_zero_one_and_upper_bound_counts (test_count_r2.CountDelta.test_legal_zero_one_and_upper_bound_counts) ... ok
+test_records_over_bound_rejected_even_if_declared_equal (test_count_r2.CountDelta.test_records_over_bound_rejected_even_if_declared_equal) ... ok
+test_two_records_declared_for_one_rejected_by_both_groups (test_count_r2.CountDelta.test_two_records_declared_for_one_rejected_by_both_groups) ... ok
+test_unknown_missing_and_wrong_types_fail_closed (test_count_r2.CountDelta.test_unknown_missing_and_wrong_types_fail_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.034s
+
+OK

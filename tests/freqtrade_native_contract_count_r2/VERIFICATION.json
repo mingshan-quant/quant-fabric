@@ -1,0 +1,22 @@
+{
+  "schema": "quant-fabric/native-contract-count-delta-verification/1",
+  "base_commit": "345b0d19878992b4bed53a67c9f354e365004327",
+  "native_task_id": null,
+  "prior_source_sha256": "f02a8fcb7c6b43899ea3f2652cd9b59e0d19cacc693dda4e0c3926d9d1da9f15",
+  "candidate_sha256": "f96a018abd1b55f7bd59ab91a4a6dcacc1130b4c39712a1185923ec3dd02d9ce",
+  "command": "python -B -m unittest discover -s tests/freqtrade_native_contract_count_r2 -p test_count_r2.py -v",
+  "tests": 9,
+  "exit_code": 0,
+  "elapsed_seconds": 0.035,
+  "first8_pass_preserved": true,
+  "old14_rerun": false,
+  "counterexamples_reproduced_against_fixed_prior": 2,
+  "python": "3.12.14",
+  "actual_model_routing": "NOT_EXPOSED",
+  "production_execution": false,
+  "provider_worker_calls": 0,
+  "finance": "HELD",
+  "cashflow": "UNKNOWN_TOTALS_NULL_NOT_COMPUTED",
+  "formal_acceptance": false,
+  "utc": "2026-10-07T08:49:27.011709+00:00"
+}
