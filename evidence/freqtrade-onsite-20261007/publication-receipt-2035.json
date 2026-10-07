@@ -1,0 +1,52 @@
+{
+  "schema": "qf_ft_knowledge_publication_receipt_v1",
+  "observed_bjt": "2026-10-07T20:43:00+08:00",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "stage": "PARTIAL",
+  "report": {
+    "name": "STAGE_RETURN_20261007T2035_BJT.md",
+    "bytes": 6181,
+    "sha256": "62a789748c71a1d5fae6f030c37e52ae99efbc8743172eaf0fd8b1b951d3e932",
+    "google_file_id": "174aEw3ILguZSMV5bP9-ypO7-votfOL2P",
+    "google_url": "https://drive.google.com/file/d/174aEw3ILguZSMV5bP9-ypO7-votfOL2P/view",
+    "raw_byte_readback": true,
+    "hub_hash_readback": true
+  },
+  "git": {
+    "repository_id": 1400728485,
+    "branch": "codex/freqtrade-runtime-20261007",
+    "commit": "da19646477f42f4bec0d565c284179e987c6ae42",
+    "remote_ref_readback": true,
+    "pr": "https://github.com/aba415319ming/quant-fabric/pull/9",
+    "evidence_url": "https://github.com/aba415319ming/quant-fabric/tree/da19646477f42f4bec0d565c284179e987c6ae42/evidence/freqtrade-onsite-20261007",
+    "manifest": "EVIDENCE_INDEX_2035.json",
+    "manifest_sha256": "192dffef42e2353595c3a32638e5aed304479f78254a8e2fb6898fd2e97acbe2"
+  },
+  "hub_directory": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007",
+  "obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/FREQTRADE_UPGRADE_20261007.md",
+    "sha256": "a011c6987cda0947deb64be2ac54eea8315a09bb8d19fbb689e14b803be9c477",
+    "readback": true,
+    "coverage": "Human-readable current stage plus labelled historical18:05; NOT full evidence/database backup"
+  },
+  "sop": {
+    "version": "2.18",
+    "changed": false
+  },
+  "coordination": {
+    "cloud": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "dots": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "messages_sent": true,
+    "fresh_handoff_acceptance": false,
+    "dots_active_turn": "01a11660-c163-7757-b053-d7c7fc867879",
+    "note": "Active native turn not proof of published evidence readback or operational transfer"
+  },
+  "scope": {
+    "new_economic_results": 0,
+    "hermes_formal_acceptance": false,
+    "windows_research_version": "2026.8",
+    "windows_candidate_version": "2026.9",
+    "denied_02_targets_untouched": true,
+    "no_new_heartbeat": true
+  }
+}

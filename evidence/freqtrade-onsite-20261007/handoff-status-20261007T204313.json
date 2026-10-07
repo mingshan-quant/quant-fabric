@@ -1,0 +1,31 @@
+{
+  "schema": "qf_ft_handoff_observation_v1",
+  "observed_utc": "2026-10-07T12:43:13Z",
+  "observed_bjt": "2026-10-07T20:43:13+08:00",
+  "basis": "Native wait_threads returned original Dots turn interrupted at this completion timestamp",
+  "dots": {
+    "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+    "turn_id": "01a11660-c163-7757-b053-d7c7fc867879",
+    "status": "interrupted",
+    "duration_ms": 190983,
+    "latest_tool": "sleep",
+    "assistant_receipt": null,
+    "fresh_readback_or_operational_acceptance": false
+  },
+  "cloud": {
+    "thread_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "last_observed_turn": "01a115af-1005-70d1-9438-5d08f1c8aa11",
+    "last_observed_status": "inProgress",
+    "new_published_cashflow_delivery": false,
+    "implementation_owner_preserved": true
+  },
+  "integrator": {
+    "thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "unfinished_scope_retained": true,
+    "no_competing_thread_created": true,
+    "no_new_heartbeat": true
+  },
+  "publication_receipt": "publication-receipt-2035.json",
+  "state": "PARTIAL_HANDOFF_SENT_NOT_ACCEPTED",
+  "next": "Original Cloud publish existing scoped core/cashflow/diagnostic work; original governance settle retained installer result without fence bypass; integrator continue compatible Windows adoption after actual delivery. Do not claim unattended completion."
+}
