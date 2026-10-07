@@ -1,0 +1,96 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "source24-zero-egress-compat-r7-custody-20261007",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_task_id": "t_9174d027",
+  "branch": "codex/source24-loader-offline-20261003",
+  "scope": "engineering_custody_only",
+  "production_execution": false,
+  "commit": "14c83c51f0d80c850c86e5469747814aaf4a4ea4",
+  "tree": "67c6a2a2230948083103e85294e709394c49d935",
+  "construction_parent": "9a20c511986f235f689cdf0297f9e19f0f124b00",
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/namespace_profile.py",
+      "size_bytes": 11557,
+      "sha256": "cfb7d0ccc3159c07e4f7d32c3aa7f436c8ad55afca7bd97924998e68d78d3726"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/inspect_child.py",
+      "size_bytes": 43163,
+      "sha256": "b76a689098a504c79f5cdf4e3bbe9cfd6ffe5345ab4d051ff80049f9e836bf9f"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/sdk_call.py",
+      "size_bytes": 11571,
+      "sha256": "2cf39b7172ee88fa64e57e0d3de48036fe61f5ade7c758fa6f48f25856b8e93c"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/controlled_once.py",
+      "size_bytes": 19804,
+      "sha256": "57dbb2529b33c78fb28789afca0eaef4ad3db8ed7f2a55201738da67ebd4702b"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/test_progress.py",
+      "size_bytes": 6398,
+      "sha256": "a319edf4390dd95546c5867e4188887e29cddafdbb221ead80ccae9bc6c51d06"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/tests-first.txt",
+      "size_bytes": 1186,
+      "sha256": "270c02a414479744371fc8e96ee2aa5d0a2cd22f7b92d6d64aa1f66b90b819e1"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/INCREMENT.md",
+      "size_bytes": 3236,
+      "sha256": "38ac11bbac4ff2d3e70833a54141eeaf074374652001128b8e25e05899dcdee8"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/source-index.json",
+      "size_bytes": 2842,
+      "sha256": "78468c6aad618196d9c7aa2fd626619372d74538fc4c61a6a32bbb19c81661aa"
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/verification.json",
+      "size_bytes": 1307,
+      "sha256": "9118b0fafb341e293c440f0df590fb6705b9c1d0a94bd49cb7f52b78dbd35098"
+    }
+  ],
+  "payload_members": 9,
+  "total_bytes": 101064,
+  "runtime_closure": [
+    "namespace_profile.py",
+    "inspect_child.py",
+    "sdk_call.py",
+    "controlled_once.py"
+  ],
+  "metadata_members_not_payload": [
+    "delivery-manifest.json",
+    "publication-readback.json"
+  ],
+  "qualification": "LOCAL_DIAGNOSTIC_TESTS_PASS_REAL_SDK_AND_INDEPENDENT_REVIEW_NOT_RUN",
+  "distinct_new_tests_passed": 7,
+  "old_suites_rerun": false,
+  "actual_hub_execution": "NOT_RUN",
+  "actual_r6_boundary": "Passed OS/readonly task/guard checkpoint, then timeout; missing saved later phase/stack; not classified as TMPFS failure",
+  "deadline_and_timeout_changed": false,
+  "original_deadline_utc": "2026-10-07T04:00:00Z",
+  "outer_cap_seconds": 150,
+  "paid_go": false,
+  "financial_status": "HELD",
+  "historical_actual_fees": "UNKNOWN",
+  "provider_worker_calls": 0,
+  "queue_claim_reserve_signing_resource_deployment_changes": false,
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE",
+  "actual_routing": "NOT_EXPOSED",
+  "current_task_rules": {
+    "sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_main_rules": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "merged_asserted": false
+  },
+  "recipient": "Same original affected independent reviewer then original Root coordinator; no automatic actual qualification trigger"
+}

@@ -1,0 +1,81 @@
+{
+  "schema": "quant-fabric/github-publication-readback/1",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "14c83c51f0d80c850c86e5469747814aaf4a4ea4",
+  "payload_tree": "67c6a2a2230948083103e85294e709394c49d935",
+  "actual_source": "Native exact-commit GitHub fetch_file; full UTF-8 content and Git blob IDs equal local frozen bytes",
+  "matching_payload_members": 9,
+  "total_bytes": 101064,
+  "files": [
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/namespace_profile.py",
+      "size_bytes": 11557,
+      "sha256": "cfb7d0ccc3159c07e4f7d32c3aa7f436c8ad55afca7bd97924998e68d78d3726",
+      "blob_id": "db213d9608c0c9894a2fb39cab2c8b6006d80429",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/inspect_child.py",
+      "size_bytes": 43163,
+      "sha256": "b76a689098a504c79f5cdf4e3bbe9cfd6ffe5345ab4d051ff80049f9e836bf9f",
+      "blob_id": "107875c2f5f7afba33c8a3d785f188429c499434",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/sdk_call.py",
+      "size_bytes": 11571,
+      "sha256": "2cf39b7172ee88fa64e57e0d3de48036fe61f5ade7c758fa6f48f25856b8e93c",
+      "blob_id": "d63545d86db8fe6aa59f4503866331ea3a6638e4",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/controlled_once.py",
+      "size_bytes": 19804,
+      "sha256": "57dbb2529b33c78fb28789afca0eaef4ad3db8ed7f2a55201738da67ebd4702b",
+      "blob_id": "a91f9a56f25ad2a719a21589610552b6bcb44f6d",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/test_progress.py",
+      "size_bytes": 6398,
+      "sha256": "a319edf4390dd95546c5867e4188887e29cddafdbb221ead80ccae9bc6c51d06",
+      "blob_id": "e639a90e1cbec7119db98e95c63cc9c41d2b6fa1",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/tests-first.txt",
+      "size_bytes": 1186,
+      "sha256": "270c02a414479744371fc8e96ee2aa5d0a2cd22f7b92d6d64aa1f66b90b819e1",
+      "blob_id": "f146cc9a8e014bec68f31ec4f45d42ae0c7c8688",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/INCREMENT.md",
+      "size_bytes": 3236,
+      "sha256": "38ac11bbac4ff2d3e70833a54141eeaf074374652001128b8e25e05899dcdee8",
+      "blob_id": "2df203e2eb7288b3cfac7f4b5784c9853f3932e4",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/source-index.json",
+      "size_bytes": 2842,
+      "sha256": "78468c6aad618196d9c7aa2fd626619372d74538fc4c61a6a32bbb19c81661aa",
+      "blob_id": "7b452f77018a53236b1a9dd905bfeadac90c11af",
+      "exact_content": true
+    },
+    {
+      "path": "evidence/source24-zero-egress-compat-r7-20261007/verification.json",
+      "size_bytes": 1307,
+      "sha256": "9118b0fafb341e293c440f0df590fb6705b9c1d0a94bd49cb7f52b78dbd35098",
+      "blob_id": "b4f0b09c6803c256ec6fdb638a6bb29ce7f4971a",
+      "exact_content": true
+    }
+  ],
+  "native_create_tree": "SUCCESS",
+  "native_create_commit": "SUCCESS",
+  "native_update_ref": "SUCCESS",
+  "unknown_write_results": 0,
+  "production_execution": false,
+  "metadata_commit": "Subsequent native terminal/final ordinary Shell receipt; no self-referential hash"
+}
