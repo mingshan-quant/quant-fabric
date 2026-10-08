@@ -1,0 +1,54 @@
+{
+  "schema": "qf_synthetic_only_native_counterexample_custody_v1",
+  "raw_zip_sha256": "16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf",
+  "raw_zip_bytes": 85706,
+  "raw_ZIP_retained_Hub": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-core-maintenance-003-16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf.zip",
+  "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+  "claim_id": "c3d61e22f8d14a99b1a57baa2308ee84",
+  "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+  "canonical_result_commit": 6264,
+  "status": "FAILED_ENGINEERING_AUDIT_DENIAL_NOT_ECONOMIC_REJECTION",
+  "files": [
+    {
+      "path": "core/2026.8/result.json",
+      "sha256": "a85287d9c31f8968ad38ac283377fe0d3187228ac530469ca231365c440837d3",
+      "bytes": 5847
+    },
+    {
+      "path": "core/2026.8/stderr.txt",
+      "sha256": "c4f749d98741956d90b3eccb6d6837521dda25911d568010daba0513daf60150",
+      "bytes": 778
+    },
+    {
+      "path": "core/receipt.json",
+      "sha256": "5a4b9c7bdc1defe5ecaced16a40492de389db98b3e3e13be1c43d618878ef3da",
+      "bytes": 537
+    },
+    {
+      "path": "outer/call-outcome.json",
+      "sha256": "f2abf7fbead20eb1ac1017786f452de5cccbb998a3dc64ecc2001363aeb9b52b",
+      "bytes": 745
+    },
+    {
+      "path": "outer/capsule.json",
+      "sha256": "bae420e7ad3f7af61aa11f7c713a730b56dae8ed783a5d058875291b2422a66f",
+      "bytes": 2329
+    }
+  ],
+  "native_exports_included_in_Git": false,
+  "original_export_sha256": "d4c565ac5105f8f369ee77685bf57af2ece9d65b571b6957e1e5a90f54b9b8f0",
+  "native_engine_partial": {
+    "version": "2026.8",
+    "rows": 96,
+    "repeat": 0,
+    "synthetic_trades": 14,
+    "engine_seconds": 0.1016034,
+    "child_peak_working_set_bytes": 260714496
+  },
+  "stage": "old_source_root_fixed_then_audit_denials",
+  "old_source_loaded_root": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable",
+  "new_2026_9_not_run": true,
+  "day_capacity_not_measured": true,
+  "economic_evidence": false,
+  "formal_acceptance": false
+}

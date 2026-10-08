@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "C:\quant-fabric\workers\local-01\work\worker_releases\V1.1.23.147\freqtrade-core-r2\runtime\worker\qf_freqtrade_backtesting_compare.py", line 398, in <module>
+    try:child(sys.argv[2])
+        ^^^^^^^^^^^^^^^^^^
+  File "C:\quant-fabric\workers\local-01\work\worker_releases\V1.1.23.147\freqtrade-core-r2\runtime\worker\qf_freqtrade_backtesting_compare.py", line 240, in child
+    need(not denied,'audit_denials')
+  File "C:\quant-fabric\workers\local-01\work\worker_releases\V1.1.23.147\freqtrade-core-r2\runtime\worker\qf_freqtrade_backtesting_compare.py", line 32, in need
+    if not ok:raise ValueError('offline_core:'+reason)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: offline_core:audit_denials
