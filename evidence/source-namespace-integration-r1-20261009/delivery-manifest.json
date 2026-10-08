@@ -1,0 +1,120 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/source-namespace-integration-r1-20261009",
+  "task_id": "source-namespace-integration-r1-20261009-custody",
+  "task_id_role": "artifact_version_not_new_task",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "commit": "e2010b84d46d359af30b2a2d3fbb8637530aa90b",
+  "tree": "df74885db42ba8d4a4fea21f74ffe9c3e50c7e85",
+  "total_files": 12,
+  "total_bytes": 94614,
+  "files": [
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/INPUT_BINDINGS.json",
+      "size_bytes": 3649,
+      "sha256": "5ec6f220b878b2677989624cebdc5d1e501a0f10aa2c16320d4adf8439041cdd",
+      "git_blob": "658c1f434fdae0ff888427b48185109e21c5cb28"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/INTEGRATION.md",
+      "size_bytes": 9567,
+      "sha256": "9b5d11452fa0e1461c5d2a0ae4ab5b63f159d078c2d95c93dbedb904d59dafd7",
+      "git_blob": "864b0f6a8e6a1f21075544a2290de29d072545f7"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/LIVE_BINDING_REQUEST.json",
+      "size_bytes": 1283,
+      "sha256": "605f5e876f00a63a8868ab2dc02e580ff140e3a0071d0c4fcceb0830551dbd2b",
+      "git_blob": "542a92bee975ac96cc1f190866858db96d9720b5"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/SOURCE_AND_DESCRIPTOR_GRAPH.json",
+      "size_bytes": 38228,
+      "sha256": "0d7e3d38aaac0dca831715757d9fec04d1a6fdeaac0e022f609294b54b7b9251",
+      "git_blob": "bf3115156682aa65a399178fec2bbc801e105a09"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/VERIFICATION.json",
+      "size_bytes": 2021,
+      "sha256": "54f483b210c4ec9b2ed5608ade1414a122cd9ba699274ddea6f61502e68e7d90",
+      "git_blob": "116cc5c789f0098b6b0a3a25b96e5dee9de9dc35"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/build_definition.py",
+      "size_bytes": 18089,
+      "sha256": "781bb86b49a8f2214fe209969d73b3476470cb3f5297ec897d2df39eb2693a05",
+      "git_blob": "64b675dfb9450437396d57a02404979f1f0051b4"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/generated-descriptors/consumer_version.json",
+      "size_bytes": 3382,
+      "sha256": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+      "git_blob": "e68bd9f41eed4175a78b79b81eaa62ff4404163e"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/prepare_fixture.py",
+      "size_bytes": 5585,
+      "sha256": "217bc91150dc68f8e8774ac7a26ffd24b174db19fc1761f649c3dd669c09cc83",
+      "git_blob": "87e5534bcd806098dfbc09d89bd3873d81c468fb"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/test-evidence/PURE_PREPARE.json",
+      "size_bytes": 827,
+      "sha256": "2459b97de66a3740470e905d2c1c241d12b6a1cb3b0e20d69e428cbee0024b5b",
+      "git_blob": "25a8e09087aa4b3eeab963e8d7b86c194b0f08fe"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/test-evidence/SOURCE_GRAPH_ATTEMPT1.stderr",
+      "size_bytes": 1318,
+      "sha256": "5ca0642b74515361ae64b29491e15ebbbda37dc7c94e094cab8989033ddb2393",
+      "git_blob": "136ab36d89ea52fc78d87f641b992889e8786113"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/test-evidence/TESTS_FINAL.txt",
+      "size_bytes": 1814,
+      "sha256": "d52fa7e6b2fd7d4cc548d33bd89982317c67b2b616979c1a2e243cd968790406",
+      "git_blob": "ce8a60ba9a1d0a7834b730cff985d94f9f2194cc"
+    },
+    {
+      "path": "evidence/source-namespace-integration-r1-20261009/test_build_definition.py",
+      "size_bytes": 8851,
+      "sha256": "14bb0e989d20cd368937f7db03ff826876294086ca5453b6d1719d440aa3c6df",
+      "git_blob": "a00333f78c9527fa4bd1f7e471368a4fecc80892"
+    }
+  ],
+  "purpose": "Pure R3 source/descriptor graph and isolated owner-route/CAS preimage review construction; no installation or authority",
+  "fixed_r3_runtime_code_changed": false,
+  "fixed_r3_source_payload": "45cd6b4ab47c58f1d70b7a6f7b610e08569a4124",
+  "stage": "SOURCE_AND_DESCRIPTOR_GRAPH_READY_LIVE_BINDINGS_REQUIRED",
+  "live_owner_cas_root_context_supplied": false,
+  "actual_installer_adapter_verified": false,
+  "original_bytes_preserved": true,
+  "future_own_receipt_required_for_construction": false,
+  "production_execution": false,
+  "runtime_trust_qualified": false,
+  "formal_acceptance": false,
+  "new_task": false,
+  "new_grant": false,
+  "provider_calls": 0,
+  "worker_calls": 0,
+  "research_runs": 0,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "rules_baseline": {
+    "actual_adopted": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_rules": "SOP2.16/main d2c32a38ead77a7671b15984ce6178fd3017841a"
+  },
+  "remaining_dependencies": [
+    "Actual Main ownerScope/install CAS/lock and Root/pointer/v4 wrapper context per LIVE_BINDING_REQUEST.json",
+    "Main fixed readonly entry and original installer interface adaptation, independent review and protected runtime qualification",
+    "Original genuine Hermes applicable signature/current Root/Registry and finite-resource handling before activation"
+  ],
+  "routing_actual": "NOT_EXPOSED"
+}
