@@ -1,0 +1,85 @@
+{
+  "R1": {
+    "body_present": false,
+    "committed_present": false,
+    "fixtures_retained": true,
+    "inspect": {
+      "activation": false,
+      "automatic_retry": false,
+      "journal": ".cost-ns-journal-ggbnb8ds",
+      "state": "UNKNOWN"
+    },
+    "installer_sha256": "d850926d9c43fd7ab5583c519331f21bd13432a5e3de79c3047f5b8fc3bba6f2",
+    "journal": "/workspace/source-namespace-runtime-r2-20261009/native-counterexample-fixtures/R1/04_reports/freqtrade-upgrade-capacity-20261007/.cost-ns-journal-ggbnb8ds",
+    "journal_files": {
+      "HELD.json": {
+        "sha256": "f52568f2ef36ba775cdcdaf61c4d6a3d9dc2cd63ca85825d8a8b4318a1f786ae",
+        "size_bytes": 87
+      },
+      "INTENT.json": {
+        "sha256": "4567f8604ce9806d7e0cff2682ceac1f33a08705ba15896155185ec6d75fa2e1",
+        "size_bytes": 416
+      },
+      "PREPARED.json": {
+        "sha256": "cec72f1e397fd78df4231151346223e2a117239d7fa00d0e39b9dd4fb8332b5c",
+        "size_bytes": 333
+      }
+    },
+    "native_linux_renameat2_called": true,
+    "no_replace_calls": 1,
+    "primary_exception_identity_preserved": true,
+    "production_execution": false,
+    "raw_terminal": {
+      "automatic_retry": false,
+      "error_type": "KeyboardInterrupt",
+      "state": "HELD"
+    },
+    "root": "/workspace/source-namespace-runtime-r2-20261009/native-counterexample-fixtures/R1",
+    "signature_or_resource": false,
+    "synthetic_fault": true,
+    "target_file_sha256": "c75563a24226633a90be9ababb8a4286ae31202eea316bdee8327ed973842785",
+    "target_present": true
+  },
+  "R2": {
+    "body_present": false,
+    "committed_present": false,
+    "fixtures_retained": true,
+    "inspect": {
+      "activation": false,
+      "automatic_retry": false,
+      "journal": ".cost-ns-journal-m00ijvx0",
+      "state": "UNKNOWN"
+    },
+    "installer_sha256": "c30f233c12893021cfb063329441638f102cb355db2c5c30651b6115e51d5d2b",
+    "journal": "/workspace/source-namespace-runtime-r2-20261009/native-counterexample-fixtures/R2/04_reports/freqtrade-upgrade-capacity-20261007/.cost-ns-journal-m00ijvx0",
+    "journal_files": {
+      "HELD.json": {
+        "sha256": "da94a6e235ff5e6d2e71a482ad0305c32bf96928eef095b23fdc5fb86a6766b7",
+        "size_bytes": 123
+      },
+      "INTENT.json": {
+        "sha256": "ef6a167937516717b5490752da3f0fab91797784ab605e07aa949acc2a0ea2a0",
+        "size_bytes": 416
+      },
+      "PREPARED.json": {
+        "sha256": "acc3a1168d24601666f2cb91ba247f3f2ee1f5bd8c55ef27c0583551d33e8bdb",
+        "size_bytes": 333
+      }
+    },
+    "native_linux_renameat2_called": true,
+    "no_replace_calls": 1,
+    "primary_exception_identity_preserved": true,
+    "production_execution": false,
+    "raw_terminal": {
+      "automatic_retry": false,
+      "error_type": "KeyboardInterrupt",
+      "publication_attempted": true,
+      "state": "UNKNOWN"
+    },
+    "root": "/workspace/source-namespace-runtime-r2-20261009/native-counterexample-fixtures/R2",
+    "signature_or_resource": false,
+    "synthetic_fault": true,
+    "target_file_sha256": "c75563a24226633a90be9ababb8a4286ae31202eea316bdee8327ed973842785",
+    "target_present": true
+  }
+}

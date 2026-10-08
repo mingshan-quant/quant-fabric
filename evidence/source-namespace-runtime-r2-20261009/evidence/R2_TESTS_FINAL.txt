@@ -1,0 +1,14 @@
+test_ambiguous_attempt_without_target_stays_unknown (__main__.Cases.test_ambiguous_attempt_without_target_stays_unknown) ... ok
+test_commit_record_and_exception_terminal_remain_unknown (__main__.Cases.test_commit_record_and_exception_terminal_remain_unknown) ... ok
+test_exact_postrename_pre_return_preserves_primary_unknown (__main__.Cases.test_exact_postrename_pre_return_preserves_primary_unknown) ... ok
+test_existing_target_refused_before_journal (__main__.Cases.test_existing_target_refused_before_journal) ... ok
+test_normal_custody_success_unchanged (__main__.Cases.test_normal_custody_success_unchanged) ... ok
+test_postpublication_commit_failure_unknown (__main__.Cases.test_postpublication_commit_failure_unknown) ... ok
+test_prepublication_validation_is_held_without_rename (__main__.Cases.test_prepublication_validation_is_held_without_rename) ... ok
+test_secondary_terminal_failure_keeps_target_and_primary (__main__.Cases.test_secondary_terminal_failure_keeps_target_and_primary) ... ok
+test_uncertain_commit_cannot_retire (__main__.Cases.test_uncertain_commit_cannot_retire) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.026s
+
+OK

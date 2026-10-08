@@ -1,0 +1,43 @@
+{
+  "r1_installer_sha256": "d850926d9c43fd7ab5583c519331f21bd13432a5e3de79c3047f5b8fc3bba6f2",
+  "r1_metadata": "069f968a02727c6df50f190ce0c3b76c67cffb4e",
+  "r1_payload": "c67cec42a14c2767112089477d6a5945a7ea29e0",
+  "r2_installer_sha256": "c30f233c12893021cfb063329441638f102cb355db2c5c30651b6115e51d5d2b",
+  "r3_runtime_changed": false,
+  "received_review_files": [
+    {
+      "git_blob": "7a3ef0f44a606450ee4fe5f30b7b014e45928ed2",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r1-review/REPORT.md",
+      "sha256": "c42bffc38d8eb410868f3ccf8b771c1eaabc2e7901de7bac2acebfc7cb6abeac",
+      "size_bytes": 9447
+    },
+    {
+      "git_blob": "81d1a0d8a1353d8ebc3fe727c7d756e65fe0de7d",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r1-review/CRT_C1_COUNTEREXAMPLE.json",
+      "sha256": "93be9094d5015ed810a7d9fab5b26864b7d4843960d1193e59d11374e50149ed",
+      "size_bytes": 345
+    },
+    {
+      "git_blob": "3c685454e5fe55d5cb37b4d7d927635648dca292",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r1-review/review.py",
+      "sha256": "18e72a431a28ad87eb7e94d4304c3667e6684416696668d4fa9b5ee6272bccd6",
+      "size_bytes": 15314
+    },
+    {
+      "git_blob": "92b4fd0bc031a7f71dd2eff37c1d7cdd691523fd",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r1-review/INDEPENDENT_RAW_02.txt",
+      "sha256": "ba961b79650a5251e9fac187dfa606416ed361afc522d9977c819debb9e22ae5",
+      "size_bytes": 2728
+    },
+    {
+      "git_blob": "6fa11fad46dd4f83f6bb9a37853288064296b645",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r1-review/CLOSEOUT.md",
+      "sha256": "65728511c20d82a16e2b2d33689a490dbe4f06fe075d503268797eb71bdc2c9c",
+      "size_bytes": 2116
+    }
+  ],
+  "review_branch": "codex/freqtrade-runtime-20261007",
+  "review_commit": "a7852d96350ddae2abb2db639e63521843c6f46a",
+  "schema": "qf_crt_c1_source_bindings_v1",
+  "scope_owner_entry_math_unchanged": true
+}

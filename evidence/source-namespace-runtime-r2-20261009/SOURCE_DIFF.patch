@@ -1,0 +1,62 @@
+--- R1/namespace_installer.py
++++ R2/namespace_installer.py
+@@ -182,7 +182,7 @@
+                 'root': str(root), 'target': TARGET, 'parent_identity': expected_parent,
+                 'pins': pins, 'before': 'ABSENT', 'activation': False}))
+         body = journal / 'body'
+-        published = False
++        publication_attempted = False
+         try:
+             body.mkdir(mode=0o700)
+             for rel, raw in sorted(members.items()):
+@@ -194,8 +194,11 @@
+             durable(journal / 'PREPARED.json', encoded({'inventory': observed}))
+             require(parent_identity(parent) == expected_parent, 'parent_cas')
+             require(inventory(body, pins) == observed, 'before_publish_drift')
++            # An asynchronous exception can arrive after native rename succeeds
++            # but before Python observes its return. Mark the boundary BEFORE
++            # the call; no return flag can safely establish nonpublication.
++            publication_attempted = True
+             no_replace(body, target)
+-            published = True
+             fsync_dir(parent); fsync_dir(journal)
+             require(inventory(target, pins) == observed, 'after_publish_drift')
+             receipt = {'schema': 'qf_namespace_stage_receipt_v1', 'state': 'STAGED_NOT_ACCEPTED',
+@@ -205,8 +208,9 @@
+             return receipt
+         except BaseException as error:
+             try:
+-                durable(journal / 'HELD.json', encoded({'state': 'UNKNOWN' if published else 'HELD',
+-                        'error_type': type(error).__name__, 'automatic_retry': False}))
++                durable(journal / 'HELD.json', encoded({'state': 'UNKNOWN' if publication_attempted else 'HELD',
++                        'error_type': type(error).__name__, 'publication_attempted': publication_attempted,
++                        'automatic_retry': False}))
+             except BaseException:
+                 pass  # Original journal/body/target remain even when a second write fails.
+             raise
+@@ -225,6 +229,17 @@
+     intent = decode(plain(journal / 'INTENT.json')[0])
+     require(intent['root'] == str(root) and intent['target'] == TARGET and intent['activation'] is False, 'intent_scope')
+     with locked(parent, intent['parent_identity']):
++        if (journal / 'HELD.json').exists():
++            terminal = decode(plain(journal / 'HELD.json')[0])
++            require(terminal.get('state') in {'HELD', 'UNKNOWN'}, 'terminal_state')
++            # UNKNOWN cannot become HELD just because the target is currently
++            # absent, or success because a COMMITTED record also exists.
++            if (terminal['state'] == 'UNKNOWN' or (journal / 'COMMITTED.json').exists()
++                    or os.path.lexists(parent / TARGET)):
++                return {'state': 'UNKNOWN', 'journal': journal_name,
++                        'automatic_retry': False, 'activation': False}
++            return {'state': 'HELD', 'journal': journal_name,
++                    'automatic_retry': False, 'activation': False}
+         if (journal / 'RETIRED.json').exists():
+             receipt = decode(plain(journal / 'RETIRED.json')[0])
+             inventory(journal / 'retired', intent['pins'])
+@@ -250,6 +265,7 @@
+     intent = decode(plain(journal / 'INTENT.json')[0])
+     require(intent['root'] == str(root) and intent['target'] == TARGET and intent['activation'] is False, 'intent_scope')
+     with locked(parent, intent['parent_identity']):
++        require(not (journal / 'HELD.json').exists(), 'terminal_uncertainty_no_retirement')
+         pointer = decode(plain(Path(root) / '09_configs/research_programs_v1.json')[0])
+         require('consumer_source_namespace' not in (pointer.get('development_supply') or {}), 'active_namespace_no_retirement')
+         receipt = decode(plain(journal / 'COMMITTED.json')[0])

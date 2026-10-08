@@ -1,0 +1,52 @@
+test_ambiguous_attempt_without_target_stays_unknown (__main__.Cases.test_ambiguous_attempt_without_target_stays_unknown) ... FAIL
+test_commit_record_and_exception_terminal_remain_unknown (__main__.Cases.test_commit_record_and_exception_terminal_remain_unknown) ... FAIL
+test_exact_postrename_pre_return_preserves_primary_unknown (__main__.Cases.test_exact_postrename_pre_return_preserves_primary_unknown) ... FAIL
+test_existing_target_refused_before_journal (__main__.Cases.test_existing_target_refused_before_journal) ... ok
+test_normal_custody_success_unchanged (__main__.Cases.test_normal_custody_success_unchanged) ... ok
+test_postpublication_commit_failure_unknown (__main__.Cases.test_postpublication_commit_failure_unknown) ... ok
+test_prepublication_validation_is_held_without_rename (__main__.Cases.test_prepublication_validation_is_held_without_rename) ... ok
+test_secondary_terminal_failure_keeps_target_and_primary (__main__.Cases.test_secondary_terminal_failure_keeps_target_and_primary) ... ok
+
+======================================================================
+FAIL: test_ambiguous_attempt_without_target_stays_unknown (__main__.Cases.test_ambiguous_attempt_without_target_stays_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r2-20261009/delivery/test_crt_c1.py", line 107, in test_ambiguous_attempt_without_target_stays_unknown
+    self.assert_unknown_preserved('OSError', False)
+  File "/workspace/source-namespace-runtime-r2-20261009/delivery/test_crt_c1.py", line 39, in assert_unknown_preserved
+    self.assertEqual(record['state'], 'UNKNOWN')
+AssertionError: 'HELD' != 'UNKNOWN'
+- HELD
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_commit_record_and_exception_terminal_remain_unknown (__main__.Cases.test_commit_record_and_exception_terminal_remain_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r2-20261009/delivery/test_crt_c1.py", line 122, in test_commit_record_and_exception_terminal_remain_unknown
+    self.assert_unknown_preserved('SystemExit', True)
+  File "/workspace/source-namespace-runtime-r2-20261009/delivery/test_crt_c1.py", line 44, in assert_unknown_preserved
+    self.assertEqual(observed['state'], 'UNKNOWN')
+AssertionError: 'STAGED_NOT_ACCEPTED' != 'UNKNOWN'
+- STAGED_NOT_ACCEPTED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_exact_postrename_pre_return_preserves_primary_unknown (__main__.Cases.test_exact_postrename_pre_return_preserves_primary_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r2-20261009/delivery/test_crt_c1.py", line 60, in test_exact_postrename_pre_return_preserves_primary_unknown
+    self.assert_unknown_preserved('KeyboardInterrupt', True)
+  File "/workspace/source-namespace-runtime-r2-20261009/delivery/test_crt_c1.py", line 39, in assert_unknown_preserved
+    self.assertEqual(record['state'], 'UNKNOWN')
+AssertionError: 'HELD' != 'UNKNOWN'
+- HELD
++ UNKNOWN
+
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.021s
+
+FAILED (failures=3)
