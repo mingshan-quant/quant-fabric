@@ -46,7 +46,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.144"
+VERSION = "1.1.23.146"
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -4189,7 +4189,80 @@ class LocalWorker:
             "trade_process_detection_rule": "only freqtrade trade/dry-run is treated as trading; setup/install/backtest/download/list/version are ignored",
         }
 
+    def _execute_freqtrade_core_maintenance(self, task_id, params):
+        from qf_freqtrade_core_maintenance import (
+            MAX_CAPSULE, _read, _write_once, canonical, maintenance_settlement_matches,
+            run_maintenance, upload_receipt_matches,
+        )
+
+        evidence = run_maintenance(task_id, params, worker=self)
+        capsule = evidence.get("artifact_capsule")
+        archive_ack = {}
+        archive_ok = False
+        if capsule:
+            path = Path(capsule["path"])
+            try:
+                before = _read(path, MAX_CAPSULE)
+                if len(before) != capsule["size_bytes"]:
+                    raise ValueError("original_archive_changed")
+                if hashlib.sha256(before).hexdigest() != capsule["sha256"]:
+                    raise ValueError("original_archive_changed")
+                archive_ack = self.upload_evidence(task_id, str(path), "freqtrade_core_originals")
+                archive_ok = upload_receipt_matches(
+                    archive_ack, sha256=capsule["sha256"], size_bytes=capsule["size_bytes"]
+                )
+                if _read(path, MAX_CAPSULE) != before:
+                    raise ValueError("original_archive_changed_after_upload")
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                archive_ok = False
+                evidence.setdefault("errors", []).append("ORIGINAL_TRANSFER:" + type(exc).__name__)
+        evidence["original_transfer_confirmed"] = archive_ok
+        evidence["archive_upload"] = archive_ack
+        compatible = bool(
+            evidence.get("execution_checks_passed") is True
+            and evidence.get("comparison_compatible") is True
+            and evidence.get("tree_exit_confirmed") is True
+            and evidence.get("inventory_complete") is True
+            and not evidence.get("errors")
+        )
+        evidence["status_ok"] = compatible and archive_ok
+        evidence.update(task_id=task_id, task_type="freqtrade_core_maintenance",
+                        node_id=self.node_id, created_at=now_iso())
+        path = self.evidence_dir / ("freqtrade_core_maintenance_" + uuid.uuid4().hex + ".json")
+        report_raw = canonical(evidence)
+        size, digest = len(report_raw), hashlib.sha256(report_raw).hexdigest()
+        report_ack = {}
+        report_ok = False
+        try:
+            _write_once(path, report_raw)
+            if _read(path) != report_raw:
+                raise ValueError("final_report_changed_before_upload")
+            report_ack = self.upload_evidence(task_id, str(path), "freqtrade_core_maintenance")
+            report_ok = upload_receipt_matches(report_ack, sha256=digest, size_bytes=size)
+            if _read(path) != report_raw:
+                raise ValueError("final_report_changed_after_upload")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            report_ok = False
+            evidence.setdefault("errors", []).append("FINAL_REPORT_TRANSFER:" + type(exc).__name__)
+        settled = maintenance_settlement_matches(
+            evidence, archive_ack, report_ack, summary_sha256=digest, summary_size_bytes=size
+        ) and archive_ok and report_ok
+        status = "success" if settled else (
+            "partial" if compatible else "failed"
+        )
+        # ACKs belong to the result envelope, not to a second version of uploaded bytes.
+        return {"status": status, "task_id": task_id, "node_id": self.node_id,
+                "summary": "fixed synthetic core maintenance " + status,
+                "details": evidence, "evidence_file": str(path),
+                "evidence_id": report_ack.get("file_id", "") if report_ok else "",
+                "upload": report_ack, "final_report_transfer_confirmed": report_ok,
+                "engineering_settlement_confirmed": settled,
+                "final_report_sha256": digest, "final_report_bytes": size,
+                "evidence_count": int(archive_ok) + int(report_ok)}
+
     def _execute_verify_freqtrade_install(self, task_id, params):
+        if "core_maintenance" in params:
+            return self._execute_freqtrade_core_maintenance(task_id, params)
         if "worker_lifecycle_maintenance" in params:
             from qf_worker_lifecycle_maintenance import run_maintenance
 

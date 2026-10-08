@@ -23,18 +23,26 @@ MAX_CHILD_OUTPUT_BYTES = 256 * 1024
 MAX_HEALTH_SECONDS = 300
 
 
-def bounded_process(argv, *, cwd, env, timeout, capture_full=True):
-    """Bound both pipes while reading; confirm exit before returning or failing."""
+def bounded_process(argv, *, cwd, env, timeout, capture_full=True, require_tree_exit=True):
+    """Bound execution and cleanup separately; export observed Job/group exit.
+
+    Cleanup is at most two seconds shared by scope confirmation and pipe joins.
+    Optional diagnostic mode may return UNKNOWN; consumers must not call it
+    success. Errors/cancellation retain safe metadata in exception.process_result.
+    """
+    if type(require_tree_exit) is not bool:
+        raise ValueError("require_tree_exit_must_be_boolean")
     streams = {"stdout": bytearray(), "stderr": bytearray()}
     overflow = threading.Event()
     pump_failed = threading.Event()
     scope = ProcessScope()
-    try:
-        proc = scope.launch(argv, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False)
-    except BaseException:
-        scope.close()
-        raise
+    proc = None
+    threads = []
+    timed_out = False
+    drain_forced = False
+    failure = None
+    threads_alive = False
+
     def pump(name, stream):
         try:
             while True:
@@ -48,14 +56,15 @@ def bounded_process(argv, *, cwd, env, timeout, capture_full=True):
                     break
         except (OSError, ValueError):
             pump_failed.set()
-    threads = [threading.Thread(target=pump, args=(name, getattr(proc, name)), daemon=True)
-               for name in streams]
-    for thread in threads:
-        thread.start()
-    started = time.monotonic()
-    timed_out = False
-    drain_forced = False
+
     try:
+        proc = scope.launch(argv, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=False)
+        for name in streams:
+            thread = threading.Thread(target=pump, args=(name, getattr(proc, name)), daemon=True)
+            thread.start()
+            threads.append(thread)
+        started = time.monotonic()
         while proc.poll() is None:
             if overflow.is_set() or pump_failed.is_set():
                 break
@@ -63,31 +72,84 @@ def bounded_process(argv, *, cwd, env, timeout, capture_full=True):
                 timed_out = True
                 break
             time.sleep(.02)
+    except BaseException as exc:
+        failure = exc
     finally:
-        if proc.poll() is not None:
-            for thread in threads:
-                thread.join(timeout=.05)
-            drain_forced = any(t.is_alive() for t in threads)
-        # Own the tree even after its root exits; descendants can retain pipes.
+        cleanup_deadline = time.monotonic() + 2.0
         try:
-            scope.stop()
+            if proc is not None and proc.poll() is not None:
+                for thread in threads:
+                    thread.join(timeout=min(.05, max(0, cleanup_deadline - time.monotonic())))
+                drain_forced = any(thread.is_alive() for thread in threads)
+        except BaseException as exc:
+            if failure is None:
+                failure = exc
+        try:
+            scope.finish(timeout=max(0, cleanup_deadline - time.monotonic()))
+        except BaseException as exc:
+            if failure is None:
+                failure = exc
+            try:
+                scope.close()
+            except BaseException as exc:
+                if failure is None:
+                    failure = exc
         finally:
-            scope.close()
-        if proc.poll() is None:
-            proc.wait(timeout=3)
-        for thread in threads:
-            thread.join(timeout=2)
-        if not any(thread.is_alive() for thread in threads):
-            for stream in (proc.stdout, proc.stderr):
-                stream.close()
-    _need(type(proc.returncode) is int and not any(t.is_alive() for t in threads),
-          "health_process_exit_unconfirmed")
-    _need(not overflow.is_set(), "child_output_bound")
-    _need(not drain_forced, "health_descendant_or_pipe_unconfirmed")
-    _need(not pump_failed.is_set(), "child_output_capture_failed")
-    return {"returncode": proc.returncode, "timeout": timed_out,
-            "_stdout_full": streams["stdout"].decode("utf-8", errors="replace"),
-            "_stderr_full": streams["stderr"].decode("utf-8", errors="replace")}
+            # Every final cleanup failure must reach receipt assembly below.
+            for thread in threads:
+                try:
+                    thread.join(timeout=max(0, cleanup_deadline - time.monotonic()))
+                except BaseException as exc:
+                    if failure is None:
+                        failure = exc
+            for thread in threads:
+                try:
+                    threads_alive = thread.is_alive() or threads_alive
+                except BaseException as exc:
+                    threads_alive = True
+                    if failure is None:
+                        failure = exc
+            if proc is not None and not threads_alive:
+                for stream in (proc.stdout, proc.stderr):
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except BaseException as exc:
+                            pump_failed.set()
+                            if failure is None:
+                                failure = exc
+    receipt = scope.exit_receipt
+    metadata = {
+        "returncode": proc.returncode if proc is not None else (
+            scope.proc.returncode if scope.proc is not None else None),
+        "timeout": timed_out,
+        "tree_exit_confirmed": bool(receipt and receipt.get("tree_exit_confirmed") is True),
+        "tree_exit_receipt": receipt,
+    }
+
+    def reject(code):
+        error = observation.ObservationError(code)
+        error.process_result = dict(metadata)
+        raise error
+
+    if failure is not None:
+        failure.process_result = dict(metadata)
+        raise failure
+    if type(metadata["returncode"]) is not int or threads_alive:
+        reject("health_process_exit_unconfirmed")
+    if overflow.is_set():
+        reject("child_output_bound")
+    if drain_forced:
+        reject("health_descendant_or_pipe_unconfirmed")
+    if pump_failed.is_set():
+        reject("child_output_capture_failed")
+    if require_tree_exit and not metadata["tree_exit_confirmed"]:
+        reject("health_process_tree_exit_unconfirmed")
+    if not receipt or receipt.get("close_succeeded") is not True:
+        reject("health_process_scope_close_failed")
+    return dict(metadata,
+                _stdout_full=streams["stdout"].decode("utf-8", errors="replace"),
+                _stderr_full=streams["stderr"].decode("utf-8", errors="replace"))
 
 
 def _need(condition, code):

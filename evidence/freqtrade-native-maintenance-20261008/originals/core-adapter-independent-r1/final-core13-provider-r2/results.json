@@ -1,0 +1,77 @@
+{
+  "verdict": "GO_TO_FIXED_SYNTHETIC_NATIVE_QUALIFICATION_ONLY",
+  "sourcepins": {
+    "runtime/worker/qf_freqtrade_core_maintenance.py": "7d6be07ec882dedff9031c680b7ffe35948eaf4d56048b5db4847063ce362b4a",
+    "tests/test_freqtrade_core_maintenance.py": "cbe7fb886dd352ba480bfeddd3d78014b09ad09d21c1a3c200150c86dfa138e4",
+    "runtime/worker/qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+    "runtime/worker/qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+    "tests/test_process_scope_exit.py": "1638c51783c1913c90ede121063cb96a83ff9aa9c81d93c5f3fd8df84d36b1d4"
+  },
+  "inputs_stable": true,
+  "author_selected": {
+    "run": 11,
+    "successful": true
+  },
+  "independent": {
+    "run": 7,
+    "successful": true
+  },
+  "observations": {
+    "source_delta": {
+      "provider_r2_only_two_hash_substitutions_vs_b4d9": true,
+      "changed_functions_vs_6cfa": [
+        "validate_delivery",
+        "prepare_maintenance"
+      ],
+      "added_functions": [
+        "_manifest_members",
+        "build_delivery_descriptor"
+      ],
+      "settlement_execution_outcome_functions_unchanged": true,
+      "all13_typed_custody_bytes_match_Git_reviewed_originals": true
+    },
+    "actual_outer_typed_positive": {
+      "actual_capsule_validation_and_atomic_outer": true,
+      "mock_engine_only": true,
+      "actual_provider_Query_2_to_0_with_doubles": true,
+      "originals_exact": 23,
+      "two_ACK_conjunction_only_synthetic": true,
+      "runtime_admission": false
+    },
+    "actual_exception": {
+      "COMPLETE_disk_overruled": true,
+      "originals_exact": 23,
+      "caller_exit": 2,
+      "settles": false
+    },
+    "post_link_cancel_interop": {
+      "caller_exit": 3,
+      "disk_RETURN_retained": true,
+      "phase": "UNKNOWN_EXECUTION",
+      "core_originals_exact": 23,
+      "settles": false,
+      "hardlinked_outer_originals_retained_locally_but_not_completeZIP": true,
+      "inventory_incomplete_explicit": true,
+      "full_transport_claim": "HELD_FOR_THIS_FAILURE_PATH"
+    },
+    "settlement_revocation_preserved": {
+      "negative_cases": 4,
+      "rejected_with_two_ACKs": true
+    },
+    "package_layout": {
+      "members_exact": 13,
+      "namespace_physical_mapping_bijective": true,
+      "descriptor_actual_outer_closure_equal": true,
+      "package145_ZIP_not_reviewed": true
+    }
+  },
+  "blocking_P1_found": false,
+  "Cloud_cancel_identity_P2": "OPEN_SEPARATE_HELD_NO_FALSE_SUCCESS; not blanket fixed-synthetic native qualification blocker",
+  "native_Windows": false,
+  "package145_actualZIP": false,
+  "actual_Hub_or_queue_or_Worker": false,
+  "network_engine_model_or_paid": false,
+  "production144_changed": false,
+  "formal_acceptance_cost_or_version_switch": false,
+  "author_source_edits": false
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "qf_worker146_independent_preflight_diagnostic_package_publisher_review_v1",
+  "verdict": "QUALIFIED_146_PREFLIGHT_DIAGNOSTIC_PACKAGE_AND_PUBLISHER",
+  "package_sha256": "68b7338a3bd3bc7fa3a3b997f72d649e59565e7f76a333380a8bac6212972058",
+  "manifest_sha256": "9a090f801163ca09c9df7af13f881335c09f01ed1c4f304431b225a84b1ca624",
+  "source_hash": "8232e27a082a5e904cf2e545950dbae85363b4064f4d9eac519e8ffa6aa8a4fc",
+  "publisher_sha256": "b482489534aeba27bab087404d63600f7d28ab83d6d4ac84765d4e8b20961ffc",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "blocking_findings": [],
+  "source_scope_qualified": true,
+  "source_review_sha256": "c79814415edb44f13deeaae9a67bf19537db9d1ef038e09e0476a73b76e8e44b",
+  "core_sha256": "97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559",
+  "scope": "fixed_preflight_diagnostic_successor_only",
+  "package_members": 58,
+  "package_size_bytes": 1357957,
+  "unchanged_members": 56,
+  "changed_existing": [
+    "local_worker_client.py",
+    "qf_freqtrade_core_maintenance.py"
+  ],
+  "added": [],
+  "removed": [],
+  "everyfile_manifest_size_sha_CRC_verified": true,
+  "client_VERSION_only_render_verified": true,
+  "policy_channels_trading_research_Cloud_provider_originals_unchanged": true,
+  "publisher_equivalence": {
+    "baseline_sha256": "e617c2dcbd4ccd2dc4f40128a7823e33ae5916523dae773a318f163caf8dd730",
+    "exact_AST_equivalence_after_allowed_constant_replacement": true,
+    "allowed_constant_changes": 20,
+    "no_control_flow_change": true,
+    "Lock_current145_CAS_idle_fresh_heartbeat_preimage_and_PREPARED_no_retry_controls_preserved": true,
+    "previous_independent_six_publisher_tests_reused": true,
+    "previous_review_sha256": "209b5243d25ac6960fc6a83a99088bf686ce776cb4269e4fe0ebcb41dd3d5f2a",
+    "publisher146_executed": false
+  },
+  "compile_only": [
+    "local_worker_client.py",
+    "qf_freqtrade_core_maintenance.py",
+    "publish_worker146_preflight_diagnostic.py"
+  ],
+  "Maint001_preserved": "FAILED_no_engine_no_replay",
+  "Maint001_missing_physical_input": "UNKNOWN_NOT_PROVEN_OR_FIXED",
+  "known_P2": [
+    "Cloud child cleanup first-cancel identity OPEN_HELD_NO_FALSE_SUCCESS",
+    "post-link cancellation fullZIP custody HELD; local originals retained and explicit incomplete UNKNOWN"
+  ],
+  "actual_146_publication_task_engine_network_Root_or_ledger_action": false,
+  "original141_modified": false,
+  "author_source_or_146_bytes_modified": false,
+  "financial_cost_formal_acceptance_or_research_version_switch_permission": false,
+  "future_native_receipt_required_for_source_or_package_review": false
+}

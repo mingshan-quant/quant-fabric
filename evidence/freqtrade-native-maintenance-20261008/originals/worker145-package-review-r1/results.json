@@ -1,0 +1,75 @@
+{
+  "schema": "qf_worker145_independent_package_publisher_review_v1",
+  "verdict": "QUALIFIED_145_FIXED_SYNTHETIC_NATIVE_PACKAGE_AND_PUBLISHER",
+  "package_sha256": "5b87e4fc17618656257b7bc8c3d513bb659cd9b5c1e90311c4492c3fd802a168",
+  "manifest_sha256": "9a76dd5158905b02388dd8e2efd58c43833a9c46102f598b1c7a87fee0b8f2e8",
+  "source_hash": "3e7ae3726b180df44cb43fce365463ecfff303537e825cdd04eda7cda9392cad",
+  "publisher_sha256": "e617c2dcbd4ccd2dc4f40128a7823e33ae5916523dae773a318f163caf8dd730",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "blocking_findings": [],
+  "source_scope_qualified": true,
+  "source_scope": "GO_TO_FIXED_SYNTHETIC_NATIVE_QUALIFICATION_ONLY",
+  "publisher_tests": {
+    "run": 6,
+    "successful": true
+  },
+  "observations": {
+    "package": {
+      "members": 58,
+      "bytes": 1356741,
+      "unchanged_old": 39,
+      "changed_existing": [
+        "local_worker_client.py",
+        "qf_freqtrade_candidate_health.py",
+        "qf_process_scope.py"
+      ],
+      "added": [
+        "freqtrade-core-maintenance-delivery.json",
+        "freqtrade-core-r2/README.md",
+        "freqtrade-core-r2/SOURCE_INDEX.json",
+        "freqtrade-core-r2/delivery-manifest.json",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_compare.py",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_core_outer.py",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_compare.py",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_profiles.json",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_strategy.py",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_offline_exchange.py",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/TEST_RESULT.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/original-r2-cancel-counterexamples.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_cancel_identity.py",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_outer.py",
+        "qf_freqtrade_core_maintenance.py"
+      ],
+      "removed": [],
+      "everyfile_size_sha_CRC": true,
+      "policy_channels_trading_research_unchanged": true,
+      "all_other_original_members_exact": true,
+      "client_body_matches_reviewed_f50b_VERSION_only_render": true,
+      "Mainroute19_qualification_reused_not_rerun": true,
+      "python_compile_only_count": 30
+    },
+    "publisher_fixture_positive": {
+      "exact_backups": true,
+      "actual_Hub": false
+    },
+    "heartbeat_negatives": 6,
+    "partial_fixture": {
+      "phase": "PREPARED",
+      "named145_retained": true,
+      "current144_unchanged_at_injected_failure": true,
+      "automatic_retry_refused": true
+    }
+  },
+  "known_P2": [
+    "Cloud firstcancel identity OPEN_HELD_NO_FALSE_SUCCESS, not fixed-synthetic native qualification blocker",
+    "Post-link cancellation hardlinked outer originals kept locally, complete ZIP custody HELD; explicit incomplete/UNKNOWN/no settlement"
+  ],
+  "actual_Hub_publish": false,
+  "actual_Worker_queue_engine_network_model": false,
+  "native_Windows_pass_claim": false,
+  "HMAC_Root_touched": false,
+  "author_source_edits": false,
+  "full_old_tests_rerun": false
+}

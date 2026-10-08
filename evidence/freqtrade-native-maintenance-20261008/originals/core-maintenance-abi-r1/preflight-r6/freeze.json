@@ -1,0 +1,37 @@
+{
+  "status": "CANDIDATE_REQUIRES_INDEPENDENT_REVIEW",
+  "scope": "core_preexecution_diagnostics_only",
+  "candidate": {
+    "runtime/worker/qf_freqtrade_core_maintenance.py": {
+      "size_bytes": 50860,
+      "sha256": "97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559"
+    },
+    "tests/test_freqtrade_core_maintenance.py": {
+      "size_bytes": 68380,
+      "sha256": "635790a2e4e35f690170c1db121dec1fdad050f98892e6eaf6f2362ce16ca551"
+    }
+  },
+  "preimages": {
+    "qf_freqtrade_core_maintenance.py": {
+      "size_bytes": 45795,
+      "sha256": "7d6be07ec882dedff9031c680b7ffe35948eaf4d56048b5db4847063ce362b4a"
+    },
+    "test_freqtrade_core_maintenance.py": {
+      "size_bytes": 61299,
+      "sha256": "cbe7fb886dd352ba480bfeddd3d78014b09ad09d21c1a3c200150c86dfa138e4"
+    }
+  },
+  "tests": {
+    "count": 83,
+    "result": "PASS",
+    "log": "tests.log"
+  },
+  "original_task": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+  "original_result_sha256": "642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76",
+  "physical_missing_input": "UNKNOWN",
+  "manifest_filename_contract_mismatch": false,
+  "production_executed": false,
+  "engine_executed": false,
+  "task_replayed": false,
+  "pins_changed": false
+}

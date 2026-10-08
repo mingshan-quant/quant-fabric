@@ -1,0 +1,17 @@
+{
+  "index_sha256": "dbd163890ca8adf86d70c0df5f0160bd960503326a2d2ed41b6205b827827140",
+  "manifest_sha256": "7a01b1a56ef79d971341372e4c755d0eeb7b94bca31ea4320f4d1140fbd49d32",
+  "namespace": "evidence/freqtrade-core-child-bridge-r1-20261008/",
+  "outer_file": "freqtrade-core-r2/runtime/worker/qf_freqtrade_core_outer.py",
+  "outer_sha256": "673d1cf395d028b3453d95756742c059eba69bcccb0f8eccbc826d259b0a07a9",
+  "payload": "8d7de2e3882a9d99d2dfcf4a9fd59325dbab2fa4",
+  "runtime_pins": {
+    "qf_freqtrade_backtesting_compare.py": "05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f",
+    "qf_freqtrade_backtesting_profiles.json": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+    "qf_freqtrade_engineering_compare.py": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+    "qf_freqtrade_engineering_profiles.json": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+    "qf_freqtrade_engineering_strategy.py": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+    "qf_freqtrade_offline_exchange.py": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b"
+  },
+  "schema": "qf_core_maintenance_delivery_v1"
+}

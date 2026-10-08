@@ -1,0 +1,129 @@
+{
+  "observed_utc": "2026-10-07T23:52:18.640620+00:00",
+  "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+  "operation": "READ_ONLY_COLLECT_ORIGINALS",
+  "lineage": {
+    "tasks.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:48:42.135863+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6183,
+        "_v8_commit_sha256": "cbe4dc858d1a9ea6f7d97269385c90e1af606935860a1aa1f572ef0825b0785f"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:17.069771+00:00",
+        "status": "claimed",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "_v8_commit_seq": 6185,
+        "_v8_commit_sha256": "2f18878f66f057c2aa695a86af6270a0a5c2b3495cfa5c70efa4a6a1daa12d64"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:17.069771+00:00",
+        "status": "running",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "_v8_commit_seq": 6185,
+        "_v8_commit_sha256": "2f18878f66f057c2aa695a86af6270a0a5c2b3495cfa5c70efa4a6a1daa12d64"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:27.553662+00:00",
+        "status": "failed",
+        "result_status": "failed",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "result_id": "result:e585c4a5e55ef1130600045f55213f70363c3320c220300c2daaf1395ea842f5",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6187,
+        "_v8_commit_sha256": "dd0209274f5c0e050eb0c449064b2db3527224ca22a189b7db6354fb8d3b1447"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:38.134509+00:00",
+        "status": "failed",
+        "result_status": "failed",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "result_id": "result:e585c4a5e55ef1130600045f55213f70363c3320c220300c2daaf1395ea842f5",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6189,
+        "_v8_commit_sha256": "1048cf6f10d89c709f7f1dab847f649ac21bc04bf4dcc9e69d0b996c0601a134"
+      }
+    ],
+    "results.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_result",
+        "timestamp": "2026-10-07T23:49:27.553540+00:00",
+        "status": "failed",
+        "result_id": "result:e585c4a5e55ef1130600045f55213f70363c3320c220300c2daaf1395ea842f5",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6187,
+        "_v8_commit_sha256": "dd0209274f5c0e050eb0c449064b2db3527224ca22a189b7db6354fb8d3b1447"
+      }
+    ],
+    "evidence_index.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T23:49:23.670252+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6186,
+        "_v8_commit_sha256": "b9daad59a9c6ea60f6178982ea0c58e0827da61919e300652ed5fc48f38272b4"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T23:49:36.723904+00:00",
+        "_v8_commit_seq": 6188,
+        "_v8_commit_sha256": "b4e6ac3c9c8c65ceada90f3835f358e6a8f01c036eb5ad617c03df49b874b1bd"
+      }
+    ]
+  },
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-core-maintenance-001-642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76.json",
+      "inbox_path": "/opt/quant-fabric/03_evidence/inbox/2026-10-07T23-49-23_local-01_f0f7db0ac791_freqtrade_core_maintenance_12922a1f20d64dbdb1bfe492a069a967.json",
+      "sha256": "642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76",
+      "bytes": 1017,
+      "evidence_type": "freqtrade_core_maintenance",
+      "safe_summary": {
+        "status_ok": false,
+        "phase": "HELD_PREPARATION",
+        "failure_reason": "FileNotFoundError",
+        "engine_run": false,
+        "launch_attempted": false,
+        "comparison_compatible": false,
+        "tree_exit_confirmed": null,
+        "local_result_persisted": false,
+        "original_transfer_confirmed": false,
+        "inventory_complete": false,
+        "execution_checks_passed": false,
+        "errors": [
+          "ADAPTER:FileNotFoundError"
+        ],
+        "qualification_gaps": [
+          "OWNED_TREE_EXIT_PROOF_NOT_VALIDATED",
+          "ORIGINAL_UPLOADER_RECEIPT_NOT_YET_SUPPLIED",
+          "ADAPTER_EXECUTION_FAILED"
+        ],
+        "archive_upload": {},
+        "runtime_qualified": false,
+        "economic_evidence": false,
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "created_at": "2026-10-07T23:49:22.223351+00:00"
+      }
+    }
+  ]
+}

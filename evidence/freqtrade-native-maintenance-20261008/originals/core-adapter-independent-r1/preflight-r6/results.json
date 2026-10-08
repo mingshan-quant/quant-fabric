@@ -1,0 +1,69 @@
+{
+  "schema": "qf_core_preflight_r6_independent_diagnostic_review_v1",
+  "verdict": "GO_FIXED_ENGINEERING_DIAGNOSTIC_SUCCESSOR_SOURCE_ONLY",
+  "sourcepins": {
+    "runtime/worker/qf_freqtrade_core_maintenance.py": "97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559",
+    "tests/test_freqtrade_core_maintenance.py": "635790a2e4e35f690170c1db121dec1fdad050f98892e6eaf6f2362ce16ca551"
+  },
+  "preimage_sha256": "7d6be07ec882dedff9031c680b7ffe35948eaf4d56048b5db4847063ce362b4a",
+  "inputs_stable": true,
+  "author_affected": {
+    "run": 6,
+    "successful": true
+  },
+  "independent": {
+    "run": 7,
+    "successful": true
+  },
+  "observations": {
+    "Maint001_original": {
+      "sha256": "642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76",
+      "bytes": 1017,
+      "phase": "HELD_PREPARATION",
+      "launch_attempted": false,
+      "missing_physical_input": "UNKNOWN",
+      "ledger_collector_not_executed": true
+    },
+    "real_reader_negative": {
+      "FNF_bounds_pin_symlink_preserved": true,
+      "raw_absolute_path_not_exported": true
+    },
+    "real_reader_equivalence": {
+      "returned_document_and_pin_and_bytes_equal": true,
+      "duplicate_JSON_still_rejected": true
+    },
+    "redaction": {
+      "outside_other_drive_parent_ADS_long_path_rejected": true,
+      "nonhex_identity_and_token_not_exported": true
+    },
+    "preparation_read_selection": {
+      "same_plan_and_paths_expectedpins": true,
+      "read_calls": 47,
+      "existing_author_IO_doubles": true
+    },
+    "recheck_read_selection": {
+      "same_sequence_and_limits": true,
+      "read_calls": 19,
+      "no_guard_fallback": true
+    },
+    "unchanged_scope": {
+      "all_constants_provider_Cloud_pins_dataclasses_unchanged": true,
+      "changed_functions": [
+        "prepare_maintenance",
+        "_recheck",
+        "_execute",
+        "run_maintenance"
+      ],
+      "all_other_functions_unchanged_including_claim_equality_uploader_settlement": true
+    }
+  },
+  "blocking_findings": [],
+  "Maint001_missing_physical_input": "UNKNOWN_NOT_FIXED_OR_PROVEN",
+  "diagnostic_last_success_not_root_cause": true,
+  "package146_or_publisher_reviewed": false,
+  "actualReader_native_Windows_presence": "NOT_OBSERVED",
+  "original001_replayed": false,
+  "production_engine_network_model_ledger_or_Collector_action": false,
+  "author_source_edits": false,
+  "formal_financial_cost_version_switch_permission": false
+}

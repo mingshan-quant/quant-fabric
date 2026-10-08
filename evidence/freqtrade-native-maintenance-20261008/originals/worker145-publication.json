@@ -1,0 +1,20 @@
+{
+  "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+  "started_utc": "2026-10-07T23:37:22.942983+00:00",
+  "package_sha256": "5b87e4fc17618656257b7bc8c3d513bb659cd9b5c1e90311c4492c3fd802a168",
+  "manifest_sha256": "9a76dd5158905b02388dd8e2efd58c43833a9c46102f598b1c7a87fee0b8f2e8",
+  "source_hash": "3e7ae3726b180df44cb43fce365463ecfff303537e825cdd04eda7cda9392cad",
+  "previous_package_sha256": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+  "previous_manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+  "baseline_generation": "24e0c51ce22c4f9daabda949e410ef08",
+  "baseline_heartbeat": "2026-10-07T23:37:04.665593+00:00",
+  "review_sha256": "209b5243d25ac6960fc6a83a99088bf686ce776cb4269e4fe0ebcb41dd3d5f2a",
+  "scope": "fixed_synthetic_native_qualification_only",
+  "known_P2_retained": "Cloud child-cleanup first cancellation identity; no false success observed",
+  "formal_hermes_acceptance": false,
+  "FT_reinstalled": false,
+  "research_default_switched": false,
+  "new_economic_results": 0,
+  "activation": "original heartbeat/claim/fence/WorkerHost/source verification",
+  "finished_utc": "2026-10-07T23:37:22.988759+00:00"
+}

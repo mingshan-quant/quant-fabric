@@ -1,0 +1,177 @@
+{
+  "caps": {
+    "Acceptance_signatures": 0,
+    "Registry_writes": 0,
+    "Root_changes": 0,
+    "Worker_executions": 0,
+    "additional_paid_spending_CNY": "0.00",
+    "automatic_retries": 0,
+    "dispatches": 0,
+    "engine_runs": 0,
+    "new_Provider_requests": 0,
+    "new_model_calls": 0,
+    "old_ticket_changes": 0
+  },
+  "direct_authorization_basis": "Current human instruction: one original Kanban blocked-only registration and native readback; zero Provider/Worker, no old ticket/Root changes",
+  "evidence_inputs": {
+    "P0_actual_evidence_inputs_not_Hermes_verdicts": [
+      {
+        "bytes": 5290,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-actual-maintenance-closure.md",
+        "relative_to_ftdir": "worker144-actual-maintenance-closure.md",
+        "sha256": "ef7a462db358061c50739f0b238a62e9161c817628cab7caf4b34a4a5d942b24"
+      },
+      {
+        "bytes": 511,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r4-r2-deployment-onsite-20261008-01/result.json",
+        "relative_to_ftdir": "api-guard-binding-r4-r2-deployment-onsite-20261008-01/result.json",
+        "sha256": "5bb4a43d26e26ac3cdcdbc62fdd8d090e6b9e65a881bbf07c2985c8e8e22f6ce"
+      },
+      {
+        "bytes": 12151,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-native-readback-20261007T221321954100Z.json",
+        "relative_to_ftdir": "worker144-native-readback-20261007T221321954100Z.json",
+        "sha256": "ec6513d74c2458e2ca436b9e0d477fcea9d558205346924fb65dec3302a1f951"
+      },
+      {
+        "bytes": 4174,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-003-20261007T221445Z.json",
+        "relative_to_ftdir": "maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-003-20261007T221445Z.json",
+        "sha256": "5553a690dd23870660c5c3e4abbc146aa02fd3272bfe930d9f56869c07dbdff4"
+      },
+      {
+        "bytes": 4340,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-compact-004-20261007T221733Z.json",
+        "relative_to_ftdir": "maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-compact-004-20261007T221733Z.json",
+        "sha256": "a85a7999e2ebf38d34c41c7463e8dd7c2d2f863618c1106f5a8373165b4d1340"
+      }
+    ],
+    "P1_independent_qualified_review_inputs_not_Hermes_signature": [
+      {
+        "bytes": 3849,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-pending-review-r1/r2/review.json",
+        "relative_to_ftdir": "api-pending-review-r1/r2/review.json",
+        "sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a"
+      },
+      {
+        "bytes": 5505,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/independent-api-guard-binding-r4-r2-review.json",
+        "relative_to_ftdir": "independent-api-guard-binding-r4-r2-review.json",
+        "sha256": "cf92ea636546aff6a4ff9cd90dc87c7c3bb535073be7c6b4c09656fcd6378e99"
+      },
+      {
+        "bytes": 6000,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/independent-api-guard-binding-r4-r2-deployer-review.json",
+        "relative_to_ftdir": "independent-api-guard-binding-r4-r2-deployer-review.json",
+        "sha256": "3f97626b75097cf8aa8b09f9a70243e64260f68390ffd6def826bffb24c2ee95"
+      },
+      {
+        "bytes": 6727,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-package-review-r1/results.json",
+        "relative_to_ftdir": "worker144-package-review-r1/results.json",
+        "sha256": "8b74744eb018f8b69160bc49e25171b2d8400fd4501b48ef4572c586f2c15c8a"
+      },
+      {
+        "bytes": 2058,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/lifecycle-review-r1/报告/outbox-r8-results.json",
+        "relative_to_ftdir": "lifecycle-review-r1/报告/outbox-r8-results.json",
+        "sha256": "09a973791513ef11d0b8be9f699bae8c1b4dce498be4d0b356f7535b2b2a5f47"
+      },
+      {
+        "bytes": 2987,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/health-review-r4/MAIN_RETURN.md",
+        "relative_to_ftdir": "health-review-r4/MAIN_RETURN.md",
+        "sha256": "952e9a9d2ea6ba1087ab5360ba0ab3522bc3ac21b23cd56f51fb28caba6880e3"
+      },
+      {
+        "bytes": 3732,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/health-review-r4/test-results.json",
+        "relative_to_ftdir": "health-review-r4/test-results.json",
+        "sha256": "ce3eaac7ee1fcd6367210583367db394ba928b69f4f6c2c3645c731512bf6d97"
+      }
+    ],
+    "P2_scope_and_resource_inputs_not_Hermes_acceptance": [
+      {
+        "bytes": 40880,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/governance-qualification-20261008-r1/qualification.json",
+        "relative_to_ftdir": "governance-qualification-20261008-r1/qualification.json",
+        "sha256": "bec7a91fdbc090b498f33532054f8683db47549a53bc3067538ccd9f83279950"
+      },
+      {
+        "bytes": 2658,
+        "expected_hub_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-cost-core-review-r2/review-decision.json",
+        "relative_to_ftdir": "cloud-cost-core-review-r2/review-decision.json",
+        "sha256": "b231b3f0ac3ef11a12a5b00a46f082cf4d7d85a6b1512f5991bf21f5c0b1599d"
+      }
+    ]
+  },
+  "forbidden": [
+    "assign/unblock/running/goal/dispatch",
+    "model/Provider/Worker calls",
+    "old t_9174d027 mutation",
+    "Root or old resources changes",
+    "signing/Registry",
+    "new board/controller",
+    "builder impersonation of hardcoded Hermes signing identity"
+  ],
+  "idempotency_key": "ft-formal-intake-20261008-r1-api-r4r2-w144-867260427e2236ff91723d8a",
+  "next_action": "Original Hermes responsibility receives this precise request; keep blocked until original authorized governance supplies an applicable disposition/resources. Registration is not assignment, claim, completed review, signature or grant.",
+  "old_resource_and_fee_boundary": {
+    "all_possible_upper_resources_exhausted_or_absent": false,
+    "financial": "HELD",
+    "no_refund_refill_relabel_or_old_probe_restart": true,
+    "old_specific_Source24_3CNY_expires_utc": "2026-10-07T04:00:00Z",
+    "old_two_SDK_probe_actual_cost": "UNKNOWN",
+    "ordinary_maintenance_delegation": "CURRENT_VALID_NOT_INVALIDATED_BY_OLD_SPECIFIC_EXPIRY",
+    "r48_parent_expires_utc": "2026-09-26T20:41:29.012197+00:00",
+    "successor12_expires_utc": "2026-10-07T13:49:29Z"
+  },
+  "questions_for_original_Hermes": [
+    "Determine the applicable exact-scope formal decision and required original P0/P1/P2/currentRoot/criteria inputs; do not label supplied technical inputs as your signed verdicts.",
+    "Determine lawful FT2026.9/cost deployment/consumer resources and installed ABI under existing genuinely applicable upper authority; list exact source/available/consumed/expiry/currency gaps if not present.",
+    "Keep original held install001 identity reconciliation and explicit recovery with original governance; do not reopen old rejected SDK probes or research002.",
+    "If a genuine separate paid/resource decision is necessary, specify complete exact scope/caps/term/receiver with current reliable charging proof; do not infer new money from balance, generic rows or old expiry."
+  ],
+  "receiving_state": "BLOCKED_RECEIVING_ONLY_NOT_REVIEW_CLAIM_OR_ACCEPTANCE",
+  "registration_operator": "Codex receiving agent, explicitly authorized by Main/Owner for this one blocked intake; not Hermes reviewer or signer",
+  "request_id": "ft-formal-intake-20261008-r1-api-r4r2-w144-867260427e2236ff91723d8a",
+  "request_window": {
+    "not_a_resource_grant_or_old_expiry_extension": true,
+    "not_before_utc": "2026-10-07T22:38:03.734513+00:00",
+    "receiving_only_until_utc": "2026-10-09T04:00:00Z"
+  },
+  "requested_receiver": "cloud-hub-01 / Hermes, current original V9 canonical owner/formal issuer",
+  "retained_facts": {
+    "API_actual_status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+    "Worker144_publication_and_native_maintenance": "diagnostic003 and compact004 completed with original attestation/lease fence; maintenance not acceptance",
+    "compact004": "atomic pointer write ran but before/after content SHA identical; not a new semantic compaction",
+    "daemon_next_config_not_natural_restart": true,
+    "daemon_stopped": false,
+    "formal_hermes_acceptance": false,
+    "formal_research_baseline": "2026.8 retained until its own acceptance/adoption qualification",
+    "held_install001": "HELD_NOT_ACCEPTED identity retained; neither maintenance task settled it"
+  },
+  "root": {
+    "canonical_owner": "cloud-hub-01 / Hermes",
+    "pointer_path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+    "pointer_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+    "revision": "V9-R1-20260824",
+    "root_path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+    "root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "version": "V9"
+  },
+  "schema": "quant-fabric/FT-zero-paid-blocked-formal-intake/1",
+  "scope": {
+    "API_revision": "R4-r2 pending_activation",
+    "API_source_sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+    "Worker_manifest_identity_hash": "52f2af0446829ceef9c198688a1eeeadd14e2c1b29115dd588c2f8d8bbc55fcd",
+    "Worker_manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+    "Worker_package_sha256": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+    "Worker_source_sha256": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+    "Worker_version": "1.1.23.144",
+    "batch": "g1g2-ascent-20260926",
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "purpose": "Original Hermes applicable formal adjudication of exact API/Worker maintenance evidence and FT2026.9/cost deployment resource applicability; receiving only"
+  },
+  "scope_sha256": "867260427e2236ff91723d8a4af6dddc63b5565e0c936568c969d2a591c44eb9"
+}

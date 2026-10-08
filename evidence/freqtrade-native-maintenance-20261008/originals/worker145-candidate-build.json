@@ -1,0 +1,51 @@
+{
+  "schema": "qf_fixed_core_native_qualification_build_v1",
+  "status": "BUILT_NOT_QUALIFIED_NOT_PUBLISHED",
+  "version": "1.1.23.145",
+  "package_sha256": "5b87e4fc17618656257b7bc8c3d513bb659cd9b5c1e90311c4492c3fd802a168",
+  "manifest_sha256": "9a76dd5158905b02388dd8e2efd58c43833a9c46102f598b1c7a87fee0b8f2e8",
+  "manifest_identity_hash": "e3303d8842a5c346cee9d711bd140a0e458fca14a04288b0faf5d59ef35316c2",
+  "source_sha256": "3e7ae3726b180df44cb43fce365463ecfff303537e825cdd04eda7cda9392cad",
+  "files": 58,
+  "package_bytes": 1356741,
+  "baseline_package_sha256": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+  "baseline_manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+  "changed_existing": [
+    "local_worker_client.py",
+    "qf_freqtrade_candidate_health.py",
+    "qf_process_scope.py"
+  ],
+  "added": [
+    "freqtrade-core-maintenance-delivery.json",
+    "freqtrade-core-r2/README.md",
+    "freqtrade-core-r2/SOURCE_INDEX.json",
+    "freqtrade-core-r2/delivery-manifest.json",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_compare.py",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_core_outer.py",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_compare.py",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_profiles.json",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_strategy.py",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_offline_exchange.py",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/TEST_RESULT.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/original-r2-cancel-counterexamples.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_cancel_identity.py",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_outer.py",
+    "qf_freqtrade_core_maintenance.py"
+  ],
+  "removed": [],
+  "policy_fields_unchanged": true,
+  "qualifications_required": [
+    "independent new fixed sources",
+    "actual145 package and publisher",
+    "current144 CAS and idle",
+    "native startup/lease",
+    "fixed Maint execution and original bytes upload"
+  ],
+  "known_P2": "Cloud child-cleanup first cancellation source identity; no false-success reproduced, original author repairing separately",
+  "formal_hermes_acceptance": false,
+  "FT_reinstalled": false,
+  "research_default_switched": false,
+  "new_paid_calls": 0,
+  "new_economic_results": 0
+}

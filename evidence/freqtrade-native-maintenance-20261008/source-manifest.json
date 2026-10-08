@@ -1,0 +1,190 @@
+{
+  "schema": "qf_worker146_small_custody_index_v1",
+  "status": "MAINTENANCE_ADOPTED_RESEARCH_NOT_ACTIVATED",
+  "source_pins": {
+    "runtime/api/main.py": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+    "runtime/worker/local_worker_client.py": "8232e27a082a5e904cf2e545950dbae85363b4064f4d9eac519e8ffa6aa8a4fc",
+    "runtime/worker/qf_freqtrade_core_maintenance.py": "97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559",
+    "runtime/worker/qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+    "runtime/worker/qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+  },
+  "files": [
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/worker145-candidate-build.json",
+      "sha256": "c36375079a5b314f8efdd8d4e71c5ec7ea8886d38ddb0732455685aae9b58cdf",
+      "bytes": 2532,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker145-candidate-build.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/worker145-publication.json",
+      "sha256": "e7d6abe2ca0e039acb6e9b598eed654c60f53646f245b7ff56ae4881dec92042",
+      "bytes": 1194,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker145-publication.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/worker145-package-review-r1/results.json",
+      "sha256": "209b5243d25ac6960fc6a83a99088bf686ce776cb4269e4fe0ebcb41dd3d5f2a",
+      "bytes": 3350,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker145-package-review-r1/results.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/worker146-candidate-build.json",
+      "sha256": "e91293b2e0bc22be1cb249eb3acd02e1c30fde363b003370bc6349495e936a19",
+      "bytes": 1169,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker146-candidate-build.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/worker146-publication.json",
+      "sha256": "3d9ecbc56e439033318a2a5416bf577d5579efc7caa1f05db8e4a7eea24428a7",
+      "bytes": 1194,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker146-publication.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/worker146-package-review-r1/results.json",
+      "sha256": "2a3e870f7a471a953ffa73e019615e1ce11a4b79153347a81d326e1d7f54c4c7",
+      "bytes": 2641,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker146-package-review-r1/results.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-adapter-independent-r1/preflight-r6/results.json",
+      "sha256": "c79814415edb44f13deeaae9a67bf19537db9d1ef038e09e0476a73b76e8e44b",
+      "bytes": 2438,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-adapter-independent-r1/preflight-r6/results.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-adapter-independent-r1/final-core13-provider-r2/results.json",
+      "sha256": "eafe5c8139fce9ee15159aa638f2659391d5a1c2a4224a7437629d7745c469d2",
+      "bytes": 2841,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-adapter-independent-r1/final-core13-provider-r2/results.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/process-scope-exit-r2/REPORT.md",
+      "sha256": "c0cba379b67b5b798338855abb66b081e7c36d759b4fd55c73532ce730b3cf93",
+      "bytes": 3120,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/process-scope-exit-r2/REPORT.md"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/process-scope-exit-r2/results.json",
+      "sha256": "30d535f6e132a4e6d5cbb0f0a953aa18b3f1e40ca10542676dedccfd67f42d3d",
+      "bytes": 19907,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/process-scope-exit-r2/results.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-maintenance-abi-r1/preflight-r6/REPORT.md",
+      "sha256": "7fa022ad259ea367590ed9f8877f893440880a0ec98896bee8c06ea688dbb508",
+      "bytes": 6077,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-maintenance-abi-r1/preflight-r6/REPORT.md"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-maintenance-abi-r1/preflight-r6/freeze.json",
+      "sha256": "53de6ac78530170bb7a1369639543f796825f5ee10c56e693ff682b32c245123",
+      "bytes": 1257,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-maintenance-abi-r1/preflight-r6/freeze.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-maintenance-abi-r1/cloud-delivery-r5/freqtrade-core-maintenance-delivery.json",
+      "sha256": "b17705f5f249082532f6acc82b18d32f24b99c716a4332652ae0e144edefe126",
+      "bytes": 1209,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-maintenance-abi-r1/cloud-delivery-r5/freqtrade-core-maintenance-delivery.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-route-review-r1/REVIEW_R2.md",
+      "sha256": "3827f016cd173f9b6fdfb563033a3e97f3aad9d51897b204251050ed9574d2eb",
+      "bytes": 7767,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-route-review-r1/REVIEW_R2.md"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-route-review-r1/clone-145-r3/REVIEW.md",
+      "sha256": "a6bc605700fac27b8697209933b78d3834ce2fc1bc3da07ffb80295bb82374b8",
+      "bytes": 6486,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-route-review-r1/clone-145-r3/REVIEW.md"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/formal-intake-20261008-r1/body.json",
+      "sha256": "d1f3e4b201d09fb632be52ec95289364fe914a30bb7361ea228e39dbd669c150",
+      "bytes": 11325,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/formal-intake-20261008-r1/body.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/formal-intake-20261008-r1/input-completion.json",
+      "sha256": "3239e05c9fb2581a1f0876eb9e1d9bf0dfa223fea0a6a0e056c0ddd26639e194",
+      "bytes": 3259,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/formal-intake-20261008-r1/input-completion.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/formal-intake-20261008-r1/NEXT_RECEIVER.md",
+      "sha256": "e673db97061db3a8ed37e8759af8af3372ba0400bc26f81713bc6e697c3ef3e7",
+      "bytes": 5674,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/formal-intake-20261008-r1/NEXT_RECEIVER.md"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/formal-intake-20261008-r1/REPORT.md",
+      "sha256": "b21b3e7673ee143a10887a3a21f4347de02b70a9ef24a5900eea01dbf86b70e6",
+      "bytes": 6445,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/formal-intake-20261008-r1/REPORT.md"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/core-maintenance-001-reception-20261007T235218Z.json",
+      "sha256": "713314b871a285b7090c5f7917c55b7d64bc204c535776e63cceabba0d057ae5",
+      "bytes": 5641,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-maintenance-001-reception-20261007T235218Z.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/qf-ft-upgrade-capacity-20261007-core-maintenance-001-642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76.json",
+      "sha256": "642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76",
+      "bytes": 1017,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-core-maintenance-001-642aa1506cb15b0a02b630787b03a129b1854586c410b7035bef7a9923971d76.json"
+    },
+    {
+      "path": "evidence/freqtrade-native-maintenance-20261008/originals/REMOTE_CLONE_B8359DC_RECEIPT.json",
+      "sha256": "c3a53d68f62c6334921cde4c1816ca2340d4809bd5fa93a0c4580fb0771cb7c5",
+      "bytes": 1799,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/REMOTE_CLONE_B8359DC_RECEIPT.json"
+    },
+    {
+      "path": "tools/maintenance/freqtrade_20261008/build_worker145_core_qualification.py",
+      "sha256": "67ae04f67869d4789e80cb073c42103344e910bd270c5990cb66577c54dbf514",
+      "bytes": 6910,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/build_worker145_core_qualification.py"
+    },
+    {
+      "path": "tools/maintenance/freqtrade_20261008/publish_worker145_core_qualification.py",
+      "sha256": "e617c2dcbd4ccd2dc4f40128a7823e33ae5916523dae773a318f163caf8dd730",
+      "bytes": 5922,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/publish_worker145_core_qualification.py"
+    },
+    {
+      "path": "tools/maintenance/freqtrade_20261008/build_worker146_preflight_diagnostic.py",
+      "sha256": "0144b2bc44b5d79b4cacbff09c4ed0fe22084bdb9dcf27cafe07317a43c051cb",
+      "bytes": 4086,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/build_worker146_preflight_diagnostic.py"
+    },
+    {
+      "path": "tools/maintenance/freqtrade_20261008/publish_worker146_preflight_diagnostic.py",
+      "sha256": "b482489534aeba27bab087404d63600f7d28ab83d6d4ac84765d4e8b20961ffc",
+      "bytes": 5920,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/publish_worker146_preflight_diagnostic.py"
+    },
+    {
+      "path": "tools/maintenance/freqtrade_20261008/observe_worker145_native.py",
+      "sha256": "3760518d2281e75469f557bdb9b85a2a5337725f99066f4e267c98b3899c7cec",
+      "bytes": 3358,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/observe_worker145_native.py"
+    },
+    {
+      "path": "tools/maintenance/freqtrade_20261008/collect_core_maintenance_001.py",
+      "sha256": "4e8429a3d339e10bf5b724cade65d281612b4f8ebac76d2ed21125004b7dd05d",
+      "bytes": 3678,
+      "original_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/collect_core_maintenance_001.py"
+    }
+  ],
+  "formal_hermes_acceptance": false,
+  "new_economic_results": 0,
+  "old001": "FAILED_BEFORE_ENGINE_PRESERVED_NOT_REPLAYED",
+  "external_ZIP_custody": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007",
+  "cashflow_default": "2026.8",
+  "Windows_FT_candidate": "2026.9",
+  "known_Cloud_r1_P2_retained": true,
+  "new_Cloud_r3_not_mixed_into146": true,
+  "snapshot_scope": "source identities and scoped receipts; not future lease proof, engine result or budget grant"
+}
