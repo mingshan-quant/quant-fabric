@@ -1,0 +1,433 @@
+{
+  "body_bytes": 2760,
+  "body_sha256": "1fb69d32e74d88d6b6d46241f9d9885a7091fd045c51e71c658adf60c3ec8aac",
+  "body_utf8": "{\"assigned\":false,\"caps\":{\"Provider\":0,\"Registry\":0,\"Root\":0,\"Worker\":0,\"dispatch\":0,\"engine\":0,\"model\":0,\"newpaid\":0,\"retries\":0,\"signature\":0},\"claim_completed\":false,\"dispatch\":false,\"expiry\":null,\"formal_acceptance\":false,\"grant\":false,\"mission\":\"CODEX-QUANT-ROOT-ASCENT-20260909\",\"new_mission\":false,\"new_research_ticket\":false,\"old_tickets_preserved_not_scope_authority\":[\"t_0feef415\",\"t_9174d027\"],\"requested_action\":\"receive exact staged engineering scope only; no claim or acceptance\",\"requested_receiver\":\"original cloud-hub-01 / Hermes applicable formal issuer\",\"review_resource_state\":\"NOT_ESTABLISHED; not a construction prerequisite\",\"schema\":\"factory_b_formal_r3_blocked_reception_candidate_v1\",\"scope\":{\"Cloud_manifest_sha256\":\"deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be\",\"Cloud_metadata\":\"fe52f1264d4b8005ea01457b4471393281d621d3\",\"Cloud_payload\":\"bc9a3082d3035cc34027ab89472f67afbeaa0928\",\"Root\":{\"path\":\"/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt\",\"pointer\":\"/opt/quant-fabric/00_root_seed/current_root_package.json\",\"pointer_sha256\":\"ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d\",\"revision\":\"V9-R1-20260824\",\"sha256\":\"30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619\"},\"Worker155_package_sha256\":\"f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307\",\"Worker155_source_sha256\":\"42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb\",\"four_preimages\":{\"active_root\":{\"bytes\":3236,\"path\":\"/opt/quant-fabric/00_root_seed/current_root_package.json\",\"sha256\":\"ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d\"},\"base_migration\":{\"bytes\":10410,\"path\":\"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json\",\"sha256\":\"f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9\"},\"original_owner_scope\":{\"bytes\":2648,\"path\":\"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json\",\"sha256\":\"5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187\"},\"pointer\":{\"bytes\":10351,\"path\":\"/opt/quant-fabric/09_configs/research_programs_v1.json\",\"sha256\":\"dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774\"}},\"native_members\":49,\"native_state\":\"STAGED_NOT_ACCEPTED\",\"owner_source_sha256\":\"4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71\"},\"unblocked\":false,\"upper_budget\":null}",
+  "create_kwargs_candidate": {
+    "assignee": null,
+    "board": "default",
+    "body": "{\"assigned\":false,\"caps\":{\"Provider\":0,\"Registry\":0,\"Root\":0,\"Worker\":0,\"dispatch\":0,\"engine\":0,\"model\":0,\"newpaid\":0,\"retries\":0,\"signature\":0},\"claim_completed\":false,\"dispatch\":false,\"expiry\":null,\"formal_acceptance\":false,\"grant\":false,\"mission\":\"CODEX-QUANT-ROOT-ASCENT-20260909\",\"new_mission\":false,\"new_research_ticket\":false,\"old_tickets_preserved_not_scope_authority\":[\"t_0feef415\",\"t_9174d027\"],\"requested_action\":\"receive exact staged engineering scope only; no claim or acceptance\",\"requested_receiver\":\"original cloud-hub-01 / Hermes applicable formal issuer\",\"review_resource_state\":\"NOT_ESTABLISHED; not a construction prerequisite\",\"schema\":\"factory_b_formal_r3_blocked_reception_candidate_v1\",\"scope\":{\"Cloud_manifest_sha256\":\"deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be\",\"Cloud_metadata\":\"fe52f1264d4b8005ea01457b4471393281d621d3\",\"Cloud_payload\":\"bc9a3082d3035cc34027ab89472f67afbeaa0928\",\"Root\":{\"path\":\"/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt\",\"pointer\":\"/opt/quant-fabric/00_root_seed/current_root_package.json\",\"pointer_sha256\":\"ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d\",\"revision\":\"V9-R1-20260824\",\"sha256\":\"30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619\"},\"Worker155_package_sha256\":\"f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307\",\"Worker155_source_sha256\":\"42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb\",\"four_preimages\":{\"active_root\":{\"bytes\":3236,\"path\":\"/opt/quant-fabric/00_root_seed/current_root_package.json\",\"sha256\":\"ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d\"},\"base_migration\":{\"bytes\":10410,\"path\":\"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json\",\"sha256\":\"f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9\"},\"original_owner_scope\":{\"bytes\":2648,\"path\":\"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json\",\"sha256\":\"5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187\"},\"pointer\":{\"bytes\":10351,\"path\":\"/opt/quant-fabric/09_configs/research_programs_v1.json\",\"sha256\":\"dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774\"}},\"native_members\":49,\"native_state\":\"STAGED_NOT_ACCEPTED\",\"owner_source_sha256\":\"4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71\"},\"unblocked\":false,\"upper_budget\":null}",
+    "completion_contract": "local-only",
+    "creator_task_id": null,
+    "goal_max_turns": null,
+    "goal_mode": false,
+    "idempotency_key": "factory-b-r3-reception:1fb69d32e74d88d6b6d46241f9d9885a7091fd045c51e71c658adf60c3ec8aac",
+    "initial_status": "blocked",
+    "max_retries": 0,
+    "max_runtime_seconds": 0,
+    "model_override": null,
+    "parents": [],
+    "project_id": "",
+    "provider_override": null,
+    "session_id": null,
+    "skills": null,
+    "title": "Factory B Cloud R3 / Worker155 blocked-only engineering receiving",
+    "workspace_kind": "scratch",
+    "workspace_path": null
+  },
+  "current_native_preflight": "NOT_RUN; API/schema pins from prior local readonly capture only",
+  "idempotency_key": "factory-b-r3-reception:1fb69d32e74d88d6b6d46241f9d9885a7091fd045c51e71c658adf60c3ec8aac",
+  "native_expected": {
+    "board": "default",
+    "create_signature": "(conn: 'sqlite3.Connection', *, title: 'str', body: 'Optional[str]' = None, assignee: 'Optional[str]' = None, created_by: 'Optional[str]' = None, workspace_kind: 'Optional[str]' = None, workspace_path: 'Optional[str]' = None, branch_name: 'Optional[str]' = None, tenant: 'Optional[str]' = None, priority: 'int' = 0, parents: 'Iterable[str]' = (), triage: 'bool' = False, idempotency_key: 'Optional[str]' = None, max_runtime_seconds: 'Optional[int]' = None, skills: 'Optional[Iterable[str]]' = None, max_retries: 'Optional[int]' = None, model_override: 'Optional[str]' = None, provider_override: 'Optional[str]' = None, reasoning_effort: 'Optional[str]' = None, goal_mode: 'bool' = False, goal_max_turns: 'Optional[int]' = None, initial_status: 'str' = 'running', session_id: 'Optional[str]' = None, board: 'Optional[str]' = None, project_id: 'Optional[str]' = None, project_source_task_id: 'Optional[str]' = None, creator_task_id: 'Optional[str]' = None, completion_contract: 'Optional[str]' = None) -> 'str'",
+    "database": "/opt/quant-fabric/09_configs/hermes/kanban.db",
+    "origins": {
+      "hermes_cli.kanban_db": {
+        "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/kanban_db.py",
+        "sha256": "b51a4ea1d2fe614f9c69c79e8c9a5345e711b2f1171916840a4ada5edb106edf"
+      },
+      "hermes_cli.kanban_db_connect": {
+        "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/kanban_db_connect.py",
+        "sha256": "e275e08d03b8af82213452e33db4bd246f485f6cba4db52434c6cdc5944e319f"
+      }
+    },
+    "tasks_columns": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 0,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "title",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "assignee",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "name": "priority",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "created_by",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "started_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "completed_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "'scratch'",
+        "name": "workspace_kind",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "name": "branch_name",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": null,
+        "name": "claim_lock",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 14,
+        "dflt_value": null,
+        "name": "claim_expires",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 15,
+        "dflt_value": null,
+        "name": "tenant",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 16,
+        "dflt_value": null,
+        "name": "result",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 17,
+        "dflt_value": null,
+        "name": "idempotency_key",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 18,
+        "dflt_value": "0",
+        "name": "consecutive_failures",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 19,
+        "dflt_value": null,
+        "name": "worker_pid",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 20,
+        "dflt_value": null,
+        "name": "last_failure_error",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 21,
+        "dflt_value": null,
+        "name": "max_runtime_seconds",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 22,
+        "dflt_value": null,
+        "name": "last_heartbeat_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 23,
+        "dflt_value": null,
+        "name": "current_run_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 24,
+        "dflt_value": null,
+        "name": "workflow_template_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 25,
+        "dflt_value": null,
+        "name": "current_step_key",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 26,
+        "dflt_value": null,
+        "name": "skills",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 27,
+        "dflt_value": null,
+        "name": "model_override",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 28,
+        "dflt_value": null,
+        "name": "max_retries",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 29,
+        "dflt_value": null,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 30,
+        "dflt_value": "0",
+        "name": "goal_mode",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 31,
+        "dflt_value": null,
+        "name": "goal_max_turns",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 32,
+        "dflt_value": null,
+        "name": "project_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 33,
+        "dflt_value": null,
+        "name": "block_kind",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 34,
+        "dflt_value": "0",
+        "name": "block_recurrences",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 35,
+        "dflt_value": null,
+        "name": "provider_override",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 36,
+        "dflt_value": null,
+        "name": "reasoning_effort",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 37,
+        "dflt_value": null,
+        "name": "completion_contract",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 38,
+        "dflt_value": null,
+        "name": "worker_started_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ],
+    "write_signature": "(conn: 'sqlite3.Connection', *, allow_nested: 'bool' = False)"
+  },
+  "readback": "NOT_IMPLEMENTED_NOT_RUN",
+  "registration": "NOT_IMPLEMENTED_NOT_RUN",
+  "request": {
+    "assigned": false,
+    "caps": {
+      "Provider": 0,
+      "Registry": 0,
+      "Root": 0,
+      "Worker": 0,
+      "dispatch": 0,
+      "engine": 0,
+      "model": 0,
+      "newpaid": 0,
+      "retries": 0,
+      "signature": 0
+    },
+    "claim_completed": false,
+    "dispatch": false,
+    "expiry": null,
+    "formal_acceptance": false,
+    "grant": false,
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "new_mission": false,
+    "new_research_ticket": false,
+    "old_tickets_preserved_not_scope_authority": [
+      "t_0feef415",
+      "t_9174d027"
+    ],
+    "requested_action": "receive exact staged engineering scope only; no claim or acceptance",
+    "requested_receiver": "original cloud-hub-01 / Hermes applicable formal issuer",
+    "review_resource_state": "NOT_ESTABLISHED; not a construction prerequisite",
+    "schema": "factory_b_formal_r3_blocked_reception_candidate_v1",
+    "scope": {
+      "Cloud_manifest_sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be",
+      "Cloud_metadata": "fe52f1264d4b8005ea01457b4471393281d621d3",
+      "Cloud_payload": "bc9a3082d3035cc34027ab89472f67afbeaa0928",
+      "Root": {
+        "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+        "pointer": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+        "pointer_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+        "revision": "V9-R1-20260824",
+        "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+      },
+      "Worker155_package_sha256": "f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307",
+      "Worker155_source_sha256": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+      "four_preimages": {
+        "active_root": {
+          "bytes": 3236,
+          "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+          "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d"
+        },
+        "base_migration": {
+          "bytes": 10410,
+          "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+          "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+        },
+        "original_owner_scope": {
+          "bytes": 2648,
+          "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+          "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187"
+        },
+        "pointer": {
+          "bytes": 10351,
+          "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+          "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774"
+        }
+      },
+      "native_members": 49,
+      "native_state": "STAGED_NOT_ACCEPTED",
+      "owner_source_sha256": "4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71"
+    },
+    "unblocked": false,
+    "upper_budget": null
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "qf_new_custody_parent_preparation/1",
+  "utc": "2026-10-08T19:33:13.630226+00:00",
+  "parent": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007",
+  "before": "ABSENT",
+  "parent_identity": [
+    64771,
+    2747393,
+    16832,
+    0,
+    0
+  ],
+  "boot_id": "71259fa8-1ce1-4f3d-9610-c5b7ce23bee5",
+  "host_network_namespace_inode": 4026531994,
+  "reports_identity": [
+    64771,
+    654096,
+    16877,
+    0,
+    0
+  ],
+  "target_before": "ABSENT",
+  "owner_source_sha256": "4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71",
+  "scope": "One new noncontrol reports parent for exact inactive Cloud custody",
+  "Root_or_registry_or_resource_changes": false
+}

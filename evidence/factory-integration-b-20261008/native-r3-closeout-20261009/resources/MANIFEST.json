@@ -1,0 +1,103 @@
+{
+  "diagnostic_only_no_grant_or_acceptance": true,
+  "files": [
+    {
+      "bytes": 7663,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/REPORT.md",
+      "sha256": "fc17b725a2ed9811d5057da090f666f7acf218676a2deaccbd7d5f75f788a556"
+    },
+    {
+      "bytes": 49122,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/KEY_TERMS.json",
+      "sha256": "1580bc61feb7c34f248947864ed55357ac01990664d0e3e63199c5435571efbc"
+    },
+    {
+      "bytes": 3713,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/RESULT.json",
+      "sha256": "9620368b374e42a87bb753bee4d1970b2d5504d8dbce2dbabb7e13d5e192e91d"
+    },
+    {
+      "bytes": 2592,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/read_root_terms.py",
+      "sha256": "0d5f28d339ca1fcf4980529e68fbd85e200286e9c5ad485ec5d36bfc71de468a"
+    },
+    {
+      "bytes": 80439,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/ROOT_SOURCE_READBACK.json",
+      "sha256": "74f1d8935ea0b61dcce201f30dd3315b61aa2c301a2b133008157891a96e410f"
+    },
+    {
+      "bytes": 222,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/ssh-stderr.log",
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "bytes": 2219,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/read_review_resources.py",
+      "sha256": "630117f34357d89c82f6a6b357815d2a0495b183db2a0de231b64495d2a11c5c"
+    },
+    {
+      "bytes": 37235,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/REVIEW_RESOURCE_READBACK.json",
+      "sha256": "6e97ed37a889df0eb2046ccb034ba9a8ada852d04564754013a6ad3c2c58d10c"
+    },
+    {
+      "bytes": 222,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/review-resource-ssh-stderr.log",
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "bytes": 3646,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/read_current_bindings.py",
+      "sha256": "c540ab2284fc671c8dd095a07a2cfa63e85ec0f4295f3bd013623db59f694a88"
+    },
+    {
+      "bytes": 15228,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/CURRENT_BINDINGS_READBACK.json",
+      "sha256": "04cb8a263e88a6e359b8514f2d56d7c1f88e1a1ca044a856a85a78ec5eb8791b"
+    },
+    {
+      "bytes": 222,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/current-binding-ssh-stderr.log",
+      "sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/current-binding-attempt-1-empty.json",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 362,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/current-binding-attempt-1-stderr.log",
+      "sha256": "dcc7ab3b241a54bbf18dbdc61d56ba0444454c50dd2362d7a0bd85c1ede05201"
+    },
+    {
+      "bytes": 12070,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/resource-reception-b1/extract_terms.py",
+      "sha256": "d09393776257ff7ed187439c103e1df890ca2bbefb6cb278de3f390a6845ee21"
+    }
+  ],
+  "inputs_preserved": [
+    {
+      "bytes": 72224,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/FRESH_GOVERNANCE.json",
+      "sha256": "e783c22e6dd43df7114a6bb92b39175bcb7582e8b97bd2a63aea11bbc14edda8"
+    },
+    {
+      "bytes": 15746,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/CLOUD_LIVE_CONTEXT_OBSERVED_B1.json",
+      "sha256": "36b70597806270bccaaaa6bbb6e82b15beb6eea49332891a39481caa31491699"
+    },
+    {
+      "bytes": 40880,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/governance-qualification-20261008-r1/qualification.json",
+      "sha256": "bec7a91fdbc090b498f33532054f8683db47549a53bc3067538ccd9f83279950"
+    },
+    {
+      "bytes": 5674,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/formal-intake-20261008-r1/NEXT_RECEIVER.md",
+      "sha256": "e673db97061db3a8ed37e8759af8af3372ba0400bc26f81713bc6e697c3ef3e7"
+    }
+  ],
+  "schema": "resource-reception-b1/manifest/1"
+}

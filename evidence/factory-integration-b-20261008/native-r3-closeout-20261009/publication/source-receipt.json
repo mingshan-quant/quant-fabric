@@ -1,0 +1,15 @@
+{
+  "schema": "qf_factory_b_source_native01_publication_v1",
+  "observed_utc": "2026-10-08T16:06:13.940643+00:00",
+  "id": "12iPPPAa_UdP6B0njDt0LBmqqQfGDNc1r",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "name": "QF_FACTORY_B_20261008_OWNER_SOURCE_txt_4c71a9d99558.txt",
+  "bytes": 12845,
+  "sha256": "4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71",
+  "full_same_content_readback": true,
+  "url": "https://drive.google.com/file/d/12iPPPAa_UdP6B0njDt0LBmqqQfGDNc1r/view",
+  "scope": "Named01 source only; not full knowledge backup or02 decision or03 adoption",
+  "shared02_attempts": 0,
+  "actual_Dots_consumption": "NOT_OBSERVED",
+  "Obsidian_mirror": "SEPARATELY_VERIFIED_NOT_INFERRED"
+}

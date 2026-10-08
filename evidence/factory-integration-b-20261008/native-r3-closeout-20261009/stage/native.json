@@ -1,0 +1,1577 @@
+{
+  "schema": "qf_cloud_runtime_r3_native_custody/1",
+  "utc": "2026-10-08T19:38:41.543449+00:00",
+  "metadata": "fe52f1264d4b8005ea01457b4471393281d621d3",
+  "manifest_sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be",
+  "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3",
+  "parent_identity": [
+    64771,
+    2747393,
+    16832,
+    0,
+    0
+  ],
+  "native_interpreter": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+  "native_version": "3.11.15 (main, Jul 23 2026, 14:43:45) [Clang 22.1.3 ]",
+  "boot_id": "71259fa8-1ce1-4f3d-9610-c5b7ce23bee5",
+  "native_pid": 205299,
+  "process_cgroups": [
+    "13:rdma:/",
+    "12:perf_event:/",
+    "11:cpu,cpuacct:/system.slice/qf-factory-runtime-r3-20261009.service",
+    "10:memory:/system.slice/qf-factory-runtime-r3-20261009.service",
+    "9:freezer:/",
+    "8:ioasids:/",
+    "7:pids:/system.slice/qf-factory-runtime-r3-20261009.service",
+    "6:net_cls,net_prio:/",
+    "5:devices:/system.slice/qf-factory-runtime-r3-20261009.service",
+    "4:cpuset:/",
+    "3:hugetlb:/",
+    "2:blkio:/",
+    "1:name=systemd:/system.slice/qf-factory-runtime-r3-20261009.service"
+  ],
+  "members": 49,
+  "runtime_bytes": 1084424,
+  "actual_process_profile": {
+    "systemctl": "RuntimeMaxUSec=45s\nMainPID=205299\nControlGroup=/system.slice/qf-factory-runtime-r3-20261009.service\nCapabilityBoundingSet=\nReadWritePaths=/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007 /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native\nReadOnlyPaths=/opt/quant-fabric\nPrivateNetwork=yes\nProtectSystem=strict\nNoNewPrivileges=yes\nKillMode=control-group\nInvocationID=a0611a8e0d2b4b9fb9c31fc51ca9cd07\n",
+    "effective_capabilities": "0000000000000000",
+    "no_new_privileges": "1",
+    "ledger_and_configs_writable": false,
+    "named_outputs_writable": true,
+    "SSH_directory_readable": false,
+    "separate_network_namespace": true,
+    "entire_OS_sandbox_or_hostile_root_protection_claimed": false
+  },
+  "receipt": {
+    "schema": "qf_namespace_stage_receipt_v1",
+    "state": "STAGED_NOT_ACCEPTED",
+    "journal": ".cost-ns-journal-q8_ipfev",
+    "target": "cost-source-namespace-r3",
+    "pins": {
+      "source/active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "source/canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "source/deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "source/fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "source/native_cost_result_custody.py": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "source/native_execution_result_custody.py": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "source/qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "source/qf_freqtrade_candidate_observation.py": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "source/qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "source/qf_freqtrade_cost_consumer.py": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "source/qf_freqtrade_runtime_binding.py": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "source/qf_freqtrade_staged_upgrade.py": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "source/qf_native_execution_artifact.py": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "source/qf_native_execution_contract.py": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "source/qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "source/qf_research_cashflow.py": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "source/research_consumer_bootstrap.py": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+      "source/research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "source/research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "source/research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "source/research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "source/research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "source/research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "source/research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "source/research_development_supply.py": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "source/research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "source/research_material_contract.py": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "source/research_material_projection.py": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "source/research_program_controller.py": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "source/research_proposal_abstention.py": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "source/research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "source/research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "source/research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "source/research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "source/research_supply_migration.py": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+      "source/research_supply_versions.py": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "source/artifact_rebind_template.py": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "source/development_economic_interpretation.py": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "source/research_program_recovery.py": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "source/strategy_compatibility.py": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+      "source/freqtrade-cost-v2/qf_native_cashflow_v2.py": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "source/freqtrade-cost-v2/qf_native_execution_contract.py": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "readonly_entry.py": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506",
+      "readonly_binding.json": "799910101bb14b7db251e0fabb2bbb44ec607a83c9cd2316adf4b73e8f786d46",
+      "source-control/owner_scope.json": "9bbd61d724d7f1f63074b544ea4d82fcf0ac8a1cd51170178b0264f3b0bef0c6",
+      "source-control/consumer_migration_scope.json": "9023476ed1b47db2f3582a8451147c50036418c9c7f847260ebac5d0c4fda496",
+      "source-control/consumer_version.json": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+      "lock-contract.json": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+      "namespace_installer.py": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1"
+    },
+    "inventory": {
+      "namespace_installer.py": {
+        "size_bytes": 14204,
+        "sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+        "state": [
+          64771,
+          2747467,
+          14204,
+          1791488321348383155,
+          1791488321348383155,
+          33152,
+          0,
+          0
+        ]
+      },
+      "readonly_binding.json": {
+        "size_bytes": 8523,
+        "sha256": "799910101bb14b7db251e0fabb2bbb44ec607a83c9cd2316adf4b73e8f786d46",
+        "state": [
+          64771,
+          2747468,
+          8523,
+          1791488321350383229,
+          1791488321350383229,
+          33152,
+          0,
+          0
+        ]
+      },
+      "readonly_entry.py": {
+        "size_bytes": 8732,
+        "sha256": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506",
+        "state": [
+          64771,
+          2747469,
+          8732,
+          1791488321352383303,
+          1791488321352383303,
+          33152,
+          0,
+          0
+        ]
+      },
+      "lock-contract.json": {
+        "size_bytes": 557,
+        "sha256": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+        "state": [
+          64771,
+          2747466,
+          557,
+          1791488321346383081,
+          1791488321346383081,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source-control/consumer_version.json": {
+        "size_bytes": 3382,
+        "sha256": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+        "state": [
+          64771,
+          2747472,
+          3382,
+          1791488321356383452,
+          1791488321356383452,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source-control/consumer_migration_scope.json": {
+        "size_bytes": 7167,
+        "sha256": "9023476ed1b47db2f3582a8451147c50036418c9c7f847260ebac5d0c4fda496",
+        "state": [
+          64771,
+          2747471,
+          7167,
+          1791488321354383378,
+          1791488321354383378,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source-control/owner_scope.json": {
+        "size_bytes": 289,
+        "sha256": "9bbd61d724d7f1f63074b544ea4d82fcf0ac8a1cd51170178b0264f3b0bef0c6",
+        "state": [
+          64771,
+          2747473,
+          289,
+          1791488321358383526,
+          1791488321358383526,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_cost_consumer.py": {
+        "size_bytes": 42088,
+        "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+        "state": [
+          64771,
+          2747489,
+          42088,
+          1791488321390384714,
+          1791488321390384714,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_publication.py": {
+        "size_bytes": 21362,
+        "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+        "state": [
+          64771,
+          2747502,
+          21362,
+          1791488321420385828,
+          1791488321420385828,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_runtime_binding.py": {
+        "size_bytes": 17830,
+        "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+        "state": [
+          64771,
+          2747490,
+          17830,
+          1791488321393384826,
+          1791488321393384826,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/artifact_rebind_template.py": {
+        "size_bytes": 10225,
+        "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+        "state": [
+          64771,
+          2747476,
+          10225,
+          1791488321364383749,
+          1791488321364383749,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_program_controller.py": {
+        "size_bytes": 50100,
+        "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+        "state": [
+          64771,
+          2747508,
+          50100,
+          1791488321434386347,
+          1791488321434386347,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_staged_upgrade.py": {
+        "size_bytes": 55603,
+        "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+        "state": [
+          64771,
+          2747491,
+          55603,
+          1791488321396384937,
+          1791488321396384937,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/fresh_behavior_identity.py": {
+        "size_bytes": 9304,
+        "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+        "state": [
+          64771,
+          2747483,
+          9304,
+          1791488321377384231,
+          1791488321377384231,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_material_reopen.py": {
+        "size_bytes": 41962,
+        "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+        "state": [
+          64771,
+          2747499,
+          41962,
+          1791488321414385605,
+          1791488321414385605,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_finite_allocation.py": {
+        "size_bytes": 27204,
+        "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+        "state": [
+          64771,
+          2747497,
+          27204,
+          1791488321409385419,
+          1791488321409385419,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_research_cashflow.py": {
+        "size_bytes": 29493,
+        "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+        "state": [
+          64771,
+          2747495,
+          29493,
+          1791488321405385271,
+          1791488321405385271,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/active_root_contract.py": {
+        "size_bytes": 2298,
+        "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+        "state": [
+          64771,
+          2747475,
+          2298,
+          1791488321361383638,
+          1791488321361383638,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/canonical_delivery_registry.py": {
+        "size_bytes": 53334,
+        "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+        "state": [
+          64771,
+          2747477,
+          53334,
+          1791488321366383823,
+          1791488321366383823,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_supply.py": {
+        "size_bytes": 68335,
+        "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+        "state": [
+          64771,
+          2747504,
+          68335,
+          1791488321425386013,
+          1791488321425386013,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/deterministic_hypothesis_dsl.py": {
+        "size_bytes": 25486,
+        "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+        "state": [
+          64771,
+          2747478,
+          25486,
+          1791488321368383898,
+          1791488321368383898,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/native_execution_result_custody.py": {
+        "size_bytes": 7152,
+        "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+        "state": [
+          64771,
+          2747485,
+          7152,
+          1791488321381384380,
+          1791488321381384380,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_material_contract.py": {
+        "size_bytes": 14367,
+        "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+        "state": [
+          64771,
+          2747506,
+          14367,
+          1791488321429386162,
+          1791488321429386162,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/native_cost_result_custody.py": {
+        "size_bytes": 18603,
+        "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+        "state": [
+          64771,
+          2747484,
+          18603,
+          1791488321379384306,
+          1791488321379384306,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_supply_migration.py": {
+        "size_bytes": 65258,
+        "sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+        "state": [
+          64771,
+          2747515,
+          65258,
+          1791488321449386904,
+          1791488321449386904,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_core_maintenance.py": {
+        "size_bytes": 64237,
+        "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+        "state": [
+          64771,
+          2747488,
+          64237,
+          1791488321387384603,
+          1791488321387384603,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_candidate_health.py": {
+        "size_bytes": 12601,
+        "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+        "state": [
+          64771,
+          2747486,
+          12601,
+          1791488321383384454,
+          1791488321383384454,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_material_projection.py": {
+        "size_bytes": 55893,
+        "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+        "state": [
+          64771,
+          2747507,
+          55893,
+          1791488321431386236,
+          1791488321431386236,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/development_economic_interpretation.py": {
+        "size_bytes": 20938,
+        "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+        "state": [
+          64771,
+          2747479,
+          20938,
+          1791488321370383972,
+          1791488321370383972,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_abstention.py": {
+        "size_bytes": 19898,
+        "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+        "state": [
+          64771,
+          2747510,
+          19898,
+          1791488321438386496,
+          1791488321438386496,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_governance.py": {
+        "size_bytes": 35827,
+        "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+        "state": [
+          64771,
+          2747498,
+          35827,
+          1791488321411385494,
+          1791488321411385494,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_operational_allocation.py": {
+        "size_bytes": 30663,
+        "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+        "state": [
+          64771,
+          2747501,
+          30663,
+          1791488321418385754,
+          1791488321418385754,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_layout_resume.py": {
+        "size_bytes": 7808,
+        "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+        "state": [
+          64771,
+          2747513,
+          7808,
+          1791488321445386756,
+          1791488321445386756,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_native_execution_artifact.py": {
+        "size_bytes": 14386,
+        "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+        "state": [
+          64771,
+          2747492,
+          14386,
+          1791488321398385011,
+          1791488321398385011,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_program_recovery.py": {
+        "size_bytes": 8824,
+        "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+        "state": [
+          64771,
+          2747509,
+          8824,
+          1791488321436386422,
+          1791488321436386422,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_native_execution_contract.py": {
+        "size_bytes": 11851,
+        "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+        "state": [
+          64771,
+          2747493,
+          11851,
+          1791488321400385085,
+          1791488321400385085,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_successor07.py": {
+        "size_bytes": 13131,
+        "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+        "state": [
+          64771,
+          2747503,
+          13131,
+          1791488321422385902,
+          1791488321422385902,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_interface.py": {
+        "size_bytes": 19941,
+        "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+        "state": [
+          64771,
+          2747511,
+          19941,
+          1791488321441386608,
+          1791488321441386608,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_layout_derivation.py": {
+        "size_bytes": 3073,
+        "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+        "state": [
+          64771,
+          2747512,
+          3073,
+          1791488321443386682,
+          1791488321443386682,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_process_scope.py": {
+        "size_bytes": 12097,
+        "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+        "state": [
+          64771,
+          2747494,
+          12097,
+          1791488321402385160,
+          1791488321402385160,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_supply_contract.py": {
+        "size_bytes": 24413,
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+        "state": [
+          64771,
+          2747505,
+          24413,
+          1791488321427386088,
+          1791488321427386088,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_consumer_bootstrap.py": {
+        "size_bytes": 6371,
+        "sha256": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+        "state": [
+          64771,
+          2747496,
+          6371,
+          1791488321407385345,
+          1791488321407385345,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_rejection.py": {
+        "size_bytes": 13411,
+        "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+        "state": [
+          64771,
+          2747514,
+          13411,
+          1791488321447386830,
+          1791488321447386830,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_materializer.py": {
+        "size_bytes": 33930,
+        "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+        "state": [
+          64771,
+          2747500,
+          33930,
+          1791488321416385680,
+          1791488321416385680,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/strategy_compatibility.py": {
+        "size_bytes": 9523,
+        "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+        "state": [
+          64771,
+          2747517,
+          9523,
+          1791488321454387090,
+          1791488321454387090,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_supply_versions.py": {
+        "size_bytes": 10827,
+        "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+        "state": [
+          64771,
+          2747516,
+          10827,
+          1791488321452387016,
+          1791488321452387016,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_candidate_observation.py": {
+        "size_bytes": 22088,
+        "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+        "state": [
+          64771,
+          2747487,
+          22088,
+          1791488321385384528,
+          1791488321385384528,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/freqtrade-cost-v2/qf_native_cashflow_v2.py": {
+        "size_bytes": 10552,
+        "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+        "state": [
+          64771,
+          2747481,
+          10552,
+          1791488321372384046,
+          1791488321372384046,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/freqtrade-cost-v2/qf_native_execution_contract.py": {
+        "size_bytes": 19283,
+        "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+        "state": [
+          64771,
+          2747482,
+          19283,
+          1791488321375384157,
+          1791488321375384157,
+          33152,
+          0,
+          0
+        ]
+      }
+    },
+    "activation": false,
+    "automatic_retry": false
+  },
+  "inspection": {
+    "activation": false,
+    "automatic_retry": false,
+    "inventory": {
+      "lock-contract.json": {
+        "sha256": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+        "size_bytes": 557,
+        "state": [
+          64771,
+          2747466,
+          557,
+          1791488321346383081,
+          1791488321346383081,
+          33152,
+          0,
+          0
+        ]
+      },
+      "namespace_installer.py": {
+        "sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+        "size_bytes": 14204,
+        "state": [
+          64771,
+          2747467,
+          14204,
+          1791488321348383155,
+          1791488321348383155,
+          33152,
+          0,
+          0
+        ]
+      },
+      "readonly_binding.json": {
+        "sha256": "799910101bb14b7db251e0fabb2bbb44ec607a83c9cd2316adf4b73e8f786d46",
+        "size_bytes": 8523,
+        "state": [
+          64771,
+          2747468,
+          8523,
+          1791488321350383229,
+          1791488321350383229,
+          33152,
+          0,
+          0
+        ]
+      },
+      "readonly_entry.py": {
+        "sha256": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506",
+        "size_bytes": 8732,
+        "state": [
+          64771,
+          2747469,
+          8732,
+          1791488321352383303,
+          1791488321352383303,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source-control/consumer_migration_scope.json": {
+        "sha256": "9023476ed1b47db2f3582a8451147c50036418c9c7f847260ebac5d0c4fda496",
+        "size_bytes": 7167,
+        "state": [
+          64771,
+          2747471,
+          7167,
+          1791488321354383378,
+          1791488321354383378,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source-control/consumer_version.json": {
+        "sha256": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+        "size_bytes": 3382,
+        "state": [
+          64771,
+          2747472,
+          3382,
+          1791488321356383452,
+          1791488321356383452,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source-control/owner_scope.json": {
+        "sha256": "9bbd61d724d7f1f63074b544ea4d82fcf0ac8a1cd51170178b0264f3b0bef0c6",
+        "size_bytes": 289,
+        "state": [
+          64771,
+          2747473,
+          289,
+          1791488321358383526,
+          1791488321358383526,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/active_root_contract.py": {
+        "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+        "size_bytes": 2298,
+        "state": [
+          64771,
+          2747475,
+          2298,
+          1791488321361383638,
+          1791488321361383638,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/artifact_rebind_template.py": {
+        "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+        "size_bytes": 10225,
+        "state": [
+          64771,
+          2747476,
+          10225,
+          1791488321364383749,
+          1791488321364383749,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/canonical_delivery_registry.py": {
+        "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+        "size_bytes": 53334,
+        "state": [
+          64771,
+          2747477,
+          53334,
+          1791488321366383823,
+          1791488321366383823,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/deterministic_hypothesis_dsl.py": {
+        "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+        "size_bytes": 25486,
+        "state": [
+          64771,
+          2747478,
+          25486,
+          1791488321368383898,
+          1791488321368383898,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/development_economic_interpretation.py": {
+        "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+        "size_bytes": 20938,
+        "state": [
+          64771,
+          2747479,
+          20938,
+          1791488321370383972,
+          1791488321370383972,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/freqtrade-cost-v2/qf_native_cashflow_v2.py": {
+        "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+        "size_bytes": 10552,
+        "state": [
+          64771,
+          2747481,
+          10552,
+          1791488321372384046,
+          1791488321372384046,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/freqtrade-cost-v2/qf_native_execution_contract.py": {
+        "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+        "size_bytes": 19283,
+        "state": [
+          64771,
+          2747482,
+          19283,
+          1791488321375384157,
+          1791488321375384157,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/fresh_behavior_identity.py": {
+        "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+        "size_bytes": 9304,
+        "state": [
+          64771,
+          2747483,
+          9304,
+          1791488321377384231,
+          1791488321377384231,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/native_cost_result_custody.py": {
+        "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+        "size_bytes": 18603,
+        "state": [
+          64771,
+          2747484,
+          18603,
+          1791488321379384306,
+          1791488321379384306,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/native_execution_result_custody.py": {
+        "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+        "size_bytes": 7152,
+        "state": [
+          64771,
+          2747485,
+          7152,
+          1791488321381384380,
+          1791488321381384380,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_candidate_health.py": {
+        "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+        "size_bytes": 12601,
+        "state": [
+          64771,
+          2747486,
+          12601,
+          1791488321383384454,
+          1791488321383384454,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_candidate_observation.py": {
+        "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+        "size_bytes": 22088,
+        "state": [
+          64771,
+          2747487,
+          22088,
+          1791488321385384528,
+          1791488321385384528,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_core_maintenance.py": {
+        "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+        "size_bytes": 64237,
+        "state": [
+          64771,
+          2747488,
+          64237,
+          1791488321387384603,
+          1791488321387384603,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_cost_consumer.py": {
+        "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+        "size_bytes": 42088,
+        "state": [
+          64771,
+          2747489,
+          42088,
+          1791488321390384714,
+          1791488321390384714,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_runtime_binding.py": {
+        "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+        "size_bytes": 17830,
+        "state": [
+          64771,
+          2747490,
+          17830,
+          1791488321393384826,
+          1791488321393384826,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_freqtrade_staged_upgrade.py": {
+        "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+        "size_bytes": 55603,
+        "state": [
+          64771,
+          2747491,
+          55603,
+          1791488321396384937,
+          1791488321396384937,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_native_execution_artifact.py": {
+        "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+        "size_bytes": 14386,
+        "state": [
+          64771,
+          2747492,
+          14386,
+          1791488321398385011,
+          1791488321398385011,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_native_execution_contract.py": {
+        "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+        "size_bytes": 11851,
+        "state": [
+          64771,
+          2747493,
+          11851,
+          1791488321400385085,
+          1791488321400385085,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_process_scope.py": {
+        "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+        "size_bytes": 12097,
+        "state": [
+          64771,
+          2747494,
+          12097,
+          1791488321402385160,
+          1791488321402385160,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/qf_research_cashflow.py": {
+        "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+        "size_bytes": 29493,
+        "state": [
+          64771,
+          2747495,
+          29493,
+          1791488321405385271,
+          1791488321405385271,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_consumer_bootstrap.py": {
+        "sha256": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+        "size_bytes": 6371,
+        "state": [
+          64771,
+          2747496,
+          6371,
+          1791488321407385345,
+          1791488321407385345,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_finite_allocation.py": {
+        "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+        "size_bytes": 27204,
+        "state": [
+          64771,
+          2747497,
+          27204,
+          1791488321409385419,
+          1791488321409385419,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_governance.py": {
+        "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+        "size_bytes": 35827,
+        "state": [
+          64771,
+          2747498,
+          35827,
+          1791488321411385494,
+          1791488321411385494,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_material_reopen.py": {
+        "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+        "size_bytes": 41962,
+        "state": [
+          64771,
+          2747499,
+          41962,
+          1791488321414385605,
+          1791488321414385605,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_materializer.py": {
+        "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+        "size_bytes": 33930,
+        "state": [
+          64771,
+          2747500,
+          33930,
+          1791488321416385680,
+          1791488321416385680,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_operational_allocation.py": {
+        "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+        "size_bytes": 30663,
+        "state": [
+          64771,
+          2747501,
+          30663,
+          1791488321418385754,
+          1791488321418385754,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_publication.py": {
+        "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+        "size_bytes": 21362,
+        "state": [
+          64771,
+          2747502,
+          21362,
+          1791488321420385828,
+          1791488321420385828,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_successor07.py": {
+        "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+        "size_bytes": 13131,
+        "state": [
+          64771,
+          2747503,
+          13131,
+          1791488321422385902,
+          1791488321422385902,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_supply.py": {
+        "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+        "size_bytes": 68335,
+        "state": [
+          64771,
+          2747504,
+          68335,
+          1791488321425386013,
+          1791488321425386013,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_development_supply_contract.py": {
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+        "size_bytes": 24413,
+        "state": [
+          64771,
+          2747505,
+          24413,
+          1791488321427386088,
+          1791488321427386088,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_material_contract.py": {
+        "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+        "size_bytes": 14367,
+        "state": [
+          64771,
+          2747506,
+          14367,
+          1791488321429386162,
+          1791488321429386162,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_material_projection.py": {
+        "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+        "size_bytes": 55893,
+        "state": [
+          64771,
+          2747507,
+          55893,
+          1791488321431386236,
+          1791488321431386236,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_program_controller.py": {
+        "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+        "size_bytes": 50100,
+        "state": [
+          64771,
+          2747508,
+          50100,
+          1791488321434386347,
+          1791488321434386347,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_program_recovery.py": {
+        "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+        "size_bytes": 8824,
+        "state": [
+          64771,
+          2747509,
+          8824,
+          1791488321436386422,
+          1791488321436386422,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_abstention.py": {
+        "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+        "size_bytes": 19898,
+        "state": [
+          64771,
+          2747510,
+          19898,
+          1791488321438386496,
+          1791488321438386496,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_interface.py": {
+        "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+        "size_bytes": 19941,
+        "state": [
+          64771,
+          2747511,
+          19941,
+          1791488321441386608,
+          1791488321441386608,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_layout_derivation.py": {
+        "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+        "size_bytes": 3073,
+        "state": [
+          64771,
+          2747512,
+          3073,
+          1791488321443386682,
+          1791488321443386682,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_layout_resume.py": {
+        "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+        "size_bytes": 7808,
+        "state": [
+          64771,
+          2747513,
+          7808,
+          1791488321445386756,
+          1791488321445386756,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_proposal_rejection.py": {
+        "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+        "size_bytes": 13411,
+        "state": [
+          64771,
+          2747514,
+          13411,
+          1791488321447386830,
+          1791488321447386830,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_supply_migration.py": {
+        "sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+        "size_bytes": 65258,
+        "state": [
+          64771,
+          2747515,
+          65258,
+          1791488321449386904,
+          1791488321449386904,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/research_supply_versions.py": {
+        "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+        "size_bytes": 10827,
+        "state": [
+          64771,
+          2747516,
+          10827,
+          1791488321452387016,
+          1791488321452387016,
+          33152,
+          0,
+          0
+        ]
+      },
+      "source/strategy_compatibility.py": {
+        "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+        "size_bytes": 9523,
+        "state": [
+          64771,
+          2747517,
+          9523,
+          1791488321454387090,
+          1791488321454387090,
+          33152,
+          0,
+          0
+        ]
+      }
+    },
+    "journal": ".cost-ns-journal-q8_ipfev",
+    "pins": {
+      "lock-contract.json": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+      "namespace_installer.py": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+      "readonly_binding.json": "799910101bb14b7db251e0fabb2bbb44ec607a83c9cd2316adf4b73e8f786d46",
+      "readonly_entry.py": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506",
+      "source-control/consumer_migration_scope.json": "9023476ed1b47db2f3582a8451147c50036418c9c7f847260ebac5d0c4fda496",
+      "source-control/consumer_version.json": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+      "source-control/owner_scope.json": "9bbd61d724d7f1f63074b544ea4d82fcf0ac8a1cd51170178b0264f3b0bef0c6",
+      "source/active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "source/artifact_rebind_template.py": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "source/canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "source/deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "source/development_economic_interpretation.py": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "source/freqtrade-cost-v2/qf_native_cashflow_v2.py": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "source/freqtrade-cost-v2/qf_native_execution_contract.py": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "source/fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "source/native_cost_result_custody.py": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "source/native_execution_result_custody.py": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "source/qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "source/qf_freqtrade_candidate_observation.py": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "source/qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "source/qf_freqtrade_cost_consumer.py": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "source/qf_freqtrade_runtime_binding.py": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "source/qf_freqtrade_staged_upgrade.py": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "source/qf_native_execution_artifact.py": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "source/qf_native_execution_contract.py": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "source/qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "source/qf_research_cashflow.py": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "source/research_consumer_bootstrap.py": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+      "source/research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "source/research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "source/research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "source/research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "source/research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "source/research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "source/research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "source/research_development_supply.py": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "source/research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "source/research_material_contract.py": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "source/research_material_projection.py": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "source/research_program_controller.py": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "source/research_program_recovery.py": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "source/research_proposal_abstention.py": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "source/research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "source/research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "source/research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "source/research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "source/research_supply_migration.py": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+      "source/research_supply_versions.py": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "source/strategy_compatibility.py": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326"
+    },
+    "schema": "qf_namespace_stage_receipt_v1",
+    "state": "STAGED_NOT_ACCEPTED",
+    "target": "cost-source-namespace-r3"
+  },
+  "preimages_preserved": {
+    "active_root": {
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "bytes": 3236
+    },
+    "base_migration": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+      "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+      "bytes": 10410
+    },
+    "original_owner_scope": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+      "bytes": 2648
+    },
+    "pointer": {
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "bytes": 10351
+    }
+  },
+  "recovery_fixture": {
+    "root": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native/native-recovery-fixture",
+    "stage": "STAGED_NOT_ACCEPTED",
+    "retirement": "RETIRED_CUSTODY_ONLY",
+    "inspection": "RETIRED_CUSTODY_ONLY",
+    "same49_retired_inventory_verified": true,
+    "real_active_tree_rolled_back": false
+  },
+  "current_state": "STAGED_NOT_ACCEPTED_INACTIVE",
+  "activation": false,
+  "signature": false,
+  "Registry_acceptance": false,
+  "paid_calls": 0,
+  "Worker_calls": 0,
+  "new_economic_results": 0,
+  "advisory_lock_is_not_hostile_root_isolation": true
+}

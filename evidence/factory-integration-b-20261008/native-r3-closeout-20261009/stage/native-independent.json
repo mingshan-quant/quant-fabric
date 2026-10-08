@@ -1,0 +1,96 @@
+{
+  "schema": "native_R3_original_stage_fixture_cleanup_bound_independent_v1",
+  "generated_utc": "2026-10-08T19:47:13.052251+00:00",
+  "verdict": "QUALIFIED_BOUND_NATIVE_INACTIVE_CREATE_ONLY_STAGE_AND_ISOLATED_FIXTURE_RETIREMENT",
+  "blocking_findings_in_requested_binding_scope": [],
+  "native_interval": [
+    "2026-10-08T19:38:40.926493+00:00",
+    "2026-10-08T19:38:41.590742+00:00"
+  ],
+  "unit": "qf-factory-runtime-r3-20261009",
+  "pid": 205299,
+  "InvocationID": "a0611a8e0d2b4b9fb9c31fc51ca9cd07",
+  "boot_id": "71259fa8-1ce1-4f3d-9610-c5b7ce23bee5",
+  "five_original_SHA_equal_one_SSH_hash_only_check": true,
+  "native_receipt_sha256": "9b0b04d2ebca9b5a25a58cb61459cd1fa49a3eb08b05da2557a3d6472cec2127",
+  "native_execution_sha256": "2febabf7155b206b5dcb91726b872245306b4c3b222f35ee88f811590325a299",
+  "parent_preparation_sha256": "ca52455e4195febacd07d8c05a2b63f03d7e97ce86d3b0e66c23db5b4e8df9ce",
+  "49_pin_size_inventory_matches_archive_and_native_inspection": true,
+  "runtime_bytes": 1084424,
+  "four_preimages_match_fixed_definition_and_pinned_helper_before_after_checks": {
+    "active_root": {
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "bytes": 3236
+    },
+    "base_migration": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+      "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+      "bytes": 10410
+    },
+    "original_owner_scope": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+      "bytes": 2648
+    },
+    "pointer": {
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "bytes": 10351
+    }
+  },
+  "profile_pid_manager_systemd_hierarchy_exactly_bound": true,
+  "fixture_retirement": {
+    "state": "RETIRED_CUSTODY_ONLY",
+    "same49_verified_by_pinned_native_helper": true,
+    "no_independent_fixture_inventory_rerun": true,
+    "real_Root_retired_or_rolled_back": false
+  },
+  "cleanup": {
+    "stop_returncode": 5,
+    "stop_result": "Unit not loaded after --collect; retained separately, not rewritten to0",
+    "actual_after": {
+      "MainPID": "0",
+      "Result": "success",
+      "ExecMainCode": "0",
+      "ExecMainStatus": "0",
+      "ControlGroup": "",
+      "LoadState": "not-found",
+      "ActiveState": "inactive"
+    },
+    "correct_v1_systemd_group": "/sys/fs/cgroup/systemd/system.slice/qf-factory-runtime-r3-20261009.service",
+    "group_absent": true,
+    "native_real_exit": 0,
+    "client_reaped_exit": 0,
+    "live_unit_query_or_cgroup_postcheck_repeated_by_reviewer": false
+  },
+  "qualification_boundaries": {
+    "namespace_state": "STAGED_NOT_ACCEPTED_INACTIVE",
+    "source_Carver_manifest": "1286cf8929b095b017d909500e7a5989ca64672c88af8b8aeeda643c366caa8d",
+    "helper_and_controller_simulation_scope_reused": true,
+    "all_window_recovery_qualification": false,
+    "Root_Hermes_Registry_or_runtime_activation_acceptance": false,
+    "economic_or_resource_or_provider_authorization": false,
+    "readonly_entry_or_query_qualification": false,
+    "whole_OS_or_hostile_root_isolation": false
+  },
+  "review_actions": {
+    "SSH_calls": 1,
+    "SSH_scope": "Only5 exact artifact raw byte hashes",
+    "stage_retire_fixture_readentry_query_calls": 0,
+    "Cloud_suites_or_Provider_Worker_calls": 0,
+    "source_or_production_writes": 0,
+    "signatures": 0
+  },
+  "limitations": [
+    "Remote artifact SHA verifies transport/source byte identity, not independently sampled live49 filesystem now",
+    "Fixture full inventory was checked by the exact native helper; review binds that witness without rerunning it",
+    "Controller loaded-source SHA not in native execution record; reused fixed local controller and observed semantics, no extra remote source read"
+  ],
+  "old_reviews_and_inputs_unchanged": true,
+  "evidence": {
+    "inputs": "input-manifest.json",
+    "remote": "remote-five-hashes-stdout.json",
+    "postcheck": "input-postcheck.json"
+  }
+}

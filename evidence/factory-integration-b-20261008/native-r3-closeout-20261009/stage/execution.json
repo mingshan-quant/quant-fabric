@@ -1,0 +1,63 @@
+{
+  "schema": "qf_fixed_native_stage_execution/1",
+  "started_utc": "2026-10-08T19:38:40.926493+00:00",
+  "unit": "qf-factory-runtime-r3-20261009",
+  "helper_sha256": "ca83a1dfe17827497e4cc6f6ea73b7535aa2cd826724c0202835c1699194bdfd",
+  "argv": [
+    "/usr/bin/systemd-run",
+    "--system",
+    "--pipe",
+    "--wait",
+    "--collect",
+    "--quiet",
+    "--no-ask-password",
+    "--unit=qf-factory-runtime-r3-20261009",
+    "--service-type=simple",
+    "--property=ProtectSystem=strict",
+    "--property=ReadOnlyPaths=/opt/quant-fabric",
+    "--property=ReadWritePaths=/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007 /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native",
+    "--property=PrivateNetwork=yes",
+    "--property=NoNewPrivileges=yes",
+    "--property=CapabilityBoundingSet=",
+    "--property=InaccessiblePaths=/root/.ssh",
+    "--property=KillMode=control-group",
+    "--property=Restart=no",
+    "--property=RuntimeMaxSec=45s",
+    "--property=TimeoutStopSec=1s",
+    "--property=MemoryMax=256M",
+    "--property=UMask=0077",
+    "--setenv=PYTHONDONTWRITEBYTECODE=1",
+    "--setenv=QF_NATIVE_STAGE_UNIT=qf-factory-runtime-r3-20261009",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "-c",
+    "import hashlib;from pathlib import Path;p=Path('/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/stage_cloud_runtime_r3_onsite.py');b=p.read_bytes();assert hashlib.sha256(b).hexdigest()=='ca83a1dfe17827497e4cc6f6ea73b7535aa2cd826724c0202835c1699194bdfd';g={\"__name__\":\"__main__\",\"__file__\":str(p)};exec(compile(b,str(p),\"exec\"),g)",
+    "stage"
+  ],
+  "cleanup_errors": [],
+  "running_observation": {
+    "returncode": 0,
+    "stdout": "MainPID=205299\nControlGroup=/system.slice/qf-factory-runtime-r3-20261009.service\nActiveState=active\nInvocationID=a0611a8e0d2b4b9fb9c31fc51ca9cd07\n",
+    "stderr": ""
+  },
+  "owned_cgroup": "/system.slice/qf-factory-runtime-r3-20261009.service",
+  "native_client_returncode": 0,
+  "stop": {
+    "returncode": 5,
+    "stdout": "",
+    "stderr": "Failed to stop qf-factory-runtime-r3-20261009.service: Unit qf-factory-runtime-r3-20261009.service not loaded.\n"
+  },
+  "client_reaped_returncode": 0,
+  "after": {
+    "returncode": 0,
+    "stdout": "MainPID=0\nResult=success\nExecMainCode=0\nExecMainStatus=0\nControlGroup=\nLoadState=not-found\nActiveState=inactive\n",
+    "stderr": ""
+  },
+  "actual_cgroup_directory": "/sys/fs/cgroup/systemd/system.slice/qf-factory-runtime-r3-20261009.service",
+  "actual_cgroup_exists_after": false,
+  "actual_cgroup_processes_after": null,
+  "cleanup_verified": true,
+  "finished_utc": "2026-10-08T19:38:41.590742+00:00",
+  "native_stage_record_present": true,
+  "evidence_success": true
+}

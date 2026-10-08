@@ -1,0 +1,23 @@
+{
+  "schema": "native-reception-independent-r2/1",
+  "source_scope_qualification": "QUALIFIED_LIMITED_MAIN_BLOCKED_ONLY_RECEPTION_NR1_NR2_NR3_CLOSURE",
+  "fixed_source_sha256": "fbb66706c5e25458f858fcd3f76fb650ed10b67650f1cad740095b5270db6d83",
+  "fixed_predicate_replays": 3,
+  "test_exit": 0,
+  "NR1_four_current_preimages_drift_refused_before_create": true,
+  "NR2_expected_old_hashes_checked_inside_BEGIN_before_create": true,
+  "production_main_actually_supplies_expected_old_hashes": true,
+  "NR3_candidate_refs_caps_flags_and_both_API_source_drift_refused": true,
+  "verify_at_transaction_entry_and_precommit": true,
+  "R1_positive_controls_reused_not_rerun": ["all_state_duplicate_refusal", "prior_intent_no_row_stops", "exactblocked_no_duplicate", "explicit_blocked_and_300_1_metadata_caps0", "old_row_schema_intransaction_rollback", "Root_evidence_refusal", "intent_readback_no_blindretry"],
+  "R1_red_originals_preserved": true,
+  "helper_expected_old_hashes_None_qualification": false,
+  "body_bytes_unchanged": 4701,
+  "body_sha256_unchanged": "cd3842c3eb7cba65cbff7e7943d0482a5816afe32540b292ed9c4ac2759ae5c7",
+  "Main_next": "ONE_ORIGINAL_BLOCKED_ONLY_RECEPTION_USING_EXACT_MAIN_ENTRY_SOURCE_AND_NATIVE_GATES_NO_BLIND_RETRY",
+  "native_registration_performed_by_reviewer": false,
+  "Root_or_finance_or_claim_or_unblock_acceptance": false,
+  "grant_or_formal_acceptance": false,
+  "production_DB_model_provider_Worker_Registry_signature_actions_by_reviewer": 0,
+  "author_source_edits": 0
+}

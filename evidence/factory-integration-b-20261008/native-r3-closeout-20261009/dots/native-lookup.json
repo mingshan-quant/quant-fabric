@@ -1,0 +1,14 @@
+{
+  "schema": "qf_b_original_dots_native_lookup/1",
+  "lookup_scope": "Exact user-bound original ID; default routing rather than forced local/durable host",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"schemaVersion\":1,\"thread\":{\"id\":\"01a0f1a4-492a-7010-a3dd-900d27fb90f7\",\"kind\":\"codex\",\"hostId\":\"durable\",\"title\":null,\"preview\":\"\",\"status\":{\"type\":\"idle\"},\"cwd\":\"/\",\"createdAt\":1790760471,\"updatedAt\":1791487415},\"page\":{\"order\":\"newest_first\",\"limit\":1,\"nextCursor\":null,\"hasMore\":false},\"turns\":[]}"
+      }
+    ],
+    "isError": false
+  },
+  "role_or_actual_task_consumption_inferred": false
+}

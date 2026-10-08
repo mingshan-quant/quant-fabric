@@ -1,0 +1,75 @@
+{
+  "Cloud_R3": {
+    "actual_installation_acceptance_requires_applicable_received_review": true,
+    "future_review_signature_is_build_or_construction_precondition": false,
+    "source_status": "MAIN_REPORTED_COMPLETED_AND_IN_INDEPENDENT_REVIEW",
+    "this_diagnostic_does_not_prejudge_review_or_machine_grant": true
+  },
+  "actions": {
+    "Hermes_starts": 0,
+    "Root_Registry_tasks_db_writes": 0,
+    "db_reads": 0,
+    "messages_sent": 0,
+    "paid_model_or_provider_calls": 0,
+    "production_entry_invocations": 0
+  },
+  "actual_resource_consumption_or_invoice": "UNKNOWN_INTENT_RESERVATIONS_NOT_BILLING",
+  "applicable_unused_native_review_sessions": "NOT_PROVEN_IN_FIXED_READ_SCOPE",
+  "authority_owner": "cloud-hub-01 / Hermes per current active Root",
+  "checked_exact_resources_unreserved_sessions": [
+    0,
+    0,
+    0
+  ],
+  "dependency_if_no_existing_eligible_review_context": {
+    "numeric_reliability": {
+      "actual_available_credit_CNY": null,
+      "monetary_estimate_reliability": "UNVERIFIED_DO_NOT_REUSE_3_CNY_OR_OLD_RUN_LIMITS",
+      "new_fee_cap_CNY": null,
+      "new_max_turns": null,
+      "new_native_review_session_request_shape": {
+        "status": "CONDITIONAL_MINIMUM_REQUEST_SHAPE_NOT_APPROVED_OR_SUFFICIENTNESS_ESTIMATE",
+        "value": 1
+      },
+      "new_output_token_cap": null,
+      "new_seconds": null,
+      "pure_zero_paid_receiving_new_model_provider_worker_engine_calls": {
+        "basis": "receiving-only protocol restriction not review grant",
+        "value": 0
+      },
+      "required_new_review_sessions_actual": null
+    },
+    "receiver_inputs": [
+      "exact new scope object and current Root/source identities",
+      "existing consumer_task/run/session if legally covering the object",
+      "upper resource path/hash/purpose/time/reserved/consumed/available quantities",
+      "new bounded machine review/resource decision if no usable original binding"
+    ],
+    "true_decision_issuer": "original Hub/Hermes governance owner, not Builder or Worker"
+  },
+  "higher_parent_available_inventory": "UNKNOWN_NOT_GLOBAL_EXHAUSTION",
+  "independent_acceptance_or_new_grant_created": false,
+  "known_funding_candidate_ABI_count_0": "ONLY_TWO_NAMED_TYPES_NOT_EXHAUSTIVE_RESOURCE_INVENTORY",
+  "old_probe_fees_UNKNOWN_financial_HELD_preserved": true,
+  "old_remaining_evaluator_session_1": "HISTORICAL_ACCOUNTING_NOT_FRESH_APPLICABLE_MACHINE_GRANT",
+  "ordinary_healthy_maintenance_globally_frozen": false,
+  "read_scope": "TWO_INPUT_SNAPSHOTS_AND_EXACT_REFERENCED_FILES_ONLY_NO_GLOBAL_LEDGER_SCAN",
+  "recorded_utc": "2026-10-08T19:44:25.621823+00:00",
+  "schema": "resource-reception-b1/readonly-diagnostic/1",
+  "status": "ZERO_PAID_PREPARATION_SUPPORTED_NEW_OBJECT_RECEPTION_NOT_REGISTERED_REVIEW_RESOURCE_NOT_PROVEN",
+  "zero_paid_reception": {
+    "current_handler_binding": "NOT_FRESHLY_VERIFIED_SOURCE_PATH_BOUND_NOT_BYPASSED",
+    "execution_authorized_this_turn": false,
+    "historical_native_blocked_only_mechanism": "OBSERVED_t_0feef415_AND_SAME_PARSER_BYTES",
+    "new_namespace_worker155_object": "NOT_CREATED_NOT_CLAIMED_THIS_DIAGNOSTIC",
+    "old_worker144_ticket_reuse_or_scope_rewrite": false,
+    "original_receiver": "Main-authorized receiving operator through original Hermes native Kanban API",
+    "paid_model_or_provider_needed_for_pure_receiving": false,
+    "required": [
+      "new immutable request/scope/body hash for exact namespace and Worker155 tuple",
+      "fresh source/Root binding and explicit blocked-only caps0 receiving authorization",
+      "original native handler/board runtime binding validated by authorized receiver",
+      "no assign/unblock/review/signature/dispatch implicit in receiving"
+    ]
+  }
+}

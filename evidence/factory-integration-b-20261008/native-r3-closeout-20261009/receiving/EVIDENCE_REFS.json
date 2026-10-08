@@ -1,0 +1,32 @@
+[
+  {
+    "bytes": 12845,
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/OWNER_SOURCE.txt",
+    "sha256": "4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71"
+  },
+  {
+    "bytes": 51174,
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native/NATIVE_STAGE.json",
+    "sha256": "9b0b04d2ebca9b5a25a58cb61459cd1fa49a3eb08b05da2557a3d6472cec2127"
+  },
+  {
+    "bytes": 2925,
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native/NATIVE_STAGE_EXECUTION.json",
+    "sha256": "2febabf7155b206b5dcb91726b872245306b4c3b222f35ee88f811590325a299"
+  },
+  {
+    "bytes": 6935,
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native/delivery-manifest.json",
+    "sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be"
+  },
+  {
+    "bytes": 2161,
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/cloud-runtime-r3-native/INDEPENDENT_RESULT.json",
+    "sha256": "3fa629e1846dfea03e0f0565685e163535f413314c8bbe95539aca55edbdae7c"
+  },
+  {
+    "bytes": 4620,
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/formal-r3-reception/NATIVE_BOUND_REVIEW.json",
+    "sha256": "820e159e5d10485fab87dde7b54e2a7f493bd182737f7df61e500b8cc352d831"
+  }
+]

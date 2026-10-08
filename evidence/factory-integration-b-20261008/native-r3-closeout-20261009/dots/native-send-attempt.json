@@ -1,0 +1,20 @@
+{
+  "schema": "qf_b_original_dots_delivery_attempt/1",
+  "requested_original_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "explicit_host_attempt": {
+    "hostId": "durable",
+    "isError": true,
+    "result": "Some requested entity was not found: thread not found",
+    "dispatch_or_consumption_proven": false
+  },
+  "default_routing_attempt": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Some requested entity was not found: thread not found"
+      }
+    ],
+    "isError": true
+  },
+  "not_found_is_not_proof_original_task_does_not_exist": true
+}

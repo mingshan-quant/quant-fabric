@@ -1,0 +1,11 @@
+{
+  "schema": "qf_exact_source_review_link/1",
+  "metadata": "fe52f1264d4b8005ea01457b4471393281d621d3",
+  "manifest_sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be",
+  "review_result_sha256": "3fa629e1846dfea03e0f0565685e163535f413314c8bbe95539aca55edbdae7c",
+  "review_manifest_sha256": "1286cf8929b095b017d909500e7a5989ca64672c88af8b8aeeda643c366caa8d",
+  "qualified_for_create_only_stage": true,
+  "qualification_basis": "Carver R2 limited stage-source qualification reused; R3 inspect-only recovery correction independently qualified; native OS/profile and inactive fixture are separate prerequisites",
+  "formal_Root_or_Hermes_acceptance": false,
+  "activation_allowed": false
+}

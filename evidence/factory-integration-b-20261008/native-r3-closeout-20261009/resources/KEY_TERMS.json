@@ -1,0 +1,1269 @@
+{
+  "Source24": {
+    "held_reason": "HELD_ORIGINAL_ENTRY_CUMULATIVE_CAP_AND_CHARGED_OUTPUT_SEMANTICS_NOT_VERIFIED",
+    "id": "t_9174d027",
+    "optional_contract": {
+      "expires_at": "2026-10-07T04:00:00Z",
+      "maximum_total_cny": "3.00",
+      "output_cap_complete_provider_semantics": "NOT_VERIFIED_IN_THIS_CLOUD; thinking-mode documentation fetch timed out; not silently inferred",
+      "physical_requests": 1,
+      "retries": 0,
+      "wait_seconds": 150
+    },
+    "run_count": 0,
+    "scope": "Source24 policy-reference-r1 applicability review"
+  },
+  "as_of_utc": "2026-10-08T19:37:25.512469+00:00",
+  "cloud_no_allocation_effects": {
+    "automatic_economic_retry": false,
+    "economic_promotion": false,
+    "historical_negative_interpretation": "verified_format_rejected_semantic_abstention_v2",
+    "new_allocation": false,
+    "original_policy_unchanged": true,
+    "original_requests_and_decisions_unchanged": true,
+    "refill": false,
+    "refund": false
+  },
+  "cloud_owner_scope": {
+    "entrypoints": {
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/runtime_probe.py": "47339a8d26c7f3afc8b3d0fa3ddf3ed5e73c46c9abaafef9be42e90a3305d453",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/runtime_probe.py": "d30020a594c553e8c3eab74582b133623c1626d38e515c2b03c3fd46679a5f47",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime_probe.py": "6b5c0ec9d6980b047913ef9ef4bd5317f432dff38dab620e01b74f043c6ca2d1",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime_probe.py": "87cc8bf171d0e0dd12dc66c18ed63b0ccf4a3472c1a8a34d7b5d493c775bb5e9",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/finite-migration-r13/runtime_probe.py": "35fa3ad235f7fefe7ecf6ba1ae4fc26895eac0b6142d6c8d013bc84b8583a892",
+      "/opt/quant-fabric/06_services/cloud-hub-api/main.py": "a97a5d15605b413637b4363f03fa562449ae22505aaa97b8ae810755acadb167",
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn": "27e58982f23346c854871e44fb55603fea8ba60d17db3ca8fc195a96850766b2",
+      "/opt/quant-fabric/10_scripts/observer_candidate_bridge.py": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+      "/opt/quant-fabric/10_scripts/self_operating_daemon.py": "b0253199c1f6b63d905e8954403512bfe9242e4abf07924bdba06ecf582b5c39"
+    },
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+    "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187"
+  },
+  "creation_abi": [
+    {
+      "bytes": 28455,
+      "lines": [
+        {
+          "line": 17,
+          "text": ""
+        },
+        {
+          "line": 18,
+          "text": "def _arg(*flags: str, **kw):"
+        },
+        {
+          "line": 19,
+          "text": "    return (flags, kw)"
+        },
+        {
+          "line": 20,
+          "text": ""
+        },
+        {
+          "line": 21,
+          "text": ""
+        },
+        {
+          "line": 22,
+          "text": "def _cmd(name: str, args=(), *, children=None, **parser_kw):"
+        },
+        {
+          "line": 23,
+          "text": "    \"\"\"``children`` = ``(dest, [specs])`` for a nested subparser group.\"\"\""
+        },
+        {
+          "line": 24,
+          "text": "    return (name, parser_kw, tuple(args), children)"
+        },
+        {
+          "line": 25,
+          "text": ""
+        },
+        {
+          "line": 26,
+          "text": ""
+        },
+        {
+          "line": 27,
+          "text": "def _add_commands(sub: argparse._SubParsersAction, specs) -> None:"
+        },
+        {
+          "line": 28,
+          "text": "    for name, parser_kw, args, children in specs:"
+        },
+        {
+          "line": 29,
+          "text": "        p = sub.add_parser(name, **parser_kw)"
+        },
+        {
+          "line": 30,
+          "text": "        for flags, kw in args:"
+        },
+        {
+          "line": 31,
+          "text": "            p.add_argument(*flags, **kw)"
+        },
+        {
+          "line": 36,
+          "text": ""
+        },
+        {
+          "line": 37,
+          "text": "def _json_flag(**kw):"
+        },
+        {
+          "line": 38,
+          "text": "    return _arg(\"--json\", action=\"store_true\", **kw)"
+        },
+        {
+          "line": 39,
+          "text": ""
+        },
+        {
+          "line": 40,
+          "text": ""
+        },
+        {
+          "line": 41,
+          "text": "def _reason(help: str):"
+        },
+        {
+          "line": 42,
+          "text": "    return _arg(\"--reason\", help=help)"
+        },
+        {
+          "line": 43,
+          "text": ""
+        },
+        {
+          "line": 44,
+          "text": ""
+        },
+        {
+          "line": 45,
+          "text": "def _nonnegative_int(value: str) -> int:"
+        },
+        {
+          "line": 46,
+          "text": "    \"\"\"argparse type for retention days: a negative window builds a future cutoff"
+        },
+        {
+          "line": 47,
+          "text": "    that matches every row, so reject it at the CLI boundary before any sweep.\"\"\""
+        },
+        {
+          "line": 48,
+          "text": "    try:"
+        },
+        {
+          "line": 49,
+          "text": "        parsed = int(value)"
+        },
+        {
+          "line": 56,
+          "text": ""
+        },
+        {
+          "line": 57,
+          "text": "def _run_state_args(type_help: str):"
+        },
+        {
+          "line": 58,
+          "text": "    return ("
+        },
+        {
+          "line": 59,
+          "text": "        _arg(\"--state-type\", choices=(\"status\", \"outcome\"), help=f\"With --state-name: {type_help}\"),"
+        },
+        {
+          "line": 60,
+          "text": "        _arg(\"--state-name\", metavar=\"VALUE\","
+        },
+        {
+          "line": 61,
+          "text": "             help=\"With --state-type: keep runs whose column equals this value\"),"
+        },
+        {
+          "line": 64,
+          "text": ""
+        },
+        {
+          "line": 65,
+          "text": "def _triage_sweep_args(verb: str, Verb: str, noun: str):"
+        },
+        {
+          "line": 66,
+          "text": "    \"\"\"Shared ``specify`` / ``decompose`` arguments.\"\"\""
+        },
+        {
+          "line": 67,
+          "text": "    return ("
+        },
+        {
+          "line": 68,
+          "text": "        _arg(\"task_id\", nargs=\"?\", help=f\"Task id to {verb} (required unless --all is given)\"),"
+        },
+        {
+          "line": 69,
+          "text": "        _arg(\"--all\", dest=\"all_triage\", action=\"store_true\", help=f\"{Verb} every task currently in the triage column\"),"
+        },
+        {
+          "line": 76,
+          "text": ""
+        },
+        {
+          "line": 77,
+          "text": "def _bulk_ids(verb: str):"
+        },
+        {
+          "line": 78,
+          "text": "    return _arg(\"--ids\", nargs=\"+\", help=f\"Additional task ids to {verb} with the same reason (bulk mode)\")"
+        },
+        {
+          "line": 79,
+          "text": ""
+        },
+        {
+          "line": 80,
+          "text": ""
+        },
+        {
+          "line": 81,
+          "text": "_TASK_ID = _arg(\"task_id\")"
+        },
+        {
+          "line": 101,
+          "text": "    ], aliases=[\"ls\"], help=\"List all boards with task counts\"),"
+        },
+        {
+          "line": 102,
+          "text": "    _cmd(\"create\", ["
+        },
+        {
+          "line": 103,
+          "text": "        _arg(\"slug\", help=\"Board slug (kebab-case, e.g. atm10-server)\"),"
+        },
+        {
+          "line": 104,
+          "text": "        _arg(\"--name\", help=\"Human-readable display name (defaults to Title Case of slug)\"),"
+        },
+        {
+          "line": 105,
+          "text": "        _arg(\"--description\", help=\"Optional description\"),"
+        },
+        {
+          "line": 106,
+          "text": "        _arg(\"--icon\", help=\"Optional emoji or single-character icon for the dashboard\"),"
+        },
+        {
+          "line": 108,
+          "text": "        _arg(\"--switch\", action=\"store_true\", help=\"Switch to the new board after creating it\"),"
+        },
+        {
+          "line": 109,
+          "text": "        _arg(\"--default-workdir\", help=\"Default workspace path for tasks created on this board\"),"
+        },
+        {
+          "line": 110,
+          "text": "    ], aliases=[\"new\"], help=\"Create a new board\"),"
+        },
+        {
+          "line": 111,
+          "text": "    _cmd(\"rm\", ["
+        },
+        {
+          "line": 112,
+          "text": "        _SLUG,"
+        },
+        {
+          "line": 113,
+          "text": "        _arg(\"--delete\", action=\"store_true\","
+        },
+        {
+          "line": 114,
+          "text": "             help=\"Hard-delete the board directory instead of archiving it. \""
+        },
+        {
+          "line": 150,
+          "text": "_SPECS = ["
+        },
+        {
+          "line": 151,
+          "text": "    _cmd(\"init\", help=\"Create kanban.db if missing (idempotent)\"),"
+        },
+        {
+          "line": 152,
+          "text": "    _cmd(\"boards\", children=(\"boards_action\", _BOARD_SPECS),"
+        },
+        {
+          "line": 153,
+          "text": "         help=\"Manage kanban boards (one board per project / workstream)\","
+        },
+        {
+          "line": 154,
+          "text": "         description=("
+        },
+        {
+          "line": 155,
+          "text": "             \"Boards let you separate unrelated streams of work (projects, repos, domains) into \""
+        },
+        {
+          "line": 159,
+          "text": "         )),"
+        },
+        {
+          "line": 160,
+          "text": "    _cmd(\"create\", ["
+        },
+        {
+          "line": 161,
+          "text": "        _arg(\"title\", help=\"Task title\"),"
+        },
+        {
+          "line": 162,
+          "text": "        _arg(\"--body\", help=\"Optional opening post\"),"
+        },
+        {
+          "line": 163,
+          "text": "        _arg(\"--body-file\", metavar=\"PATH\","
+        },
+        {
+          "line": 164,
+          "text": "             help=\"Read the opening post from a file ('-' = stdin), so bodies with embedded \""
+        },
+        {
+          "line": 187,
+          "text": "                  \"SIGKILLs) the worker and re-queues the task.\"),"
+        },
+        {
+          "line": 188,
+          "text": "        _arg(\"--created-by\", default=\"user\", help=\"Author name recorded on the task (default: user)\"),"
+        },
+        {
+          "line": 189,
+          "text": "        _arg(\"--skill\", action=\"append\", default=[], dest=\"skills\","
+        },
+        {
+          "line": 190,
+          "text": "             help=\"Skill to force-load into the worker (repeatable). The kanban \""
+        },
+        {
+          "line": 191,
+          "text": "                  \"lifecycle is already injected automatically. Example: --skill \""
+        },
+        {
+          "line": 192,
+          "text": "                  \"translation --skill github-code-review\"),"
+        },
+        {
+          "line": 215,
+          "text": "             help=\"Turn budget for --goal workers (default 20). Ignored without --goal.\"),"
+        },
+        {
+          "line": 216,
+          "text": "        _arg(\"--initial-status\", choices=sorted(kb.VALID_INITIAL_STATUSES), default=\"running\","
+        },
+        {
+          "line": 217,
+          "text": "             help=\"Initial card status. Use 'blocked' for cards \""
+        },
+        {
+          "line": 218,
+          "text": "                  \"that require immediate human ops (R3 gate) \""
+        },
+        {
+          "line": 219,
+          "text": "                  \"to skip the brief running-to-blocked transition.\"),"
+        },
+        {
+          "line": 220,
+          "text": "        _json_flag(help=\"Emit JSON output\"),"
+        },
+        {
+          "line": 221,
+          "text": "    ], help=\"Create a new task\"),"
+        },
+        {
+          "line": 222,
+          "text": "    _cmd(\"swarm\", ["
+        },
+        {
+          "line": 223,
+          "text": "        _arg(\"goal\", help=\"Swarm goal / final outcome\"),"
+        },
+        {
+          "line": 224,
+          "text": "        _arg(\"--worker\", action=\"append\", default=[], metavar=\"PROFILE:TITLE[:SKILL,SKILL]\","
+        },
+        {
+          "line": 225,
+          "text": "             help=\"Parallel worker card (repeatable)\"),"
+        },
+        {
+          "line": 229,
+          "text": "        _PRIORITY,"
+        },
+        {
+          "line": 230,
+          "text": "        _arg(\"--created-by\", help=\"Creator/anchor profile\"),"
+        },
+        {
+          "line": 231,
+          "text": "        _arg(\"--idempotency-key\", help=\"Dedup key for the root card\"),"
+        },
+        {
+          "line": 232,
+          "text": "        _json_flag(help=\"Emit JSON output\"),"
+        },
+        {
+          "line": 233,
+          "text": "    ], help=\"Create a Kanban Swarm v1 graph (parallel workers \u2192 verifier \u2192 synthesizer)\"),"
+        },
+        {
+          "line": 234,
+          "text": "    _cmd(\"list\", ["
+        },
+        {
+          "line": 235,
+          "text": "        _arg(\"--mine\", action=\"store_true\", help=\"Filter by $HERMES_PROFILE as assignee\"),"
+        },
+        {
+          "line": 236,
+          "text": "        _arg(\"--assignee\"),"
+        },
+        {
+          "line": 237,
+          "text": "        _arg(\"--status\", choices=sorted(kb.VALID_STATUSES)),"
+        },
+        {
+          "line": 239,
+          "text": "        _arg(\"--session\","
+        },
+        {
+          "line": 240,
+          "text": "             help=\"Filter by originating chat/agent session id (set on tasks created from inside an ACP loop)\"),"
+        },
+        {
+          "line": 241,
+          "text": "        _arg(\"--archived\", action=\"store_true\", help=\"Include archived tasks\"),"
+        },
+        {
+          "line": 242,
+          "text": "        _json_flag(),"
+        },
+        {
+          "line": 243,
+          "text": "        _arg(\"--sort\", choices=sorted(kb.VALID_SORT_ORDERS.keys()),"
+        },
+        {
+          "line": 244,
+          "text": "             help=\"Sort order for listed tasks (default: priority)\"),"
+        },
+        {
+          "line": 321,
+          "text": "                  \"parents finish, no human); 'needs_input'/'capability' go to \""
+        },
+        {
+          "line": 322,
+          "text": "                  \"blocked for a human; 'transient' marks a maybe-flaky failure. \""
+        },
+        {
+          "line": 323,
+          "text": "                  \"Repeated same-kind re-blocks after unblock route the task to \""
+        },
+        {
+          "line": 324,
+          "text": "                  \"triage to break unblock loops. Omit for a generic block.\"),"
+        },
+        {
+          "line": 325,
+          "text": "    ], help=\"Mark one or more tasks blocked\"),"
+        },
+        {
+          "line": 326,
+          "text": "    _cmd(\"schedule\", ["
+        },
+        {
+          "line": 327,
+          "text": "        _TASK_ID,"
+        },
+        {
+          "line": 328,
+          "text": "        _arg(\"reason\", nargs=\"*\", help=\"Reason/timing note (also appended as a comment)\"),"
+        },
+        {
+          "line": 329,
+          "text": "        _bulk_ids(\"schedule\"),"
+        },
+        {
+          "line": 333,
+          "text": "        _TASK_IDS,"
+        },
+        {
+          "line": 334,
+          "text": "    ], help=\"Return blocked/scheduled tasks to ready, or todo while parents remain open\"),"
+        },
+        {
+          "line": 335,
+          "text": "    _cmd(\"request-review\", ["
+        },
+        {
+          "line": 336,
+          "text": "        _TASK_ID,"
+        },
+        {
+          "line": 337,
+          "text": "        _arg(\"--summary\", help=\"What was implemented and how it was verified \u2014 shown to the reviewer.\"),"
+        },
+        {
+          "line": 338,
+          "text": "        _arg(\"--reviewer\", help=\"Optional reviewer profile; reassigns the task before review dispatch.\"),"
+        },
+        {
+          "line": 355,
+          "text": "        _arg(\"--json\", dest=\"json\", action=\"store_true\", help=\"Emit machine-readable JSON result\"),"
+        },
+        {
+          "line": 356,
+          "text": "    ], help=\"Manually move one or more todo/blocked tasks to ready (recovery path)\"),"
+        },
+        {
+          "line": 357,
+          "text": "    _cmd(\"archive\", ["
+        },
+        {
+          "line": 358,
+          "text": "        _arg(\"task_ids\", nargs=\"*\", help=\"Task ids to archive (default mode)\"),"
+        },
+        {
+          "line": 359,
+          "text": "        _arg(\"--rm\", dest=\"purge_ids\", nargs=\"+\","
+        },
+        {
+          "line": 360,
+          "text": "             help=\"Permanently delete already-archived task ids from the board\"),"
+        },
+        {
+          "line": 384,
+          "text": "        _arg(\"--kinds\","
+        },
+        {
+          "line": 385,
+          "text": "             help=\"Comma-separated event kinds to include (e.g. 'completed,blocked,gave_up,crashed,timed_out')\"),"
+        },
+        {
+          "line": 386,
+          "text": "        _arg(\"--interval\", type=float, default=0.5, help=\"Poll interval in seconds (default: 0.5)\"),"
+        },
+        {
+          "line": 387,
+          "text": "    ], help=\"Live-stream task_events to the terminal (Ctrl+C to exit)\"),"
+        },
+        {
+          "line": 388,
+          "text": "    _cmd(\"stats\", [_json_flag()], help=\"Per-status + per-assignee counts + oldest-ready age\"),"
+        },
+        {
+          "line": 389,
+          "text": "    _cmd(\"notify-subscribe\", ["
+        },
+        {
+          "line": 456,
+          "text": ""
+        },
+        {
+          "line": 457,
+          "text": "def build_parser(parent_subparsers: argparse._SubParsersAction) -> argparse.ArgumentParser:"
+        },
+        {
+          "line": 458,
+          "text": "    \"\"\"Attach the ``kanban`` subcommand tree; returns the ``kanban`` parser.\"\"\""
+        },
+        {
+          "line": 459,
+          "text": "    kanban_parser = parent_subparsers.add_parser("
+        },
+        {
+          "line": 460,
+          "text": "        \"kanban\","
+        },
+        {
+          "line": 461,
+          "text": "        help=\"Multi-profile collaboration board (tasks, links, comments)\","
+        }
+      ],
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban_parser.py",
+      "sha256": "bad2147005a85070a3a9444f25bed7d9f55132f1c98bc4f08befd48d7aeb4a97"
+    }
+  ],
+  "current_creation_handler_read_limit": {
+    "error_class": "ValueError",
+    "path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/kanban.py",
+    "size_bytes": 64755,
+    "status": "SOURCE_BOUND_NOT_BYPASSED",
+    "symlink": false
+  },
+  "current_upper_binding": [
+    {
+      "bytes": 10631,
+      "data": {
+        "authorization": {
+          "automatic_paid_retries": 0,
+          "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+          "native_max_calls": 63,
+          "parallel": 1,
+          "per_native_seconds": 240,
+          "research_caps": "Selected by genuine Hermes decision; original F/independent signature gates",
+          "scope": "Existing authorized finite Hermes governance, not research allocation",
+          "source": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/RECEIVED.md",
+            "sha256": "ad833bc90c05879a5a3b1c53ed99d0e48d5560533f041cea1db7060f5c7671a9"
+          }
+        },
+        "enabled": false,
+        "expires_at": "2026-10-02T07:27:28.466267+00:00",
+        "operating_resource_revision": {
+          "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+          "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d"
+        },
+        "schema_version": "research_settlement_receiver_v1"
+      },
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver.json",
+      "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd"
+    },
+    {
+      "bytes": 5848,
+      "data": {
+        "economic_allocation": false,
+        "expires_at": "2026-10-02T07:27:28.466267+00:00",
+        "limits": {
+          "additional_calls": 3,
+          "global_total": 63,
+          "historical_debits": 60,
+          "paid_retries": 0,
+          "parallel": 1
+        },
+        "main_selected_upper": {
+          "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/main-selected-upper.json",
+          "sha256": "40928125678bec56bb20b7e33ca0877ccbc4a05b4bf11b7bd76f7939dd832014"
+        },
+        "purposes": {
+          "acceptor": {
+            "control": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be",
+            "max_turns": 24,
+            "role": "acceptor",
+            "run_id": "a284815558cd9332687d-qual",
+            "seconds": 240,
+            "timeout": 270,
+            "wrapper_unit": "qf-settlement-a284815558cd9332687d4768.service"
+          },
+          "governance": {
+            "control": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be",
+            "max_turns": 24,
+            "role": "governance",
+            "run_id": "a284815558cd9332687d-gov",
+            "seconds": 240,
+            "timeout": 270,
+            "wrapper_unit": "qf-settlement-a284815558cd9332687d4768.service"
+          },
+          "qualification": {
+            "control": "09_configs/research_settlement_receiver_state/2a39ccec406039c3442c19ebfe99aa76149e37438bf44e32b019372d71894674/repairs/successor11-terminal-r7-20261001-qualification",
+            "max_turns": 24,
+            "role": "acceptor",
+            "run_id": "successor11-terminal-r7-20261001-engineering-qual",
+            "seconds": 240,
+            "timeout": 270,
+            "wrapper_unit": "qf-source-qualification-successor11-terminal-r7-20261001.service"
+          }
+        },
+        "quantity_basis": "MAIN_SELECTED_WITHIN_CONTINUING_OWNER_DELEGATION_NOT_OWNER_LITERAL",
+        "schema_version": "receiver_epoch_resource_r7_v1"
+      },
+      "matches_pointer": true,
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+      "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d"
+    },
+    {
+      "bytes": 10351,
+      "data": {
+        "development_governance": {
+          "enabled": true,
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+          "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+        },
+        "development_supply": {
+          "consumer_migration": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+            "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+          },
+          "enabled": true,
+          "initial_material": {
+            "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+            "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+          },
+          "initial_transport_admission_enabled": false,
+          "material_reopen_admission_enabled": false,
+          "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+          "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+        },
+        "schema_version": "governed_research_program_registry_v1"
+      },
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774"
+    },
+    {
+      "bytes": 4478,
+      "data": {
+        "caps": {
+          "max_economic_runs": 6,
+          "max_proposals": 12,
+          "max_worker_seconds": 14400
+        },
+        "child_caps": {
+          "max_economic_runs": 1,
+          "max_proposals": 2
+        },
+        "expires_at": "2026-09-26T20:41:29.012197+00:00",
+        "governance_decision": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/governance-correction/decision.json",
+          "sha256": "14b9924b99e1ff441959e9f90de6dd360d9e8200baa89a4df0bebc13b5f3bbbf"
+        },
+        "max_children": 6,
+        "no_refill": true,
+        "no_refund": true,
+        "owner_source": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/OWNER.received.txt",
+          "sha256": "17a978966deabb85f2bf33a8aed9c89071a11941a3ae5e81d0b657530335c0e6"
+        },
+        "schema_version": "research_development_parent_allocation_v2"
+      },
+      "matches_pointer": true,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+    }
+  ],
+  "object_expiries": [
+    {
+      "expired_at_readback": true,
+      "expires_at": "2026-10-07T04:00:00Z",
+      "object": "Source24 optional model",
+      "scope": "THIS_OBJECT_ONLY_NOT_ALL_PROJECT_RESOURCES",
+      "source": "/opt/quant-fabric/09_configs/hermes/kanban.db#t_9174d027/optional_model_contract"
+    },
+    {
+      "expired_at_readback": true,
+      "expires_at": "2026-10-07T13:49:29Z",
+      "object": "successor12 policy",
+      "scope": "THIS_OBJECT_ONLY_NOT_ALL_PROJECT_RESOURCES",
+      "source": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json"
+    },
+    {
+      "expired_at_readback": true,
+      "expires_at": "2026-10-02T07:27:28.466267+00:00",
+      "object": "receiver revision",
+      "scope": "THIS_OBJECT_ONLY_NOT_ALL_PROJECT_RESOURCES",
+      "source": "/opt/quant-fabric/09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json"
+    },
+    {
+      "expired_at_readback": true,
+      "expires_at": "2026-09-26T20:41:29.012197+00:00",
+      "object": "R48 parent",
+      "scope": "THIS_OBJECT_ONLY_NOT_ALL_PROJECT_RESOURCES",
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json"
+    }
+  ],
+  "old_probe_cost_and_hold": [
+    {
+      "acceptance_signed": false,
+      "completed": false,
+      "cost": "UNKNOWN",
+      "financial": "HELD",
+      "grant_effective": false,
+      "outbound_requests": 1,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-02/native-result.json",
+      "sha256": "26f8156dbd7dece9fa89b49f3a7748abe3405b8fd5248c99b808fa5857a437f0"
+    },
+    {
+      "acceptance_signed": false,
+      "completed": false,
+      "cost": "UNKNOWN",
+      "financial": "HELD",
+      "grant_effective": false,
+      "outbound_requests": 1,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/governance-migration-20261005-r1/attempt-03/native-result.json",
+      "sha256": "17baf6e697d96b6be50fde52cbd0905ae22dfb783b492e1033e8b30a810adf92"
+    }
+  ],
+  "original_engineering_review_resources": [
+    {
+      "billing_clause": "UNOBSERVED; existing project provider, no claim of zero cost",
+      "execution_or_actual_invoice_consumption": "UNKNOWN_NOT_INFERRED_FROM_INTENT",
+      "limits": {
+        "automatic_retries": 0,
+        "capture_timeout_seconds": 270,
+        "cpu_quota_percent": 40,
+        "economic_runs": 0,
+        "max_turns": 32,
+        "memory_mib": 768,
+        "native_sessions": 1,
+        "new_external_paid_services": 0,
+        "parallel": 1,
+        "run_seconds": 240
+      },
+      "new_object_scope_transfer": "NOT_AUTHORIZED_BY_SAME_MISSION_LABEL",
+      "purposes": [
+        "Independent supplemental R14 C4/C6 adjudication; no original H66 replay",
+        "Independent minimal deployed GitHub custody receiver review"
+      ],
+      "reserved_intent": {
+        "bytes": 402,
+        "data": {
+          "automatic_retry": false,
+          "economic_runs": 0,
+          "new_native_sessions_reserved": 1,
+          "old_native_debits_retained": 66,
+          "request_sha256": "aa79750e09945c0a9c91b3f2d2985f0cddfc02f76648dcc4640b679e7090b616",
+          "resource_sha256": "1e49024c1aa28b913a86c0b2886fe699e4a8a22ff37022f90a5e2ef970dc2810",
+          "schema": "same-mission-native-engineering-dispatch/1",
+          "unit": "qf-native-workflow-integration-review-20261003"
+        },
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/native-review/dispatch-intent.json",
+        "sha256": "667f62ce2889226f4489e24c71f910abf62519060c56ce66e719a397b6314a07"
+      },
+      "resource_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/review-resource.json",
+      "resource_sha256": "1e49024c1aa28b913a86c0b2886fe699e4a8a22ff37022f90a5e2ef970dc2810",
+      "scope": "workflow-integration-20261003-r1",
+      "unreserved_sessions_under_this_exact_resource": 0,
+      "zero_cash_verified": false
+    },
+    {
+      "billing_clause": "UNOBSERVED existing project provider",
+      "execution_or_actual_invoice_consumption": "UNKNOWN_NOT_INFERRED_FROM_INTENT",
+      "limits": {
+        "automatic_retries": 0,
+        "capture_timeout_seconds": 180,
+        "cpu_quota_percent": 40,
+        "economic_runs": 0,
+        "max_turns": 10,
+        "memory_mib": 768,
+        "native_sessions": 1,
+        "new_external_paid_services": 0,
+        "parallel": 1,
+        "run_seconds": 150
+      },
+      "new_object_scope_transfer": "NOT_AUTHORIZED_BY_SAME_MISSION_LABEL",
+      "purposes": "Review the material environment repair identified by the previous independent result, execute only the original C2 test and finish applicable qualification/signing",
+      "reserved_intent": {
+        "bytes": 394,
+        "data": {
+          "automatic_retry": false,
+          "economic_runs": 0,
+          "new_native_sessions_reserved": 1,
+          "old_native_debits_retained": 66,
+          "request_sha256": "eacfc45de91f342766fe2239d941b24afd2e601d035c5eeb2071833e359d607d",
+          "resource_sha256": "a1252b7db327b6d303d8e29a23e4d9fb2cace5c1f3ffc72f8e559a31cfd60f29",
+          "schema": "same-mission-native-engineering-dispatch/1",
+          "unit": "qf-native-r14-capacity-review-20261003"
+        },
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/capacity-native-review/dispatch-intent.json",
+        "sha256": "0c1de7262e048e8284e3f7a1665273eb0b435a8e68349fdf2e39aa6bfeb831ce"
+      },
+      "resource_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/capacity-resource.json",
+      "resource_sha256": "a1252b7db327b6d303d8e29a23e4d9fb2cace5c1f3ffc72f8e559a31cfd60f29",
+      "scope": "C6-capacity-qualification-completion-20261003",
+      "unreserved_sessions_under_this_exact_resource": 0,
+      "zero_cash_verified": false
+    },
+    {
+      "billing_clause": "cash_billing_unobserved=True",
+      "execution_or_actual_invoice_consumption": "UNKNOWN_NOT_INFERRED_FROM_INTENT",
+      "limits": {
+        "automatic_retries": 0,
+        "capture_timeout_seconds": 240,
+        "cpu_quota_percent": 40,
+        "economic_runs": 0,
+        "max_turns": 16,
+        "memory_mib": 768,
+        "native_sessions": 1,
+        "new_external_paid_services": 0,
+        "parallel": 1,
+        "run_seconds": 210
+      },
+      "new_object_scope_transfer": "NOT_AUTHORIZED_BY_SAME_MISSION_LABEL",
+      "purposes": null,
+      "reserved_intent": {
+        "bytes": 393,
+        "data": {
+          "automatic_retry": false,
+          "economic_runs": 0,
+          "new_native_sessions_reserved": 1,
+          "old_native_debits_retained": 66,
+          "request_sha256": "73137a896fd404378463a34977fe66a77359204d4740374e5d0e63552cfad61d",
+          "resource_sha256": "6bc071d1734154bc4de2a3c584b733486e766db0bdce5e0a9d4c23a5fddf22ed",
+          "schema": "same-mission-native-engineering-dispatch/1",
+          "unit": "qf-native-lease-scope-review-20261003"
+        },
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-native-review/dispatch-intent.json",
+        "sha256": "e97c72e1b59f360a697e60f08b60dd113445b925b7ab8ad8934c088a8ed73e30"
+      },
+      "resource_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/workflow-integration-20261003-r1/lease-resource.json",
+      "resource_sha256": "6bc071d1734154bc4de2a3c584b733486e766db0bdce5e0a9d4c23a5fddf22ed",
+      "scope": "durable-proof-selector transport-smoke isolation; no new economic experiment",
+      "unreserved_sessions_under_this_exact_resource": 0,
+      "zero_cash_verified": false
+    }
+  ],
+  "receiving_ticket": {
+    "assignee": null,
+    "caps": {
+      "Acceptance_signatures": 0,
+      "Registry_writes": 0,
+      "Root_changes": 0,
+      "Worker_executions": 0,
+      "additional_paid_spending_CNY": "0.00",
+      "automatic_retries": 0,
+      "dispatches": 0,
+      "engine_runs": 0,
+      "new_Provider_requests": 0,
+      "new_model_calls": 0,
+      "old_ticket_changes": 0
+    },
+    "current_claim": null,
+    "id": "t_0feef415",
+    "run_count": 0,
+    "scope": {
+      "API_revision": "R4-r2 pending_activation",
+      "API_source_sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+      "Worker_manifest_identity_hash": "52f2af0446829ceef9c198688a1eeeadd14e2c1b29115dd588c2f8d8bbc55fcd",
+      "Worker_manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+      "Worker_package_sha256": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+      "Worker_source_sha256": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+      "Worker_version": "1.1.23.144",
+      "batch": "g1g2-ascent-20260926",
+      "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+      "purpose": "Original Hermes applicable formal adjudication of exact API/Worker maintenance evidence and FT2026.9/cost deployment resource applicability; receiving only"
+    },
+    "source": "FRESH_GOVERNANCE.json#/tickets/t_0feef415",
+    "status": "blocked",
+    "window": {
+      "not_a_resource_grant_or_old_expiry_extension": true,
+      "not_before_utc": "2026-10-07T22:38:03.734513+00:00",
+      "receiving_only_until_utc": "2026-10-09T04:00:00Z"
+    }
+  },
+  "root": {
+    "constitution_source": {
+      "bytes": 8267,
+      "lines": [
+        {
+          "line": 6,
+          "text": "ROOT_TEXT_SEMANTICS=immutable durable constitution only"
+        },
+        {
+          "line": 7,
+          "text": "LIFECYCLE_FACT_SOURCE=current_root_package.json plus independently signed canonical acceptance"
+        },
+        {
+          "line": 8,
+          "text": "ROOT_TEXT_MUST_NOT_ASSERT_ITS_OWN_ACTIVE_OR_CANDIDATE_STATE=true"
+        },
+        {
+          "line": 11,
+          "text": "objective=maximize independent risk_adjusted fee_after information per wall_clock,compute_hour,model_token,and operating_cost"
+        },
+        {
+          "line": 12,
+          "text": "profitability_evidence=fee,slippage,funding,stress,capacity,point_in_time,independent_OOS,and authorization disciplined"
+        },
+        {
+          "line": 13,
+          "text": "forbidden_progress_proxies=task_count,trial_count,CPU_busy,model_calls,framework_count,version_number"
+        },
+        {
+          "line": 14,
+          "text": "engineering_success_is_not_alpha_success=true"
+        },
+        {
+          "line": 15,
+          "text": ""
+        },
+        {
+          "line": 16,
+          "text": "[AUTHORITY_AND_TOPOLOGY]"
+        },
+        {
+          "line": 17,
+          "text": "production_nodes=cloud-hub-01,local-01"
+        },
+        {
+          "line": 18,
+          "text": "retired_node=local-02 append_only historical audit only"
+        },
+        {
+          "line": 19,
+          "text": "Hub_role=light canonical owner,formal task issuer,risk gate,evidence absorber,decision owner,report owner"
+        },
+        {
+          "line": 20,
+          "text": "local_01_role=bounded heavy research and deterministic validation worker"
+        },
+        {
+          "line": 23,
+          "text": "canonical_single_writer=true"
+        },
+        {
+          "line": 24,
+          "text": "canonical_owner=cloud-hub-01 / Hermes"
+        },
+        {
+          "line": 25,
+          "text": "second_global_scheduler_owner=FORBIDDEN"
+        },
+        {
+          "line": 26,
+          "text": "second_evidence_truth_source=FORBIDDEN"
+        },
+        {
+          "line": 28,
+          "text": "[CANONICAL_AND_LINEAGE]"
+        },
+        {
+          "line": 29,
+          "text": "canonical_transaction_core=/opt/quant-fabric/10_scripts/v8_canonical_kernel.py"
+        },
+        {
+          "line": 30,
+          "text": "canonical_database=/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3"
+        },
+        {
+          "line": 33,
+          "text": "root_transition_requires=integrity ok,pending outbox zero,exact projection allowlist,parent writable,and atomic pointer mutation"
+        },
+        {
+          "line": 34,
+          "text": "root_activation_requires=independent P0+P1+P2 review and protected canonical acceptance"
+        },
+        {
+          "line": 35,
+          "text": "root_activation_cannot_change=verified_positive,forward_candidate,live_small,authorization_scope,capital"
+        },
+        {
+          "line": 36,
+          "text": "human_mirror=NON_CANONICAL_READ_ONLY"
+        },
+        {
+          "line": 38,
+          "text": "[ROOT_HYGIENE]"
+        },
+        {
+          "line": 39,
+          "text": "root_contains=durable mission,authority,invariants,contracts,forbidden actions,activation and rollback rules"
+        },
+        {
+          "line": 40,
+          "text": "root_excludes=lifecycle state,current counters,current PID,current worker hashes,current task IDs,current economic result and mutable next action"
+        },
+        {
+          "line": 41,
+          "text": "runtime_truth_source=canonical runtime,formal task/result/evidence,and signed current projections"
+        },
+        {
+          "line": 42,
+          "text": "lifecycle_truth_source=current_root_package.json and canonical root transition event"
+        },
+        {
+          "line": 43,
+          "text": "historical_root_text=append_only audit and rollback input,never current runtime truth by itself"
+        },
+        {
+          "line": 47,
+          "text": "maintenance_and_incident_producer=self_operating_daemon"
+        },
+        {
+          "line": 48,
+          "text": "authorized_engineering_producer=formal immutable delivery only"
+        },
+        {
+          "line": 49,
+          "text": "single_task_admission_owner=safe_task_ingestion_v7"
+        },
+        {
+          "line": 50,
+          "text": "multiple_explicit_producers_are_not_multiple_canonical_owners=true"
+        },
+        {
+          "line": 51,
+          "text": "task_admission_requires=downstream consumer,novelty identity,expected information value,bounded cost,risk class,expiry,execution node,and evidence contract"
+        },
+        {
+          "line": 61,
+          "text": "economic_evidence_is_expected_only_after=value_bearing task admission"
+        },
+        {
+          "line": 62,
+          "text": "wait_requires=reason,current bottleneck,automatic or explicit reopen conditions,and next check owner"
+        },
+        {
+          "line": 63,
+          "text": "sample_wait_reopens_on=pre_registered sample threshold,changed data identity,eligible untested operator,incident,authorization change,or scheduled time gate"
+        },
+        {
+          "line": 64,
+          "text": "unchanged_data_and_unmet_sample=no model task,no deterministic validation,no synthetic evidence freshness task"
+        },
+        {
+          "line": 65,
+          "text": "idle_without_explained_wait_or_next_action=governance defect"
+        },
+        {
+          "line": 66,
+          "text": ""
+        },
+        {
+          "line": 82,
+          "text": "[DATA_SOURCE_RESILIENCE]"
+        },
+        {
+          "line": 83,
+          "text": "market_data_requires=official or explicitly governed source,point_in_time semantics,content hash,timestamp identity,and bounded retention"
+        },
+        {
+          "line": 84,
+          "text": "external_429_or_418_requires=persisted circuit with Retry-After or server ban horizon and zero request while open"
+        },
+        {
+          "line": 93,
+          "text": ""
+        },
+        {
+          "line": 94,
+          "text": "[RESOURCE_AND_TOOL_POLICY]"
+        },
+        {
+          "line": 95,
+          "text": "Hub_heavy_model_or_backtest=FORBIDDEN"
+        },
+        {
+          "line": 97,
+          "text": "cheap_first=true"
+        },
+        {
+          "line": 98,
+          "text": "new_framework_requires=measured independent information gain above migration,resource,security,and maintenance cost"
+        },
+        {
+          "line": 99,
+          "text": "new_database_without_unique_consumer=REJECTED"
+        },
+        {
+          "line": 102,
+          "text": "new_backtest_framework_without_material_net_value=REJECTED"
+        },
+        {
+          "line": 103,
+          "text": "retained_stack=Hermes Agent,QuantFabric THIN,DeepSeek Harness,Freqtrade,V8 transaction kernel,append_only evidence"
+        },
+        {
+          "line": 104,
+          "text": ""
+        },
+        {
+          "line": 106,
+          "text": "all_transport,schema,admission,model,data,envelope,and_economic_failures=append_only visible"
+        },
+        {
+          "line": 107,
+          "text": "failure_actions=RETRY_AFTER_CAUSE_CHANGE,REJECT,COLD,REFORMULATE_ORTHOGONAL,WAIT_FOR_SAMPLE,ENGINEERING_DEMAND"
+        },
+        {
+          "line": 108,
+          "text": "same_failure_without_changed_cause=deduplicate and backoff"
+        },
+        {
+          "line": 109,
+          "text": "failure_memory_must_influence=next hypothesis,task admission,resource priority,or reopen condition"
+        },
+        {
+          "line": 110,
+          "text": "false_success=stderr error with empty or invalid structured result is failure"
+        },
+        {
+          "line": 122,
+          "text": "funding,withdrawal,live_small,live,leverage,risk expansion,and credential expansion=HUMAN_RESERVED"
+        },
+        {
+          "line": 123,
+          "text": "engineering_or_model_success_cannot_authorize_trading=true"
+        },
+        {
+          "line": 124,
+          "text": "current_trading_state=read from canonical gate at decision time,never this root text"
+        },
+        {
+          "line": 127,
+          "text": "success=more independent fee_after information with fewer low_value tasks,less source abuse,one canonical lineage,and no economic discipline regression"
+        },
+        {
+          "line": 128,
+          "text": "failure=version inflation,synthetic evidence churn,threshold relaxation,hidden outcome leakage,duplicate owner,unbounded retry,or trading gate inflation"
+        }
+      ],
+      "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+    },
+    "pointer_source": {
+      "bytes": 3236,
+      "data": {
+        "boundary": "Root activation does not create verified_positive, forward_candidate, live_small, fund, credential, or trading authorization.",
+        "canonical_acceptance": {
+          "acceptance_path": "/opt/quant-fabric/15_hub_acceptance/955005a263f9e9d550d0fd6f0128c7738ced989694aec07241f5fdc756e510c9.5190a19333e843819a810950c335bfba.json",
+          "acceptance_sha256": "62dde4b993361b5041f3ca5915e7ce5085ae2ef645f3fff28a9768b86d1c570e",
+          "decision": "ACCEPTED_WITH_NOTES",
+          "delivery_id": "v9_value_admission_source_resilience_20260824",
+          "delivery_identity": "955005a263f9e9d550d0fd6f0128c7738ced989694aec07241f5fdc756e510c9",
+          "manifest_sha256": "eb30e7d9a2ad36265621d11c87562ef034b941784215bcd77d2909aace43adfc",
+          "reviewed_at": "2026-08-24T15:50:31.712947+00:00",
+          "reviewed_by": "cloud-hub-01 / Hermes"
+        },
+        "canonical_finalization_status": "HERMES_SIGNED_ACCEPTED",
+        "canonical_owner": "cloud-hub-01 / Hermes",
+        "canonical_transaction_core": {
+          "database": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+          "projection_mode": "append_only_jsonl_compatibility_projection",
+          "schema_version": "v8.0.1",
+          "writer": "/opt/quant-fabric/10_scripts/v8_canonical_kernel.py"
+        },
+        "engineering_autonomy": {
+          "completion": 0.68,
+          "grade": "F7_PARTIAL",
+          "trading_gate_authority": false
+        },
+        "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+        "revision": "V9-R1-20260824",
+        "schema_version": "quant-fabric-active-root-pointer-v9",
+        "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+        "version": "V9"
+      },
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d"
+    }
+  },
+  "schema": "resource-reception-b1/key-terms/1",
+  "snapshot_sources": [
+    {
+      "bytes": 72224,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/FRESH_GOVERNANCE.json",
+      "sha256": "e783c22e6dd43df7114a6bb92b39175bcb7582e8b97bd2a63aea11bbc14edda8"
+    },
+    {
+      "bytes": 15746,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/CLOUD_LIVE_CONTEXT_OBSERVED_B1.json",
+      "sha256": "36b70597806270bccaaaa6bbb6e82b15beb6eea49332891a39481caa31491699"
+    }
+  ],
+  "snapshot_times": {
+    "cloud": "2026-10-08T18:02:34.164487+00:00",
+    "fresh": "2026-10-08T15:37:18.529761+00:00"
+  }
+}
