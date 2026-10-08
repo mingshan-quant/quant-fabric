@@ -1,0 +1,67 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "parent_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "new_task": false,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_costs": "UNKNOWN",
+  "routing_actual": "NOT_EXPOSED",
+  "schema": "qf_cloud_maintenance_result_received_v1",
+  "recorded_at_utc": "2026-10-08T04:13:51.692747+00:00",
+  "event": "Main148 maintenance004",
+  "evidence_origin": "CURRENT_PARENT_DELEGATION",
+  "evidence_status": "MAIN_REPORTED_RECEIVED_BY_CLOUD_NOT_CLOUD_ONSITE_REEXECUTION",
+  "onsite_git_commit": null,
+  "onsite_git_commit_status": "MAIN_FIXED_RECEIPT_PENDING_PUBLICATION",
+  "reported": {
+    "worker_generation": "148",
+    "activation_task": "129 completed",
+    "natural_lease_seconds": 184.698,
+    "lease_checkpoints": 18,
+    "claim_bjt": "2026-10-08T11:55:42+08:00",
+    "success_bjt": "2026-10-08T11:56:16+08:00",
+    "canonical": 6304,
+    "result": "VERIFIED/fence",
+    "versions": [
+      "2026.8",
+      "2026.9"
+    ],
+    "rows": [
+      96,
+      384,
+      1536
+    ],
+    "repeats": [
+      0,
+      1
+    ],
+    "native_engine_groups_per_version": 6,
+    "equal_comparisons": 36,
+    "windows_job_active_processes": 0,
+    "stored_ack_count": 2,
+    "archive": {
+      "size_bytes": 5861812,
+      "sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9"
+    },
+    "result_json": {
+      "size_bytes": 7033,
+      "sha256": "35bc7854cb3d57636da002d9a9b0925c9fbbe936dfafaf52d34e7a2e0e631ba7"
+    }
+  },
+  "scope": "FIXED_SYNTHETIC_ENGINE_ENGINEERING_COMPARISON_NOT_ECONOMIC_RESULT",
+  "cloud_this_turn": {
+    "engine_runs": 0,
+    "sdk_runs": 0,
+    "provider_calls": 0,
+    "research_requests": 0,
+    "production_changes": 0,
+    "previous_suites_rerun": false
+  },
+  "state_effect": "RECEIPT_ONLY_NO_RUNTIME_OR_RESEARCH_GATE_MUTATION",
+  "supersession": "New reported 004 result does not alter original 003 failure or frozen r4 author manifest."
+}
