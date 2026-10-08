@@ -1,0 +1,18 @@
+{
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "0711d6a640a23c8b6831991c20d760f94a031377",
+  "delivery_identity": "56c76b82ce094301a95a41d45726bb08a81339395db541900f38cbf1db9b8606",
+  "economic_evidence_created": false,
+  "independent_acceptance": false,
+  "manifest_sha256": "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0",
+  "packet_commit": "2c3c897caf69ab82fc80f3a51110c4c53410c8fb",
+  "producer": "cloud-hub-01",
+  "production_execution": false,
+  "received_at_utc": "2026-10-08T04:00:20.745994+00:00",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "schema": "quant-fabric/hub-github-custody-receipt/1",
+  "status": "STAGED_VERIFIED_NOT_ACCEPTED",
+  "task_id": "freqtrade-core-child-bridge-r4-custody-20261008",
+  "verified_files": 17
+}

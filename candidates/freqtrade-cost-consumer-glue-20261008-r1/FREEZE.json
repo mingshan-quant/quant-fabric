@@ -1,0 +1,102 @@
+{
+  "schema": "qf_main_cost_consumer_glue_candidate_r1",
+  "status": "OFFLINE_CANDIDATE_REQUIRES_INDEPENDENT_REVIEW",
+  "baseline_commit": "cd344e5174198f401ff07f39bcf323b9f97d1135",
+  "baseline_client_sha256": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+  "baseline_native_artifact_sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c",
+  "unchanged_core_sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+  "cloud_interface_commit": "6c1b3b29ce346a3104ed2055e8e96bf75ebcce1b",
+  "cloud_payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+  "cloud_metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+  "cloud_manifest_sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e",
+  "files": {
+    "runtime/worker/qf_freqtrade_cost_consumer.py": {
+      "sha256": "68fbaf88460379fe8084af471da4b1e653697eea29b215a526fb088ae4c2f8e1",
+      "size_bytes": 20928
+    },
+    "runtime/worker/local_worker_client.py": {
+      "sha256": "e74d335d4867ea4b26ae7bd35f240810930b461d4032e562e3452931878c8127",
+      "size_bytes": 668714
+    },
+    "runtime/worker/qf_native_execution_artifact.py": {
+      "sha256": "24fc10f3c271826d143c40b0b74d3a9433ec07bb80d14fba408c9f3497d3a4fc",
+      "size_bytes": 13929
+    },
+    "tests/test_freqtrade_cost_consumer.py": {
+      "sha256": "4f0debd0f6a7e559335819d138c1ed48954cbf5964dcd252e6c36ba6cff1cc2f",
+      "size_bytes": 26443
+    }
+  },
+  "fixtures": {
+    "fixtures/qf_native_cashflow_v2.py": {
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "size_bytes": 10552
+    },
+    "fixtures/qf_native_execution_contract.py": {
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "size_bytes": 19283
+    },
+    "fixtures/synthetic_export.json": {
+      "sha256": "71472400283b81f5bdada3c06cd8bf54c5e0c42d4cb7264ba762d5bad4e46bb8",
+      "size_bytes": 3442
+    },
+    "interface/ADOPTION.md": {
+      "sha256": "9188bc628a3b2c277867bb5e704f00d33da1255ee5eceff4d590ad272d51d48f",
+      "size_bytes": 3980
+    },
+    "interface/ADOPTION_INTERFACE.json": {
+      "sha256": "c806ffb1fa0127aa96524a3aec8b607894a676b04395e85f7e47a2f23156794b",
+      "size_bytes": 9328
+    },
+    "preimages/qf_native_execution_artifact.py": {
+      "sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c",
+      "size_bytes": 13197
+    }
+  },
+  "worker148_package": {
+    "sha256": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+    "size_bytes": 1374608
+  },
+  "cloud_manifest_verified": true,
+  "cloud_originals_exact_git_bytes": true,
+  "candidate_path_basis": {
+    "package_member": "freqtrade-staged/original-install-receipt.json",
+    "member_sha256": "b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f",
+    "candidate_path": "D:\\quant-fabric\\freqtrade-candidates\\2026.9-e31076b6e307a26c14a7-onsite-001",
+    "phase": "CANDIDATE_READY_NOT_ACTIVATED",
+    "request_identity": "e31076b6e307a26c14a7cf6df12bdfb4992a5f3aea2f8199a6219513cd0a1506"
+  },
+  "head_observed": "c06d9ec249a62ecf6ebc08355189ead9b4e19b9f",
+  "tests": {
+    "command": "python3 -B tests/test_freqtrade_cost_consumer.py --fixtures '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cost-consumer-glue-r1/fixtures' --worker-package '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.148.zip' --preimages '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cost-consumer-glue-r1/preimages'",
+    "cwd": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+    "python": "3.13.3",
+    "passed": 28,
+    "failed": 0,
+    "elapsed_seconds": 1.035,
+    "scope": "Synthetic offline contract/custody/client legacy regression only; no engine imports or execution",
+    "log": "tests.log"
+  },
+  "candidate_material": {
+    "tracked_changes": "candidate/tracked.patch",
+    "new_module": "candidate/qf_freqtrade_cost_consumer.py",
+    "new_tests": "candidate/test_freqtrade_cost_consumer.py",
+    "reconstruct_from": "baseline_commit, apply tracked.patch, place new module and tests at files[] paths; verify SHA256 before review"
+  },
+  "production_actions": 0,
+  "external_calls": 0,
+  "engine_runs": 0,
+  "task_dispatches": 0,
+  "version_bump": false,
+  "commit_by_author": false,
+  "financial_status": "HELD",
+  "formal_acceptance": false,
+  "runtime_authorization": false,
+  "remaining": [
+    "Trusted same-native-CLI capture hook not connected; new execution requests explicitly UNKNOWN before legacy engine",
+    "Genuine same-task native CLI originals and authenticated source custody/receipt not supplied in this task",
+    "Actual package must contain both exact additive Cloud provider bytes; no deployment/package rewrite in this turn",
+    "Caller must authenticate original task/claim/generation/package/request/summary/window and receipt ownership outside pure helper",
+    "40MiB capsule bound is a local parser bound, not a measured transport/resource grant"
+  ]
+}

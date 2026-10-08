@@ -1,0 +1,70 @@
+{
+  "schema": "qf_fixed_cost_glue_r1_archive_v1",
+  "status": "CANDIDATE_NOT_DEPLOYED",
+  "author_fixed_freeze": "ce7c732ac4751f4d98a709a2865c1cc3855d6f946440e5a1acc2a37f32737da5",
+  "files": [
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/REPORT.md",
+      "bytes": 9792,
+      "sha256": "417d94241d9221d1af9d1fcdec3a5b8f5fad683cf6dfa94d9fb1cd04a7282b74"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/FREEZE.json",
+      "bytes": 5506,
+      "sha256": "ce7c732ac4751f4d98a709a2865c1cc3855d6f946440e5a1acc2a37f32737da5"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/tests.log",
+      "bytes": 3853,
+      "sha256": "49b2ff9d350a3f007a94ca9df9cfe0bdbce1467188ab92989126a36f67f651b4"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/candidate/tracked.patch",
+      "bytes": 4289,
+      "sha256": "3447af74e3d2719b54c7becbccb43222d91ebfbee9d750b54668d581719ff2bc"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/candidate/qf_freqtrade_cost_consumer.py",
+      "bytes": 20928,
+      "sha256": "68fbaf88460379fe8084af471da4b1e653697eea29b215a526fb088ae4c2f8e1"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/candidate/test_freqtrade_cost_consumer.py",
+      "bytes": 26443,
+      "sha256": "4f0debd0f6a7e559335819d138c1ed48954cbf5964dcd252e6c36ba6cff1cc2f"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/fixtures/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/fixtures/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/fixtures/synthetic_export.json",
+      "bytes": 3442,
+      "sha256": "71472400283b81f5bdada3c06cd8bf54c5e0c42d4cb7264ba762d5bad4e46bb8"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/interface/ADOPTION.md",
+      "bytes": 3980,
+      "sha256": "9188bc628a3b2c277867bb5e704f00d33da1255ee5eceff4d590ad272d51d48f"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/interface/ADOPTION_INTERFACE.json",
+      "bytes": 9328,
+      "sha256": "c806ffb1fa0127aa96524a3aec8b607894a676b04395e85f7e47a2f23156794b"
+    },
+    {
+      "path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/preimages/qf_native_execution_artifact.py",
+      "bytes": 13197,
+      "sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c"
+    }
+  ],
+  "active_148_not_replaced": true,
+  "new_economic_evidence": 0,
+  "source_producer_r2": "SEPARATE_IN_PROGRESS"
+}

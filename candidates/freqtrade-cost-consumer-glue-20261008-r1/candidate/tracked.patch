@@ -1,0 +1,75 @@
+diff --git a/runtime/worker/local_worker_client.py b/runtime/worker/local_worker_client.py
+index b561770..4387b1d 100755
+--- a/runtime/worker/local_worker_client.py
++++ b/runtime/worker/local_worker_client.py
+@@ -8889,11 +8889,12 @@ class {class_name}(IStrategy):
+             "evidence_validated": False,
+         }
+ 
+-    def _extract_backtest_metrics(self, export_data, strategy_name, pair, timeframe, timerange, result_file, backtest, params):
++    def _extract_backtest_metrics(self, export_data, strategy_name, pair, timeframe, timerange, result_file, backtest, params, *, observed_cost_runtime=None):
+         cashflow_report = None
+-        if params.get("require_trade_cashflows"):
+-            from qf_research_cashflow import build_cashflow_evidence
+-            cashflow_report = build_cashflow_evidence(export_data, strategy_name, params)
++        from qf_freqtrade_cost_consumer import dispatch_cashflow, requested
++        if params.get("require_trade_cashflows") or requested(params):
++            cashflow_report = dispatch_cashflow(export_data, strategy_name, params,
++                                                runtime=observed_cost_runtime)
+             if not cashflow_report["complete"]:
+                 # Do not send malformed trades through the permissive legacy
+                 # parser or turn an incomplete export into valid zero trades.
+@@ -9286,6 +9287,11 @@ class {class_name}(IStrategy):
+         return result
+ 
+     def _run_structured_backtest(self, task_id, params, strategy_name=None, strategy_path=None, parameter_set=None):
++        from qf_freqtrade_cost_consumer import requested, execution_held
++        if requested(params):
++            # No actual same-CLI source recorder is connected to the legacy launcher.
++            # Do not reinterpret request/profile constants as measured runtime identity.
++            return execution_held()
+         initial_balance = params.get("initial_balance")
+         if "initial_balance" in params:
+             try:
+@@ -13149,6 +13155,16 @@ $process_rows = @(
+         self._release_instance_lock()
+         self.logger.info("Worker stopped")
+ 
++    def _consume_versioned_cost_originals(self, capsule_raw, *, original_authority, stored_receipt):
++        """Trusted custody caller only, not a task-param or execution dispatch entry.
++
++        Hub authenticates the same original authority/receipt and calls the same
++        artifact consumer. Recovery never substitutes this Worker's new generation.
++        """
++        from qf_native_execution_artifact import recover_versioned_cost_capsule
++        return recover_versioned_cost_capsule(capsule_raw, original_authority=original_authority,
++                                             original_receipt=stored_receipt)
++
+     def _execute_normal_run_source_recovery(self, task_id, params, task=None):
+         from qf_normal_run_source_recovery import (
+             CAPSULE_TYPE, recover_sources, require, validate_request,
+diff --git a/runtime/worker/qf_native_execution_artifact.py b/runtime/worker/qf_native_execution_artifact.py
+index facf42a..9c49aec 100644
+--- a/runtime/worker/qf_native_execution_artifact.py
++++ b/runtime/worker/qf_native_execution_artifact.py
+@@ -242,3 +242,20 @@ def recompute_native_execution(capsule_raw, params, summary, expected_run_second
+     report['conformant'] = (params.get('require_native_execution_contract_v1') is True and
+         len(report['checks']) == 8 and all(value['quality'] == 'MATCH' for value in report['checks'].values()))
+     return report
++
++
++def make_versioned_cost_capsule(*args, **kwargs):
++    """Explicit v2 source envelope; the strict v1 API above is unchanged."""
++    from qf_freqtrade_cost_consumer import make_capsule_v2
++    return make_capsule_v2(*args, **kwargs)
++
++
++def recompute_versioned_cost_capsule(raw, *, authority, receipt):
++    """Worker and Hub use this identical original-source consumer."""
++    from qf_freqtrade_cost_consumer import recompute_v2
++    return recompute_v2(raw, authority=authority, receipt=receipt)
++
++
++def recover_versioned_cost_capsule(raw, *, original_authority, original_receipt):
++    from qf_freqtrade_cost_consumer import recover_v2
++    return recover_v2(raw, original_authority=original_authority, original_receipt=original_receipt)

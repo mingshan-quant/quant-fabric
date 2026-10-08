@@ -1,0 +1,33 @@
+test_capsule_preserves_full_native_archive_originals (__main__.CostTests.test_capsule_preserves_full_native_archive_originals) ... ok
+test_capture_context_needs_no_future_receipt_and_never_imports_engine (__main__.CostTests.test_capture_context_needs_no_future_receipt_and_never_imports_engine) ... ok
+test_client_legacy_metrics_behavior_and_untouched_methods (__main__.CostTests.test_client_legacy_metrics_behavior_and_untouched_methods) ... ok
+test_client_summary_missing_observation_cannot_use_permissive_parser (__main__.CostTests.test_client_summary_missing_observation_cannot_use_permissive_parser) ... ok
+test_cloud_native_v2_remains_unqualified (__main__.CostTests.test_cloud_native_v2_remains_unqualified) ... ok
+test_each_external_authority_field_cannot_be_substituted (__main__.CostTests.test_each_external_authority_field_cannot_be_substituted) ... ok
+test_each_member_corruption_is_rejected_even_with_stored_ack (__main__.CostTests.test_each_member_corruption_is_rejected_even_with_stored_ack) ... ok
+test_exact_observed_dispatch_and_request_binding (__main__.CostTests.test_exact_observed_dispatch_and_request_binding) ... ok
+test_foreign_claim_observation_is_rejected_even_with_updated_hash (__main__.CostTests.test_foreign_claim_observation_is_rejected_even_with_updated_hash) ... ok
+test_invalid_authority_not_a_capsule_self_declaration (__main__.CostTests.test_invalid_authority_not_a_capsule_self_declaration) ... ok
+test_json_duplicate_keys_and_bool_receipt_sizes_rejected (__main__.CostTests.test_json_duplicate_keys_and_bool_receipt_sizes_rejected) ... ok
+test_legacy_arithmetic_unchanged_and_request_not_mutated (__main__.CostTests.test_legacy_arithmetic_unchanged_and_request_not_mutated) ... ok
+test_legacy_capsule_and_functions_remain_strict (__main__.CostTests.test_legacy_capsule_and_functions_remain_strict) ... ok
+test_malformed_new_selectors_never_start_legacy_engine (__main__.CostTests.test_malformed_new_selectors_never_start_legacy_engine) ... ok
+test_metadata_and_audit_not_accept_unknown_or_extra_secret_fields (__main__.CostTests.test_metadata_and_audit_not_accept_unknown_or_extra_secret_fields) ... ok
+test_missing_extra_duplicate_and_traversal_members (__main__.CostTests.test_missing_extra_duplicate_and_traversal_members) ... ok
+test_native_metadata_drift_is_not_adopted (__main__.CostTests.test_native_metadata_drift_is_not_adopted) ... ok
+test_native_stats_mismatch_not_masked_by_filtered_snapshot (__main__.CostTests.test_native_stats_mismatch_not_masked_by_filtered_snapshot) ... ok
+test_new_client_metrics_attach_exact_cloud_v2_report (__main__.CostTests.test_new_client_metrics_attach_exact_cloud_v2_report) ... ok
+test_provider_byte_drift_and_namespace_conflict (__main__.CostTests.test_provider_byte_drift_and_namespace_conflict) ... ok
+test_provider_missing_and_symlink_rejected (__main__.CostTests.test_provider_missing_and_symlink_rejected) ... ok
+test_raw_malformed_inputs_fail_closed (__main__.CostTests.test_raw_malformed_inputs_fail_closed) ... ok
+test_source_tampering_cannot_be_resigned_into_profile (__main__.CostTests.test_source_tampering_cannot_be_resigned_into_profile) ... ok
+test_strict_stored_ack_required (__main__.CostTests.test_strict_stored_ack_required) ... ok
+test_summary_mismatch_not_pass_with_resigned_authority (__main__.CostTests.test_summary_mismatch_not_pass_with_resigned_authority) ... ok
+test_unknown_native_cost_is_not_zero (__main__.CostTests.test_unknown_native_cost_is_not_zero) ... ok
+test_worker_hub_recovery_exact_same_finite_result (__main__.CostTests.test_worker_hub_recovery_exact_same_finite_result) ... ok
+test_worker_process_cannot_substitute_profile_for_observation (__main__.CostTests.test_worker_process_cannot_substitute_profile_for_observation) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 1.035s
+
+OK

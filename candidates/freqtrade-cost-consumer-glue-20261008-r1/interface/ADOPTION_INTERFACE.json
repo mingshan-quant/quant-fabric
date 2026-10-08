@@ -1,0 +1,182 @@
+{
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "parent_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "new_task": false,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_costs": "UNKNOWN",
+  "routing_actual": "NOT_EXPOSED",
+  "schema": "qf_freqtrade_adoption_interface_definition_v1",
+  "status": "EXISTING_FINITE_CONSUMERS_AVAILABLE_MAIN_GLUE_AND_APPLICABLE_ACCEPTANCE_NOT_CONFIRMED",
+  "executable": false,
+  "runtime_authorization": false,
+  "resource_allocation": false,
+  "source_change_needed_this_turn": false,
+  "code_change_reason": "No new Cloud arithmetic defect shown by 004. Published Main consumer seam differs from existing versioned APIs.",
+  "reusable_cashflow_delivery": {
+    "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+    "metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+    "manifest_path": "evidence/freqtrade-cashflow-v2-r1-20261007/delivery-manifest.json",
+    "manifest_sha256": "65071139d3b2c8f5a4efda93a5a52d8749f16f3660fdca6eb84acc637829f86e",
+    "total_files": 14,
+    "total_bytes": 232182,
+    "runtime_files": [
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker/qf_native_cashflow_v2.py",
+        "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+        "git_blob": "46b033698534731afc12df98812ceb1dd69a3569",
+        "size_bytes": 10552,
+        "remote_readback_this_turn": "EXACT_UTF8_CONTENT_AND_BLOB_MATCH"
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker/qf_native_execution_contract.py",
+        "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+        "git_blob": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+        "size_bytes": 19283,
+        "remote_readback_this_turn": "EXACT_UTF8_CONTENT_AND_BLOB_MATCH"
+      }
+    ],
+    "required_loaded_arithmetic": {
+      "module": "qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "original_frozen_source": "evidence/freqtrade-cashflow-v2-r1-20261007/tests/freqtrade_cashflow_v2_r1/fixtures/legacy_cashflow.py"
+    },
+    "main_transport_adapter": {
+      "commit": "2c885a7ed6f7306d0e83f0dd10404f51a777f6dc",
+      "path": "evidence/freqtrade-onsite-intake-20261008/cashflow-v2-r1.json",
+      "git_blob": "698147589b98ef6fe4bbf9b01b81a3b6b17a0e4d",
+      "scope": "engineering_custody_only"
+    }
+  },
+  "reusable_core_delivery": {
+    "payload_commit": "2c3c897caf69ab82fc80f3a51110c4c53410c8fb",
+    "metadata_commit": "0711d6a640a23c8b6831991c20d760f94a031377",
+    "manifest_path": "evidence/freqtrade-core-child-bridge-r4-20261008/delivery-manifest.json",
+    "manifest_sha256": "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0",
+    "role": "Engineering comparison; not a substitute formal cashflow request or native CLI source capsule"
+  },
+  "new_cost_request": {
+    "require_trade_cashflows": true,
+    "freqtrade_version": "2026.9",
+    "cashflow_contract_exact_fixed_fields": {
+      "schema": "cashflow_evidence_v2",
+      "evidence_class": "development",
+      "freqtrade_version": "2026.9",
+      "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+      "amount_semantics": "freqtrade_base_currency",
+      "position_model": "single_entry_single_exit",
+      "export_order_profile": "native_bt_data_columns_minified",
+      "funding_basis": "native_signed_trade_aggregate_positive_income_added_once"
+    },
+    "cashflow_contract_additional_exact_keys": [
+      "market_type",
+      "stake_currency",
+      "max_trades",
+      "fee_rate_per_leg",
+      "slippage",
+      "preregistered_stress"
+    ],
+    "slippage_exact_keys": [
+      "open_rate",
+      "close_rate"
+    ],
+    "stress_exact_keys": [
+      "registration_id",
+      "open_slippage_rate",
+      "close_slippage_rate",
+      "additional_fee_rate",
+      "adverse_funding_rate_once"
+    ],
+    "variable_values": "From the applicable frozen future request/cost contract; this definition supplies no new rates, caps or resource.",
+    "old_request_rewrite": false
+  },
+  "runtime_identity_required": {
+    "freqtrade_version": "2026.9",
+    "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+    "trade_model_sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6",
+    "exchange_sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+    "backtesting_sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+    "freqtradebot_sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294"
+  },
+  "execution_contract_exact": {
+    "freqtrade_version": "2026.9",
+    "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+    "trade_model_sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6",
+    "exchange_sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+    "backtesting_sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+    "freqtradebot_sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294",
+    "schema": "qf_native_execution_contract_v3",
+    "cashflow_schema": "cashflow_evidence_v2"
+  },
+  "pure_apis": {
+    "cashflow": "build_cashflow_evidence_v2(export, strategy, params, *, runtime_version, runtime_identity)",
+    "native": "check_execution_v3(export, metadata, params, strategy, embedded_strategy, runtime_version, *, execution_contract, runtime_identity, summary=None, expected_run_seconds=None)"
+  },
+  "minimal_main_owned_seams": [
+    {
+      "role": "SUMMARY_COST_DISPATCH",
+      "action": "Select the explicit 2026.9 schema2 request before legacy summarization; attach the actual v2 report. Keep legacy 2026.8 path unchanged."
+    },
+    {
+      "role": "SOURCE_AUDIT_AND_CAPSULE",
+      "action": "Version the source envelope for same-task actual installation/runtime identity plus original stats, metadata, embedded strategy and execution window; preserve v1 audit key scope. Do not copy identity from task claims or the engineering comparison profile as observation."
+    },
+    {
+      "role": "PAIRED_RECOMPUTE",
+      "action": "Use explicit check_execution_v3 in the applicable Worker/Hub recomputation branch with actual bound runtime_identity and exact execution_contract; require source receipt and original summary equality. check_execution_v2 remains facts-only."
+    },
+    {
+      "role": "VERSIONED_RECOVERY",
+      "action": "Retain runtime/workspace/archive/schema identity through recovery and artifact recomputation; old 2026.8 original requests remain on their strict entry."
+    }
+  ],
+  "native_required_check_groups": [
+    "strategy_bytes_and_metadata",
+    "runtime_version_consistency_only",
+    "requested_dimensions",
+    "time_units_and_windows",
+    "resolved_settings",
+    "balance_agreement",
+    "trade_dimensions",
+    "result_binding"
+  ],
+  "finite_validation": "All eight groups MATCH and cashflow status VALID, valid=True, complete=True; actual source/task/archive receipt and applicable acceptance independently required. Pure output is never economic admission.",
+  "cost_semantics": "Native signed trade funding aggregate counted once; null/unknown never zero. Per-leg fee/slippage and registered stress preserve explicit old cost values. No duplicate fee subtraction.",
+  "unsupported": "Full Order.to_json histories, partial fills/position adjustments/liquidation and comprehensive live funding/cash ledger are outside this finite profile and fail closed.",
+  "real_remaining_inputs": [
+    {
+      "input": "004 fixed Git receipt/source package identity and stored-ACK originals",
+      "state": "PARENT_PUBLICATION_PENDING",
+      "owner": "Main",
+      "purpose": "Bind reported successful engineering result; no reexecution needed"
+    },
+    {
+      "input": "Current 148/formal consumer exact source identity and intended paired consumer branch",
+      "state": "NOT_VERIFIED_THIS_TURN",
+      "owner": "Main",
+      "purpose": "Avoid interpreting published 147 snapshot as actual 148"
+    },
+    {
+      "input": "Same-task genuine original CLI export metadata/embedded strategy/summary and runtime audit carrying required source pins",
+      "state": "REQUIRED_FOR_APPLICABLE_NATIVE_V3_CONSUMPTION",
+      "owner": "Main through existing custody",
+      "purpose": "004 raw core exports do not alone supply this complete formal envelope"
+    },
+    {
+      "input": "Applicable independent technical qualification, original Hermes decision/current Root Registry and actual finite resource inventory/allocation",
+      "state": "NOT_GRANTED_BY_004_OR_THIS_DEFINITION",
+      "owner": "Existing authorized governance chain",
+      "purpose": "Formal adoption/execution; not a prerequisite for source construction or offline review"
+    }
+  ],
+  "rules": {
+    "current_sop": "2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a / SOP2.16 kept separate"
+  }
+}
