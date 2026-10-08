@@ -1,0 +1,120 @@
+{
+  "schema": "qf_cloud_snapshot_metadata_exact_payload_readback_v1",
+  "commit": "5a1f1ebcb4586da5e17c43108511ad8df5633acc",
+  "tree": "944886f88a1bb8eb72bf995324639c6e43f4d8e9",
+  "member_count": 12,
+  "total_size_bytes": 104250,
+  "all_exact": true,
+  "files": [
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/COUNTEREXAMPLE.json",
+      "size_bytes": 5112,
+      "sha256": "bbf90e7f3d6df86a0ad808176a824ab10fd0b2a989cdd54fc92fecf44498cd5d",
+      "git_blob": "aac2ff5f954514ea58917c41664d26f73922831c",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/EXTRACTED_TEST_CLOSURE.json",
+      "size_bytes": 2749,
+      "sha256": "db27bd43523585c1b05b40734f51abd0b95de0dc52b95a55d2bdb7af050633f7",
+      "git_blob": "4c3b11c1b5a7daf7db61b610e505f96404f83fc7",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/NATIVE_TEST_RESULTS.json",
+      "size_bytes": 2456,
+      "sha256": "cfe935b03978aa9c731501635d77d38b176f9ed665c7d8dce2d1b5e5d65763fc",
+      "git_blob": "e5ba0f9c089c91c8df90faf7237a3a66c91416d4",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/README.md",
+      "size_bytes": 3701,
+      "sha256": "4e21150202afea38d245930a8b306c70f1b91660ebf075c0f471398bc75cb266",
+      "git_blob": "11113ae1d4c7f39967952c49a2e61e8d064d1ac2",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/SCOPE.json",
+      "size_bytes": 1963,
+      "sha256": "a403c18925c879b5fe5bd78cab6c9c1b73606bee94e95cb42a119610c715e9d6",
+      "git_blob": "2a7f4729077427278777043140ae977f6449d146",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 1652,
+      "sha256": "602a827da0c54adf7feb1edc2edce075893bf146f29942ac901f3d95a9ab35df",
+      "git_blob": "7c0bc65ac4d96af1641543baca0e6441b002c636",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/VALIDATION.json",
+      "size_bytes": 1457,
+      "sha256": "110b4a9e44acb2606b86d64e3ad76340d16c0e578e9ccdcf9443b301e738563c",
+      "git_blob": "540a81665db4f05cbc663d1c6a462db9b44aad3c",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/runtime/worker/qf_factory_maintenance_snapshot.py",
+      "size_bytes": 33541,
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89",
+      "git_blob": "24e7b7f315438e00462eb93c8a73fa8c5b3db60e",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/support/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "git_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/support/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "git_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/test_handoff_read_scope.py",
+      "size_bytes": 2960,
+      "sha256": "fd2fab26475eaaabfc330b51a46a88c48ede8ed1b982d511b34e4d92cedce628",
+      "git_blob": "8c5f5d4c4d3b74757c1fba469f10d43c0e19a1d8",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/test_snapshot_metadata.py",
+      "size_bytes": 7965,
+      "sha256": "10fb82e05deaede33043997f7f98643bd9b0bb4c370afdb0c319e3116dd3bd7c",
+      "git_blob": "55f5dc8689eda468f4b5e13819db210c397c985a",
+      "exact_content": true,
+      "blob_match": true,
+      "isError": false
+    }
+  ],
+  "native_ref_success": true,
+  "production_execution": false
+}

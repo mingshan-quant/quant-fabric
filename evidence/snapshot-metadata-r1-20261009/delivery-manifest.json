@@ -1,0 +1,91 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/snapshot-metadata-r1-20261009",
+  "task_id": "source24-original-snapshot-metadata-r1-20261009",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "5a1f1ebcb4586da5e17c43108511ad8df5633acc",
+  "tree": "944886f88a1bb8eb72bf995324639c6e43f4d8e9",
+  "total_files": 12,
+  "total_size_bytes": 104250,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "native_windows_qualification": "NOT_RUN",
+  "hardlink_body_reads": 0,
+  "root1_complete_retrieval": "NOT_VERIFIED",
+  "runtime_replacements": [
+    "runtime/worker/qf_factory_maintenance_snapshot.py"
+  ],
+  "test_supports_are_not_runtime_replacements": true,
+  "unchanged_previous_delivery_commit": "ed3f492b620e85e7f8b39b486b3b576eb53d27a5",
+  "source_baseline": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+  "rules": {
+    "current": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  },
+  "files": [
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/COUNTEREXAMPLE.json",
+      "size_bytes": 5112,
+      "sha256": "bbf90e7f3d6df86a0ad808176a824ab10fd0b2a989cdd54fc92fecf44498cd5d"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/EXTRACTED_TEST_CLOSURE.json",
+      "size_bytes": 2749,
+      "sha256": "db27bd43523585c1b05b40734f51abd0b95de0dc52b95a55d2bdb7af050633f7"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/NATIVE_TEST_RESULTS.json",
+      "size_bytes": 2456,
+      "sha256": "cfe935b03978aa9c731501635d77d38b176f9ed665c7d8dce2d1b5e5d65763fc"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/README.md",
+      "size_bytes": 3701,
+      "sha256": "4e21150202afea38d245930a8b306c70f1b91660ebf075c0f471398bc75cb266"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/SCOPE.json",
+      "size_bytes": 1963,
+      "sha256": "a403c18925c879b5fe5bd78cab6c9c1b73606bee94e95cb42a119610c715e9d6"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 1652,
+      "sha256": "602a827da0c54adf7feb1edc2edce075893bf146f29942ac901f3d95a9ab35df"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/VALIDATION.json",
+      "size_bytes": 1457,
+      "sha256": "110b4a9e44acb2606b86d64e3ad76340d16c0e578e9ccdcf9443b301e738563c"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/runtime/worker/qf_factory_maintenance_snapshot.py",
+      "size_bytes": 33541,
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/support/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/support/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/test_handoff_read_scope.py",
+      "size_bytes": 2960,
+      "sha256": "fd2fab26475eaaabfc330b51a46a88c48ede8ed1b982d511b34e4d92cedce628"
+    },
+    {
+      "path": "evidence/snapshot-metadata-r1-20261009/tests/test_snapshot_metadata.py",
+      "size_bytes": 7965,
+      "sha256": "10fb82e05deaede33043997f7f98643bd9b0bb4c370afdb0c319e3116dd3bd7c"
+    }
+  ]
+}
