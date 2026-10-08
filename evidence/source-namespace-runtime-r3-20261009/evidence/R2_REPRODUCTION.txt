@@ -1,0 +1,49 @@
+test_before_retired_write_unknown_without_success_record (__main__.Cases.test_before_retired_write_unknown_without_success_record) ... ok
+test_dangling_unknown_symlink_cannot_hide_uncertainty (__main__.Cases.test_dangling_unknown_symlink_cannot_hide_uncertainty) ... FAIL
+test_exact_after_retired_write_exception_is_unknown (__main__.Cases.test_exact_after_retired_write_exception_is_unknown) ... FAIL
+test_malformed_unknown_record_fails_closed_before_retired (__main__.Cases.test_malformed_unknown_record_fails_closed_before_retired) ... FAIL
+test_normal_retirement_without_unknown_unchanged (__main__.Cases.test_normal_retirement_without_unknown_unchanged) ... ok
+test_wrong_shape_unknown_record_fails_closed (__main__.Cases.test_wrong_shape_unknown_record_fails_closed) ... FAIL
+
+======================================================================
+FAIL: test_dangling_unknown_symlink_cannot_hide_uncertainty (__main__.Cases.test_dangling_unknown_symlink_cannot_hide_uncertainty)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r3-20261009/delivery/test_retirement_unknown.py", line 118, in test_dangling_unknown_symlink_cannot_hide_uncertainty
+    with self.assertRaises((ValueError, FileNotFoundError)):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (<class 'ValueError'>, <class 'FileNotFoundError'>) not raised
+
+======================================================================
+FAIL: test_exact_after_retired_write_exception_is_unknown (__main__.Cases.test_exact_after_retired_write_exception_is_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r3-20261009/delivery/test_retirement_unknown.py", line 61, in test_exact_after_retired_write_exception_is_unknown
+    self.assertEqual(result['state'], 'UNKNOWN')
+AssertionError: 'RETIRED_CUSTODY_ONLY' != 'UNKNOWN'
+- RETIRED_CUSTODY_ONLY
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_malformed_unknown_record_fails_closed_before_retired (__main__.Cases.test_malformed_unknown_record_fails_closed_before_retired)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r3-20261009/delivery/test_retirement_unknown.py", line 98, in test_malformed_unknown_record_fails_closed_before_retired
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_wrong_shape_unknown_record_fails_closed (__main__.Cases.test_wrong_shape_unknown_record_fails_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-runtime-r3-20261009/delivery/test_retirement_unknown.py", line 109, in test_wrong_shape_unknown_record_fails_closed
+    with self.assertRaises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.147s
+
+FAILED (failures=4)

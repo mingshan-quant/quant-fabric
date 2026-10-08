@@ -1,0 +1,69 @@
+{
+  "R2": {
+    "fixtures_retained": true,
+    "inspect": {
+      "activation": false,
+      "journal": ".cost-ns-journal-xba_b5ly",
+      "state": "RETIRED_CUSTODY_ONLY"
+    },
+    "journal": "/workspace/source-namespace-runtime-r3-20261009/retained-fixtures/R2/test_exact_after_retired_write_exception_is_unknown/04_reports/freqtrade-upgrade-capacity-20261007/.cost-ns-journal-xba_b5ly",
+    "journal_sha256": {
+      "COMMITTED.json": "45a1c306ebd35a47224285599b04452c0941fbaa2d91941dc9e0ba90086134f5",
+      "INTENT.json": "e1bc5647a4ee0e90f3d2f176d917dbafdffad6f3023a7a14c9e51612f051c117",
+      "PREPARED.json": "00c780caa4d923d999225d0d3b1f44259a45221754c9933afcc69d9aae6f78fa",
+      "RETIRED.json": "95032adacdc556e6f2b039f656d995a1bce84cb42c91b1f149130de74d6437c9",
+      "RETIRE_INTENT.json": "7c26cd02a8892f1e561be06fd571882c08b9f0e3b41a0529347a581e88e54d51",
+      "RETIRE_UNKNOWN.json": "644a6c222b707c2466bcd37cd27a566a7e5be359750952918c057d407a983fcf"
+    },
+    "originals_unchanged_by_inspect": true,
+    "production_execution": false,
+    "quarantine_file_sha256": "6ac1019bf1da90bc7fedaf9f11feba6a257cf24f0c6488e419aab6eb8e0d477b",
+    "raw_retired": {
+      "activation": false,
+      "journal": ".cost-ns-journal-xba_b5ly",
+      "state": "RETIRED_CUSTODY_ONLY"
+    },
+    "raw_unknown": {
+      "automatic_retry": false,
+      "error_type": "OSError",
+      "state": "UNKNOWN"
+    },
+    "root": "/workspace/source-namespace-runtime-r3-20261009/retained-fixtures/R2/test_exact_after_retired_write_exception_is_unknown",
+    "synthetic_only": true,
+    "target_exists": false
+  },
+  "R3": {
+    "fixtures_retained": true,
+    "inspect": {
+      "activation": false,
+      "automatic_retry": false,
+      "journal": ".cost-ns-journal-hbtt1smc",
+      "state": "UNKNOWN"
+    },
+    "journal": "/workspace/source-namespace-runtime-r3-20261009/retained-fixtures/R3/test_exact_after_retired_write_exception_is_unknown/04_reports/freqtrade-upgrade-capacity-20261007/.cost-ns-journal-hbtt1smc",
+    "journal_sha256": {
+      "COMMITTED.json": "5beaed269d46219174fd60407512bf04b5c7a2a6aa880919659ecc7cf93aa5e3",
+      "INTENT.json": "9f60aaac792a65760c27fa836333fd05932da99bed06b81d09e01f9ef6c3aa51",
+      "PREPARED.json": "23735670b58bd9f5d920258de2eac801f505e0ac019e240d8a0b359b649d3d52",
+      "RETIRED.json": "adc981d50ee94e6105bdfa73957c674bd7a67f1b956df863d8dc9847a4168d14",
+      "RETIRE_INTENT.json": "8153749db5f149596fb8b30cf8374e772192e9afc1234baf4905ced7f1ef61ba",
+      "RETIRE_UNKNOWN.json": "644a6c222b707c2466bcd37cd27a566a7e5be359750952918c057d407a983fcf"
+    },
+    "originals_unchanged_by_inspect": true,
+    "production_execution": false,
+    "quarantine_file_sha256": "6ac1019bf1da90bc7fedaf9f11feba6a257cf24f0c6488e419aab6eb8e0d477b",
+    "raw_retired": {
+      "activation": false,
+      "journal": ".cost-ns-journal-hbtt1smc",
+      "state": "RETIRED_CUSTODY_ONLY"
+    },
+    "raw_unknown": {
+      "automatic_retry": false,
+      "error_type": "OSError",
+      "state": "UNKNOWN"
+    },
+    "root": "/workspace/source-namespace-runtime-r3-20261009/retained-fixtures/R3/test_exact_after_retired_write_exception_is_unknown",
+    "synthetic_only": true,
+    "target_exists": false
+  }
+}

@@ -1,0 +1,18 @@
+--- R2/namespace_installer.py
++++ R3/namespace_installer.py
+@@ -229,6 +229,15 @@
+     intent = decode(plain(journal / 'INTENT.json')[0])
+     require(intent['root'] == str(root) and intent['target'] == TARGET and intent['activation'] is False, 'intent_scope')
+     with locked(parent, intent['parent_identity']):
++        # A failed final retirement write/return may leave both records. The
++        # uncertainty terminal outranks RETIRED, and even a broken/link record
++        # must fail closed rather than disappear behind an exists() check.
++        if os.path.lexists(journal / 'RETIRE_UNKNOWN.json'):
++            terminal = decode(plain(journal / 'RETIRE_UNKNOWN.json')[0])
++            require(type(terminal) is dict and terminal.get('state') == 'UNKNOWN',
++                    'retirement_unknown_terminal')
++            return {'state': 'UNKNOWN', 'journal': journal_name,
++                    'automatic_retry': False, 'activation': False}
+         if (journal / 'HELD.json').exists():
+             terminal = decode(plain(journal / 'HELD.json')[0])
+             require(terminal.get('state') in {'HELD', 'UNKNOWN'}, 'terminal_state')

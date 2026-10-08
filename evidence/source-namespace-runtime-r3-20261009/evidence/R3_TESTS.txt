@@ -1,0 +1,11 @@
+test_before_retired_write_unknown_without_success_record (__main__.Cases.test_before_retired_write_unknown_without_success_record) ... ok
+test_dangling_unknown_symlink_cannot_hide_uncertainty (__main__.Cases.test_dangling_unknown_symlink_cannot_hide_uncertainty) ... ok
+test_exact_after_retired_write_exception_is_unknown (__main__.Cases.test_exact_after_retired_write_exception_is_unknown) ... ok
+test_malformed_unknown_record_fails_closed_before_retired (__main__.Cases.test_malformed_unknown_record_fails_closed_before_retired) ... ok
+test_normal_retirement_without_unknown_unchanged (__main__.Cases.test_normal_retirement_without_unknown_unchanged) ... ok
+test_wrong_shape_unknown_record_fails_closed (__main__.Cases.test_wrong_shape_unknown_record_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.129s
+
+OK

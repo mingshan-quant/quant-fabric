@@ -1,0 +1,43 @@
+{
+  "CRT_C1_implementation_unchanged": true,
+  "changed_functions": [
+    "inspect"
+  ],
+  "initial_read_failure": "Git data API short SHA fefb79e returned404; ordinary commits endpoint resolved exact identity; no mutation or permission bypass",
+  "other_48_runtime_sha256_unchanged": true,
+  "r2_installer_sha256": "c30f233c12893021cfb063329441638f102cb355db2c5c30651b6115e51d5d2b",
+  "r2_metadata": "8ec32da5a317b4e9dcfc9a778de73119ede3a93e",
+  "r2_payload": "a161d88160b85fc01f58418392231862c8bc1216",
+  "r3_installer_sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+  "received_files": [
+    {
+      "git_blob": "92ce417ef772a56148e041b322701104b6d78094",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r2-review/REPORT.md",
+      "sha256": "fb8b282e3b3c09306f36a2faf405c9b580b5f7626b9d67b7b6443eb24a411d2d",
+      "size_bytes": 9823
+    },
+    {
+      "git_blob": "4537ec44492d1cb50bd158035b9a28af9fb27b62",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r2-review/CRT_R2_F1_COUNTEREXAMPLE.json",
+      "sha256": "b09deebd68510258f1867cef2f2e52a69b6d234c143aa49ff72676591d35a5ed",
+      "size_bytes": 497
+    },
+    {
+      "git_blob": "a8c600e1984f4e6e68716d73ca741218f9583c37",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r2-review/review_r2.py",
+      "sha256": "5b1c6e486e189c6c8f66beac3f5e26920a7ef1beac9f03092262b9e8319743a5",
+      "size_bytes": 15238
+    },
+    {
+      "git_blob": "ca0ce655e49e880bb6132dd303101c58b83f92e3",
+      "path": "evidence/factory-integration-b-20261008/cloud-runtime-r2-review/INDEPENDENT_RAW.txt",
+      "sha256": "170c1aca188130e4c9b6dfa49aec4747e2bef402a5ea3f1b99696c1ea940d9a4",
+      "size_bytes": 2765
+    }
+  ],
+  "review_branch": "codex/freqtrade-runtime-20261007",
+  "review_commit": "fefb79eefc92abe643f1f2e243e88d975654b83c",
+  "schema": "qf_crt_r2_f1_source_bindings_v1",
+  "source_namespace_R3_unchanged": true,
+  "stage_and_retire_functions_byte_semantics_unchanged": true
+}
