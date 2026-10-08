@@ -1,0 +1,18 @@
+['/opt/homebrew/opt/python@3.13/bin/python3.13', '-B', '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-runtime-independent-b1/review.py', 'independent']
+test_01_exact_49_body_graph_without_signature_or_activation (__main__.independent.<locals>.Cases.test_01_exact_49_body_graph_without_signature_or_activation) ... OBSERVATION {"case": "test_01_exact_49_body_graph_without_signature_or_activation", "members": 49, "signatures_or_activation_created": false, "state": "STAGED_NOT_ACCEPTED"}
+ok
+test_02_postrename_pre_flag_interrupt_mislabels_held_but_inspect_unknown (__main__.independent.<locals>.Cases.test_02_postrename_pre_flag_interrupt_mislabels_held_but_inspect_unknown) ... OBSERVATION {"actual_target_exists": true, "candidate_unmodified": true, "case": "test_02_postrename_pre_flag_interrupt_mislabels_held_but_inspect_unknown", "id": "CRT-C1", "impact": "stage journal misclassifies publication uncertainty; inspection itself remains conservative", "inspect_state": "UNKNOWN", "raw_HELD_record": "HELD", "scope": "POST_RENAME_PRE_PUBLISHED_FLAG_EXCEPTION_WINDOW", "synthetic_fault_only": true}
+ok
+test_03_failed_retirement_keeps_quarantine_unknown (__main__.independent.<locals>.Cases.test_03_failed_retirement_keeps_quarantine_unknown) ... OBSERVATION {"case": "test_03_failed_retirement_keeps_quarantine_unknown", "inspect": "UNKNOWN", "no_restore_or_recursive_delete": true, "post_move_failure_quarantine_preserved": true}
+ok
+test_04_existing_empty_target_inode_and_preimage_preserved (__main__.independent.<locals>.Cases.test_04_existing_empty_target_inode_and_preimage_preserved) ... OBSERVATION {"absent_preimage_checked_before_journal": true, "case": "test_04_existing_empty_target_inode_and_preimage_preserved", "existing_empty_target_preserved": true}
+ok
+test_05_profile_nonphysical_and_hardlinked_member_refuse (__main__.independent.<locals>.Cases.test_05_profile_nonphysical_and_hardlinked_member_refuse) ... OBSERVATION {"case": "test_05_profile_nonphysical_and_hardlinked_member_refuse", "hardlinks_and_nonnormal_paths_refused": true}
+ok
+test_06_rendered_entry_scope_owner_and_member_signing_stage_separation (__main__.independent.<locals>.Cases.test_06_rendered_entry_scope_owner_and_member_signing_stage_separation) ... OBSERVATION {"R3_migration_byte_exact": true, "case": "test_06_rendered_entry_scope_owner_and_member_signing_stage_separation", "render_cycle_closed": true, "scope_and_entry_both_require_future_genuine_signed_manifest": true, "staging_not_acceptance": true}
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.066s
+
+OK

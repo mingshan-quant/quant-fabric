@@ -1,0 +1,10 @@
+{
+  "actual_target_exists": true,
+  "candidate_unmodified": true,
+  "id": "CRT-C1",
+  "impact": "stage journal misclassifies publication uncertainty; inspection itself remains conservative",
+  "inspect_state": "UNKNOWN",
+  "raw_HELD_record": "HELD",
+  "scope": "POST_RENAME_PRE_PUBLISHED_FLAG_EXCEPTION_WINDOW",
+  "synthetic_fault_only": true
+}
