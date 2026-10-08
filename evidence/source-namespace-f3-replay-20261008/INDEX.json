@@ -1,0 +1,70 @@
+{
+  "schema": "qf_namespace_f3_exact_main_replay_evidence_v1",
+  "role": "supplementary_author_evidence_not_runtime_custody_or_independent_acceptance",
+  "source_payload": "45cd6b4ab47c58f1d70b7a6f7b610e08569a4124",
+  "source_metadata": "05b070f7132195c523418062a69ddf02479e77ff",
+  "source_manifest": "evidence/source-namespace-compat-r3-20261008/delivery-manifest.json",
+  "candidate_source_sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+  "runtime_code_changed": false,
+  "frozen_r3_nine_members_unchanged": true,
+  "main_evidence_commit": "adc833f504b25ff645c730fec6da74796673df51",
+  "main_evidence_paths": "evidence/factory-integration-b-20261008/cloud-r2-independent/{REPORT.md,independent_tests.py,INDEPENDENT_OBSERVATIONS.json,RESULT.json}",
+  "original_main_blobs": [
+    {
+      "name": "REPORT.md",
+      "blob": "0feddacd9f6964b6ac2a562d63aa959dc93f1733"
+    },
+    {
+      "name": "independent_tests.py",
+      "blob": "53287958eb0a579f55811f8fb4ad71088e0867f5"
+    },
+    {
+      "name": "INDEPENDENT_OBSERVATIONS.json",
+      "blob": "d76223d73a86caeefed9a96a3e6cd905ef46a687"
+    },
+    {
+      "name": "RESULT.json",
+      "blob": "644308bebb394cd7182d1a6c0699877c589e491c"
+    }
+  ],
+  "cases": [
+    "05 canonical24 during first mapped new receipt",
+    "06 namespace during second mapped new receipt (third overall)",
+    "15 shared math during second mapped new receipt (third overall)"
+  ],
+  "result": {
+    "tests": 3,
+    "seconds": 8.115,
+    "exit_code": 0,
+    "native_start": "16e2e9",
+    "native_finish": "689eed",
+    "command": "python -B /workspace/source-namespace-compat-r3-20261008/test_exact_final_callbacks.py",
+    "fixture_paths": "Script retains actual Cloud fixture paths; Main can port the 3 exact callbacks to its already fixed review harness. Not an additional runtime module or an OS sandbox.",
+    "receipt_callbacks": "SYNTHETIC_ONLY",
+    "actual_namespace_bodies": 40,
+    "canonical_policy_predecessor_fixtures": true,
+    "consumers_executed": false
+  },
+  "files": [
+    {
+      "path": "evidence/source-namespace-f3-replay-20261008/test_exact_final_callbacks.py",
+      "size_bytes": 5692,
+      "sha256": "15d9ac5cd8c0fb2ebb9539e1a97b6c04274c67fa8783b8d030af59281c699e59",
+      "git_blob": "e5b372b0948ea375f07172b9db0c141eb4924e96"
+    },
+    {
+      "path": "evidence/source-namespace-f3-replay-20261008/EXACT_MAIN_F3_REPLAY.txt",
+      "size_bytes": 2246,
+      "sha256": "dbf5261653a65f79ec03e7fcac961040b72620f2773a2c9fb1d52ebdfe1fac61",
+      "git_blob": "fb829aa44c8b7a797311336991e460453889cb80"
+    }
+  ],
+  "production_execution": false,
+  "runtime_trust_qualified": false,
+  "independent_review": "PENDING_MAIN_F3_CLOSURE_REVIEW",
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "provider_calls": 0,
+  "worker_calls": 0,
+  "new_task": false
+}
