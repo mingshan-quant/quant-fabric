@@ -1,0 +1,77 @@
+{
+  "schema": "qf_core_windows_original_readback_v1",
+  "Main_commit": "9ce9f3ad7afc181123124c464ae6a1bacaa8344a",
+  "Main_namespace": "evidence/freqtrade-native-maintenance-20261008/maint003-cloud-counterexample",
+  "files": [
+    {
+      "path": "core/2026.8/result.json",
+      "size_bytes": 5847,
+      "sha256": "a85287d9c31f8968ad38ac283377fe0d3187228ac530469ca231365c440837d3",
+      "git_blob": "e7a5639a2a4aeec5b34d627f637be683f5b5e308",
+      "match": true
+    },
+    {
+      "path": "core/2026.8/stderr.txt",
+      "size_bytes": 778,
+      "sha256": "c4f749d98741956d90b3eccb6d6837521dda25911d568010daba0513daf60150",
+      "git_blob": "587152b909409241cb365aa1a94abb5063cda5f8",
+      "match": true
+    },
+    {
+      "path": "core/receipt.json",
+      "size_bytes": 537,
+      "sha256": "5a4b9c7bdc1defe5ecaced16a40492de389db98b3e3e13be1c43d618878ef3da",
+      "git_blob": "2b181d1e8f76432c7c5c606e4f00f0b446c411a5",
+      "match": true
+    },
+    {
+      "path": "outer/call-outcome.json",
+      "size_bytes": 745,
+      "sha256": "f2abf7fbead20eb1ac1017786f452de5cccbb998a3dc64ecc2001363aeb9b52b",
+      "git_blob": "1ff90343846205232ae14e247cb9535f4cfc1526",
+      "match": true
+    },
+    {
+      "path": "outer/capsule.json",
+      "size_bytes": 2329,
+      "sha256": "bae420e7ad3f7af61aa11f7c713a730b56dae8ed783a5d058875291b2422a66f",
+      "git_blob": "6e6ade6ee0444a7f538a9cba8cf11732d7daeed9",
+      "match": true
+    },
+    {
+      "path": "custody.json",
+      "size_bytes": 2136,
+      "sha256": "e3aa97bc7bc1f28014cc38a2d7ab71cdcbe525df2158ce527dae873ecc3c83fa",
+      "git_blob": "9ebf0038d0e4d9e5fd46e09a65642e20786cfbff",
+      "match": true
+    },
+    {
+      "path": "cpython-3.11.15-platform.py",
+      "size_bytes": 42273,
+      "sha256": "4a3cc68ba7354f8d5cc28c55315a7d77b77dcdbbaa3a092572a636b5fb5b6938",
+      "git_blob": "9b9d88bf584433a232a9d81e47e4c799c805ebb8",
+      "match": true
+    }
+  ],
+  "custody_all_five_byte_sha_match": true,
+  "original_zip_sha256": "16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf",
+  "original_zip_bytes": 85706,
+  "raw_zip_or_native_export_received_here": false,
+  "raw_zip_acknowledgement_source": "Main custody original, not independently fetched by Cloud",
+  "original_export_sha256": "d4c565ac5105f8f369ee77685bf57af2ece9d65b571b6957e1e5a90f54b9b8f0",
+  "old_source_root": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable",
+  "true_root_of_three_writes": "nul device opened by CPython platform.win32_ver/_syscmd_ver/subprocess._get_devnull; not temp/cache evidence",
+  "original_task_003_replayed": false,
+  "original_parent_terminal": "HELD",
+  "original_outer_kind": "RETURN",
+  "original_child_terminal": "HELD_CHILD_FAILURE",
+  "native_counterexample_is_economic": false,
+  "CPython_official_source": {
+    "repository": "python/cpython",
+    "tag": "v3.11.15",
+    "path": "Lib/platform.py",
+    "blob_sha": "9b9d88bf584433a232a9d81e47e4c799c805ebb8",
+    "sha256": "4a3cc68ba7354f8d5cc28c55315a7d77b77dcdbbaa3a092572a636b5fb5b6938"
+  },
+  "actual_installed_Windows_platform_source_SHA": "NOT_SUPPLIED; candidate records actual loaded stdlib source at Windows qualification"
+}
