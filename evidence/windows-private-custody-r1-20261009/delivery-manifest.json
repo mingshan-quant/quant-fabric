@@ -1,0 +1,71 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/windows-private-custody-r1-20261009",
+  "task_id": "source24-original-windows-private-custody-r1-20261009",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "088890245294b39d8276784c193e30161a8a428e",
+  "tree": "6f272abbea3c06a899fa331c29d0c61414d8813f",
+  "total_files": 9,
+  "total_size_bytes": 75816,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "native_windows_qualification": "NOT_RUN",
+  "handoff_complete": false,
+  "rules": {
+    "current": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a"
+  },
+  "source_baseline": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+  "files": [
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37601,
+      "sha256": "74492785630ec2a1bb0f5b3e6390716131e0feec9fae12d9f9c6d46becbd9c82"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 11817,
+      "sha256": "da3fd6961c41ecc2661e0a2d1671ffc46fb53008062692411b97c35735edeb09"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/tests/test_system_executable_custody.py",
+      "size_bytes": 11060,
+      "sha256": "9f81666f5abb793a95ac620c97c7f3c6ac560d06e6db64bcf4bd05a5bacbbba2"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/tests/test_handoff_read_scope.py",
+      "size_bytes": 3071,
+      "sha256": "1a127207dac345660872beb656deb03f4d7e47497f9b8c28286234fd605ec91c"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/README.md",
+      "size_bytes": 4122,
+      "sha256": "b10666af2a8dcafb0d46556c6304538997328ee0f23aa66610ef77d5b4b12244"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/SCOPE.json",
+      "size_bytes": 1309,
+      "sha256": "792cc3e8cf0688c253090d35b1bb1bda1d543cf05763ffdd936c6cb2a17b88ae"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 2533,
+      "sha256": "b2ac2df40fe6c29791750ccf9534e71f1e243c1bd8db4a051b1c06967f61dd40"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/VALIDATION.json",
+      "size_bytes": 2162,
+      "sha256": "3d7105eedd1a92602af55c77d955301fe8556a53b28e8d9e88474e27cad759a5"
+    },
+    {
+      "path": "evidence/windows-private-custody-r1-20261009/NATIVE_CUSTODY_TEST.json",
+      "size_bytes": 2141,
+      "sha256": "52c2bff42dc1148b0be89a5bc2e72b678d044ecc58eeca74adfb9712cdb3c12a"
+    }
+  ]
+}
