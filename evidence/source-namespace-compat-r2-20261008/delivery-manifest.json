@@ -1,0 +1,168 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/source-namespace-compat-r2-20261008",
+  "task_id": "source-namespace-compat-r2-20261008-custody",
+  "task_id_role": "artifact_version_not_new_task",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "commit": "a904c23e4cb799fdd406c58e6ae5108b99f89065",
+  "tree": "58777eec081c5fb2c83892ca3df6319315f0ec2d",
+  "total_files": 16,
+  "total_bytes": 164232,
+  "files": [
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/ACTUAL_REFERENCE_PINS.json",
+      "size_bytes": 18511,
+      "sha256": "945cc99f0c1b6d0ebffd3188f8a22295e4ffd75208a674cbd16a5f88ad850786",
+      "git_blob": "7789f23f8e4db2e7146d7ce830008a9336d354b5"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/MIGRATION.md",
+      "size_bytes": 5928,
+      "sha256": "7a78a1a17ee6e708f081fd719077b6564511ca89adc07e94064f705994b22837",
+      "git_blob": "49142a2571aad712d6073b82c0a15c8695bc2043"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/PREPARATION_INVENTORY.json",
+      "size_bytes": 8512,
+      "sha256": "99d47c783df51e4f221b1609469cbb4385ca8d24b75b6fe17c0eb62cce33fd59",
+      "git_blob": "7817e40d782b614b8692d943d336b69290780d0d"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/SOURCE_DIFF.patch",
+      "size_bytes": 20559,
+      "sha256": "74eaffc839e53931b9370c35d741dde48a8a0ec10657e7c03d93d1d46f224736",
+      "git_blob": "abd442d0e9216ea4a37c8eb02796cd46e5be7b0a"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/SOURCE_INDEX.json",
+      "size_bytes": 3304,
+      "sha256": "d61d7764c3985993f438ef0a899732599066d850de2ad1ad6d0a689c972a5db8",
+      "git_blob": "1cfe96bff53b1d72892c68be412029a5202441f8"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/VERIFICATION.json",
+      "size_bytes": 1592,
+      "sha256": "eb0a8c42e7892a523e16c4ae71740ea15e3df87b35438849a1b825716251b3aa",
+      "git_blob": "e7cc4129d59437b5cfe1673f00149660b4b052c2"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/runtime/hub/research_supply_migration.py",
+      "size_bytes": 63138,
+      "sha256": "56f3246ee4f6294f973586d1e7e0c519d39e0355c0244ea82c1d819a79a90b20",
+      "git_blob": "ed87f707894ef5806f6e82056648338f2ab499db"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/runtime/hub/research_supply_versions.py",
+      "size_bytes": 10827,
+      "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "git_blob": "0b0a5d1622becda9ec1a0d12259b20c92a6d7810"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/test-evidence/B1_AUTHOR_REPRO.json",
+      "size_bytes": 145,
+      "sha256": "9d769b3a37f5dc0ccb1ab7e67af96d28335a44b1c7602900a17b63f707525b34",
+      "git_blob": "3186471eb93f889b4d1b4051defdef5b56931f34"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/test-evidence/REAL_COLD_ATTEMPT1.json",
+      "size_bytes": 365,
+      "sha256": "c5d967959c463c7002e141506ff954638a9efb496df8d08fd362cc8509e0c248",
+      "git_blob": "a668e75b09eb73628b24ca065bdd4ccf299eb447"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/test-evidence/REAL_COLD_ATTEMPT2.json",
+      "size_bytes": 392,
+      "sha256": "168d0533054e31711a2280767eac4ac9087c06fa85bbb6597c4fb95aedad9f8d",
+      "git_blob": "67f9c7497dd0d81544188687351a3295268bce0a"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/test-evidence/REAL_COLD_FINAL.json",
+      "size_bytes": 6205,
+      "sha256": "30856a53afe07a0ff5f2bab7f5ca9f66ba5973447745f0e908fd5a96eac491cb",
+      "git_blob": "5302ea1e6fe30c0321159372bc5ff08bebf360b9"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/test-evidence/REAL_COLD_PINNED_FINAL.json",
+      "size_bytes": 6204,
+      "sha256": "b9f22f8f7b96151a1f0bdb507c0a0de47c8e0616022b0336a1227b67bc67379b",
+      "git_blob": "2bcdedd7f2e8dfc3fa7664fe33b52fc8a397cd87"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/test-evidence/TESTS_PORTABLE_FINAL.txt",
+      "size_bytes": 2172,
+      "sha256": "caf013f585c4d29e26a316a66a54dc85a6871d362ff8cedcfe5b2eb73ea48afb",
+      "git_blob": "0b345c6a15e6048fa280d8c5204bac781613995f"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/tests/source_namespace_compat_r2/real_cold_probe.py",
+      "size_bytes": 5747,
+      "sha256": "31e6441ab012358513e70f8a202086cafbb8fa1b5fb9c2736da20e9e0372ef7f",
+      "git_blob": "e5e6d2323516a457c2f8e17d021ca45134ff7a13"
+    },
+    {
+      "path": "evidence/source-namespace-compat-r2-20261008/tests/source_namespace_compat_r2/test_b1_successor.py",
+      "size_bytes": 10631,
+      "sha256": "a6e56df1a65bc9f16eb822a2049416b008c87c0b11b612face8908a453c6ebc2",
+      "git_blob": "09fddf4085a0e37840c29fc1d10bc11f59223e3f"
+    }
+  ],
+  "production_execution": false,
+  "formal_acceptance": false,
+  "independent_review": "PENDING_ORIGINAL_MAIN_NONAUTHOR_REVIEW",
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "queue_registered": false,
+  "new_task": false,
+  "previous_identity_preserved": "e526414cc6130eddf57d172274ba5b56c9b8d2f9",
+  "source_delta": [
+    {
+      "path": "runtime/hub/research_supply_migration.py",
+      "size_bytes": 63138,
+      "sha256": "56f3246ee4f6294f973586d1e7e0c519d39e0355c0244ea82c1d819a79a90b20",
+      "git_blob": "ed87f707894ef5806f6e82056648338f2ab499db"
+    }
+  ],
+  "retained_versions": {
+    "path": "runtime/hub/research_supply_versions.py",
+    "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+    "blob": "0b0a5d1622becda9ec1a0d12259b20c92a6d7810",
+    "changed_since_r1": false
+  },
+  "closure_roles": {
+    "base24": 24,
+    "primary36": 36,
+    "execution_support": 4,
+    "flat_total": 40,
+    "shared_math": 2,
+    "consumer_descriptor": 20
+  },
+  "tests": {
+    "targeted": 15,
+    "passed": 15,
+    "actual40_cold_executed": true,
+    "consumer20_parser_passed": true,
+    "synthetic_success_receipts": true,
+    "real_acceptance": false,
+    "provider_calls": 0,
+    "worker_calls": 0,
+    "consumer_functions_executed": false
+  },
+  "rules_baseline": {
+    "current": "SOP-2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a / SOP-2.16"
+  },
+  "required_main_entry": "Pinned migration construction alias -> prepare_namespace_loader before ANY project closure import -> genuine mapped migration.resolve to consume original+new receipts -> actors. Old8b459 installer metadata cannot provide a witness.",
+  "runtime_untested_dependencies": [
+    "Main original nonauthor technical review of this successor and new ABI",
+    "Actual Main qualified fixed entry integration, interpreter/OS protections and protected physical40/shared directory",
+    "New exact v2 scope/currentRoot/Registry signed acceptance; old scope24 cannot cover new dependencies or code",
+    "Actual readonly cost consumer execution; deferred research/controller branches are outside this qualification"
+  ],
+  "routing_actual": "NOT_EXPOSED"
+}
