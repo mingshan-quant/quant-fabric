@@ -161,6 +161,15 @@ def evidence_outcome(evidence, params=None):
 
 
 def branch_class(cash):
+    if cash.get('schema') == 'cashflow_evidence_v2':
+        # V2 outcomes enter only through program_results' original-source recompute.
+        from decimal import Decimal, localcontext
+        with localcontext() as context:
+            context.prec = 128
+            totals = cash['totals']
+            price, carry = abs(Decimal(totals['price_pnl'])), abs(Decimal(totals['funding_pnl']))
+            costs = Decimal(totals['fees']) + Decimal(totals['slippage_cost'])
+            return "PRICE_RISK_DOMINATES" if price > carry + costs else "COST_OR_CARRY_DOMINATES"
     return cashflow_branch(cash)
 
 
@@ -551,6 +560,9 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
                 for task in tasks if ((task.get("params") or {}).get("research_program_id") == program["program_id"]
                                      or task["task_id"] in predecessor_map)}
     outcomes, evidence_refs, failures = {}, {}, {}
+    from native_cost_result_custody import requested as versioned_cost_requested, program_results
+    if any(versioned_cost_requested(task.get('params') or {}) for task in tasks):
+        outcomes, evidence_refs = program_results(program, tasks, root, deadline_monotonic=deadline_monotonic)
     recovered_cache = {}
     for row in received_evidence:
         expected_type = "freqtrade_min_backtest"

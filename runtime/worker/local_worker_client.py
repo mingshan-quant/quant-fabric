@@ -46,7 +46,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.148"
+VERSION = "1.1.23.153"
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -3211,6 +3211,12 @@ class LocalWorker:
         return self._run_process(command, cwd=helper.parent, timeout=timeout, capture_full=True)
 
     def _execute_deepseek_harness_attestation(self, task_id, params):
+        if "maintenance_contract" in params:
+            from qf_harness_maintenance import run_maintenance
+            evidence = run_maintenance(task_id, params, worker=self)
+            return self._finalize_light_evidence(
+                task_id, "deepseek_harness_attestation", evidence, "deepseek_harness_attestation"
+            )
         scope = params.get("attestation_scope", "legacy")
         if scope != "legacy":
             modes = {"effective_routing_v1": ("effective_routing", "qf_dsh_effective_routing_v1"),
@@ -4424,7 +4430,7 @@ class LocalWorker:
             *[str(value) for value in arguments],
         ]
 
-    def _freqtrade_execution_command(self, layout, metadata_prepare, *arguments):
+    def _freqtrade_execution_command(self, layout, metadata_prepare, *arguments, cost_producer=None):
         """Use the hash-pinned offline launcher only for an admitted contract.
 
         Normal Worker tasks continue to use the official ``python -m
@@ -4432,6 +4438,9 @@ class LocalWorker:
         a mandatory metadata attestation, so an invalid bundle cannot silently
         fall through to CCXT's live market loader.
         """
+        if cost_producer is not None:
+            from qf_freqtrade_cost_consumer import producer_command
+            return producer_command(cost_producer, metadata_prepare, arguments)
         if not isinstance(metadata_prepare, dict) or not metadata_prepare.get("required"):
             return self._freqtrade_command(layout, *arguments)
         if not metadata_prepare.get("all_ready"):
@@ -8889,11 +8898,12 @@ class {class_name}(IStrategy):
             "evidence_validated": False,
         }
 
-    def _extract_backtest_metrics(self, export_data, strategy_name, pair, timeframe, timerange, result_file, backtest, params):
+    def _extract_backtest_metrics(self, export_data, strategy_name, pair, timeframe, timerange, result_file, backtest, params, *, observed_cost_runtime=None):
         cashflow_report = None
-        if params.get("require_trade_cashflows"):
-            from qf_research_cashflow import build_cashflow_evidence
-            cashflow_report = build_cashflow_evidence(export_data, strategy_name, params)
+        from qf_freqtrade_cost_consumer import dispatch_cashflow, requested
+        if params.get("require_trade_cashflows") or requested(params):
+            cashflow_report = dispatch_cashflow(export_data, strategy_name, params,
+                                                runtime=observed_cost_runtime)
             if not cashflow_report["complete"]:
                 # Do not send malformed trades through the permissive legacy
                 # parser or turn an incomplete export into valid zero trades.
@@ -9286,6 +9296,26 @@ class {class_name}(IStrategy):
         return result
 
     def _run_structured_backtest(self, task_id, params, strategy_name=None, strategy_path=None, parameter_set=None):
+        import qf_freqtrade_cost_consumer as cost
+        cost_producer = None
+        if cost.requested(params):
+            try:
+                # The legacy resolver can copy or fetch these task-supplied sources.
+                if any(key in params for key in (
+                        "strategy_file", "strategy_path", "strategy_file_url", "strategy_url",
+                        "strategy_file_content", "strategy_file_base64", "strategy_file_content_base64")):
+                    raise cost.CostSourceError("cost_strategy_source_override_forbidden")
+                if (strategy_path is not None or parameter_set is not None or
+                        strategy_name is not None and strategy_name != params.get("strategy_class")):
+                    raise ValueError("cost_original_request_only")
+                cost_producer = cost.prepare_producer(self, task_id, params)
+            except Exception as exc:
+                held = cost.execution_held()
+                held["failure_reason"] = (str(exc) if isinstance(exc, cost.CostSourceError)
+                                          else "cost_producer_preparation_" + type(exc).__name__)
+                held["failure_stage"] = "prepare_producer"
+                held["missing_inputs"] = ["validated_package_claim_runtime_and_explicit_offline_inputs"]
+                return held
         initial_balance = params.get("initial_balance")
         if "initial_balance" in params:
             try:
@@ -9299,6 +9329,7 @@ class {class_name}(IStrategy):
         native_required = params.get("require_native_execution_contract_v1", False)
         if type(native_required) is not bool:
             raise ValueError("require_native_execution_contract_v1 must be boolean")
+        native_required = native_required or cost_producer is not None
         if native_required and not (
             params.get("require_trade_cashflows") is True and "initial_balance" in params
             and params.get("research_only") is True and params.get("candidate_stage") == "discovery"
@@ -9343,8 +9374,11 @@ class {class_name}(IStrategy):
             params["auto_download_missing_data"] = False
             if artifact_prepare.get("ok"):
                 params["data_path"] = artifact_prepare["data_root"]
-        layout = self._freqtrade_layout(params)
+        layout = ({key: Path(value) for key, value in cost_producer["route"]["layout"].items()}
+                  if cost_producer else self._freqtrade_layout(params))
         self._ensure_freqtrade_dirs(layout)
+        if cost_producer and artifact_prepare.get("ok"):
+            layout["data_path"] = Path(artifact_prepare["data_root"])
         strategy_name, strategy_path, strategy_precheck = self._resolve_backtest_strategy(layout, params, strategy_name=strategy_name, strategy_path=strategy_path)
         strategy_existed = strategy_precheck.get("strategy_existed_before", False)
         pair = params.get("pair") or "BTC/USDT"
@@ -9360,7 +9394,8 @@ class {class_name}(IStrategy):
         else:
             config_path = self._write_public_freqtrade_config(layout, pairs, params)
         config_effective = self._read_json_config_safe(config_path)
-        run_dir = layout["backtest_results_path"] / "quant_fabric_structured" / re.sub(r"[^A-Za-z0-9_.-]+", "_", task_id)
+        run_dir = (cost_producer["root"] / "exports" if cost_producer else
+                   layout["backtest_results_path"] / "quant_fabric_structured" / re.sub(r"[^A-Za-z0-9_.-]+", "_", task_id))
         run_dir.mkdir(parents=True, exist_ok=True)
         data_prepare = self._prepare_backtest_data(
             layout, pairs, timeframe, market_type, params
@@ -9394,7 +9429,12 @@ class {class_name}(IStrategy):
             and feature_sidecars.get("all_ready")
             and deterministic_metadata.get("all_ready")
         )
+        if cost_producer:
+            input_ready = input_ready and deterministic_metadata.get("required") is True and not freqai_profile.get("enabled")
         export_filename = f"backtest-result-{re.sub(r'[^A-Za-z0-9_.-]+', '_', task_id)}.zip"
+        if cost_producer:
+            export_filename = "backtest-result-" + cost.sha(
+                (task_id + cost_producer["context"][0]).encode())[:24] + ".zip"
         cache_policy_raw = str(
             params.get("backtest_cache_policy")
             or params.get("cache_policy")
@@ -9434,15 +9474,23 @@ class {class_name}(IStrategy):
         if params.get("max_open_trades") is not None:
             command_arguments.extend(["--max-open-trades", str(params.get("max_open_trades"))])
         if input_ready:
-            command = self._freqtrade_execution_command(
-                layout, deterministic_metadata, *command_arguments
-            )
-            backtest = self._run_process(
-                command,
-                cwd=layout["repo_dir"],
-                timeout=int(params.get("timeout_seconds", 1800)),
-                env=process_environment,
-            )
+            if cost_producer:
+                command = self._freqtrade_execution_command(
+                    layout, deterministic_metadata, *command_arguments, cost_producer=cost_producer)
+                backtest = cost.run_producer(self, cost_producer, command, {
+                    **(feature_sidecars.get("environment") or {}),
+                    **(deterministic_metadata.get("environment") or {}),
+                })
+            else:
+                command = self._freqtrade_execution_command(
+                    layout, deterministic_metadata, *command_arguments
+                )
+                backtest = self._run_process(
+                    command,
+                    cwd=layout["repo_dir"],
+                    timeout=int(params.get("timeout_seconds", 1800)),
+                    env=process_environment,
+                )
         else:
             # Preserve the preflight result as evidence and do not construct a
             # runnable Freqtrade command that could be mistaken for execution.
@@ -9506,7 +9554,13 @@ class {class_name}(IStrategy):
                         result_file, require_trade_cashflows=bool(params.get("require_trade_cashflows"))
                     )
                 native_parse_stage = "extract_metrics"
-                structured = self._extract_backtest_metrics(export_data, strategy_name, pair, timeframe, timerange, None if native_required else result_file, backtest, params)
+                if cost_producer:
+                    observed, _, _ = cost.produced_runtime(cost_producer, native_snapshot, backtest)
+                    structured = self._extract_backtest_metrics(
+                        export_data, strategy_name, pair, timeframe, timerange, None, backtest,
+                        cost_producer["params"], observed_cost_runtime=observed)
+                else:
+                    structured = self._extract_backtest_metrics(export_data, strategy_name, pair, timeframe, timerange, None if native_required else result_file, backtest, params)
                 if native_required:
                     native_parse_stage = "hash_export"
                     structured["export_file_hash"] = sha(native_snapshot["archive"])
@@ -9577,6 +9631,9 @@ class {class_name}(IStrategy):
             status_ok = status_ok and cashflow_ok
             if not cashflow_ok and not failure_reason:
                 failure_reason = "required_trade_cashflow_evidence_invalid"
+        if cost_producer:
+            return cost.finalize_producer(self, cost_producer, native_snapshot, native_audit_raw,
+                                          structured, backtest, status_ok and input_ready, failure_reason)
         if native_required:
             try:
                 native_result = self._native_execution_conformance(
@@ -10506,6 +10563,11 @@ class {class_name}(IStrategy):
 
     def _execute_freqtrade_min_backtest(self, task_id, params):
         evidence = self._run_structured_backtest(task_id, params)
+        from qf_freqtrade_cost_consumer import requested
+        if requested(params):
+            # Producer already stored both immutable originals through upload_evidence.
+            # The permissive legacy finalizer is not a confirmation for this branch.
+            return dict(evidence, task_id=task_id, status=evidence.get("result_status", "failed"))
         return self._finalize_light_evidence(task_id, "freqtrade_min_backtest", evidence)
 
     def _normalize_fee_sensitivity_samples(self, params):
@@ -13148,6 +13210,21 @@ $process_rows = @(
         self._write_runtime_identity("stopped")
         self._release_instance_lock()
         self.logger.info("Worker stopped")
+
+    def _consume_versioned_cost_originals(self, capsule_raw, *, original_authority, stored_receipt,
+                                         settlement_raw=None, settlement_receipt=None):
+        """Trusted custody caller only, not a task-param or execution dispatch entry.
+
+        Hub authenticates the same original authority/receipt and calls the same
+        artifact consumer. Recovery never substitutes this Worker's new generation.
+        """
+        from qf_native_execution_artifact import recover_versioned_cost_capsule, settle_versioned_cost_originals
+        if settlement_raw is not None or settlement_receipt is not None:
+            return settle_versioned_cost_originals(capsule_raw, settlement_raw,
+                original_authority=original_authority, capsule_receipt=stored_receipt,
+                report_receipt=settlement_receipt)
+        return recover_versioned_cost_capsule(capsule_raw, original_authority=original_authority,
+                                             original_receipt=stored_receipt)
 
     def _execute_normal_run_source_recovery(self, task_id, params, task=None):
         from qf_normal_run_source_recovery import (

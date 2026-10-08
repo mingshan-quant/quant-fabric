@@ -13,6 +13,11 @@ from pathlib import Path
 import sys
 
 
+# The cost-custody closure needs 36 files; retain the old 32-file byte budget.
+MAX_SOURCE_FILES = 36
+MAX_CLOSURE_BYTES = 32 * 524288
+
+
 def checked(path, pin, limit):
     path = Path(path)
     if not path.is_absolute() or path.resolve() != path or not path.is_file():
@@ -64,12 +69,15 @@ class VerifiedFinder(importlib.abc.MetaPathFinder):
 
 def install(root, pins, owners=None):
     root = Path(root)
-    if root.resolve() != root or not 1 <= len(pins) <= 32:
+    if root.resolve() != root or not 1 <= len(pins) <= MAX_SOURCE_FILES:
         raise RuntimeError("research_bootstrap:closure_bound")
+    total_bytes = 0
     for name, pin in pins.items():
         if Path(name).name != name or not name.endswith(".py") or not name[:-3].isidentifier():
             raise RuntimeError("research_bootstrap:source_name")
-        checked(root / "10_scripts" / name, pin, 524288)
+        total_bytes += len(checked(root / "10_scripts" / name, pin, 524288))
+        if total_bytes > MAX_CLOSURE_BYTES:
+            raise RuntimeError("research_bootstrap:closure_bytes")
         if name[:-3] in sys.modules:
             raise RuntimeError("research_bootstrap:module_already_loaded:" + name)
     for name, ref in (owners or {}).items():

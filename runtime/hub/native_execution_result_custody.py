@@ -46,6 +46,10 @@ def receipt_identity(row, node):
 
 
 def recompute_received(ev, result_index, evidence_indexes, params, claim, root):
+    from native_cost_result_custody import requested, recompute_result
+    if requested(params):
+        # Supplied identities are selectors only; reread the canonical authority.
+        return recompute_result(root, result_index['task_id'], result_index['result_id'])
     from qf_native_execution_artifact import (
         ARCHIVE_TYPE, CAPSULE_LIMIT, SCHEMA, execution_window,
         read_bounded, recompute_native_execution, sha,
