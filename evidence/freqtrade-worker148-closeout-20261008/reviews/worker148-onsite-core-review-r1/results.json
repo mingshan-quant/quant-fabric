@@ -1,0 +1,175 @@
+{
+  "schema": "qf_worker148_onsite_core_originals_independent_review_v1",
+  "verdict": "QUALIFIED_BOUNDED_148_ONSITE_SYNTHETIC_COMPARISON_AND_TWO_ORIGINAL_ACKS",
+  "original_pins": {
+    "ZIP": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9",
+    "raw_JSON": "35bc7854cb3d57636da002d9a9b0925c9fbbe936dfafaf52d34e7a2e0e631ba7",
+    "reception": "698709381dc85f36b31d7e9c003524c69dd7f5cad5639bdd94f2271dca9555d4",
+    "terminal_safe_projection": "d2e46bae7ccf180f9715e882682245b0b992cf5550a0dd15552c2285f420b1be"
+  },
+  "offline_checks": {
+    "run": 5,
+    "successful": true
+  },
+  "observations": {
+    "settlement": {
+      "canonical": 6304,
+      "result_id": "result:14b570f68a8c091a77c647eec1b348ba7b96d3ef24993665759176ed1bce82a9",
+      "reported_VERIFIED_and_matching_lease_fence_projection": true,
+      "both_original_ACKs_actual_stored_hash_size_ids_and_VERIFIED_match": true,
+      "strict_pinned_settlement_predicate_with_actual_raw_and_both_ACKs": true,
+      "phase_gap_frozen_preACK_snapshot_not_blocking_this_bounded_engineering_grade": true,
+      "inventory_pre_persistence_snapshot_not_a_self_fsync_receipt": true,
+      "terminal_safe_projection_not_full_details": true,
+      "details_hash_and_v8_payload_hash_not_independently_recomputed_from_projection": true,
+      "Hermes_or_Root_signature_not_generated_or_reverified": true
+    },
+    "custody": {
+      "ZIP_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9",
+      "ZIP_bytes": 5861812,
+      "members": 29,
+      "core_originals": 23,
+      "all28_inventory_rows_exact": true,
+      "original_RETURN_equals_parent_receipt": true,
+      "package_source_manifest_claim_generation_binding_exact": true
+    },
+    "negative_controls": {
+      "three_revocations_and_three_ACK_mutations_live_tree_and_cost_tamper_rejected": true,
+      "actual_originals_unchanged": true
+    },
+    "comparison": {
+      "versions": [
+        "2026.8",
+        "2026.9"
+      ],
+      "exports": 12,
+      "groups": [
+        {
+          "rows": 96,
+          "repeat": 0,
+          "trades_each_version": 14,
+          "all_six_equal": true,
+          "input_sha256": "c3897b69870ad6aebde09cac4a7a18fc4fe57930e2718145a563da0cc8a0f873"
+        },
+        {
+          "rows": 96,
+          "repeat": 1,
+          "trades_each_version": 14,
+          "all_six_equal": true,
+          "input_sha256": "c3897b69870ad6aebde09cac4a7a18fc4fe57930e2718145a563da0cc8a0f873"
+        },
+        {
+          "rows": 384,
+          "repeat": 0,
+          "trades_each_version": 61,
+          "all_six_equal": true,
+          "input_sha256": "55676d694b7bee6cb32479e6c3d53ef4087e1e6f8d4e0e4dfe2e76ecaf2239b0"
+        },
+        {
+          "rows": 384,
+          "repeat": 1,
+          "trades_each_version": 61,
+          "all_six_equal": true,
+          "input_sha256": "55676d694b7bee6cb32479e6c3d53ef4087e1e6f8d4e0e4dfe2e76ecaf2239b0"
+        },
+        {
+          "rows": 1536,
+          "repeat": 0,
+          "trades_each_version": 247,
+          "all_six_equal": true,
+          "input_sha256": "1c36ced87ce0e5dbda01e496163a8b1d4b0f081339a082eb0323c83c66bdb09b"
+        },
+        {
+          "rows": 1536,
+          "repeat": 1,
+          "trades_each_version": 247,
+          "all_six_equal": true,
+          "input_sha256": "1c36ced87ce0e5dbda01e496163a8b1d4b0f081339a082eb0323c83c66bdb09b"
+        }
+      ],
+      "comparison_fields": [
+        "native_trade_list",
+        "native_result_dataframe",
+        "native_counters",
+        "native_final_balance",
+        "diagnostics",
+        "funding_calls"
+      ],
+      "recomputed_equal_cells": 36,
+      "strict_canonical_JSON_equal_cells": 36,
+      "within_version_repeats_all_six_equal": true
+    },
+    "synthetic_cost": {
+      "trades_checked_across12_exports": 1288,
+      "filled_order_bases_price_PNL_two_001_fees_and_single_signed_funding_recomputed": true,
+      "max_abs_profit_delta": "5.00E-9",
+      "max_abs_wallet_profit_sum_delta": "0",
+      "native_fee_close_cost_nulls_preserved": 1288,
+      "scope": "SYNTHETIC_FILLED_ORDER_DIAGNOSTIC_NOT_QUALIFIED_CASHFLOW; not real fee ledger or financial evidence"
+    },
+    "resource_observations": {
+      "children": [
+        {
+          "version": "2026.8",
+          "engine_seconds_six_runs": [
+            0.07286089999251999,
+            0.051790299999993294,
+            0.19038910001108889,
+            0.16981200000736862,
+            0.8093258999870159,
+            0.7544026999967173
+          ],
+          "engine_seconds_sum": 2.048580899994704,
+          "imports_seconds": 4.068802800000412,
+          "child_core_wall_seconds": 2.7577129999990575,
+          "child_core_cpu_seconds": 2.65625,
+          "peak_bytes": 276131840,
+          "sampling": "process peak cumulative across serial tiers; not isolated tier peak",
+          "os_page_cache": "UNKNOWN"
+        },
+        {
+          "version": "2026.9",
+          "engine_seconds_six_runs": [
+            0.0650513000000501,
+            0.05847039999207482,
+            0.12159959999553394,
+            0.10402179999800865,
+            0.5038370999973267,
+            0.4449456000002101
+          ],
+          "engine_seconds_sum": 1.2979257999832043,
+          "imports_seconds": 12.298084999987623,
+          "child_core_wall_seconds": 2.5230535000009695,
+          "child_core_cpu_seconds": 1.84375,
+          "peak_bytes": 278786048,
+          "sampling": "process peak cumulative across serial tiers; not isolated tier peak",
+          "os_page_cache": "UNKNOWN"
+        }
+      ],
+      "parent_wall_seconds": 23.172000000005937,
+      "limits_satisfied": true,
+      "statistical_capacity_or_economic_speedup_claim": false,
+      "peak_scope": "whole child cumulative including imports; serial repeats, OS page cache UNKNOWN"
+    },
+    "source_and_owned_tree": {
+      "main_and_old_probe_owned_Windows_Job_ActiveProcesses_zero": true,
+      "query_before_close_receipts_strictly_valid": true,
+      "old_load_actual_identity_and12_pins_and_input_context_recomputed": true,
+      "old_probe_stdout_hash_matches_exact_canonical_loaded_JSON_with_Windows_CRLF": true,
+      "old_source_root": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable",
+      "fixed148_package_provider_source_bound": true,
+      "dependencies_versions_and_origins_within_corresponding_venv_checked": true,
+      "all_engine_core_module_origins_enforced_by_pinned_code_not_separate_exported_raw_origin_fields": true,
+      "not_whole_OS_sandbox": true
+    }
+  },
+  "blocking_findings": [],
+  "originals_stable_before_after": true,
+  "runtime_qualified": false,
+  "financial_status": "HELD",
+  "formal_acceptance_or_research_version_switch_or_cost_admission": false,
+  "new_engine_or_task_or_network_or_production_action": false,
+  "original001_002_003_004_replayed_or_rewritten": false,
+  "Hermes_identity_signed": false,
+  "scope": "this verified fixed synthetic engineering execution and original transport only; not general Freqtrade/economic/capacity qualification"
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "qf_worker148_late_reviews_v1",
+  "observed_utc": "2026-10-08T04:42:27.934621+00:00",
+  "fixed_source_commit": "cd344e5174198f401ff07f39bcf323b9f97d1135",
+  "files": [
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-onsite-core-review-r1/REPORT.md",
+      "bytes": 4820,
+      "sha256": "ac22d27157c5103d00433bae58d583c58a5b60daf7aa51a118795b9a66feb499"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-onsite-core-review-r1/results.json",
+      "bytes": 7054,
+      "sha256": "b19679fcb392eb8cd1b8221d7ec0372b3881d85e0e9ca2271df5058f26a55ba2"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-onsite-core-review-r1/results.initial-review-assumptions.json",
+      "bytes": 2416,
+      "sha256": "e65dc62a6f8fe8235e965a12742fb6a85663c86fb5c579e31c5a2a4472d25c3f"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-onsite-core-review-r1/tests.initial-review-assumptions.log",
+      "bytes": 2722,
+      "sha256": "8ddc656607c540798625bf966219cbfd300cf23c9efc1f161681534599a720cc"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-onsite-core-review-r1/tests.log",
+      "bytes": 789,
+      "sha256": "604d72ba4cb397e73844167089b90f0a4a62f5baca1716742ac78a0664299af1"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-onsite-core-review-r1/review_originals.py",
+      "bytes": 26712,
+      "sha256": "8742a44e0ca59ad82702bdd299b910164739634b8dfb1650aae4ec9ff8e39af2"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/core-route-review-r1/worker148/test-pair-qualified-r1/REVIEW.md",
+      "bytes": 3600,
+      "sha256": "bfebe1d771f7cdd835858d2473620177c24affcb95694969fe1c6e31cf4c7b37"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/core-route-review-r1/worker148/test-pair-qualified-r1/results.json",
+      "bytes": 4550,
+      "sha256": "1767244b09ab09f7548c54933a799ce4d3396ea4951ad2948743374ea6bb835b"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-lifecycle-postupdate-review-r1/results.json",
+      "bytes": 4891,
+      "sha256": "344f2135b2702ef2b5fbdc7651d7337ca06c274fcff0e622e140b1b2c680cec9"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-lifecycle-postupdate-review-r1/verify.py",
+      "bytes": 8969,
+      "sha256": "757d571f633daa7c46db09e52070e6b223aa71f637d63e708bce1b23952c8a29"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/worker148-lifecycle-diagnostic-005-request.json",
+      "bytes": 356,
+      "sha256": "77ce4d075335e7924e47788edff7c1ef2acbc9f74927965c5d647c541e0af8bd"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005-20261008T042539Z.json",
+      "bytes": 4174,
+      "sha256": "504d2bd4d3763d100374e0616384672ddf386b912f8773833c3577b336af57e5"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/reviews/qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005-53321c2fb95c2e2a74a006be01538b7d7fbe3ae721b272e33c206b9f2458b82b.json",
+      "bytes": 2871,
+      "sha256": "53321c2fb95c2e2a74a006be01538b7d7fbe3ae721b272e33c206b9f2458b82b"
+    }
+  ],
+  "actual148_technical_grade": "QUALIFIED_BOUNDED_148_ONSITE_SYNTHETIC_COMPARISON_AND_TWO_ORIGINAL_ACKS",
+  "formal_Hermes_acceptance": false,
+  "new_economic_evidence": 0,
+  "history_unchanged": true,
+  "Root_consumer_and_resources": "NOT_BOUND"
+}

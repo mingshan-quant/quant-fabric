@@ -1,0 +1,12 @@
+{
+  "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+  "task_type": "verify_freqtrade_install",
+  "target_node": "local-01",
+  "priority": 30,
+  "params": {
+    "worker_lifecycle_maintenance": "freqtrade-upgrade-worker-lifecycle-20261008-v1",
+    "operation": "inspect",
+    "live_forbidden": true,
+    "deploy_forbidden": true
+  }
+}

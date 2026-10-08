@@ -1,0 +1,94 @@
+{
+  "observed_utc": "2026-10-08T04:25:39.745824+00:00",
+  "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+  "lineage": {
+    "tasks.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T04:22:37.191981+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6305,
+        "_v8_commit_sha256": "88e7ec1aa61909b8a3ccdce186d5e9efa65ae8021493288a276dd074fbd2d2ba"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T04:23:18.133462+00:00",
+        "status": "claimed",
+        "claim_id": "ef60b82ebd33404fa6849b33d39d26c4",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6307,
+        "_v8_commit_sha256": "57f025505adba4eb148f80b0e93ec23c82cecd97bed2afe5b53e9eb8ed7c21d5"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T04:23:18.133462+00:00",
+        "status": "running",
+        "claim_id": "ef60b82ebd33404fa6849b33d39d26c4",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6307,
+        "_v8_commit_sha256": "57f025505adba4eb148f80b0e93ec23c82cecd97bed2afe5b53e9eb8ed7c21d5"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T04:23:27.088159+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "ef60b82ebd33404fa6849b33d39d26c4",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "result_id": "result:e0bece2e04726c85ee756b62a975f4feae8573d42c26f8889f5651d20c9c7685",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6309,
+        "_v8_commit_sha256": "1fed817b946b8cd79a701ed6ca4891b6035920d8cb92b8f6af5b816941ed3d8d"
+      }
+    ],
+    "results.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+        "event": "task_result",
+        "timestamp": "2026-10-08T04:23:27.088014+00:00",
+        "status": "success",
+        "result_id": "result:e0bece2e04726c85ee756b62a975f4feae8573d42c26f8889f5651d20c9c7685",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6309,
+        "_v8_commit_sha256": "1fed817b946b8cd79a701ed6ca4891b6035920d8cb92b8f6af5b816941ed3d8d"
+      }
+    ],
+    "evidence_index.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-08T04:23:22.334671+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6308,
+        "_v8_commit_sha256": "7a69fb5e9344a86fb22a27632a85ee840e0fd4cd408cebe7f49936e2d82e8005"
+      }
+    ]
+  },
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005-53321c2fb95c2e2a74a006be01538b7d7fbe3ae721b272e33c206b9f2458b82b.json",
+      "sha256": "53321c2fb95c2e2a74a006be01538b7d7fbe3ae721b272e33c206b9f2458b82b",
+      "bytes": 2871,
+      "safe_evidence": {
+        "status_ok": true,
+        "phase": "MAINTENANCE_COMPLETED_NOT_ACCEPTANCE",
+        "failure_stage": null,
+        "failure_reason": "",
+        "before_sha256": "16c6bc6445ddf00cfdbfea589c39184fe7845ff56238f100ddddbb63869dd6f9",
+        "after_sha256": "16c6bc6445ddf00cfdbfea589c39184fe7845ff56238f100ddddbb63869dd6f9",
+        "pointer_modified": false,
+        "operation": "inspect",
+        "result_accepted": false,
+        "research_run": false,
+        "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+        "maintenance_claim_verified": true,
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8"
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+test_final_two_ACKs_canonical_fence_and_frozen_preACK_semantics (__main__.OriginalReview.test_final_two_ACKs_canonical_fence_and_frozen_preACK_semantics) ... ok
+test_inventory_bindings_and_original_return (__main__.OriginalReview.test_inventory_bindings_and_original_return) ... ok
+test_negative_controls_no_false_success_or_cost_equal_claim (__main__.OriginalReview.test_negative_controls_no_false_success_or_cost_equal_claim) ... ok
+test_six_groups_two_versions_and_all36_comparison_cells (__main__.OriginalReview.test_six_groups_two_versions_and_all36_comparison_cells) ... ERROR
+test_source_probe_tree_proof_and_scope (__main__.OriginalReview.test_source_probe_tree_proof_and_scope) ... FAIL
+
+======================================================================
+ERROR: test_six_groups_two_versions_and_all36_comparison_cells (__main__.OriginalReview.test_six_groups_two_versions_and_all36_comparison_cells)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-onsite-core-review-r1/review_originals.py", line 180, in test_six_groups_two_versions_and_all36_comparison_cells
+    self.assertEqual(run['input_sha256'], sha(canonical(namespace['recipe'](size))))
+                                                        ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "<pure-packaged-fixed-recipe-only>", line 57, in recipe
+NameError: name 'REPEATS' is not defined
+
+======================================================================
+FAIL: test_source_probe_tree_proof_and_scope (__main__.OriginalReview.test_source_probe_tree_proof_and_scope)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-onsite-core-review-r1/review_originals.py", line 224, in test_source_probe_tree_proof_and_scope
+    self.assertEqual(probe['stdout_sha256'], sha(canonical(loaded) + b'\n'))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '2528c0ef88c7b691b860719419e1aa6e4c47ebfcebcbe5626f01143ff56d3cef' != 'ec4ac00b58ba5c9686a051a96cbb13b70743f1f7061a1165edcc36fdb1664121'
+- 2528c0ef88c7b691b860719419e1aa6e4c47ebfcebcbe5626f01143ff56d3cef
++ ec4ac00b58ba5c9686a051a96cbb13b70743f1f7061a1165edcc36fdb1664121
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.013s
+
+FAILED (failures=1, errors=1)

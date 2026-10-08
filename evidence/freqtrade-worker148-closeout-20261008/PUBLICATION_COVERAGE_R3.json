@@ -1,0 +1,35 @@
+{
+  "schema": "qf_ft_r3_actual_publication_coverage_v1",
+  "observed_utc": "2026-10-08T04:45:46.657739+00:00",
+  "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/MAINTENANCE_RECEIPT_20261008_R3.md",
+  "sha256": "47ac0142d60bb03f2ee7ff9780dc960f91956bf3b36709f457335c279f559469",
+  "bytes": 6512,
+  "local_exact_mirrors": [
+    {
+      "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/FREQTRADE_UPGRADE_20261007.md",
+      "sha256": "47ac0142d60bb03f2ee7ff9780dc960f91956bf3b36709f457335c279f559469",
+      "bytes": 6512,
+      "preimage": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/FREQTRADE_UPGRADE_20261007.md.preimage-8ceab4b17fa1",
+      "preimage_sha256": "8ceab4b17fa1db1800d292b578e86ee4aef1eb4e6ddbc19e56e1729d64e9daa1"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/CURRENT_HANDOFF_20261008.md",
+      "sha256": "47ac0142d60bb03f2ee7ff9780dc960f91956bf3b36709f457335c279f559469",
+      "bytes": 6512,
+      "preimage": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/CURRENT_HANDOFF_20261008.md.preimage-8ceab4b17fa1",
+      "preimage_sha256": "8ceab4b17fa1db1800d292b578e86ee4aef1eb4e6ddbc19e56e1729d64e9daa1"
+    }
+  ],
+  "Google01": {
+    "id": "1Yyu3SfqkTuxQ2s7w04XFo6vD_r1SAGlA",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "raw_exact_readback": true,
+    "url": "https://drive.google.com/file/d/1Yyu3SfqkTuxQ2s7w04XFo6vD_r1SAGlA/view?usp=drivesdk"
+  },
+  "scope": "R3 human receipt and its references only, not live data or full knowledge-base backup",
+  "shared02_denied_write_attempts": 0,
+  "experience03_promotion": false,
+  "formal_Hermes_acceptance": false,
+  "actual_Dots_consumption": "NOT_OBSERVED",
+  "undeployed_cost_glue_candidate": "IN_PROGRESS_NOT_BACKGROUND_PRODUCTION"
+}

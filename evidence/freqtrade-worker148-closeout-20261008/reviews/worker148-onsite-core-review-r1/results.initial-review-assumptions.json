@@ -1,0 +1,52 @@
+{
+  "schema": "qf_worker148_onsite_core_originals_independent_review_v1",
+  "verdict": "HELD_INDEPENDENT_CHECK_FAILURE",
+  "original_pins": {
+    "ZIP": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9",
+    "raw_JSON": "35bc7854cb3d57636da002d9a9b0925c9fbbe936dfafaf52d34e7a2e0e631ba7",
+    "reception": "698709381dc85f36b31d7e9c003524c69dd7f5cad5639bdd94f2271dca9555d4",
+    "terminal_safe_projection": "d2e46bae7ccf180f9715e882682245b0b992cf5550a0dd15552c2285f420b1be"
+  },
+  "offline_checks": {
+    "run": 5,
+    "successful": false
+  },
+  "observations": {
+    "settlement": {
+      "canonical": 6304,
+      "result_id": "result:14b570f68a8c091a77c647eec1b348ba7b96d3ef24993665759176ed1bce82a9",
+      "reported_VERIFIED_and_matching_lease_fence_projection": true,
+      "both_original_ACKs_actual_stored_hash_size_ids_and_VERIFIED_match": true,
+      "strict_pinned_settlement_predicate_with_actual_raw_and_both_ACKs": true,
+      "phase_gap_frozen_preACK_snapshot_not_blocking_this_bounded_engineering_grade": true,
+      "inventory_pre_persistence_snapshot_not_a_self_fsync_receipt": true,
+      "terminal_safe_projection_not_full_details": true,
+      "details_hash_and_v8_payload_hash_not_independently_recomputed_from_projection": true,
+      "Hermes_or_Root_signature_not_generated_or_reverified": true
+    },
+    "custody": {
+      "ZIP_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9",
+      "ZIP_bytes": 5861812,
+      "members": 29,
+      "core_originals": 23,
+      "all28_inventory_rows_exact": true,
+      "original_RETURN_equals_parent_receipt": true,
+      "package_source_manifest_claim_generation_binding_exact": true
+    },
+    "negative_controls": {
+      "three_revocations_and_three_ACK_mutations_live_tree_and_cost_tamper_rejected": true,
+      "actual_originals_unchanged": true
+    }
+  },
+  "blocking_findings": [
+    "UNCLASSIFIED_OFFLINE_CHECK_FAILURE"
+  ],
+  "originals_stable_before_after": true,
+  "runtime_qualified": false,
+  "financial_status": "HELD",
+  "formal_acceptance_or_research_version_switch_or_cost_admission": false,
+  "new_engine_or_task_or_network_or_production_action": false,
+  "original001_002_003_004_replayed_or_rewritten": false,
+  "Hermes_identity_signed": false,
+  "scope": "this verified fixed synthetic engineering execution and original transport only; not general Freqtrade/economic/capacity qualification"
+}

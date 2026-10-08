@@ -1,0 +1,10 @@
+test_final_two_ACKs_canonical_fence_and_frozen_preACK_semantics (__main__.OriginalReview.test_final_two_ACKs_canonical_fence_and_frozen_preACK_semantics) ... ok
+test_inventory_bindings_and_original_return (__main__.OriginalReview.test_inventory_bindings_and_original_return) ... ok
+test_negative_controls_no_false_success_or_cost_equal_claim (__main__.OriginalReview.test_negative_controls_no_false_success_or_cost_equal_claim) ... ok
+test_six_groups_two_versions_and_all36_comparison_cells (__main__.OriginalReview.test_six_groups_two_versions_and_all36_comparison_cells) ... ok
+test_source_probe_tree_proof_and_scope (__main__.OriginalReview.test_source_probe_tree_proof_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.143s
+
+OK

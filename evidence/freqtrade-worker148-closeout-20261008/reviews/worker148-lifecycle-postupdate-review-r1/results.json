@@ -1,0 +1,154 @@
+{
+  "verdict": "QUALIFIED_LIMITED005_POSTUPDATE_FACT_READBACK",
+  "checks_passed": 23,
+  "checks_total": 23,
+  "checks": [
+    {
+      "name": "collection_full_SHA",
+      "pass": true
+    },
+    {
+      "name": "original_full_SHA_and2871B",
+      "pass": true
+    },
+    {
+      "name": "005_original_matches_collection_member",
+      "pass": true
+    },
+    {
+      "name": "task_node_fixed_contract_match",
+      "pass": true
+    },
+    {
+      "name": "fixed005_request_is_inspect_only",
+      "pass": true
+    },
+    {
+      "name": "claim_and_generation_same_005_identity",
+      "pass": true
+    },
+    {
+      "name": "observed_canonical_chain6305_6307_6308_6309",
+      "pass": true
+    },
+    {
+      "name": "success_verified_fence_in_preserved_collection",
+      "pass": true
+    },
+    {
+      "name": "real_predecessor_measurement_upload_result_time_order",
+      "pass": true
+    },
+    {
+      "name": "005_inspect_no_pointer_write_no_research_or_old_result_acceptance",
+      "pass": true
+    },
+    {
+      "name": "current_pointer_readback_same_bytes_and1065_bound",
+      "pass": true
+    },
+    {
+      "name": "new_history_reference_declared1065_depth0",
+      "pass": true
+    },
+    {
+      "name": "144_to148_endpoint_current_size_remains1065_depth0",
+      "pass": true
+    },
+    {
+      "name": "pointer_and_history_hashes_change_expected_across_updates_not_falsely_equal",
+      "pass": true
+    },
+    {
+      "name": "held_full_public_record_exactly_equal_144_003_004_and148_005",
+      "pass": true
+    },
+    {
+      "name": "old19533B_raw_a44_markerdbf4_still_held",
+      "pass": true
+    },
+    {
+      "name": "qf_worker_lifecycle.py_unchanged144_to148",
+      "pass": true
+    },
+    {
+      "name": "qf_worker_lifecycle_maintenance.py_unchanged144_to148",
+      "pass": true
+    },
+    {
+      "name": "005_source_matches_actual148_client_bytes",
+      "pass": true
+    },
+    {
+      "name": "_activate_staged_release_and_handoff_original_lifecycle_AST_unchanged",
+      "pass": true
+    },
+    {
+      "name": "_queue_pending_result_original_lifecycle_AST_unchanged",
+      "pass": true
+    },
+    {
+      "name": "_flush_result_outbox_original_lifecycle_AST_unchanged",
+      "pass": true
+    },
+    {
+      "name": "submit_result_original_lifecycle_AST_unchanged",
+      "pass": true
+    }
+  ],
+  "artifact_pins": {
+    "maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005-20261008T042539Z.json": {
+      "sha256": "504d2bd4d3763d100374e0616384672ddf386b912f8773833c3577b336af57e5",
+      "bytes": 4174
+    },
+    "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-005-53321c2fb95c2e2a74a006be01538b7d7fbe3ae721b272e33c206b9f2458b82b.json": {
+      "sha256": "53321c2fb95c2e2a74a006be01538b7d7fbe3ae721b272e33c206b9f2458b82b",
+      "bytes": 2871
+    },
+    "qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-003-774da1106ced2563582915e4c5ac51dc7b8d6aa6502da8b3240e5f7fc9b97d98.json": {
+      "sha256": "774da1106ced2563582915e4c5ac51dc7b8d6aa6502da8b3240e5f7fc9b97d98",
+      "bytes": 2871
+    },
+    "qf-ft-upgrade-capacity-20261007-lifecycle-compact-004-5c9fa53fbcf8645f1d8b30607c073d2b32ab207a7381a191d5f8cf6418c44758.json": {
+      "sha256": "5c9fa53fbcf8645f1d8b30607c073d2b32ab207a7381a191d5f8cf6418c44758",
+      "bytes": 2867
+    },
+    "worker148-lifecycle-diagnostic-005-request.json": {
+      "sha256": "77ce4d075335e7924e47788edff7c1ef2acbc9f74927965c5d647c541e0af8bd",
+      "bytes": 356
+    }
+  },
+  "reused_source_pins": {
+    "qf_worker_lifecycle.py": {
+      "144": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "148": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "same_bytes": true
+    },
+    "qf_worker_lifecycle_maintenance.py": {
+      "144": "00f9f9137ec94c8da912fb0908ae0c69e6644d2ee383ce0ad1d3b4cb891774c0",
+      "148": "00f9f9137ec94c8da912fb0908ae0c69e6644d2ee383ce0ad1d3b4cb891774c0",
+      "same_bytes": true
+    }
+  },
+  "005_created_at_utc": "2026-10-08T04:23:18.716777+00:00",
+  "005_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+  "005_source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+  "current_pointer_bytes": 1065,
+  "history_reference": {
+    "legacy_depth": 0,
+    "sha256": "ab5bfa1552b085eea648fcf5114ee95f35bc0d9b050afe575a84b45a2361c887",
+    "size_bytes": 1065
+  },
+  "history_raw_file_read_or_recovery_replayed": false,
+  "continuous_update_endpoints_not_every_intermediate_or_future_state": true,
+  "fresh_remote_canonical_requery_or_current_live_custody_read": false,
+  "ignored_boilerplate_fields": [
+    "can_continue_without_human",
+    "five_dimension_score",
+    "next_action",
+    "self_improvement",
+    "lesson_learned"
+  ],
+  "research_unattended_loop_or_runtime_Root_Hermes_acceptance_inferred": false,
+  "tasks_code_changes_production_paid_network_messages": false
+}
