@@ -1,0 +1,37 @@
+test_byte_limits_remain_per_source_and_cumulative_including_shared (__main__.NamespaceTests.test_byte_limits_remain_per_source_and_cumulative_including_shared) ... ok
+test_descriptor_formula_version_and_source_set_not_changed (__main__.NamespaceTests.test_descriptor_formula_version_and_source_set_not_changed) ... ok
+test_import_time_byte_drift_rejected_by_real_loader (__main__.NamespaceTests.test_import_time_byte_drift_rejected_by_real_loader) ... ok
+test_legacy_canonical20_and_v4_sequence1_unchanged (__main__.NamespaceTests.test_legacy_canonical20_and_v4_sequence1_unchanged) ... ERROR
+test_namespace_missing_base_or_policy_does_not_fallback (__main__.NamespaceTests.test_namespace_missing_base_or_policy_does_not_fallback) ... ok
+test_new_readonly_scope_cannot_admit_transport (__main__.NamespaceTests.test_new_readonly_scope_cannot_admit_transport) ... ok
+test_original_crypto_source24_and_request_semantics_code_is_unchanged (__main__.NamespaceTests.test_original_crypto_source24_and_request_semantics_code_is_unchanged) ... ok
+test_preloaded_canonical_module_is_never_evicted_or_reinterpreted (__main__.NamespaceTests.test_preloaded_canonical_module_is_never_evicted_or_reinterpreted) ... ok
+test_pure_constructor_requires_no_future_receipt (__main__.NamespaceTests.test_pure_constructor_requires_no_future_receipt) ... ok
+test_real_live_transport_binding_and_policy_byte_shape (__main__.NamespaceTests.test_real_live_transport_binding_and_policy_byte_shape) ... ok
+test_real_namespace_loader_descriptor_and_verify_current (__main__.NamespaceTests.test_real_namespace_loader_descriptor_and_verify_current) ... ok
+test_real_signed_receipt_parser_rejects_old_manifest_for_new_scope (__main__.NamespaceTests.test_real_signed_receipt_parser_rejects_old_manifest_for_new_scope) ... ok
+test_reusing_old_acceptance_rejected_before_new_import (__main__.NamespaceTests.test_reusing_old_acceptance_rejected_before_new_import) ... ok
+test_scope_matrix_rejects_expansion_effects_pin_and_reference_drift (__main__.NamespaceTests.test_scope_matrix_rejects_expansion_effects_pin_and_reference_drift) ... ok
+test_signed_callback_pointer_drift_cannot_return_resolved_namespace (__main__.NamespaceTests.test_signed_callback_pointer_drift_cannot_return_resolved_namespace) ... ok
+test_source_pin_drift_before_acceptance (__main__.NamespaceTests.test_source_pin_drift_before_acceptance) ... ok
+test_symlink_extra_file_and_escaping_source_root (__main__.NamespaceTests.test_symlink_extra_file_and_escaping_source_root) ... ok
+test_unaccepted_scope_rejected_before_new_import (__main__.NamespaceTests.test_unaccepted_scope_rejected_before_new_import) ... ok
+test_wrong_marker_loader_and_preloaded_canonical_are_rejected (__main__.NamespaceTests.test_wrong_marker_loader_and_preloaded_canonical_are_rejected) ... ok
+
+======================================================================
+ERROR: test_legacy_canonical20_and_v4_sequence1_unchanged (__main__.NamespaceTests.test_legacy_canonical20_and_v4_sequence1_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r1-20261008/delivery/tests/source_namespace_compat_r1/test_source_namespace.py", line 195, in test_legacy_canonical20_and_v4_sequence1_unchanged
+    self.assertEqual(self.M.resolve(self.root,self.policy),self.base)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/qf-source-namespace-test-9a7hge6o/10_scripts/research_supply_migration.py", line 524, in resolve
+    require(changed == INITIAL_TRANSPORT_CHANGED and len(original) == len(replacement) == 24,
+  File "/tmp/qf-source-namespace-test-9a7hge6o/10_scripts/research_supply_migration.py", line 112, in require
+    raise ValueError("consumer_migration:" + message)
+ValueError: consumer_migration:transport_exact_three_source_delta
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.970s
+
+FAILED (errors=1)

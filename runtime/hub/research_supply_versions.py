@@ -67,20 +67,36 @@ def reference(root, ref):
     return json.loads(raw)
 
 
-def consumer_descriptor(root):
+def consumer_descriptor(root, *, source_root=None):
+    """Pure descriptor construction; an explicit source tree grants no use.
+
+    Runtime verify_current authenticates the namespace separately via migration.
+    Default callers retain the exact canonical20 descriptor behavior.
+    """
+    root = Path(root)
+    sources = root / "10_scripts" if source_root is None else Path(source_root)
+    if source_root is not None:
+        require(root.is_absolute() and root.resolve() == root and sources.is_absolute()
+                and sources.resolve() == sources and sources.is_dir()
+                and root / "04_reports" in sources.parents, "descriptor_source_root")
     return {"schema_version": SCHEMA, "version": VERSION,
             "retired07": "HISTORICAL_DISPLAY_ONLY_NO_ADMISSION_OR_FALLBACK",
             "sources": [{"path": "10_scripts/" + name,
-                         "sha256": sha(raw_file(Path(root) / "10_scripts" / name))}
+                         "sha256": sha(raw_file(sources / name))}
                         for name in CURRENT_SOURCES]}
 
 
 def verify_current(root, policy):
     require(policy.get("policy_id") != POLICY_ID, "retired07_no_live_use")
     require("material_contract" in policy and KEY in policy, "explicit_material_and_consumer_binding_required")
-    from research_supply_migration import descriptor
-    spec = descriptor(root, policy, KEY)
-    require(spec == consumer_descriptor(root), "current_disk_identity")
+    from research_supply_migration import descriptor_binding, namespace_loaded
+    spec, namespace = descriptor_binding(root, policy, KEY)
+    require(spec == consumer_descriptor(root,
+            source_root=namespace['source_root'] if namespace is not None else None),
+            "current_disk_identity")
+    if namespace is not None:
+        namespace_loaded(root, namespace)
+        return spec
     for row in spec["sources"]:
         module = importlib.import_module(Path(row["path"]).stem)
         require(sha(raw_file(Path(module.__file__))) == row["sha256"],

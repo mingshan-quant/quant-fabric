@@ -1,0 +1,169 @@
+{
+  "schema": "qf_namespace_compat_preparation_inventory_v1",
+  "status": "CONSTRUCTION_REFERENCE_NOT_SCOPE_ACCEPTANCE_OR_DEPLOYMENT",
+  "flat_sources": {
+    "active_root_contract.py": {
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "size_bytes": 2298
+    },
+    "canonical_delivery_registry.py": {
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "size_bytes": 53334
+    },
+    "deterministic_hypothesis_dsl.py": {
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    },
+    "fresh_behavior_identity.py": {
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "size_bytes": 9304
+    },
+    "native_cost_result_custody.py": {
+      "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "size_bytes": 18603,
+      "source_commit": "e843957369588fa29e204b8f42da56c77eea2447",
+      "source_path": "runtime/hub/native_cost_result_custody.py",
+      "cloud_modified": false
+    },
+    "native_execution_result_custody.py": {
+      "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "size_bytes": 7152
+    },
+    "qf_freqtrade_candidate_health.py": {
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601
+    },
+    "qf_freqtrade_candidate_observation.py": {
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088
+    },
+    "qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    "qf_freqtrade_cost_consumer.py": {
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    },
+    "qf_freqtrade_runtime_binding.py": {
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830
+    },
+    "qf_freqtrade_staged_upgrade.py": {
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603
+    },
+    "qf_native_execution_artifact.py": {
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "size_bytes": 14386
+    },
+    "qf_native_execution_contract.py": {
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851
+    },
+    "qf_process_scope.py": {
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097
+    },
+    "qf_research_cashflow.py": {
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493
+    },
+    "research_consumer_bootstrap.py": {
+      "sha256": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+      "size_bytes": 6371,
+      "independent_qualification": "PENDING_MAIN"
+    },
+    "research_development_finite_allocation.py": {
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "size_bytes": 27204
+    },
+    "research_development_governance.py": {
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "size_bytes": 35827
+    },
+    "research_development_material_reopen.py": {
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962
+    },
+    "research_development_materializer.py": {
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    "research_development_operational_allocation.py": {
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "size_bytes": 30663
+    },
+    "research_development_publication.py": {
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "size_bytes": 21362
+    },
+    "research_development_successor07.py": {
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "size_bytes": 13131
+    },
+    "research_development_supply.py": {
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "size_bytes": 68335
+    },
+    "research_development_supply_contract.py": {
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413
+    },
+    "research_material_contract.py": {
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "size_bytes": 14367
+    },
+    "research_material_projection.py": {
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893
+    },
+    "research_program_controller.py": {
+      "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "size_bytes": 50100
+    },
+    "research_proposal_abstention.py": {
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "size_bytes": 19898
+    },
+    "research_proposal_interface.py": {
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941
+    },
+    "research_proposal_layout_derivation.py": {
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "size_bytes": 3073
+    },
+    "research_proposal_layout_resume.py": {
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "size_bytes": 7808
+    },
+    "research_proposal_rejection.py": {
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "size_bytes": 13411
+    },
+    "research_supply_migration.py": {
+      "sha256": "6404c544c9086e815cfc22122f48befc8ab9db04d02e652a023003185e46c7c7",
+      "size_bytes": 52260
+    },
+    "research_supply_versions.py": {
+      "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "size_bytes": 10827
+    }
+  },
+  "additional_namespaced_sources": [
+    {
+      "snapshot": "shared/freqtrade-cost-v2/qf_native_cashflow_v2.py",
+      "target": "10_scripts/freqtrade-cost-v2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "snapshot": "shared/freqtrade-cost-v2/qf_native_execution_contract.py",
+      "target": "10_scripts/freqtrade-cost-v2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    }
+  ],
+  "baseline_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "hub_freeze_sha256": "d0677c9f81e5baad850196ecda81b8ae84b5437ddafeb11c1f142db617024f0e",
+  "materialize_before_validate": "Main must verify all actual bytes/size, use R2 native_cost bytes, and select a new bounded source_root under canonical04_reports."
+}

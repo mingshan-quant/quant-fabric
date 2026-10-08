@@ -1,0 +1,96 @@
+{
+  "schema": "qf_source_namespace_compat_index_v1",
+  "status": "AUTHOR_VALIDATED_CANDIDATE_PENDING_MAIN_INDEPENDENT_REVIEW",
+  "runtime_closure": [
+    {
+      "name": "research_supply_migration.py",
+      "git_source_path": "runtime/hub/research_supply_migration.py",
+      "custody_path": "evidence/source-namespace-compat-r1-20261008/runtime/hub/research_supply_migration.py",
+      "size_bytes": 52260,
+      "sha256": "6404c544c9086e815cfc22122f48befc8ab9db04d02e652a023003185e46c7c7",
+      "git_blob": "b211a78e64c6f157b91e68fea8d2df9bb7cdebea",
+      "implementation_baseline": {
+        "commit": "e6db045854aa50d136ab0065bfb924ab8728808c",
+        "path": "evidence/freqtrade-worker153-maintenance-20261008/live-source-inputs/research_supply_migration.py",
+        "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+      },
+      "replaced_cloud_git_baseline": {
+        "commit": "6c1b3b29ce346a3104ed2055e8e96bf75ebcce1b",
+        "path": "runtime/hub/research_supply_migration.py",
+        "sha256": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c"
+      },
+      "same_bytes_at_source_and_custody": true,
+      "physical_installation": false
+    },
+    {
+      "name": "research_supply_versions.py",
+      "git_source_path": "runtime/hub/research_supply_versions.py",
+      "custody_path": "evidence/source-namespace-compat-r1-20261008/runtime/hub/research_supply_versions.py",
+      "size_bytes": 10827,
+      "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "git_blob": "0b0a5d1622becda9ec1a0d12259b20c92a6d7810",
+      "implementation_baseline": {
+        "commit": "e6db045854aa50d136ab0065bfb924ab8728808c",
+        "path": "evidence/freqtrade-worker153-maintenance-20261008/live-source-inputs/research_supply_versions.py",
+        "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+      },
+      "replaced_cloud_git_baseline": {
+        "commit": "6c1b3b29ce346a3104ed2055e8e96bf75ebcce1b",
+        "path": "runtime/hub/research_supply_versions.py",
+        "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+      },
+      "same_bytes_at_source_and_custody": true,
+      "physical_installation": false
+    }
+  ],
+  "live_inputs_commit": "e6db045854aa50d136ab0065bfb924ab8728808c",
+  "live_inputs_directory": "evidence/freqtrade-worker153-maintenance-20261008/live-source-inputs/",
+  "actual_scope24_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "current_descriptor_source_count": 20,
+  "base_scope_source_count": 24,
+  "new_flat_source_count": 36,
+  "main_loader_candidate": {
+    "commit": "e6db045854aa50d136ab0065bfb924ab8728808c",
+    "path": "evidence/freqtrade-worker153-maintenance-20261008/live-source-inputs/namespace_loader.py",
+    "sha256": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+    "acceptance": false
+  },
+  "main_native_cost_r2": {
+    "commit": "e843957369588fa29e204b8f42da56c77eea2447",
+    "path": "runtime/hub/native_cost_result_custody.py",
+    "size_bytes": 18603,
+    "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+    "git_blob": "f0f6fb9aba823055653d2c8c3fea1bbfbbee109c",
+    "cloud_modified": false
+  },
+  "unchanged_shared_math": {
+    "payload_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+    "metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+    "files": [
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker/qf_native_cashflow_v2.py",
+        "size_bytes": 10552,
+        "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+        "git_blob": "46b033698534731afc12df98812ceb1dd69a3569"
+      },
+      {
+        "path": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker/qf_native_execution_contract.py",
+        "size_bytes": 19283,
+        "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+        "git_blob": "f109eb6b751acaae1617a5a3a3a21e314aab15a2"
+      }
+    ]
+  },
+  "rules": {
+    "current": "SOP-2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "original_engineering": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_rules": "SOP-2.16, not current"
+  },
+  "original_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "new_task": false,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN"
+}

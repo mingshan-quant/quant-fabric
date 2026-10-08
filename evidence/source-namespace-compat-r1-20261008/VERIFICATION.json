@@ -1,0 +1,42 @@
+{
+  "schema": "qf_source_namespace_author_verification_v1",
+  "recorded_at_utc": "2026-10-08T10:24:00.418741+00:00",
+  "command": "python -B tests/source_namespace_compat_r1/test_source_namespace.py --math-fixtures <exact-existing-cashflow-runtime-directory>",
+  "actual_command": "python -B /workspace/source-namespace-compat-r1-20261008/delivery/tests/source_namespace_compat_r1/test_source_namespace.py --math-fixtures /workspace/freqtrade-cashflow-v2-r1-20261007/delivery/runtime/worker",
+  "native_shell": "857a46",
+  "exit_code": 0,
+  "tests": 19,
+  "unittest_seconds": 0.822,
+  "final_output": "test-evidence/TESTS_FINAL_R2.txt",
+  "python": "3.12.14",
+  "kernel": "6.18.44",
+  "routing_actual": "NOT_EXPOSED",
+  "synthetic_success_receipts": true,
+  "synthetic_signature_is_acceptance": false,
+  "test_scope": "Real supplied namespace loader; synthetic isolated Root/scopes/acceptance callbacks; real signed_receipt rejection parser; no genuine successful HMAC or Registry acceptance claimed.",
+  "preserved_failures": [
+    {
+      "file": "test-evidence/TESTS_R1.txt",
+      "tests": 13,
+      "errors": 4,
+      "reason": "Synthetic helper lacked sha/encoded/digest; fixture repaired."
+    },
+    {
+      "file": "test-evidence/TESTS_FINAL.txt",
+      "tests": 19,
+      "errors": 1,
+      "reason": "Incorrect legacy test attempted new two-file bytes under old accepted v4 pins; production three-replacement guard correctly refused. Test repaired, guard retained."
+    }
+  ],
+  "unchanged_legacy_functions": "AST verified against live v4 preimage except resolve, descriptor, transport_admission; versions except consumer_descriptor and verify_current. signed_receipt and Source24/Source60/request/rendering/limits remain identical.",
+  "source_change_after_final_tests": false,
+  "independent_review": "PENDING_EXISTING_MAIN_REVIEW",
+  "real_hub_execution": false,
+  "provider_calls": 0,
+  "engine_runs": 0,
+  "worker_runs": 0,
+  "production_changes": 0,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN"
+}

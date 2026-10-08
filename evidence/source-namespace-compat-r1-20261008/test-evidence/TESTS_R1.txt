@@ -1,0 +1,106 @@
+test_descriptor_formula_version_and_source_set_not_changed (__main__.NamespaceTests.test_descriptor_formula_version_and_source_set_not_changed) ... ok
+test_legacy_canonical20_and_v4_sequence1_unchanged (__main__.NamespaceTests.test_legacy_canonical20_and_v4_sequence1_unchanged) ... ERROR
+test_namespace_missing_base_or_policy_does_not_fallback (__main__.NamespaceTests.test_namespace_missing_base_or_policy_does_not_fallback) ... ok
+test_new_readonly_scope_cannot_admit_transport (__main__.NamespaceTests.test_new_readonly_scope_cannot_admit_transport) ... ERROR
+test_pure_constructor_requires_no_future_receipt (__main__.NamespaceTests.test_pure_constructor_requires_no_future_receipt) ... ok
+test_real_live_transport_binding_and_policy_byte_shape (__main__.NamespaceTests.test_real_live_transport_binding_and_policy_byte_shape) ... ok
+test_real_namespace_loader_descriptor_and_verify_current (__main__.NamespaceTests.test_real_namespace_loader_descriptor_and_verify_current) ... ERROR
+test_reusing_old_acceptance_rejected_before_new_import (__main__.NamespaceTests.test_reusing_old_acceptance_rejected_before_new_import) ... ok
+test_scope_matrix_rejects_expansion_effects_pin_and_reference_drift (__main__.NamespaceTests.test_scope_matrix_rejects_expansion_effects_pin_and_reference_drift) ... ok
+test_source_pin_drift_before_acceptance (__main__.NamespaceTests.test_source_pin_drift_before_acceptance) ... ok
+test_symlink_extra_file_and_escaping_source_root (__main__.NamespaceTests.test_symlink_extra_file_and_escaping_source_root) ... ok
+test_unaccepted_scope_rejected_before_new_import (__main__.NamespaceTests.test_unaccepted_scope_rejected_before_new_import) ... ok
+test_wrong_marker_loader_and_preloaded_canonical_are_rejected (__main__.NamespaceTests.test_wrong_marker_loader_and_preloaded_canonical_are_rejected) ... ERROR
+
+======================================================================
+ERROR: test_legacy_canonical20_and_v4_sequence1_unchanged (__main__.NamespaceTests.test_legacy_canonical20_and_v4_sequence1_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 173, in test_legacy_canonical20_and_v4_sequence1_unchanged
+    self.install(canonical=True)
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 151, in install
+    self.M=importlib.import_module('research_supply_migration')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "/tmp/qf-source-namespace-test-qkdmablg/04_reports/fresh-readonly/10_scripts/research_consumer_bootstrap.py", line 44, in exec_module
+    exec(compile(raw, str(self.path), "exec", dont_inherit=True), module.__dict__)
+  File "/tmp/qf-source-namespace-test-qkdmablg/10_scripts/research_supply_migration.py", line 11, in <module>
+    from research_development_supply_contract import sha, encoded, digest
+ImportError: cannot import name 'sha' from 'research_development_supply_contract' (/tmp/qf-source-namespace-test-qkdmablg/10_scripts/research_development_supply_contract.py)
+
+======================================================================
+ERROR: test_new_readonly_scope_cannot_admit_transport (__main__.NamespaceTests.test_new_readonly_scope_cannot_admit_transport)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 181, in test_new_readonly_scope_cannot_admit_transport
+    self.install()
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 151, in install
+    self.M=importlib.import_module('research_supply_migration')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "/tmp/qf-source-namespace-test-kacpoxv2/04_reports/fresh-readonly/10_scripts/research_consumer_bootstrap.py", line 44, in exec_module
+    exec(compile(raw, str(self.path), "exec", dont_inherit=True), module.__dict__)
+  File "/tmp/qf-source-namespace-test-kacpoxv2/04_reports/fresh-readonly/10_scripts/research_supply_migration.py", line 12, in <module>
+    from research_development_supply_contract import sha, encoded, digest
+ImportError: cannot import name 'sha' from 'research_development_supply_contract' (/tmp/qf-source-namespace-test-kacpoxv2/04_reports/fresh-readonly/10_scripts/research_development_supply_contract.py)
+
+======================================================================
+ERROR: test_real_namespace_loader_descriptor_and_verify_current (__main__.NamespaceTests.test_real_namespace_loader_descriptor_and_verify_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 156, in test_real_namespace_loader_descriptor_and_verify_current
+    self.install()
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 151, in install
+    self.M=importlib.import_module('research_supply_migration')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "/tmp/qf-source-namespace-test-fxy_60d6/04_reports/fresh-readonly/10_scripts/research_consumer_bootstrap.py", line 44, in exec_module
+    exec(compile(raw, str(self.path), "exec", dont_inherit=True), module.__dict__)
+  File "/tmp/qf-source-namespace-test-fxy_60d6/04_reports/fresh-readonly/10_scripts/research_supply_migration.py", line 12, in <module>
+    from research_development_supply_contract import sha, encoded, digest
+ImportError: cannot import name 'sha' from 'research_development_supply_contract' (/tmp/qf-source-namespace-test-fxy_60d6/04_reports/fresh-readonly/10_scripts/research_development_supply_contract.py)
+
+======================================================================
+ERROR: test_wrong_marker_loader_and_preloaded_canonical_are_rejected (__main__.NamespaceTests.test_wrong_marker_loader_and_preloaded_canonical_are_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 260, in test_wrong_marker_loader_and_preloaded_canonical_are_rejected
+    self.install()
+  File "/workspace/source-namespace-compat-r1-20261008/test_source_namespace.py", line 151, in install
+    self.M=importlib.import_module('research_supply_migration')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "/tmp/qf-source-namespace-test-jdgs9jm7/04_reports/fresh-readonly/10_scripts/research_consumer_bootstrap.py", line 44, in exec_module
+    exec(compile(raw, str(self.path), "exec", dont_inherit=True), module.__dict__)
+  File "/tmp/qf-source-namespace-test-jdgs9jm7/04_reports/fresh-readonly/10_scripts/research_supply_migration.py", line 12, in <module>
+    from research_development_supply_contract import sha, encoded, digest
+ImportError: cannot import name 'sha' from 'research_development_supply_contract' (/tmp/qf-source-namespace-test-jdgs9jm7/04_reports/fresh-readonly/10_scripts/research_development_supply_contract.py)
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.375s
+
+FAILED (errors=4)

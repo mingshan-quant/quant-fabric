@@ -1,0 +1,343 @@
+--- live-before/research_supply_migration.py
++++ runtime/hub/research_supply_migration.py
+@@ -6,7 +6,8 @@
+ """
+ import importlib
+ import json
+-from pathlib import Path
++from pathlib import Path, PurePosixPath
++import sys
+ 
+ from research_development_supply_contract import sha, encoded, digest
+ 
+@@ -49,6 +50,33 @@
+     "economic_or_resource_effect": "NONE",
+ }
+ KEY = "consumer_migration"
++
++SOURCE_NAMESPACE_KEY = "consumer_source_namespace"
++SOURCE_NAMESPACE_SCHEMA = "research_supply_readonly_cost_namespace_v1"
++NAMESPACE_ADDITIONS = frozenset({
++    "native_cost_result_custody.py", "native_execution_result_custody.py",
++    "qf_freqtrade_candidate_health.py", "qf_freqtrade_candidate_observation.py",
++    "qf_freqtrade_core_maintenance.py", "qf_freqtrade_cost_consumer.py",
++    "qf_freqtrade_runtime_binding.py", "qf_freqtrade_staged_upgrade.py",
++    "qf_native_execution_artifact.py", "qf_native_execution_contract.py",
++    "qf_process_scope.py", "qf_research_cashflow.py",
++})
++NAMESPACE_CHANGED = frozenset({"research_supply_migration.py",
++    "research_supply_versions.py", "research_consumer_bootstrap.py",
++    "research_program_controller.py"})
++NAMESPACE_SHARED = {
++    "freqtrade-cost-v2/qf_native_cashflow_v2.py":
++        "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
++    "freqtrade-cost-v2/qf_native_execution_contract.py":
++        "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
++}
++NAMESPACE_EFFECTS = {
++    "purpose": "READONLY_SAME_TASK_NATIVE_COST_RECOMPUTATION",
++    "original_policy_unchanged": True, "original_requests_and_decisions_unchanged": True,
++    "refund": False, "refill": False, "new_allocation": False,
++    "automatic_economic_retry": False, "economic_promotion": False,
++    "transport_admission": False,
++}
+ REVIEWED_TERMINAL = {
+     "schema_version": "reviewed_single_trial_terminal_v1",
+     "max_trials": 1,
+@@ -225,16 +253,189 @@
+     return True
+ 
+ 
++
++def transport_policy_reference_matches(root, ref, policy_ref):
++    """Retain signed bytes; validate the already delivered v4 optional size."""
++    if ref == policy_ref:
++        return True
++    if (type(ref) is not dict or set(ref) != {"path", "sha256", "bytes"}
++            or type(ref["bytes"]) is not int or not 0 < ref["bytes"] <= 1048576
++            or {k: ref[k] for k in ("path", "sha256")} != policy_ref):
++        return False
++    from research_supply_versions import raw_file
++    raw = raw_file(Path(root) / policy_ref["path"])
++    return len(raw) == ref["bytes"] and sha(raw) == policy_ref["sha256"]
++
++
++def _namespace_pointer(root):
++    from research_supply_versions import raw_file
++    return json.loads(raw_file(Path(root) / "09_configs/research_programs_v1.json")).get("development_supply") or {}
++
++
++def validate_source_namespace(root, policy, base_scope, base_ref, scope):
++    """Pure bounded construction/review checks; does not require future receipt.
++
++    This is not acceptance. Runtime source_namespace() additionally consumes
++    both real signed scopes before any namespace imports.
++    """
++    from research_supply_versions import raw_file, CURRENT_SOURCES
++    root = Path(root)
++    require(root.is_absolute() and root.resolve() == root, "namespace_canonical_root")
++    fields = {"schema_version", "policy", "policy_id", "base_migration",
++              "base_scope_sha256", "source_root", "loader", "replacement_source_pins",
++              "shared_source_pins", "replacement_descriptors", "effects"}
++    require(type(scope) is dict and set(scope) == fields
++            and scope["schema_version"] == SOURCE_NAMESPACE_SCHEMA
++            and scope["effects"] == NAMESPACE_EFFECTS
++            and all(type(scope['effects'][key]) is bool for key, val in NAMESPACE_EFFECTS.items()
++                    if type(val) is bool), "namespace_shape_and_effects")
++    require(base_scope["schema_version"] == INITIAL_TRANSPORT_SCHEMA
++            and scope["base_migration"] == base_ref
++            and scope["base_scope_sha256"] == sha(encoded(base_scope))
++            and scope["policy"] == base_scope["policy"]
++            and scope["policy_id"] == policy["policy_id"] == base_scope["policy_id"],
++            "namespace_base_binding")
++    before, pins = base_scope["replacement_source_pins"], scope["replacement_source_pins"]
++    require(type(before) is dict and len(before) == 24 and type(pins) is dict
++            and set(pins) == set(before) | NAMESPACE_ADDITIONS
++            and len(pins) == 36, "namespace_exact_closure")
++    require({name for name in before if before[name] != pins[name]} == NAMESPACE_CHANGED,
++            "namespace_only_affected_sources")
++    require(all(type(name) is str and Path(name).name == name and name.endswith('.py')
++                and name[:-3].isidentifier() and type(pin) is str and len(pin) == 64
++                and all(c in '0123456789abcdef' for c in pin)
++                for name, pin in pins.items()), "namespace_names_and_pins")
++    require(type(scope["source_root"]) is str, "namespace_source_root")
++    sources = Path(scope["source_root"])
++    require(sources.is_absolute() and str(sources) == scope["source_root"]
++            and sources.resolve() == sources and sources.is_dir()
++            and root / "04_reports" in sources.parents,
++            "namespace_source_root")
++    # A directory is not a wildcard source grant. Verify the full byte closure
++    # before signatures or imports, and reject unlisted Python shadow sources.
++    require({p.name for p in sources.iterdir()} == set(pins) | {'freqtrade-cost-v2'},
++            "namespace_directory_members")
++    total = 0
++    for name, pin in pins.items():
++        body = raw_file(sources / name, 524288)
++        require(sha(body) == pin, "namespace_source_before_import:" + name)
++        total += len(body)
++    require(scope["shared_source_pins"] == NAMESPACE_SHARED,
++            "namespace_shared_source_identity")
++    shared = sources / 'freqtrade-cost-v2'
++    require(shared.resolve() == shared and shared.is_dir()
++            and {p.name for p in shared.iterdir()} ==
++                {PurePosixPath(name).name for name in NAMESPACE_SHARED},
++            "namespace_shared_members")
++    for relative, pin in NAMESPACE_SHARED.items():
++        body = raw_file(sources / relative, 524288)
++        require(sha(body) == pin, "namespace_shared_source_before_import")
++        total += len(body)
++    require(total <= 32 * 524288, "namespace_closure_bytes")
++    loader = scope["loader"]
++    require(type(loader) is dict and set(loader) == {"path", "sha256"}, "namespace_loader_reference")
++    rel = PurePosixPath(loader["path"])
++    require(type(loader['path']) is str and not rel.is_absolute() and str(rel) == loader['path']
++            and rel.parts and all(part not in {'.','..'} for part in rel.parts)
++            and loader['sha256'] == pins['research_consumer_bootstrap.py'],
++            "namespace_loader_reference")
++    require(sha(raw_file(root / rel, 524288)) == loader['sha256'], "namespace_loader_source")
++    descriptors = scope["replacement_descriptors"]
++    require(type(descriptors) is dict and set(descriptors) == set(DESCRIPTORS),
++            "namespace_descriptors")
++    for key in DESCRIPTORS:
++        old = reference(root, base_scope['replacement_descriptors'][key])
++        new = reference(root, descriptors[key])
++        # No schema, arithmetic, version label or request grammar upgrade.
++        require({k:v for k,v in old.items() if k != 'sources'} ==
++                {k:v for k,v in new.items() if k != 'sources'}, "namespace_descriptor_semantics:" + key)
++        for desc, expected in ((old, before), (new, pins)):
++            rows = desc.get('sources')
++            require(type(rows) is list and all(type(row) is dict and set(row) == {'path','sha256'}
++                    and type(row['path']) is str and row['path'] == '10_scripts/' + Path(row['path']).name
++                    and expected.get(Path(row['path']).name) == row['sha256'] for row in rows),
++                    "namespace_descriptor_source_pin:" + key)
++            paths = [row['path'] for row in rows]
++            require(len(paths) == len(set(paths)), "namespace_descriptor_duplicates")
++        require({row['path'] for row in old['sources']} == {row['path'] for row in new['sources']},
++                "namespace_descriptor_source_set:" + key)
++        if key == 'consumer_version':
++            require({row['path'] for row in new['sources']} ==
++                    {'10_scripts/' + name for name in CURRENT_SOURCES}, "namespace_current20_descriptor")
++    return scope
++
++
++def source_namespace(root, policy, base_scope, *, recheck_base=False):
++    """Independent additive opt-in; missing/malformed acceptance never falls back."""
++    pointer = _namespace_pointer(root)
++    if SOURCE_NAMESPACE_KEY not in pointer:
++        return None
++    require(pointer.get('enabled') is True and KEY in pointer, "namespace_active_base_required")
++    policy_ref = {key: pointer[key] for key in ('path', 'sha256')}
++    require(reference(root, policy_ref) == policy
++            and transport_policy_reference_matches(root, base_scope['policy'], policy_ref),
++            'namespace_current_policy')
++    base = reference(root, pointer[KEY])
++    require(type(base) is dict and set(base) == {'schema_version','scope','acceptance'}
++            and base['scope'] == base_scope and base['schema_version'] == INITIAL_TRANSPORT_SCHEMA,
++            "namespace_current_base")
++    if recheck_base:
++        signed_receipt(root, base['acceptance'], base_scope)
++    value = reference(root, pointer[SOURCE_NAMESPACE_KEY])
++    require(type(value) is dict and set(value) == {'schema_version','scope','acceptance'}
++            and value['schema_version'] == SOURCE_NAMESPACE_SCHEMA, "namespace_receipt_shape")
++    scope = validate_source_namespace(root, policy, base_scope, pointer[KEY], value['scope'])
++    signed_receipt(root, value['acceptance'], scope)
++    require(_namespace_pointer(root) == pointer, 'namespace_pointer_changed')
++    return scope
++
++
++def namespace_loaded(root, scope):
++    """All mapped paths, markers and active loader code must match signed bytes."""
++    from research_supply_versions import raw_file
++    root, sources = Path(root), Path(scope['source_root'])
++    pins, loader_path = scope['replacement_source_pins'], root / scope['loader']['path']
++    matching = []
++    for finder in sys.meta_path:
++        offered = getattr(finder, 'pins', {})
++        if not isinstance(offered, dict) or not set(offered) & set(pins):
++            continue
++        method = getattr(getattr(finder, 'find_spec', None), '__code__', None)
++        require(finder.__class__.__name__ == 'VerifiedFinder'
++                and getattr(finder, 'root', None) == root
++                and offered == pins and getattr(finder, 'source_root', None) == sources
++                and method is not None and method.co_filename == str(loader_path),
++                "namespace_exact_finder")
++        matching.append(finder)
++    require(len(matching) == 1, "namespace_exact_finder")
++    require(sha(raw_file(loader_path, 524288)) == scope['loader']['sha256'], "namespace_loader_drift")
++    for name, pin in pins.items():
++        module = sys.modules.get(name[:-3])
++        expected = sources / name
++        loader = getattr(module, '__loader__', None)
++        method = getattr(getattr(loader, 'exec_module', None), '__code__', None)
++        require(module is not None and Path(getattr(module, '__file__', '')) == expected
++                and getattr(module, '_QF_VERIFIED_SOURCE_SHA', None) == pin
++                and getattr(loader, 'path', None) == expected and getattr(loader, 'pin', None) == pin
++                and loader.__class__.__name__ == 'VerifiedLoader'
++                and method is not None and method.co_filename == str(loader_path)
++                and getattr(getattr(module, '__spec__', None), 'origin', None) == str(expected)
++                and sha(raw_file(expected, 524288)) == pin, "namespace_loaded_source:" + name)
++    return True
++
++
+ def resolve(root, policy):
+     """Registry pointer opt-in; absence retains the original exact pin rule."""
+     from research_supply_versions import raw_file
+     pointer = json.loads(raw_file(Path(root) / "09_configs/research_programs_v1.json")).get("development_supply") or {}
+     ref = pointer.get(KEY)
+     if ref is None:
++        require(SOURCE_NAMESPACE_KEY not in pointer, "namespace_requires_base_migration")
+         return None
+     require(pointer.get("enabled") is True, "inactive_pointer")
+     policy_ref = {k: pointer[k] for k in ("path", "sha256")}
+     if reference(root, policy_ref).get("policy_id") != policy.get("policy_id"):
++        require(SOURCE_NAMESPACE_KEY not in pointer, "namespace_policy_mismatch")
+         return None
+     require(reference(root, policy_ref) == policy, "current_policy_identity")
+     value = reference(root, ref)
+@@ -262,7 +463,9 @@
+         require(expression,'layout_requires_explicit_arithmetic')
+         fields |= {'proposal_layout_resume','historical_expression_migration'}
+     require(set(scope) == fields
+-            and scope["schema_version"] == value["schema_version"] and scope["policy"] == policy_ref
++            and scope["schema_version"] == value["schema_version"]
++            and (transport_policy_reference_matches(root, scope["policy"], policy_ref)
++                 if transport else scope["policy"] == policy_ref)
+             and scope["policy_id"] == policy["policy_id"]
+             and (transport or scope["effects"] == scope_effects(scope)),
+             "policy_and_effects")
+@@ -396,6 +599,16 @@
+         path = Path(root) / "10_scripts" / name
+         require(sha(raw_file(path)) == pin, "source_before_import:" + name)
+     signed_receipt(root, value["acceptance"], scope)
++    namespace = source_namespace(root, policy, scope)
++    if namespace is not None:
++        # The original canonical24 bytes and v4 acceptance were checked above.
++        # Namespace36 bytes and its distinct acceptance precede new imports.
++        for name in namespace['replacement_source_pins']:
++            importlib.import_module(name[:-3])
++        namespace_loaded(root, namespace)
++        require(source_namespace(root, policy, scope, recheck_base=True) == namespace,
++                'namespace_binding_changed')
++        return scope
+     for name, pin in replacement.items():
+         module = importlib.import_module(name[:-3])
+         path = Path(root) / "10_scripts" / name
+@@ -405,12 +618,21 @@
+     return scope
+ 
+ 
+-def descriptor(root, policy, key):
++def descriptor_binding(root, policy, key):
++    """Return descriptor plus authenticated mapping for the version verifier."""
+     require(key in DESCRIPTORS, "descriptor_key")
+     scope = resolve(root, policy)
+     if scope is None:
+-        return reference(root, policy[key])
+-    return reference(root, scope["replacement_descriptors"][key])
++        return reference(root, policy[key]), None
++    namespace = source_namespace(root, policy, scope, recheck_base=True)
++    if namespace is not None:
++        namespace_loaded(root, namespace)
++        return reference(root, namespace["replacement_descriptors"][key]), namespace
++    return reference(root, scope["replacement_descriptors"][key]), None
++
++
++def descriptor(root, policy, key):
++    return descriptor_binding(root, policy, key)[0]
+ 
+ 
+ def transport_admission(root, policy, sequence):
+@@ -425,6 +647,9 @@
+     if 'initial_transport_admission_enabled' in pointer:
+         require(pointer['initial_transport_admission_enabled'] is True, 'transport_admission_held')
+     scope = resolve(root, policy)
++    current_pointer = _namespace_pointer(root)
++    require(SOURCE_NAMESPACE_KEY not in current_pointer, 'readonly_namespace_no_transport_admission')
++    require(current_pointer == pointer, 'transport_admission_pointer_changed')
+     if scope is None or scope['schema_version'] != INITIAL_TRANSPORT_SCHEMA:
+         return None
+     require(pointer.get('initial_transport_admission_enabled') is True, 'transport_admission_held')
+--- live-before/research_supply_versions.py
++++ runtime/hub/research_supply_versions.py
+@@ -67,20 +67,36 @@
+     return json.loads(raw)
+ 
+ 
+-def consumer_descriptor(root):
++def consumer_descriptor(root, *, source_root=None):
++    """Pure descriptor construction; an explicit source tree grants no use.
++
++    Runtime verify_current authenticates the namespace separately via migration.
++    Default callers retain the exact canonical20 descriptor behavior.
++    """
++    root = Path(root)
++    sources = root / "10_scripts" if source_root is None else Path(source_root)
++    if source_root is not None:
++        require(root.is_absolute() and root.resolve() == root and sources.is_absolute()
++                and sources.resolve() == sources and sources.is_dir()
++                and root / "04_reports" in sources.parents, "descriptor_source_root")
+     return {"schema_version": SCHEMA, "version": VERSION,
+             "retired07": "HISTORICAL_DISPLAY_ONLY_NO_ADMISSION_OR_FALLBACK",
+             "sources": [{"path": "10_scripts/" + name,
+-                         "sha256": sha(raw_file(Path(root) / "10_scripts" / name))}
++                         "sha256": sha(raw_file(sources / name))}
+                         for name in CURRENT_SOURCES]}
+ 
+ 
+ def verify_current(root, policy):
+     require(policy.get("policy_id") != POLICY_ID, "retired07_no_live_use")
+     require("material_contract" in policy and KEY in policy, "explicit_material_and_consumer_binding_required")
+-    from research_supply_migration import descriptor
+-    spec = descriptor(root, policy, KEY)
+-    require(spec == consumer_descriptor(root), "current_disk_identity")
++    from research_supply_migration import descriptor_binding, namespace_loaded
++    spec, namespace = descriptor_binding(root, policy, KEY)
++    require(spec == consumer_descriptor(root,
++            source_root=namespace['source_root'] if namespace is not None else None),
++            "current_disk_identity")
++    if namespace is not None:
++        namespace_loaded(root, namespace)
++        return spec
+     for row in spec["sources"]:
+         module = importlib.import_module(Path(row["path"]).stem)
+         require(sha(raw_file(Path(module.__file__))) == row["sha256"],
