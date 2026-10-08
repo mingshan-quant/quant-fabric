@@ -1,0 +1,139 @@
+{
+  "schema": "qf_factory_b_reception_v1",
+  "observed_utc": "2026-10-08T15:35:43.103952+00:00",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "original_mac_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "owner_source": {
+    "bytes": 12845,
+    "sha256": "4c71a9d9955853949c4a4d975442716445b033cd7610bc0530a2ed9a99784e71"
+  },
+  "model": {
+    "model": "gpt-6.1-sol",
+    "reasoning": "ultra",
+    "speed": "NOT_EXPOSED",
+    "native_turn_context_utc": "2026-10-08T15:28:46.773Z"
+  },
+  "sop": {
+    "metadata": {
+      "id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+      "name": "OPERATING_PROFILE_SOP-2.18.md",
+      "mimeType": "text/markdown",
+      "version": "36",
+      "modifiedTime": "2026-10-05T06:57:17.666Z",
+      "size": "48365"
+    },
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "bytes": 48365
+  },
+  "cloud": {
+    "commit": "e526414cc6130eddf57d172274ba5b56c9b8d2f9",
+    "manifest_sha256": "18b6de45ecd758d11fff1197641060467cdfa65a7299d10ae834da6c74315f0b",
+    "files": [
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/MIGRATION.md",
+        "bytes": 5967,
+        "sha256": "5a4f9b353ca8a5a532b9ad14ff7db1c8a8512a1d93c11f1488318828b67e5c46",
+        "git_blob": "aae7a3305a2a6b81b4a2b40e6432da839c1eeb11"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/PREPARATION_INVENTORY.json",
+        "bytes": 6969,
+        "sha256": "2d87e83fedc56d3c6f50cb93d25fb5672beb946542354d3ab60ab5da5f2ddd6f",
+        "git_blob": "b0cc97443479eea1068b15fcce820ba98e90f8a9"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/SOURCE_DIFF.patch",
+        "bytes": 18376,
+        "sha256": "f395fc8c4be37056d8bbaa59c20be5b839e91485276643e105018778759f9090",
+        "git_blob": "f5e3383440fe488f2e92ed5ec6c636520c804a04"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/SOURCE_INDEX.json",
+        "bytes": 4526,
+        "sha256": "be94b43a56d7338463868868a470ce18067ac12a4c341a77db1b2f28c912acc9",
+        "git_blob": "169e41f0c2b89649ef3ff8c9a1f14238cd6cdb57"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/VERIFICATION.json",
+        "bytes": 2060,
+        "sha256": "dd0359758dcf4571dc63d13c4d107df0f6902243e2980157d2293f51fb0daaa2",
+        "git_blob": "38cac51fccacfbeba49a8df1a066b27d99c2a989"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/runtime/hub/research_supply_migration.py",
+        "bytes": 52260,
+        "sha256": "6404c544c9086e815cfc22122f48befc8ab9db04d02e652a023003185e46c7c7",
+        "git_blob": "b211a78e64c6f157b91e68fea8d2df9bb7cdebea"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/runtime/hub/research_supply_versions.py",
+        "bytes": 10827,
+        "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+        "git_blob": "0b0a5d1622becda9ec1a0d12259b20c92a6d7810"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/test-evidence/TESTS_FINAL.txt",
+        "bytes": 3982,
+        "sha256": "804c9c4973d96605b6ed5bdb6ed97c595ca385a0a4ab236cd9870acd20cedc72",
+        "git_blob": "0ea88d591a059f6c67d31fa92b3c04d5b4603dfe"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/test-evidence/TESTS_FINAL_R2.txt",
+        "bytes": 2900,
+        "sha256": "9dbeb437ec4524df18a40322d964a812bd0ae921c392118a14301fe74ed8d113",
+        "git_blob": "ee0a5e278a34f41db743c8397544a9ff10f5a47d"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/test-evidence/TESTS_R1.txt",
+        "bytes": 9498,
+        "sha256": "54cd04684de4aeff3d44df6b9415fdc9af992212342b6f3eb3cbe1257c3d858e",
+        "git_blob": "b47274f53de0826b7ea350e9ad17a2c481418164"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/tests/source_namespace_compat_r1/fixtures/research_development_supply_contract.py",
+        "bytes": 399,
+        "sha256": "ba48d1b2b67373ae22327cb72790156857d1a0e64ae4ea020b78617f8c73cad9",
+        "git_blob": "5086c81c2c6ef0f4290cd1058de480f1a7eb2b0b"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/tests/source_namespace_compat_r1/inputs/LIVE-SCOPE24.json",
+        "bytes": 9727,
+        "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+        "git_blob": "724e0d2b5df18d714b0834741b0c0dba6bad62ee"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/tests/source_namespace_compat_r1/inputs/namespace_loader.py",
+        "bytes": 6371,
+        "sha256": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+        "git_blob": "fb35471d7b16af006a91ccacecc3f578f54eeb53"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/tests/source_namespace_compat_r1/live-preimages/research_supply_migration.py",
+        "bytes": 39376,
+        "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+        "git_blob": "6755ff8dfe1415ffc697e39e39385f2ae3821c95"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/tests/source_namespace_compat_r1/live-preimages/research_supply_versions.py",
+        "bytes": 9976,
+        "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+        "git_blob": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce"
+      },
+      {
+        "path": "evidence/source-namespace-compat-r1-20261008/tests/source_namespace_compat_r1/test_source_namespace.py",
+        "bytes": 24297,
+        "sha256": "fc00d5e9ef612f5ae562ac540dbc9cf16324d1e3b0a71dfeaace32cb8f795693",
+        "git_blob": "99a9dfd2c361ccbcb2e662657e9e65a01ce23e3e"
+      }
+    ]
+  },
+  "write_owners": {
+    "onsite": "original Mac integrator",
+    "cloud": "research_supply_migration.py/research_supply_versions.py",
+    "production_governance": "Hub/Hermes",
+    "heavy_research": "local-01"
+  },
+  "independent_review": "IN_PROGRESS",
+  "production_deployed": false,
+  "economic_result_count": 0
+}

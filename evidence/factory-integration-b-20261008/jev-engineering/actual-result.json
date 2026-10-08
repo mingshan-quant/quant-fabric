@@ -1,0 +1,97 @@
+{
+  "adoption": "AUXILIARY_ONLY_NO_PROVEN_NET_ADVANTAGE; not a gate or economic score",
+  "answers": {
+    "cold_dependencies": "implementation",
+    "expected_block": "expected_protection",
+    "nested_observation": "implementation",
+    "project_storage": "scope_mismatch"
+  },
+  "baseline": {
+    "cold_dependencies": "implementation",
+    "expected_block": "expected_protection",
+    "nested_observation": "implementation",
+    "project_storage": "scope_mismatch"
+  },
+  "consumer": "Mac original Codex engineering case disposition; actual tests and scope remain authoritative",
+  "correct": 4,
+  "covered": 4,
+  "downstream_token_or_time_saving": "NOT_PROVEN_NO_MATCHED_COUNTERFACTUAL",
+  "economic_evidence_delta": 0,
+  "elapsed_seconds": 0.5786243539914722,
+  "ended_utc": "2026-10-08T16:00:12.414524+00:00",
+  "invoice_charge": "NOT_AVAILABLE; transport token-derived estimate is not provider invoice",
+  "paid_retries": 0,
+  "receipt": {
+    "attempt": 21,
+    "code": "ok",
+    "estimated_cost_usd": "0.000067746",
+    "replayed": false,
+    "request_sha256": "8eda1710308274f16d66578123b387895badcdc2095c5261c52d1a05f7c87a31",
+    "reserved_usd_total": "0.056448000",
+    "response_file": "8eda1710308274f16d66578123b387895badcdc2095c5261c52d1a05f7c87a31.json",
+    "status": "success"
+  },
+  "response": {
+    "answers": {
+      "cold_dependencies": {
+        "choice": "implementation",
+        "confidence": 0.82,
+        "probabilities": {
+          "expected_protection": 0.02,
+          "implementation": 0.86,
+          "missing_proof": 0.02,
+          "scope_mismatch": 0.05,
+          "unknown": 0.05
+        },
+        "type": "choice"
+      },
+      "expected_block": {
+        "choice": "expected_protection",
+        "confidence": 1.0,
+        "probabilities": {
+          "expected_protection": 1.0,
+          "implementation": 0.0,
+          "missing_proof": 0.0,
+          "scope_mismatch": 0.0,
+          "unknown": 0.0
+        },
+        "type": "choice"
+      },
+      "nested_observation": {
+        "choice": "implementation",
+        "confidence": 0.8,
+        "probabilities": {
+          "expected_protection": 0.01,
+          "implementation": 0.84,
+          "missing_proof": 0.0,
+          "scope_mismatch": 0.14,
+          "unknown": 0.01
+        },
+        "type": "choice"
+      },
+      "project_storage": {
+        "choice": "scope_mismatch",
+        "confidence": 0.97,
+        "probabilities": {
+          "expected_protection": 0.0,
+          "implementation": 0.0,
+          "missing_proof": 0.02,
+          "scope_mismatch": 0.98,
+          "unknown": 0.0
+        },
+        "type": "choice"
+      }
+    },
+    "model": "jev-1.13.0",
+    "usage": {
+      "input_tokens": 1613,
+      "output_tokens": 248
+    }
+  },
+  "shared_account": "Existing paid-state-v1 single lock and cumulative reservations; no new independent budget",
+  "started_utc": "2026-10-08T16:00:11.835744+00:00",
+  "usage": {
+    "input_tokens": 1613,
+    "output_tokens": 248
+  }
+}

@@ -46,7 +46,7 @@ from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.153"
+VERSION = "1.1.23.154"
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -12780,6 +12780,23 @@ $Hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().Comput
         repair must arrive as a separate signed package/task so a diagnostic can
         never create a new process, change a scheduled task, or touch trading.
         """
+        if "maintenance_contract" in params:
+            contract = params["maintenance_contract"]
+            if contract == "qf-factory-maintenance-snapshot-20261008-v1":
+                from qf_factory_maintenance_snapshot import run_snapshot
+                evidence = run_snapshot(task_id, params, worker=self)
+            elif contract == "qf-windows-private-preflight-20261008-v1":
+                from qf_windows_private_maintenance import run_preflight
+                evidence = run_preflight(task_id, params, worker=self)
+            else:
+                evidence = {"status_ok": False, "phase": "MAINTENANCE_CONTRACT_HELD",
+                            "first_cause": "unknown_maintenance_contract",
+                            "legacy_fallthrough_allowed": False, "read_only": True,
+                            "no_model_call": True, "trading_forbidden": True}
+            evidence.update(runtime_instance_id=self._runtime_instance_id,
+                            worker_version=VERSION, source_sha256=self._runtime_source_hash,
+                            engine_started=False, economic_rerun=False)
+            return self._finalize_light_evidence(task_id, "worker_system_observability", evidence)
         if "claim_custody" in params:
             from qf_worker_host_observability import collect_claim_custody
             custody = collect_claim_custody(

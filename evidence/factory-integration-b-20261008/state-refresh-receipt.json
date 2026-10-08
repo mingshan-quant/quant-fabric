@@ -1,0 +1,70 @@
+{
+  "observed_utc": "2026-10-08T16:28:13.462477+00:00",
+  "actual_outer_trigger": "Mac explicit bounded wrapper verification",
+  "original_function": "run_github_delivery_consumer",
+  "original_source_sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+  "whole_observer_executed": false,
+  "natural_cycle_proof": false,
+  "result": {
+    "already_completed": [
+      {
+        "delivery_identity": "7fa4a7f26b189fd6116a961d6ef105072864d29569ef0b655b81d4349e1cb6df",
+        "feedback_commit": "01ade16e2c0dbc35ea394fbd54357f66ad989ccc",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "9cf3b6181b2769fc464467ccb0c62c9b45797ff9ad5e7397592126feec5f43a4",
+        "feedback_commit": "695a36cc692a5214a16943a4dce309a3930511f7",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "74471d010906797eec9301636bfec4dba9454e3d7ecdff44ab5b6a452220eda2",
+        "feedback_commit": "7b1bdd2d33525a77de0404b791769e44602d0eae",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "8c4903563d441225aaa3a1bc3eb202c181ba6ef714686f1aa57b22f7c494ac1b",
+        "feedback_commit": "4907106b1b0a3d498ec578a3f29fc5073f3e3a41",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "37af29aecea58b4c58cdd9f6151138831a4c3a9bdc133275aa585e88460b5b4c",
+        "feedback_commit": "c8205bf62283f14d1b8a04c2601667245fe169c7",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "28a7e3424f84a6d849802c8cd13105cbaa59caa5bcea59f0bd35c3b2ea74bc44",
+        "feedback_commit": "d5c8b2af618b92dd03cd63d29a7ba43ab78fd3cd",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "56c76b82ce094301a95a41d45726bb08a81339395db541900f38cbf1db9b8606",
+        "feedback_commit": "61cc2f992654bd1f0b336e06da2fdd27f5a83c69",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      },
+      {
+        "delivery_identity": "4770023f59ddb74caa371e4179bf52b95a78f33c6c0af75c0c672dbc6a65818a",
+        "feedback_commit": "9b28a735e6c13a512709681d6535e9a7547250c6",
+        "status": "STAGED_VERIFIED_NOT_ACCEPTED"
+      }
+    ],
+    "attempt_epoch": 1791476854.6558735,
+    "control_commit": "dad4fbfafb372eaeec936be424b05c192eb9b62c",
+    "deliveries": [],
+    "economic_evidence_created": false,
+    "production_execution": false,
+    "readonly_state": {
+      "business_identity": "6687dd4622d1212cdcbe3728e87d62fd5dcfbb03ee23792bee5b64d4e9ce7f04",
+      "collected_at": "2026-10-08T16:27:55.794100+00:00",
+      "control_source_commit": "dad4fbfafb372eaeec936be424b05c192eb9b62c",
+      "custody_acceptance_or_claim": false,
+      "feedback_commit": "d3f1c530b30f2a3fdaa1abbf2f0c6284adad0347",
+      "model_or_provider_or_worker_calls": 0,
+      "read_status": "OBSERVED_WITH_GAPS",
+      "request_branch": "codex/hub-deliveries",
+      "status": "STATE_RETURNED"
+    },
+    "status": "COMPLETED",
+    "trigger": "hub_cognitive_observer"
+  }
+}

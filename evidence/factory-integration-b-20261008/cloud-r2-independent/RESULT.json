@@ -1,0 +1,48 @@
+{
+  "abi_original_main_entry_integration": "NOT_TESTED",
+  "author_tests": {
+    "count": 15,
+    "returncode": 0
+  },
+  "candidate_modifications": 0,
+  "canonical24_actual_bytes": true,
+  "current20_parser_compatible": true,
+  "deployment_acceptance": false,
+  "economic_acceptance": false,
+  "governance_acceptance": false,
+  "hermes_signature": false,
+  "independent": {
+    "defect_assertions_are_not_security_pass": true,
+    "errors": 0,
+    "failures": 0,
+    "real_signed_acceptance": false,
+    "scenario_assertions_satisfied": true,
+    "tests_run": 15
+  },
+  "input_postcheck_exact": true,
+  "manifest_sha256": "dbf06621e2a3bce105a2733a34ba6ddc4dc962a7cde77fafd1769b510cc12334",
+  "metadata": "37e2e9159efd00a8ce901f93053faece14a31808",
+  "model_calls": 0,
+  "network_operations": 0,
+  "original_findings": {
+    "F1": "BLOCKED_IN_BOUNDED_RETEST",
+    "F2": "BLOCKED_IN_BOUNDED_RETEST",
+    "F3": "PERSISTS_CANONICAL24_AND_FINAL_NAMESPACE_SHARED_DRIFT",
+    "F4": "BLOCKED_BEFORE_RECEIPTS_AND_IMPORT_LOOP"
+  },
+  "original_r1_review_preserved": true,
+  "payload": "a904c23e4cb799fdd406c58e6ae5108b99f89065",
+  "payment": false,
+  "production_execution": false,
+  "qq_calls": 0,
+  "real40_cold_import": true,
+  "real_signature_positive": "NOT_TESTED",
+  "runtime_trust_qualified": false,
+  "schema": "independent_cloud_namespace_r2_bounded_review",
+  "source_sha256": "56f3246ee4f6294f973586d1e7e0c519d39e0355c0244ea82c1d819a79a90b20",
+  "synthetic_callbacks_not_real_authority": true,
+  "unmocked_signature_negative": "SYNTHETIC_RECEIPT_REJECTED",
+  "verdict": "LIMITED_ENGINEERING_CHECKS_QUALIFIED_RUNTIME_DRIFT_NOT_QUALIFIED",
+  "versions_sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+  "write_root": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-namespace-independent-b1/r2"
+}

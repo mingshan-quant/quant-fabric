@@ -1,0 +1,158 @@
+[
+  {
+    "actual40_executed": true,
+    "authority": "SYNTHETIC_ONLY",
+    "bytes_unchanged": true,
+    "canonical24_actual": true,
+    "case": "test_01_F1_actual40_cold_and_current20_unchanged",
+    "current20": true,
+    "real_signed_acceptance": false
+  },
+  {
+    "F1": "REJECTED_UNKNOWN_SUPPORT_PRELOAD",
+    "case": "test_02_F1_support_preloads_rejected_before_prepare",
+    "real_signed_acceptance": false
+  },
+  {
+    "F2": "REJECTED_UNKNOWN_OBJECT",
+    "case": "test_03_F2_whole_dict_clone_of_actual_ProcessScope_rejected",
+    "copied_real_metadata": true,
+    "real_signed_acceptance": false
+  },
+  {
+    "F4": "EARLY_REJECTION",
+    "case": "test_04_F4_late_preload_rejected_before_any_remaining_import",
+    "later_imports": [],
+    "real_signed_acceptance": false,
+    "receipts": []
+  },
+  {
+    "F3": "PERSISTS",
+    "case": "test_05_F3_canonical24_drift_during_new_receipt_still_escapes",
+    "mutation": "SYNTHETIC_CALLBACK_MODELS_CONCURRENT_FILE_CHANGE",
+    "real_signed_acceptance": false,
+    "receipts": [
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ],
+      [
+        "seed",
+        "base-acceptance.json"
+      ],
+      [
+        "seed",
+        "new-acceptance.json"
+      ],
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ]
+    ],
+    "resolved_despite_canonical24_drift": true
+  },
+  {
+    "F3": "PERSISTS",
+    "case": "test_06_F3_final_new_receipt_drift_still_escapes_resolve",
+    "mutation": "SYNTHETIC_CALLBACK_NOT_REAL_SIGNATURE",
+    "real_signed_acceptance": false,
+    "receipts": [
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ],
+      [
+        "seed",
+        "base-acceptance.json"
+      ],
+      [
+        "seed",
+        "new-acceptance.json"
+      ],
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ]
+    ],
+    "resolve_returned_after_final_new_receipt_drift": true,
+    "subsequent_attest_rejects": true
+  },
+  {
+    "actor_receipts_before_import": [
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ],
+      [
+        "seed",
+        "base-acceptance.json"
+      ],
+      [
+        "seed",
+        "new-acceptance.json"
+      ]
+    ],
+    "case": "test_07_ABI_actor_order_and_seed_receipt_rejection",
+    "gate": "DUAL_CALLBACK_CONSUMPTION_NOT_REAL_SIGNATURE",
+    "real_signed_acceptance": false
+  },
+  {
+    "case": "test_08_ABI_unmocked_seed_verifier_rejects_synthetic_acceptance",
+    "real_seed_receipt_parser_rejects": true,
+    "real_signature_positive": "NOT_TESTED",
+    "real_signed_acceptance": false
+  },
+  {
+    "F3": "PERSISTS_SHARED_ABI",
+    "case": "test_15_ABI_shared_final_callback_drift_also_escapes",
+    "real_signed_acceptance": false,
+    "receipts": [
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ],
+      [
+        "seed",
+        "base-acceptance.json"
+      ],
+      [
+        "seed",
+        "new-acceptance.json"
+      ],
+      [
+        "mapped",
+        "base-acceptance.json"
+      ],
+      [
+        "mapped",
+        "new-acceptance.json"
+      ]
+    ],
+    "resolve_and_attest_miss_final_shared_drift": true,
+    "synthetic_callback": true
+  }
+]

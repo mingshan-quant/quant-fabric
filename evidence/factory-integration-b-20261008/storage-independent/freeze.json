@@ -1,0 +1,368 @@
+{
+  "actual_adoption": "NOT_ADOPTED",
+  "actual_consumer_verified": false,
+  "all_inputs_unchanged": true,
+  "artifacts": [
+    {
+      "bytes": 681,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/PAUSE_WORDING_CORRECTION.md",
+      "sha256": "f1570ad6475adb495cdc8b298ee708f374a92ff69561842cb946031bb58b7b6f"
+    },
+    {
+      "bytes": 8211,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/REPORT.md",
+      "sha256": "77f5ef094a272a3f9b5c460d7a5571ccfcc0504c60d10e802d3d90b87d3140e6"
+    },
+    {
+      "bytes": 21880,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/test_independent_r2.py",
+      "sha256": "652a6960195cd25cb99f6761214dc68c8df497b6cd372f4393f13f39ce6c26f0"
+    },
+    {
+      "bytes": 6628,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/run-review.py",
+      "sha256": "0524c5e1c3932fe2ce609f239e8f9eba2285acf9dd725a5dd391f193fed07fc3"
+    },
+    {
+      "bytes": 9097,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/input-lock.json",
+      "sha256": "6dfe30b4ff2ab5838c70a65727abadd6d1684a6f6b5901afda646e428b17f530"
+    },
+    {
+      "bytes": 12387,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/execution.json",
+      "sha256": "332004682267d00e61e81bcf147f9f429b4daf4a9d1b5386aea10b9eec0d9537"
+    },
+    {
+      "bytes": 559243,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/case-evidence.json",
+      "sha256": "c635ed485a2e45c6bb4d29644df8bf51fe50c0bad6099808d48a764367777700"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/builder-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 7275,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/builder-stderr.txt",
+      "sha256": "5eb86e33af18475ffcaaaac395f7b0dff0a8752f5780d599dc2a3a0f942a02f0"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/independent-stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 4035,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/independent-stderr.txt",
+      "sha256": "ed29a9bed37becd19d1a7d87eea30b8ffeaa8333c1fd8c5c8d57c6cbc49d8edf"
+    },
+    {
+      "bytes": 18176,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/rawfreeze/qf_research_storage_budget.py",
+      "sha256": "93e621fad27c8bda942201d839c621f31bb72548acabb5c07561ffbce1965c80"
+    },
+    {
+      "bytes": 26721,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/rawfreeze/test_research_storage_budget.py",
+      "sha256": "fcaf76e1710d3db5a8ac4d1121fc2144b27874484f15b2aac7f32302e9647be0"
+    },
+    {
+      "bytes": 9477,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/rawfreeze/manifest-r2.json",
+      "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+    },
+    {
+      "bytes": 1696,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/rawfreeze/README.md",
+      "sha256": "2fecd1139f9eb727584538bd583ac45045de9947ef6ff812ff665c02a08291ad"
+    }
+  ],
+  "created_at_utc": "2026-10-08T16:42:56.658386+00:00",
+  "execution": {
+    "commands": [
+      {
+        "argv": [
+          "/opt/homebrew/opt/python@3.13/bin/python3.13",
+          "-B",
+          "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py"
+        ],
+        "cwd": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+        "exit_code": 0,
+        "finished_at_utc": "2026-10-08T16:41:23.851669+00:00",
+        "name": "builder",
+        "started_at_utc": "2026-10-08T16:41:23.751548+00:00",
+        "stderr": {
+          "bytes": 7275,
+          "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/builder-stderr.txt",
+          "sha256": "5eb86e33af18475ffcaaaac395f7b0dff0a8752f5780d599dc2a3a0f942a02f0"
+        },
+        "stdout": {
+          "bytes": 0,
+          "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/builder-stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_count": 56
+      },
+      {
+        "argv": [
+          "/opt/homebrew/opt/python@3.13/bin/python3.13",
+          "-B",
+          "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/test_independent_r2.py"
+        ],
+        "cwd": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2",
+        "exit_code": 0,
+        "finished_at_utc": "2026-10-08T16:41:23.920995+00:00",
+        "name": "independent",
+        "started_at_utc": "2026-10-08T16:41:23.851767+00:00",
+        "stderr": {
+          "bytes": 4035,
+          "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/independent-stderr.txt",
+          "sha256": "ed29a9bed37becd19d1a7d87eea30b8ffeaa8333c1fd8c5c8d57c6cbc49d8edf"
+        },
+        "stdout": {
+          "bytes": 0,
+          "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/independent-r2/independent-stdout.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test_count": 29
+      }
+    ],
+    "environment": {
+      "fixtures_only": true,
+      "platform": "darwin",
+      "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+      "real_windows_execution": false
+    },
+    "inputs_after": {
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2/freeze-r2.json": {
+        "bytes": 2923,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2/freeze-r2.json",
+        "sha256": "41559777bf39e1225c5c1ba0f5a8eb769374e3849327f8ee3ec82b56bd0c958d"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/README.md": {
+        "bytes": 1696,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/README.md",
+        "sha256": "2fecd1139f9eb727584538bd583ac45045de9947ef6ff812ff665c02a08291ad"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/REPORT.md": {
+        "bytes": 13023,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/REPORT.md",
+        "sha256": "591e92182151ae336b79e5f8e3bf528cf994013ae609bf12ea66fd8989ea01aa"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest-r2.json": {
+        "bytes": 9477,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest-r2.json",
+        "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest.json": {
+        "bytes": 9477,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest.json",
+        "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/REPORT.md": {
+        "bytes": 9822,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/REPORT.md",
+        "sha256": "8d4f3ff575ec5d1eb7d14b059be2c9da233f9a08e94bda872da8e5d58483c023"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/manifest.json": {
+        "bytes": 6122,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/manifest.json",
+        "sha256": "d050b250a1aff0122b5dbf9218d8fcd9bf8c656e5c02f1c15aae59a32f1a7f1d"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/qf_research_storage_budget.py": {
+        "bytes": 15239,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/qf_research_storage_budget.py",
+        "sha256": "cb36b40895316d7b2e05a78d5baab6fc4bce29e716dcb626991271b03d416a1b"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/test_research_storage_budget.py": {
+        "bytes": 20431,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/test_research_storage_budget.py",
+        "sha256": "fe00d35b606d8393a8639810ca84b077b8a8665776f213cedf58dcdedcaf7cf2"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/tests.log": {
+        "bytes": 5438,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/tests.log",
+        "sha256": "f3b577ff3bb0eebe8476fd61e184be56f33160e3599923ee3ea5bf022b2418be"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/source-r2.diff": {
+        "bytes": 11482,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/source-r2.diff",
+        "sha256": "56a0f4b8fc9c4f6f855cc7a3e4f5701fb80aa927f0b23fe890551a1f0d5ef4e4"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/tests.log": {
+        "bytes": 7275,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/tests.log",
+        "sha256": "b38c86b53dd2f01492b8e5dc1acd2ad5e742fc6ca2b1710cf5c58602e27d01d1"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_research_storage_budget.py": {
+        "bytes": 18176,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_research_storage_budget.py",
+        "sha256": "93e621fad27c8bda942201d839c621f31bb72548acabb5c07561ffbce1965c80"
+      },
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py": {
+        "bytes": 26721,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py",
+        "sha256": "fcaf76e1710d3db5a8ac4d1121fc2144b27874484f15b2aac7f32302e9647be0"
+      }
+    },
+    "inputs_unchanged_during_execution": true
+  },
+  "historical_snapshot_freeze_preserved": true,
+  "implementation_edits": 0,
+  "inputs_after": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2/freeze-r2.json": {
+      "bytes": 2923,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2/freeze-r2.json",
+      "sha256": "41559777bf39e1225c5c1ba0f5a8eb769374e3849327f8ee3ec82b56bd0c958d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/README.md": {
+      "bytes": 1696,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/README.md",
+      "sha256": "2fecd1139f9eb727584538bd583ac45045de9947ef6ff812ff665c02a08291ad"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/REPORT.md": {
+      "bytes": 13023,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/REPORT.md",
+      "sha256": "591e92182151ae336b79e5f8e3bf528cf994013ae609bf12ea66fd8989ea01aa"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest-r2.json": {
+      "bytes": 9477,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest-r2.json",
+      "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest.json": {
+      "bytes": 9477,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest.json",
+      "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/REPORT.md": {
+      "bytes": 9822,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/REPORT.md",
+      "sha256": "8d4f3ff575ec5d1eb7d14b059be2c9da233f9a08e94bda872da8e5d58483c023"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/manifest.json": {
+      "bytes": 6122,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/manifest.json",
+      "sha256": "d050b250a1aff0122b5dbf9218d8fcd9bf8c656e5c02f1c15aae59a32f1a7f1d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/qf_research_storage_budget.py": {
+      "bytes": 15239,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/qf_research_storage_budget.py",
+      "sha256": "cb36b40895316d7b2e05a78d5baab6fc4bce29e716dcb626991271b03d416a1b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/test_research_storage_budget.py": {
+      "bytes": 20431,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/test_research_storage_budget.py",
+      "sha256": "fe00d35b606d8393a8639810ca84b077b8a8665776f213cedf58dcdedcaf7cf2"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/tests.log": {
+      "bytes": 5438,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/tests.log",
+      "sha256": "f3b577ff3bb0eebe8476fd61e184be56f33160e3599923ee3ea5bf022b2418be"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/source-r2.diff": {
+      "bytes": 11482,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/source-r2.diff",
+      "sha256": "56a0f4b8fc9c4f6f855cc7a3e4f5701fb80aa927f0b23fe890551a1f0d5ef4e4"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/tests.log": {
+      "bytes": 7275,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/tests.log",
+      "sha256": "b38c86b53dd2f01492b8e5dc1acd2ad5e742fc6ca2b1710cf5c58602e27d01d1"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_research_storage_budget.py": {
+      "bytes": 18176,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_research_storage_budget.py",
+      "sha256": "93e621fad27c8bda942201d839c621f31bb72548acabb5c07561ffbce1965c80"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py": {
+      "bytes": 26721,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py",
+      "sha256": "fcaf76e1710d3db5a8ac4d1121fc2144b27874484f15b2aac7f32302e9647be0"
+    }
+  },
+  "inputs_before": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2/freeze-r2.json": {
+      "bytes": 2923,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2/freeze-r2.json",
+      "sha256": "41559777bf39e1225c5c1ba0f5a8eb769374e3849327f8ee3ec82b56bd0c958d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/README.md": {
+      "bytes": 1696,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/README.md",
+      "sha256": "2fecd1139f9eb727584538bd583ac45045de9947ef6ff812ff665c02a08291ad"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/REPORT.md": {
+      "bytes": 13023,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/REPORT.md",
+      "sha256": "591e92182151ae336b79e5f8e3bf528cf994013ae609bf12ea66fd8989ea01aa"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest-r2.json": {
+      "bytes": 9477,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest-r2.json",
+      "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest.json": {
+      "bytes": 9477,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/manifest.json",
+      "sha256": "437b2c1ccfc3263ca8622f849b22dc452aeb7897f2d1af7c4c4cf8cae9d4f096"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/REPORT.md": {
+      "bytes": 9822,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/REPORT.md",
+      "sha256": "8d4f3ff575ec5d1eb7d14b059be2c9da233f9a08e94bda872da8e5d58483c023"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/manifest.json": {
+      "bytes": 6122,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/manifest.json",
+      "sha256": "d050b250a1aff0122b5dbf9218d8fcd9bf8c656e5c02f1c15aae59a32f1a7f1d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/qf_research_storage_budget.py": {
+      "bytes": 15239,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/qf_research_storage_budget.py",
+      "sha256": "cb36b40895316d7b2e05a78d5baab6fc4bce29e716dcb626991271b03d416a1b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/test_research_storage_budget.py": {
+      "bytes": 20431,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/test_research_storage_budget.py",
+      "sha256": "fe00d35b606d8393a8639810ca84b077b8a8665776f213cedf58dcdedcaf7cf2"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/tests.log": {
+      "bytes": 5438,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/r1-preimage/tests.log",
+      "sha256": "f3b577ff3bb0eebe8476fd61e184be56f33160e3599923ee3ea5bf022b2418be"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/source-r2.diff": {
+      "bytes": 11482,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/source-r2.diff",
+      "sha256": "56a0f4b8fc9c4f6f855cc7a3e4f5701fb80aa927f0b23fe890551a1f0d5ef4e4"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/tests.log": {
+      "bytes": 7275,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-storage-budget-b1/tests.log",
+      "sha256": "b38c86b53dd2f01492b8e5dc1acd2ad5e742fc6ca2b1710cf5c58602e27d01d1"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_research_storage_budget.py": {
+      "bytes": 18176,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_research_storage_budget.py",
+      "sha256": "93e621fad27c8bda942201d839c621f31bb72548acabb5c07561ffbce1965c80"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py": {
+      "bytes": 26721,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_research_storage_budget.py",
+      "sha256": "fcaf76e1710d3db5a8ac4d1121fc2144b27874484f15b2aac7f32302e9647be0"
+    }
+  },
+  "interface_review": "PASS_WITH_EXPLICIT_CONSUMER_PRECONDITIONS",
+  "network_calls": 0,
+  "new_scanner_ledger_daemon": false,
+  "paid_calls": 0,
+  "pause_attribution": "MAIN_COORDINATION_NOT_OWNER_STOP",
+  "production_writes": 0,
+  "r1_preserved": true,
+  "real_disk_measurements": false,
+  "real_windows_execution": false,
+  "schema": "storage_r2_independent_review_freeze_v1"
+}

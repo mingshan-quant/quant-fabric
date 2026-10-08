@@ -1,0 +1,70 @@
+{
+  "schema": "qf_factory_b_small_source_index_v1",
+  "observed_utc": "2026-10-08T16:47:55.872888+00:00",
+  "role": "engineering_sources_not_deployment_or_acceptance",
+  "files": [
+    {
+      "path": "evidence/factory-integration-b-20261008/owner-source-identity.json",
+      "bytes": 6116,
+      "sha256": "63c28f5fa26f2a71787c55a3e231c88f743e2b05245d8f6009107f426e552c07"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/cloud-r2-independent/REPORT.md",
+      "bytes": 5925,
+      "sha256": "e61e67dcb31120bb4491c7890f01101e09b199ead3a2b747314f15f0d042fecc"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/cloud-r2-independent/RESULT.json",
+      "bytes": 1982,
+      "sha256": "9f5c3878760b6f26e05779ac8d46c0c9b32453aca78fb1e994647fd17a4d5784"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/cloud-r2-independent/independent_tests.py",
+      "bytes": 17386,
+      "sha256": "a30fbbdf4638eb797f1a37e6d26018e14f114a57ed11ed3319214a20fba7a07c"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/cloud-r2-independent/INDEPENDENT_OBSERVATIONS.json",
+      "bytes": 3522,
+      "sha256": "c5bb44a0b0a6aa765e98c3a17424cfb31c529d8a167bb01e6167d6f6876cabf2"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/worker154-r3/candidate-build.json",
+      "bytes": 1644,
+      "sha256": "0876ca2fe8a1a842dd092115ed392857d4470c8f83b8ef7823a24eb465508f18"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/worker154-r3/manifest.json",
+      "bytes": 98218,
+      "sha256": "53cff2e1b641462cd1ce165af64dc955bc95f861548f3c917278496f2537d1d8"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/worker154-r3/publisher.py",
+      "bytes": 7699,
+      "sha256": "e87b3ceff3685c8ce5486ce9b97d26928a228afa4ba65c8532c5c4d02af0a080"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/storage-independent/REPORT.md",
+      "bytes": 8211,
+      "sha256": "77f5ef094a272a3f9b5c460d7a5571ccfcc0504c60d10e802d3d90b87d3140e6"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/storage-independent/freeze.json",
+      "bytes": 36953,
+      "sha256": "bc25bbd54d46306aa3baf6b2bb086da14910913321ad13162dc747eb19db5962"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/jev-engineering/actual-result.json",
+      "bytes": 2999,
+      "sha256": "42a587726aedf9bd8ad07c440e9918de9ad158a7d88c0b70a06f4a55dd5b75ad"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/state-refresh-receipt.json",
+      "bytes": 3084,
+      "sha256": "f4c8b4fe8d0a4fb546a300ca5d53ea86fc53cddc44677f966d2bbe826754d3ba"
+    }
+  ],
+  "omitted": "packages/live databases/private state/keys/market data/large logs remain on original hosts",
+  "formal_Hermes_acceptance": false,
+  "new_economic_results": 0
+}
