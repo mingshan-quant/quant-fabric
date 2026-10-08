@@ -1,0 +1,98 @@
+{
+  "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-004",
+  "result_id": "result:14b570f68a8c091a77c647eec1b348ba7b96d3ef24993665759176ed1bce82a9",
+  "status": "success",
+  "timestamp": "2026-10-08T03:56:16.305025+00:00",
+  "details_hash": "8a2ef6d36fccd3ff081427c09a603de5920c5f7059f3ac2329c9cc7d08c73602",
+  "producer_attestation_status": "VERIFIED",
+  "_v8_commit_seq": 6304,
+  "_v8_commit_sha256": "0b09292f9cb7cb4bb888ca96bbce526d73a9ed2dff7884e7bae35ff96d467eb8",
+  "_v8_payload_sha256": "826a7fb0c6b55ea691fd6e38a414be4c7f7e8da961133f15a6b80cfe0b225c52",
+  "details": {
+    "status_ok": true,
+    "phase": "HELD_ORIGINAL_TRANSFER",
+    "comparison_compatible": true,
+    "tree_exit_confirmed": true,
+    "pipe_exit_confirmed": true,
+    "local_result_persisted": true,
+    "original_transfer_confirmed": true,
+    "inventory_complete": true,
+    "returncode": 0,
+    "timeout": false,
+    "outcome_kind": "RETURN",
+    "execution_checks_passed": true,
+    "errors": [],
+    "qualification_gaps": [
+      "ORIGINAL_UPLOADER_RECEIPT_NOT_YET_SUPPLIED"
+    ],
+    "runtime_qualified": false,
+    "economic_evidence": false,
+    "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+    "binding": {
+      "claim_id": "c64ffe4f00184892980985a3c637a2e8",
+      "contract": "freqtrade-core-maintenance-20261008-r1",
+      "manifest_identity": "87c13468938960a25de9f9a427c958f32025acbdb4e29884c2f06172a8671c21",
+      "package_hash": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+      "ready_sha256": "e1a4bd28f4ba6aa9fddaed0bba64f5712d992bf03eb6593706761b459fc2c336",
+      "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+      "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-004",
+      "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8"
+    },
+    "process_result": {
+      "returncode": 0,
+      "timeout": false,
+      "tree_exit_confirmed": true,
+      "tree_exit_receipt": {
+        "active_processes": 0,
+        "cleanup_elapsed_seconds": 0.0,
+        "cleanup_timed_out": false,
+        "cleanup_timeout_seconds": 2.0,
+        "close_error": null,
+        "close_succeeded": true,
+        "containment_established": true,
+        "platform": "windows_job",
+        "query_count": 1,
+        "query_error": null,
+        "query_method": "QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses",
+        "root_exit_confirmed": true,
+        "root_returncode": 0,
+        "schema": "qf_process_scope_exit_v1",
+        "status": "CONFIRMED",
+        "termination_error": null,
+        "termination_requested": true,
+        "termination_succeeded": true,
+        "tree_exit_confirmed": true
+      }
+    },
+    "artifact_capsule": {
+      "inventory_complete": true,
+      "path": "D:\\quant-fabric\\freqtrade-runtime\\f8ba0689a922d3ba2295a53c30d1ef636c16a201fbdbd537f78e10570c064b09\\qf-ft-core-f155358d2b189656e6a906fbf219c691-outer\\artifacts.zip",
+      "sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9",
+      "size_bytes": 5861812,
+      "snapshot_only": false
+    },
+    "archive_upload": {
+      "content_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9",
+      "evidence_id": "evidence:a5a4412f988674124c357366954ac744baa6d5465b735e02b81d7d2e90d1290f",
+      "file_id": "2026-10-08T03-56-09_local-01_aa4b548fa492_artifacts.zip",
+      "idempotent": false,
+      "producer_attestation_status": "VERIFIED",
+      "size_bytes": 5861812,
+      "status": "stored"
+    },
+    "evidence_upload": {
+      "content_sha256": "35bc7854cb3d57636da002d9a9b0925c9fbbe936dfafaf52d34e7a2e0e631ba7",
+      "evidence_id": "evidence:91a9a2b53f2b62a2d3f7a21ef30ff2f90db4ef31c511f943bed17eb0c316a887",
+      "file_id": "2026-10-08T03-56-13_local-01_3a578698e40c_freqtrade_core_maintenance_3e01020d439849cabd1f8e144fffef42.json",
+      "idempotent": false,
+      "producer_attestation_status": "VERIFIED",
+      "size_bytes": 7033,
+      "status": "stored"
+    },
+    "financial_gate_passed": false,
+    "financial_status": "HELD"
+  },
+  "source": "/opt/quant-fabric/14_ledgers/results.jsonl",
+  "observed_utc": "2026-10-08T04:01:12.120108+00:00",
+  "operation": "READ_ONLY_NONSECRET_FIELD_PROJECTION"
+}

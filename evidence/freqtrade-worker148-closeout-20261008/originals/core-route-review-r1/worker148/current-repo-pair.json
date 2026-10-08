@@ -1,0 +1,21 @@
+{
+  "scope": "read-only repo actual148 pair equals immutable ZIP",
+  "files": {
+    "local_worker_client.py": {
+      "sha256": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+      "bytes": 667646,
+      "byte_equal_to_actual148ZIP": true
+    },
+    "qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "bytes": 64237,
+      "byte_equal_to_actual148ZIP": true
+    },
+    "qf_freqtrade_staged_upgrade.py": {
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "bytes": 55603,
+      "byte_equal_to_actual148ZIP": true
+    }
+  },
+  "author_test_sha256": "e935ba134aa3406df8298ba3de7c313a3917108042506edecde805c34b70f4a4"
+}

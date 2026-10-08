@@ -1,0 +1,86 @@
+{
+  "verdict": "QUALIFIED_ACTUAL148_MAIN_HANDLER_CORE_SETTLEMENT_ENGINEERING_SCOPE_ONLY",
+  "package_pins": {
+    "147": {
+      "local_worker_client.py": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+      "qf_freqtrade_core_maintenance.py": "0587ca5366ce6783bebcee9d33af9d6aa23f23e8b3b8ccd1c87254bd42f8a07d",
+      "qf_freqtrade_staged_upgrade.py": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc"
+    },
+    "148": {
+      "local_worker_client.py": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+      "qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "qf_freqtrade_staged_upgrade.py": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc"
+    }
+  },
+  "zip_pins": {
+    "147": {
+      "sha256": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+      "bytes": 1360787
+    },
+    "148": {
+      "sha256": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+      "bytes": 1374608
+    }
+  },
+  "manifest148_sha256": "2eb785aaf971089b97bb3f26677fcc8b9a81f84fd8deb38e4d545ec88fbc51b8",
+  "test_source_sha256": "e935ba134aa3406df8298ba3de7c313a3917108042506edecde805c34b70f4a4",
+  "client_VERSION_only_change": true,
+  "client_selected_AST_equivalence": {
+    "_execute_freqtrade_core_maintenance": true,
+    "_execute_verify_freqtrade_install": true,
+    "upload_evidence": true,
+    "_upload_evidence_once": true,
+    "_claim_context_for_task": true,
+    "_finalize_light_evidence": true,
+    "_safe_write_json": true,
+    "file_hash": true
+  },
+  "core_selected_AST_equivalence": {
+    "upload_receipt_matches": true,
+    "maintenance_settlement_matches": true,
+    "_validated_tree_receipt": true,
+    "canonical": true,
+    "document": true,
+    "need": true,
+    "digest": true,
+    "_read": true,
+    "_write_once": true,
+    "current_context": true
+  },
+  "consumed_pure_helper_AST_sha256": "849ff255de8e65351b83c2a587b2a69511ccef1215a995b79544d6249d1dc635",
+  "Main_method_source_sha256": "ef0f681ea37c48dffe3c1feee3ae958141b1e85831708a495de564d9d4bb65d8",
+  "changed_Core_nodes_outside_scope": [
+    "Delivery",
+    "validate_delivery",
+    "build_delivery_descriptor",
+    "prepare_maintenance"
+  ],
+  "original21_unmodified_suite": {
+    "tests_run": 21,
+    "successful": false,
+    "failures": [
+      {
+        "test": "actual148_route_tests_only.CoreRouteTests.test_clone_relevant_helper_AST_and_current_policy_bound",
+        "traceback": "Traceback (most recent call last):\n  File \"/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-route-review-r1/worker148/actual148-isolation/tests/test_freqtrade_core_route.py\", line 384, in test_clone_relevant_helper_AST_and_current_policy_bound\n    self.assertIn(version, SUPPORTED_SOURCE_PAIRS)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '1.1.23.148' not found in {'1.1.23.145': ('3e7ae3726b180df44cb43fce365463ecfff303537e825cdd04eda7cda9392cad', '7d6be07ec882dedff9031c680b7ffe35948eaf4d56048b5db4847063ce362b4a'), '1.1.23.146': ('8232e27a082a5e904cf2e545950dbae85363b4064f4d9eac519e8ffa6aa8a4fc', '97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559')}\n"
+      }
+    ],
+    "errors": [],
+    "skipped": 0
+  },
+  "applicable20_suite": {
+    "tests_run": 20,
+    "successful": true,
+    "failures": [],
+    "errors": [],
+    "skipped": 0
+  },
+  "source_pair_failure_expected_applicability_only": true,
+  "scope_exclusion_not_skip_or_rewrite_original_assertion": "test_clone_relevant_helper_AST_and_current_policy_bound",
+  "original_test_or_author_implementation_modified": false,
+  "QF_override_set": false,
+  "fixture_tempdir_controlled_for_report_write_audit": true,
+  "default_TMPDIR_portability_retested": false,
+  "Hubble_typedR4_e594_reused_as_Main_handoff_not_full_review_here": true,
+  "Worker_API_engine_import_execution_production_paid_message_signature": false,
+  "Hermes_or_formalFT_or_RootAcceptance_or_whole_Core_diag_qualified": false
+}

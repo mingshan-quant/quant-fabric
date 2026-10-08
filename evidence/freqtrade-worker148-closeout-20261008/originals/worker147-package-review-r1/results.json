@@ -1,0 +1,53 @@
+{
+  "schema": "qf_worker147_independent_old_load_probe_package_publisher_review_v1",
+  "verdict": "QUALIFIED_147_OLD_LOAD_PROBE_PACKAGE_AND_PUBLISHER",
+  "package_sha256": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+  "manifest_sha256": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+  "source_hash": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+  "publisher_sha256": "a7e09e85e95cde8234320d2656f25f4cb1167cbe968b9a9d3f6e89c5a10ec008",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "blocking_findings": [],
+  "source_scope_qualified": true,
+  "source_review_sha256": "02fff006a7573835110e3f8042c1824a3c3ee991f27c92af52b3975b525aca75",
+  "core_sha256": "0587ca5366ce6783bebcee9d33af9d6aa23f23e8b3b8ccd1c87254bd42f8a07d",
+  "scope": "fixed_old_C_load_probe_engineering_successor_only",
+  "package_members": 58,
+  "package_size_bytes": 1360787,
+  "unchanged_members": 56,
+  "changed_existing": [
+    "local_worker_client.py",
+    "qf_freqtrade_core_maintenance.py"
+  ],
+  "added": [],
+  "removed": [],
+  "everyfile_manifest_size_sha_CRC_verified": true,
+  "client_VERSION_only_render_verified": true,
+  "policy_channels_trading_research_Cloud13_provider_budget_cost_default_formal_2026_8_originals_unchanged": true,
+  "publisher_equivalence": {
+    "baseline_sha256": "b482489534aeba27bab087404d63600f7d28ab83d6d4ac84765d4e8b20961ffc",
+    "exact_AST_equivalence_after_allowed_constant_replacement": true,
+    "allowed_constant_changes": 20,
+    "no_control_flow_change": true,
+    "Lock_current146_CAS_idle_fresh_heartbeat_preimage_and_PREPARED_no_retry_controls_preserved": true,
+    "previous_independent_six_publisher_tests_reused_via_qualified146": true,
+    "previous_review_sha256": "2a3e870f7a471a953ffa73e019615e1ce11a4b79153347a81d326e1d7f54c4c7",
+    "publisher147_executed": false
+  },
+  "compile_only": [
+    "local_worker_client.py",
+    "qf_freqtrade_core_maintenance.py",
+    "publish_worker147_old_load_probe.py"
+  ],
+  "Maint001_002_preserved": "FAILED_before_engine_no_replay",
+  "actual_onsite_old_source_root": "UNKNOWN_NOT_OBSERVED_OR_FIXED",
+  "RuntimeRecord_condition": "fresh_native_load_identity_plus_owned_tree_and_all12_pins_and_fixed_Python_rechecks_before_record; source_test_fixture_not_actual_runtime_evidence",
+  "known_P2": [
+    "Cloud child cleanup first-cancel identity OPEN_HELD_NO_FALSE_SUCCESS",
+    "post-link cancellation fullZIP custody HELD; local originals retained and explicit incomplete UNKNOWN"
+  ],
+  "actual_147_publication_task_engine_network_Root_or_ledger_action": false,
+  "author_source_or_147_bytes_modified": false,
+  "financial_cost_formal_acceptance_or_research_version_switch_permission": false,
+  "future_native_receipt_required_for_source_compile_or_package_review": false
+}

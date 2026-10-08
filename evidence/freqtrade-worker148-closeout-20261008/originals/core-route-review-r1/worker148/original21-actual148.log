@@ -1,0 +1,35 @@
+test_P1_actual_helper_post_bundle_failure_must_not_be_success (actual148_route_tests_only.CoreRouteTests.test_P1_actual_helper_post_bundle_failure_must_not_be_success) ... ok
+test_P1_archive_post_upload_mutation_must_not_be_success (actual148_route_tests_only.CoreRouteTests.test_P1_archive_post_upload_mutation_must_not_be_success) ... ok
+test_P1_report_post_upload_mutation_must_not_be_success (actual148_route_tests_only.CoreRouteTests.test_P1_report_post_upload_mutation_must_not_be_success) ... ok
+test_P2_ancestor_symlink_rejected_before_original_upload (actual148_route_tests_only.CoreRouteTests.test_P2_ancestor_symlink_rejected_before_original_upload) ... ok
+test_P2_final_report_is_compact_json_without_global_writer_change (actual148_route_tests_only.CoreRouteTests.test_P2_final_report_is_compact_json_without_global_writer_change) ... ok
+test_P2_final_report_upload_error_returns_classified_result_and_preserves_original (actual148_route_tests_only.CoreRouteTests.test_P2_final_report_upload_error_returns_classified_result_and_preserves_original) ... ok
+test_archive_race_preserves_old_byte_ack_but_revokes_local_transfer (actual148_route_tests_only.CoreRouteTests.test_archive_race_preserves_old_byte_ack_but_revokes_local_transfer) ... ok
+test_archive_upload_error_retains_files_and_never_succeeds (actual148_route_tests_only.CoreRouteTests.test_archive_upload_error_retains_files_and_never_succeeds) ... ok
+test_bad_archive_size_or_hash_never_uploads_original (actual148_route_tests_only.CoreRouteTests.test_bad_archive_size_or_hash_never_uploads_original) ... ok
+test_clone_relevant_helper_AST_and_current_policy_bound (actual148_route_tests_only.CoreRouteTests.test_clone_relevant_helper_AST_and_current_policy_bound) ... FAIL
+test_current_delivery32_bound_does_not_expand_task_options (actual148_route_tests_only.CoreRouteTests.test_current_delivery32_bound_does_not_expand_task_options) ... ok
+test_each_ack_rejects_queue_duplicate_hash_size_and_malformed (actual148_route_tests_only.CoreRouteTests.test_each_ack_rejects_queue_duplicate_hash_size_and_malformed) ... ok
+test_each_missing_execution_precondition_cannot_succeed (actual148_route_tests_only.CoreRouteTests.test_each_missing_execution_precondition_cannot_succeed) ... ok
+test_exclusive_report_collision_retains_prior_bytes_and_first_ack (actual148_route_tests_only.CoreRouteTests.test_exclusive_report_collision_retains_prior_bytes_and_first_ack) ... ok
+test_existing_verify_route_remainder_equals144 (actual148_route_tests_only.CoreRouteTests.test_existing_verify_route_remainder_equals144) ... ok
+test_leaf_symlink_not_uploaded (actual148_route_tests_only.CoreRouteTests.test_leaf_symlink_not_uploaded) ... ok
+test_non_dict_archive_and_report_ack_are_classified_not_success (actual148_route_tests_only.CoreRouteTests.test_non_dict_archive_and_report_ack_are_classified_not_success) ... ok
+test_r3_actual_settlement_rejects_shallow_execution_flags (actual148_route_tests_only.CoreRouteTests.test_r3_actual_settlement_rejects_shallow_execution_flags) ... ok
+test_r4_exact_persistence_phase_failure_and_gap_are_required (actual148_route_tests_only.CoreRouteTests.test_r4_exact_persistence_phase_failure_and_gap_are_required) ... ok
+test_report_preupload_change_blocks_transfer_without_overwriting (actual148_route_tests_only.CoreRouteTests.test_report_preupload_change_blocks_transfer_without_overwriting) ... ok
+test_success_requires_two_stored_bytes_and_never_global_finalizer (actual148_route_tests_only.CoreRouteTests.test_success_requires_two_stored_bytes_and_never_global_finalizer) ... ok
+
+======================================================================
+FAIL: test_clone_relevant_helper_AST_and_current_policy_bound (actual148_route_tests_only.CoreRouteTests.test_clone_relevant_helper_AST_and_current_policy_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-route-review-r1/worker148/actual148-isolation/tests/test_freqtrade_core_route.py", line 384, in test_clone_relevant_helper_AST_and_current_policy_bound
+    self.assertIn(version, SUPPORTED_SOURCE_PAIRS)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '1.1.23.148' not found in {'1.1.23.145': ('3e7ae3726b180df44cb43fce365463ecfff303537e825cdd04eda7cda9392cad', '7d6be07ec882dedff9031c680b7ffe35948eaf4d56048b5db4847063ce362b4a'), '1.1.23.146': ('8232e27a082a5e904cf2e545950dbae85363b4064f4d9eac519e8ffa6aa8a4fc', '97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559')}
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.255s
+
+FAILED (failures=1)

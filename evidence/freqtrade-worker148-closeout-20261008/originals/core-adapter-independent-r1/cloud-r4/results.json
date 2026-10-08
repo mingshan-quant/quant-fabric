@@ -1,0 +1,118 @@
+{
+  "schema": "qf_cloud_r4_specific_windows_boundary_delta_review_v1",
+  "verdict": "GO_CLOUD_R4_FIXED_ENGINEERING_SOURCE_AND_OUTER_ABI_ONLY",
+  "metadata": "0711d6a640a23c8b6831991c20d760f94a031377",
+  "payload": "2c3c897caf69ab82fc80f3a51110c4c53410c8fb",
+  "sourcepins": {
+    "README.md": "098d78ed60bfb9e25687f2145815b7dcf8d6b90e582765f562a40cdd734b136e",
+    "SOURCE_DIFF.patch": "5bf1aadf9fc095277b197e37f9c5489accb50126b59d0aba1743eec4cfb16e9f",
+    "SOURCE_INDEX.json": "b751125e8464c41b0d911021fb0ecb6b4f48ea00107b72f4e5877d2d247f6a43",
+    "runtime/worker/qf_freqtrade_backtesting_compare.py": "a4db4306e0fa1c26375f96e20ad876fe7ee878fe023a177088ef1448551def7b",
+    "runtime/worker/qf_freqtrade_backtesting_profiles.json": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+    "runtime/worker/qf_freqtrade_core_outer.py": "bdfd6cb4021c74c859d06d52f9234dada51b4c3667e892a57b5598a912806332",
+    "runtime/worker/qf_freqtrade_engineering_compare.py": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+    "runtime/worker/qf_freqtrade_engineering_profiles.json": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+    "runtime/worker/qf_freqtrade_engineering_strategy.py": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+    "runtime/worker/qf_freqtrade_offline_exchange.py": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+    "tests/freqtrade_core_child_bridge_r4/CLI_ABI_EVIDENCE.json": "96897600e31615e9e8ce30369dd74984b352531fefcf0753965bafdec0840a71",
+    "tests/freqtrade_core_child_bridge_r4/ORIGINAL_READBACK.json": "b0e9b50fa5cc08f824dae1629122b4cf1e9fa116644b5ba57a1f541096d7551b",
+    "tests/freqtrade_core_child_bridge_r4/REAL_AUDIT_EVIDENCE.json": "aaddcb7fcf2da05bb45fbb5638c8b3ae5c924d3fbd5281d0baa4ba13d187df1d",
+    "tests/freqtrade_core_child_bridge_r4/TEST_RESULT.json": "4e78475ee1e8f6f8bce8773df9e5688b2ffa7e39b56bf3c2401374ca98fae76c",
+    "tests/freqtrade_core_child_bridge_r4/cpython311_win32_ver_excerpt.py": "15b053116b7ac2d2de54f46422f02b577dea3a3082ae922fbabf9b7c32ce490d",
+    "tests/freqtrade_core_child_bridge_r4/test_closure_abi.py": "08f18346556b7f7f1fc5c35f10d1b78a503750dd8ec3262e4ab3259e5e6e0457",
+    "tests/freqtrade_core_child_bridge_r4/test_windows_boundary.py": "73199d34ceb343daf67ba80d5d94253f4e2c1f520133b25d6aece8fc818c387f"
+  },
+  "inputs_stable": true,
+  "author_affected": {
+    "run": 12,
+    "successful": true
+  },
+  "independent": {
+    "run": 9,
+    "successful": true
+  },
+  "observations": {
+    "actual003_root_cause": {
+      "original_git": "9ce9f3ad7afc181123124c464ae6a1bacaa8344a",
+      "original_ZIP_sha256": "16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf",
+      "original_Git_and_local_ZIP_five_originals_byte_equal": true,
+      "rawpins": {
+        "core/2026.8/result.json": "a85287d9c31f8968ad38ac283377fe0d3187228ac530469ca231365c440837d3",
+        "core/2026.8/stderr.txt": "c4f749d98741956d90b3eccb6d6837521dda25911d568010daba0513daf60150",
+        "core/receipt.json": "5a4b9c7bdc1defe5ecaced16a40492de389db98b3e3e13be1c43d618878ef3da",
+        "outer/call-outcome.json": "f2abf7fbead20eb1ac1017786f452de5cccbb998a3dc64ecc2001363aeb9b52b",
+        "outer/capsule.json": "bae420e7ad3f7af61aa11f7c713a730b56dae8ed783a5d058875291b2422a66f",
+        "custody.json": "e3aa97bc7bc1f28014cc38a2d7ab71cdcbe525df2158ce527dae873ecc3c83fa"
+      },
+      "hostname_caller": "platform._node",
+      "three_open_paths": [
+        "nul",
+        "nul",
+        "nul"
+      ],
+      "three_open_call_chain": "platform.win32_ver -> _syscmd_ver -> subprocess._get_devnull",
+      "not_temp_cache_evidence": true,
+      "child": "HELD_CHILD_FAILURE",
+      "parent": "HELD",
+      "outer": "RETURN_NOT_SUCCESS",
+      "native_source_root_in_original_capsule": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable"
+    },
+    "delivery": {
+      "metadata": "0711d6a640a23c8b6831991c20d760f94a031377",
+      "payload": "2c3c897caf69ab82fc80f3a51110c4c53410c8fb",
+      "manifest_sha256": "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0",
+      "members": 17,
+      "bytes": 146841,
+      "everyfile_SHA_size_gitblob": true,
+      "unchanged_five_dependencies": [
+        "qf_freqtrade_backtesting_profiles.json",
+        "qf_freqtrade_engineering_compare.py",
+        "qf_freqtrade_engineering_profiles.json",
+        "qf_freqtrade_engineering_strategy.py",
+        "qf_freqtrade_offline_exchange.py"
+      ]
+    },
+    "typed_DTO_actual_outer": {
+      "capsule_generated_by_pinned147_pure_DTO": true,
+      "actualR4_sevenfile_closure_and_CLI": true,
+      "RETURN_with_HELD_is_not_SUCCESS": true,
+      "engine_slots": 0,
+      "final_new17_typed_custody_adapter": "NOT_REVIEWED_PENDING_ITS_FREEZE"
+    },
+    "native_metadata_model": {
+      "actual_install_function_with_builtin_API_double": true,
+      "CPython311_real_fallback_body": true,
+      "shell_not_called": true,
+      "override_restored": true,
+      "Windows_actual": false
+    },
+    "actual_own_audit_child": {
+      "hostname_value_not_exported": true,
+      "scratch_temp_write_only": true,
+      "socket_nested_process_outside_write_denied_before_action": true,
+      "FT_engine": false,
+      "Windows_actual": false,
+      "stdout_sha256": "e15a57355d785fea7f1aca0e9b934fb64d9d241ecbeea751f6ed1aa295c39ef9"
+    },
+    "actual_events_replay": {
+      "only_gethostname_allowed_without_value": true,
+      "all_three_nul_writes_still_rejected": true,
+      "Windows_device_not_opened": true
+    },
+    "static_scope": {
+      "only_config_boundary_child_functions_changed": true,
+      "config_only_logfile_added": true,
+      "recipe_engine_cost_inputs_source_identity_budget_cancel_parent_unchanged_vs_R3": true,
+      "outer_only_compare_pin_changed": true,
+      "Windows_export_relative_path_normalized_not_input_recipe_change": true
+    }
+  },
+  "blocking_findings": [],
+  "actual_Windows_R4_native_success": false,
+  "original003_replayed_or_rewritten": false,
+  "final_new17_typed_adapter_or_package148_qualified": false,
+  "new_FT_engine_or_network_or_model_or_Worker_or_Root_action": false,
+  "author_originals_modified": false,
+  "financial_cost_research_version_switch_permission": false,
+  "Cloud_initial_fixture_failures": "preserved author TEST_RESULT, separate from original003 native counterexample; not reclassified as WorkerRoot fault"
+}

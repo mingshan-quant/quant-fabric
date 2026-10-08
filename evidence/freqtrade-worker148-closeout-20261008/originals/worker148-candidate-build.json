@@ -1,0 +1,46 @@
+{
+  "schema": "qf_worker148_windows_core_build_v1",
+  "status": "BUILT_NOT_QUALIFIED_NOT_PUBLISHED",
+  "package_sha256": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+  "manifest_sha256": "2eb785aaf971089b97bb3f26677fcc8b9a81f84fd8deb38e4d545ec88fbc51b8",
+  "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+  "module_sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+  "baseline_package_sha256": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+  "baseline_manifest_sha256": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+  "files": 62,
+  "bytes": 1374608,
+  "changed_existing": [
+    "freqtrade-core-maintenance-delivery.json",
+    "freqtrade-core-r2/README.md",
+    "freqtrade-core-r2/SOURCE_INDEX.json",
+    "freqtrade-core-r2/delivery-manifest.json",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_compare.py",
+    "freqtrade-core-r2/runtime/worker/qf_freqtrade_core_outer.py",
+    "local_worker_client.py",
+    "qf_freqtrade_core_maintenance.py"
+  ],
+  "added": [
+    "freqtrade-core-r2/SOURCE_DIFF.patch",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/CLI_ABI_EVIDENCE.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/ORIGINAL_READBACK.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/REAL_AUDIT_EVIDENCE.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/TEST_RESULT.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/cpython311_win32_ver_excerpt.py",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/test_closure_abi.py",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/test_windows_boundary.py"
+  ],
+  "removed": [
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/TEST_RESULT.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/original-r2-cancel-counterexamples.json",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_cancel_identity.py",
+    "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_outer.py"
+  ],
+  "reason": "Whole R4 closure, scoped local-metadata Windows compatibility; never mix R1 manifest or close financial gate",
+  "old001002003": "PRESERVED_NOT_REPLAYED",
+  "old_removed_metadata_retained_in_147_original": true,
+  "source_provider_and_nonCloud_runtime_unchanged": true,
+  "FT_reinstalled": false,
+  "new_paid_calls": 0,
+  "new_economic_results": 0,
+  "formal_acceptance": false
+}

@@ -1,0 +1,359 @@
+{
+  "observed_utc": "2026-10-08T03:54:05.098316+00:00",
+  "operation": "READ_ONLY",
+  "source_metadata": {
+    "node": {
+      "sha256": "e4f245bc1e80d1085da397ebfe4a3a18825407b381b20264162b1b02a85487a3",
+      "bytes": 16377
+    },
+    "autonomy": {
+      "sha256": "fce8f6c51c64b90ec84531c93a55ed2cdb2e7dc5166361736b73e0b2c07f4682",
+      "bytes": 6688
+    },
+    "manifest": {
+      "sha256": "2eb785aaf971089b97bb3f26677fcc8b9a81f84fd8deb38e4d545ec88fbc51b8",
+      "bytes": 93642
+    }
+  },
+  "worker": {
+    "timestamp": "2026-10-08T03:53:20.426074+00:00",
+    "worker_version": "1.1.23.148",
+    "current_task": "",
+    "current_claim_id": "",
+    "runtime_instance_id": "12fc51d3e06b45baa014dd1cc12f82e8",
+    "runtime_pid": 3324,
+    "runtime_source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+    "package_hash": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+    "manifest_identity_hash": "87c13468938960a25de9f9a427c958f32025acbdb4e29884c2f06172a8671c21",
+    "startup_owner": "task_scheduler_worker_host",
+    "canonical_authoritative": true
+  },
+  "desired": {
+    "worker_version": "V1.1.23.148",
+    "package_hash": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+    "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f"
+  },
+  "autonomy": {
+    "generated_at": "2026-10-08T03:54:02.057972+00:00",
+    "status": "DURABLE_AUTONOMY_PROVEN",
+    "desired_worker_identity": {
+      "worker_version": "V1.1.23.148",
+      "package_hash": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+      "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+      "manifest_sha256": "2eb785aaf971089b97bb3f26677fcc8b9a81f84fd8deb38e4d545ec88fbc51b8",
+      "capability_count": 192
+    },
+    "canonical_closure_eligible": true
+  },
+  "proofs": {
+    "lease_continuity_proofs": {
+      "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+      "status": "completed",
+      "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+      "result_fence_status": "lease_fence_match",
+      "duration_seconds": 184.698317,
+      "evidence_checkpoint_count": 18,
+      "runtime_generations": [
+        "12fc51d3e06b45baa014dd1cc12f82e8"
+      ],
+      "runtime_pids": [
+        "3324"
+      ],
+      "runtime_source_hashes": [
+        "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f"
+      ],
+      "pass": true
+    },
+    "update_proofs": {
+      "task_id": "worker-self-update-local-01-001-129",
+      "task_status": "completed",
+      "activation_target_version": "1.1.23.148",
+      "runtime_proved_desired_after_update": true,
+      "completed_only_after_runtime_proof": true
+    },
+    "supervisor_recovery_proofs": {
+      "task_id": "durable-autonomy-9fa93261c903b392-ea7ea0a8f1617b43-phase-b-recovery-local-01",
+      "task_status": "completed",
+      "pass": true,
+      "runtime_instance_id_before": "7ede0363540e4cb1b0dd0ddf7d84e3d6",
+      "runtime_instance_id_after": "12fc51d3e06b45baa014dd1cc12f82e8",
+      "runtime_pid_before": 14480,
+      "runtime_pid_after": 3324,
+      "startup_owner_after": "task_scheduler_worker_host",
+      "governance_proof_pass": true
+    }
+  },
+  "lineage": {
+    "tasks.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:48:42.135863+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6183,
+        "_v8_commit_sha256": "cbe4dc858d1a9ea6f7d97269385c90e1af606935860a1aa1f572ef0825b0785f"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:17.069771+00:00",
+        "status": "claimed",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "_v8_commit_seq": 6185,
+        "_v8_commit_sha256": "2f18878f66f057c2aa695a86af6270a0a5c2b3495cfa5c70efa4a6a1daa12d64"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:17.069771+00:00",
+        "status": "running",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "_v8_commit_seq": 6185,
+        "_v8_commit_sha256": "2f18878f66f057c2aa695a86af6270a0a5c2b3495cfa5c70efa4a6a1daa12d64"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:27.553662+00:00",
+        "status": "failed",
+        "result_status": "failed",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "result_id": "result:e585c4a5e55ef1130600045f55213f70363c3320c220300c2daaf1395ea842f5",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6187,
+        "_v8_commit_sha256": "dd0209274f5c0e050eb0c449064b2db3527224ca22a189b7db6354fb8d3b1447"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-07T23:49:38.134509+00:00",
+        "status": "failed",
+        "result_status": "failed",
+        "claim_id": "48ccc856fe45493caf357217fe8de669",
+        "worker_generation": "1794f8f1cba94d348788cb00019a142e",
+        "result_id": "result:e585c4a5e55ef1130600045f55213f70363c3320c220300c2daaf1395ea842f5",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6189,
+        "_v8_commit_sha256": "1048cf6f10d89c709f7f1dab847f649ac21bc04bf4dcc9e69d0b996c0601a134"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "task_created",
+        "timestamp": "2026-10-08T03:46:25.745704+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6275,
+        "_v8_commit_sha256": "5098df4d418b4616cd9d4818fdc0e01839e3530484e0e2533fc6dc25483a8313"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:47:18.610190+00:00",
+        "status": "claimed",
+        "claim_id": "92594daed07c414286d0ccbba3a76dc4",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "_v8_commit_seq": 6276,
+        "_v8_commit_sha256": "44910da4d0ec49f43ff8b17c42b2b0d4c9696f04c776089f32a7bb1181bee95b"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:47:18.610190+00:00",
+        "status": "running",
+        "claim_id": "92594daed07c414286d0ccbba3a76dc4",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "_v8_commit_seq": 6276,
+        "_v8_commit_sha256": "44910da4d0ec49f43ff8b17c42b2b0d4c9696f04c776089f32a7bb1181bee95b"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:47:29.948502+00:00",
+        "status": "pending_activation",
+        "result_status": "success",
+        "claim_id": "92594daed07c414286d0ccbba3a76dc4",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "result_id": "result:88c6816da361f7e8ad758f848b3f99e3ab1e07c3690e9f450067ae3e9f5ba9a2",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6278,
+        "_v8_commit_sha256": "b4c5da7a18732d764de0c1c13e9f0e2c03e591ba9bc0561a3d4f9d8daa840c8c"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:47:45.742292+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "92594daed07c414286d0ccbba3a76dc4",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "result_id": "result:88c6816da361f7e8ad758f848b3f99e3ab1e07c3690e9f450067ae3e9f5ba9a2",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6280,
+        "_v8_commit_sha256": "cd9ddfcf788c0fb6e97cd0ed746a7d3bc25483508160f717504bc7c9018d5e7f"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:49:03.887852+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6289,
+        "_v8_commit_sha256": "680d7295e371204aa5743a6e3809b1092e84f3f424abbd89c39ac158c5e5083b"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:49:28.263801+00:00",
+        "status": "claimed",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6291,
+        "_v8_commit_sha256": "549bc4d7f47ec05f2ab892bcb185e9377050241e7d49229e8722fd90ba94839d"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:49:28.263801+00:00",
+        "status": "running",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6291,
+        "_v8_commit_sha256": "549bc4d7f47ec05f2ab892bcb185e9377050241e7d49229e8722fd90ba94839d"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:49:56.775868+00:00",
+        "status": "running",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6292,
+        "_v8_commit_sha256": "d7805926cdcd2a47cdc29375197780b64e50ccb3221d4c50d4e827e6e4258032"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:51:05.934352+00:00",
+        "status": "running",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6293,
+        "_v8_commit_sha256": "ea3a366ef12f37f43c3e2e3e1df7452a871cfd1bbc7a87d812b5cb763493556a"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:52:13.410031+00:00",
+        "status": "running",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "_v8_commit_seq": 6294,
+        "_v8_commit_sha256": "e16136fe2fa7175087edf18730ac7952f851a2986f8f90eee851a75247731534"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:52:32.962114+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "result_id": "result:dd8547c6c480a8a83213576b8d5662a41cf2090f36a7c31b5c36d1a5b1c43d02",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6296,
+        "_v8_commit_sha256": "71ddf1b283b6c37dea3614ef4a6cac00b49d7abfb62b29a19268d558712d71a4"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T03:52:40.362620+00:00",
+        "status": "completed",
+        "result_status": "success",
+        "claim_id": "f500e521f0e443e6b1fc12aa220e00e3",
+        "worker_generation": "12fc51d3e06b45baa014dd1cc12f82e8",
+        "result_id": "result:dd8547c6c480a8a83213576b8d5662a41cf2090f36a7c31b5c36d1a5b1c43d02",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6298,
+        "_v8_commit_sha256": "d4acfa42cbb23d4d48d365f0d8bc29b0d1d9fbe67fc2c5f76fc7673f2a0d818b"
+      }
+    ],
+    "results.jsonl": [
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "task_result",
+        "timestamp": "2026-10-08T03:47:29.948358+00:00",
+        "status": "success",
+        "result_id": "result:88c6816da361f7e8ad758f848b3f99e3ab1e07c3690e9f450067ae3e9f5ba9a2",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6278,
+        "_v8_commit_sha256": "b4c5da7a18732d764de0c1c13e9f0e2c03e591ba9bc0561a3d4f9d8daa840c8c"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "task_result",
+        "timestamp": "2026-10-08T03:52:32.961992+00:00",
+        "status": "success",
+        "result_id": "result:dd8547c6c480a8a83213576b8d5662a41cf2090f36a7c31b5c36d1a5b1c43d02",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6296,
+        "_v8_commit_sha256": "71ddf1b283b6c37dea3614ef4a6cac00b49d7abfb62b29a19268d558712d71a4"
+      }
+    ],
+    "evidence_index.jsonl": [
+      {
+        "task_id": "durable-autonomy-9fa93261c903b392-ea7ea0a8f1617b43-phase-b-recovery-local-01",
+        "event": "evidence_upload",
+        "timestamp": "2026-09-28T00:11:10.532833+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 5115,
+        "_v8_commit_sha256": "cf98a25de2e9b7f78c65c76ea8d4469876fda9d6f681d7dc5b1d23d1db27ba26"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T23:49:23.670252+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6186,
+        "_v8_commit_sha256": "b9daad59a9c6ea60f6178982ea0c58e0827da61919e300652ed5fc48f38272b4"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-001",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-07T23:49:36.723904+00:00",
+        "_v8_commit_seq": 6188,
+        "_v8_commit_sha256": "b4e6ac3c9c8c65ceada90f3835f358e6a8f01c036eb5ad617c03df49b874b1bd"
+      },
+      {
+        "task_id": "worker-self-update-local-01-001-129",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-08T03:47:26.373640+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6277,
+        "_v8_commit_sha256": "ff31536277dba7bb8e6cccba1a2b411265d3e44c5a31178fdae8579a8bb846ee"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-08T03:52:30.564176+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6295,
+        "_v8_commit_sha256": "0a917a3d7de2a4bb94d93b1122c11e1754d8336c1f56cdc802e6652e224d76c7"
+      },
+      {
+        "task_id": "durable-autonomy-87c13468938960a2-8d1d0035870ded88-phase-a-lease-local-01",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-08T03:52:39.067875+00:00",
+        "_v8_commit_seq": 6297,
+        "_v8_commit_sha256": "d7fbdc3d47012c1eeafdb59fc0adfb2ca1c472ed8628beeecaa87180666a02fe"
+      }
+    ]
+  },
+  "new_economic_results_inferred": false
+}

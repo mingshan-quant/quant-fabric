@@ -1,0 +1,11 @@
+test_empty_wrong_type_or_oversized_credentials_reject (__main__.ClaimBoundaryTests.test_empty_wrong_type_or_oversized_credentials_reject) ... ok
+test_missing_or_invalid_package_pins_reject (__main__.ClaimBoundaryTests.test_missing_or_invalid_package_pins_reject) ... ok
+test_positive_exact_claim_and_source_no_credential_return (__main__.ClaimBoundaryTests.test_positive_exact_claim_and_source_no_credential_return) ... ok
+test_stale_generation_reject (__main__.ClaimBoundaryTests.test_stale_generation_reject) ... ok
+test_unproven_or_mismatched_active_source_reject (__main__.ClaimBoundaryTests.test_unproven_or_mismatched_active_source_reject) ... ok
+test_wrong_task_or_node_reject (__main__.ClaimBoundaryTests.test_wrong_task_or_node_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK

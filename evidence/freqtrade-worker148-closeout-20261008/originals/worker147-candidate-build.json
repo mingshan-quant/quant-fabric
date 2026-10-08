@@ -1,0 +1,26 @@
+{
+  "schema": "qf_worker147_old_load_probe_build_v1",
+  "status": "BUILT_NOT_QUALIFIED_NOT_PUBLISHED",
+  "package_sha256": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+  "manifest_sha256": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+  "source_hash": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+  "module_sha256": "0587ca5366ce6783bebcee9d33af9d6aa23f23e8b3b8ccd1c87254bd42f8a07d",
+  "baseline_package_sha256": "68b7338a3bd3bc7fa3a3b997f72d649e59565e7f76a333380a8bac6212972058",
+  "baseline_manifest_sha256": "9a090f801163ca09c9df7af13f881335c09f01ed1c4f304431b225a84b1ca624",
+  "files": 58,
+  "bytes": 1360787,
+  "changed_existing": [
+    "local_worker_client.py",
+    "qf_freqtrade_core_maintenance.py"
+  ],
+  "added": [],
+  "removed": [],
+  "scope": "fixed_old_C_load_probe_and_synthetic_maintenance_only",
+  "old001_002": "FAILED_BEFORE_ENGINE_PRESERVED_NO_REPLAY",
+  "FT_reinstalled": false,
+  "new_paid_calls": 0,
+  "new_economic_results": 0,
+  "formal_acceptance": false,
+  "unknown_onsite_old_source_root": true,
+  "policy_Cloud_provider_originals_unchanged": true
+}

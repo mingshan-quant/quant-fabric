@@ -23,6 +23,7 @@ import qf_freqtrade_core_maintenance as m
 
 CLOUD = None
 BRIDGE = None
+R4 = None
 
 
 def provider_path(name):
@@ -65,6 +66,14 @@ def bridge_inputs():
                       for row in json.loads(manifest)["files"]}
 
 
+def r4_inputs():
+    root = R4 or CLOUD.parent / "cloud-r4-custody-r8/cloud-payload"
+    manifest = (root / "delivery-manifest.json").read_bytes()
+    return manifest, {row["path"][len(m.R4_PREFIX):]:
+                      (root / row["path"][len(m.R4_PREFIX):]).read_bytes()
+                      for row in json.loads(manifest)["files"]}
+
+
 def plan():
     candidate = m.PureWindowsPath(r"D:\quant-fabric\freqtrade-candidates\fixed")
     records = tuple(m.RuntimeRecord(version, str(root / ".venv/Scripts/python.exe"),
@@ -73,6 +82,17 @@ def plan():
     return m.MaintenancePlan("typed-task", "claim", "generation", "a" * 64, "b" * 64,
                              "c" * 64, "d" * 64, r"D:\quant-fabric\freqtrade-runtime\fixed",
                              "qf-ft-core-fixed", records)
+
+
+def probe_result(argv, source=None):
+    request = json.loads(argv[-1])
+    source = source or str(m.OLD_REPO / ".venv/Lib/site-packages")
+    value = {"schema": "qf_old_source_probe_v1", "status": "LOADED", "version": "2026.8",
+             "input_sha256": m.digest(argv[-1].encode()), "source_root": source,
+             "module_file": str(m.PureWindowsPath(source) / "freqtrade/__init__.py"),
+             "prefix": request["prefix"], "python": request["python"], "source_pins": request["pins"],
+             "load_method": "ISOLATED_SPEC_PINNED_INIT_BYTES"}
+    return {**observed_tree_result(), "_stdout_full": m.canonical(value).decode(), "_stderr_full": ""}
 
 
 def successful():
@@ -349,16 +369,16 @@ class OutcomeTests(unittest.TestCase):
 
 class PreparationTests(unittest.TestCase):
     """Trust seams are doubles; actual frozen delivery bytes remain checked."""
-    def setUp(self):
+    def setUp(self, delivery=None, inputs_fn=bridge_inputs):
         self.stack = ExitStack()
         self.addCleanup(self.stack.close)
         self.worker, self.identity = ContractTests().context()
         self.worker._identity_from_manifest = lambda *args, **kwargs: deepcopy(self.identity)
-        raw, files = bridge_inputs()
+        raw, files = inputs_fn()
         self.contents = {"freqtrade-core-r2/" + name: data for name, data in files.items()}
         self.contents["freqtrade-core-r2/delivery-manifest.json"] = raw
         self.contents["qf_freqtrade_core_maintenance.py"] = Path(m.__file__).read_bytes()
-        self.delivery = m.Delivery.published_bridge()
+        self.delivery = delivery or m.Delivery.published_bridge()
         self.contents[m.DELIVERY_FILE] = m.canonical(self.delivery.policy())
         for name in ("qf_freqtrade_candidate_health.py", "qf_process_scope.py"):
             self.contents[name] = provider_path(name).read_bytes()
@@ -370,6 +390,8 @@ class PreparationTests(unittest.TestCase):
         self.corrupt_ready = False
         self.drift = False
         self.missing_suffix = None
+        self.real_probe = m._probe_old_runtime
+        self.stack.enter_context(patch.object(m, "_probe_old_runtime", return_value=m.OLD_REPO))
         fixture = self
         class Reads:
             def fail_missing(self, path):
@@ -547,6 +569,202 @@ class PreparationTests(unittest.TestCase):
         second = self.prepare()
         self.assertEqual(first.workspace_root, second.workspace_root)
         self.assertNotEqual(first.run_name, second.run_name)
+
+    def test_146_missing_default_source_uses_proved_loaded_site_packages(self):
+        self.missing_suffix = "C:/quant-fabric/freqtrade/freqtrade/freqtrade/__init__.py"
+        source = m.OLD_REPO / ".venv/Lib/site-packages"
+        with patch.object(m, "_probe_old_runtime", self.real_probe), patch.object(
+                m, "bounded_process", side_effect=lambda argv, **kwargs: probe_result(argv)) as launch:
+            value = self.prepare()
+        self.assertEqual(value.runtimes[0].source_root, str(source))
+        self.assertEqual(value.runtimes[0].sys_prefix, str(m.OLD_REPO / ".venv"))
+        self.assertEqual(launch.call_count, 1)
+        pins = json.loads(self.contents["freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_profiles.json"])
+        for rel, pin in pins["2026.8"]["pins"].items():
+            self.assertIn((str(m.staged._local_path(str(source / rel))), pin), self.paths)
+        self.assertNotIn(str(m.OLD_REPO / "freqtrade/__init__.py"), [p for p, _ in self.paths])
+
+    def test_probe_tree_zero_never_satisfies_engine_tree_or_claim_drift(self):
+        def process(argv, **kwargs):
+            result = probe_result(argv)
+            self.worker._current_claim_context["claim_id"] = "new-claim-after-probe"
+            return result
+        with patch.object(m, "_probe_old_runtime", self.real_probe), patch.object(
+                m, "bounded_process", side_effect=process), patch.object(m, "_execute") as engine:
+            result = m.run_maintenance("typed-task", {
+                "core_maintenance": m.CONTRACT, "input_id": m.INPUT_ID}, worker=self.worker)
+        self.assertEqual(result["failure_reason"], "claim_or_package_changed")
+        self.assertFalse(result["launch_attempted"])
+        self.assertFalse(result["engine_run"])
+        self.assertIsNone(result["tree_exit_confirmed"])
+        self.assertIn("OWNED_TREE_EXIT_PROOF_NOT_VALIDATED", result["qualification_gaps"])
+        self.assertIn("tree_exit_receipt", result["preparation_diagnostic"]["old_source_probe"])
+        engine.assert_not_called()
+
+
+class OldLoadProbeTests(unittest.TestCase):
+    def setUp(self):
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        self.worker, identity = ContractTests().context()
+        self.context = m.current_context("typed-task", self.worker, identity)
+        self.trace = m._PreparationTrace(self.worker)
+        _, files = bridge_inputs()
+        self.pins = json.loads(files["runtime/worker/qf_freqtrade_backtesting_profiles.json"])["2026.8"]["pins"]
+        self.paths = []
+        self.fail_file = None
+        fixture = self
+        class Reads:
+            def file(self, path, limit, **kwargs):
+                fixture.paths.append((str(path), kwargs.get("expected")))
+                if fixture.fail_file and str(path).endswith(fixture.fail_file):
+                    raise ValueError("file_hash_mismatch")
+                return {}, b""
+        self.reads = Reads()
+        self.candidate = m.PureWindowsPath(r"D:\quant-fabric\freqtrade-candidates\fixed")
+        self.launch = self.stack.enter_context(patch.object(m, "bounded_process",
+            side_effect=lambda argv, **kwargs: probe_result(argv)))
+
+    def probe(self):
+        return m._probe_old_runtime("typed-task", self.context, self.pins, {"sha256": "b" * 64},
+                                    self.candidate, self.reads, self.trace)
+
+    def mutate(self, key, value):
+        def result(argv, **kwargs):
+            process = probe_result(argv)
+            doc = json.loads(process["_stdout_full"])
+            doc[key] = value
+            process["_stdout_full"] = m.canonical(doc).decode()
+            return process
+        self.launch.side_effect = result
+
+    def test_fixed_interpreter_isolated_d_cwd_scrubbed_environment_and_pins(self):
+        with patch.dict(m.os.environ, {"SECRET": "SECRET_TEST_TOKEN", "PYTHONPATH": "/arbitrary"}):
+            source = self.probe()
+        argv = self.launch.call_args.args[0]
+        kw = self.launch.call_args.kwargs
+        self.assertEqual(argv[:4], [str(m.OLD_REPO / ".venv/Scripts/python.exe"), "-I", "-B", "-c"])
+        self.assertEqual(argv[4], m.OLD_LOAD_PROBE)
+        self.assertEqual(kw["timeout"], 12)
+        self.assertIs(kw["require_tree_exit"], True)
+        self.assertEqual(kw["cwd"], m.staged._local_path(str(self.candidate / "repo")))
+        self.assertNotIn("SECRET_TEST_TOKEN", str(kw))
+        self.assertNotIn("PYTHONPATH", kw["env"])
+        self.assertNotIn("lease_token", argv[-1])
+        for rel, pin in self.pins.items():
+            self.assertIn((str(m.staged._local_path(str(source / rel))), pin), self.paths)
+        receipt = self.trace.value["old_source_probe"]
+        self.assertEqual(receipt["status"], "VALIDATED_THIS_PREPARATION")
+        self.assertFalse(receipt["engine_run"])
+        self.assertNotIn("OWNED_TREE_EXIT_PROOF_NOT_VALIDATED", receipt)
+
+    def test_no_cache_same_context_still_requires_new_probe(self):
+        self.probe()
+        self.probe()
+        self.assertEqual(self.launch.call_count, 2)
+
+    def test_outside_project_escape_wrong_prefix_python_version_or_input_rejected(self):
+        for key, value in (("source_root", r"C:\outside"),
+                           ("source_root", r"C:\quant-fabric\freqtrade\..\outside"),
+                           ("prefix", r"C:\other\.venv"), ("python", r"C:\other\python.exe"),
+                           ("module_file", str(m.OLD_REPO / "different/__init__.py")),
+                           ("version", "2026.9"), ("input_sha256", "0" * 64),
+                           ("load_method", "FIRST_FOUND")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.mutate(key, value)
+                self.probe()
+
+    def test_every_missing_or_wrong_child_pin_rejected(self):
+        for name in self.pins:
+            for wrong in (False, True):
+                pins = dict(self.pins)
+                if wrong:
+                    pins[name] = "0" * 64
+                else:
+                    del pins[name]
+                with self.subTest(name=name, wrong=wrong), self.assertRaisesRegex(ValueError, "pins"):
+                    self.mutate("source_pins", pins)
+                    self.probe()
+
+    def test_parent_source_or_interpreter_drift_refuses_loaded_claim(self):
+        for suffix in ("__init__.py", "python.exe"):
+            with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, "hash_mismatch"):
+                self.fail_file = suffix
+                self.probe()
+            self.assertEqual(self.trace.value["old_source_probe"]["status"], "UNKNOWN")
+
+    def test_missing_install_is_explicit_no_pip_no_second_attempt(self):
+        def missing(argv, **kwargs):
+            result = probe_result(argv)
+            result["_stdout_full"] = m.canonical({"schema": "qf_old_source_probe_v1",
+                "input_sha256": m.digest(argv[-1].encode()), "status": "UNAVAILABLE",
+                "reason": "package_not_installed"}).decode()
+            return result
+        self.launch.side_effect = missing
+        with self.assertRaisesRegex(ValueError, "old_probe_package_not_installed"):
+            self.probe()
+        self.assertEqual(self.launch.call_count, 1)
+        self.assertEqual(self.paths, [])
+
+    def test_missing_pinned_source_is_distinct_from_missing_install(self):
+        def missing(argv, **kwargs):
+            result = probe_result(argv)
+            result["_stdout_full"] = m.canonical({"schema": "qf_old_source_probe_v1",
+                "input_sha256": m.digest(argv[-1].encode()), "status": "UNAVAILABLE",
+                "reason": "source_file_missing", "checked_input": "freqtrade/wallets.py"}).decode()
+            return result
+        self.launch.side_effect = missing
+        with self.assertRaisesRegex(ValueError, "old_probe_source_file_missing"):
+            self.probe()
+        self.assertEqual(self.trace.value["old_source_probe"]["failed_source_input"],
+                         "old_probe_source/freqtrade/wallets.py")
+
+    def test_probe_wall_budget_rejects_late_success(self):
+        real_clock = m.time.monotonic
+        ticks = [0, 16, 16]
+        # Build the fake Job proof before substituting the controller's clock.
+        response = probe_result([m.canonical({"prefix": str(m.OLD_REPO / ".venv"),
+            "python": str(m.OLD_REPO / ".venv/Scripts/python.exe"), "pins": self.pins}).decode()])
+        self.launch.side_effect = lambda *args, **kwargs: response
+        with patch.object(m.time, "monotonic", side_effect=lambda: ticks.pop(0) if ticks else real_clock()):
+            with self.assertRaisesRegex(ValueError, "old_probe_wall_budget"):
+                self.probe()
+
+    def test_unknown_tree_nonzero_timeout_and_stderr_never_select_root(self):
+        for key, value in (("tree_exit_confirmed", False), ("returncode", 1),
+                           ("returncode", False), ("timeout", True), ("_stderr_full", "SECRET_TEST_TOKEN")):
+            def broken(argv, **kwargs):
+                return {**probe_result(argv), key: value}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.launch.side_effect = broken
+                self.probe()
+            self.assertNotIn("SECRET_TEST_TOKEN", str(self.trace.value))
+
+    def test_provider_exception_with_zero_proof_still_unknown_pipe_and_no_root(self):
+        error = RuntimeError("SECRET_TEST_TOKEN")
+        error.process_result = observed_tree_result()
+        self.launch.side_effect = error
+        with self.assertRaises(RuntimeError):
+            self.probe()
+        receipt = self.trace.value["old_source_probe"]
+        self.assertEqual(receipt["status"], "UNKNOWN")
+        self.assertNotIn("pipe_exit_confirmed", receipt)
+        self.assertIn("exception_process_result", receipt)
+        self.assertNotIn("SECRET_TEST_TOKEN", str(receipt))
+
+    def test_probe_code_compiles_and_audit_denies_network_writes_and_engine_import(self):
+        tree = ast.parse(m.OLD_LOAD_PROBE)
+        compile(tree, "<fixed-probe>", "exec")
+        audit = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "audit")
+        namespace = {"os": os}
+        exec(compile(ast.Module(body=[audit], type_ignores=[]), "<audit-unit-only>", "exec"), namespace)
+        for event, args in (("socket.connect", ()), ("subprocess.Popen", ()),
+                            ("os.system", ()), ("os.remove", ()),
+                            ("open", ("file", "w", os.O_WRONLY)),
+                            ("import", ("freqtrade.optimize.backtesting",))):
+            with self.subTest(event=event), self.assertRaisesRegex(ValueError, "forbidden_operation"):
+                namespace["audit"](event, args)
+        namespace["audit"]("open", ("file", "r", 0))
 
 
 
@@ -1109,7 +1327,7 @@ class PublishedDeliveryTests(unittest.TestCase):
         self.manifest = m.document(self.raw)
         self.delivery = m.Delivery.published_bridge()
 
-    def test_actual_13_member_manifest_descriptor_and_outer_body_agree(self):
+    def test_actual_members_manifest_descriptor_and_outer_body_agree(self):
         self.assertEqual(m.digest(self.raw), m.BRIDGE_MANIFEST_SHA)
         self.assertEqual(len(self.files), 13)
         self.assertEqual(sum(map(len, self.files.values())), 109288)
@@ -1131,7 +1349,7 @@ class PublishedDeliveryTests(unittest.TestCase):
             self.assertEqual(row["git_blob"], __import__("hashlib").sha1(
                 b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest())
 
-    def test_actual_index_preserves_five_r1_dependencies_and_core_r2_parent(self):
+    def test_actual_index_preserves_declared_dependency_and_core_parent(self):
         index = m.document(self.files["SOURCE_INDEX.json"])
         self.assertEqual(index["schema"], "quant-fabric/core-outer-source-index/1")
         self.assertEqual(len(index["runtime_closure"]), 6)
@@ -1173,7 +1391,7 @@ class PublishedDeliveryTests(unittest.TestCase):
                 "runtime/worker/qf_freqtrade_backtesting_compare.py":
                     files["runtime/worker/qf_freqtrade_backtesting_compare.py"]})
 
-    def test_only_two_actual_namespaces_and_exact_publication_identity(self):
+    def test_historical_namespace_and_exact_publication_identity(self):
         policy = self.delivery.policy()
         for namespace in ("evidence/freqtrade-backtesting-core-r3-20261008/",
                           "evidence/freqtrade-core-child-bridge-r2-20261008/", "../other/"):
@@ -1186,7 +1404,7 @@ class PublishedDeliveryTests(unittest.TestCase):
             with self.subTest(runtime=name), self.assertRaises(ValueError):
                 m.Delivery.parse({**policy, "runtime_pins": {**policy["runtime_pins"], name: "0" * 64}})
 
-    def test_manifest_count_is_typed_unique_complete_and_bounded_not_just_thirteen(self):
+    def test_manifest_count_is_typed_unique_complete_and_bounded(self):
         self.assertEqual(len(m._manifest_members(self.manifest, m.BRIDGE_PREFIX)), 13)
         for count in (True, 13.0, 12, 14, 0, 33):
             with self.subTest(count=count), self.assertRaises(ValueError):
@@ -1235,11 +1453,104 @@ class PublishedDeliveryTests(unittest.TestCase):
         launch.assert_not_called()
         self.assertEqual(set(sys.modules), before)
 
+class PublishedR4Tests(PublishedDeliveryTests):
+    def setUp(self):
+        self.raw, self.files = r4_inputs()
+        self.manifest = m.document(self.raw)
+        self.delivery = m.Delivery.published_r4()
+
+    # Shared mutation tests above also run on R4; version-specific assertions follow.
+    def test_actual_members_manifest_descriptor_and_outer_body_agree(self):
+        self.assertEqual(m.digest(self.raw), m.R4_MANIFEST_SHA)
+        self.assertEqual(len(self.files), 17)
+        self.assertEqual(sum(map(len, self.files.values())), 146841)
+        descriptor = m.build_delivery_descriptor(self.raw, self.files)
+        self.assertEqual(m.Delivery.parse(descriptor), self.delivery)
+        self.assertEqual(descriptor["namespace"], m.R4_PREFIX)
+        outer = self.files["runtime/worker/qf_freqtrade_core_outer.py"]
+        self.assertEqual(m.digest(outer), m.R4_OUTER_SHA)
+        declared = [ast.literal_eval(n.value) for n in ast.parse(outer).body
+                    if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and
+                       t.id == "RUNTIME_PINS" for t in n.targets)]
+        self.assertEqual(declared, [descriptor["runtime_pins"]])
+        for name, raw in self.files.items():
+            row = next(r for r in self.manifest["files"] if r["path"] == m.R4_PREFIX + name)
+            self.assertEqual((row["sha256"], row["size_bytes"]), (m.digest(raw), len(raw)))
+            self.assertEqual(row["git_blob"], __import__("hashlib").sha1(
+                b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+
+    def test_actual_index_preserves_declared_dependency_and_core_parent(self):
+        index = m.document(self.files["SOURCE_INDEX.json"])
+        self.assertEqual(m.digest(self.files["SOURCE_INDEX.json"]), m.R4_INDEX_SHA)
+        self.assertEqual(index["base_core_payload"], m.R4_PARENT_PAYLOAD)
+        self.assertIs(index["five_dependencies_byte_identical"], True)
+        self.assertEqual(index["runtime_closure"], self.manifest["runtime_closure"])
+        self.assertEqual(len(index["runtime_closure"]), 6)
+        for row in index["runtime_closure"]:
+            core = row["name"] == "qf_freqtrade_backtesting_compare.py"
+            self.assertIs(row["byte_changed"], core)
+            self.assertEqual(row["original_payload_commit"], m.R4_PARENT_PAYLOAD)
+            self.assertEqual(row["original_path"], m.R4_PARENT_PREFIX + row["relative_path"])
+            self.assertEqual(row["original_sha256"], m.R4_PARENT_CORE_SHA if core else row["sha256"])
+        self.assertIs(index["outer"]["byte_changed"], True)
+        self.assertEqual(index["outer"]["original_sha256"], m.R4_PARENT_OUTER_SHA)
+        self.assertNotIn("new_outer", index["outer"])
+        m.validate_delivery(self.raw, self.files, self.delivery)
+
+    def test_manifest_count_is_typed_unique_complete_and_bounded(self):
+        self.assertEqual(len(m._manifest_members(self.manifest, m.R4_PREFIX)), 17)
+        for count in (True, 17.0, 11, 13, 16, 18, 33):
+            with self.subTest(count=count), self.assertRaises(ValueError):
+                m._manifest_members({**self.manifest, "total_files": count}, m.R4_PREFIX)
+        repeated = deepcopy(self.manifest)
+        repeated["files"].append(deepcopy(repeated["files"][0]))
+        repeated["total_files"] = 18
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            m._manifest_members(repeated, m.R4_PREFIX)
+
+    def test_path_escape_namespace_alias_row_types_and_total_bytes_rejected(self):
+        for path in (m.R4_PREFIX + "../escape", m.BRIDGE_PREFIX + "README.md",
+                     m.R4_PREFIX + "/absolute", m.R4_PREFIX + "a//b"):
+            value = deepcopy(self.manifest)
+            value["files"][0]["path"] = path
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                m._manifest_members(value, m.R4_PREFIX)
+        with self.assertRaises(ValueError):
+            m._manifest_members({**self.manifest, "total_bytes": 146842}, m.R4_PREFIX)
+
+    def test_no_cross_version_manifest_outer_or_fabricated_r1_provenance(self):
+        raw13, files13 = bridge_inputs()
+        for raw, files, delivery in ((raw13, self.files, self.delivery),
+                                    (self.raw, files13, self.delivery),
+                                    (self.raw, self.files, m.Delivery.published_bridge())):
+            with self.assertRaises(ValueError):
+                m.validate_delivery(raw, files, delivery)
+        index = m.document(self.files["SOURCE_INDEX.json"])
+        index["runtime_closure"][1]["original_payload_commit"] = "fac54399f882e4d82c1861a392fb6e6f64684960"
+        with self.assertRaises(ValueError):
+            m.build_delivery_descriptor(self.raw, {**self.files, "SOURCE_INDEX.json": m.canonical(index)})
+
+    def test_prepare_accepts_exact_r4_complete_custody_without_executing_cloud(self):
+        case = PreparationTests()
+        try:
+            case.setUp(delivery=self.delivery, inputs_fn=r4_inputs)
+            with patch.object(m, "bounded_process") as launch:
+                prepared = case.prepare()
+            launch.assert_not_called()  # Existing old-root probe is a preparation fixture double.
+            self.assertEqual(prepared.delivery, self.delivery)
+            for name in self.files:
+                self.assertIn(str(case.package / "freqtrade-core-r2" / name), [p for p, _ in case.paths])
+        finally:
+            case.doCleanups()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cloud-fixture", type=Path, required=True)
     parser.add_argument("--bridge-fixture", type=Path)
+    parser.add_argument("--r4-fixture", type=Path)
     args, rest = parser.parse_known_args()
     CLOUD = args.cloud_fixture.resolve()
     BRIDGE = args.bridge_fixture.resolve() if args.bridge_fixture else None
+    R4 = args.r4_fixture.resolve() if args.r4_fixture else None
     unittest.main(argv=[sys.argv[0], *rest])

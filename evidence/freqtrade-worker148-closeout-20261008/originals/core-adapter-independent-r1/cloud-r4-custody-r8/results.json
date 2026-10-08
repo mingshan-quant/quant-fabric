@@ -1,0 +1,63 @@
+{
+  "schema": "qf_core_r8_actual_R4_typed_custody_independent_source_review_v1",
+  "verdict": "GO_TYPED_R4_CUSTODY_AND_ACTUAL_OUTER_INTEROP_FIXED_ENGINEERING_SOURCE_ONLY",
+  "sourcepins": {
+    "runtime/worker/qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+    "tests/test_freqtrade_core_maintenance.py": "2da551f53c5455ea409efbb27ea2ebcb43bb67f4c81792ab87b7955472bdd800"
+  },
+  "source_scope_qualified": true,
+  "inputs_stable": true,
+  "author_affected": {
+    "run": 11,
+    "successful": true
+  },
+  "independent": {
+    "run": 7,
+    "successful": true
+  },
+  "observations": {
+    "original_custody": {
+      "independently_Git_reviewed_R4_go_sha256": "39fdf96297fe0f5cf76a0eebbe114f335545c69928c4325b4ad1b2a127be1758",
+      "original_manifest_sha256": "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0",
+      "members": 17,
+      "bytes": 146841,
+      "all_Hypatia_fixture_bytes_equal_actual_Git_snapshot": true
+    },
+    "selection_negatives": {
+      "additional_commands_and_R3_R5_11_13_mix_rejected": true
+    },
+    "prepare_reader_negatives": {
+      "all17_exact_existing_reader_paths": true,
+      "per_file_expected_pin_retained": true,
+      "no_probe_or_engine_launch": true,
+      "IO_missing_seam_is_double": true
+    },
+    "descriptor": {
+      "exact_R4_policy_and_actual_outer_sixpins": true,
+      "actual_sample_descriptor_agrees": true,
+      "new_outer_not_invented": true
+    },
+    "static_delta": {
+      "only_delivery_validation_descriptor_and_namespace_prepare_gate_changed": true,
+      "old_load_probe_tree_caller_archive_ACK_equality_claim_cost_unchanged": true,
+      "RuntimeRecord_ABI_and_diagnostic_unchanged": true
+    },
+    "actual_new_typed_R4_interop": {
+      "actual_R4_capsule_validation_atomic_publish_and_typed_consumer": true,
+      "synthetic_engine_result_only": true,
+      "actual_pinned_provider_Query_2_to_0_with_Job_doubles": true,
+      "all23_core_originals_exact_in_real_localZIP": true,
+      "two_ACK_conjunction_synthetic_only": true,
+      "no_native_runtime_admission": true
+    }
+  },
+  "blocking_findings": [],
+  "actual_Windows_R4_success": false,
+  "package148_or_publisher_reviewed": false,
+  "original001_002_003_replayed_or_rewritten": false,
+  "new_FT_engine_network_model_Root_Worker_or_ledger_action": false,
+  "author_sources_modified": false,
+  "full107_rerun": false,
+  "financial_cost_formal_research_version_switch_permission": false,
+  "future_native_receipt_required_before_source_tests": false
+}

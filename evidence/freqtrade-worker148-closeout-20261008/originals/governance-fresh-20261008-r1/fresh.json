@@ -1,0 +1,1540 @@
+{
+  "files": {
+    "canonical_registry": {
+      "bytes": 1062010,
+      "data": {
+        "FT_rows": [
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "d1dd0fb92473e364535d002e63bd69a51d8f4536740de7ee110cf292234d9f0e",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/evidence/freqtrade-engineering-compare-r1-20261007/delivery-manifest.json",
+            "manifest_sha256": "d7b50327a6374408344e34ba4f1998acaf1f0a3d9263cb586f266b215779fe70",
+            "recorded_at": "2026-10-07T09:30:07.068712+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "47f0f07ba0113cb85a7a7c9aa368250ed72e623cca636418b4aa2d8ed8277185",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-payload/third_party/freqtrade/delivery-manifest-2026.9-r1.json",
+            "manifest_sha256": "519968d2edfb41ac2dcb90763f2cc525678e4ff365803a6f4c33ab07f034a1df",
+            "recorded_at": "2026-10-07T08:20:21.484383+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "97fab6fee881d4cece77b26d7b5ac6eac8e8d2b06b3816381d078ffea3b04053",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-payload/third_party/freqtrade/delivery-manifest-2026.9-r2.json",
+            "manifest_sha256": "e70ca466cc63e830550b207b55376ce38364e634e5dd8ab5b0eb2884177c4fd7",
+            "recorded_at": "2026-10-07T08:20:21.494490+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "02da1a521216b74de93588e6e2a613992620f7598fb52bb1ec010516ff02efd2",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.141_manifest.json",
+            "manifest_sha256": "9987ee6e4dbba4fecb1ca6790173298ee3a64bf7a89e2f39e6b48a176268c787",
+            "recorded_at": "2026-10-07T21:20:22.962713+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "29caf753a75a740018e05aea13c5d470b418b20da48e7599e53c33eb285bbdf2",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.136_manifest.json",
+            "manifest_sha256": "9e7839ef4baffcb45bb8f00dc3b62f26d1587479ae511205fd1483e9db5e6d6c",
+            "recorded_at": "2026-10-07T09:48:30.972188+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "5d5a1aee57d8c0d599e2f0f4b47357712cf7ff5e36c61a0abfde49c356bd43d6",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.138_manifest.json",
+            "manifest_sha256": "11d5a164dd87ca723ac43b7b3e1f6b4d616a112cd3e47733ffeba9af5c0e0aeb",
+            "recorded_at": "2026-10-07T11:00:12.079987+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "5d89ee2e3f1e56893813d09711870cb689f9342ec2eee9f7009b8fda5d0bbb49",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.133_manifest.json",
+            "manifest_sha256": "3cd11d13f13d3882ce19f52d7263412cc19da7484523551d406505e5f0fdb69e",
+            "recorded_at": "2026-10-07T08:30:27.704318+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "823b61c4944115c3ddf95a2e704e61734684383f5aa5734170643056612ea5f9",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.140_manifest.json",
+            "manifest_sha256": "c3a01018327a088431df2366bc2a60d86d7a195f9027ee956aa2cded61d95c24",
+            "recorded_at": "2026-10-07T20:30:05.359761+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "8792bd635046b9a57aebeb97cc6a64a34dec7859645e97c69d31dba43589f6a9",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.147_manifest.json",
+            "manifest_sha256": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+            "recorded_at": "2026-10-08T00:50:23.159313+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "a898c5fc5d0f65c5c3da8ade65516c5fc10597c37e9cacaeef948b6b1d230534",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.144_manifest.json",
+            "manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+            "recorded_at": "2026-10-07T22:05:42.141839+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "b39324f84953fd1c655cafe1d687c736218af4caa6538d0d6f0adcd0cf733086",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.134_manifest.json",
+            "manifest_sha256": "6558118c868b7a08dc114a80b40917c8fd7868ed4ef87976bb2472149b5cf420",
+            "recorded_at": "2026-10-07T08:50:22.836837+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "c562512433e03a8942dc97f8bf714e8b86fe64aba00c049a85eebbbd3c800061",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.135_manifest.json",
+            "manifest_sha256": "ed2168fcdf9c36b74be74bfebba85527855c47ac90ca616de2d6d8faa8670769",
+            "recorded_at": "2026-10-07T09:20:06.523426+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "d4d3ec191d297c362a4f6cadd613dc4d813d0ce733cf59c0fc046c47e90bf754",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.146_manifest.json",
+            "manifest_sha256": "9a090f801163ca09c9df7af13f881335c09f01ed1c4f304431b225a84b1ca624",
+            "recorded_at": "2026-10-08T00:20:09.792584+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "d8db557455433e70c7808b1d7b4af49ac6f1b23b1e10b02c1a54705775f12f48",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.139_manifest.json",
+            "manifest_sha256": "6a1008ac1b2686869020f6904eb095020897d242c5d47678bcc9abadc7c41870",
+            "recorded_at": "2026-10-07T12:20:21.376310+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "da4ce43590f1c157c01b2b4c0d566520ef34c71307c23b46ef30e2c1ff733625",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.145_manifest.json",
+            "manifest_sha256": "9a76dd5158905b02388dd8e2efd58c43833a9c46102f598b1c7a87fee0b8f2e8",
+            "recorded_at": "2026-10-07T23:40:21.814457+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "e17fd7565a98c239ae7732fa833c8f2ae076efad70a5156426178997a719a129",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/pre-1.1.23.134-manifest.json",
+            "manifest_sha256": "5438fc8b1662e9fe8faed971e3b35b97ebf3812873301789a553996f02659e35",
+            "recorded_at": "2026-10-07T08:53:14.593686+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "e4d476f5c9c14d88e2ced592f6ef25eeb9276a52a7e96494751e376e5135740e",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/local-worker-client_windows_v1.1.23.142_manifest.json",
+            "manifest_sha256": "d5428fdc5b5cd6c206ac6d0363e506a5991bdfb9dc6be2ad13c35adb8b28819b",
+            "recorded_at": "2026-10-07T21:20:22.973190+00:00",
+            "registry_role": "PACKAGE_MANIFEST_DEPENDENCY",
+            "status": "PACKAGE_MANIFEST_DEPENDENCY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "0ff30c19c3ea65cfb394f6c42ee784d404ce51dfa506d52a4e750a35951b4f19",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-ingestion-v1/manifest.json",
+            "manifest_sha256": "ffcc00cbab62a10a731b749a2d1dcae0c8f3b57f8501131604b7e796dae4d95b",
+            "recorded_at": "2026-10-07T20:59:30.433056+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "393cc07d0b8d22d4e4899461aff77cd5741374b555c224b75d2417d991258db4",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r3/manifest.json",
+            "manifest_sha256": "11251cd972d47cbb1cb331aabd11626912e0883f065182a082feb78c95a9257c",
+            "recorded_at": "2026-10-07T11:38:29.446608+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "5c42401afb70cbe1bf8b990b8bd1f2ac736e5fb1654b63ef04e5e8cb3174cab9",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r4-r2/manifest.json",
+            "manifest_sha256": "d7a51c075746f4af57abbb2643b5b3b6d42383adb1a0e52eb633169bf6ee1733",
+            "recorded_at": "2026-10-07T20:26:29.516815+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          },
+          {
+            "acceptance_evidence_path": null,
+            "acceptance_evidence_sha256": null,
+            "canonical_accepted": false,
+            "canonical_decision": null,
+            "delivery_identity": "f48f650d0cdb13f9815536ad9ff4a977c0fcb9e4f81655dddacebafc0b7b228e",
+            "manifest_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-ingestion-v3/manifest.json",
+            "manifest_sha256": "8aed73a23e4f6acafde0e2327df66cad0b66dacf256a643086dedcfcf8604ee7",
+            "recorded_at": "2026-10-07T21:30:24.955813+00:00",
+            "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+            "status": "HISTORICAL_FROZEN_DELIVERY"
+          }
+        ],
+        "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+        "canonical_accepted_count": 70,
+        "financial_rows": [],
+        "generated_at": "2026-10-08T03:40:08.608682+00:00",
+        "pending_notification_count": 0
+      },
+      "path": "/opt/quant-fabric/14_ledgers/canonical_delivery_registry_state.json",
+      "sha256": "1514a6eedacf56a36aa2b25ca094b725ddbe9eee53c1acfd5739023f15750005",
+      "stable": true
+    },
+    "consumer_jobs": {
+      "bytes": 71492,
+      "data": [
+        {
+          "enabled": true,
+          "id": "d786d873fc34",
+          "last_run_at": "2026-10-08T11:35:37.866329+08:00",
+          "last_status": "ok",
+          "monitor_state": null,
+          "name": "codex-window-and-delivery-observer",
+          "next_run_at": "2026-10-08T11:45:37.866329+08:00",
+          "no_agent": true
+        },
+        {
+          "enabled": true,
+          "id": "157960a3d7e7",
+          "last_run_at": "2026-10-08T11:32:14.530650+08:00",
+          "last_status": "ok",
+          "monitor_state": {
+            "last_changed_at": "2026-09-26T15:55:46.814604+08:00",
+            "last_output_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "name": "delegation-continuity",
+          "next_run_at": "2026-10-08T12:02:14.530650+08:00",
+          "no_agent": false
+        }
+      ],
+      "path": "/opt/quant-fabric/09_configs/hermes/cron/jobs.json",
+      "sha256": "084e46da76670f79f260f5535ff77e441c58c380b4d8313ad4db5a7ad14441e6",
+      "stable": true
+    },
+    "current_manifest": {
+      "bytes": 92814,
+      "data": {
+        "capabilities": [
+          "aiohttp_socks_dependency_v1122",
+          "background_hidden_startup",
+          "backtest_export_sidecar_exclusion_v1123_40",
+          "backtest_export_trades_parse",
+          "binance_vision_public_data",
+          "binance_vision_timestamp_normalization_v1123",
+          "binance_vision_to_freqtrade_json_v1123",
+          "binance_vision_zip_path_download",
+          "bnb_strategy_family_radar_v1123_24",
+          "bollinger_mean_reversion_family_v1123_24",
+          "capability_report",
+          "config_file_backup_rollback_v1123_14",
+          "config_file_deploy_v1123_14",
+          "config_file_merge_existing_v1123_14",
+          "config_preserve_merge_v1122",
+          "daemon_live_snapshot_ready_v1122",
+          "data_coverage_fingerprint_v1123_26",
+          "deepseek_harness_artifact_lineage_v1123_62",
+          "deepseek_harness_attestation_v1123_60",
+          "deepseek_harness_attestation_v1123_63",
+          "deepseek_harness_batch_safe_blind_prompt_v1123_78",
+          "deepseek_harness_blind_hypothesis_v1123_74",
+          "deepseek_harness_cmd_call_wrapper_v1123_69",
+          "deepseek_harness_cmd_wrapper_v1123_68",
+          "deepseek_harness_compact_blind_packet_handler_v1123_77",
+          "deepseek_harness_compact_blind_packet_v1123_75",
+          "deepseek_harness_compressed_session_usage_v1123_70",
+          "deepseek_harness_contract_projection_v1123_66",
+          "deepseek_harness_cost_measurement_v1123_60",
+          "deepseek_harness_dsh_home_session_lineage_v1123_71",
+          "deepseek_harness_explicit_session_overlay_lineage_v1123_73",
+          "deepseek_harness_fixed_fixture_guard_v1123_60",
+          "deepseek_harness_full_probe_envelope_capture_v1123_81",
+          "deepseek_harness_full_stdout_json_capture_v1123_79",
+          "deepseek_harness_headless_research_v1123_60",
+          "deepseek_harness_hypothesis_contract_v2_v1123_74",
+          "deepseek_harness_no_trade_guard_v1123_60",
+          "deepseek_harness_nonfixture_research_v1123_62",
+          "deepseek_harness_nonfixture_research_v1123_63",
+          "deepseek_harness_outcome_blind_input_gate_v1123_74",
+          "deepseek_harness_runtime_path_resolution_v1123_63",
+          "deepseek_harness_session_inventory_lineage_v1123_72",
+          "deepseek_harness_structured_stderr_semantics_v1123_102",
+          "deepseek_harness_usage_observation_v1123_62",
+          "deepseek_harness_usage_observation_v1123_63",
+          "deepseek_harness_windows_output_encoding_v1123_67",
+          "deterministic_validator_metadata_semantics_v1",
+          "donchian_breakout_family_v1123_24",
+          "download_package_strategy_deploy_v1123_3",
+          "dry_run_db_evidence",
+          "dry_run_effective_no_signal_proof",
+          "dry_run_isolated_paths",
+          "dry_run_order_lifecycle_status",
+          "dry_run_safe_stop",
+          "dry_run_tech_verify",
+          "dsh_routing_attestation_v1",
+          "enter_tag_evidence_v1123_19",
+          "entry_signal_parameter_effectiveness_v1123_19",
+          "ephemeral_research_artifact_cleanup_v1123_33",
+          "event_triggered_regime_entry_v1123_23",
+          "evidence_first_result",
+          "evidence_result_retry",
+          "exit_signal_mode_matrix_v1123_17",
+          "fee_override_single_variable_v1123_27",
+          "fee_sensitivity_baseline_drift_warning_v1123_30",
+          "fee_sensitivity_cache_control_v1123_29",
+          "fee_sensitivity_cross_sample_trade_count_guard_v1123_30",
+          "fee_sensitivity_failure_classifier_v1123_28",
+          "fee_sensitivity_false_timeout_guard_v1123_30",
+          "fee_sensitivity_retry_metadata_v1123_28",
+          "fee_sensitivity_wall_clock_success_decoupled_v1123_29",
+          "five_dimension_self_summary",
+          "freqai_capability_check",
+          "freqai_futures_config_preflight_v1123_14",
+          "freqtrade_2026_6_disabled_service_schema_v1123_27",
+          "freqtrade_dry_run_lifecycle",
+          "freqtrade_fee_sensitivity_v1123_27",
+          "freqtrade_fee_sensitivity_v1123_28",
+          "freqtrade_fee_sensitivity_v1123_29",
+          "freqtrade_fee_sensitivity_v1123_30",
+          "freqtrade_fixed_candidate_staging_v1",
+          "freqtrade_light_tasks",
+          "freqtrade_list_strategies_one_column_exact_v1123_41",
+          "freqtrade_lookahead_analysis_v1123_33",
+          "freqtrade_native_execution_conformance_v1123_108",
+          "freqtrade_native_windows",
+          "freqtrade_normal_run_source_recovery_v2",
+          "freqtrade_offline_market_metadata_atomic_materialization_v1123_92",
+          "freqtrade_offline_market_metadata_bundle_v1123_83",
+          "freqtrade_offline_market_metadata_compact_workspace_v1123_94",
+          "freqtrade_offline_market_metadata_destination_substage_observability_v1123_93",
+          "freqtrade_offline_market_metadata_fail_closed_v1123_83",
+          "freqtrade_offline_market_metadata_failure_observability_v1123_88",
+          "freqtrade_offline_market_metadata_failure_stage_observability_v1123_90",
+          "freqtrade_offline_market_metadata_filename_contract_v1123_84",
+          "freqtrade_offline_market_metadata_preflight_evidence_v1123_84",
+          "freqtrade_offline_research_artifact_v1123_85",
+          "freqtrade_original_export_recovery_v1123_105",
+          "freqtrade_parameter_matrix",
+          "freqtrade_python_module_launcher_v1123_39",
+          "freqtrade_recursive_analysis_v1123_33",
+          "freqtrade_structured_backtest",
+          "freqtrade_trade_cashflow_evidence_v1",
+          "freqtrade_venv_preservation_and_process_gate_v1123_58",
+          "freqtrade_verify",
+          "freqtrade_version_alignment_gate_v1123_57",
+          "freshness_degraded_recovery",
+          "frozen_walk_forward_validation_v1123_33",
+          "futures_exact_window_continuity_v1123_35",
+          "futures_funding_history_v1123_35",
+          "futures_mark_price_api_gap_repair_v1123_36",
+          "futures_mark_price_history_v1123_35",
+          "futures_microstructure_sidecar_gap_exclusion_v1123_82",
+          "futures_microstructure_sidecar_v1123_37",
+          "futures_microstructure_sidecar_v1123_38",
+          "heartbeat_version_report",
+          "historical_calendar_date_normalization_v1123_40",
+          "historical_timerange_backfill_v1123_26",
+          "incremental_split_download",
+          "informative_pair_data_bridge_v1123_34",
+          "install_idempotent_satisfied",
+          "legacy_process_dedupe_retired",
+          "load_valve_memory_probe_v1122",
+          "microstructure_dataset_manifest_sha256_v1123_37",
+          "microstructure_source_quality_proof_v1123_38",
+          "min_backtest_custom_strategy_payload_v1123_3",
+          "multi_timeframe_backtest_data_bridge_v1123",
+          "multi_timeframe_historical_backfill_v1123_26",
+          "native_profit_decimal_serialization_v1123_105",
+          "native_stake_rounding_interval_v1123_105",
+          "nested_fee_samples_v1123_27",
+          "network_endpoint_p0_probe_v1123_51",
+          "outbox_retry",
+          "paired_live_preflight_v1",
+          "payload_driven_freqtrade_config_v1123",
+          "pitfall21_market_identity_immunity_v1123",
+          "process_tree_kill_v1122",
+          "radar_cost_adjusted_gate_v1123_24",
+          "radar_sample_expansion_v1123_25",
+          "research_artifact_compact_workspace_v1",
+          "research_input_artifact_bounded_transport_v1123_104",
+          "research_input_artifact_fail_closed_v1123_85",
+          "research_input_artifact_handoff_v1123_85",
+          "research_input_artifact_hub_https_v1123_85",
+          "research_paired_calibration_v1",
+          "reset_not_needed_guard",
+          "safe_no_trade",
+          "scheduled_task_startup",
+          "single_active_task_guard",
+          "single_instance_lock_process_ownership",
+          "stale_current_task_self_clear",
+          "startup_governance_check",
+          "state_reset_event_dedupe",
+          "state_stale_recovery",
+          "strategy_family_bias_analysis_v1123_33",
+          "strategy_file_content_deploy_v1123_3",
+          "strategy_file_sha256_precheck_v1123_3",
+          "strategy_file_url_deploy_v1123_3",
+          "strategy_money_loop_evidence",
+          "strategy_parameter_consumption_proof_v1123_17",
+          "strategy_parameter_effectiveness_probe_v1123_17",
+          "worker_bootstrap_to_random_credential_v1123_47",
+          "worker_claim_custody_readonly_v1",
+          "worker_compressed_log_rotation_v1123_50",
+          "worker_evidence_freshness_probe",
+          "worker_gateway_persistence_observability_v1123_48",
+          "worker_host_observability_v1",
+          "worker_http_fail_fast_health_v1123_8",
+          "worker_http_timeout_retry_v1123_8",
+          "worker_immutable_release_pointer_v1123_42",
+          "worker_lease_continuity_canary_v1123_42",
+          "worker_log_rotation_v1123_48",
+          "worker_node_bound_credential_migration_v1123_46",
+          "worker_paired_readiness_v1",
+          "worker_persistent_supervisor_v1123_42",
+          "worker_pinned_tls_transport_v1123_46",
+          "worker_preexit_host_handoff_v1123_44",
+          "worker_random_node_credential_activation_v1123_46",
+          "worker_release_manifest_runtime_capability_projection_v1123_89",
+          "worker_runtime_source_identity_v1123_42",
+          "worker_self_update",
+          "worker_self_update_drain_first_v1123_42",
+          "worker_self_update_idempotent",
+          "worker_self_update_task_pinned_supply_chain_v1123_46",
+          "worker_single_instance_lock_v1123_42",
+          "worker_state_reset",
+          "worker_supervisor_recovery_canary_v1123_43",
+          "worker_system_observability_v1123_48",
+          "worker_time_sync_diagnostic_v1123_48",
+          "worker_topology_aware_startup_governance_v1123_52",
+          "worker_trade_process_observation_semantics_v1123_50",
+          "worker_transactional_supervisor_install_v1123_44"
+        ],
+        "package_hash": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+        "schema_version": "quant_fabric_worker_package_manifest_v2",
+        "source_hash": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+        "worker_version": "V1.1.23.147"
+      },
+      "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+      "selected_runtime_files": [
+        {
+          "path": "qf_freqtrade_runtime_binding.py",
+          "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+          "size_bytes": 17830
+        },
+        {
+          "path": "qf_native_execution_artifact.py",
+          "sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c",
+          "size_bytes": 13197
+        },
+        {
+          "path": "qf_native_execution_contract.py",
+          "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+          "size_bytes": 11851
+        },
+        {
+          "path": "qf_research_cashflow.py",
+          "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+          "size_bytes": 29493
+        },
+        {
+          "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_compare.py",
+          "sha256": "05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f",
+          "size_bytes": 28773
+        },
+        {
+          "path": "qf_freqtrade_core_maintenance.py",
+          "sha256": "0587ca5366ce6783bebcee9d33af9d6aa23f23e8b3b8ccd1c87254bd42f8a07d",
+          "size_bytes": 61991
+        }
+      ],
+      "sha256": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+      "stable": true
+    },
+    "input_completion": {
+      "bytes": 3259,
+      "data": {
+        "Registry_writes": 0,
+        "body_sha256": "d1f3e4b201d09fb632be52ec95289364fe914a30bb7361ea228e39dbd669c150",
+        "inputs": [
+          {
+            "bytes": 5290,
+            "relative_to_ftdir": "worker144-actual-maintenance-closure.md",
+            "sha256": "ef7a462db358061c50739f0b238a62e9161c817628cab7caf4b34a4a5d942b24"
+          },
+          {
+            "bytes": 511,
+            "relative_to_ftdir": "api-guard-binding-r4-r2-deployment-onsite-20261008-01/result.json",
+            "sha256": "5bb4a43d26e26ac3cdcdbc62fdd8d090e6b9e65a881bbf07c2985c8e8e22f6ce"
+          },
+          {
+            "bytes": 12151,
+            "relative_to_ftdir": "worker144-native-readback-20261007T221321954100Z.json",
+            "sha256": "ec6513d74c2458e2ca436b9e0d477fcea9d558205346924fb65dec3302a1f951"
+          },
+          {
+            "bytes": 4174,
+            "relative_to_ftdir": "maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-003-20261007T221445Z.json",
+            "sha256": "5553a690dd23870660c5c3e4abbc146aa02fd3272bfe930d9f56869c07dbdff4"
+          },
+          {
+            "bytes": 4340,
+            "relative_to_ftdir": "maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-compact-004-20261007T221733Z.json",
+            "sha256": "a85a7999e2ebf38d34c41c7463e8dd7c2d2f863618c1106f5a8373165b4d1340"
+          },
+          {
+            "bytes": 3849,
+            "relative_to_ftdir": "api-pending-review-r1/r2/review.json",
+            "sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a"
+          },
+          {
+            "bytes": 5505,
+            "relative_to_ftdir": "independent-api-guard-binding-r4-r2-review.json",
+            "sha256": "cf92ea636546aff6a4ff9cd90dc87c7c3bb535073be7c6b4c09656fcd6378e99"
+          },
+          {
+            "bytes": 6000,
+            "relative_to_ftdir": "independent-api-guard-binding-r4-r2-deployer-review.json",
+            "sha256": "3f97626b75097cf8aa8b09f9a70243e64260f68390ffd6def826bffb24c2ee95"
+          },
+          {
+            "bytes": 6727,
+            "relative_to_ftdir": "worker144-package-review-r1/results.json",
+            "sha256": "8b74744eb018f8b69160bc49e25171b2d8400fd4501b48ef4572c586f2c15c8a"
+          },
+          {
+            "bytes": 2058,
+            "relative_to_ftdir": "lifecycle-review-r1/报告/outbox-r8-results.json",
+            "sha256": "09a973791513ef11d0b8be9f699bae8c1b4dce498be4d0b356f7535b2b2a5f47"
+          },
+          {
+            "bytes": 2987,
+            "relative_to_ftdir": "health-review-r4/MAIN_RETURN.md",
+            "sha256": "952e9a9d2ea6ba1087ab5360ba0ab3522bc3ac21b23cd56f51fb28caba6880e3"
+          },
+          {
+            "bytes": 3732,
+            "relative_to_ftdir": "health-review-r4/test-results.json",
+            "sha256": "ce3eaac7ee1fcd6367210583367db394ba928b69f4f6c2c3645c731512bf6d97"
+          },
+          {
+            "bytes": 40880,
+            "relative_to_ftdir": "governance-qualification-20261008-r1/qualification.json",
+            "sha256": "bec7a91fdbc090b498f33532054f8683db47549a53bc3067538ccd9f83279950"
+          },
+          {
+            "bytes": 2658,
+            "relative_to_ftdir": "cloud-cost-core-review-r2/review-decision.json",
+            "sha256": "b231b3f0ac3ef11a12a5b00a46f082cf4d7d85a6b1512f5991bf21f5c0b1599d"
+          }
+        ],
+        "paid_calls": 0,
+        "review_claimed": false,
+        "root_changed": false,
+        "schema": "qf_ft_original_intake_input_completion_v1",
+        "signatures": 0,
+        "status": "ALL14_FIXED_INPUTS_PRESENT_NOT_REVIEW_OR_GRANT",
+        "task_id": "t_0feef415",
+        "ticket_mutated": false,
+        "utc": "2026-10-07T22:56:48.381637+00:00"
+      },
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/formal-intake-20261008-r1/input-completion.json",
+      "sha256": "3239e05c9fb2581a1f0876eb9e1d9bf0dfa223fea0a6a0e056c0ddd26639e194",
+      "stable": true
+    },
+    "parent": {
+      "bytes": 4478,
+      "data": {
+        "caps": {
+          "max_economic_runs": 6,
+          "max_proposals": 12,
+          "max_worker_seconds": 14400
+        },
+        "expires_at": "2026-09-26T20:41:29.012197+00:00",
+        "governance_decision": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/governance-correction/decision.json",
+          "sha256": "14b9924b99e1ff441959e9f90de6dd360d9e8200baa89a4df0bebc13b5f3bbbf"
+        },
+        "no_refill": true,
+        "no_refund": true,
+        "owner_source": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/OWNER.received.txt",
+          "sha256": "17a978966deabb85f2bf33a8aed9c89071a11941a3ae5e81d0b657530335c0e6"
+        },
+        "schema_version": "research_development_parent_allocation_v2"
+      },
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "reference_pin_matches": true,
+      "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1",
+      "stable": true
+    },
+    "receiver_resource": {
+      "bytes": 5848,
+      "data": {
+        "configuration": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/receiver-config.snapshot.json",
+          "sha256": "12e1af477d53fb61d72b0cb1690989a4d0b0d83a5f4b97c8e4b6ef7103c7ab24"
+        },
+        "created_at": "2026-10-01T13:16:53.933705+00:00",
+        "economic_allocation": false,
+        "epoch": {
+          "epoch_id": "successor11-terminal-r7-20261001",
+          "event": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/event.snapshot.json",
+            "sha256": "ac5367f0880e7724c9ce88369013653111909dae1111b27317f106bdccc25b3a"
+          },
+          "policy": {
+            "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/policy.json",
+            "sha256": "58efa9477c40b52b94fd9dd6ea684a65bd27eda726c2fd76a27302b2a3134863"
+          },
+          "schema_version": "settlement_receiving_epoch_r5_v1"
+        },
+        "expires_at": "2026-10-02T07:27:28.466267+00:00",
+        "historical_intents": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/historical-intents.json",
+          "sha256": "394b576604d7b98307fd282f3241c363059a802bde3f9782d40c6a45729a1132"
+        },
+        "limits": {
+          "additional_calls": 3,
+          "global_total": 63,
+          "historical_debits": 60,
+          "paid_retries": 0,
+          "parallel": 1
+        },
+        "main_selected_upper": {
+          "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/main-selected-upper.json",
+          "sha256": "40928125678bec56bb20b7e33ca0877ccbc4a05b4bf11b7bd76f7939dd832014"
+        },
+        "manifest": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/manifest.json",
+          "sha256": "8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b"
+        },
+        "owner_source": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/RECEIVED.md",
+          "sha256": "ad833bc90c05879a5a3b1c53ed99d0e48d5560533f041cea1db7060f5c7671a9"
+        },
+        "purposes": {
+          "acceptor": {
+            "control": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be",
+            "max_turns": 24,
+            "role": "acceptor",
+            "run_id": "a284815558cd9332687d-qual",
+            "seconds": 240,
+            "timeout": 270,
+            "wrapper_unit": "qf-settlement-a284815558cd9332687d4768.service"
+          },
+          "governance": {
+            "control": "09_configs/research_settlement_receiver_state/a284815558cd9332687d4768a24e03e67a9e2ff2693027e95b3f227d49d686be",
+            "max_turns": 24,
+            "role": "governance",
+            "run_id": "a284815558cd9332687d-gov",
+            "seconds": 240,
+            "timeout": 270,
+            "wrapper_unit": "qf-settlement-a284815558cd9332687d4768.service"
+          },
+          "qualification": {
+            "control": "09_configs/research_settlement_receiver_state/2a39ccec406039c3442c19ebfe99aa76149e37438bf44e32b019372d71894674/repairs/successor11-terminal-r7-20261001-qualification",
+            "max_turns": 24,
+            "role": "acceptor",
+            "run_id": "successor11-terminal-r7-20261001-engineering-qual",
+            "seconds": 240,
+            "timeout": 270,
+            "wrapper_unit": "qf-source-qualification-successor11-terminal-r7-20261001.service"
+          }
+        },
+        "quantity_basis": "MAIN_SELECTED_WITHIN_CONTINUING_OWNER_DELEGATION_NOT_OWNER_LITERAL",
+        "runtime_inputs": [
+          {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/research_settlement_runner_r36.py",
+            "sha256": "a9d80f7575c42fb5f3b013bd07cf255a10707f1bfe96bda05cfbb3873b7390c2"
+          },
+          {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/research_settlement_relay_r37.py",
+            "sha256": "db40b2db3240dfd10f179ce8581ff7976a3b702fb42009feb36ae3b4b97eea22"
+          },
+          {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/choices_contract34.py",
+            "sha256": "40b9c8bba09f5c39b5f359ed17861a8cb46f19e703f4b4e070d30188819e7be9"
+          },
+          {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/candidate/bounded_receiver_resource34_r2.py",
+            "sha256": "2c11c792979d84c1c0138cb508c16dbd897e1df00bfc754d99e99443ccccdbb3"
+          }
+        ],
+        "schema_version": "receiver_epoch_resource_r7_v1",
+        "source_manifest": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime-review/manifest.json",
+          "sha256": "a084a69e8c06bfe3c919e1d424c8b9b76a64e064cfc6254c1ced1665f076e5f6"
+        },
+        "upper_config": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/receiver-freeze-r2/active-config.preimage.json",
+          "sha256": "a75376301801979e2eb145f72bedf210e90f19d110360081d62e91fad2e3ad1e"
+        }
+      },
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+      "reference_pin_matches": true,
+      "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d",
+      "stable": true
+    },
+    "research_policy": {
+      "bytes": 5261,
+      "data": {
+        "budget": {
+          "max_concurrent_executions": 1,
+          "max_economic_executions": 1,
+          "max_model_seconds": 300,
+          "max_proposals": 2,
+          "max_task_seconds": 1800
+        },
+        "enabled": true,
+        "expires_at": "2026-10-07T13:49:29Z",
+        "finite_allocation": {
+          "decision_id": "receiver-epoch-terminal-r7-successor12-finite-decision-01",
+          "resource_id": "economic-loop-c01-finite-successor12-reservation-20261001T134929Z",
+          "schema_version": "research_finite_allocation_v1"
+        },
+        "mission_source": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/successor-allocation-01/OWNER.2026-09-22.received.txt",
+          "sha256": "056b640e970e9bc683280bbdb15ef6db27f94f99510ce6ff6c56ae0e349a3c11"
+        },
+        "not_before": "2026-10-01T13:49:29Z",
+        "policy_id": "economic-loop-c01-finite-governed-successor-12",
+        "resource_bound": {
+          "maximum_reserved_worker_seconds": 2400
+        },
+        "schema_version": "research_development_supply_v1",
+        "worker_identity": {
+          "manifest_identity_hash": "9fa93261c903b3926f38796001f039d6ef2294db853974e4840c2e75c4d08dde",
+          "package_hash": "adf9a5979fca2bfbdbf5d7a918e42410b8567ce0ff785d916433cd31c427cfbc",
+          "source_hash": "c3090357025785e0561eb9b7f0ef1ab9fd01dcf41bb096af7ec0a2537edf2dfa",
+          "version": "1.1.23.132"
+        }
+      },
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "reference_pin_matches": true,
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "stable": true
+    },
+    "research_registry": {
+      "bytes": 10351,
+      "data": {
+        "development_governance": {
+          "enabled": true,
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+          "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+        },
+        "development_supply": {
+          "consumer_migration": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+            "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+          },
+          "enabled": true,
+          "initial_material": {
+            "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/initial-material.json",
+            "sha256": "4307c909a5840af5387f7a7ba3d61069ce8e1fbe0d5f634332a85e9ae58f7c3c"
+          },
+          "initial_transport_admission_enabled": false,
+          "material_reopen_admission_enabled": false,
+          "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+          "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+        },
+        "enabled_programs": [
+          {
+            "enabled": true,
+            "path": "11_packages/research_programs/economic-loop-c01-finite-governed-successor-10-run-02/active-program.json",
+            "sha256": "3b90634eb12dbfd0a4f5ff6a3bbe3dd5f99bf3deeafa45cb3a5327b134d306f2"
+          }
+        ],
+        "schema_version": "governed_research_program_registry_v1"
+      },
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "stable": true
+    },
+    "root_pointer": {
+      "bytes": 3236,
+      "data": {
+        "activated_at": "2026-08-24T15:50:55.301892+00:00",
+        "active_topology": [
+          "cloud-hub-01",
+          "local-01"
+        ],
+        "boundary": "Root activation does not create verified_positive, forward_candidate, live_small, fund, credential, or trading authorization.",
+        "candidate_source_path": "/opt/quant-fabric/00_root_seed/candidates/distributed_quant_self_operating_root_v9_candidate_r1_20260824.txt",
+        "canonical_acceptance": {
+          "acceptance_path": "/opt/quant-fabric/15_hub_acceptance/955005a263f9e9d550d0fd6f0128c7738ced989694aec07241f5fdc756e510c9.5190a19333e843819a810950c335bfba.json",
+          "acceptance_sha256": "62dde4b993361b5041f3ca5915e7ce5085ae2ef645f3fff28a9768b86d1c570e",
+          "decision": "ACCEPTED_WITH_NOTES",
+          "delivery_id": "v9_value_admission_source_resilience_20260824",
+          "delivery_identity": "955005a263f9e9d550d0fd6f0128c7738ced989694aec07241f5fdc756e510c9",
+          "manifest_sha256": "eb30e7d9a2ad36265621d11c87562ef034b941784215bcd77d2909aace43adfc",
+          "reviewed_at": "2026-08-24T15:50:31.712947+00:00",
+          "reviewed_by": "cloud-hub-01 / Hermes"
+        },
+        "canonical_finalization_status": "HERMES_SIGNED_ACCEPTED",
+        "canonical_owner": "cloud-hub-01 / Hermes",
+        "canonical_transaction_core": {
+          "database": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+          "projection_mode": "append_only_jsonl_compatibility_projection",
+          "schema_version": "v8.0.1",
+          "writer": "/opt/quant-fabric/10_scripts/v8_canonical_kernel.py"
+        },
+        "current_root_package_title": "分布式量化协作组 V9 价值准入与可恢复数据源根包",
+        "current_root_package_version": "V9",
+        "engineering_autonomy": {
+          "completion": 0.68,
+          "grade": "F7_PARTIAL",
+          "trading_gate_authority": false
+        },
+        "operating_state": {
+          "mode": "LOW_COST_WAIT",
+          "reason": "ORTHOGONAL_SAMPLE_WAIT",
+          "reopen_condition": "changed data identity and one untested operator reaches 60 events"
+        },
+        "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+        "previous_root": {
+          "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v8_1.txt",
+          "pointer_sha256": "243629cdd3890784cb5755b43be517af77f0a9ddd9ed889be30dbd70fc542d80",
+          "revision": "V8.1-R2-20260823",
+          "sha256": "5a039dba68c5d71498289aac20068f20b64acc8c2dff515ccb684fd9dcd273f1",
+          "version": "V8.1"
+        },
+        "retired_worker_nodes": [
+          "local-02"
+        ],
+        "revision": "V9-R1-20260824",
+        "rollback": "/opt/quant-fabric/08_backups/CODEX-V9-VALUE-GATE-20260824T144719Z/rollback_v9_root_to_v81.py",
+        "root_transition": "V8.1_OUTCOME_BLIND_INFORMATION_GAIN -> V9_VALUE_ADMISSION_AND_SOURCE_RESILIENCE",
+        "runtime_worker_identity_source": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+        "schema_version": "quant-fabric-active-root-pointer-v9",
+        "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+        "source_manifest": "/opt/quant-fabric/04_reports/v9_value_admission_source_resilience_20260824.manifest.json",
+        "status": "active_root_package",
+        "trading_evidence": {
+          "forward_candidate": 0,
+          "independent_oos_verdict": "ECONOMIC_REJECT",
+          "level": "L6",
+          "live_small": "NOT_READY",
+          "verified_positive": 0
+        },
+        "version": "V9"
+      },
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "stable": true
+    },
+    "settlement_receiver": {
+      "bytes": 10631,
+      "data": {
+        "authorization": {
+          "automatic_paid_retries": 0,
+          "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+          "native_max_calls": 63,
+          "parallel": 1,
+          "per_native_seconds": 240,
+          "research_caps": "Selected by genuine Hermes decision; original F/independent signature gates",
+          "scope": "Existing authorized finite Hermes governance, not research allocation",
+          "source": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/RECEIVED.md",
+            "sha256": "ad833bc90c05879a5a3b1c53ed99d0e48d5560533f041cea1db7060f5c7671a9"
+          }
+        },
+        "enabled": false,
+        "engineering_manifest": {
+          "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/manifest.json",
+          "sha256": "8fe5e454a36ffc50910c92951ef0d2f21fc5a6f69236d37285b6de8a259bf94b"
+        },
+        "expires_at": "2026-10-02T07:27:28.466267+00:00",
+        "operating_resource_revision": {
+          "path": "09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+          "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d"
+        },
+        "receiving_epoch": {
+          "epoch_id": "successor11-terminal-r7-20261001",
+          "event": {
+            "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/event.snapshot.json",
+            "sha256": "ac5367f0880e7724c9ce88369013653111909dae1111b27317f106bdccc25b3a"
+          },
+          "policy": {
+            "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-11/policy.json",
+            "sha256": "58efa9477c40b52b94fd9dd6ea684a65bd27eda726c2fd76a27302b2a3134863"
+          },
+          "schema_version": "settlement_receiving_epoch_r5_v1"
+        },
+        "schema_version": "research_settlement_receiver_v1"
+      },
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver.json",
+      "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd",
+      "stable": true
+    },
+    "supply_state": {
+      "bytes": 729,
+      "data": {
+        "decision_reference": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/requests/001/decision.json",
+        "economic_acceptance": false,
+        "generated_at": "2026-10-01T14:15:44.811783+00:00",
+        "next_consumer": "existing Hermes governance and observer_candidate_bridge; bounded supply state consumed in current report/knowledge",
+        "policy_id": "economic-loop-c01-finite-governed-successor-12",
+        "policy_sha256": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+        "schema_version": "research_development_supply_v1",
+        "status": "PROPOSAL_REJECTED",
+        "task_id": "economic-loop-c01-finite-governed-successor-12-idea-01",
+        "task_owner": "observer_candidate_bridge"
+      },
+      "path": "/opt/quant-fabric/14_ledgers/research_development_supply_state.json",
+      "sha256": "08fc80daa9e96308a88d906fb3c7e10488d4ade63912c97be1d5c48776a42d2b",
+      "stable": true
+    },
+    "worker": {
+      "bytes": 16466,
+      "data": {
+        "canonical_runtime_observed_at": "2026-10-08T03:45:14.027773+00:00",
+        "capabilities": [
+          "freqtrade_normal_run_source_recovery_v2",
+          "worker_paired_readiness_v1",
+          "research_paired_calibration_v1",
+          "freqtrade_trade_cashflow_evidence_v1",
+          "native_profit_decimal_serialization_v1123_105",
+          "native_stake_rounding_interval_v1123_105",
+          "freqtrade_original_export_recovery_v1123_105",
+          "freqtrade_native_execution_conformance_v1123_108",
+          "research_artifact_compact_workspace_v1",
+          "worker_host_observability_v1",
+          "worker_claim_custody_readonly_v1",
+          "heartbeat_version_report",
+          "capability_report",
+          "worker_self_update",
+          "worker_self_update_idempotent",
+          "worker_self_update_drain_first_v1123_42",
+          "worker_runtime_source_identity_v1123_42",
+          "worker_single_instance_lock_v1123_42",
+          "worker_persistent_supervisor_v1123_42",
+          "worker_lease_continuity_canary_v1123_42",
+          "worker_immutable_release_pointer_v1123_42",
+          "worker_supervisor_recovery_canary_v1123_43",
+          "worker_transactional_supervisor_install_v1123_44",
+          "worker_preexit_host_handoff_v1123_44",
+          "worker_node_bound_credential_migration_v1123_46",
+          "worker_random_node_credential_activation_v1123_46",
+          "worker_bootstrap_to_random_credential_v1123_47",
+          "worker_pinned_tls_transport_v1123_46",
+          "worker_self_update_task_pinned_supply_chain_v1123_46",
+          "worker_state_reset",
+          "state_stale_recovery",
+          "reset_not_needed_guard",
+          "state_reset_event_dedupe",
+          "single_active_task_guard",
+          "outbox_retry",
+          "evidence_result_retry",
+          "freqtrade_native_windows",
+          "freqtrade_verify",
+          "freqtrade_light_tasks",
+          "binance_vision_public_data",
+          "binance_vision_zip_path_download",
+          "incremental_split_download",
+          "legacy_process_dedupe_retired",
+          "single_instance_lock_process_ownership",
+          "startup_governance_check",
+          "background_hidden_startup",
+          "scheduled_task_startup",
+          "worker_system_observability_v1123_48",
+          "worker_time_sync_diagnostic_v1123_48",
+          "worker_log_rotation_v1123_48",
+          "worker_gateway_persistence_observability_v1123_48",
+          "network_endpoint_p0_probe_v1123_51",
+          "install_idempotent_satisfied",
+          "stale_current_task_self_clear",
+          "freqtrade_dry_run_lifecycle",
+          "dry_run_tech_verify",
+          "dry_run_safe_stop",
+          "dry_run_db_evidence",
+          "dry_run_effective_no_signal_proof",
+          "dry_run_order_lifecycle_status",
+          "dry_run_isolated_paths",
+          "freqtrade_structured_backtest",
+          "backtest_export_trades_parse",
+          "strategy_money_loop_evidence",
+          "freqtrade_parameter_matrix",
+          "freqtrade_fee_sensitivity_v1123_27",
+          "freqtrade_fee_sensitivity_v1123_28",
+          "fee_override_single_variable_v1123_27",
+          "fee_sensitivity_failure_classifier_v1123_28",
+          "fee_sensitivity_retry_metadata_v1123_28",
+          "freqtrade_fee_sensitivity_v1123_29",
+          "fee_sensitivity_wall_clock_success_decoupled_v1123_29",
+          "fee_sensitivity_cache_control_v1123_29",
+          "freqtrade_fee_sensitivity_v1123_30",
+          "fee_sensitivity_false_timeout_guard_v1123_30",
+          "fee_sensitivity_cross_sample_trade_count_guard_v1123_30",
+          "fee_sensitivity_baseline_drift_warning_v1123_30",
+          "strategy_family_bias_analysis_v1123_33",
+          "freqtrade_list_strategies_one_column_exact_v1123_41",
+          "freqtrade_lookahead_analysis_v1123_33",
+          "freqtrade_recursive_analysis_v1123_33",
+          "frozen_walk_forward_validation_v1123_33",
+          "ephemeral_research_artifact_cleanup_v1123_33",
+          "informative_pair_data_bridge_v1123_34",
+          "futures_exact_window_continuity_v1123_35",
+          "futures_mark_price_history_v1123_35",
+          "futures_funding_history_v1123_35",
+          "futures_mark_price_api_gap_repair_v1123_36",
+          "futures_microstructure_sidecar_v1123_37",
+          "microstructure_dataset_manifest_sha256_v1123_37",
+          "futures_microstructure_sidecar_v1123_38",
+          "microstructure_source_quality_proof_v1123_38",
+          "futures_microstructure_sidecar_gap_exclusion_v1123_82",
+          "freqtrade_offline_market_metadata_bundle_v1123_83",
+          "freqtrade_offline_market_metadata_fail_closed_v1123_83",
+          "deterministic_validator_metadata_semantics_v1",
+          "freqtrade_offline_market_metadata_filename_contract_v1123_84",
+          "freqtrade_offline_market_metadata_preflight_evidence_v1123_84",
+          "research_input_artifact_handoff_v1123_85",
+          "research_input_artifact_hub_https_v1123_85",
+          "research_input_artifact_fail_closed_v1123_85",
+          "research_input_artifact_bounded_transport_v1123_104",
+          "freqtrade_offline_research_artifact_v1123_85",
+          "freqtrade_python_module_launcher_v1123_39",
+          "historical_calendar_date_normalization_v1123_40",
+          "backtest_export_sidecar_exclusion_v1123_40",
+          "nested_fee_samples_v1123_27",
+          "freqtrade_2026_6_disabled_service_schema_v1123_27",
+          "strategy_parameter_effectiveness_probe_v1123_17",
+          "strategy_parameter_consumption_proof_v1123_17",
+          "exit_signal_mode_matrix_v1123_17",
+          "entry_signal_parameter_effectiveness_v1123_19",
+          "enter_tag_evidence_v1123_19",
+          "event_triggered_regime_entry_v1123_23",
+          "bnb_strategy_family_radar_v1123_24",
+          "donchian_breakout_family_v1123_24",
+          "bollinger_mean_reversion_family_v1123_24",
+          "radar_cost_adjusted_gate_v1123_24",
+          "radar_sample_expansion_v1123_25",
+          "historical_timerange_backfill_v1123_26",
+          "multi_timeframe_historical_backfill_v1123_26",
+          "data_coverage_fingerprint_v1123_26",
+          "freqai_capability_check",
+          "worker_evidence_freshness_probe",
+          "freshness_degraded_recovery",
+          "five_dimension_self_summary",
+          "safe_no_trade",
+          "evidence_first_result",
+          "load_valve_memory_probe_v1122",
+          "process_tree_kill_v1122",
+          "config_preserve_merge_v1122",
+          "aiohttp_socks_dependency_v1122",
+          "daemon_live_snapshot_ready_v1122",
+          "binance_vision_to_freqtrade_json_v1123",
+          "multi_timeframe_backtest_data_bridge_v1123",
+          "pitfall21_market_identity_immunity_v1123",
+          "payload_driven_freqtrade_config_v1123",
+          "binance_vision_timestamp_normalization_v1123",
+          "download_package_strategy_deploy_v1123_3",
+          "min_backtest_custom_strategy_payload_v1123_3",
+          "strategy_file_url_deploy_v1123_3",
+          "strategy_file_content_deploy_v1123_3",
+          "strategy_file_sha256_precheck_v1123_3",
+          "worker_http_timeout_retry_v1123_8",
+          "worker_http_fail_fast_health_v1123_8",
+          "config_file_deploy_v1123_14",
+          "freqai_futures_config_preflight_v1123_14",
+          "config_file_backup_rollback_v1123_14",
+          "config_file_merge_existing_v1123_14",
+          "deepseek_harness_attestation_v1123_60",
+          "deepseek_harness_headless_research_v1123_60",
+          "deepseek_harness_fixed_fixture_guard_v1123_60",
+          "deepseek_harness_cost_measurement_v1123_60",
+          "deepseek_harness_no_trade_guard_v1123_60",
+          "deepseek_harness_nonfixture_research_v1123_62",
+          "deepseek_harness_artifact_lineage_v1123_62",
+          "deepseek_harness_usage_observation_v1123_62",
+          "deepseek_harness_attestation_v1123_63",
+          "dsh_routing_attestation_v1",
+          "deepseek_harness_runtime_path_resolution_v1123_63",
+          "deepseek_harness_nonfixture_research_v1123_63",
+          "deepseek_harness_usage_observation_v1123_63",
+          "deepseek_harness_contract_projection_v1123_66",
+          "deepseek_harness_windows_output_encoding_v1123_67",
+          "deepseek_harness_cmd_wrapper_v1123_68",
+          "deepseek_harness_cmd_call_wrapper_v1123_69",
+          "deepseek_harness_compressed_session_usage_v1123_70",
+          "deepseek_harness_dsh_home_session_lineage_v1123_71",
+          "deepseek_harness_session_inventory_lineage_v1123_72",
+          "deepseek_harness_explicit_session_overlay_lineage_v1123_73",
+          "deepseek_harness_blind_hypothesis_v1123_74",
+          "deepseek_harness_hypothesis_contract_v2_v1123_74",
+          "deepseek_harness_outcome_blind_input_gate_v1123_74",
+          "deepseek_harness_compact_blind_packet_v1123_75",
+          "deepseek_harness_compact_blind_packet_handler_v1123_77",
+          "deepseek_harness_batch_safe_blind_prompt_v1123_78",
+          "deepseek_harness_full_stdout_json_capture_v1123_79",
+          "deepseek_harness_full_probe_envelope_capture_v1123_81",
+          "deepseek_harness_headless_profile_repair_v1123_96",
+          "deepseek_harness_headless_profile_repair_v1123_97",
+          "deepseek_harness_headless_profile_repair_v1123_98",
+          "deepseek_harness_headless_profile_repair_v1123_99",
+          "deepseek_harness_headless_profile_repair_v1123_100",
+          "deepseek_harness_headless_profile_repair_v1123_101",
+          "deepseek_harness_structured_stderr_semantics_v1123_102",
+          "paired_live_preflight_v1",
+          "freqtrade_fixed_candidate_staging_v1",
+          "freqtrade_offline_market_metadata_atomic_materialization_v1123_92",
+          "freqtrade_offline_market_metadata_compact_workspace_v1123_94",
+          "freqtrade_offline_market_metadata_destination_substage_observability_v1123_93",
+          "freqtrade_offline_market_metadata_failure_observability_v1123_88",
+          "freqtrade_offline_market_metadata_failure_stage_observability_v1123_90",
+          "freqtrade_venv_preservation_and_process_gate_v1123_58",
+          "freqtrade_version_alignment_gate_v1123_57",
+          "worker_compressed_log_rotation_v1123_50",
+          "worker_release_manifest_runtime_capability_projection_v1123_89",
+          "worker_trade_process_observation_semantics_v1123_50"
+        ],
+        "current_claim_id": "",
+        "current_task": "",
+        "manifest_identity_hash": "1595dd28c72d754a3b7b18a93c688c2b689bba2b9add5688d000833d9ee22462",
+        "package_hash": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+        "runtime_instance_id": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "runtime_pid": 724,
+        "source_hash": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+        "worker_version": "1.1.23.147"
+      },
+      "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+      "sha256": "fcff0aec1d6fdfe1ddcf58e9aac83937f1df938db19934caadaac262a050727b",
+      "stable": true
+    },
+    "worker148-candidate-build.json": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-candidate-build.json",
+      "status": "MISSING"
+    },
+    "worker148-native-proven.json": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-native-proven.json",
+      "status": "MISSING"
+    },
+    "worker148-publication.json": {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-publication.json",
+      "status": "MISSING"
+    }
+  },
+  "forbidden_actions": {
+    "DB_copies": 0,
+    "SDK_or_Provider_calls": 0,
+    "Worker_runs": 0,
+    "new_tickets": 0,
+    "production_writes": 0,
+    "signatures": 0
+  },
+  "hostname": "cloud-hub-01",
+  "input_identities": [
+    {
+      "bytes": 5290,
+      "exact": true,
+      "expected_sha256": "ef7a462db358061c50739f0b238a62e9161c817628cab7caf4b34a4a5d942b24",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-actual-maintenance-closure.md",
+      "sha256": "ef7a462db358061c50739f0b238a62e9161c817628cab7caf4b34a4a5d942b24"
+    },
+    {
+      "bytes": 511,
+      "exact": true,
+      "expected_sha256": "5bb4a43d26e26ac3cdcdbc62fdd8d090e6b9e65a881bbf07c2985c8e8e22f6ce",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r4-r2-deployment-onsite-20261008-01/result.json",
+      "sha256": "5bb4a43d26e26ac3cdcdbc62fdd8d090e6b9e65a881bbf07c2985c8e8e22f6ce"
+    },
+    {
+      "bytes": 12151,
+      "exact": true,
+      "expected_sha256": "ec6513d74c2458e2ca436b9e0d477fcea9d558205346924fb65dec3302a1f951",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-native-readback-20261007T221321954100Z.json",
+      "sha256": "ec6513d74c2458e2ca436b9e0d477fcea9d558205346924fb65dec3302a1f951"
+    },
+    {
+      "bytes": 4174,
+      "exact": true,
+      "expected_sha256": "5553a690dd23870660c5c3e4abbc146aa02fd3272bfe930d9f56869c07dbdff4",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-diagnostic-003-20261007T221445Z.json",
+      "sha256": "5553a690dd23870660c5c3e4abbc146aa02fd3272bfe930d9f56869c07dbdff4"
+    },
+    {
+      "bytes": 4340,
+      "exact": true,
+      "expected_sha256": "a85a7999e2ebf38d34c41c7463e8dd7c2d2f863618c1106f5a8373165b4d1340",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-result-qf-ft-upgrade-capacity-20261007-lifecycle-compact-004-20261007T221733Z.json",
+      "sha256": "a85a7999e2ebf38d34c41c7463e8dd7c2d2f863618c1106f5a8373165b4d1340"
+    },
+    {
+      "bytes": 3849,
+      "exact": true,
+      "expected_sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-pending-review-r1/r2/review.json",
+      "sha256": "0a203638a03da7fb39e8c2c529401e5f7d127f813a3df416b473052c6fecc45a"
+    },
+    {
+      "bytes": 5505,
+      "exact": true,
+      "expected_sha256": "cf92ea636546aff6a4ff9cd90dc87c7c3bb535073be7c6b4c09656fcd6378e99",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/independent-api-guard-binding-r4-r2-review.json",
+      "sha256": "cf92ea636546aff6a4ff9cd90dc87c7c3bb535073be7c6b4c09656fcd6378e99"
+    },
+    {
+      "bytes": 6000,
+      "exact": true,
+      "expected_sha256": "3f97626b75097cf8aa8b09f9a70243e64260f68390ffd6def826bffb24c2ee95",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/independent-api-guard-binding-r4-r2-deployer-review.json",
+      "sha256": "3f97626b75097cf8aa8b09f9a70243e64260f68390ffd6def826bffb24c2ee95"
+    },
+    {
+      "bytes": 6727,
+      "exact": true,
+      "expected_sha256": "8b74744eb018f8b69160bc49e25171b2d8400fd4501b48ef4572c586f2c15c8a",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker144-package-review-r1/results.json",
+      "sha256": "8b74744eb018f8b69160bc49e25171b2d8400fd4501b48ef4572c586f2c15c8a"
+    },
+    {
+      "bytes": 2058,
+      "exact": true,
+      "expected_sha256": "09a973791513ef11d0b8be9f699bae8c1b4dce498be4d0b356f7535b2b2a5f47",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/lifecycle-review-r1/报告/outbox-r8-results.json",
+      "sha256": "09a973791513ef11d0b8be9f699bae8c1b4dce498be4d0b356f7535b2b2a5f47"
+    },
+    {
+      "bytes": 2987,
+      "exact": true,
+      "expected_sha256": "952e9a9d2ea6ba1087ab5360ba0ab3522bc3ac21b23cd56f51fb28caba6880e3",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/health-review-r4/MAIN_RETURN.md",
+      "sha256": "952e9a9d2ea6ba1087ab5360ba0ab3522bc3ac21b23cd56f51fb28caba6880e3"
+    },
+    {
+      "bytes": 3732,
+      "exact": true,
+      "expected_sha256": "ce3eaac7ee1fcd6367210583367db394ba928b69f4f6c2c3645c731512bf6d97",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/health-review-r4/test-results.json",
+      "sha256": "ce3eaac7ee1fcd6367210583367db394ba928b69f4f6c2c3645c731512bf6d97"
+    },
+    {
+      "bytes": 40880,
+      "exact": true,
+      "expected_sha256": "bec7a91fdbc090b498f33532054f8683db47549a53bc3067538ccd9f83279950",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/governance-qualification-20261008-r1/qualification.json",
+      "sha256": "bec7a91fdbc090b498f33532054f8683db47549a53bc3067538ccd9f83279950"
+    },
+    {
+      "bytes": 2658,
+      "exact": true,
+      "expected_sha256": "b231b3f0ac3ef11a12a5b00a46f082cf4d7d85a6b1512f5991bf21f5c0b1599d",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-cost-core-review-r2/review-decision.json",
+      "sha256": "b231b3f0ac3ef11a12a5b00a46f082cf4d7d85a6b1512f5991bf21f5c0b1599d"
+    }
+  ],
+  "known_funding_commands": {
+    "count": 0,
+    "limitation": "exact known candidate ABI names, not exhaustive inventory of all project resources",
+    "rows": [],
+    "types": [
+      "engineering_resource_inventory_v1",
+      "engineering_funding_allocation_v1"
+    ]
+  },
+  "operation": "FRESH_BOUNDED_READ_ONLY",
+  "root_identity": {
+    "matches": true,
+    "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+    "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+  },
+  "tickets": {
+    "t_0feef415": {
+      "all_same_key_records": [
+        {
+          "assignee": null,
+          "claim_lock": null,
+          "current_run_id": null,
+          "id": "t_0feef415",
+          "status": "blocked",
+          "worker_pid": null
+        }
+      ],
+      "assignee": null,
+      "block_kind": null,
+      "block_recurrences": 0,
+      "body_bytes": 11325,
+      "body_sha256": "d1f3e4b201d09fb632be52ec95289364fe914a30bb7361ea228e39dbd669c150",
+      "branch_name": null,
+      "claim_expires": null,
+      "claim_lock": null,
+      "comments": [],
+      "completed_at": null,
+      "completion_contract": "local-only",
+      "consecutive_failures": 0,
+      "created_at": 1791413032,
+      "created_by": "Main-authorized Codex receiving agent",
+      "current_run_id": null,
+      "current_step_key": null,
+      "event_count": 2,
+      "events": [
+        {
+          "created_at": 1791413032,
+          "id": 4,
+          "kind": "blocked",
+          "payload_excerpt": "{\"reason\": \"initial_status\", \"status\": \"blocked\", \"actor\": \"Main-authorized Codex receiving agent\"}",
+          "run_id": null
+        },
+        {
+          "created_at": 1791413032,
+          "id": 3,
+          "kind": "created",
+          "payload_excerpt": "{\"assignee\": null, \"status\": \"blocked\", \"parents\": [], \"creator_task_id\": null, \"tenant\": null, \"workspace_kind\": \"scratch\", \"workspace_path\": null, \"branch_name\": null, \"project_id\": null, \"skills\": null, \"goal_mode\": null, \"model_override\": null, \"provider_override\": null}",
+          "run_id": null
+        }
+      ],
+      "full_record_sha256": "afc843b177305f63604fb536ec5334c62ee7f58367732502b95f8eba7f838660",
+      "goal_max_turns": null,
+      "goal_mode": 0,
+      "id": "t_0feef415",
+      "idempotency_key": "ft-formal-intake-20261008-r1-api-r4r2-w144-867260427e2236ff91723d8a",
+      "last_failure_error": null,
+      "last_heartbeat_at": null,
+      "material_fields": {
+        "caps": {
+          "Acceptance_signatures": 0,
+          "Registry_writes": 0,
+          "Root_changes": 0,
+          "Worker_executions": 0,
+          "additional_paid_spending_CNY": "0.00",
+          "automatic_retries": 0,
+          "dispatches": 0,
+          "engine_runs": 0,
+          "new_Provider_requests": 0,
+          "new_model_calls": 0,
+          "old_ticket_changes": 0
+        },
+        "receiving_state": "BLOCKED_RECEIVING_ONLY_NOT_REVIEW_CLAIM_OR_ACCEPTANCE",
+        "request_id": "ft-formal-intake-20261008-r1-api-r4r2-w144-867260427e2236ff91723d8a",
+        "request_window": {
+          "not_a_resource_grant_or_old_expiry_extension": true,
+          "not_before_utc": "2026-10-07T22:38:03.734513+00:00",
+          "receiving_only_until_utc": "2026-10-09T04:00:00Z"
+        },
+        "root": {
+          "canonical_owner": "cloud-hub-01 / Hermes",
+          "pointer_path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+          "pointer_sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+          "revision": "V9-R1-20260824",
+          "root_path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+          "root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+          "version": "V9"
+        },
+        "schema": "quant-fabric/FT-zero-paid-blocked-formal-intake/1",
+        "scope": {
+          "API_revision": "R4-r2 pending_activation",
+          "API_source_sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407",
+          "Worker_manifest_identity_hash": "52f2af0446829ceef9c198688a1eeeadd14e2c1b29115dd588c2f8d8bbc55fcd",
+          "Worker_manifest_sha256": "1c5d5525ffd3ebeba3c745a71d151d7ac8cccd3b812e0a53563906b1c522ef29",
+          "Worker_package_sha256": "c16a728d84dec3b58dc053e02ee1c50831bf41816c83f8188216fb5a1f2d9391",
+          "Worker_source_sha256": "83f7896c3857efb0b60021e5c0ab5cc986e15218ead30a0c5ceb3fa6070f8698",
+          "Worker_version": "1.1.23.144",
+          "batch": "g1g2-ascent-20260926",
+          "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+          "purpose": "Original Hermes applicable formal adjudication of exact API/Worker maintenance evidence and FT2026.9/cost deployment resource applicability; receiving only"
+        },
+        "scope_sha256": "867260427e2236ff91723d8a4af6dddc63b5565e0c936568c969d2a591c44eb9"
+      },
+      "max_retries": 1,
+      "max_runtime_seconds": 300,
+      "model_override": null,
+      "priority": 0,
+      "project_id": null,
+      "provider_override": null,
+      "reasoning_effort": null,
+      "result_bytes": 0,
+      "result_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run_count": 0,
+      "runs": [],
+      "session_id": null,
+      "skills": null,
+      "started_at": null,
+      "status": "blocked",
+      "tenant": null,
+      "title": "FT API R4-r2 and Worker144 formal applicability receiving",
+      "worker_pid": null,
+      "worker_started_at": null,
+      "workflow_template_id": null,
+      "workspace_kind": "scratch",
+      "workspace_path": null
+    },
+    "t_9174d027": {
+      "all_same_key_records": [
+        {
+          "assignee": null,
+          "claim_lock": null,
+          "current_run_id": null,
+          "id": "t_9174d027",
+          "status": "blocked",
+          "worker_pid": null
+        }
+      ],
+      "assignee": null,
+      "block_kind": null,
+      "block_recurrences": 0,
+      "body_bytes": 6279,
+      "body_sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+      "branch_name": null,
+      "claim_expires": null,
+      "claim_lock": null,
+      "comments": [],
+      "completed_at": null,
+      "completion_contract": "local-only",
+      "consecutive_failures": 0,
+      "created_at": 1791318485,
+      "created_by": "user",
+      "current_run_id": null,
+      "current_step_key": null,
+      "event_count": 2,
+      "events": [
+        {
+          "created_at": 1791318485,
+          "id": 2,
+          "kind": "blocked",
+          "payload_excerpt": "{\"reason\": \"initial_status\", \"status\": \"blocked\", \"actor\": \"user\"}",
+          "run_id": null
+        },
+        {
+          "created_at": 1791318485,
+          "id": 1,
+          "kind": "created",
+          "payload_excerpt": "{\"assignee\": null, \"status\": \"blocked\", \"parents\": [], \"creator_task_id\": null, \"tenant\": null, \"workspace_kind\": \"scratch\", \"workspace_path\": null, \"branch_name\": null, \"project_id\": null, \"skills\": null, \"goal_mode\": null, \"model_override\": null, \"provider_override\": null}",
+          "run_id": null
+        }
+      ],
+      "full_record_sha256": "f37af91a0416c37a9041899d133a68cc41b2f4d19c56521ca898e52842d1aebb",
+      "goal_max_turns": null,
+      "goal_mode": 0,
+      "id": "t_9174d027",
+      "idempotency_key": "source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2",
+      "last_failure_error": null,
+      "last_heartbeat_at": null,
+      "material_fields": {
+        "execution_readiness": "HELD_ORIGINAL_ENTRY_CUMULATIVE_CAP_AND_CHARGED_OUTPUT_SEMANTICS_NOT_VERIFIED",
+        "financial_amount_approved": true,
+        "request_id": "source24-policy-reference-r1-fa115249-owner-0dd045ae9c8881918ef82bdeeb4eb9c2",
+        "schema": "quant-fabric/source24-governance-native-request/1",
+        "target_manifest": {
+          "path": "target-manifest.unsigned.r2.json",
+          "sha256": "33db54277c81b9443e89a298f97ff1a58b2f4562b06c4dfba9dff412f70b3e92"
+        }
+      },
+      "max_retries": 1,
+      "max_runtime_seconds": 150,
+      "model_override": null,
+      "optional_model_contract": {
+        "expires_at": "2026-10-07T04:00:00Z",
+        "maximum_total_cny": "3.00",
+        "output_cap_complete_provider_semantics": "NOT_VERIFIED_IN_THIS_CLOUD; thinking-mode documentation fetch timed out; not silently inferred",
+        "physical_requests": 1,
+        "retries": 0,
+        "wait_seconds": 150
+      },
+      "priority": 0,
+      "project_id": null,
+      "provider_override": null,
+      "reasoning_effort": null,
+      "result_bytes": 0,
+      "result_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run_count": 0,
+      "runs": [],
+      "session_id": null,
+      "skills": null,
+      "started_at": null,
+      "status": "blocked",
+      "tenant": null,
+      "title": "Source24 policy-reference-r1 applicability review",
+      "worker_pid": null,
+      "worker_started_at": null,
+      "workflow_template_id": null,
+      "workspace_kind": "scratch",
+      "workspace_path": null
+    }
+  },
+  "utc": "2026-10-08T03:45:23.463052+00:00"
+}

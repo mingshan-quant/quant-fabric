@@ -1,0 +1,12 @@
+test_busy_stale_future_wrong_version_source_owner_or_generation_refused (__main__.PublisherTests.test_busy_stale_future_wrong_version_source_owner_or_generation_refused) ... ok
+test_contended_publication_lock_refuses (__main__.PublisherTests.test_contended_publication_lock_refuses) ... ok
+test_current147_CAS_drift_refuses (__main__.PublisherTests.test_current147_CAS_drift_refuses) ... ok
+test_new_package_tamper_refuses (__main__.PublisherTests.test_new_package_tamper_refuses) ... ok
+test_partial_publication_PREPARED_keeps_originals_no_retry (__main__.PublisherTests.test_partial_publication_PREPARED_keeps_originals_no_retry) ... ok
+test_positive_exact148_owned_fixture_and147_original_backups (__main__.PublisherTests.test_positive_exact148_owned_fixture_and147_original_backups) ... ok
+test_review_hash_and_script_hash_gate_refuse (__main__.PublisherTests.test_review_hash_and_script_hash_gate_refuse) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.049s
+
+OK

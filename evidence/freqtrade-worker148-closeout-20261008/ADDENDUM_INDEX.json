@@ -1,0 +1,98 @@
+{
+  "schema": "qf_worker148_nonsecret_addendum_v1",
+  "observed_utc": "2026-10-08T04:10:56.309875+00:00",
+  "first_source_index_sha256": "4f3c4dca39693bb2658b94ad8677ebcfb5f6d76aa4d501053c90d52dca7f4738",
+  "files": [
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-maintenance-004-terminal-safe.json",
+      "bytes": 4259,
+      "sha256": "d2e46bae7ccf180f9715e882682245b0b992cf5550a0dd15552c2285f420b1be"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/REVIEW.md",
+      "bytes": 6528,
+      "sha256": "8133ddf758137a1b8fee47203b4a23758fcec04fdb8660accc132b337776fc1e"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/results.json",
+      "bytes": 4177,
+      "sha256": "d35a2051178ba72c117495eb45d5ca43c84afee976fef1ff4ba8c02da4e414a5"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/current-repo-pair.json",
+      "bytes": 754,
+      "sha256": "d01dfc669d900e5c5107803a1dfca37096447211b4a92d445e95f04a82b92367"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/claim-results.json",
+      "bytes": 212,
+      "sha256": "a90f759a227fbe3039a61523eb4568d749cd9b0fc227c28871ccfbc5b0234d2c"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/original21-actual148.log",
+      "bytes": 4813,
+      "sha256": "926c64cc2d6b6ac0cb1de47a6e47ea8a19d0b4bf13b405e22fe7d75c8966cda2"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/applicable20-actual148.log",
+      "bytes": 3511,
+      "sha256": "850c06ec87824db33298db3817ee2f9f501334a1809badb97b0228c81f8a13f8"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/core-route-review-r1/worker148/claim-boundary.log",
+      "bytes": 850,
+      "sha256": "6a21b46fabf4362ba7c4ed0e39d5ac969aeda9db83a0337214773051cd2336ae"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/governance-fresh-20261008-r1/fresh.json",
+      "bytes": 80548,
+      "sha256": "2dfaddddf6017edca58f74cc8f2a89bf4c78af3c723740e874718fdad2773c74"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/governance-fresh-20261008-r1/delta.json",
+      "bytes": 6348,
+      "sha256": "9b940a181e55ee31c50d58f35db77bc006ee5427c4846763a3915a0814461984"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/governance-fresh-20261008-r1/REPORT.md",
+      "bytes": 10764,
+      "sha256": "2df7e154384f578ec0e8c2fce7b6f55e7dc83c41bb068823ed614bf1285d5bdf"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/originals/governance-fresh-20261008-r1/NEXT_ACTUAL_OBJECT.md",
+      "bytes": 2572,
+      "sha256": "ca7a212ca01f7d46a8d71263d288645157ba109639365070401d19f0d319267d"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/native-extracts/core/receipt.json",
+      "bytes": 2894,
+      "sha256": "3c5e9f78594b69f29daed5f1cbd309cde94edf4f43a37d7ab7f0519cb44724bc",
+      "original_archive_member": "core/receipt.json",
+      "original_archive_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/native-extracts/core/2026.8/result.json",
+      "bytes": 5585,
+      "sha256": "ac911ef84cbbb449927d31537136b891d292d7c6f8bb04d3d942bf1c5efc3ad9",
+      "original_archive_member": "core/2026.8/result.json",
+      "original_archive_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/native-extracts/core/2026.9/result.json",
+      "bytes": 5852,
+      "sha256": "dfd4f785518cb27fd27e71ac35fc2d6767b937e075215c4a8819b1293466ba98",
+      "original_archive_member": "core/2026.9/result.json",
+      "original_archive_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9"
+    },
+    {
+      "path": "evidence/freqtrade-worker148-closeout-20261008/native-extracts/outer/call-outcome.json",
+      "bytes": 3103,
+      "sha256": "75a7a313b9407bc6e6f57cfbee2ba5fa8004ec93b9035cf9f7371cb35326e59d",
+      "original_archive_member": "outer/call-outcome.json",
+      "original_archive_sha256": "3a48bcbebd517c421d2bb607ac75642b6e247b53886625554e0646f15db410a9"
+    }
+  ],
+  "formal_acceptance": false,
+  "new_economic_evidence": 0,
+  "independent_onsite_review": "SEPARATE_FIXED_RECEIPT"
+}

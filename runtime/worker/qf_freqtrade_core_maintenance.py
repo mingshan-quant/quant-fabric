@@ -34,7 +34,101 @@ BRIDGE_MANIFEST_SHA = "7a01b1a56ef79d971341372e4c755d0eeb7b94bca31ea4320f4d1140f
 BRIDGE_INDEX_SHA = "dbd163890ca8adf86d70c0df5f0160bd960503326a2d2ed41b6205b827827140"
 BRIDGE_OUTER_SHA = "673d1cf395d028b3453d95756742c059eba69bcccb0f8eccbc826d259b0a07a9"
 BRIDGE_CORE_SHA = "05e028eb5807569f81aec0862ad701c314da7d2b755f43f05bcd28d9fc51300f"
+R4_PREFIX = "evidence/freqtrade-core-child-bridge-r4-20261008/"
+R4_PAYLOAD = "2c3c897caf69ab82fc80f3a51110c4c53410c8fb"
+R4_MANIFEST_SHA = "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0"
+R4_INDEX_SHA = "b751125e8464c41b0d911021fb0ecb6b4f48ea00107b72f4e5877d2d247f6a43"
+R4_CORE_SHA = "a4db4306e0fa1c26375f96e20ad876fe7ee878fe023a177088ef1448551def7b"
+R4_OUTER_SHA = "bdfd6cb4021c74c859d06d52f9234dada51b4c3667e892a57b5598a912806332"
+R4_PARENT_PREFIX = "evidence/freqtrade-core-child-bridge-r3-20261008/"
+R4_PARENT_PAYLOAD = "b6a56e7c1bf2519392eccd54b0deb692d549a651"
+R4_PARENT_CORE_SHA = "1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade"
+R4_PARENT_OUTER_SHA = "39b4ff48b53cc3acdac8432977df09d7da2c06d5f8fc0c22488b5a15e32d2860"
 OLD_REPO = PureWindowsPath(r"C:\quant-fabric\freqtrade\freqtrade")
+OLD_PROJECT = OLD_REPO.parent
+OLD_PROBE_TIMEOUT = 12  # Plus the pinned provider's shared two-second cleanup.
+OLD_LOAD_PROBE = r'''
+import hashlib, importlib.machinery, importlib.util, json, os, stat, sys
+from pathlib import Path
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+def plain(path):
+    for item in list(reversed(path.parents)) + [path]:
+        info = item.lstat()
+        require(not stat.S_ISLNK(info.st_mode) and not (getattr(info, "st_file_attributes", 0) & 0x400)
+                and (not stat.S_ISREG(info.st_mode) or info.st_nlink == 1), "unsafe_source")
+
+def source_bytes(path):
+    plain(path)
+    require(path.is_file() and path.stat().st_size <= 4 * 1024 ** 2, "unsafe_source")
+    with path.open("rb") as stream:
+        raw = stream.read(4 * 1024 ** 2 + 1)
+    require(len(raw) <= 4 * 1024 ** 2, "unsafe_source")
+    return raw
+
+def audit(event, args):
+    if event.startswith(("socket.", "subprocess.", "os.exec", "os.spawn")) or event in (
+            "os.system", "os.startfile", "os.fork", "os.posix_spawn", "ctypes.dlopen",
+            "os.remove", "os.rename", "os.mkdir", "os.rmdir", "os.link", "os.symlink"):
+        raise ValueError("forbidden_operation")
+    if event == "open":
+        mode, flags = args[1:3]
+        if (isinstance(mode, str) and any(c in mode for c in "wax+")) or (
+                isinstance(flags, int) and flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)):
+            raise ValueError("forbidden_operation")
+    if event == "import" and args[0].startswith("freqtrade."):
+        raise ValueError("forbidden_operation")
+
+sys.addaudithook(audit)
+raw_input = sys.argv[1].encode("utf-8")
+input_hash = hashlib.sha256(raw_input).hexdigest()
+result = {"schema": "qf_old_source_probe_v1", "input_sha256": input_hash, "status": "UNAVAILABLE"}
+try:
+    request = json.loads(raw_input)
+    require(sys.flags.isolated == 1 and sys.flags.dont_write_bytecode == 1, "identity_mismatch")
+    require(Path(sys.prefix) == Path(request["prefix"]) and
+            Path(sys.executable) == Path(request["python"]), "identity_mismatch")
+    require("freqtrade" not in sys.modules, "unexpected_preload")
+    spec = importlib.util.find_spec("freqtrade")
+    require(spec is not None, "package_not_installed")
+    require(spec.origin is not None and spec.submodule_search_locations is not None and
+            type(spec.loader) is importlib.machinery.SourceFileLoader, "unsafe_source")
+    origin = Path(spec.origin)
+    require(origin.is_absolute() and origin.name == "__init__.py" and origin.parent.name == "freqtrade"
+            and ".." not in origin.parts and Path(request["project"]) in origin.parents, "unsafe_source")
+    root = origin.parent.parent
+    pins = request["pins"]
+    require(len(pins) == 12 and "freqtrade/__init__.py" in pins, "identity_mismatch")
+    for name, pin in pins.items():
+        result["checked_input"] = name
+        require(hashlib.sha256(source_bytes(root / name)).hexdigest() == pin, "source_pin_mismatch")
+    # Execute the exact pinned initializer, not a timestamp-valid stale .pyc.
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["freqtrade"] = module
+    result["checked_input"] = "freqtrade/__init__.py"
+    init_raw = source_bytes(origin)
+    require(hashlib.sha256(init_raw).hexdigest() == pins["freqtrade/__init__.py"], "source_pin_mismatch")
+    exec(compile(init_raw, str(origin), "exec"), module.__dict__)
+    require(Path(module.__file__) == origin and module.__spec__.origin == str(origin)
+            and list(module.__path__) == [str(origin.parent)] and module.__version__ == "2026.8",
+            "identity_mismatch")
+    require(not any(name.startswith("freqtrade.") for name in sys.modules), "forbidden_operation")
+    result.pop("checked_input", None)
+    result.update(status="LOADED", version=module.__version__, module_file=str(origin),
+                  source_root=str(root), prefix=sys.prefix, python=sys.executable,
+                  source_pins={name: hashlib.sha256(source_bytes(root / name)).hexdigest() for name in pins},
+                  load_method="ISOLATED_SPEC_PINNED_INIT_BYTES")
+except BaseException as exc:
+    allowed = {"package_not_installed", "unsafe_source", "source_pin_mismatch", "identity_mismatch",
+               "unexpected_preload", "forbidden_operation"}
+    reason = str(exc) if type(exc) is ValueError and str(exc) in allowed else (
+        "source_file_missing" if isinstance(exc, FileNotFoundError) else "load_failed")
+    result["reason"] = reason
+print(json.dumps(result, sort_keys=True, separators=(",", ":")))
+'''
 GROUPS = tuple((rows, repeat) for rows in (96, 384, 1536) for repeat in range(2))
 EQUAL_KEYS = ("native_trade_list", "native_result_dataframe", "native_counters",
               "native_final_balance", "diagnostics", "funding_calls")
@@ -79,14 +173,21 @@ class Delivery:
                    tuple(sorted(pins.items())), BRIDGE_OUTER_SHA)
 
     @classmethod
+    def published_r4(cls):
+        pins = {**RUNTIME_PINS, "qf_freqtrade_backtesting_compare.py": R4_CORE_SHA}
+        return cls(R4_PAYLOAD, R4_PREFIX, R4_MANIFEST_SHA, R4_INDEX_SHA,
+                   tuple(sorted(pins.items())), R4_OUTER_SHA)
+
+    @classmethod
     def parse(cls, value):
         need(type(value) is dict and set(value) ==
              {"schema", "payload", "namespace", "manifest_sha256", "index_sha256", "runtime_pins",
               "outer_file", "outer_sha256"}
              and value["schema"] == "qf_core_maintenance_delivery_v1", "delivery_policy_schema")
         need(value["outer_file"] == OUTER_FILE, "fixed_outer_required")
-        need(value["namespace"] in (PREFIX, BRIDGE_PREFIX), "delivery_policy_namespace")
-        fixed = cls() if value["namespace"] == PREFIX else cls.published_bridge()
+        need(value["namespace"] in (PREFIX, BRIDGE_PREFIX, R4_PREFIX), "delivery_policy_namespace")
+        fixed = (cls() if value["namespace"] == PREFIX else
+                 cls.published_r4() if value["namespace"] == R4_PREFIX else cls.published_bridge())
         need(all(value[k] == getattr(fixed, k) for k in
                  ("payload", "manifest_sha256", "index_sha256", "outer_sha256")),
              "delivery_policy_identity")
@@ -212,7 +313,7 @@ def _manifest_members(manifest, prefix):
 
 
 def validate_delivery(manifest_raw, files, delivery=None):
-    """Exact published custody: historical r2 or bridge; only six core files plus sole outer execute."""
+    """Exact published custody; only six core files plus the separately pinned outer execute."""
     delivery = delivery or Delivery()
     Delivery.parse(delivery.policy())
     pins, prefix = dict(delivery.runtime_pins), delivery.namespace
@@ -220,6 +321,7 @@ def validate_delivery(manifest_raw, files, delivery=None):
     manifest = document(manifest_raw)
     need(manifest["commit"] == delivery.payload, "payload_identity")
     members = _manifest_members(manifest, prefix)
+    need(len(members) == {PREFIX: 11, BRIDGE_PREFIX: 13, R4_PREFIX: 17}[prefix], "fixed_delivery_count")
     need(type(files) is dict and set(files) == set(members), "delivery_inventory")
     for name, row in members.items():
         raw = files[name]
@@ -227,7 +329,8 @@ def validate_delivery(manifest_raw, files, delivery=None):
              digest(raw) == row["sha256"], "delivery_file_drift")
     index = document(files["SOURCE_INDEX.json"])
     need(digest(files["SOURCE_INDEX.json"]) == delivery.index_sha256, "source_index_drift")
-    bridge = prefix == BRIDGE_PREFIX
+    r4 = prefix == R4_PREFIX
+    bridge = prefix in (BRIDGE_PREFIX, R4_PREFIX)
     need(index["schema"] == ("quant-fabric/core-outer-source-index/1" if bridge else
          "quant-fabric/core-finalization-source-index/1"), "source_index_schema")
     need(type(index["runtime_closure"]) is list and len(index["runtime_closure"]) == 6,
@@ -245,36 +348,50 @@ def validate_delivery(manifest_raw, files, delivery=None):
              digest(files[relative]) == pins[name], "runtime_dependency_drift")
         if name != "qf_freqtrade_backtesting_compare.py":
             need(row["byte_changed"] is False and row["original_sha256"] == row["sha256"] == RUNTIME_PINS[name]
-                 and row["original_payload_commit"] == "fac54399f882e4d82c1861a392fb6e6f64684960"
-                 and row["original_path"] == "evidence/freqtrade-backtesting-core-r1-20261007/" + relative,
-                 "r1_dependency_changed")
+                 and row["original_payload_commit"] == (R4_PARENT_PAYLOAD if r4 else
+                     "fac54399f882e4d82c1861a392fb6e6f64684960")
+                 and row["original_path"] == (R4_PARENT_PREFIX if r4 else
+                     "evidence/freqtrade-backtesting-core-r1-20261007/") + relative,
+                 "runtime_dependency_provenance")
         if bridge:
             need(row["name"] == name and row["relative_path"] == relative, "runtime_index_name")
             if name == "qf_freqtrade_backtesting_compare.py":
-                need(row["byte_changed"] is True and row["original_payload_commit"] == PAYLOAD and
-                     row["original_path"] == PREFIX + relative and
-                     row["original_sha256"] == RUNTIME_PINS[name], "bridge_core_provenance")
+                need(row["byte_changed"] is True and
+                     row["original_payload_commit"] == (R4_PARENT_PAYLOAD if r4 else PAYLOAD) and
+                     row["original_path"] == (R4_PARENT_PREFIX if r4 else PREFIX) + relative and
+                     row["original_sha256"] == (R4_PARENT_CORE_SHA if r4 else RUNTIME_PINS[name]),
+                     "bridge_core_provenance")
     need(seen == set(RUNTIME_PINS), "runtime_closure_names")
     executable = {"runtime/worker/" + name for name in RUNTIME_PINS}
     if bridge:
         relative = "runtime/worker/qf_freqtrade_core_outer.py"
         executable.add(relative)
         outer = index["outer"]
-        need(index["namespace"] == prefix.rstrip("/") and index["base_core_payload"] == PAYLOAD and
-             index["unchanged_dependency_copies"] == 5 and
+        need(index["namespace"] == prefix.rstrip("/") and
+             index["base_core_payload"] == (R4_PARENT_PAYLOAD if r4 else PAYLOAD) and
+             (index.get("five_dependencies_byte_identical") is True if r4 else
+              index.get("unchanged_dependency_copies") == 5) and
              index["sole_outer_filename"] == "qf_freqtrade_core_outer.py", "bridge_index_identity")
         need(outer == manifest["outer"] and outer["relative_path"] == relative and
              outer["new_path"] == prefix + relative and outer["name"] == "qf_freqtrade_core_outer.py" and
-             outer["new_outer"] is True and outer["size_bytes"] == members[relative]["size_bytes"] and
+             outer["size_bytes"] == members[relative]["size_bytes"] and
              outer["sha256"] == members[relative]["sha256"] == delivery.outer_sha256,
              "outer_delivery_mismatch")
+        if r4:
+            need(outer["byte_changed"] is True and outer["original_sha256"] == R4_PARENT_OUTER_SHA and
+                 outer["original_payload_commit"] == R4_PARENT_PAYLOAD and
+                 outer["original_path"] == R4_PARENT_PREFIX + relative and
+                 outer["only_changed_constant"] == "RUNTIME_PINS.qf_freqtrade_backtesting_compare.py" and
+                 manifest["runtime_closure"] == index["runtime_closure"], "r4_parent_provenance")
+        else:
+            need(outer["new_outer"] is True, "outer_delivery_mismatch")
     need({name for name in members if name.startswith("runtime/")} == executable, "extra_runtime_member")
     return document(files["runtime/worker/qf_freqtrade_backtesting_profiles.json"])
 
 
 def build_delivery_descriptor(manifest_raw, files):
-    """Pure package-builder definition for this actual bridge; no task inputs or writes."""
-    delivery = Delivery.published_bridge()
+    """Pure descriptor builder for exact published bridge manifests; no task inputs or writes."""
+    delivery = Delivery.published_r4() if digest(manifest_raw) == R4_MANIFEST_SHA else Delivery.published_bridge()
     validate_delivery(manifest_raw, files, delivery)
     return delivery.policy()
 
@@ -349,8 +466,91 @@ def _preparation_reads(trace):
     return Reads()
 
 
+def _probe_old_runtime(task_id, context, pins, python_info, candidate, reads, trace):
+    """One no-engine load, no discovery loop, persistent grant, install or retry."""
+    prefix = OLD_REPO / ".venv"
+    python = prefix / "Scripts/python.exe"
+    need(type(pins) is dict and len(pins) == 12 and "freqtrade/__init__.py" in pins and
+         all(re.fullmatch(r"freqtrade/[A-Za-z0-9_/]+\.py", name) and
+             re.fullmatch(r"[0-9a-f]{64}", pin) for name, pin in pins.items()), "old_probe_pins")
+    request = {"schema": "qf_old_source_probe_input_v1", "task_id": task_id,
+               "claim_id": context[0], "worker_generation": context[1],
+               "package_hash": context[2], "source_hash": context[3], "manifest_identity": context[4],
+               "project": str(OLD_PROJECT), "prefix": str(prefix), "python": str(python), "pins": pins}
+    raw = canonical(request)
+    receipt = {"status": "UNKNOWN", "input_sha256": digest(raw),
+               "probe_source_sha256": digest(OLD_LOAD_PROBE.encode()), "launch_attempted": False,
+               "engine_run": False, "economic_evidence": False, "automatic_retry": False,
+               "authorization": "CURRENT_PREPARATION_ONLY_NOT_A_CACHED_GRANT"}
+    trace.value["old_source_probe"] = receipt
+    trace.stage("old_source_load_probe")
+    cwd = staged._local_path(str(candidate / "repo"))
+    staged._assert_plain(cwd)
+    # Trusted environment only: no inherited credentials, PYTHONPATH or user home.
+    home = str(candidate / "home")
+    env = {k: os.environ[k] for k in ("SystemRoot", "WINDIR") if k in os.environ}
+    env.update({k: home for k in ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP")})
+    env["PATH"] = str(PureWindowsPath(env.get("SystemRoot", r"C:\Windows")) / "System32")
+    started = time.monotonic()
+    try:
+        receipt["launch_attempted"] = True
+        process = bounded_process([str(python), "-I", "-B", "-c", OLD_LOAD_PROBE, raw.decode()],
+                                  cwd=cwd, env=env, timeout=OLD_PROBE_TIMEOUT,
+                                  capture_full=True, require_tree_exit=True)
+        receipt["tree_exit_receipt"] = _validated_tree_receipt(process)
+        receipt["pipe_exit_confirmed"] = True  # Only a normal return from the pinned provider.
+        need(type(process.get("returncode")) is int and process["returncode"] == 0 and
+             process.get("timeout") is False, "old_probe_process_failed")
+        need(time.monotonic() - started <= 15, "old_probe_wall_budget")
+        stdout, stderr = process.get("_stdout_full"), process.get("_stderr_full")
+        need(type(stdout) is str and type(stderr) is str, "old_probe_capture_missing")
+        receipt.update(stdout_sha256=digest(stdout.encode()), stderr_sha256=digest(stderr.encode()))
+        need(len(stdout.encode()) <= 16384 and stderr == "", "old_probe_output_bound_or_stderr")
+        loaded = document(stdout.encode())
+        need(type(loaded) is dict and loaded.get("schema") == "qf_old_source_probe_v1" and
+             loaded.get("input_sha256") == receipt["input_sha256"], "old_probe_input_mismatch")
+        if loaded.get("status") == "UNAVAILABLE":
+            reason = loaded.get("reason")
+            need(reason in {"package_not_installed", "source_file_missing", "unsafe_source",
+                 "source_pin_mismatch", "identity_mismatch", "unexpected_preload", "forbidden_operation",
+                 "load_failed"}, "old_probe_reason")
+            if loaded.get("checked_input") in pins:
+                receipt["failed_source_input"] = "old_probe_source/" + loaded["checked_input"]
+            raise CoreMaintenanceError("old_probe_" + reason)
+        need(set(loaded) == {"schema", "input_sha256", "status", "version", "module_file",
+             "source_root", "prefix", "python", "source_pins", "load_method"} and
+             loaded["status"] == "LOADED" and loaded["version"] == "2026.8" and
+             loaded["load_method"] == "ISOLATED_SPEC_PINNED_INIT_BYTES", "old_probe_identity")
+        source = staged._windows_path(loaded["source_root"])
+        need(OLD_PROJECT == source or OLD_PROJECT in source.parents, "old_probe_source_outside_project")
+        need(staged._windows_path(loaded["module_file"]) == source / "freqtrade/__init__.py" and
+             staged._windows_path(loaded["prefix"]) == prefix and
+             staged._windows_path(loaded["python"]) == python and loaded["source_pins"] == pins,
+             "old_probe_identity_or_pins")
+        trace.roots.insert(0, ("old_loaded_source", staged._local_path(str(source))))
+        trace.stage("old_loaded_source_recheck")
+        for name, pin in pins.items():
+            need(time.monotonic() - started <= 15, "old_probe_wall_budget")
+            reads.file(staged._local_path(str(source / name)), MAX_FILE, expected=pin)
+        reads.file(staged._local_path(str(python)), 32 * 1024 ** 2, expected=python_info["sha256"])
+        need(time.monotonic() - started <= 15, "old_probe_wall_budget")
+        receipt.update(status="VALIDATED_THIS_PREPARATION", loaded=loaded)
+        return source
+    except BaseException as exc:
+        if type(getattr(exc, "process_result", None)) is dict:
+            # Provider exception metadata contains no stdout or environment; never infer pipe success.
+            metadata = {k: exc.process_result.get(k) for k in
+                        ("returncode", "timeout", "tree_exit_confirmed", "tree_exit_receipt")}
+            if len(canonical(metadata)) <= 8192:
+                receipt["exception_process_result"] = document(canonical(metadata))
+        receipt["failure_reason"] = str(exc) if type(exc) is CoreMaintenanceError else type(exc).__name__
+        raise
+    finally:
+        receipt["elapsed_seconds"] = round(time.monotonic() - started, 6)
+
+
 def prepare_maintenance(task_id, params, *, worker, diagnostic=None):
-    """Read only; no mkdir, Cloud/engine imports or process spawn.
+    """Read only plus one fixed old-C load probe; no mkdir or Cloud/engine invocation.
 
 Physical package: freqtrade-core-r2/{delivery-manifest.json,<complete actual
 namespace-relative custody>}, all included in worker_release_manifest.json.
@@ -378,7 +578,7 @@ namespace-relative custody>}, all included in worker_release_manifest.json.
     for name, pin in TREE_PROVIDER_PINS.items():
         packaged(name, pin)
     delivery = Delivery.parse(document(packaged(DELIVERY_FILE)))
-    need(delivery.namespace == BRIDGE_PREFIX, "historical_delivery_has_no_outer")
+    need(delivery.namespace in (BRIDGE_PREFIX, R4_PREFIX), "historical_delivery_has_no_outer")
     packaged(OUTER_FILE, delivery.outer_sha256)
     raw = packaged("freqtrade-core-r2/delivery-manifest.json", delivery.manifest_sha256)
     files = {}
@@ -408,6 +608,15 @@ namespace-relative custody>}, all included in worker_release_manifest.json.
         python = prefix / "Scripts/python.exe"
         trace.stage("runtime_interpreter_" + version)
         info, _ = reads.file(staged._local_path(str(python)), 32 * 1024 ** 2)
+        if version == "2026.8":
+            trace.stage("old_probe_claim_recheck")
+            fresh = worker._identity_from_manifest(manifest, status="core_maintenance", package_dir=package)
+            need(current_context(task_id, worker, fresh) == context, "claim_or_package_changed")
+            source = _probe_old_runtime(task_id, context, profiles[version]["pins"], info,
+                                        candidate, reads, trace)
+            trace.stage("old_probe_claim_postcheck")
+            fresh = worker._identity_from_manifest(manifest, status="core_maintenance", package_dir=package)
+            need(current_context(task_id, worker, fresh) == context, "claim_or_package_changed")
         trace.stage("runtime_source_" + version)
         for rel, pin in profiles[version]["pins"].items():
             reads.file(staged._local_path(str(source / rel)), MAX_FILE, expected=pin)

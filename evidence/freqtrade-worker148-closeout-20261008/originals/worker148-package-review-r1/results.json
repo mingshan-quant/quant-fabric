@@ -1,0 +1,86 @@
+{
+  "schema": "qf_worker148_independent_windows_R4_package_publisher_review_v1",
+  "verdict": "QUALIFIED_148_WINDOWS_R4_PACKAGE_AND_PUBLISHER",
+  "package_sha256": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+  "manifest_sha256": "2eb785aaf971089b97bb3f26677fcc8b9a81f84fd8deb38e4d545ec88fbc51b8",
+  "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+  "publisher_sha256": "8fd7033132aebb2adad8352446bd2e0dc0a0026ded99dbb39853445db224060f",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "scope": "fixed_windows_metadata_R4_engineering_successor_only",
+  "publisher_tests": {
+    "run": 7,
+    "successful": true,
+    "owned_fixtures_only": true
+  },
+  "observations": {
+    "package": {
+      "members": 62,
+      "bytes": 1374608,
+      "baseline_members": 58,
+      "unchanged_retained_members": 46,
+      "changed_existing": [
+        "freqtrade-core-maintenance-delivery.json",
+        "freqtrade-core-r2/README.md",
+        "freqtrade-core-r2/SOURCE_INDEX.json",
+        "freqtrade-core-r2/delivery-manifest.json",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_compare.py",
+        "freqtrade-core-r2/runtime/worker/qf_freqtrade_core_outer.py",
+        "local_worker_client.py",
+        "qf_freqtrade_core_maintenance.py"
+      ],
+      "added": [
+        "freqtrade-core-r2/SOURCE_DIFF.patch",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/CLI_ABI_EVIDENCE.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/ORIGINAL_READBACK.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/REAL_AUDIT_EVIDENCE.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/TEST_RESULT.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/cpython311_win32_ver_excerpt.py",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/test_closure_abi.py",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/test_windows_boundary.py"
+      ],
+      "removed": [
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/TEST_RESULT.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/original-r2-cancel-counterexamples.json",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_cancel_identity.py",
+        "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r1/test_outer.py"
+      ],
+      "old_removed_custody_originals_retained_in_pinned147": true,
+      "everyfile_SHA_size_CRC_and_safe_name": true,
+      "whole_R4_custody_original_bytes_complete": true,
+      "client_VERSION_only": true,
+      "source_provider_health_process_research_policy_fields_unchanged": true,
+      "source_review_pins": {
+        "core-adapter-independent-r1/cloud-r4/results.json": "39fdf96297fe0f5cf76a0eebbe114f335545c69928c4325b4ad1b2a127be1758",
+        "core-adapter-independent-r1/cloud-r4-custody-r8/results.json": "e594abe1ac333c31a9116884c905655ab5edd93b7ad456d46b5f25f308d9aa60",
+        "worker147-package-review-r1/results.json": "8dd1a46c20718feaf5a5038d34b881b69aabcef94da7f4ed172b39324c8d5b3e"
+      }
+    },
+    "publisher_AST": {
+      "baseline_sha256": "a7e09e85e95cde8234320d2656f25f4cb1167cbe968b9a9d3f6e89c5a10ec008",
+      "allowed_constant_changes": 22,
+      "control_flow_identical": true,
+      "receipt_label_only_change_known_P2_to_prior_P2_does_not_close_unreviewed_claims": true
+    },
+    "publisher_heartbeat_negatives": {
+      "cases": 7,
+      "refused_before_publication": true
+    },
+    "partial_publication_fixture": {
+      "PREPARED_retained": true,
+      "named148_and147_backups_retained": true,
+      "current147_unchanged_at_injected_failure": true,
+      "automatic_retry_refused": true
+    }
+  },
+  "source_scope_reused_without_full107_or_FT_rerun": true,
+  "actual_Windows_R4_native_success_claim": false,
+  "actual_Hub_publication_network_external_send_production_or_Root_action": false,
+  "Hermes_identity_signed": false,
+  "author_source_or_package_modified": false,
+  "original001_002_003_replayed_or_rewritten": false,
+  "financial_cost_formal_research_or_version_switch_permission": false,
+  "unreviewed_historical_P2_claims_not_closed_by_publisher_label_change": true
+}

@@ -1,0 +1,315 @@
+{
+  "observed_utc": "2026-10-08T00:58:59.590173+00:00",
+  "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+  "operation": "READ_ONLY_COLLECT_ORIGINALS",
+  "lineage": {
+    "tasks.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T00:57:50.680516+00:00",
+        "status": "pending",
+        "_v8_commit_seq": 6259,
+        "_v8_commit_sha256": "fed192009ef751c599471fa92ad42f3bea1cc3883cdbf54d3e98efaeacc5d642"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T00:58:04.364905+00:00",
+        "status": "claimed",
+        "claim_id": "c3d61e22f8d14a99b1a57baa2308ee84",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "_v8_commit_seq": 6261,
+        "_v8_commit_sha256": "883d29555aaeea163bf0571cec64a8e480a7ec2abd528a6d040ef7937e4fe907"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T00:58:04.364905+00:00",
+        "status": "running",
+        "claim_id": "c3d61e22f8d14a99b1a57baa2308ee84",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "_v8_commit_seq": 6261,
+        "_v8_commit_sha256": "883d29555aaeea163bf0571cec64a8e480a7ec2abd528a6d040ef7937e4fe907"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "task_lifecycle",
+        "timestamp": "2026-10-08T00:58:29.180242+00:00",
+        "status": "failed",
+        "result_status": "failed",
+        "claim_id": "c3d61e22f8d14a99b1a57baa2308ee84",
+        "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+        "result_id": "result:cf548e14ef7106098f9b616b3f6de41919ec104b8ee2680806f3d79360122e6f",
+        "result_fence_status": "lease_fence_match",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6264,
+        "_v8_commit_sha256": "9fbf5603a25693f1165e56ee02d3c5cf24e83dc44eab99d245f77dc381fc6d6e"
+      }
+    ],
+    "results.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "task_result",
+        "timestamp": "2026-10-08T00:58:29.180124+00:00",
+        "status": "failed",
+        "result_id": "result:cf548e14ef7106098f9b616b3f6de41919ec104b8ee2680806f3d79360122e6f",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6264,
+        "_v8_commit_sha256": "9fbf5603a25693f1165e56ee02d3c5cf24e83dc44eab99d245f77dc381fc6d6e"
+      }
+    ],
+    "evidence_index.jsonl": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-08T00:58:22.844549+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6262,
+        "_v8_commit_sha256": "f7ade47a22249a1b04db7b4c8bac49fa4ee6d3b182dbbe0505def45ced6461d4"
+      },
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+        "event": "evidence_upload",
+        "timestamp": "2026-10-08T00:58:26.830862+00:00",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6263,
+        "_v8_commit_sha256": "1c7e26b0acaa6b207bc9ea59e3f102f1ee5bc9b859bbd73ebcc6baf8a8efcc08"
+      }
+    ]
+  },
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-core-maintenance-003-16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf.zip",
+      "inbox_path": "/opt/quant-fabric/03_evidence/inbox/2026-10-08T00-58-22_local-01_806be965134b_artifacts.zip",
+      "sha256": "16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf",
+      "bytes": 85706,
+      "evidence_type": "freqtrade_core_originals",
+      "member_count": 13,
+      "inventory": [
+        {
+          "path": "core/2026.8/capsule.json",
+          "bytes": 411,
+          "sha256": "a02d5d5cbdba0da053ddd359694b2e5b0a122ad3742d3e1c62d959ff5f8cd23d"
+        },
+        {
+          "path": "core/2026.8/exports/rows-96-repeat-0.json",
+          "bytes": 63702,
+          "sha256": "d4c565ac5105f8f369ee77685bf57af2ece9d65b571b6957e1e5a90f54b9b8f0"
+        },
+        {
+          "path": "core/2026.8/result.json",
+          "bytes": 5847,
+          "sha256": "a85287d9c31f8968ad38ac283377fe0d3187228ac530469ca231365c440837d3"
+        },
+        {
+          "path": "core/2026.8/stderr.txt",
+          "bytes": 778,
+          "sha256": "c4f749d98741956d90b3eccb6d6837521dda25911d568010daba0513daf60150"
+        },
+        {
+          "path": "core/2026.8/stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "core/2026.8/strategy/qf_freqtrade_engineering_strategy.py",
+          "bytes": 1073,
+          "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9"
+        },
+        {
+          "path": "core/receipt.json",
+          "bytes": 537,
+          "sha256": "5a4b9c7bdc1defe5ecaced16a40492de389db98b3e3e13be1c43d618878ef3da"
+        },
+        {
+          "path": "inventory.json",
+          "bytes": 7872,
+          "sha256": "ca7e51c52a45251203cb5a266d832f87097d8ccc951bd0c35ba5e498d27e2005"
+        },
+        {
+          "path": "outer/call-outcome.json",
+          "bytes": 745,
+          "sha256": "f2abf7fbead20eb1ac1017786f452de5cccbb998a3dc64ecc2001363aeb9b52b"
+        },
+        {
+          "path": "outer/capsule.json",
+          "bytes": 2329,
+          "sha256": "bae420e7ad3f7af61aa11f7c713a730b56dae8ed783a5d058875291b2422a66f"
+        },
+        {
+          "path": "outer/intent.json",
+          "bytes": 782,
+          "sha256": "ed2075868d7f6c43315ff53d74d66095a8b017ad63da9166a1ebb5d7953b76e9"
+        },
+        {
+          "path": "outer/stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "outer/stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-core-maintenance-003-e32cb61472c6249b09f59074a1f3c0922df21cef472b0ef16e18a60316e3eb44.json",
+      "inbox_path": "/opt/quant-fabric/03_evidence/inbox/2026-10-08T00-58-26_local-01_816ac0547e37_freqtrade_core_maintenance_50868902ff7045fea942ff57007b99b9.json",
+      "sha256": "e32cb61472c6249b09f59074a1f3c0922df21cef472b0ef16e18a60316e3eb44",
+      "bytes": 7128,
+      "evidence_type": "freqtrade_core_maintenance",
+      "safe_summary": {
+        "status_ok": false,
+        "phase": "UNKNOWN_EXECUTION",
+        "failure_reason": "EXECUTION_CHECKS_FAILED",
+        "engine_run": null,
+        "launch_attempted": true,
+        "comparison_compatible": false,
+        "tree_exit_confirmed": true,
+        "process_result": {
+          "returncode": 0,
+          "timeout": false,
+          "tree_exit_confirmed": true,
+          "tree_exit_receipt": {
+            "active_processes": 0,
+            "cleanup_elapsed_seconds": 0.0,
+            "cleanup_timed_out": false,
+            "cleanup_timeout_seconds": 2.0,
+            "close_error": null,
+            "close_succeeded": true,
+            "containment_established": true,
+            "platform": "windows_job",
+            "query_count": 1,
+            "query_error": null,
+            "query_method": "QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses",
+            "root_exit_confirmed": true,
+            "root_returncode": 0,
+            "schema": "qf_process_scope_exit_v1",
+            "status": "CONFIRMED",
+            "termination_error": null,
+            "termination_requested": true,
+            "termination_succeeded": true,
+            "tree_exit_confirmed": true
+          }
+        },
+        "local_result_persisted": true,
+        "original_transfer_confirmed": true,
+        "inventory_complete": true,
+        "returncode": 0,
+        "timeout": false,
+        "outcome_kind": "RETURN",
+        "execution_checks_passed": false,
+        "errors": [
+          "COMPARISON:parent_not_complete"
+        ],
+        "qualification_gaps": [
+          "ORIGINAL_UPLOADER_RECEIPT_NOT_YET_SUPPLIED",
+          "EXECUTION_CHECKS_FAILED"
+        ],
+        "artifact_capsule": {
+          "inventory_complete": true,
+          "path": "D:\\quant-fabric\\freqtrade-runtime\\d4b4206d8ba7bcdacc7ce39f54c7c2da16418448ec85736d8a6acb3b4a07a2c6\\qf-ft-core-132daa05f7e8202abc24d3008dbf071f-outer\\artifacts.zip",
+          "sha256": "16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf",
+          "size_bytes": 85706,
+          "snapshot_only": false
+        },
+        "archive_upload": {
+          "content_sha256": "16eb6b213a2eca3728b2b2c31a3c1cd1de9dbb7b39b4952f717dfcbe2f0ce8bf",
+          "evidence_id": "evidence:152288780ad73d3d8202238f56b236a6496b4630cd0e49fb9e684d92505f2f89",
+          "file_id": "2026-10-08T00-58-22_local-01_806be965134b_artifacts.zip",
+          "idempotent": false,
+          "producer_attestation_status": "VERIFIED",
+          "size_bytes": 85706,
+          "status": "stored"
+        },
+        "runtime_qualified": false,
+        "economic_evidence": false,
+        "daily_capacity": "NOT_MEASURED_DO_NOT_EXTRAPOLATE",
+        "binding": {
+          "claim_id": "c3d61e22f8d14a99b1a57baa2308ee84",
+          "contract": "freqtrade-core-maintenance-20261008-r1",
+          "manifest_identity": "1595dd28c72d754a3b7b18a93c688c2b689bba2b9add5688d000833d9ee22462",
+          "package_hash": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+          "ready_sha256": "e1a4bd28f4ba6aa9fddaed0bba64f5712d992bf03eb6593706761b459fc2c336",
+          "source_hash": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+          "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003",
+          "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd"
+        },
+        "created_at": "2026-10-08T00:58:25.456480+00:00",
+        "workspace_attempt": "D:\\quant-fabric\\freqtrade-runtime\\d4b4206d8ba7bcdacc7ce39f54c7c2da16418448ec85736d8a6acb3b4a07a2c6\\qf-ft-core-132daa05f7e8202abc24d3008dbf071f-outer",
+        "preparation_diagnostic": {
+          "claim_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+          "claim_id": "c3d61e22f8d14a99b1a57baa2308ee84",
+          "identity_validated": true,
+          "manifest_identity": "1595dd28c72d754a3b7b18a93c688c2b689bba2b9add5688d000833d9ee22462",
+          "old_source_probe": {
+            "authorization": "CURRENT_PREPARATION_ONLY_NOT_A_CACHED_GRANT",
+            "automatic_retry": false,
+            "economic_evidence": false,
+            "elapsed_seconds": 0.328,
+            "engine_run": false,
+            "input_sha256": "cc4347095256abfeccdc6eb3b0e7b017431e7281e8087fed0260597187f93857",
+            "launch_attempted": true,
+            "loaded": {
+              "input_sha256": "cc4347095256abfeccdc6eb3b0e7b017431e7281e8087fed0260597187f93857",
+              "load_method": "ISOLATED_SPEC_PINNED_INIT_BYTES",
+              "module_file": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable\\freqtrade\\__init__.py",
+              "prefix": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv",
+              "python": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+              "schema": "qf_old_source_probe_v1",
+              "source_pins": {
+                "freqtrade/__init__.py": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+                "freqtrade/data/dataprovider.py": "2cbc4b775cc441f8391b825f6da55a224cc167aa81583ca94945e64bcc8f9c5f",
+                "freqtrade/exchange/exchange.py": "7789f81eb7420bdfa8f3fe108f624351c04e34a53b007b0f2b6f0b4dc35a2d21",
+                "freqtrade/leverage/liquidation_price.py": "fc51e207f5b07ec164d9908d65ac48da0a54e3c4e91e9511f50309171ef7ec57",
+                "freqtrade/optimize/backtesting.py": "2420410f96451cb993a7b475e9f7a4232d89480185cc25c59da8883551be6384",
+                "freqtrade/persistence/trade_model.py": "c884ff5ae0009c2f9ebc6c0fb9c8cbf297fdcb416f5b48ff6486a4727bc60f9d",
+                "freqtrade/plugins/pairlist/IPairList.py": "8b9c2b10f2ea34ae7eed179e7083c7bb8326680be001ef7853e215d7143c729d",
+                "freqtrade/plugins/pairlist/StaticPairList.py": "d3d75c5b6122332d36417f27ae619124220aedb2462f4d17fefc47a898245efd",
+                "freqtrade/plugins/pairlistmanager.py": "d046acf397867160b778e2594b950ae99432e317986f9de50e6f5c3e58397d7a",
+                "freqtrade/resolvers/strategy_resolver.py": "394d55c6c1ce8f07bee80aac068deb560cf57897540b644d06000f7e68f94fe3",
+                "freqtrade/strategy/interface.py": "e372b562aabf5e39e444a222f36c7c14801b254fa42141f1431a4ba95d313bb0",
+                "freqtrade/wallets.py": "28a6c1e166520d4775a97b852049f136c41cdda97bd9f10b801c9c302d237db8"
+              },
+              "source_root": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable",
+              "status": "LOADED",
+              "version": "2026.8"
+            },
+            "pipe_exit_confirmed": true,
+            "probe_source_sha256": "e929145506ca89d37f3c0e51ac917389baa7783be94ab0a47ee6b98cb7f59717",
+            "status": "VALIDATED_THIS_PREPARATION",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_sha256": "2f7b115ecb2deb33f9975a153b9d8299bb778adffd9f799f2141c74111d4ea6e",
+            "tree_exit_receipt": {
+              "active_processes": 0,
+              "cleanup_elapsed_seconds": 0.0,
+              "cleanup_timed_out": false,
+              "cleanup_timeout_seconds": 2.0,
+              "close_error": null,
+              "close_succeeded": true,
+              "containment_established": true,
+              "platform": "windows_job",
+              "query_count": 1,
+              "query_error": null,
+              "query_method": "QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses",
+              "root_exit_confirmed": true,
+              "root_returncode": 0,
+              "schema": "qf_process_scope_exit_v1",
+              "status": "CONFIRMED",
+              "termination_error": null,
+              "termination_requested": true,
+              "termination_succeeded": true,
+              "tree_exit_confirmed": true
+            }
+          },
+          "package_hash": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+          "source_hash": "4ac929a97d5617f154cd62217944472a10b4c38336f4c19403cb51fdcaedf182",
+          "stage": "bounded_process",
+          "worker_generation": "85d984e95cfd42b9811f2aa4d341b0cd"
+        }
+      }
+    }
+  ]
+}

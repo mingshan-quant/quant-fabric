@@ -36,6 +36,11 @@ SUPPORTED_SOURCE_PAIRS = {
         '8232e27a082a5e904cf2e545950dbae85363b4064f4d9eac519e8ffa6aa8a4fc',
         '97c89ec3912c5ebd4b866cd63935e7815248d04c04708c49236ba08cf75ca559',
     ),
+    # Independently qualified package/typed/route identities, not runtime approval.
+    '1.1.23.148': (
+        '254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f',
+        '340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98',
+    ),
 }
 METHOD = next(n for n in ast.walk(TREE) if isinstance(n, ast.FunctionDef)
               and n.name == '_execute_freqtrade_core_maintenance')

@@ -1,0 +1,141 @@
+{
+  "FT_acceptance_observed": false,
+  "actions": {
+    "DB_copies": 0,
+    "SDK_or_Provider_calls": 0,
+    "Worker_runs": 0,
+    "new_tickets": 0,
+    "production_writes": 0,
+    "signatures": 0
+  },
+  "current_manifest": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+  "current_worker": "1.1.23.147",
+  "engineering_core003": {
+    "comparison_compatible": false,
+    "execution_checks_passed": false,
+    "financial_gate_passed": false,
+    "financial_status": "HELD",
+    "original_transfer_confirmed": true,
+    "phase": "UNKNOWN_EXECUTION",
+    "qualification_gaps": [
+      "ORIGINAL_UPLOADER_RECEIPT_NOT_YET_SUPPLIED",
+      "EXECUTION_CHECKS_FAILED"
+    ],
+    "runtime_qualified": false,
+    "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-003"
+  },
+  "first_blocker": "INPUTS_NOW_PRESENT_BUT_NO_ACTUAL_HERMES_CONSUMER_TASK_RUN_RESOURCE_SCOPE_BINDING; caps0 blocked cannot dispatch",
+  "known_resource_objects": [
+    {
+      "expired": true,
+      "expires_at": "2026-10-07T13:49:29Z",
+      "name": "research_policy",
+      "path": "/opt/quant-fabric/11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+    },
+    {
+      "expired": true,
+      "expires_at": "2026-09-26T20:41:29.012197+00:00",
+      "name": "parent",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/r48-continuation/parent-allocation/envelope.json",
+      "sha256": "e1f03c8fdd33eebd057263f415bcc93b0ed26a903203b699de5d0328aa4044f1"
+    },
+    {
+      "expired": true,
+      "expires_at": "2026-10-02T07:27:28.466267+00:00",
+      "name": "settlement_receiver",
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver.json",
+      "sha256": "105823b7ef2ca7cb9090bfb691b6be951953fb97b17abf45dfa3f071567aaabd"
+    },
+    {
+      "expired": true,
+      "expires_at": "2026-10-02T07:27:28.466267+00:00",
+      "name": "receiver_resource",
+      "path": "/opt/quant-fabric/09_configs/research_settlement_receiver_state/resource-revisions/successor11-terminal-r7-20261001/revision.json",
+      "sha256": "ffe152ce203c9dc56c977b8a9bbf1f0c19cc7d7d45bc5f4c583290e0fc31ce8d"
+    }
+  ],
+  "local_new_scope_inputs": [
+    {
+      "bytes": 2508,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-candidate-build.json",
+      "sha256": "8b1110808f14a94f79246634329253a190c2e04842c18b2eb77e85b06f4a456a"
+    },
+    {
+      "bytes": 356,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/worker148-core-maintenance-request.json",
+      "sha256": "a9e4cbf38ec2ac94e86b40723b1f88ae943af580f433f44ab11d794c7a2b9783"
+    },
+    {
+      "bytes": 7128,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-core-maintenance-003-e32cb61472c6249b09f59074a1f3c0922df21cef472b0ef16e18a60316e3eb44.json",
+      "sha256": "e32cb61472c6249b09f59074a1f3c0922df21cef472b0ef16e18a60316e3eb44"
+    },
+    {
+      "bytes": 1061,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/core-route-review-r1/REVIEW_R2_FAITHFUL_CORRECTION.md",
+      "sha256": "e85b4e1cf86c5137b09253f589ff287482e013dc54a325a2f94c6eb3e10f5f14"
+    }
+  ],
+  "minimum_actual_continuation": {
+    "body_sha256": "d1f3e4b201d09fb632be52ec95289364fe914a30bb7361ea228e39dbd669c150",
+    "change_old_card": false,
+    "existing_ticket": "t_0feef415",
+    "fixed_caps": {
+      "Acceptance_signatures": 0,
+      "Registry_writes": 0,
+      "Root_changes": 0,
+      "Worker_executions": 0,
+      "additional_paid_spending_CNY": "0.00",
+      "automatic_retries": 0,
+      "dispatches": 0,
+      "engine_runs": 0,
+      "new_Provider_requests": 0,
+      "new_model_calls": 0,
+      "old_ticket_changes": 0
+    },
+    "new_ticket": false,
+    "no_additional_model_spend_cap_inferred": true,
+    "permitted_now": "Main original authorized task can hand off new input-completion fact and scoped source evidence without models or dispatch",
+    "receiver": "original cloud-hub-01 / Hermes; Main retains integration and resource handoff",
+    "request_expires_utc": "2026-10-09T04:00:00Z",
+    "required_real_missing_refs": [
+      "consumer_task/run/session ref covering exact original scope",
+      "effective upper resource/source SHA, purpose, expiry, genuine available/consumed/reserved values",
+      "current Root exact applicable independent decision and Registry consumption when required"
+    ]
+  },
+  "new_positive_condition": "PREVIOUS_FIVE_SOURCE_GAPS_CLOSED_14_OF_14_EXACT_HUB_INPUTS",
+  "new_registered_upper_resource_under_known_ABI": false,
+  "observed_utc": "2026-10-08T03:45:23.463052+00:00",
+  "old_fee_status": "UNKNOWN_UNCHANGED_NO_NEW_BILLING_FACT_IN_CHECKED_REFERENCES",
+  "old_ticket_bodies_and_full_records_unchanged": true,
+  "ordinary_maintenance_remains_authorized": true,
+  "processing_or_new_resource_observed_on_original_tickets": false,
+  "schema": "FT-original-governance-fresh-delta-r1",
+  "tickets": {
+    "t_0feef415": {
+      "assignee": null,
+      "body_sha256": "d1f3e4b201d09fb632be52ec95289364fe914a30bb7361ea228e39dbd669c150",
+      "comments": [],
+      "current_run_id": null,
+      "event_count": 2,
+      "run_count": 0,
+      "status": "blocked",
+      "worker_pid": null
+    },
+    "t_9174d027": {
+      "assignee": null,
+      "body_sha256": "7bec8a2c70dddd47fbffa9a16accc8212cce8d7b1be6a37c9081be856df27e7d",
+      "comments": [],
+      "current_run_id": null,
+      "event_count": 2,
+      "run_count": 0,
+      "status": "blocked",
+      "worker_pid": null
+    }
+  },
+  "unknown_other_upper_resources": "NOT_EXHAUSTIVELY_SEARCHED_DO_NOT_GENERALIZE",
+  "worker148_publication": "MISSING",
+  "worker148_status": "not at supplied Hub path; local BUILT_NOT_QUALIFIED_NOT_PUBLISHED"
+}

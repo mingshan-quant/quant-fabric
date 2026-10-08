@@ -1,0 +1,20 @@
+{
+  "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+  "started_utc": "2026-10-08T03:45:43.099656+00:00",
+  "package_sha256": "23741af48bbd89d1a5204703762345a20ab0b569dbe01217c0aee7b1f0cb5e0a",
+  "manifest_sha256": "2eb785aaf971089b97bb3f26677fcc8b9a81f84fd8deb38e4d545ec88fbc51b8",
+  "source_hash": "254d95d0ae0e7ee9f15b488125dd59043744394b642d5b1fb9be36889774433f",
+  "previous_package_sha256": "8e66b4dc1d8ce26b15fa1218a351a82f2ab874bffb7223a759caa58f4cf4881d",
+  "previous_manifest_sha256": "d0a4c8efa5384c1f2ff554f6576bb4ec7d33ce95ec8bcfca90834d16e7f8a106",
+  "baseline_generation": "85d984e95cfd42b9811f2aa4d341b0cd",
+  "baseline_heartbeat": "2026-10-08T03:45:14.027773+00:00",
+  "review_sha256": "f5cffe97b468d9a109af3e4eede7a6a077429b6842615c88a9d452745f7546b3",
+  "scope": "fixed_windows_metadata_R4_engineering_successor_only",
+  "prior_P2": "Cloud R4 source fixes retained; actual Windows scope still requires native evidence",
+  "formal_hermes_acceptance": false,
+  "FT_reinstalled": false,
+  "research_default_switched": false,
+  "new_economic_results": 0,
+  "activation": "original heartbeat/claim/fence/WorkerHost/source verification",
+  "finished_utc": "2026-10-08T03:45:43.146202+00:00"
+}

@@ -1,0 +1,26 @@
+{
+  "status": "CANDIDATE_REQUIRES_INDEPENDENT_REVIEW",
+  "candidate": {
+    "runtime/worker/qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    "tests/test_freqtrade_core_maintenance.py": {
+      "sha256": "2da551f53c5455ea409efbb27ea2ebcb43bb67f4c81792ab87b7955472bdd800",
+      "size_bytes": 85918
+    }
+  },
+  "manifest_sha256": "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0",
+  "payload": "2c3c897caf69ab82fc80f3a51110c4c53410c8fb",
+  "metadata": "0711d6a640a23c8b6831991c20d760f94a031377",
+  "namespace": "evidence/freqtrade-core-child-bridge-r4-20261008/",
+  "payload_files": 17,
+  "payload_bytes": 146841,
+  "tests": {
+    "passed": 107,
+    "native_execution": false
+  },
+  "root_probe_unchanged": true,
+  "production_write": false,
+  "actual003_replay": false
+}

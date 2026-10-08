@@ -1,0 +1,12 @@
+{
+  "task_id": "qf-ft-upgrade-capacity-20261007-core-maintenance-004",
+  "task_type": "verify_freqtrade_install",
+  "target_node": "local-01",
+  "priority": 25,
+  "params": {
+    "core_maintenance": "freqtrade-core-maintenance-20261008-r1",
+    "input_id": "synthetic-core-futures-hourly-v1",
+    "live_forbidden": true,
+    "deploy_forbidden": true
+  }
+}
