@@ -1,0 +1,7 @@
+{
+  "entrypoints": {
+    "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/readonly_entry.py": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506"
+  },
+  "import_modules": {},
+  "schema_version": "research_consumer_owner_scope_v1"
+}

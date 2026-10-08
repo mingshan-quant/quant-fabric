@@ -1,0 +1,12 @@
+{
+  "activation": false,
+  "automatic_retry": false,
+  "cas": "ABSENT_TARGET_LINUX_RENAME_NOREPLACE",
+  "journal_prefix": ".cost-ns-journal-",
+  "lock": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/.cost-source-namespace-r3.lock",
+  "on_uncertainty": "UNKNOWN_PRESERVE_NO_OVERWRITE",
+  "protected_parent_required": true,
+  "rollback": "CAS_RETIRE_UNCHANGED_UNACTIVATED_TREE_NO_DELETE",
+  "schema": "qf_namespace_custody_lock_v1",
+  "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3"
+}

@@ -1,0 +1,92 @@
+{
+  "base_migration": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+    "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+  },
+  "base_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "effects": {
+    "automatic_economic_retry": false,
+    "economic_promotion": false,
+    "new_allocation": false,
+    "original_policy_unchanged": true,
+    "original_requests_and_decisions_unchanged": true,
+    "purpose": "READONLY_SAME_TASK_NATIVE_COST_RECOMPUTATION",
+    "refill": false,
+    "refund": false,
+    "transport_admission": false
+  },
+  "execution_source_pins": {
+    "artifact_rebind_template.py": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+    "development_economic_interpretation.py": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+    "research_program_recovery.py": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+    "strategy_compatibility.py": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326"
+  },
+  "loader": {
+    "path": "04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_supply_migration.py",
+    "sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00"
+  },
+  "policy": {
+    "bytes": 5261,
+    "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+    "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c"
+  },
+  "policy_id": "economic-loop-c01-finite-governed-successor-12",
+  "replacement_descriptors": {
+    "consumer_version": {
+      "path": "04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source-control/consumer_version.json",
+      "sha256": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5"
+    },
+    "material_contract": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/material_contract.json",
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08"
+    },
+    "proposal_interface": {
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/proposal_interface.json",
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670"
+    }
+  },
+  "replacement_source_pins": {
+    "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+    "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+    "deterministic_hypothesis_dsl.py": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+    "fresh_behavior_identity.py": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+    "native_cost_result_custody.py": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+    "native_execution_result_custody.py": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+    "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+    "qf_freqtrade_candidate_observation.py": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+    "qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+    "qf_freqtrade_cost_consumer.py": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+    "qf_freqtrade_runtime_binding.py": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+    "qf_freqtrade_staged_upgrade.py": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+    "qf_native_execution_artifact.py": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+    "qf_native_execution_contract.py": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+    "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+    "qf_research_cashflow.py": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+    "research_consumer_bootstrap.py": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+    "research_development_finite_allocation.py": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+    "research_development_governance.py": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+    "research_development_material_reopen.py": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+    "research_development_materializer.py": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+    "research_development_operational_allocation.py": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+    "research_development_publication.py": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+    "research_development_successor07.py": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+    "research_development_supply.py": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+    "research_material_contract.py": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+    "research_material_projection.py": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+    "research_program_controller.py": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+    "research_proposal_abstention.py": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+    "research_proposal_interface.py": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+    "research_proposal_layout_derivation.py": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+    "research_proposal_layout_resume.py": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+    "research_proposal_rejection.py": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+    "research_supply_migration.py": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+    "research_supply_versions.py": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf"
+  },
+  "schema_version": "research_supply_readonly_cost_namespace_v2_execution",
+  "shared_source_pins": {
+    "freqtrade-cost-v2/qf_native_cashflow_v2.py": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+    "freqtrade-cost-v2/qf_native_execution_contract.py": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+  },
+  "source_root": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source"
+}

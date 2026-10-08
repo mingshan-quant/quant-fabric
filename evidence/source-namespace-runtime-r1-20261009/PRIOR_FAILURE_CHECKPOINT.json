@@ -1,0 +1,63 @@
+{
+  "schema": "qf_source_namespace_runtime_r1_checkpoint_v1",
+  "status": "RECEIVED_IMPLEMENTATION_NOT_STARTED_SHELL_PROCESS_CREATE_FAILED",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "actual_verified_branch_head": "5e0050f7b469e973f380c3734802a5e766e71296",
+  "received": {
+    "commit": "a75ae90336cb6c6a9c2b342b0e827d4e1df5257f",
+    "path": "evidence/factory-integration-b-20261008/CLOUD_LIVE_CONTEXT_OBSERVED_B1.json",
+    "size_bytes": 15746,
+    "sha256": "36b70597806270bccaaaa6bbb6e82b15beb6eea49332891a39481caa31491699",
+    "local_path": "/workspace/source-namespace-integration-r1-20261009/CLOUD_LIVE_CONTEXT_OBSERVED_B1.json",
+    "verification_shell_chunk": "22f66d",
+    "verification_exit_code": 0
+  },
+  "source_retrieval_gap": false,
+  "future_signature_required_for_construction": false,
+  "intended_target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3",
+  "actual_live_observation": {
+    "canonical_reads": 0,
+    "remote_writes": 0,
+    "new_namespace_installation": false,
+    "new_readonly_entry_installed": false,
+    "new_cas_installer_implemented": false
+  },
+  "existing_delivery": {
+    "payload_commit": "e2010b84d46d359af30b2a2d3fbb8637530aa90b",
+    "metadata_commit": "5e0050f7b469e973f380c3734802a5e766e71296",
+    "status": "CONSTRUCTION_CONTRACT_ONLY_NOT_INSTALLABLE"
+  },
+  "remaining_implementation": [
+    "fixed readonly entry: genuine R3 prepare/resolve and signed namespace binding before any cost history read",
+    "new-namespace-only CAS stage, protected lock and durable journal; no original pointer or API rewrite",
+    "rollback definition with exact preimage/state binding and HELD/UNKNOWN on drift; no blind overwrite",
+    "isolated counterexamples and fixed source/package readback"
+  ],
+  "failed_action": {
+    "tool": "exec_command",
+    "phase": "CreateProcess",
+    "cwd": "/workspace/source-namespace-runtime-r1-20261009/delivery",
+    "native_error": "CreateProcess { message: \"Rejected(\\\"Failed to create unified exec process: exec-server rejected request (-32603): No such file or directory (os error 2)\\\")\" }",
+    "cause": "Requested workdir did not exist before process creation. The mkdir in cmd could not run.",
+    "shell_started": false,
+    "code_writes_executed": false,
+    "tests_executed": false,
+    "automatic_approval_rejection": false,
+    "write_result_unknown": false
+  },
+  "current_turn": {
+    "git_mutations_requested": 0,
+    "payload_commit": null,
+    "metadata_commit": null,
+    "remote_export_in_flight": false,
+    "new_tests": 0,
+    "production_execution": false,
+    "provider_calls": 0,
+    "worker_calls": 0
+  },
+  "routing": "NOT_EXPOSED",
+  "recovery": "Resume original task/branch from a known existing cwd after preserving this failure; create workspace before selecting it as workdir. Do not reuse unexecuted proposed code as verified deliverable.",
+  "qualification": "HELD_NOT_ACCEPTED; old v4/Root/Registry/fees/resources remain unchanged"
+}
