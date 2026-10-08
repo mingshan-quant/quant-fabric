@@ -1,0 +1,31 @@
+{
+  "schema": "qf_factory_b_verified_returned_originals_v1",
+  "result_commit": 6467,
+  "task_id": "qf-factory-integration-20261008-b-snapshot-002",
+  "result_id": "result:e289b89842dbd2cbad588b1abee49237ec8d54beba3d3b2768418ed12642ac42",
+  "native_details_sha256": "e461a5ea072a36352266f9f9a4e47478fd2f1d123ea64d6ce30f8579eef89b11",
+  "files": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/returned-windows-originals/SCOPE.md",
+      "native_path": "hub-handoff\\SCOPE.md",
+      "bytes": 1020,
+      "sha256": "cb69c93287016603bd7d238fafc59091119c65001455c179b9bf5df4929a28f1",
+      "role": "ORIGINAL_DOCUMENT_NOT_ENGINE_EXECUTION_PROOF"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/returned-windows-originals/SOP.md",
+      "native_path": "hub-handoff\\SOP.md",
+      "bytes": 48365,
+      "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+      "role": "ORIGINAL_DOCUMENT_NOT_ENGINE_EXECUTION_PROOF"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/returned-windows-originals/recon-snapshot.md",
+      "native_path": "reports\\recon-snapshot.md",
+      "bytes": 24441,
+      "sha256": "9d3c9cda888f76baa4bdb729d9415a7593b14417a5d094b87bee159c8e9c8ab7",
+      "role": "ORIGINAL_DOCUMENT_NOT_ENGINE_EXECUTION_PROOF"
+    }
+  ],
+  "scope_complete": false
+}

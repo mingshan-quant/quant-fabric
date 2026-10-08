@@ -1,0 +1,27 @@
+{
+  "after": {
+    "control_group": "/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service",
+    "exists": false,
+    "known": true,
+    "mount_device": "0:27",
+    "mount_id": "30",
+    "mountpoint": "/sys/fs/cgroup/systemd",
+    "path": "/sys/fs/cgroup/systemd/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service/cgroup.procs",
+    "pids": [],
+    "root_inode": 1
+  },
+  "before": {
+    "control_group": "/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service",
+    "exists": true,
+    "known": true,
+    "mount_device": "0:27",
+    "mount_id": "30",
+    "mountpoint": "/sys/fs/cgroup/systemd",
+    "path": "/sys/fs/cgroup/systemd/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service/cgroup.procs",
+    "pids": [
+      196441,
+      196442
+    ],
+    "root_inode": 1
+  }
+}

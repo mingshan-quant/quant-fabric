@@ -1,0 +1,34 @@
+{
+  "schema": "qf_worker155_fixed_factory_repair_candidate_v1",
+  "status": "BUILT_NOT_PUBLISHED",
+  "generated_utc": "2026-10-08T17:52:01.986159+00:00",
+  "package_sha256": "f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307",
+  "manifest_sha256": "706eaeff72cb2224a8a1a55a1029bd737280af6432334fd5b1116d8616bfebd8",
+  "publisher_sha256": "c78f31c0f99b9ccad6e8fb175a9d2d58e25d988e724aefe8e7fb4097975fb9bf",
+  "source_hash": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+  "runtime_manifest_identity": "600da2ccce82246c1c73e28922fa5497d0376a11961bac11b4374c66dea4820a",
+  "source_pins": {
+    "local_worker_client.py": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+    "qf_factory_maintenance_snapshot.py": "7b4511baf3bd2432bf0ee613d82bb40e78d48672d5ee5cc9c8f163a412fe42d4",
+    "qf_windows_private_maintenance.py": "40b04f30a012e372243d06f2c132d8b00162e42c9c91b0576dd1e862f02bd85d"
+  },
+  "files": 71,
+  "preserved_existing_files": 68,
+  "added": [],
+  "removed": [],
+  "changed_existing": [
+    "local_worker_client.py",
+    "qf_factory_maintenance_snapshot.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "bytes": 1451073,
+  "baseline_package_sha256": "5057b2fa97afa737c4467a8beb7ea2f110c1dcdf2e30268cc8c2f6f17eda3b98",
+  "baseline_manifest_sha256": "53cff2e1b641462cd1ce165af64dc955bc95f861548f3c917278496f2537d1d8",
+  "package_qualification": "PENDING",
+  "native_execution": "NOT_TESTED",
+  "formal_Hermes_acceptance": false,
+  "research_default_switched": false,
+  "old_claims_results_and_fees_unchanged": true,
+  "model_calls": 0,
+  "new_economic_results": 0
+}

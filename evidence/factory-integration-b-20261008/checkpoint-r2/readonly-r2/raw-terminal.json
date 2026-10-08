@@ -1,0 +1,16 @@
+{
+  "ActiveState": "failed",
+  "CollectMode": "inactive-or-failed",
+  "ControlGroup": "",
+  "ExecMainCode": "2",
+  "ExecMainStatus": "15",
+  "Id": "qf-scoped-r2-a84b6be1693b-controller-loss.service",
+  "InvocationID": "947d2f2c37364c57babf83ebf16f31e7",
+  "KillMode": "control-group",
+  "LoadState": "loaded",
+  "MainPID": "0",
+  "Result": "timeout",
+  "RuntimeMaxUSec": "5s",
+  "SubState": "failed",
+  "TimeoutStopUSec": "1s"
+}

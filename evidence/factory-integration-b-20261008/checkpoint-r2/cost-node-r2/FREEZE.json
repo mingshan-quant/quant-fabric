@@ -1,0 +1,372 @@
+{
+  "Cloud_source_writes": 0,
+  "Hermes_signatures": 0,
+  "Registry_consumption": 0,
+  "artifacts": {
+    "REPORT.md": {
+      "sha256": "19ff79e5dfb63a5e27dda40ecbf3494cedd948461e8571b33c91b16e3d67a08e",
+      "size_bytes": 5711
+    },
+    "commands.json": {
+      "sha256": "56357d705922c24e0ae0897d5efadeb51339f65d58a4045429a00efbb6146d84",
+      "size_bytes": 6261
+    },
+    "extra.py": {
+      "sha256": "e1c09f2759962f01d85d86ae4019950beb2ae151b59affa309095bb9363ebb2c",
+      "size_bytes": 6456
+    },
+    "focused-replay-commands.json": {
+      "sha256": "ba97343fb7a16342a26cea972e9a5750e7420ad431c07e6f222b6165acf647a9",
+      "size_bytes": 2057
+    },
+    "freeze-review.py": {
+      "sha256": "5acb66fa0b4573c0cbd3d253931f411f9d994fcb3e91372f702a5afef04634fb",
+      "size_bytes": 2727
+    },
+    "green-focused-result.json": {
+      "sha256": "f7944a21dc6ff32332061278227d74ef1f84c928b7862a9bf7b516cc0d50be8f",
+      "size_bytes": 102
+    },
+    "green-focused-stderr.txt": {
+      "sha256": "72283ec251399da0a752f5aa80f56e031d275209a8963cff4554195a0606fca3",
+      "size_bytes": 2296
+    },
+    "green-focused-stdout.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "green-replay-stderr.txt": {
+      "sha256": "7bb33eb403602c52ce9f4f5088bdff62365c75f69064fd7ee5485a7a960ce150",
+      "size_bytes": 2270
+    },
+    "green-replay-stdout.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "independent-results.json": {
+      "sha256": "b062480a36e64c5301e249019b66aae2b0bac8e5a5189f02bb2a4f61b47f0ba1",
+      "size_bytes": 28901
+    },
+    "independent-stderr.txt": {
+      "sha256": "b63b3053382ba4910a9d16c3ab8f70143a78620ed6e84f32b247a21cfa9073b1",
+      "size_bytes": 2199
+    },
+    "independent-stdout.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "input-pins.json": {
+      "sha256": "005aa7158bf166d9027f23ba69509cb8dbbfd1fa421628b820f28668caced129",
+      "size_bytes": 23423
+    },
+    "postcheck.json": {
+      "sha256": "23170bce1d69a3d847d31cec9db1b492beb9be1a3362e6460448c5ad4e856d43",
+      "size_bytes": 147
+    },
+    "raw/independent.py": {
+      "sha256": "b432b2d552f938fd7df5d0a7d30d65eb9905bb32ef42c967cb4e05b8a73d85fa",
+      "size_bytes": 12233
+    },
+    "raw/red/runtime/hub/freqtrade-cost-v2/qf_native_cashflow_v2.py": {
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "size_bytes": 10552
+    },
+    "raw/red/runtime/hub/freqtrade-cost-v2/qf_native_execution_contract.py": {
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "size_bytes": 19283
+    },
+    "raw/red/runtime/hub/native_cost_result_custody.py": {
+      "sha256": "8e3bb35f9736bfd6ea61b29139d3883b7607272c4779b9bf86aa510108354b71",
+      "size_bytes": 18242
+    },
+    "raw/red/runtime/hub/native_execution_result_custody.py": {
+      "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "size_bytes": 7152
+    },
+    "raw/red/runtime/hub/qf_freqtrade_candidate_health.py": {
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601
+    },
+    "raw/red/runtime/hub/qf_freqtrade_candidate_observation.py": {
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088
+    },
+    "raw/red/runtime/hub/qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    "raw/red/runtime/hub/qf_freqtrade_cost_consumer.py": {
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    },
+    "raw/red/runtime/hub/qf_freqtrade_runtime_binding.py": {
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830
+    },
+    "raw/red/runtime/hub/qf_freqtrade_staged_upgrade.py": {
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603
+    },
+    "raw/red/runtime/hub/qf_native_execution_artifact.py": {
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "size_bytes": 14386
+    },
+    "raw/red/runtime/hub/qf_native_execution_contract.py": {
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851
+    },
+    "raw/red/runtime/hub/qf_process_scope.py": {
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097
+    },
+    "raw/red/runtime/hub/qf_research_cashflow.py": {
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493
+    },
+    "raw/red/runtime/hub/research_program_controller.py": {
+      "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "size_bytes": 50100
+    },
+    "raw/red/runtime/worker/qf_freqtrade_candidate_health.py": {
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601
+    },
+    "raw/red/runtime/worker/qf_freqtrade_candidate_observation.py": {
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088
+    },
+    "raw/red/runtime/worker/qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    "raw/red/runtime/worker/qf_freqtrade_cost_consumer.py": {
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    },
+    "raw/red/runtime/worker/qf_freqtrade_runtime_binding.py": {
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830
+    },
+    "raw/red/runtime/worker/qf_freqtrade_staged_upgrade.py": {
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603
+    },
+    "raw/red/runtime/worker/qf_native_execution_artifact.py": {
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "size_bytes": 14386
+    },
+    "raw/red/runtime/worker/qf_native_execution_contract.py": {
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851
+    },
+    "raw/red/runtime/worker/qf_process_scope.py": {
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097
+    },
+    "raw/red/runtime/worker/qf_research_cashflow.py": {
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493
+    },
+    "raw/red/tests/test_freqtrade_cost_consumer.py": {
+      "sha256": "af30c647d5f31c061826fa7ad31e0e24346ba580dfc758cf9874e542c3b56cbe",
+      "size_bytes": 73462
+    },
+    "raw/red/tests/test_native_cost_result_custody.py": {
+      "sha256": "48fb0b1a5290b1fc3d33deb9c937b561100c56db952ab50d546eadf17d019fdf",
+      "size_bytes": 23734
+    },
+    "raw/red/tests/test_process_scope_exit.py": {
+      "sha256": "1638c51783c1913c90ede121063cb96a83ff9aa9c81d93c5f3fd8df84d36b1d4",
+      "size_bytes": 13548
+    },
+    "raw/sitecustomize.py": {
+      "sha256": "f8b1ee9d566a73a3899a4e64b3636efd0b612bbc9b3e9bfa4c4fa99a0b956e80",
+      "size_bytes": 2108
+    },
+    "raw/snapshot/runtime/hub/freqtrade-cost-v2/qf_native_cashflow_v2.py": {
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "size_bytes": 10552
+    },
+    "raw/snapshot/runtime/hub/freqtrade-cost-v2/qf_native_execution_contract.py": {
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "size_bytes": 19283
+    },
+    "raw/snapshot/runtime/hub/native_cost_result_custody.py": {
+      "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "size_bytes": 18603
+    },
+    "raw/snapshot/runtime/hub/native_execution_result_custody.py": {
+      "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "size_bytes": 7152
+    },
+    "raw/snapshot/runtime/hub/qf_freqtrade_candidate_health.py": {
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601
+    },
+    "raw/snapshot/runtime/hub/qf_freqtrade_candidate_observation.py": {
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088
+    },
+    "raw/snapshot/runtime/hub/qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    "raw/snapshot/runtime/hub/qf_freqtrade_cost_consumer.py": {
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    },
+    "raw/snapshot/runtime/hub/qf_freqtrade_runtime_binding.py": {
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830
+    },
+    "raw/snapshot/runtime/hub/qf_freqtrade_staged_upgrade.py": {
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603
+    },
+    "raw/snapshot/runtime/hub/qf_native_execution_artifact.py": {
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "size_bytes": 14386
+    },
+    "raw/snapshot/runtime/hub/qf_native_execution_contract.py": {
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851
+    },
+    "raw/snapshot/runtime/hub/qf_process_scope.py": {
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097
+    },
+    "raw/snapshot/runtime/hub/qf_research_cashflow.py": {
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493
+    },
+    "raw/snapshot/runtime/hub/research_program_controller.py": {
+      "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "size_bytes": 50100
+    },
+    "raw/snapshot/runtime/worker/qf_freqtrade_candidate_health.py": {
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601
+    },
+    "raw/snapshot/runtime/worker/qf_freqtrade_candidate_observation.py": {
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088
+    },
+    "raw/snapshot/runtime/worker/qf_freqtrade_core_maintenance.py": {
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    "raw/snapshot/runtime/worker/qf_freqtrade_cost_consumer.py": {
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    },
+    "raw/snapshot/runtime/worker/qf_freqtrade_runtime_binding.py": {
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830
+    },
+    "raw/snapshot/runtime/worker/qf_freqtrade_staged_upgrade.py": {
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603
+    },
+    "raw/snapshot/runtime/worker/qf_native_execution_artifact.py": {
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "size_bytes": 14386
+    },
+    "raw/snapshot/runtime/worker/qf_native_execution_contract.py": {
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851
+    },
+    "raw/snapshot/runtime/worker/qf_process_scope.py": {
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097
+    },
+    "raw/snapshot/runtime/worker/qf_research_cashflow.py": {
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493
+    },
+    "raw/snapshot/tests/test_freqtrade_cost_consumer.py": {
+      "sha256": "af30c647d5f31c061826fa7ad31e0e24346ba580dfc758cf9874e542c3b56cbe",
+      "size_bytes": 73462
+    },
+    "raw/snapshot/tests/test_native_cost_result_custody.py": {
+      "sha256": "48fb0b1a5290b1fc3d33deb9c937b561100c56db952ab50d546eadf17d019fdf",
+      "size_bytes": 23734
+    },
+    "raw/snapshot/tests/test_process_scope_exit.py": {
+      "sha256": "1638c51783c1913c90ede121063cb96a83ff9aa9c81d93c5f3fd8df84d36b1d4",
+      "size_bytes": 13548
+    },
+    "red-focused-result.json": {
+      "sha256": "646e37b4571be94f9bce5b616f6132cb83d2373b6ca517c89e255168894bf736",
+      "size_bytes": 9098
+    },
+    "red-focused-stderr.txt": {
+      "sha256": "6912a6bc9b15f1b61be74f26a981fc3ad886742ec9abee847a13006a1073b1b2",
+      "size_bytes": 18990
+    },
+    "red-focused-stdout.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "red-replay-stderr.txt": {
+      "sha256": "083de68904b1a973eecd2c7bc4cb3226ab4feaf4410fa996276d080fc8910c75",
+      "size_bytes": 2260
+    },
+    "red-replay-stdout.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "replay-focused.py": {
+      "sha256": "4002e43c4962f7afe29d20ea929ba815a1e529588b467a65c4b6a4d71ae1932b",
+      "size_bytes": 1947
+    },
+    "retry-focused.py": {
+      "sha256": "f063e7d7e37190e1796ab027855664d0a9efd3e0db81ab578d403431581d57f0",
+      "size_bytes": 1530
+    },
+    "run-review.py": {
+      "sha256": "1f157e74b798f26bca50fa50c40be8a82f801e7dac46a24f8a334465618f825d",
+      "size_bytes": 4432
+    }
+  },
+  "author_freeze_sha256": "24a8ddbff0a3009b285a2999385ba508c5d047cea5a60e4da4921c5a4f61385d",
+  "author_implementation_modified": false,
+  "created_at_utc": "2026-10-08T18:08:33.756415+00:00",
+  "deployment": false,
+  "economic_new_results": 0,
+  "financial_status": "HELD",
+  "findings": [],
+  "formal_acceptance": false,
+  "green": {
+    "successful": true,
+    "tests_run": 15
+  },
+  "independent": {
+    "compatibility": 8,
+    "node_negatives": 20,
+    "success": true,
+    "tests_run": 15
+  },
+  "input_drift": [],
+  "network_calls": 0,
+  "production_writes": 0,
+  "real_engine_or_Windows_proof": false,
+  "real_shared_recomputation_on_synthetic_SQLite": true,
+  "red": {
+    "errors": 0,
+    "failures": 16,
+    "tests_run": 15
+  },
+  "runtime_authorization": false,
+  "schema": "factory_cost_node_r2_independent_v1",
+  "source_pins": {
+    "runtime/hub/native_cost_result_custody.py": {
+      "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "size_bytes": 18603
+    },
+    "tests/test_native_cost_result_custody.py": {
+      "sha256": "48fb0b1a5290b1fc3d33deb9c937b561100c56db952ab50d546eadf17d019fdf",
+      "size_bytes": 23734
+    }
+  },
+  "verdict": "QUALIFIED_LIMITED_SOURCE_SCOPE"
+}

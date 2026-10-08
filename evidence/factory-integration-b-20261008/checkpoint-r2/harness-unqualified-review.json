@@ -1,0 +1,487 @@
+{
+  "schema": "qf_harness_candidate_install_independent_source_review_v1",
+  "verdict": "RETURN_TO_MAIN_FOR_NARROW_SOURCE_REPAIR",
+  "source_scope_qualified": false,
+  "blocking_findings": [
+    {
+      "priority": 2,
+      "id": "P2-NESTED-NONREGISTRY-DECLARATION",
+      "file": "runtime/worker/qf_harness_candidate_install.py",
+      "line": 495,
+      "title": "Nested hosted-Git dependency specs pass the non-registry source gate",
+      "description": "Actual _validate_lock accepts github:, gitlab:, bitbucket: and owner/repo nested dependency declarations in all three declaration fields; existing local npm-package-arg classifies all four as git. The resolved fields still use the exact official npm host and SHA512. This disproves completeness of the declaration source gate, not proof a real npm install fetched external sources.",
+      "minimal_repro": "raw/P2-nested-source-repro.json",
+      "expected": "Reject unsupported non-registry declaration before npm-ci",
+      "actual": "12 declaration cases accepted; return all_sources=HTTPS_NPM_REGISTRY_TARBALLS",
+      "repair": "Conservatively validate every declared spec against allowed registry ranges/tags and safe registry aliases; reject hosted Git shorthand and other non-registry source forms; retain URL/SRI/root checks and no widening."
+    },
+    {
+      "priority": 2,
+      "id": "P2-CLEANUP-FIRSTCAUSE-LOSS",
+      "file": "runtime/worker/qf_harness_candidate_install.py",
+      "line": 419,
+      "title": "Stream close failure overwrites first cause and skips durable stage receipt",
+      "description": "Actual _run_stage reaches stage_failed for exit1, calls whole-Job finish, then an OSError from stream.close escapes finally before evidence append and immutable receipt. Actual run_install returns generic CANDIDATE_INSTALL_FAILED_REDACTED and persists that as HELD first cause; launch exists but stage receipt is absent. Candidate remains HELD, so no READY escalation is asserted.",
+      "minimal_repro": "raw/P2-firstcause-repro.json",
+      "expected": "Preserve stage_failed and cleanup uncertainty in durable stage evidence",
+      "actual": "Generic first cause, empty stages, no node-version.receipt.json",
+      "repair": "Guard each stream close and other cleanup operations, preserve existing first cause, and append/persist stage evidence even when cleanup fails; retain HELD/no-retry and Job cleanup limits."
+    }
+  ],
+  "freeze_pin": {
+    "sha256": "82d8a07a3854f05c390a64f54bb36ea0299872657a3ff7b60184b52f4e716a21",
+    "size_bytes": 3791
+  },
+  "source_pins": [
+    {
+      "path": "runtime/worker/qf_harness_candidate_install.py",
+      "size_bytes": 38226,
+      "sha256": "4533b22d2ecb3b82a456138098f425555a9a023ddaa136fb90c3fb76a55a306e"
+    },
+    {
+      "path": "tests/test_harness_candidate_install.py",
+      "size_bytes": 25438,
+      "sha256": "ccd074acd4cc4f14bde1a7d5ad6154144a22919f3a27ee44b0907b18ff5804ae"
+    }
+  ],
+  "author_focused": {
+    "command": [
+      "/opt/homebrew/opt/python@3.13/bin/python3.13",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-p",
+      "test_harness_candidate_install.py",
+      "-v"
+    ],
+    "frozen_command_text": "python3 -B -m unittest discover -s tests -p test_harness_candidate_install.py -v",
+    "cwd": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+    "python_version": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+    "exit_code": 0,
+    "started_utc": "2026-10-08T09:19:26.565401+00:00",
+    "finished_utc": "2026-10-08T09:19:27.062273+00:00",
+    "raw_log": "raw/author-focused.log",
+    "log_pin": {
+      "sha256": "6bbd79ba32f10f4ffeda36435f1972cfc07ac3e34a0e3b1e990693297daa3571",
+      "size_bytes": 3532
+    },
+    "count": 21,
+    "environment_changes_child_only": {
+      "TMPDIR": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw/tmp",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONPATH": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw",
+      "INSTALL_REVIEW_ROOT": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1"
+    },
+    "native_Windows_actual_install_model_proof": false
+  },
+  "independent_run": {
+    "command": [
+      "/opt/homebrew/opt/python@3.13/bin/python3.13",
+      "-B",
+      "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw/independent.py"
+    ],
+    "cwd": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+    "exit_code": 0,
+    "started_utc": "2026-10-08T09:26:22.593678+00:00",
+    "finished_utc": "2026-10-08T09:26:22.998636+00:00",
+    "log": "raw/independent.log",
+    "log_pin": {
+      "sha256": "4ef4d19a64df2e6694c9a27ae35b2b56277a61cbdfb0e2339f6006edb8166319",
+      "size_bytes": 1867
+    }
+  },
+  "independent_checks": {
+    "tests_run": 12,
+    "successful": true,
+    "observations": {
+      "typed_claim_params": {
+        "rejected_before_write": 48
+      },
+      "package_auth": {
+        "missing_own_source_or_assets": 4,
+        "casefold_duplicate_refused": true,
+        "duplicate_pointer_key_refused": true
+      },
+      "stage_gate_drift": {
+        "tool_package_lease_drift_rejected": true
+      },
+      "lock_changed_after_ci": {
+        "first_cause": "lock_changed",
+        "CLI_not_run": true
+      },
+      "actual_tarball_checks": {
+        "actual_fixture_bytes_hashed_not_mock_digest": true,
+        "mismatch_and_symlink_refused": true,
+        "official_tarball_not_downloaded": true
+      },
+      "READY_recovery": {
+        "rehash_no_command": true,
+        "unowned_extra_file_held_no_repair": true
+      },
+      "source_path_escape": {
+        "symlink_asset_parent_and_nested_locations_refused": true
+      },
+      "P2_firstcause": {
+        "reproduction_is_defect_not_GO": true,
+        "returned": {
+          "contract": "qf-harness-candidate-install-20261008-v1",
+          "status_ok": false,
+          "phase": "HELD_NO_AUTORETRY",
+          "candidate": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw/tmp/tmps9vk29l1/maintenance/candidate",
+          "read_only": false,
+          "production_read_only": true,
+          "no_model_call": true,
+          "research_only": true,
+          "trading_forbidden": true,
+          "candidate_directory_modified": true,
+          "stages": [],
+          "max_seconds": 600,
+          "attempts_allowed": 1,
+          "autoretry": false,
+          "production_routing_modified": false,
+          "formal_freqtrade_default_modified": false,
+          "global_temp_modified": false,
+          "global_path_modified": false,
+          "old_dsh_replaced": false,
+          "profile_initialization_invoked": false,
+          "web_boot_invoked": false,
+          "result_accepted": false,
+          "network_sandbox": "NOT_CLAIMED_WINDOWS_JOB_IS_PROCESS_CONTAINMENT_ONLY",
+          "failure_stage": "node-version",
+          "package_manifest_identity": "a52f5ea22ab3128af19a8e9df1b14f23c3019136f5d9e243fb8b8039a316bb65",
+          "tools": {
+            "node": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw/tmp/tmps9vk29l1/nodejs/node.exe",
+            "npm_cli": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw/tmp/tmps9vk29l1/nodejs/node_modules/npm/bin/npm-cli.js",
+            "npm_version": "10.9.3",
+            "existing_dsh_version": "0.1.5-rc.1"
+          },
+          "claim_id_sha256": "8ac6e4bb9b54d3fe7cb1823694feeb21852a7c258e702df107f264ccf62a1ffd",
+          "generation_sha256": "292ccbc8418a0e2968423b14b290ffca9cc09a6b22e60cfb46d85bd6d61483df",
+          "child_environment_keys": [
+            "APPDATA",
+            "CI",
+            "DSH_HOME",
+            "HOME",
+            "LOCALAPPDATA",
+            "NO_COLOR",
+            "PATH",
+            "PATHEXT",
+            "SystemRoot",
+            "TEMP",
+            "TMP",
+            "USERPROFILE",
+            "WINDIR",
+            "npm_config_audit",
+            "npm_config_cache",
+            "npm_config_fetch_retries",
+            "npm_config_fund",
+            "npm_config_globalconfig",
+            "npm_config_ignore_scripts",
+            "npm_config_registry",
+            "npm_config_userconfig"
+          ],
+          "first_cause": "CANDIDATE_INSTALL_FAILED_REDACTED"
+        },
+        "held_intent": {
+          "at_utc": "2026-10-08T09:26:22.974937+00:00",
+          "contract": "qf-harness-candidate-install-20261008-v1",
+          "failure_stage": "node-version",
+          "first_cause": "CANDIDATE_INSTALL_FAILED_REDACTED",
+          "stages": [],
+          "status": "HELD_NO_REPAIR_OR_REINSTALL"
+        },
+        "expected_primary": "stage_failed",
+        "actual_primary": "CANDIDATE_INSTALL_FAILED_REDACTED",
+        "stage_launch_persisted": true,
+        "stage_receipt_exists": false,
+        "whole_job_finish_calls": 1,
+        "native_process_started": false,
+        "fixture_exitcode": 1,
+        "stream_close_failure": "OSError",
+        "whole_job_proof_at_cleanup": {
+          "schema": "qf_process_scope_exit_v1",
+          "platform": "windows_job",
+          "tree_exit_confirmed": false,
+          "containment_established": true,
+          "active_processes": null,
+          "close_succeeded": true,
+          "status": "UNKNOWN"
+        }
+      },
+      "lock_URL_integrity": {
+        "negative_cases": 10,
+        "duplicate_JSON_key_rejected": true
+      },
+      "P2_nested_sources": {
+        "accepted_nonregistry_declarations": 12,
+        "cases": [
+          {
+            "field": "dependencies",
+            "spec": "github:example/dependency",
+            "accepted_review": {
+              "sha256": "51c729929be7f663e244f368360dad6235ef1653b038ef5ac137de2261cd8299",
+              "bytes": 684,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "dependencies",
+            "spec": "gitlab:example/dependency",
+            "accepted_review": {
+              "sha256": "c75dcf37014604e7496a5077f665639ac486c0ff6c04aca8c43cb9a1102e16ad",
+              "bytes": 684,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "dependencies",
+            "spec": "bitbucket:example/dependency",
+            "accepted_review": {
+              "sha256": "993d430a4850e91bbbf7b14931a8fdb800911e0cee9c30600ef9837a4896021d",
+              "bytes": 687,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "dependencies",
+            "spec": "example/dependency",
+            "accepted_review": {
+              "sha256": "07f4de99438b434b1bf776e90b0eadf667f8c40af01e35ea965af9118b9e4e3a",
+              "bytes": 677,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "optionalDependencies",
+            "spec": "github:example/dependency",
+            "accepted_review": {
+              "sha256": "cd0f3598630979624397673f47aaab66b1fef8093745c4fc0d3d5dcb4de33f76",
+              "bytes": 692,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "optionalDependencies",
+            "spec": "gitlab:example/dependency",
+            "accepted_review": {
+              "sha256": "818100f1f4b78814c4b5372ebc54e6be851b27713617e1c37b1ee2359fb37428",
+              "bytes": 692,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "optionalDependencies",
+            "spec": "bitbucket:example/dependency",
+            "accepted_review": {
+              "sha256": "b99c0449c623ad1bcf6c51949e227e1df8afe74d931fe3144e64c54f49fe0428",
+              "bytes": 695,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "optionalDependencies",
+            "spec": "example/dependency",
+            "accepted_review": {
+              "sha256": "2e82a1482a88382ee01eb35585da6aefa668a98c03c5c227b141850763404f30",
+              "bytes": 685,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "peerDependencies",
+            "spec": "github:example/dependency",
+            "accepted_review": {
+              "sha256": "522de304c0f7591d25236d29daf84834b93501565875fd8ffcc869407ba66c1a",
+              "bytes": 688,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "peerDependencies",
+            "spec": "gitlab:example/dependency",
+            "accepted_review": {
+              "sha256": "f191efce9096af66ed699bd3a18e9aa4ef3095e273f2d18839cfd6e732d80296",
+              "bytes": 688,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "peerDependencies",
+            "spec": "bitbucket:example/dependency",
+            "accepted_review": {
+              "sha256": "c25d15fcb0017a0d971be8509659c02258e59e8d284d2311f381f5b0f0c37054",
+              "bytes": 691,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          },
+          {
+            "field": "peerDependencies",
+            "spec": "example/dependency",
+            "accepted_review": {
+              "sha256": "89aec85015b0ea5d1e2f3a83c7a5e7bd8cc249c4e767e517a1539dcbc8fb74d9",
+              "bytes": 681,
+              "package_count": 2,
+              "root_integrity": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+              "all_sources": "HTTPS_NPM_REGISTRY_TARBALLS",
+              "all_integrities": "CANONICAL_SHA512",
+              "lockfile_version": 3
+            }
+          }
+        ]
+      },
+      "actual_scope_callee_synthetic_kernel": {
+        "signatures": [
+          "launch(self, argv, **kwargs)",
+          "finish(self, timeout=2.0)"
+        ],
+        "actual_launch_finish_code": true,
+        "CREATE_NO_WINDOW_plus_CREATE_SUSPENDED": true,
+        "only_owned_Job_terminated": true,
+        "calls": [
+          [
+            "assign",
+            31
+          ],
+          [
+            "resume_owned_root",
+            999
+          ],
+          [
+            "terminate_owned_job",
+            31
+          ],
+          [
+            "query_owned_job",
+            31
+          ],
+          [
+            "close_owned_job",
+            31
+          ]
+        ],
+        "native_Windows_proof": false
+      },
+      "bounded_runner_normal_error_path": {
+        "exit1_plus_unknown_cleanup_keeps_stage_failed": true,
+        "cleanup_le2": true,
+        "expired_deadline_rejected": true,
+        "global_TEMP_PATH_unchanged": true
+      }
+    },
+    "failures": [],
+    "errors": [],
+    "P2_reproduction_pass_is_not_source_GO": true
+  },
+  "offline_npm_parser": {
+    "command": [
+      "/opt/homebrew/bin/node",
+      "-e",
+      "const npa=require('/opt/homebrew/lib/node_modules/npm/node_modules/npm-package-arg');\nconst meta=require('/opt/homebrew/lib/node_modules/npm/node_modules/npm-package-arg/package.json');\nfor(const spec of ['github:example/dependency','gitlab:example/dependency','bitbucket:example/dependency','example/dependency']){\n const r=npa.resolve('escape',spec); console.log(JSON.stringify({spec,type:r.type,host:r.hosted?.type,parser:meta.version,node:process.version}));}"
+    ],
+    "cwd": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1",
+    "exit_code": 0,
+    "started_utc": "2026-10-08T09:26:22.999146+00:00",
+    "finished_utc": "2026-10-08T09:26:23.179990+00:00",
+    "log": "raw/offline-npm-spec-parser.log",
+    "log_pin": {
+      "sha256": "c709275f7a8d17d8abdd66af131815657db90a1c285a2c6e574cdef503a7cd78",
+      "size_bytes": 407
+    }
+  },
+  "input_drift": [],
+  "snapshot_drift": [],
+  "python_version": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "candidate_package": "@deepseek-ai/dsh@0.2.1-alpha.1",
+  "native_Windows_permission_Job_process_install_model_proof": false,
+  "actual_install_network_SSH_SDK_models_or_source_edits": false,
+  "Main_client_full_Git_Root_or_budget_reaudit": false,
+  "formal_acceptance": false,
+  "registry_consumption": false,
+  "production_adoption": false,
+  "software_installer_class_Owner_authorized": true,
+  "independent_financial_model_gates_retained": true,
+  "future_Worker154_staging_after153_native_recon": "MAIN_PLAN_ONLY_NOT_PERFORMED_OR_QUALIFIED",
+  "scope": "INSTALLER_SOURCE_ONLY_AND_DIRECT_DEPENDENCY_SIGNATURE_COMPATIBILITY",
+  "writes_only_under": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1",
+  "completed_utc": "2026-10-08T09:26:23.185467+00:00",
+  "additional_tools_check": {
+    "execution": {
+      "command": [
+        "/opt/homebrew/opt/python@3.13/bin/python3.13",
+        "-B",
+        "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1/raw/tools_check.py"
+      ],
+      "cwd": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-candidate-install-independent-r1",
+      "exit_code": 0,
+      "started_utc": "2026-10-08T09:28:04.175845+00:00",
+      "finished_utc": "2026-10-08T09:28:04.357122+00:00",
+      "log": "raw/tools-check.log",
+      "log_pin": {
+        "sha256": "0513f7b86c078320bcef6c4c4bad60eadc82cc6d32a6f11c7f8b2f6e329a18d7",
+        "size_bytes": 232
+      }
+    },
+    "outcome": {
+      "tests_run": 1,
+      "successful": true,
+      "failures": [],
+      "errors": []
+    },
+    "details": {
+      "actual_tools_function_not_stubbed": true,
+      "native_path_translation_and_routing_observation_doubled": true,
+      "actual_file_hashes_verified": 3,
+      "negative_cases": 6,
+      "native_ProgramFiles_Node_or_NPM_install_proof": false,
+      "network_or_install": false
+    }
+  },
+  "independent_total_methods": 13
+}

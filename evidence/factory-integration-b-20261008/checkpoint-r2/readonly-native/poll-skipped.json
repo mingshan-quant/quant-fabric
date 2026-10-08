@@ -1,0 +1,16 @@
+{
+  "schema": "factory-readonly-consumer-r2/1",
+  "observed_utc": "2026-10-08T18:33:23.591141+00:00",
+  "actual_trigger": "Main explicit original wrapper in ReadOnlyPaths qualification, not natural adoption",
+  "ledger_writable": false,
+  "database_writable": false,
+  "original_observer_sha256": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+  "whole_observer_executed": false,
+  "result": {
+    "economic_evidence_created": false,
+    "production_execution": false,
+    "status": "POLL_INTERVAL_NOT_DUE"
+  },
+  "formal_acceptance": false,
+  "new_economic_results": 0
+}

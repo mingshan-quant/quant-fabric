@@ -293,6 +293,65 @@ class PublicKeyTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_hardlink_failure_has_exact_metadata_and_never_starts_query(self):
+        evidence = {}
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory).resolve() / "powershell.exe"
+            binary.write_bytes(b"fixed binary fixture")
+            os.link(binary, binary.with_name("same-object.exe"))
+            before = binary.lstat()
+            with mock.patch.object(maintenance, "POWERSHELL", binary), \
+                 mock.patch.object(maintenance, "ProcessScope") as scope, \
+                 mock.patch.object(custody, "_read", side_effect=AssertionError("no content read")):
+                with self.assertRaisesRegex(custody.CustodyError, "hardlink_rejected"):
+                    maintenance._execute_query(time.monotonic() + 90, evidence)
+            scope.assert_not_called()
+        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_PHYSICAL_CUSTODY")
+        record = evidence["query_run"]
+        self.assertEqual(record["first_cause"], "hardlink_rejected")
+        self.assertIsNone(record["pid"])
+        self.assertIsNone(record["started_at_utc"])
+        self.assertEqual(record["validation"]["link_count"], 2)
+        self.assertEqual(record["validation"]["file_id"], before.st_ino)
+        self.assertFalse(record["validation"]["content_read"])
+        self.assertFalse(record["validation"]["content_read_attempted"])
+        self.assertFalse(record["validation"]["query_process_started"])
+        self.assertFalse(record["validation"]["hardlink_exception"])
+
+    def test_missing_executable_preserves_stage_without_install_inference(self):
+        evidence = {}
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory).resolve() / "missing.exe"
+            with mock.patch.object(maintenance, "POWERSHELL", binary), \
+                 mock.patch.object(maintenance, "ProcessScope") as scope:
+                with self.assertRaises(FileNotFoundError):
+                    maintenance._execute_query(time.monotonic() + 90, evidence)
+            scope.assert_not_called()
+        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_METADATA")
+        self.assertEqual(evidence["query_run"]["first_cause"], "REQUIRED_FILE_MISSING")
+        self.assertNotIn("snapshot", evidence)
+
+    def test_postread_custody_failure_keeps_content_read_unknown(self):
+        evidence = {}
+        with tempfile.TemporaryDirectory() as directory:
+            binary = Path(directory).resolve() / "powershell.exe"
+            binary.write_bytes(b"fixed binary fixture")
+            def postread_hold(*args):
+                self.assertEqual(binary.read_bytes(), b"fixed binary fixture")
+                raise custody.CustodyError("hardlink_rejected")
+            with mock.patch.object(maintenance, "POWERSHELL", binary), \
+                 mock.patch.object(maintenance, "ProcessScope") as scope, \
+                 mock.patch.object(custody, "_read", side_effect=postread_hold):
+                with self.assertRaisesRegex(custody.CustodyError, "hardlink_rejected"):
+                    maintenance._execute_query(time.monotonic() + 90, evidence)
+            scope.assert_not_called()
+        validation = evidence["query_run"]["validation"]
+        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_IDENTITY_READ")
+        self.assertTrue(validation["content_read_attempted"])
+        self.assertIsNone(validation["content_read"])
+        self.assertFalse(validation["content_validation_complete"])
+        self.assertIsNone(evidence["query_run"]["pid"])
+
     def query(self, code=0, known=True, close_error=False, raw=None):
         class BadClose(io.BytesIO):
             def close(self):

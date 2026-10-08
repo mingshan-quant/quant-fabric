@@ -1,0 +1,102 @@
+{
+  "schema": "private_native_diagnostic_r3_read_state_affected_review_v1",
+  "generated_at_utc": "2026-10-08T17:44:58.895426+00:00",
+  "verdict": "QUALIFIED_DIAG_R2_F1_READ_STATE_DELTA_ONLY",
+  "DIAG_R2_F1": "CLOSED_ON_EXACT_SOURCE_AND_ORIGINAL_COUNTEREXAMPLE",
+  "source_sha256": "40b04f30a012e372243d06f2c132d8b00162e42c9c91b0576dd1e862f02bd85d",
+  "tests_sha256": "e5b5b140abf91da4ced8749a21654f9339f344391f9214dc885ba8bf1d3f8f7d",
+  "script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+  "contract": "qf-windows-private-preflight-20261008-v2",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002",
+  "source_scope_qualified": true,
+  "source_scope_qualified_meaning": "Only private diagnostic read-state increment plus frozen unchanged private evidence; not snapshot155/package/publisher/native/Hermes acceptance",
+  "blocking_findings": [],
+  "exact_scope": {
+    "contract": "qf-windows-private-preflight-20261008-v2",
+    "stage": "READ_ONLY_PREFLIGHT",
+    "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002",
+    "node_id": "local-01",
+    "worker_token_sid": "S-1-5-18",
+    "powershell": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+    "tailscale_executable": "C:\\Program Files\\Tailscale\\tailscale.exe",
+    "target_local_user": "v1784",
+    "max_seconds": 90,
+    "queries": [
+      "Tailscale_sshd_services_and_fixed_executable_metadata",
+      "OpenSSH.Server_capability",
+      "Tailscale_version_status_current_node_projection",
+      "v1784_local_user_and_direct_administrator_membership",
+      "v1784_local_interactive_WTS_sessions",
+      "Tailscale_adapters",
+      "local_port_22_listeners",
+      "fixed_SSH_authorized_keys_and_ed25519_public_key",
+      "private_host_key_metadata_only"
+    ],
+    "read_only": true,
+    "no_model_call": true,
+    "research_only": true,
+    "trading_forbidden": true,
+    "state_changes": false,
+    "authentication_or_private_key_content_read": false,
+    "tailscale_login": false,
+    "install": false,
+    "external_connection_test": false
+  },
+  "scope_and_supporting_sources_unchanged": true,
+  "verification": {
+    "author_focused_tests": 2,
+    "independent_fresh_affected_cases": 4,
+    "original_independent_cases": 13,
+    "unaffected_cases_reused_not_rerun": 9,
+    "all_assertions_pass": true,
+    "old_r2_and_original_review_unchanged": true,
+    "inputs_unchanged": true,
+    "audit": {
+      "outside_write_attempts": [],
+      "forbidden_runtime_attempts": []
+    }
+  },
+  "read_state_semantics": {
+    "preexisting_hardlink": [
+      false,
+      false,
+      false
+    ],
+    "read_attempt_error_or_postread_hold": [
+      null,
+      true,
+      false
+    ],
+    "validated_read_success": [
+      true,
+      true,
+      true
+    ],
+    "order": [
+      "content_read",
+      "content_read_attempted",
+      "content_validation_complete"
+    ]
+  },
+  "native002_status": "NOT_TESTED_MAIN_ORIGINAL_HUB_CHAIN_REQUIRED",
+  "old_commit6436": "PRESERVED_NOT_REOPENED",
+  "worker155_package_publisher_review": "SEPARATE_NEXT_STEP_IF_FIXED_INPUTS_AVAILABLE",
+  "private_installation_login_services": "UNKNOWN_NO_NEW_NATIVE_RETURN",
+  "WinVerifyTrust_or_new_trust_exception_added": false,
+  "fallback_or_new_rights": false,
+  "generic_custody_changed": false,
+  "reviewer_source_edits": false,
+  "real_network_Windows_or_paid_calls": false,
+  "new_task_dispatched": false,
+  "install_login_or_private_key_read": false,
+  "Hermes_signed": false,
+  "formal_research_activation_authorized": false,
+  "private_branch_not_Source_cost_prerequisite": true,
+  "evidence": {
+    "inputs": "input-manifest.json",
+    "cases": "raw-affected-cases.json",
+    "lineage": "reused-case-lineage.json",
+    "focused_author": "author-focused-tests.log"
+  }
+}

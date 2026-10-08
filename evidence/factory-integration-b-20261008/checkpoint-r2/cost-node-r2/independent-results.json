@@ -1,0 +1,732 @@
+{
+  "errors": [],
+  "failures": [],
+  "new_checks": [
+    "test_boolean_true_nodes_are_not_default_compatibility",
+    "test_real_shared_arithmetic_replay_receipt_node_and_claim_binding",
+    "test_result_envelope_never_uses_result_stored_as"
+  ],
+  "observations": {
+    "actual_cashflow_report": {
+      "cashflow": {
+        "accounting_basis": "economic_price_legs_not_futures_wallet_debits",
+        "builder_side": true,
+        "canonical_sha256": "edfe5f5777eb470312d13d9eb688a9c6e0bb9de760099fe6909e1b2234bdab37",
+        "complete": true,
+        "contract": {
+          "amount_semantics": "freqtrade_base_currency",
+          "evidence_class": "development",
+          "export_order_profile": "native_bt_data_columns_minified",
+          "fee_rate_per_leg": "0.001",
+          "freqtrade_version": "2026.9",
+          "funding_basis": "native_signed_trade_aggregate_positive_income_added_once",
+          "market_type": "futures",
+          "max_trades": 10000,
+          "position_model": "single_entry_single_exit",
+          "preregistered_stress": {
+            "additional_fee_rate": "0.0002",
+            "adverse_funding_rate_once": "0.0001",
+            "close_slippage_rate": "0.001",
+            "open_slippage_rate": "0.001",
+            "registration_id": "SYNTHETIC_NOT_ACCEPTED"
+          },
+          "schema": "cashflow_evidence_v2",
+          "slippage": {
+            "close_rate": "0.0005",
+            "open_rate": "0.0005"
+          },
+          "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+          "stake_currency": "USDT"
+        },
+        "contract_sha256": "3194708ce39b8f8590a792cc17e3715442d23ce6e0a4e1ead61f759ce31b7442",
+        "count": {
+          "declared": 1,
+          "emitted": 1,
+          "observed": 1,
+          "transactions": 5
+        },
+        "custody": "EXTERNAL_SOURCE_TASK_ARCHIVE_BINDING_REQUIRED",
+        "errors": [],
+        "evidence_class": "development",
+        "export_order_profile": "native_bt_data_columns_minified",
+        "formal_acceptance": false,
+        "funding_basis": "native_signed_trade_aggregate_positive_income_added_once",
+        "implementation_version": "2.0.0-candidate",
+        "independent_acceptance": false,
+        "input_sha256": "03ce753a380a2456b5a5c3ceab73bb1c5283005be0d232ea4c17ebf1b782e3e4",
+        "legacy_arithmetic_sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+        "legacy_contract_reinterpreted": false,
+        "legacy_fields_preserved": true,
+        "legacy_risk_estimates_authoritative_for_cashflows": false,
+        "live_trading_authorized": false,
+        "native_profit_abs_tolerance": "0.0000001",
+        "oos_promotion_eligible": false,
+        "preregistration_verification": "task_assertion_only_not_independently_verified",
+        "qualification": "CANDIDATE_ARITHMETIC_ONLY_NOT_ECONOMIC_ADMISSION",
+        "reconciliation": {
+          "aggregate_agrees": true,
+          "all_trades_agree": true,
+          "native_aggregate_delta": "0"
+        },
+        "runtime_execution": "NOT_AUTHENTICATED_BY_PURE_CHECK",
+        "schema": "cashflow_evidence_v2",
+        "slippage_basis": "task_assumed_adverse_rate_times_exported_leg_notional_not_measured_slippage",
+        "source": {
+          "backtesting_sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+          "exchange_sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+          "freqtrade_version": "2026.9",
+          "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+          "trade_model_sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+        },
+        "stake_export_rounding_quantum": "0.00000001",
+        "stake_notional_tolerance_basis": "native_8dp_half_quantum_times_leverage_only",
+        "status": "VALID",
+        "strategy": "SyntheticOnly",
+        "stress_basis": "alternative_to_baseline_slippage_incremental_costs_from_native_net",
+        "totals": {
+          "close_notional": "110",
+          "fee_close": "0.11",
+          "fee_open": "0.1",
+          "fees": "0.21",
+          "funding_pnl": "0",
+          "native_profit_abs": "9.79",
+          "native_reconciliation_delta": "0",
+          "net_after_slippage": "9.685",
+          "open_notional": "100",
+          "price_pnl": "10",
+          "reconstructed_net_profit": "9.79",
+          "slippage_close": "0.055",
+          "slippage_cost": "0.105",
+          "slippage_open": "0.05",
+          "stress_additional_fee": "0.042",
+          "stress_adverse_funding": "0.01",
+          "stress_net": "9.528",
+          "stress_slippage_close": "0.11",
+          "stress_slippage_open": "0.1"
+        },
+        "trades": [
+          {
+            "amount_base": "1",
+            "amount_semantics": "freqtrade_base_currency_no_contract_or_leverage_multiplier",
+            "close_notional": "110",
+            "close_rate": "110",
+            "close_timestamp": 946692000000,
+            "contract_size": null,
+            "direction": "long",
+            "fee_close": "0.11",
+            "fee_close_rate": "0.001",
+            "fee_open": "0.1",
+            "fee_open_rate": "0.001",
+            "funding_cashflow": "0",
+            "gross_price_pnl": "10",
+            "leverage": "1",
+            "native_profit_abs": "9.79",
+            "native_reconciliation_delta": "0",
+            "native_reconciliation_ok": true,
+            "net_after_slippage": "9.685",
+            "open_notional": "100",
+            "open_rate": "100",
+            "open_timestamp": 946688400000,
+            "pair": "BTC/USDT:USDT",
+            "reconstructed_net_profit": "9.79",
+            "slippage_close": "0.055",
+            "slippage_open": "0.05",
+            "stake_amount": "100",
+            "stake_notional_delta": "0",
+            "stake_notional_tolerance": "0.000000005",
+            "stress_additional_fee": "0.042",
+            "stress_adverse_funding": "0.01",
+            "stress_net": "9.528",
+            "stress_slippage_close": "0.11",
+            "stress_slippage_open": "0.1",
+            "trade_index": 0
+          }
+        ],
+        "transactions": [
+          {
+            "cashflow": "-100",
+            "currency": "USDT",
+            "kind": "open_price",
+            "timestamp": 946688400000,
+            "trade_index": 0
+          },
+          {
+            "cashflow": "-0.1",
+            "currency": "USDT",
+            "kind": "open_fee",
+            "timestamp": 946688400000,
+            "trade_index": 0
+          },
+          {
+            "cashflow": "110",
+            "currency": "USDT",
+            "kind": "close_price",
+            "timestamp": 946692000000,
+            "trade_index": 0
+          },
+          {
+            "cashflow": "-0.11",
+            "currency": "USDT",
+            "kind": "close_fee",
+            "timestamp": 946692000000,
+            "trade_index": 0
+          },
+          {
+            "cashflow": "0",
+            "currency": "USDT",
+            "kind": "funding_aggregate",
+            "timestamp": null,
+            "trade_index": 0
+          }
+        ],
+        "valid": true,
+        "validity_scope": "arithmetic_reconciliation_not_historical_funding_data_completeness"
+      },
+      "cashflow_qualification": "CANDIDATE_MINIFIED_NATIVE_ARITHMETIC_NOT_ECONOMIC_ADMISSION",
+      "checks": {
+        "balance_agreement": {
+          "quality": "MATCH"
+        },
+        "requested_dimensions": {
+          "quality": "MATCH"
+        },
+        "resolved_settings": {
+          "quality": "MATCH"
+        },
+        "result_binding": {
+          "quality": "MATCH"
+        },
+        "runtime_version_consistency_only": {
+          "quality": "MATCH"
+        },
+        "strategy_bytes_and_metadata": {
+          "quality": "MATCH"
+        },
+        "time_units_and_windows": {
+          "quality": "MATCH"
+        },
+        "trade_dimensions": {
+          "quality": "MATCH"
+        }
+      },
+      "custody": "EXTERNAL_SOURCE_TASK_ARCHIVE_BINDING_REQUIRED",
+      "data_coverage": "NOT_PROVEN_BY_EXPORT_BOUNDARIES",
+      "execution_contract": {
+        "backtesting_sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+        "cashflow_schema": "cashflow_evidence_v2",
+        "exchange_sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+        "freqtrade_version": "2026.9",
+        "freqtradebot_sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294",
+        "schema": "qf_native_execution_contract_v3",
+        "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+        "trade_model_sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+      },
+      "fee_observation": "RECONCILED_MINIFIED_NATIVE_LEGS",
+      "formal_acceptance": false,
+      "observed": {
+        "configured_max": 4,
+        "configured_stake": "100",
+        "market_window_ms": [
+          946684800000,
+          946857600000
+        ],
+        "pair_capped_max": 1,
+        "pairs": [
+          "BTC/USDT:USDT"
+        ],
+        "requested_balance_cli_float": "1000.0",
+        "requested_window_ms": [
+          946684800000,
+          946857600000
+        ],
+        "run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "run_window_seconds": [
+          946684900,
+          946684901
+        ],
+        "runtime_version": "2026.9",
+        "starting_balance": "1000",
+        "trade_observation": "TRADES_PRESENT",
+        "window_relation": "BOUNDARIES_EQUAL"
+      },
+      "runtime_execution": "NOT_AUTHENTICATED_BY_THIS_PURE_CHECK"
+    },
+    "anti_wrapper_selfauthority": {
+      "body_descriptors_and_input_wrapper_are_not_authority": true,
+      "missing_canonical_source_cannot_be_replaced_by_wrapper_stored": true
+    },
+    "boolean_true_nodes": [
+      {
+        "bad_node": true,
+        "db_unchanged": true,
+        "location": "attestation",
+        "reject": "native_execution_custody:versioned_result_node",
+        "single_node_change": true,
+        "status": "success",
+        "valid_baseline_real_recompute": true
+      },
+      {
+        "bad_node": true,
+        "db_unchanged": true,
+        "location": "lineage",
+        "reject": "native_execution_custody:versioned_result_node",
+        "single_node_change": true,
+        "status": "success",
+        "valid_baseline_real_recompute": true
+      },
+      {
+        "bad_node": true,
+        "db_unchanged": true,
+        "location": "attestation",
+        "reject": "native_execution_custody:versioned_result_node",
+        "single_node_change": true,
+        "status": "partial",
+        "valid_baseline_real_recompute": true
+      },
+      {
+        "bad_node": true,
+        "db_unchanged": true,
+        "location": "lineage",
+        "reject": "native_execution_custody:versioned_result_node",
+        "single_node_change": true,
+        "status": "partial",
+        "valid_baseline_real_recompute": true
+      }
+    ],
+    "canonical_drift_negatives": {
+      "role_node_manifest_changes_refused": 7,
+      "selfhash_updates_not_authority": true
+    },
+    "narrow_patch": {
+      "single_result_node_require_only_AST_change": true,
+      "v1_body_identity_preserved": true
+    },
+    "own_result_history_recovery": {
+      "later_claim_does_not_replace_original": true,
+      "no_post_result_receipt_exception": true,
+      "same_or_after_result_receipts_refused": true
+    },
+    "preserved_scope": {
+      "actual_new_branch_Decimal_classifier_only_no_grant": true,
+      "future36_pin_binding_not_a_source_review_prerequisite": true,
+      "legacy_v1_body_unchanged": true,
+      "shared_artifact_R3_cost_bytes_exact": true
+    },
+    "raw_and_tree": {
+      "actual_inbox_tamper_refused": true,
+      "bodywrapper_does_not_replace_inbox": true,
+      "self_rehashed_and_bound_live_tree_still_refused_by_real_shared_callee": true
+    },
+    "real_lower_call_positive": {
+      "DB_bytes_unchanged_by_consumer": true,
+      "actual151_package_plus_original_shared_math": true,
+      "actual_recompute_calls": 2,
+      "actual_settle_calls": 1,
+      "canonical_synthetic_SQLite_real_reads": true,
+      "not_live_attestation_or_Hermes_signature": true,
+      "not_mock_GO": true
+    },
+    "real_shared_count": {
+      "db_unchanged": true,
+      "not_mock_return": true,
+      "recompute_v2": 2,
+      "replay_equal": true,
+      "row_and_claim_bound_to_local01": true,
+      "settle_produced": 1
+    },
+    "result_node_negatives": [
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": "OTHER_NODE",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": null,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": "",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": false,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": "OTHER_NODE",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": null,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": "",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": false,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "success",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": "OTHER_NODE",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": null,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": "",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "attestation",
+        "node": false,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": "OTHER_NODE",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": null,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": "",
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      },
+      {
+        "DB_unchanged": true,
+        "location": "lineage",
+        "node": false,
+        "only_node_changed": true,
+        "reject": "native_execution_custody:versioned_result_node",
+        "status": "partial",
+        "valid_baseline_recomputed": true
+      }
+    ],
+    "result_node_positive_compatibility": [
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": false,
+        "lineage_node_present": false,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "success",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": false,
+        "lineage_node_present": true,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "success",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": true,
+        "lineage_node_present": false,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "success",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": true,
+        "lineage_node_present": true,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "success",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": false,
+        "lineage_node_present": false,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "partial",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": false,
+        "lineage_node_present": true,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "partial",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": true,
+        "lineage_node_present": false,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "partial",
+        "upload_only_receipt_calls": 2
+      },
+      {
+        "DB_unchanged": true,
+        "actual_recompute_calls": 2,
+        "actual_settle_calls": 1,
+        "attestation_node_present": true,
+        "lineage_node_present": true,
+        "original_authority": {
+          "archive_basename": "backtest-result.zip",
+          "archive_sha256": "14950691952facfc227a85abdb13f506d8eac9712e5c2ae7b6f02f7b0bffe53a",
+          "claim_id": "SYNTHETIC-claim",
+          "observation_sha256": "28a46225127fd7c4a469c36d4416ad35330e9591adf2660f568c36b3730adc10",
+          "package_sha256": "12f8a60be626d494f7613c76342062add888cd5f4a0f89efc4e30446ed55367c",
+          "request_sha256": "0afbadc76ac670c2981f9e3d5745890d46d7adb6faa5193bffd96f8d154c9285",
+          "summary_sha256": "30a745139547ef6ca897aa1944ee0b6229f9556dcf4a179d7241eeadf2a43c0b",
+          "task_id": "SYNTHETIC-cost",
+          "window": [
+            946684899,
+            946684902
+          ],
+          "worker_generation": "SYNTHETIC-gen",
+          "worker_source_sha256": "bc45fd58478d637e2e2ce75164fcb6c4d256aa89ba3b220627339bacb71fd6ca",
+          "workspace": "D:\\quant-fabric\\freqtrade-runtime\\88fd022f3613341653e909073d4b4e1f6f4c05e177539f4cc54f22ca429a53a0"
+        },
+        "status": "partial",
+        "upload_only_receipt_calls": 2
+      }
+    ],
+    "stored_as_not_result_identity": {
+      "db_unchanged": true,
+      "envelope_and_lineage_substitution_rejected": true,
+      "receipt_identity_upload_calls_only": 2,
+      "result_upload_metadata_ignored": true
+    },
+    "summary_financial": {
+      "financial_formal_runtime_flags_true_refused": true,
+      "self_resigned_summary_not_original": true
+    },
+    "upload_result_identity": {
+      "result_identity_negatives": 3,
+      "result_is_envelope_not_upload": true,
+      "upload_guards_preserved": true,
+      "upload_negative_subcases": 16
+    },
+    "window_and_params": {
+      "claim_start_source_upload_report_result_endpoints_bound": true,
+      "controller_snapshot_params_fee_drift_not_canonical_authority": true
+    }
+  },
+  "retained_R1": [
+    "test_commandwindow_endpoints_and_selected_params_authenticate",
+    "test_positive_replay_real_lower_callees_not_mock_PASS",
+    "test_raw_inbox_bytes_and_live_tree_mutation_even_resigned_fail",
+    "test_receipts_must_precede_this_result_and_later_recovery_not_rebind",
+    "test_summary_self_resign_and_financial_scope_never_promote",
+    "test_task_node_manifest_and_receipt_role_drift_refused_after_selfhash_update",
+    "test_v1_body_shared_R3_and_controller_branch_classification_unchanged",
+    "test_wrapper_and_selfauthority_not_trust"
+  ],
+  "retained_R2": [
+    "test_narrow_patch_and_v1_function_identity",
+    "test_result_absent_correct_matrix_no_upload_identity",
+    "test_result_node_negative_matrix_actual_SQLite",
+    "test_upload_only_guards_remain_and_result_identity_not_receipt"
+  ],
+  "successful": true,
+  "tests_run": 15
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "factory-readonly-consumer-r2/execution/1",
+  "started_utc": "2026-10-08T18:45:13.062267+00:00",
+  "unit": "qf-factory-b-ro-due-20261008-184719",
+  "helper_sha256": "00314dfe02d1014c42fd6ef93536f73834dc84eb2e74738c68580345e6b5f170",
+  "qualified_method_manifest": "38101561705cb1339d1eb70910aa475543beb7f4bb691de6a78d06e4e6f3c380",
+  "argv": [
+    "/usr/bin/systemd-run",
+    "--system",
+    "--pipe",
+    "--wait",
+    "--collect",
+    "--quiet",
+    "--no-ask-password",
+    "--unit=qf-factory-b-ro-due-20261008-184719",
+    "--service-type=simple",
+    "--property=ReadOnlyPaths=/opt/quant-fabric/14_ledgers",
+    "--property=Restart=no",
+    "--property=RemainAfterExit=no",
+    "--property=KillMode=control-group",
+    "--property=SendSIGKILL=yes",
+    "--property=RuntimeMaxSec=45s",
+    "--property=TimeoutStartSec=2s",
+    "--property=TimeoutStopSec=1s",
+    "--property=MemoryMax=256M",
+    "--setenv=PYTHONDONTWRITEBYTECODE=1",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "-c",
+    "import hashlib;from pathlib import Path;p=Path('/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/verify_factory_readonly_consumer_due_r3.py');b=p.read_bytes();assert hashlib.sha256(b).hexdigest()=='00314dfe02d1014c42fd6ef93536f73834dc84eb2e74738c68580345e6b5f170';g={\"__name__\":\"__main__\",\"__file__\":str(p)};exec(compile(b,str(p),\"exec\"),g)"
+  ],
+  "natural_cycle": false,
+  "cleanup_errors": [],
+  "initial": {
+    "returncode": 0,
+    "stdout": "Type=simple\nRestart=no\nRuntimeMaxUSec=45s\nMainPID=200375\nControlGroup=/system.slice/qf-factory-b-ro-due-20261008-184719.service\nReadOnlyPaths=/opt/quant-fabric/14_ledgers\nKillMode=control-group\nLoadState=loaded\nActiveState=active\nInvocationID=17ba36476ab44a37827077cc5a4501c4\n",
+    "stderr": ""
+  },
+  "owned_cgroup": "/system.slice/qf-factory-b-ro-due-20261008-184719.service",
+  "returncode": 0,
+  "stop": {
+    "returncode": 5,
+    "stdout": "",
+    "stderr": "Failed to stop qf-factory-b-ro-due-20261008-184719.service: Unit qf-factory-b-ro-due-20261008-184719.service not loaded.\n"
+  },
+  "client_returncode": 0,
+  "after": {
+    "returncode": 0,
+    "stdout": "MainPID=0\nResult=success\nExecMainCode=0\nExecMainStatus=0\nControlGroup=\nLoadState=not-found\nActiveState=inactive\nSubState=dead\n",
+    "stderr": ""
+  },
+  "cgroup_after": "MISSING",
+  "cleanup_verified": true,
+  "finished_utc": "2026-10-08T18:45:52.640793+00:00",
+  "evidence_success": true
+}

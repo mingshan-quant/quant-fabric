@@ -1,0 +1,15 @@
+{
+  "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+  "started_utc": "2026-10-08T18:06:27.548074+00:00",
+  "package_sha256": "f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307",
+  "manifest_sha256": "706eaeff72cb2224a8a1a55a1029bd737280af6432334fd5b1116d8616bfebd8",
+  "source_hash": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+  "baseline_generation": "561281d8f2fe4a498b0134e040da78a4",
+  "baseline_heartbeat": "2026-10-08T18:05:20.972298+00:00",
+  "review_sha256": "aa5371b984712cbf4f67b38d84bebab60cd1f3670b45ef6f341a58786e7b553e",
+  "scope": "fixed_zero_model_readonly_two_tasks_only",
+  "formal_hermes_acceptance": false,
+  "research_default_switched": false,
+  "new_economic_results": 0,
+  "finished_utc": "2026-10-08T18:06:27.633137+00:00"
+}

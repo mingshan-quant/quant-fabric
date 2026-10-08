@@ -19,11 +19,42 @@ It does not sign Hermes acceptance, change main, or grant research execution.
 
 ## Current Evidence Scope
 
+The items in `source-index-r1.json` are the earlier immutable checkpoint,
+not current deployment status. Later evidence is recorded separately in
+`checkpoint-r2`, the fresh live-context file and the stage return.
+
+- Worker154 R3 was actually published and activated. Its two original tasks
+  returned through canonical claim/fence: snapshot001 completed with zero
+  returned bodies and incomplete coverage; private001 was HELD before launch.
+  Both originals and original paid consumption remain unchanged.
+- Exact Worker155/v2/002 has limited source/package/publication qualification;
+  its original CAS publisher completed on 2026-10-08 18:06:27 UTC. A real
+  18:07:45 heartbeat binds version155, client SHA `42334fae...`, and a new
+  generation. Both fixed zero-model tasks are registered; their subsequent
+  claim/result status must be taken from the native stage evidence, not this
+  paragraph. Research default and financial acceptance remain unchanged.
+- Snapshot R4 qualification permits only three exact reviewed Markdown bodies.
+  Unknown files, drift and hardlinks remain HELD; generic reviewed JSON is not
+  qualified. The private diagnostic reports metadata/read uncertainty without
+  granting a hardlink exception or claiming Windows service/login success.
+- Cloud R3 closes the final canonical/shared drift counterexamples in a limited
+  source review. Its original GitHub-to-Hub receipt is
+  `STAGED_VERIFIED_NOT_ACCEPTED`, not deployment or signature. Cloud actually
+  received `CLOUD_LIVE_CONTEXT_OBSERVED_B1.json`; the new readonly entry and
+  create-only staging transaction remain its separate implementation scope.
+- The result-node R2 repair now has independent limited source qualification.
+  Present invalid node fields reject, absent optional fields retain compatible
+  behavior. Synthetic cost recalculation is not a new economic result.
+- Storage budget helpers remain unadopted. No native 2GB/business-day cap or
+  sustainable research throughput is claimed. No Dots receipt is invented.
+
+## Historical Checkpoint R1
+
 - Cloud R2 `37e2e9159efd00a8ce901f93053faece14a31808`: 16 files,
   164232 bytes. Bounded review closes three earlier findings, but final
   canonical/shared source drift still blocks runtime qualification.
   See `cloud-r2-independent`; the original Cloud received the counterexample.
-- Worker154 R3 is a built, UNPUBLISHED read-only maintenance candidate.
+- At R1 freeze, Worker154 R3 was a built, UNPUBLISHED maintenance candidate.
   Two fixed scopes use the original claim/lease/finalizer; they do not run a
   model or economic engine. Actual activation and Windows result are separate.
 - Project D storage budget pure-interface review is qualified. No actual

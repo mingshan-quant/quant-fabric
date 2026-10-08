@@ -1,0 +1,84 @@
+{
+  "F3_closure": {
+    "05": "CLOSED_BEFORE_VERIFIED_RESOLVE_RETURN",
+    "06": "CLOSED_BEFORE_VERIFIED_RESOLVE_RETURN_AFTER_ACTOR_MODULE_IMPORTS",
+    "15": "CLOSED_BEFORE_VERIFIED_RESOLVE_RETURN_AFTER_ACTOR_MODULE_IMPORTS"
+  },
+  "actual40_no_drift_CURRENT20_control": true,
+  "actual_canonical24_baseline_preserved": true,
+  "candidate_modifications": 0,
+  "custody_bytes": 104995,
+  "custody_files": 9,
+  "deployment_acceptance": false,
+  "economic_acceptance": false,
+  "engine_runs": 0,
+  "financial_status_changed": false,
+  "fixed_input_postcheck_exact": true,
+  "formal_acceptance": false,
+  "genuine_signed_scope_positive": "NOT_TESTED",
+  "governance_acceptance": false,
+  "head": "0b04b675f81485ccc4f2aad7cf7f1c57e32a3c39",
+  "hermes_signature": false,
+  "main_entry_integration_qualified": false,
+  "manifest_sha256": "fbec94e18e925fce85ab348796073d0b60d9995233f406a5c288bc34fccd79fe",
+  "metadata": "05b070f7132195c523418062a69ddf02479e77ff",
+  "migration_sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+  "model_calls": 0,
+  "namespace": "evidence/source-namespace-compat-r3-20261008",
+  "network_operations": 0,
+  "new_applicable_signed_namespace_scope_required_for_actual_use": true,
+  "old_signature_covers_changed_migration": false,
+  "original_mutation_bodies_unchanged": true,
+  "payload": "45cd6b4ab47c58f1d70b7a6f7b610e08569a4124",
+  "payment": false,
+  "production_execution": false,
+  "providers_called": 0,
+  "qq_calls": 0,
+  "r2_failure_evidence_unchanged": true,
+  "reused_limited_findings": {
+    "fresh_execution": false,
+    "ids": [
+      "F1",
+      "F2",
+      "F4"
+    ],
+    "r2_integrity_manifest_sha256": "4370ad21aa87d42663b3d13a9ae18547ef247bb748ecc081e1cde9cdc3c0435b",
+    "r2_result_sha256": "9f5c3878760b6f26e05779ac8d46c0c9b32453aca78fb1e994647fd17a4d5784",
+    "unchanged_guard_graph_loader_witness_AST": true
+  },
+  "runtime_trust_qualified": false,
+  "schema": "independent_cloud_namespace_r3_narrow_f3_closure",
+  "scope_limits": [
+    "ONLY_ORIGINAL_F3_05_06_15_AND_NO_DRIFT_UNSIGNED_REJECTION_CONTROLS",
+    "IN_PROCESS_BOUNDED_READ_CONSISTENCY_NOT_ATOMIC_OS_SNAPSHOT",
+    "PROTECTED_PHYSICAL_NAMESPACE_LOCK_CAS_AND_MAIN_FIXED_ENTRY_SEPARATE",
+    "REAL_READONLY_CONSUMER_RUNTIME_AND_SIGNED_ROOT_REGISTRY_ACCEPTANCE_NOT_TESTED"
+  ],
+  "source_scope_qualification": "QUALIFIED_LIMITED_F3_CLOSURE_AND_R2_LIMITED_EVIDENCE_REUSE",
+  "state": "FROZEN_QUALIFIED_BOUNDED_F3_CLOSURE_ONLY",
+  "success_callbacks": "SYNTHETIC_ONLY_NOT_REAL_SIGNATURE_OR_REGISTRY",
+  "tests": {
+    "errors": 0,
+    "failures": 0,
+    "formal_acceptance": false,
+    "real_signed_acceptance": false,
+    "selected_cases": [
+      "test_05_original_canonical24_drift_refused",
+      "test_06_original_final_namespace_drift_refused",
+      "test_15_original_final_shared_drift_refused",
+      "test_control_actual40_CURRENT20_without_drift",
+      "test_original_seed_signature_parser_rejects_synthetic_receipt",
+      "test_original_mapped_signature_parser_rejects_synthetic_receipt"
+    ],
+    "skipped": 0,
+    "successful": true,
+    "tests_run": 6
+  },
+  "unmocked_original_signature_negative_controls": [
+    "SEED",
+    "MAPPED"
+  ],
+  "versions_sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+  "workers_called": 0,
+  "write_root": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-namespace-independent-b1/r3"
+}

@@ -26,8 +26,8 @@ import qf_worker_lifecycle as custody
 import qf_harness_maintenance as guarded
 from qf_process_scope import ProcessScope
 
-CONTRACT = "qf-windows-private-preflight-20261008-v1"
-TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-001"
+CONTRACT = "qf-windows-private-preflight-20261008-v2"
+TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002"
 WORK = Path(r"C:\quant-fabric\workers\local-01\work")
 POWERSHELL = Path(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe")
 TS_EXE = r"C:\Program Files\Tailscale\tailscale.exe"
@@ -355,17 +355,42 @@ def _snapshot(raw):
 
 
 def _execute_query(deadline, evidence):
-    custody._plain(POWERSHELL)
-    before = custody._read(POWERSHELL, 128 * 1024 * 1024)
-    evidence["powershell_sha256"] = custody._sha(before)
+    record = {"executable": str(POWERSHELL), "script_sha256": SCRIPT_SHA256,
+        "started_at_utc": None, "pid": None, "window": "CREATE_NO_WINDOW",
+        "shell": False, "first_cause": None, "cleanup_errors": [], "whole_job": None,
+        "validation": {"substep": "FIXED_EXECUTABLE_METADATA", "content_read": False,
+            "content_read_attempted": False, "content_validation_complete": False,
+            "query_process_started": False, "hardlink_exception": False}}
+    evidence["query_run"] = record
+    validation = record["validation"]
+    evidence["failure_stage"] = "FIXED_EXECUTABLE_METADATA"
+    try:
+        _left(deadline)
+        info = POWERSHELL.lstat()
+        validation.update(observed_at_utc=datetime.now(timezone.utc).isoformat(),
+            bytes=info.st_size, link_count=info.st_nlink, device=info.st_dev,
+            file_id=info.st_ino, identity_basis="LSTAT_NOT_HELD_NATIVE_HANDLE",
+            regular_file=stat.S_ISREG(info.st_mode), symbolic_link=stat.S_ISLNK(info.st_mode),
+            reparse_point=bool(getattr(info, "st_file_attributes", 0) & 0x400))
+        validation["substep"] = "FIXED_EXECUTABLE_PHYSICAL_CUSTODY"
+        evidence["failure_stage"] = "FIXED_EXECUTABLE_PHYSICAL_CUSTODY"
+        custody._plain(POWERSHELL)
+        validation["substep"] = "FIXED_EXECUTABLE_IDENTITY_READ"
+        evidence["failure_stage"] = "FIXED_EXECUTABLE_IDENTITY_READ"
+        validation.update(content_read_attempted=True, content_read=None)
+        before = custody._read(POWERSHELL, 128 * 1024 * 1024)
+        validation.update(content_read=True, content_validation_complete=True)
+        evidence["powershell_sha256"] = custody._sha(before)
+    except Exception as exc:
+        record["first_cause"] = _reason(exc)
+        validation["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
+        raise
     encoded = base64.b64encode(QUERY_SCRIPT.encode("utf-16le")).decode("ascii")
     argv = [str(POWERSHELL), "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded]
     env = {"SystemRoot": r"C:\Windows", "WINDIR": r"C:\Windows", "PATH": r"C:\Windows\System32",
            "PSModulePath": r"C:\Windows\System32\WindowsPowerShell\v1.0\Modules"}
-    record = {"executable": str(POWERSHELL), "script_sha256": SCRIPT_SHA256,
-        "started_at_utc": datetime.now(timezone.utc).isoformat(), "pid": None, "window": "CREATE_NO_WINDOW",
-        "shell": False, "first_cause": None, "cleanup_errors": [], "whole_job": None}
-    evidence["query_run"] = record
+    validation["substep"] = "OWNED_QUERY_JOB"
+    evidence["failure_stage"] = "FIXED_LOCAL_QUERIES"
     scope, proc, readers = None, None, []
     buffers = {"stdout": bytearray(), "stderr": bytearray()}
     counts = {"stdout": 0, "stderr": 0}
@@ -384,9 +409,11 @@ def _execute_query(deadline, evidence):
         _left(deadline)
         scope = ProcessScope()
         _need(scope.platform == "windows_job", "windows_job_required")
+        record["started_at_utc"] = datetime.now(timezone.utc).isoformat()
         proc = scope.launch(argv, cwd=str(WORK), env=env, shell=False, close_fds=True,
             creationflags=0x08000000, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         record["pid"] = proc.pid
+        validation["query_process_started"] = True
         _need(scope.containment_established, "windows_job_required")
         for name in buffers:
             reader = threading.Thread(target=drain, args=(getattr(proc, name), name), daemon=True)

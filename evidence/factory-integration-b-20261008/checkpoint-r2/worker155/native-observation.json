@@ -1,0 +1,499 @@
+{
+  "schema": "worker155_activation_independent_bounded_observation_v1",
+  "generated_utc": "2026-10-08T18:16:24.434070+00:00",
+  "verdict": "BOTH002_ACTUALLY_CLAIMED_AND_TERMINAL_NO_CLAIM_STALL_EVIDENCE",
+  "observation_utc": "2026-10-08T18:15:19.969701+00:00",
+  "node": {
+    "timestamp": "2026-10-08T18:14:28.856617+00:00",
+    "last_seen": "2026-10-08T18:14:28.100240+00:00",
+    "worker_version": "1.1.23.155",
+    "runtime_source_hash": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+    "package_hash": "f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307",
+    "runtime_instance_id": "94854e5f72004e8ca6050efbcf44b6bc",
+    "runtime_pid": 10716,
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "current_task_status": null,
+    "task_poll_interval_sec": null,
+    "timestamp_age_seconds": 51.113084,
+    "last_seen_age_seconds": 51.869461
+  },
+  "tasks": [
+    {
+      "task_id": "qf-factory-integration-20261008-b-snapshot-002",
+      "claim_time": "2026-10-08T18:12:54.092579+00:00",
+      "claim_commit": 6465,
+      "lease_expires_at": "2026-10-08T18:27:54.092635+00:00",
+      "lease_seconds": 900,
+      "generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "terminal_time": "2026-10-08T18:13:00.411016+00:00",
+      "terminal_commit": 6467,
+      "result_status": "success",
+      "fence": "lease_fence_match",
+      "attestation": "VERIFIED",
+      "result_metadata": {
+        "task_id": "qf-factory-integration-20261008-b-snapshot-002",
+        "event": "task_result",
+        "timestamp": "2026-10-08T18:13:00.410868+00:00",
+        "status": "success",
+        "result_id": "result:e289b89842dbd2cbad588b1abee49237ec8d54beba3d3b2768418ed12642ac42",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6467,
+        "details_projection": {
+          "failure_stage": null,
+          "phase": "SNAPSHOT_OBSERVED_NOT_ACCEPTANCE",
+          "status_ok": true,
+          "no_model_call": true,
+          "engine_started": false,
+          "worker_version": "1.1.23.155",
+          "source_sha256": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb"
+        },
+        "claim_id_sha256": null,
+        "record_line_json_sha256": "2925f2ef1c3b7936741645aa668b284dcd7087ce651fed4006007174c1c271c5"
+      }
+    },
+    {
+      "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002",
+      "claim_time": "2026-10-08T18:13:08.289757+00:00",
+      "claim_commit": 6468,
+      "lease_expires_at": "2026-10-08T18:28:08.289818+00:00",
+      "lease_seconds": 900,
+      "generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "terminal_time": "2026-10-08T18:13:14.233698+00:00",
+      "terminal_commit": 6470,
+      "result_status": "failed",
+      "fence": "lease_fence_match",
+      "attestation": "VERIFIED",
+      "result_metadata": {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002",
+        "event": "task_result",
+        "timestamp": "2026-10-08T18:13:14.233576+00:00",
+        "status": "failed",
+        "result_id": "result:f43713edcdc7d40f79f14a27d2a5e2c99cf04838169a2589d3ed22107af432c3",
+        "producer_attestation_status": "VERIFIED",
+        "_v8_commit_seq": 6470,
+        "details_projection": {
+          "first_cause": "hardlink_rejected",
+          "failure_stage": "FIXED_EXECUTABLE_PHYSICAL_CUSTODY",
+          "phase": "PREFLIGHT_HELD",
+          "status_ok": false,
+          "no_model_call": true,
+          "engine_started": false,
+          "worker_version": "1.1.23.155",
+          "source_sha256": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb"
+        },
+        "query_diagnostic": {
+          "pid": null,
+          "started_at_utc": null,
+          "executable": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "first_cause": "hardlink_rejected",
+          "validation": {
+            "substep": "FIXED_EXECUTABLE_PHYSICAL_CUSTODY",
+            "link_count": 2,
+            "device": 3264763419,
+            "file_id": 3940649674397796,
+            "bytes": 495616,
+            "reparse_point": false,
+            "symbolic_link": false,
+            "regular_file": true,
+            "content_read": false,
+            "content_read_attempted": false,
+            "content_validation_complete": false,
+            "query_process_started": false,
+            "hardlink_exception": false
+          }
+        },
+        "claim_id_sha256": null,
+        "record_line_json_sha256": "a345156a1403b1fb464e40cf3fe34cd8a053726ad23162735015005f6997cef5"
+      }
+    }
+  ],
+  "prior_busy_lease": [
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:09:04.112640+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "pending",
+      "priority": 98,
+      "target_node": "local-01",
+      "_v8_commit_seq": 6451,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": null,
+      "record_line_json_sha256": "5ad2d6232b94b9a4a1f00d217eed2a780ff1f8a61bfe9f08408e93e9ff4effe5"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:09:35.600032+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "claimed",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:29:35.600090+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "_v8_commit_seq": 6457,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "e0dc40c0da6e2d7d95ae1d8cac4348218cd4e03af8fc450b8a309032db462b40"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:09:35.600032+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "running",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:29:35.600090+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "_v8_commit_seq": 6457,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "b9ff2902796e5b7d3934feee19708ed4922330918e4ff7885675c7b41bb11dd9"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:10:01.337084+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "running",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:30:01.337107+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "_v8_commit_seq": 6458,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "df51a25c0237fec0df14dfb06a69863134845a69ac645ad4eb36ca9d2c558836"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:11:10.437940+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "running",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:31:10.437961+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "_v8_commit_seq": 6459,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "be121b4b216e51bd537566587b0dcd22c5cce87c62876f7781636fd18503ef73"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:12:18.563443+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "running",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:32:18.563463+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "_v8_commit_seq": 6460,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "c6aac060b9452b1c11f6647d0d6fc06140d93e7efb47fdb166afb5b44cf0dea1"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:12:40.657567+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "completed",
+      "result_status": "success",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "completed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:32:18.563463+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "result_id": "result:74816e51353d6d39a065c738bc2140b94aba54a07c2e16557dbc83ef453c4921",
+      "result_fence_status": "lease_fence_match",
+      "producer_attestation_status": "VERIFIED",
+      "_v8_commit_seq": 6462,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "19cb7f74c7963127b527e14b1a203b0b8072bdbcef5200965fa14cd69a00763a"
+    },
+    {
+      "task_id": "durable-autonomy-600da2ccce82246c-c8ef7607fe2ec371-phase-a-lease-local-01",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-08T18:12:48.530794+00:00",
+      "created_at": "2026-10-08T18:09:02.635127+00:00",
+      "task_type": "worker_lease_continuity_canary",
+      "status": "completed",
+      "result_status": "success",
+      "priority": 98,
+      "target_node": "local-01",
+      "claimed_by": "local-01",
+      "completed_by": "local-01",
+      "claimed_at": "2026-10-08T18:09:35.600032+00:00",
+      "lease_expires_at": "2026-10-08T18:32:18.563463+00:00",
+      "lease_seconds": 1200,
+      "lease_fencing_required": true,
+      "worker_generation": "94854e5f72004e8ca6050efbcf44b6bc",
+      "result_id": "result:74816e51353d6d39a065c738bc2140b94aba54a07c2e16557dbc83ef453c4921",
+      "result_fence_status": "lease_fence_match",
+      "producer_attestation_status": "VERIFIED",
+      "_v8_commit_seq": 6464,
+      "params_projection": {
+        "require_worker_version": "V1.1.23.155",
+        "research_only": true,
+        "duration_seconds": 180
+      },
+      "claim_id_sha256": "2b075934d155fd2fa699922fce1c42eea26d3eef908cc681d774cb3483aa450f",
+      "record_line_json_sha256": "9958670cca1d7f2b736f9afe5c16384c222ccdede47849dd86c0acf86ea6fee1"
+    }
+  ],
+  "pending_explanation": "Existing higher-priority98 180-second lease canary occupied worker; snapshot/private priority30 claimed after it completed. Busy observation and ledger timing support normal queueing, not a persistent update handoff/governance/API fault",
+  "API_units": [
+    {
+      "unit": "cloud-hub-api-tls.service",
+      "load": "loaded",
+      "active": "active",
+      "sub": "running"
+    },
+    {
+      "unit": "cloud-hub-api.service",
+      "load": "loaded",
+      "active": "active",
+      "sub": "running"
+    }
+  ],
+  "HTTP_claim_and_heartbeat": [
+    {
+      "timestamp_usec": "1791482768055691",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482803617646",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482840670315",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482871726964",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482873112156",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482907832504",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482925011091",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482938220813",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482938956095",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791482976106397",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483008168019",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483076255509",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483143641822",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483174550601",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483188763932",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483201717496",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483207049894",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483236375338",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483273914357",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/node/heartbeat",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483274122670",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    },
+    {
+      "timestamp_usec": "1791483309316452",
+      "unit": "cloud-hub-api-tls.service",
+      "method": "POST",
+      "path": "/api/task/claim",
+      "http_status": 200
+    }
+  ],
+  "guard_interpretation": "Matching155 generation, fenced actual claims and terminal results demonstrate gates permitted these two claims; no mutation-prone task_claim API was invoked by reviewer",
+  "poll_config": "NOT_READ_OR_CHANGED; original claim_task/current_task and API busy/priority source rules used only as explanatory code, not executed",
+  "bounded_error_tail": {
+    "path": "/opt/quant-fabric/14_ledgers/api_errors.jsonl",
+    "file_bytes": 4703641,
+    "tail_bytes": 129666,
+    "tail_sha256": "68d99f8fd8026f8ed4dccbae40eee123344a3c01a0072bd2b0ba8bea66fa4223",
+    "matching_records": [],
+    "matching_record_count": 0
+  },
+  "private_failed_is_not_service_absence": true,
+  "source_or_Hermes_or_Registry_acceptance": false,
+  "whole_machine_or_complete_API_health_proof": false,
+  "collector_compatibility_error": "First read collector hit Python3.6 text keyword incompatibility; repaired locally and preserved stderr. This is not API/runtime failure",
+  "boundaries": {
+    "only_original_SSH443_readonly": true,
+    "remote_writes": false,
+    "new_task_forceclaim": false,
+    "Root_runtime_or_guards_modified": false,
+    "secret_outbox_credentials_or_lease_tokens_read_or_returned": false,
+    "large_library_read": false,
+    "Main_observer_executed": false,
+    "low_frequency_poll_changed": false
+  },
+  "raw_observation": "20261008T181514Z-stdout.json",
+  "raw_sha256": "a23372c2e47fbd650fb681fc3083d42dec24ff00e1b2cd74a7e019a892bfb2b4"
+}

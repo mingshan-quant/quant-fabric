@@ -1,0 +1,28 @@
+COMMAND: ['/opt/homebrew/opt/python@3.13/bin/python3.13', '-B', '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-independent-b1/r4independent/review.py', 'independent']
+test_01_real_known_bodies_mixed_with_original_native_gap_classes (__main__.independent.<locals>.Independent.test_01_real_known_bodies_mixed_with_original_native_gap_classes) ... OBSERVATION {"bytes_read": 73826, "case": "test_01_real_known_bodies_mixed_with_original_native_gap_classes", "hardlinks": 2, "originals": 3, "own_source_or_fixture_files_modified_by_candidate": false, "scope_complete": false}
+ok
+test_02_native_exact_tokens_unknown_format_and_syntax_remain_held (__main__.independent.<locals>.Independent.test_02_native_exact_tokens_unknown_format_and_syntax_remain_held) ... OBSERVATION {"case": "test_02_native_exact_tokens_unknown_format_and_syntax_remain_held", "exact_native_token_hashes": ["bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea", "fbf074d2c0c85fcc1af24e1d5a9541eacf4f81abc57a01691d0256da7fc8d681", "fbf074d2c0c85fcc1af24e1d5a9541eacf4f81abc57a01691d0256da7fc8d681", "05d56f86bcdc1c498e059d2f9d4ce04bf9ecee9cee0203c6a9a790d796bef820"], "generic_format_exemptions": false, "token_plaintext_not_emitted": true}
+ok
+test_03_wrong_root_path_and_changed_body_do_not_inherit_profile (__main__.independent.<locals>.Independent.test_03_wrong_root_path_and_changed_body_do_not_inherit_profile) ... OBSERVATION {"case": "test_03_wrong_root_path_and_changed_body_do_not_inherit_profile", "wrong_root_path_changed_sha_held": true}
+ok
+test_04_profile_scope_and_caller_cannot_self_attest (__main__.independent.<locals>.Independent.test_04_profile_scope_and_caller_cannot_self_attest) ... OBSERVATION {"caller_reviewed_flag_rejected": true, "case": "test_04_profile_scope_and_caller_cannot_self_attest", "release_scope_changes_rejected": 4}
+ok
+test_05_late_credentials_after_opaque_still_hard_hold (__main__.independent.<locals>.Independent.test_05_late_credentials_after_opaque_still_hard_hold) ... OBSERVATION {"case": "test_05_late_credentials_after_opaque_still_hard_hold", "first_opaque_does_not_short_circuit_secret_checks": true, "synthetic_cases": 8}
+ok
+test_06_original_encoded_sensitive_keys_json_still_hard_hold (__main__.independent.<locals>.Independent.test_06_original_encoded_sensitive_keys_json_still_hard_hold) ... OBSERVATION {"case": "test_06_original_encoded_sensitive_keys_json_still_hard_hold", "json_synthetic_cases": 4, "original_F1_encoded_keys_and_shortpwd_hold": true}
+ok
+test_07_exact_profile_path_does_not_bypass_real_hardlink (__main__.independent.<locals>.Independent.test_07_exact_profile_path_does_not_bypass_real_hardlink) ... OBSERVATION {"actual_local_nlink": 2, "approved_root_path_sha_not_hardlink_authority": true, "case": "test_07_exact_profile_path_does_not_bypass_real_hardlink"}
+ok
+test_08_late_known_file_identity_drift_is_not_returned (__main__.independent.<locals>.Independent.test_08_late_known_file_identity_drift_is_not_returned) ... OBSERVATION {"after_read_file_drift_withheld": true, "case": "test_08_late_known_file_identity_drift_is_not_returned"}
+ok
+test_09_late_package_pin_drift_revokes_all_returned_bodies (__main__.independent.<locals>.Independent.test_09_late_package_pin_drift_revokes_all_returned_bodies) ... OBSERVATION {"case": "test_09_late_package_pin_drift_revokes_all_returned_bodies", "reason": "package_changed", "terminal_source_drift_revokes": 3}
+ok
+test_10_limits_scope_and_missing_uncertainty_not_invented_complete (__main__.independent.<locals>.Independent.test_10_limits_scope_and_missing_uncertainty_not_invented_complete) ... OBSERVATION {"case": "test_10_limits_scope_and_missing_uncertainty_not_invented_complete", "missing_root_not_complete": true, "page_size": 64, "profiles": 3}
+ok
+test_11_composite_encoded_JSON_key_helper_boundary_not_reachable_profile (__main__.independent.<locals>.Independent.test_11_composite_encoded_JSON_key_helper_boundary_not_reachable_profile) ... OBSERVATION {"actual_unknown_JSON_originals_returned": 0, "case": "test_11_composite_encoded_JSON_key_helper_boundary_not_reachable_profile", "encoded_key_reviewed_true_returned": true, "id": "R4-H1", "known_profile_native_reachability": "NO_JSON_PROFILE_AND_EXACT_THREE_PREAPPROVED_MD_BYTES", "plain_key_rejected": true, "reason": "decoded key check uses fullmatch while plain JSON sensitive-key check uses search", "scope": "DIRECT_HELPER_REVIEWED_TRUE_COMPOSITE_ENCODED_KEY_ONLY", "severity": "P3", "synthetic_only": true, "unconditional_encoded_sensitive_key_hard_refusal_qualified": false}
+ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.234s
+
+OK

@@ -1,0 +1,141 @@
+{
+  "schema": "worker155_final_package_publication_independent_review_v1",
+  "generated_at_utc": "2026-10-08T18:04:04.964666+00:00",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "package_sha256": "f932d56f5fbb69d6c0dddb8ad4b1d1781bd264c42bb4c6b3e6bd938059e71307",
+  "manifest_sha256": "706eaeff72cb2224a8a1a55a1029bd737280af6432334fd5b1116d8616bfebd8",
+  "source_hash": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+  "publisher_sha256": "c78f31c0f99b9ccad6e8fb175a9d2d58e25d988e724aefe8e7fb4097975fb9bf",
+  "source_pins": {
+    "local_worker_client.py": "42334faea1cd61eb5b3e09d24cae1c7ac097e972df12bdf2acc84fe2c06cf6bb",
+    "qf_factory_maintenance_snapshot.py": "7b4511baf3bd2432bf0ee613d82bb40e78d48672d5ee5cc9c8f163a412fe42d4",
+    "qf_windows_private_maintenance.py": "40b04f30a012e372243d06f2c132d8b00162e42c9c91b0576dd1e862f02bd85d"
+  },
+  "runtime_manifest_identity": "600da2ccce82246c1c73e28922fa5497d0376a11961bac11b4374c66dea4820a",
+  "baseline_package_sha256": "5057b2fa97afa737c4467a8beb7ea2f110c1dcdf2e30268cc8c2f6f17eda3b98",
+  "baseline_manifest_sha256": "53cff2e1b641462cd1ce165af64dc955bc95f861548f3c917278496f2537d1d8",
+  "package_members": 71,
+  "package_bytes": 1451073,
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "qualified_parts": [
+    "71 members/only3 changed/68 identical",
+    "v2 fixed002 tasks and exact typed dispatch",
+    "no research/model/cost/Lifecycle drift",
+    "fresh idle154 baseline/source/generation",
+    "two original cooperative locks",
+    "poststage preimage CAS",
+    "named atomic no-replace",
+    "manifest-last checkpoint/recovery"
+  ],
+  "verification": {
+    "typed_version_delta_cases": 10,
+    "publisher_155_identity_cases": 18,
+    "all_selected_assertions_pass": true,
+    "prior_test_evidence_reused_not_whole_repo_rerun": true,
+    "inputs_unchanged": true,
+    "audit": {
+      "outside_write_attempts": [],
+      "forbidden_runtime_attempts": []
+    },
+    "actual_Carver_final_profile_scope_bound": true,
+    "exact_supporting_source_pins_bound": true,
+    "final_input_postcheck_exact": true,
+    "candidate_pins_identical_to_user_and_build_receipt": true
+  },
+  "attribution": {
+    "Main": "Client/version/integration/build/publication source author; not reviewer-signed",
+    "snapshot_profile_author": {
+      "freeze": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r4-nativereturn/profile-final/freeze-r4.json",
+      "freeze_sha256": "cf5d7c612ec1a3b577bafac645dc84c1e361db90615885e49284cac270602ae9",
+      "status": "AUTHOR_FROZEN_ONLY_NOT_INDEPENDENT_ACCEPTANCE"
+    },
+    "Carver": {
+      "status": "QUALIFIED_LIMITED_R4_THREE_EXACT_SAFE_PROFILES_FOR_ONE155_TASK002_MAINTENANCE_QUALIFICATION",
+      "source_sha256": "7b4511baf3bd2432bf0ee613d82bb40e78d48672d5ee5cc9c8f163a412fe42d4",
+      "tests_sha256": "e43672dba1e2b6601345ec52c84942ee9b31607c37c66137e7e0c1eb1c1a4226",
+      "scope_sha256": "d3a80152e988d6eec38b1f7a63a7dd1e8b3b2654ffef2aa7a28531c879ee6c43",
+      "result_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-independent-b1/r4independent/RESULT.json",
+      "result_sha256": "17d9de610a8f6b5f67c3c278d489f1fbb00c4504f9606048809120f919d2a809",
+      "report_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-independent-b1/r4independent/REPORT.md",
+      "report_sha256": "614f44db0c05122117a336535de3e3d52f3badffe3e83635eff6af2b484ca2ff",
+      "evidence_manifest_sha256": "2928191aa1d65c5832526a2a3602408bc5282a80678cb79d8e9d9ad87c4beff2",
+      "author_rerun_cases": 64,
+      "independent_cases": 11,
+      "nonblocking_exact_scope_finding": "R4-H1",
+      "signed_by_this_package_reviewer": false,
+      "actual_native_package_or_dispatch_acceptance": false
+    },
+    "private_diagnostic": {
+      "review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/windows-private-native-review-b1/native-diagnostic-r3/results.json",
+      "review_sha256": "20d77d7b8cb05d5227eb1e99c7370a883fe692522612eda408a45e1f073f9dfc",
+      "scope": "QUALIFIED_DIAG_R2_F1_READ_STATE_DELTA_ONLY",
+      "source_sha256": "40b04f30a012e372243d06f2c132d8b00162e42c9c91b0576dd1e862f02bd85d"
+    },
+    "this_review": "Independent155 package/typed/versioned-publication evidence only; not author/Carver/Hermes/Registry signature"
+  },
+  "manual_reconcile": [
+    "Named link then receipt failure: preserve named155/prepared/.next, retry refuses without overwrite",
+    "Final manifest then receipt failure: preserve canonical155/receipt/.next, retry refuses; original authorized owner reconciles"
+  ],
+  "native_fixed002_execution": "NOT_TESTED_MAIN_ORIGINAL_AUTHENTICATED_ACTIVATION_CLAIM_RESULT_ACK_REQUIRED",
+  "production_publisher_or_builder_run": false,
+  "published": false,
+  "publication_status": "NOT_PUBLISHED_BY_REVIEWER",
+  "formal_Hermes_acceptance": false,
+  "Hermes_signed": false,
+  "Registry_signed_or_consumed": false,
+  "old_claims_results_fees_and_native_failed6436_unchanged": true,
+  "new_model_economic_results": 0,
+  "source_edits": false,
+  "Job_is_OS_isolation": false,
+  "cooperative_lock_scope_only": true,
+  "real_network_Windows_or_paid_calls": false,
+  "evidence": {
+    "inputs": "input-manifest.json",
+    "package": "package-comparison.json",
+    "typed": "typed-version-delta-cases.json",
+    "publication": "publisher-version-delta-cases.json",
+    "command": "command.json",
+    "actual_carver_final_profile": "dependency-input-manifest.json"
+  },
+  "nonblocking_findings": [
+    {
+      "id": "R4-H1",
+      "priority": "P3",
+      "origin": "Carver actual final-profile independent source review",
+      "finding": {
+        "id": "R4-H1",
+        "severity": "P3",
+        "decoded_composite_sensitive_JSON_key_reviewed_true_helper_accepts": true,
+        "plain_sensitive_key_rejected": true,
+        "unknown_JSON_entry_rejected": true,
+        "actual_known_profiles_reachability": "NONE_NO_JSON_PROFILE_EXACT_THREE_PREAPPROVED_MD_BYTES",
+        "unconditional_reviewed_JSON_encoded_key_guarantee": "NOT_QUALIFIED",
+        "profile_or_reviewed_helper_expansion_requires_repair_and_re_review": true
+      },
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-maintenance-independent-b1/r4independent/R4_H1_HELPER_BOUNDARY.json",
+      "sha256": "c9ed5bf690810c5bc178f71edbad12c853f0fdb1a4e58052d838a1ab6471382c",
+      "restriction": "No reviewed JSON or profile expansion; only exact three approved MD identities"
+    }
+  ],
+  "qualified_scope": "EXACT155_FIXED_V2_002_ZERO_MODEL_READONLY_MAINTENANCE_PACKAGE_AND_OFFLINE_PUBLICATION_ONLY",
+  "production_acceptance": false,
+  "authorized_fixed_task_scope": [
+    "qf-factory-integration-20261008-b-snapshot-002",
+    "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002"
+  ],
+  "snapshot_profile_scope_sha256": "d3a80152e988d6eec38b1f7a63a7dd1e8b3b2654ffef2aa7a28531c879ee6c43",
+  "snapshot_profile_limit": "Three fixed MD root/path/size/SHA identities only; no generic reviewed JSON guarantee or new profile authority",
+  "diagnostic_private_scope_limit": "Pinned v2/002 read-state diagnostics; hardlinks still refused; no trusted-hardlink exemption/WinVerifyTrust/install/login/channel grant",
+  "previous_PENDING_results_preserved": "pending-originals/",
+  "independent_scope_contributions_not_reviewer_resigned": true,
+  "native_remaining": [
+    "Actual original155 activation/package/client/current-generation/SYSTEM/current-claim fences",
+    "One fixed002 snapshot and private diagnostic dispatch/result/finalizer/upload/ACK; retain original001/6436 receipts",
+    "Native result coverage/raw bodies/custody; snapshot success does not imply complete enumeration",
+    "Private query/install/login remain unknown when held; Job containment is not OS isolation"
+  ]
+}

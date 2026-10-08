@@ -15,12 +15,13 @@ import platform
 import re
 import stat
 import time
+from urllib.parse import unquote
 
 import qf_harness_maintenance as guarded
 import qf_worker_lifecycle as custody
 
-CONTRACT = "qf-factory-maintenance-snapshot-20261008-v1"
-TASK_ID = "qf-factory-integration-20261008-b-snapshot-001"
+CONTRACT = "qf-factory-maintenance-snapshot-20261008-v2"
+TASK_ID = "qf-factory-integration-20261008-b-snapshot-002"
 WORK = guarded.WORK
 ROOTS = (Path(r"D:\quant-fabric\_maintenance\20261008"),
          Path(r"D:\quant-fabric\_handoff\harness-onboarding-20261008"))
@@ -33,6 +34,13 @@ MAX_ENTRIES = 256
 MAX_FILE = 128 * 1024
 MAX_CONTENT = 2 * 1024 * 1024
 MAX_SECONDS = 60
+_REVIEWED_ORIGINALS = (
+    {"root_id": 0, "normalized_path": "hub-handoff/sop.md", "bytes": 48365,
+     "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"},
+    {"root_id": 0, "normalized_path": "hub-handoff/scope.md", "bytes": 1020,
+     "sha256": "cb69c93287016603bd7d238fafc59091119c65001455c179b9bf5df4929a28f1"},
+    {"root_id": 0, "normalized_path": "reports/recon-snapshot.md", "bytes": 24441,
+     "sha256": "9d3c9cda888f76baa4bdb729d9415a7593b14417a5d094b87bee159c8e9c8ab7"})
 SCOPE = {"contract": CONTRACT, "task_id": TASK_ID, "node_id": "local-01",
          "roots": [str(p) for p in ROOTS], "read_only": True,
          "no_model_call": True, "research_only": True, "trading_forbidden": True,
@@ -41,9 +49,13 @@ SCOPE = {"contract": CONTRACT, "task_id": TASK_ID, "node_id": "local-01",
          "max_entries": MAX_ENTRIES, "max_file_bytes": MAX_FILE,
          "max_content_bytes": MAX_CONTENT, "max_seconds": MAX_SECONDS,
          "extensions": [".md", ".json", ".txt"], "sources": list(SOURCES),
-         "validation_revision": "r3-f1-short-padded", "strict_json": True,
+         "validation_revision": "r4-nativereturn", "strict_json": True,
          "system_token_basis": "DIRECT_CURRENT_PROCESS_TOKEN",
-         "encoded_content_policy": "HELD_NO_ORIGINAL"}
+         "encoded_content_policy": "EXACT_PUBLIC_PROFILE_OPAQUE_VETO_ONLY",
+         "path_validation": "WINDOWS_SYNTAX_SECRET_NAMES_AND_UNKNOWN_OPAQUE_NAME_HOLD",
+         "public_artifact_profiles": [dict(row) for row in _REVIEWED_ORIGINALS],
+         "unreviewed_body_holds": [{"root_id": 0, "normalized_path": "hub-handoff/official.json"}],
+         "hardlink_policy": "REJECT_NO_EXCEPTIONS"}
 _PARAMS = {"maintenance_contract", "read_only", "no_model_call",
            "research_only", "trading_forbidden"}
 _ENVELOPE = {"live_forbidden", "deploy_forbidden"}
@@ -63,6 +75,8 @@ _SECRET_FIELD = re.compile(r"[\"'`]?\b" + _SECRET_FIELDS +
     r'"[^"\r\n]*"|\'[^\'\r\n]*\'|[^\s,;}\]]+)', re.IGNORECASE)
 _ENCODED_TOKEN = re.compile(r"(?<![A-Za-z0-9+/_=\-])([A-Za-z0-9+/_\-]{4,512}={0,2})"
                             r"(?![A-Za-z0-9+/_=\-])")
+_SYNTAX = re.compile(r'''(?:https?://[^\s<>"'`]+|[A-Za-z]:[\\/][^\s<>"'`]+)''')
+_COMPONENT = re.compile(r"(?<![A-Za-z0-9+_=\-])([A-Za-z0-9+_\-]{4,512}={0,2})(?![A-Za-z0-9+_=\-])")
 _CODES = guarded._CODES | frozenset({"system_token_required", "manifest_scope_required",
     "package_binding_required", "source_unbound", "source_mismatch", "directory_changed",
     "directory_hardlink_rejected", "directory_required", "total_deadline_exceeded",
@@ -93,18 +107,28 @@ def _scan_plain(text):
                       "credential_like_content_redacted")
 
 
-def _safe_text(raw):
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeError:
-        raise custody.CustodyError("text_utf8_required") from None
-    _scan_plain(text)
-    # Encodings are inspected only in memory; opaque originals are never exported.
+def _scan_encoded(text, *, reviewed=False, _depth=0):
+    # Decode for checking only; the return text and SHA always bind original bytes.
     scan = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), text)
-    custody._need(not re.search(r"\\x[0-9a-fA-F]{2}|%[0-9a-fA-F]{2}", scan),
-                  "opaque_encoded_content_redacted")
-    for match in _ENCODED_TOKEN.finditer(scan):
-        token = match[1]
+    opaque = bool(re.search(r"\\x[0-9a-fA-F]{2}|%[0-9a-fA-F]{2}", scan))
+    escaped = scan
+    for _ in range(3):
+        decoded = unquote(re.sub(r"\\x([0-9a-fA-F]{2})", lambda m: chr(int(m[1], 16)), escaped),
+                          errors="strict")
+        _scan_plain(decoded)
+        if decoded == escaped:
+            break
+        escaped = decoded
+    else:
+        custody._need(not re.search(r"\\x[0-9a-fA-F]{2}|%[0-9a-fA-F]{2}", escaped),
+                      "opaque_encoded_content_redacted")
+    tokens = {(match[1], match.start(1), match.end(1)) for match in _ENCODED_TOKEN.finditer(scan)}
+    # Inspect payload components as well as whole runs, without granting syntax exemptions.
+    for span in _SYNTAX.finditer(scan):
+        start, end = span.span()
+        tokens.update((match[1], start + match.start(1), start + match.end(1))
+                      for match in _COMPONENT.finditer(scan[start:end]))
+    for token, start, end in sorted(tokens, key=lambda item: (item[1], item[2])):
         hexadecimal = bool(re.fullmatch(r"[0-9a-fA-F]+", token) and len(token) % 2 == 0)
         try:
             decoded = (bytes.fromhex(token) if hexadecimal else
@@ -116,13 +140,32 @@ def _safe_text(raw):
         except UnicodeError:
             decoded_text = None
         if decoded_text is not None:
-            _scan_plain(decoded_text)
+            # Binary-looking numeric identities may coincidentally decode to NUL.
+            # Strip it only in the candidate scan so embedded credentials still fail.
+            candidate = decoded_text.replace("\x00", "")
+            _scan_plain(candidate)
+            decoded_key = candidate.split("=", 1)[0].split(":", 1)[0].strip(" \"'`")
+            custody._need(not _SECRET_KEY.fullmatch(decoded_key), "credential_like_content_redacted")
+            if candidate and all(c.isprintable() or c in "\r\n\t" for c in candidate):
+                custody._need(_depth < 3, "opaque_encoded_content_redacted")
+                _scan_encoded(candidate, reviewed=True, _depth=_depth + 1)
         # Canonical binary SHA identities are not treated as opaque base64 blobs.
         binary_sha = hexadecimal and len(token) == 64 and (
             decoded_text is None or not decoded_text.isprintable())
         printable_encoding = decoded_text is not None and decoded_text.isprintable()
-        custody._need(binary_sha or (len(token) < 16 and not printable_encoding),
-                      "opaque_encoded_content_redacted")
+        if not (binary_sha or (len(token) < 16 and not printable_encoding)):
+            opaque = True
+    # Finish every credential scan before applying the format-only profile exemption.
+    custody._need(reviewed or not opaque, "opaque_encoded_content_redacted")
+
+
+def _safe_text(raw, *, reviewed=False):
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeError:
+        raise custody.CustodyError("text_utf8_required") from None
+    _scan_plain(text)
+    _scan_encoded(text, reviewed=reviewed)
     return text
 
 
@@ -142,8 +185,8 @@ def _strict_json(raw):
     return value
 
 
-def _safe_json(raw):
-    text = _safe_text(raw)
+def _safe_json(raw, *, reviewed=False):
+    text = _safe_text(raw, reviewed=reviewed)
     value = _strict_json(raw)
     # The old validator expects an object; wrapping is for validation only.
     # Original text and its SHA always come from raw, never this serialization.
@@ -161,7 +204,7 @@ def _safe_json(raw):
         elif isinstance(item, list):
             pending.extend(item)
         elif isinstance(item, str):
-            _safe_text(item.encode("utf-8"))
+            _safe_text(item.encode("utf-8"), reviewed=reviewed)
     return text
 
 
@@ -441,7 +484,8 @@ def _entry(evidence, root_id, root, directory, name, depth, record_id, queue, ga
             _gap(evidence, root_id, "SECRET_METADATA_ONLY", record_id)
             return
         guarded._windows_path(str(path))
-        _safe_text(name.encode("utf-8"))
+        _scan_plain(name)
+        _scan_encoded(name)
         record["path"] = str(path.relative_to(root))
         if stat.S_ISDIR(info.st_mode):
             if depth < MAX_DEPTH:
@@ -456,6 +500,12 @@ def _entry(evidence, root_id, root, directory, name, depth, record_id, queue, ga
             return
         if path.suffix.casefold() not in SCOPE["extensions"]:
             _gap(evidence, root_id, "EXTENSION_METADATA_ONLY", record_id)
+            return
+        relative = path.relative_to(root).as_posix().casefold()
+        if any(row["root_id"] == root_id and row["normalized_path"] == relative
+               for row in SCOPE["unreviewed_body_holds"]):
+            record["state"] = "UNREVIEWED_BODY_HELD"
+            _gap(evidence, root_id, "UNREVIEWED_BODY_HELD", record_id)
             return
         if info.st_size > MAX_FILE:
             _gap(evidence, root_id, "FILE_SIZE_LIMIT", record_id)
@@ -472,14 +522,18 @@ def _entry(evidence, root_id, root, directory, name, depth, record_id, queue, ga
         custody._need(custody._key(path.lstat()) == custody._key(info), "file_changed_during_read")
         record.update(content_opened=True, sha256=custody._sha(raw), bytes=len(raw),
                       evidence_role="ORIGINAL_DOCUMENT_NOT_EXECUTION_PROOF")
+        reviewed = any(row["root_id"] == root_id and row["normalized_path"] == relative and
+                       row["bytes"] == len(raw) and row["sha256"] == record["sha256"]
+                       for row in _REVIEWED_ORIGINALS)
         try:
-            text = (_safe_json if path.suffix.casefold() == ".json" else _safe_text)(raw)
+            text = (_safe_json if path.suffix.casefold() == ".json" else _safe_text)(raw, reviewed=reviewed)
         except (custody.CustodyError, ValueError, UnicodeError, RecursionError) as exc:
             record.update(state="CONTENT_HELD_REDACTED", content_hold_reason=_reason(exc))
             _gap(evidence, root_id, "CONTENT_REDACTED", record_id)
             return
         record.update(state="ORIGINAL_READ", original_text=text,
-                      format=path.suffix.casefold()[1:], historical_bytes_rewritten=False)
+                      format=path.suffix.casefold()[1:], historical_bytes_rewritten=False,
+                      original_validation="REVIEWED_HASH_AND_SECRET_GUARD" if reviewed else "UNKNOWN_BYTES_VALIDATED")
         coverage["originals_returned"] += 1
         gate()
     except (OSError, custody.CustodyError) as exc:

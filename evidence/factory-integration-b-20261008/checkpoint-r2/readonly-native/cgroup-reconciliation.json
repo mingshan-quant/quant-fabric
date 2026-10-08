@@ -1,0 +1,47 @@
+{
+  "schema": "factory-readonly-cleanup-reconciliation/1",
+  "observed_utc": "2026-10-08T18:49:03.616484+00:00",
+  "boot_id": "71259fa8-1ce1-4f3d-9610-c5b7ce23bee5",
+  "mountpoint": "/sys/fs/cgroup/systemd",
+  "mount_id": "30",
+  "mount_device": "0:27",
+  "root_inode": 1,
+  "root_device": 27,
+  "rows": [
+    {
+      "execution_record": "READONLY_CONSUMER_R2_EXECUTION.json",
+      "execution_sha256": "9fceb0f9cd1be329614857c5f6a0b25b342514c2990ea82bd8647b6aae4f5bc6",
+      "unit": "qf-factory-b-ro-20261008-182955",
+      "actual_path": "/sys/fs/cgroup/systemd/system.slice/qf-factory-b-ro-20261008-182955.service/cgroup.procs",
+      "exists": false,
+      "pids": [],
+      "systemctl_returncode": 0,
+      "systemctl": {
+        "MainPID": "0",
+        "LoadState": "not-found",
+        "ActiveState": "inactive"
+      },
+      "old_naive_path_proof_valid": false,
+      "current_cleanup_verified": true
+    },
+    {
+      "execution_record": "READONLY_CONSUMER_DUE_R3_EXECUTION.json",
+      "execution_sha256": "24be7b6b15ca5186a58aafcce505e2bce274fd11d38f4312e1102d7a6485494e",
+      "unit": "qf-factory-b-ro-due-20261008-184719",
+      "actual_path": "/sys/fs/cgroup/systemd/system.slice/qf-factory-b-ro-due-20261008-184719.service/cgroup.procs",
+      "exists": false,
+      "pids": [],
+      "systemctl_returncode": 0,
+      "systemctl": {
+        "MainPID": "0",
+        "LoadState": "not-found",
+        "ActiveState": "inactive"
+      },
+      "old_naive_path_proof_valid": false,
+      "current_cleanup_verified": true
+    }
+  ],
+  "same_instant_as_old_execution": false,
+  "consumer_queries_rerun": 0,
+  "old_execution_records_overwritten": false
+}

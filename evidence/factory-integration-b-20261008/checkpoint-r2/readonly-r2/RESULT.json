@@ -1,0 +1,112 @@
+{
+  "C1": "SOURCE_REGRESSION_STOP_EXCEPTION_STILL_KILL_WAIT_ERRORS_PRESERVED",
+  "C2": "SOURCE_REGRESSION_UNKNOWN_OR_CGROUP_ONLY_RESIDUE_FAIL_HELD_BLOCKS_NEXT",
+  "actual_service_terminal": {
+    "ActiveState": "failed",
+    "CollectMode": "inactive-or-failed",
+    "ControlGroup": "",
+    "ExecMainCode": "2",
+    "ExecMainStatus": "15",
+    "Id": "qf-scoped-r2-a84b6be1693b-controller-loss.service",
+    "InvocationID": "947d2f2c37364c57babf83ebf16f31e7",
+    "KillMode": "control-group",
+    "LoadState": "loaded",
+    "MainPID": "0",
+    "Result": "timeout",
+    "RuntimeMaxUSec": "5s",
+    "SubState": "failed",
+    "TimeoutStopUSec": "1s"
+  },
+  "canonical_content_reads": 0,
+  "canonical_sql_queries": 0,
+  "cleanup": {
+    "actual_mapping_after": {
+      "control_group": "/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service",
+      "exists": false,
+      "known": true,
+      "mount_device": "0:27",
+      "mount_id": "30",
+      "mountpoint": "/sys/fs/cgroup/systemd",
+      "path": "/sys/fs/cgroup/systemd/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service/cgroup.procs",
+      "pids": [],
+      "root_inode": 1
+    },
+    "actual_mapping_before": {
+      "control_group": "/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service",
+      "exists": true,
+      "known": true,
+      "mount_device": "0:27",
+      "mount_id": "30",
+      "mountpoint": "/sys/fs/cgroup/systemd",
+      "path": "/sys/fs/cgroup/systemd/system.slice/qf-scoped-r2-a84b6be1693b-controller-loss.service/cgroup.procs",
+      "pids": [
+        196441,
+        196442
+      ],
+      "root_inode": 1
+    },
+    "final_stop_actual": {
+      "returncode": 5,
+      "stderr": "Failed to stop qf-scoped-r2-a84b6be1693b-controller-loss.service: Unit qf-scoped-r2-a84b6be1693b-controller-loss.service not loaded.\n",
+      "stdout": ""
+    },
+    "pid_observations": {
+      "client_after": {
+        "original_alive": false,
+        "pid": 196440,
+        "state": "MISSING"
+      },
+      "controller_after_loss": {
+        "original_alive": false,
+        "pid": 196438,
+        "state": "MISSING"
+      },
+      "descendant_after": {
+        "original_alive": false,
+        "pid": 196442,
+        "state": "MISSING"
+      },
+      "main_after": {
+        "original_alive": false,
+        "pid": 196441,
+        "state": "MISSING"
+      }
+    },
+    "reference_released": true,
+    "stop_before_terminal": false
+  },
+  "closeout": "NO_MORE_TEST_OR_REMOTE_CALLS_FINALIZE_AT_SAFE_POINT",
+  "cloud_or_worker_changes": false,
+  "controller_returncode": -9,
+  "deployment": false,
+  "descendant_waitstatus": "NOT_CAPTURED_DO_NOT_INFER_SIGNAL",
+  "exec_session": {
+    "exit_code": 0,
+    "id": 69168,
+    "state": "COMPLETED",
+    "tool_result_chunk": "cd9c09",
+    "unreleased_known_this_thread": []
+  },
+  "independent_acceptance": false,
+  "installed_source_or_observer_or_receipt_or_guard_or_root_changes": false,
+  "model_calls": 0,
+  "native_attempts": 1,
+  "native_case": "controller_loss_only_no_r1_matrix_replay",
+  "native_seconds": 6.339444939003442,
+  "r1_originals_unchanged": true,
+  "r1_wal_failure": "SQLITE_IOERR_SHMMAP_PRESERVED_NOT_RETESTED",
+  "real_query_release": false,
+  "schema": "scoped-profile-r2/frozen-builder-result/1",
+  "service_main_signal_interpretation": "CLD_KILLED_SIGNAL_SIGTERM_15_NOT_NORMAL_EXIT_0",
+  "status": "BUILDER_REPAIR_AND_ONE_LOSS_FIXTURE_FROZEN_PENDING_CARVER",
+  "unqualified": [
+    "actual transport loss or reboot",
+    "entire outer suite death",
+    "real stop timeout injection or native cgroup-only residual injection",
+    "actual canonical/receiver/Git/CAS or natural observer adoption",
+    "complete OS sandbox or adversarial root isolation"
+  ],
+  "wall_seconds": 8.63309841696173,
+  "witness_returncode": 0,
+  "witness_seconds": 6.12094150899793
+}

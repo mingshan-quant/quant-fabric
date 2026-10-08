@@ -23,7 +23,7 @@ NATIVE_WORK = WINDOWS_PATH(str(snapshot.WORK))
 NATIVE_ROOTS = tuple(WINDOWS_PATH(str(p)) for p in snapshot.ROOTS)
 NATIVE_TOKEN_READER = getattr(snapshot, "_native_system_sid", None)
 EVIDENCE_DIR = (Path(__file__).resolve().parents[2].parent /
-                "freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r2")
+                "freqtrade-upgrade-capacity-20261007/factory-maintenance-snapshot-r4-nativereturn")
 
 
 class SnapshotTests(unittest.TestCase):
@@ -97,6 +97,201 @@ class SnapshotTests(unittest.TestCase):
         self.assertNotEqual(snapshot.SCOPE, guarded.SCOPE)
         self.assertEqual(tuple(snapshot.SCOPE["roots"]), tuple(str(p) for p in NATIVE_ROOTS))
         self.assertIn("qf_factory_maintenance_snapshot.py", snapshot.SOURCES)
+
+    def test_r4_fixed002_v2_rejects_completed001_and_old_scope_before_read(self):
+        self.assertEqual(snapshot.TASK_ID, "qf-factory-integration-20261008-b-snapshot-002")
+        self.assertEqual(snapshot.CONTRACT, "qf-factory-maintenance-snapshot-20261008-v2")
+        self.assertEqual(snapshot.SCOPE["validation_revision"], "r4-nativereturn")
+        self.assertEqual(snapshot.PAGE_SIZE, 64)
+        with mock.patch.object(custody, "_read", side_effect=AssertionError("old task must not read")):
+            self.assertEqual(self.run_task("qf-factory-integration-20261008-b-snapshot-001")["failure_reason"],
+                             "fixed_task_required")
+            self.params["maintenance_contract"] = "qf-factory-maintenance-snapshot-20261008-v1"
+            self.assertEqual(self.run_task()["failure_reason"], "fixed_params_required")
+
+    def test_unknown_long_task_filenames_remain_metadata_held_not_missing(self):
+        names = ("qf-ft-upgrade-capacity-20261007-harness-recon-001.json",
+                 "qf-factory-integration-20261008-b-snapshot-001.json", "recon-snapshot-20261008.md")
+        for name in names:
+            (self.roots[0] / name).write_bytes(b'{"status":"observed"}\r\n' if name.endswith("json") else b"safe original\r\n")
+        result = self.run_task()
+        self.assertTrue(result["status_ok"], result)
+        self.assertEqual(result["coverage"]["originals_returned"], 1)
+        held = [row for row in result["discoveries"] if row["path"] == "[REDACTED]"]
+        self.assertEqual(len(held), 2)
+        self.assertTrue(all(not row["content_opened"] for row in held))
+        self.assertFalse(result["coverage"]["scope_complete"])
+        self.assertNotIn("MISSING", self.reasons(result))
+
+    def test_safe_native_SOP_SCOPE_and_recon_hashes_return_exact_originals(self):
+        hub = self.roots[0] / "hub-handoff"
+        reports = self.roots[0] / "reports"
+        hub.mkdir()
+        reports.mkdir()
+        originals = {}
+        for name, directory in (("SOP.md", hub), ("SCOPE.md", hub), ("recon-snapshot.md", reports)):
+            raw = (EVIDENCE_DIR / "safe-originals" / name).read_bytes()
+            (directory / name).write_bytes(raw)
+            originals[str((directory / name).relative_to(self.roots[0]))] = raw
+        result = self.run_task()
+        self.assertTrue(result["status_ok"], result)
+        self.assertEqual(result["coverage"]["originals_returned"], 3)
+        self.assertTrue(result["coverage"]["scope_complete"])
+        for row in result["discoveries"]:
+            if row["path"] in originals:
+                raw = originals[row["path"]]
+                self.assertEqual(row["original_text"].encode("utf-8"), raw)
+                self.assertEqual(row["sha256"], custody._sha(raw))
+                self.assertEqual(row["original_validation"], "REVIEWED_HASH_AND_SECRET_GUARD")
+
+    def test_unknown_body_has_no_URI_path_or_identifier_format_exemption(self):
+        raw = (b"task=qf-factory-integration-20261008-b-snapshot-002\r\n"
+               b"worker_version=1.1.23.154\r\n"
+               b"path=D:\\quant-fabric\\_maintenance\\20261008\\reports\\recon-snapshot.md\r\n"
+               b"uri=https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view\r\n")
+        (self.roots[0] / "current.md").write_bytes(raw)
+        result = self.run_task()
+        self.assertEqual(result["coverage"]["originals_returned"], 0, result)
+        self.assertEqual(result["discoveries"][0]["sha256"], custody._sha(raw))
+        self.assertEqual(result["discoveries"][0]["content_hold_reason"], "opaque_encoded_content_redacted")
+
+    def test_modified_known_source_is_unknown_and_secret_change_held(self):
+        directory = self.roots[0] / "hub-handoff"
+        directory.mkdir()
+        path = directory / "SCOPE.md"
+        safe = (EVIDENCE_DIR / "safe-originals/SCOPE.md").read_bytes()
+        for secret in (b"pwd=x", b"cHdkPXg=", b'{"YXBpX2tleQ==":"SYNTHETIC_ONLY"}'):
+            path.write_bytes(safe + b"\n" + secret)
+            result = self.run_task()
+            self.assertEqual(result["coverage"]["originals_returned"], 0)
+            self.assertIn("CONTENT_REDACTED", self.reasons(result))
+            self.assertFalse(result["coverage"]["scope_complete"])
+        path.write_bytes(b"safe changed original\r\n")
+        result = self.run_task()
+        row = next(row for row in result["discoveries"] if row["path"].endswith("SCOPE.md"))
+        self.assertEqual(row["original_validation"], "UNKNOWN_BYTES_VALIDATED")
+        self.assertEqual(row["original_text"], "safe changed original\r\n")
+
+    def test_reviewed_identity_never_bypasses_plain_or_encoded_secret_checks(self):
+        for raw in (b"pwd=x", b"cHdkPXg=", b"cHdkPQ==", b"pwd%3Dx", b"\\x70wd=x",
+                    b"YXBpX2tleQ==", b"-----BEGIN PRIVATE KEY-----\nSYNTHETIC_ONLY"):
+            with self.subTest(raw=raw):
+                with self.assertRaises(custody.CustodyError):
+                    snapshot._safe_text(raw, reviewed=True)
+
+    def test_syntax_wrapped_encoded_secret_payload_is_still_held(self):
+        for raw in (b"https://example.com/cHdkPXg=", b"https://example.com/password%3Dx",
+                    b"D:\\quant-fabric\\cHdkPXg=\\record.md",
+                    b'{"note":"https://example.com/YXBpX2tleQ=="}'):
+            with self.subTest(raw=raw):
+                with self.assertRaises(custody.CustodyError):
+                    snapshot._safe_text(raw)
+
+    def test_native_hardlink_gaps_remain_with_safe_originals_available(self):
+        raw = b"safe original\r\n"
+        (self.roots[0] / "safe.md").write_bytes(raw)
+        first = self.roots[1] / "SOP.md"
+        first.write_bytes((EVIDENCE_DIR / "safe-originals/SOP.md").read_bytes())
+        os.link(first, self.roots[1] / "SCOPE.md")
+        result = self.run_task()
+        self.assertTrue(result["status_ok"])
+        self.assertEqual(result["coverage"]["originals_returned"], 1)
+        self.assertEqual(sum(g["reason"] == "hardlink_rejected" for g in result["coverage"]["gaps"]), 2)
+        self.assertFalse(result["coverage"]["scope_complete"])
+        self.assertEqual([row["original_text"] for row in result["discoveries"] if "original_text" in row],
+                         [raw.decode()])
+
+    def test_nested_URI_and_reviewed_encoded_secret_keys_still_fail_closed(self):
+        for plain in (b"pwd=x", b"api_key=SYNTHETIC_ONLY", b"password=SYNTHETIC_ONLY"):
+            encoded = base64.b64encode(base64.b64encode(plain))
+            for raw in (b"https://example.com/" + encoded, b"D:\\quant-fabric\\" + encoded + b"\\record.md"):
+                with self.subTest(raw=raw):
+                    with self.assertRaises(custody.CustodyError):
+                        snapshot._safe_text(raw)
+                    with self.assertRaises(custody.CustodyError):
+                        snapshot._safe_text(raw, reviewed=True)
+
+    def test_URI_percent_layers_and_encoded_name_secret_are_not_metadata(self):
+        for raw in (b"https://example.com/pwd%253Dx", b"https://example.com/pwd%25253Dx"):
+            with self.assertRaises(custody.CustodyError):
+                snapshot._safe_text(raw)
+        path = self.roots[0] / "cHdkPXg=.txt"
+        path.write_bytes(b"safe original")
+        result = self.run_task()
+        self.assertEqual(result["coverage"]["originals_returned"], 0)
+        self.assertEqual(result["discoveries"][0]["path"], "[REDACTED]")
+        self.assertFalse(result["discoveries"][0]["content_opened"])
+
+    def test_reviewed_hash_recognition_requires_fixed_root_path_size_and_sha(self):
+        raw = (EVIDENCE_DIR / "safe-originals/SCOPE.md").read_bytes()
+        for root, name in ((self.roots[1], "SCOPE.md"), (self.roots[0], "other.md")):
+            path = root / name
+            path.write_bytes(raw)
+        result = self.run_task()
+        self.assertTrue(result["status_ok"])
+        for row in result["discoveries"]:
+            self.assertNotEqual(row.get("original_validation"), "REVIEWED_HASH_AND_SECRET_GUARD")
+
+    def test_carver_precise_short_word_Mission_and_40hex_have_no_global_exemption(self):
+        diagnosis = EVIDENCE_DIR.parent / "snapshot-native-diagnosis-b1"
+        for name in ("SOP.md", "SCOPE.md", "recon-snapshot.md"):
+            trace = json.loads((diagnosis / ("TOKEN_TRACE_" + name + ".json")).read_bytes())
+            raw = (EVIDENCE_DIR / "safe-originals" / name).read_bytes()
+            scan = snapshot.re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), raw.decode())
+            selected = [trace["first_blocking_token"]]
+            selected += [row for row in trace["blocking_tokens"] if row["token_characters"] == 40
+                         and row["decoder"] == "HEX"][:1]
+            for row in selected:
+                left, right = row["scan_char_span"]
+                token = scan[left:right].encode()
+                self.assertEqual(custody._sha(token), row["token_sha256"])
+                with self.subTest(document=name, token_sha256=row["token_sha256"]):
+                    with self.assertRaises(custody.CustodyError):
+                        snapshot._safe_text(token)
+
+    def test_release_scope_profile_root_path_size_hash_are_not_caller_metadata(self):
+        for field, value in (("root_id", 1), ("normalized_path", "elsewhere/sop.md"),
+                             ("bytes", 1), ("sha256", "0" * 64), ("sha256", None)):
+            self.manifest["factory_maintenance_snapshot"] = copy.deepcopy(snapshot.SCOPE)
+            self.manifest["factory_maintenance_snapshot"]["public_artifact_profiles"][0][field] = value
+            self.bind()
+            self.assertEqual(self.run_task()["failure_reason"], "manifest_scope_required")
+        self.manifest["factory_maintenance_snapshot"] = copy.deepcopy(snapshot.SCOPE)
+        self.bind()
+        self.params["reviewed"] = True
+        with mock.patch.object(custody, "_read", side_effect=AssertionError("caller override must not read")):
+            self.assertEqual(self.run_task()["failure_reason"], "fixed_params_required")
+
+    def test_profile_opaque_exemption_scans_later_secret_and_encoded_JSON_keys(self):
+        prefix = b"YWJjZGVm\n"
+        for raw in (prefix + b"cHdkPXg=", prefix + b"pwd%3Dx", prefix + b"\\x70wd=x"):
+            with self.assertRaises(custody.CustodyError):
+                snapshot._safe_text(raw, reviewed=True)
+        for raw in (b'{"note":"YWJjZGVm", "YXBpX2tleQ==":"SYNTHETIC_REVIEW_ONLY"}',
+                    b'{"6170695f6b6579":"SYNTHETIC_REVIEW_ONLY"}',
+                    b'{"pass\\u0077ord":"SYNTHETIC_REVIEW_ONLY"}'):
+            with self.assertRaises(custody.CustodyError):
+                snapshot._safe_json(raw, reviewed=True)
+
+    def test_unknown_OFFICIAL_is_held_without_read_or_fabricated_original_identity(self):
+        directory = self.roots[0] / "hub-handoff"
+        directory.mkdir()
+        path = directory / "OFFICIAL.json"
+        path.write_bytes(b'{"unreviewed":"fixture-only"}')
+        original = custody._read
+        def forbidden(target, limit):
+            self.assertNotEqual(target, path)
+            return original(target, limit)
+        with mock.patch.object(custody, "_read", side_effect=forbidden):
+            result = self.run_task()
+        row = next(row for row in result["discoveries"] if row["path"].endswith("OFFICIAL.json"))
+        self.assertEqual(row["state"], "UNREVIEWED_BODY_HELD")
+        self.assertFalse(row["content_opened"])
+        self.assertNotIn("sha256", row)
+        self.assertNotIn("original_text", row)
+        self.assertEqual(result["coverage"]["originals_returned"], 0)
+        self.assertFalse(result["coverage"]["scope_complete"])
+        self.assertNotIn("MISSING", self.reasons(result))
 
     def test_original_bytes_sha_identity_and_no_writes_or_owner_proof(self):
         raw = b"# Owner QQ report\r\nNot accepted; says complete, not execution evidence.\r\n"
@@ -257,7 +452,7 @@ class SnapshotTests(unittest.TestCase):
         result = self.run_task()
         self.assertTrue(result["status_ok"])
         self.assertEqual(result["coverage"]["entries_observed"], 256)
-        self.assertEqual(len(result["pages"]), 4)
+        self.assertEqual(len(result["pages"]), (256 + snapshot.PAGE_SIZE - 1) // snapshot.PAGE_SIZE)
         self.assertTrue(all(len(page["record_ids"]) <= 64 for page in result["pages"]))
         self.assertFalse(result["coverage"]["scope_complete"])
         self.assertIn("GLOBAL_ENTRY_LIMIT", self.reasons(result))
@@ -265,12 +460,12 @@ class SnapshotTests(unittest.TestCase):
         self.assertNotIn("not-reached.md", json.dumps(result))
 
     def test_exact_page_and_exact_global_limit_conservative_exhaustion(self):
-        for index in range(64):
+        for index in range(snapshot.PAGE_SIZE):
             (self.roots[0] / f"row-{index}.txt").write_bytes(b"safe")
         result = self.run_task()
         self.assertTrue(result["coverage"]["scope_complete"])
         self.assertEqual(len(result["pages"]), 1)
-        for index in range(64, 256):
+        for index in range(snapshot.PAGE_SIZE, 256):
             (self.roots[0] / f"row-{index}.txt").write_bytes(b"safe")
         result = self.run_task()
         self.assertFalse(result["coverage"]["scope_complete"])

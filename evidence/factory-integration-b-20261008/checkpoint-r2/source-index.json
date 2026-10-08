@@ -1,0 +1,284 @@
+{
+  "schema": "qf_factory_b_checkpoint_v2",
+  "observed_utc": "2026-10-08T18:54:42.981471+00:00",
+  "files": [
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cloud-r3/REPORT.md",
+      "source": "cloud-namespace-independent-b1/r3/REPORT.md",
+      "bytes": 7051,
+      "sha256": "e76b9a009ad3184eb4069c80814277e14824272837b89457fe9867a665e2f29f"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cloud-r3/qualification.json",
+      "source": "cloud-namespace-independent-b1/r3/SOURCE_SCOPE_QUALIFICATION.json",
+      "bytes": 3558,
+      "sha256": "0c31b98ccecc77298e979c59bbf0a9f8458ffe522eefaf151170f806061aefe8"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cloud-r3/raw-tests.txt",
+      "source": "cloud-namespace-independent-b1/r3/INDEPENDENT_RAW_01.txt",
+      "bytes": 5336,
+      "sha256": "62b71b396ac13601546c9d061875486226569d67a3fdbb8cc79bd2f9c0fe235e"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cloud-r3/custody.json",
+      "source": "factory-integration-20261008-b/NAMESPACE_R3_CUSTODY.json",
+      "bytes": 2863,
+      "sha256": "d5bdc6d1fcb620b8fd132de3879afcbccd0af20a429fbd6a149047458ccfe7e0"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/build.json",
+      "source": "worker155-factory-r1/worker155-candidate-build.json",
+      "bytes": 1630,
+      "sha256": "c0cffeeabcd3ae229e569f5af89a391a74ef020eb2afd8a465179f145c1a283d"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/manifest.json",
+      "source": "worker155-factory-r1/local-worker-client_windows_v1.1.23.155_manifest.json",
+      "bytes": 99136,
+      "sha256": "706eaeff72cb2224a8a1a55a1029bd737280af6432334fd5b1116d8616bfebd8"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/publication.json",
+      "source": "worker155-factory-r1/publication.json",
+      "bytes": 789,
+      "sha256": "f0d5bf569557e081843a1f6bbbebd4d41374a430b609fc340dc12065a1178bba"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/publisher.py",
+      "source": "worker155-factory-r1/publish_worker155_factory_repair.py",
+      "bytes": 7699,
+      "sha256": "c78f31c0f99b9ccad6e8fb175a9d2d58e25d988e724aefe8e7fb4097975fb9bf"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/review.json",
+      "source": "worker155-factory-r1/review/results.json",
+      "bytes": 8500,
+      "sha256": "aa5371b984712cbf4f67b38d84bebab60cd1f3670b45ef6f341a58786e7b553e"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/REVIEW.md",
+      "source": "worker155-factory-r1/review/REVIEW.md",
+      "bytes": 5149,
+      "sha256": "0eafd6b00cb1fcf99d70e7367032d7c2b7e42460386f40547a7bbf166c3a0109"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/native-observation.json",
+      "source": "factory-worker155-activation-independent-b1/results.json",
+      "bytes": 19030,
+      "sha256": "b74a503263ed9569911d59db8d258ff6337adf2a6731ae97fa85b6ddb0cb83ef"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/native-REVIEW.md",
+      "source": "factory-worker155-activation-independent-b1/REVIEW.md",
+      "bytes": 5042,
+      "sha256": "38619a6005596e9e08e1abce64737225a48fbf57b7e578d4b2cf596862f6cbc8"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/windows-originals-index.json",
+      "source": "factory-integration-20261008-b/returned-windows-originals/SOURCE_INDEX.json",
+      "bytes": 1915,
+      "sha256": "acbfcfa61b3ee1bbdb1ff1b866a774f209569df9a5bcafffc1d401c77d7069f0"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/snapshot-r4/REPORT.md",
+      "source": "factory-maintenance-independent-b1/r4independent/REPORT.md",
+      "bytes": 9602,
+      "sha256": "614f44db0c05122117a336535de3e3d52f3badffe3e83635eff6af2b484ca2ff"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/snapshot-r4/RESULT.json",
+      "source": "factory-maintenance-independent-b1/r4independent/RESULT.json",
+      "bytes": 2315,
+      "sha256": "17d9de610a8f6b5f67c3c278d489f1fbb00c4504f9606048809120f919d2a809"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/snapshot-r4/raw-tests.txt",
+      "source": "factory-maintenance-independent-b1/r4independent/INDEPENDENT_RAW.txt",
+      "bytes": 4792,
+      "sha256": "6628a9f82bd20b559d9a79ee6388590310ea9951f8f169d25225fb5de626701d"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/private-r3/results.json",
+      "source": "windows-private-native-review-b1/native-diagnostic-r3/results.json",
+      "bytes": 3905,
+      "sha256": "20d77d7b8cb05d5227eb1e99c7370a883fe692522612eda408a45e1f073f9dfc"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cost-node-r2/REPORT.md",
+      "source": "factory-cost-node-r2-independent-b1/REPORT.md",
+      "bytes": 5711,
+      "sha256": "19ff79e5dfb63a5e27dda40ecbf3494cedd948461e8571b33c91b16e3d67a08e"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cost-node-r2/FREEZE.json",
+      "source": "factory-cost-node-r2-independent-b1/FREEZE.json",
+      "bytes": 15081,
+      "sha256": "900e78bdd4978c4cbd64d67e9646165ade28b60c52a045b526c88b8e8d8f050e"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/cost-node-r2/independent-results.json",
+      "source": "factory-cost-node-r2-independent-b1/independent-results.json",
+      "bytes": 28901,
+      "sha256": "b062480a36e64c5301e249019b66aae2b0bac8e5a5189f02bb2a4f61b47f0ba1"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-r2/REPORT.md",
+      "source": "factory-state-read-gap-b1/scoped-profile-r2/REPORT.md",
+      "bytes": 4564,
+      "sha256": "a5eb0a8c8e4cb2f1debe93dd046b2b562bd80bacace50cf198acb2e15c3249b6"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-r2/RESULT.json",
+      "source": "factory-state-read-gap-b1/scoped-profile-r2/RESULT.json",
+      "bytes": 3818,
+      "sha256": "ced9ee358c62d70d74da4ab4260ca64ffc62462bb8111b0dfcf1a572385aaa2e"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-r2/independent-REPORT.md",
+      "source": "factory-state-read-gap-independent-b1/scoped-profile-r2/REPORT.md",
+      "bytes": 8788,
+      "sha256": "3b8e726a89fafd88176333381dfc48100430d559e74ad710fd6e5c3acfd6f43f"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-r2/independent-RESULT.json",
+      "source": "factory-state-read-gap-independent-b1/scoped-profile-r2/RESULT.json",
+      "bytes": 3496,
+      "sha256": "00d64a842401f08ab7d65db59584cfa332bd35f68593fc9288421da944771277"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-r2/raw-terminal.json",
+      "source": "factory-state-read-gap-b1/scoped-profile-r2/RAW_TERMINAL.json",
+      "bytes": 429,
+      "sha256": "a017a5a7349896221e989fc278c997c0e7d2ad587182e0ce9485af5070a077c9"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-r2/raw-cgroup.json",
+      "source": "factory-state-read-gap-b1/scoped-profile-r2/RAW_CGROUP.json",
+      "bytes": 815,
+      "sha256": "660917fd24dd9b4929fe9c24c615a212f6346f1540df9e2719884fc37fa18424"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/poll-skipped.json",
+      "source": "factory-integration-20261008-b/READONLY_CONSUMER_R2.json",
+      "bytes": 593,
+      "sha256": "fb65bfe88cc5846fb9067e9a41afc9aaedbc2e547afd820d2a87a08012eec2d6"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/due-result.json",
+      "source": "factory-integration-20261008-b/READONLY_CONSUMER_DUE_R3.json",
+      "bytes": 3224,
+      "sha256": "2cfdbe9c73336403018b7f32d4435c0d1fb54483c4e5346e17654a8ff8b30d7b"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/due-execution.json",
+      "source": "factory-integration-20261008-b/READONLY_CONSUMER_DUE_R3_EXECUTION.json",
+      "bytes": 2548,
+      "sha256": "24be7b6b15ca5186a58aafcce505e2bce274fd11d38f4312e1102d7a6485494e"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/due-stdout.txt",
+      "source": "factory-integration-20261008-b/READONLY_CONSUMER_DUE_R3_STDOUT.txt",
+      "bytes": 5131,
+      "sha256": "7aeb69b4b963dc7341fcf602fe4e577a2012afdf2bcd4d691b329bf5171e568c"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/due-stderr.txt",
+      "source": "factory-integration-20261008-b/READONLY_CONSUMER_DUE_R3_STDERR.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/cgroup-reconciliation.json",
+      "source": "factory-integration-20261008-b/READONLY_CGROUP_RECONCILIATION.json",
+      "bytes": 1666,
+      "sha256": "86a3c57e1d98425738e0fd46b9547217b5f62220510c89fd69af91ea010c1fda"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/verify.py",
+      "source": "verify_factory_readonly_consumer_due_r3.py",
+      "bytes": 1879,
+      "sha256": "00314dfe02d1014c42fd6ef93536f73834dc84eb2e74738c68580345e6b5f170"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/controller.py",
+      "source": "run_factory_readonly_consumer_due_r3.py",
+      "bytes": 4560,
+      "sha256": "3c21b5e0e7f99661c26a2efbd521f1515de6a5b49eb5d7983e18cb810030c2bd"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/reconcile.py",
+      "source": "reconcile_factory_readonly_cleanup.py",
+      "bytes": 2761,
+      "sha256": "e2dfd732cdf44ffb95d3f51df10a0b54d8822d682f394c0aa6983fa167065198"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/readonly-native/feedback.json",
+      "source": "factory-integration-20261008-b/READONLY_STATE_NATIVE_FEEDBACK.json",
+      "bytes": 10930,
+      "sha256": "d5636574a7ecd77852cc707b17d85aec0fa4ba03d3881cb35a08b6c628ee7aec"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/harness-unqualified-review.json",
+      "source": "harness-candidate-install-independent-r1/results.json",
+      "bytes": 22959,
+      "sha256": "66443d44e0000901522a53dcbfb8549e5621b2297c94a5d9f232f1e4d577545a"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/source-only-not-packaged/unqualified_harness_source.py",
+      "source": "runtime/worker/qf_harness_candidate_install.py",
+      "bytes": 40946,
+      "sha256": "2e57d681e2a31ab175a1142b2c37e91108277626f677a14f043d2ab9428b01a9",
+      "role": "UNQUALIFIED_CANDIDATE_TWO_P2_FINDINGS_NOT_PACKAGED_NOT_INSTALLED"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/source-only-not-packaged/unqualified_harness_tests.py",
+      "source": "tests/test_harness_candidate_install.py",
+      "bytes": 34374,
+      "sha256": "d64a3c475a794bb25fe3c51d9ef6f5ec871693cf55dc3a0022f860e2350915cf",
+      "role": "UNQUALIFIED_CANDIDATE_TWO_P2_FINDINGS_NOT_PACKAGED_NOT_INSTALLED"
+    }
+  ],
+  "not_yet_present": [],
+  "native_originals": [
+    {
+      "path": "worker155-factory-r1/observations/20261008T180917133088Z_cloud-hub-01_safe_task_ingestion_v7.json",
+      "bytes": 2866,
+      "sha256": "0ad6e02ad961e901a04d3a446d92c03b6f38e6d6cc4ffca2019209198ff2cf28",
+      "location": "Main local and original Hub; not duplicated raw body into Git"
+    },
+    {
+      "path": "worker155-factory-r1/observations/20261008T180932697470Z_cloud-hub-01_safe_task_ingestion_v7.json",
+      "bytes": 2911,
+      "sha256": "ebc327f484452c49f26daf65945c1164502840b015230108cab0d23b1e18bbbb",
+      "location": "Main local and original Hub; not duplicated raw body into Git"
+    },
+    {
+      "path": "worker155-factory-r1/observations/20261008T180957758191Z-tasks.json",
+      "bytes": 1117,
+      "sha256": "bfa1b74167a7d3263be13fa32a6babff1227f7adf02d0ce0c3a7ba525d915781",
+      "location": "Main local and original Hub; not duplicated raw body into Git"
+    },
+    {
+      "path": "worker155-factory-r1/observations/20261008T181715031123Z-tasks.json",
+      "bytes": 9459,
+      "sha256": "d0d751b3bd0fd86417699ac6529a97c67e3333ea6b1b26e2e0bc7cbf752b851f",
+      "location": "Main local and original Hub; not duplicated raw body into Git"
+    },
+    {
+      "path": "worker155-factory-r1/observations/qf-factory-integration-20261008-b-snapshot-002-e461a5ea072a36352266f9f9a4e47478fd2f1d123ea64d6ce30f8579eef89b11.json",
+      "bytes": 88318,
+      "sha256": "e461a5ea072a36352266f9f9a4e47478fd2f1d123ea64d6ce30f8579eef89b11",
+      "location": "Main local and original Hub; not duplicated raw body into Git"
+    },
+    {
+      "path": "worker155-factory-r1/observations/qf-ft-upgrade-capacity-20261007-windows-private-preflight-002-75a077924f3cbbf820ea786303cce1ac5a4c0a1d71730dfdd7287ae3f6e7fe27.json",
+      "bytes": 4109,
+      "sha256": "75a077924f3cbbf820ea786303cce1ac5a4c0a1d71730dfdd7287ae3f6e7fe27",
+      "location": "Main local and original Hub; not duplicated raw body into Git"
+    }
+  ],
+  "new_economic_results": 0,
+  "production_acceptance_inferred": false,
+  "packages_databases_secrets_omitted": true
+}
