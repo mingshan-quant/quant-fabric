@@ -1,0 +1,30 @@
+{
+  "schema": "qf_actual_extracted_test_closure_v1",
+  "only_delivery_files_copied": true,
+  "no_inputs_or_nested_delivery": true,
+  "runs": [
+    {
+      "argv": [
+        "python",
+        "-B",
+        "/workspace/snapshot-metadata-r1-20261009/extracted-payload-only/tests/test_snapshot_metadata.py"
+      ],
+      "cwd": "/tmp",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_final_symlink_metadata_does_not_follow_or_open_external_body (__main__.MetadataTests.test_final_symlink_metadata_does_not_follow_or_open_external_body) ... ok\ntest_metadata_failure_has_no_invented_identity_or_body (__main__.MetadataTests.test_metadata_failure_has_no_invented_identity_or_body) ... ok\ntest_new_scope_keeps_roots_limits_and_private_hardlink_policy (__main__.MetadataTests.test_new_scope_keeps_roots_limits_and_private_hardlink_policy) ... ok\ntest_opaque_name_remains_redacted_even_with_metadata (__main__.MetadataTests.test_opaque_name_remains_redacted_even_with_metadata) ... ok\ntest_posix_directory_links_are_typed_and_not_file_hardlinks (__main__.MetadataTests.test_posix_directory_links_are_typed_and_not_file_hardlinks) ... ok\ntest_secret_hardlink_name_redacted_but_custody_cause_not_replaced (__main__.MetadataTests.test_secret_hardlink_name_redacted_but_custody_cause_not_replaced) ... ok\ntest_two_real_hardlinks_have_metadata_without_body_and_preserve_refusal (__main__.MetadataTests.test_two_real_hardlinks_have_metadata_without_body_and_preserve_refusal) ... ok\ntest_unsafe_parent_stops_before_final_lstat (__main__.MetadataTests.test_unsafe_parent_stops_before_final_lstat) ... ok\ntest_windows_directory_multilink_rejection_still_has_type_diagnosis (__main__.MetadataTests.test_windows_directory_multilink_rejection_still_has_type_diagnosis) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.016s\n\nOK\n"
+    },
+    {
+      "argv": [
+        "python",
+        "-B",
+        "/workspace/snapshot-metadata-r1-20261009/extracted-payload-only/tests/test_handoff_read_scope.py"
+      ],
+      "cwd": "/tmp",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_fixed_handoff_root_has_safe_read_capability_without_commands (__main__.ReadScopeTests.test_fixed_handoff_root_has_safe_read_capability_without_commands) ... ok\ntest_missing_root_is_gap_not_evidence_of_full_pack (__main__.ReadScopeTests.test_missing_root_is_gap_not_evidence_of_full_pack) ... ok\ntest_secret_and_hardlink_do_not_turn_full_pack_into_success (__main__.ReadScopeTests.test_secret_and_hardlink_do_not_turn_full_pack_into_success) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 0.005s\n\nOK\n"
+    }
+  ],
+  "no_worker_or_provider": true
+}

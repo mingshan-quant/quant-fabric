@@ -1,0 +1,41 @@
+{
+  "schema": "qf_snapshot_metadata_source_index_v1",
+  "baseline_commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+  "baseline_snapshot": {
+    "path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+    "sha256": "7b4511baf3bd2432bf0ee613d82bb40e78d48672d5ee5cc9c8f163a412fe42d4",
+    "size_bytes": 31955
+  },
+  "runtime_replacements": [
+    {
+      "new_path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+      "install_path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+      "size_bytes": 33541,
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+    }
+  ],
+  "test_supports": [
+    {
+      "test_path": "tests/support/qf_worker_lifecycle.py",
+      "runtime_reference": "runtime/worker/qf_worker_lifecycle.py",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "unchanged": true,
+      "runtime_replacement": false
+    },
+    {
+      "test_path": "tests/support/qf_harness_maintenance.py",
+      "runtime_reference": "runtime/worker/qf_harness_maintenance.py",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862,
+      "unchanged": true,
+      "runtime_replacement": false
+    }
+  ],
+  "new_contract": "qf-factory-maintenance-snapshot-20261009-v3",
+  "new_task_identity": "qf-factory-integration-20261008-b-snapshot-003",
+  "scope_sha256": "a403c18925c879b5fe5bd78cab6c9c1b73606bee94e95cb42a119610c715e9d6",
+  "production_execution": false
+}

@@ -1,0 +1,66 @@
+{
+  "contract": "qf-factory-maintenance-snapshot-20261009-v3",
+  "task_id": "qf-factory-integration-20261008-b-snapshot-003",
+  "node_id": "local-01",
+  "roots": [
+    "D:\\quant-fabric\\_maintenance\\20261008",
+    "D:\\quant-fabric\\_handoff\\harness-onboarding-20261008"
+  ],
+  "read_only": true,
+  "no_model_call": true,
+  "research_only": true,
+  "trading_forbidden": true,
+  "worker_token_sid": "S-1-5-18",
+  "write_scope": "NONE",
+  "max_directory_depth": 2,
+  "page_size": 64,
+  "max_entries": 256,
+  "max_file_bytes": 131072,
+  "max_content_bytes": 2097152,
+  "max_seconds": 60,
+  "extensions": [
+    ".md",
+    ".json",
+    ".txt"
+  ],
+  "sources": [
+    "local_worker_client.py",
+    "qf_factory_maintenance_snapshot.py",
+    "qf_worker_lifecycle.py",
+    "qf_harness_maintenance.py",
+    "deepseek_harness_canary.py"
+  ],
+  "validation_revision": "r5-metadata-before-body-custody",
+  "strict_json": true,
+  "rejected_entry_metadata": "NOFOLLOW_LSTAT_SAFE_PARENT_REDACTED_NAME_V1",
+  "system_token_basis": "DIRECT_CURRENT_PROCESS_TOKEN",
+  "encoded_content_policy": "EXACT_PUBLIC_PROFILE_OPAQUE_VETO_ONLY",
+  "path_validation": "WINDOWS_SYNTAX_SECRET_NAMES_AND_UNKNOWN_OPAQUE_NAME_HOLD",
+  "public_artifact_profiles": [
+    {
+      "root_id": 0,
+      "normalized_path": "hub-handoff/sop.md",
+      "bytes": 48365,
+      "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+    },
+    {
+      "root_id": 0,
+      "normalized_path": "hub-handoff/scope.md",
+      "bytes": 1020,
+      "sha256": "cb69c93287016603bd7d238fafc59091119c65001455c179b9bf5df4929a28f1"
+    },
+    {
+      "root_id": 0,
+      "normalized_path": "reports/recon-snapshot.md",
+      "bytes": 24441,
+      "sha256": "9d3c9cda888f76baa4bdb729d9415a7593b14417a5d094b87bee159c8e9c8ab7"
+    }
+  ],
+  "unreviewed_body_holds": [
+    {
+      "root_id": 0,
+      "normalized_path": "hub-handoff/official.json"
+    }
+  ],
+  "hardlink_policy": "REJECT_NO_EXCEPTIONS"
+}

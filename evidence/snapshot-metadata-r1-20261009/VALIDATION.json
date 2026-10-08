@@ -1,0 +1,64 @@
+{
+  "schema": "qf_snapshot_metadata_validation_v1",
+  "runtime": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "actual_model": "NOT_EXPOSED"
+  },
+  "commands": [
+    {
+      "argv": [
+        "python",
+        "-B",
+        "delivery/tests/test_snapshot_metadata.py"
+      ],
+      "tests": 9,
+      "exit_code": 0,
+      "chunk_id": "3d6d2a"
+    },
+    {
+      "argv": [
+        "python",
+        "-B",
+        "delivery/tests/test_handoff_read_scope.py"
+      ],
+      "tests": 3,
+      "exit_code": 0,
+      "chunk_id": "816a95"
+    },
+    {
+      "command": "bounded original002/candidate003 synthetic metadata replay",
+      "exit_code": 0,
+      "chunk_id": "4cca56"
+    }
+  ],
+  "changed_existing_functions": [
+    "_metadata",
+    "_collect",
+    "_entry"
+  ],
+  "new_functions": [
+    "_diagnostic_name"
+  ],
+  "unchanged_guard_asts": [
+    "_directory",
+    "_claim",
+    "_release",
+    "_runtime_identity",
+    "_native_system_sid",
+    "_check_package",
+    "_gate",
+    "run_snapshot",
+    "_safe_text",
+    "_safe_json",
+    "_scan_encoded"
+  ],
+  "old_scope_and_failures_preserved": true,
+  "main_reported_native_observation": "RECEIVED_NOT_INDEPENDENTLY_FETCHED",
+  "main_reported_root1": "PRESENT_EXHAUSTED_TWO_HARDLINK_REFUSALS_NO_BODY",
+  "native_windows": "NOT_RUN",
+  "root1_complete_retrieval": "NOT_VERIFIED",
+  "worker_dispatches": 0,
+  "provider_calls": 0,
+  "production_execution": false
+}

@@ -1,0 +1,184 @@
+{
+  "schema": "qf_snapshot_metadata_original_counterexample_v1",
+  "synthetic_only": true,
+  "old_original_unchanged": true,
+  "fixture_preserved": "/workspace/snapshot-metadata-r1-20261009/COUNTEREXAMPLE_FIXTURE",
+  "results": {
+    "original002": {
+      "roots": [
+        {
+          "root_id": 0,
+          "path": "/workspace/snapshot-metadata-r1-20261009/COUNTEREXAMPLE_FIXTURE/maintenance",
+          "state": "PRESENT",
+          "enumeration_state": "EXHAUSTED"
+        },
+        {
+          "root_id": 1,
+          "path": "/workspace/snapshot-metadata-r1-20261009/COUNTEREXAMPLE_FIXTURE/onboarding",
+          "state": "PRESENT",
+          "enumeration_state": "EXHAUSTED"
+        }
+      ],
+      "pages": [
+        {
+          "root_id": 1,
+          "directory": ".",
+          "depth": 0,
+          "record_ids": [
+            1,
+            2
+          ],
+          "exhaustion_observed": true
+        }
+      ],
+      "discoveries": [
+        {
+          "record_id": 1,
+          "root_id": 1,
+          "depth": 0,
+          "path": "[REDACTED]",
+          "state": "UNREADABLE_OR_UNSAFE",
+          "content_opened": false,
+          "reason": "hardlink_rejected"
+        },
+        {
+          "record_id": 2,
+          "root_id": 1,
+          "depth": 0,
+          "path": "[REDACTED]",
+          "state": "UNREADABLE_OR_UNSAFE",
+          "content_opened": false,
+          "reason": "hardlink_rejected"
+        }
+      ],
+      "coverage": {
+        "entries_observed": 2,
+        "content_bytes_read": 0,
+        "originals_returned": 0,
+        "gaps": [
+          {
+            "root_id": 1,
+            "reason": "hardlink_rejected",
+            "record_id": 1
+          },
+          {
+            "root_id": 1,
+            "reason": "hardlink_rejected",
+            "record_id": 2
+          }
+        ],
+        "scope_complete": false,
+        "enumeration_complete": false
+      }
+    },
+    "candidate003": {
+      "roots": [
+        {
+          "root_id": 0,
+          "path": "/workspace/snapshot-metadata-r1-20261009/COUNTEREXAMPLE_FIXTURE/maintenance",
+          "state": "PRESENT",
+          "enumeration_state": "EXHAUSTED",
+          "bytes": 4096,
+          "mtime_ns": 1791502687608384417,
+          "device": 27,
+          "file_id": 656502,
+          "links": 2,
+          "kind": "DIRECTORY",
+          "symbolic_link": false,
+          "reparse_point": false,
+          "file_attributes": null,
+          "metadata_basis": "LSTAT_NO_BODY_NOT_PHYSICAL_CUSTODY_ACCEPTANCE"
+        },
+        {
+          "root_id": 1,
+          "path": "/workspace/snapshot-metadata-r1-20261009/COUNTEREXAMPLE_FIXTURE/onboarding",
+          "state": "PRESENT",
+          "enumeration_state": "EXHAUSTED",
+          "bytes": 4096,
+          "mtime_ns": 1791502687613547575,
+          "device": 27,
+          "file_id": 656503,
+          "links": 2,
+          "kind": "DIRECTORY",
+          "symbolic_link": false,
+          "reparse_point": false,
+          "file_attributes": null,
+          "metadata_basis": "LSTAT_NO_BODY_NOT_PHYSICAL_CUSTODY_ACCEPTANCE"
+        }
+      ],
+      "pages": [
+        {
+          "root_id": 1,
+          "directory": ".",
+          "depth": 0,
+          "record_ids": [
+            1,
+            2
+          ],
+          "exhaustion_observed": true
+        }
+      ],
+      "discoveries": [
+        {
+          "record_id": 1,
+          "root_id": 1,
+          "depth": 0,
+          "path": "a.txt",
+          "state": "UNREADABLE_OR_UNSAFE",
+          "content_opened": false,
+          "bytes": 22,
+          "mtime_ns": 1791502687613547575,
+          "device": 27,
+          "file_id": 656505,
+          "links": 2,
+          "kind": "FILE",
+          "symbolic_link": false,
+          "reparse_point": false,
+          "file_attributes": null,
+          "metadata_basis": "LSTAT_NO_BODY_NOT_PHYSICAL_CUSTODY_ACCEPTANCE",
+          "name_validation": "SAFE_NAME_OBSERVED",
+          "reason": "hardlink_rejected"
+        },
+        {
+          "record_id": 2,
+          "root_id": 1,
+          "depth": 0,
+          "path": "b.txt",
+          "state": "UNREADABLE_OR_UNSAFE",
+          "content_opened": false,
+          "bytes": 22,
+          "mtime_ns": 1791502687613547575,
+          "device": 27,
+          "file_id": 656505,
+          "links": 2,
+          "kind": "FILE",
+          "symbolic_link": false,
+          "reparse_point": false,
+          "file_attributes": null,
+          "metadata_basis": "LSTAT_NO_BODY_NOT_PHYSICAL_CUSTODY_ACCEPTANCE",
+          "name_validation": "SAFE_NAME_OBSERVED",
+          "reason": "hardlink_rejected"
+        }
+      ],
+      "coverage": {
+        "entries_observed": 2,
+        "content_bytes_read": 0,
+        "originals_returned": 0,
+        "gaps": [
+          {
+            "root_id": 1,
+            "reason": "hardlink_rejected",
+            "record_id": 1
+          },
+          {
+            "root_id": 1,
+            "reason": "hardlink_rejected",
+            "record_id": 2
+          }
+        ],
+        "scope_complete": false,
+        "enumeration_complete": false
+      }
+    }
+  }
+}
