@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/workspace/source-namespace-integration-r1-20261009/delivery/build_definition.py", line 284, in <module>
+    main()
+  File "/workspace/source-namespace-integration-r1-20261009/delivery/build_definition.py", line 279, in main
+    result = build_definition(*(read_input(getattr(args, key)) for key in ('scope24', 'refs40', 'migration', 'versions')), **keyword)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/source-namespace-integration-r1-20261009/delivery/build_definition.py", line 135, in build_definition
+    base, m, primary, support, changed, rows = fixed_sources(scope24_raw, refs40_raw, migration_raw, versions_raw)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/source-namespace-integration-r1-20261009/delivery/build_definition.py", line 110, in fixed_sources
+    require(tuple(m['NAMESPACE_DESCRIPTOR_SOURCES']) == tuple(v['CURRENT_SOURCES']), 'descriptor20_drift')
+  File "/workspace/source-namespace-integration-r1-20261009/delivery/build_definition.py", line 25, in require
+    raise ValueError('r3_integration:' + reason)
+ValueError: r3_integration:descriptor20_drift

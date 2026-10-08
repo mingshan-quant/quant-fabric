@@ -1,0 +1,28 @@
+{
+  "schema": "qf_r3_integration_live_binding_request_v1",
+  "status": "NOT_SUPPLIED_IN_THIS_CLOUD_TURN",
+  "required_context_schema": "qf_r3_integration_context_v1",
+  "required_fields": {
+    "root": "actual canonical absolute Root",
+    "source_root": "actual chosen absolute same-Root/04_reports source directory",
+    "base_migration": "actual unchanged v4 wrapper {path relative Root,sha256}",
+    "pointer": "actual 09_configs/research_programs_v1.json {path,sha256}",
+    "original_owner_scope": "actual current ownerScope {path,sha256} plus original UTF8 bytes",
+    "active_root": "actual current Root contract/pointer evidence {path,sha256}",
+    "installer": "actual install CAS implementation {path,sha256} plus bounded source/interface definition",
+    "readonly_entry": "actual fixed Main readonly entry {path relative Root,sha256}",
+    "lock_contract": "actual installer lock/journal/recovery contract {path,sha256}"
+  },
+  "do_not_supply_again": [
+    "LIVE-SCOPE24",
+    "40 source reference inventory",
+    "four support bytes",
+    "two math bytes",
+    "three original descriptors",
+    "R3 source files"
+  ],
+  "future_own_signature_or_receipt_required": false,
+  "no_new_owner_forwarding_request": true,
+  "new_task": false,
+  "production_execution": false
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "qf_r3_integration_input_bindings_v1",
+  "original_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "original_branch": "codex/source24-loader-offline-20261003",
+  "runtime_code_changed": false,
+  "source_graph_root_and_policy_bindings_preserved": true,
+  "r3_payload": "45cd6b4ab47c58f1d70b7a6f7b610e08569a4124",
+  "r3_metadata": "05b070f7132195c523418062a69ddf02479e77ff",
+  "r3_followup": "0b04b675f81485ccc4f2aad7cf7f1c57e32a3c39",
+  "scope24_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "reference40": {
+    "commit": "a904c23e4cb799fdd406c58e6ae5108b99f89065",
+    "path": "evidence/source-namespace-compat-r2-20261008/ACTUAL_REFERENCE_PINS.json",
+    "sha256": "945cc99f0c1b6d0ebffd3188f8a22295e4ffd75208a674cbd16a5f88ad850786"
+  },
+  "original_descriptors": [
+    {
+      "role": "consumer_version",
+      "git_commit": "0b04b675f81485ccc4f2aad7cf7f1c57e32a3c39",
+      "git_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_version.json",
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_version.json",
+      "sha256": "b84896898d33d4f4a9cd287c79687b8554b91d8ccbd8dacc67130bfdda816a29"
+    },
+    {
+      "role": "material_contract",
+      "git_commit": "0b04b675f81485ccc4f2aad7cf7f1c57e32a3c39",
+      "git_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/material_contract.json",
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/material_contract.json",
+      "sha256": "89a355355743c5ce50179f7ddf1efdd7b2bdc7f41e0ad26882c1c0a9f2b39a08"
+    },
+    {
+      "role": "proposal_interface",
+      "git_commit": "0b04b675f81485ccc4f2aad7cf7f1c57e32a3c39",
+      "git_path": "candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/proposal_interface.json",
+      "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/proposal_interface.json",
+      "sha256": "d853a7085d85faf3bb7e13793fb4d03bb5134ce0038ebed3eed9d4aec3bdc670"
+    }
+  ],
+  "governance_source": {
+    "commit": "adc833f504b25ff645c730fec6da74796673df51",
+    "path": "runtime/hub/hub_canonical_accept.py",
+    "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d"
+  },
+  "runtime_source_pins": {
+    "research_supply_migration.py": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+    "research_supply_versions.py": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf"
+  },
+  "reported_independent_f3_closure": {
+    "source": "Main current delegation",
+    "cases": 6,
+    "original_receipt_not_yet_supplied": true,
+    "formal_Hermes_acceptance": false
+  },
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "provider_calls": 0,
+  "worker_calls": 0,
+  "production_execution": false
+}

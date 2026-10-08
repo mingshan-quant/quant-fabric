@@ -1,0 +1,55 @@
+{
+  "schema": "qf_r3_integration_author_verification_v1",
+  "observed_at_utc": "2026-10-08T17:36:11.649459+00:00",
+  "observed_at_bjt": "2026-10-09T01:36:11.649477+08:00",
+  "routing_actual": "NOT_EXPOSED",
+  "python": "3.12.14",
+  "tests": {
+    "native_chunk": "fc15b8",
+    "exit_code": 0,
+    "cases": 13,
+    "seconds": 0.206,
+    "output": "test-evidence/TESTS_FINAL.txt",
+    "command": "python -B test_build_definition.py --scope24 <fixed original> --refs40 <fixed inventory> --runtime <fixed R3 sources> --descriptors <three original descriptor directory>",
+    "installation_context": "SYNTHETIC"
+  },
+  "real_prepare": {
+    "native_chunk": "9dbac4",
+    "exit_code": 0,
+    "seconds": 0.49928141600685194,
+    "materialized_source_files": 42,
+    "actor_imports": 0,
+    "consumer_calls": 0,
+    "signature_calls": 0,
+    "boundary_denials": 0,
+    "output": "test-evidence/PURE_PREPARE.json",
+    "scope": "SYNTHETIC_ROOT_ACTUAL_SOURCE_PREPARATION_ONLY"
+  },
+  "preserved_failure": {
+    "native_chunk": "f5c1e6",
+    "exit_code": 1,
+    "output": "test-evidence/SOURCE_GRAPH_ATTEMPT1.stderr",
+    "reason": "builder incorrectly assumed identical declaration order; unchanged sets20 matched"
+  },
+  "source_graph_generation": {
+    "native_chunk": "c74340",
+    "stage": "SOURCE_AND_DESCRIPTOR_GRAPH_READY_LIVE_BINDINGS_REQUIRED",
+    "descriptors_changed": [
+      "consumer_version"
+    ],
+    "source_code_changed": false
+  },
+  "independent_review": "PENDING_MAIN_INTEGRATION_DEFINITION_REVIEW",
+  "live_context_supplied": false,
+  "installer_adapter_verified": false,
+  "formal_acceptance": false,
+  "production_execution": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "rules": {
+    "actual_adopted": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+    "historical_engineering_baseline": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_rules_baseline": "SOP2.16/main d2c32a38ead77a7671b15984ce6178fd3017841a"
+  }
+}

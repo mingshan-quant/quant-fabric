@@ -1,0 +1,18 @@
+test_actual_source_graph_exact_and_deterministic (__main__.IntegrationTests.test_actual_source_graph_exact_and_deterministic) ... ok
+test_cross_root_namespace_is_rejected (__main__.IntegrationTests.test_cross_root_namespace_is_rejected) ... ok
+test_descriptor_drift_is_rejected (__main__.IntegrationTests.test_descriptor_drift_is_rejected) ... ok
+test_descriptor_graph_without_live_context_or_future_receipt (__main__.IntegrationTests.test_descriptor_graph_without_live_context_or_future_receipt) ... ok
+test_dotdot_and_backslash_are_rejected (__main__.IntegrationTests.test_dotdot_and_backslash_are_rejected) ... ok
+test_entry_cannot_pollute_flat40_source_directory (__main__.IntegrationTests.test_entry_cannot_pollute_flat40_source_directory) ... ok
+test_legacy_loader_pin_not_substituted_for_r3_factory (__main__.IntegrationTests.test_legacy_loader_pin_not_substituted_for_r3_factory) ... ok
+test_owner_pin_drift_is_rejected (__main__.IntegrationTests.test_owner_pin_drift_is_rejected) ... ok
+test_preimage_drift_canonical_owner_pointer_root_installer (__main__.IntegrationTests.test_preimage_drift_canonical_owner_pointer_root_installer) ... ok
+test_real_descriptors_preserve_all_non_source_semantics (__main__.IntegrationTests.test_real_descriptors_preserve_all_non_source_semantics) ... ok
+test_review_requires_no_future_receipt_or_signature (__main__.IntegrationTests.test_review_requires_no_future_receipt_or_signature) ... ok
+test_shared_or_support_pin_drift_is_rejected (__main__.IntegrationTests.test_shared_or_support_pin_drift_is_rejected) ... ok
+test_unknown_context_fields_and_duplicate_json_are_rejected (__main__.IntegrationTests.test_unknown_context_fields_and_duplicate_json_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.206s
+
+OK
