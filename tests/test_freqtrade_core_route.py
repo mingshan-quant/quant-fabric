@@ -110,7 +110,7 @@ class CoreRouteTests(unittest.TestCase):
             fixtures.mkdir(parents=True, exist_ok=True)
         temp = tempfile.TemporaryDirectory(dir=fixtures)
         self.addCleanup(temp.cleanup)
-        self.base = Path(temp.name)
+        self.base = Path(temp.name).resolve()
         self.archive = self.base / 'attempt/artifacts.zip'
         self.archive.parent.mkdir()
         self.raw = b'original retained synthetic capsule bytes'
