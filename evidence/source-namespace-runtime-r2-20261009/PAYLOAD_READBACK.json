@@ -1,0 +1,133 @@
+{
+  "schema": "qf_crt_c1_payload_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "a161d88160b85fc01f58418392231862c8bc1216",
+  "payload_tree": "de48d113d3fa0b303ebb1631cb9f327e166c5250",
+  "files": [
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/INPUT_BINDINGS.json",
+      "size_bytes": 1987,
+      "sha256": "f4d3c2c48aed577f39954e8709a29c595b18d4fa5b81e826f4d1e4115f52aa00",
+      "git_blob": "546d8728ce5e8707c94cb869f93e52efdd601ebb",
+      "actual_git_blob": "546d8728ce5e8707c94cb869f93e52efdd601ebb",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/INSTALLATION_DEFINITION.json",
+      "size_bytes": 68145,
+      "sha256": "6ac857a00cf9fe5346263a55210e170ab3ac809fdd8f0300a5f44b214be1cb6c",
+      "git_blob": "524636f80ff1027590c71b031d862123b8b6d3ae",
+      "actual_git_blob": "524636f80ff1027590c71b031d862123b8b6d3ae",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/MIGRATION.md",
+      "size_bytes": 4133,
+      "sha256": "6d24a5e2b17d6653f9f5efa0e44befb76f62448b7e108133bc4a788f69a330bc",
+      "git_blob": "395106409d621ff40f22db8eab78eed8c30adb49",
+      "actual_git_blob": "395106409d621ff40f22db8eab78eed8c30adb49",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/SOURCE_DIFF.patch",
+      "size_bytes": 3831,
+      "sha256": "108e9104fb81d169ef8469ce84cf1c77260b92b4c85aee447fc4f75fb29f7b51",
+      "git_blob": "6c39ec15049b2cc0be8e214c0d127a4c1c83daa5",
+      "actual_git_blob": "6c39ec15049b2cc0be8e214c0d127a4c1c83daa5",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/SOURCE_INDEX.json",
+      "size_bytes": 26743,
+      "sha256": "730c3d308429fa4766bf012353cd09a8bb1a876082f368bec989348d7305416a",
+      "git_blob": "411dd4bff6dc9916e5bc8164879fdd669389025c",
+      "actual_git_blob": "411dd4bff6dc9916e5bc8164879fdd669389025c",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/VERIFICATION.json",
+      "size_bytes": 1234,
+      "sha256": "5fd106b2cfd8fcfb888c0d581524f64503204cf1c9c96d055a1848f863ab6aa5",
+      "git_blob": "8c6f3f77cc1d0d08088641f3f1c4ac2a75ae2135",
+      "actual_git_blob": "8c6f3f77cc1d0d08088641f3f1c4ac2a75ae2135",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/evidence/CRT_C1_NATIVE_REPLAY.json",
+      "size_bytes": 3136,
+      "sha256": "976f98b18147dd9eed0c249b42d23930702d289d75c5e85877f384d29bec56b2",
+      "git_blob": "763a7454cf01b8579c429e45eccc7fc1396d4665",
+      "actual_git_blob": "763a7454cf01b8579c429e45eccc7fc1396d4665",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/evidence/R1_REPRODUCTION.txt",
+      "size_bytes": 3379,
+      "sha256": "85326ab3272d8a7e2d279c65aafd1380f8964303c6b514edf37e0f0534afb5bb",
+      "git_blob": "4bc0613a8c0559e79728c09bb3b3a70670d80575",
+      "actual_git_blob": "4bc0613a8c0559e79728c09bb3b3a70670d80575",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/evidence/R2_TESTS.txt",
+      "size_bytes": 1100,
+      "sha256": "05ebdcfc244af5983f5fac55a1053002dadd0ea6e81d45fab1a721bd6c5c4148",
+      "git_blob": "097ce7dbf63646fa054b080ad7d178b147f1fed0",
+      "actual_git_blob": "097ce7dbf63646fa054b080ad7d178b147f1fed0",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/evidence/R2_TESTS_FINAL.txt",
+      "size_bytes": 1196,
+      "sha256": "8974ea09c617f64526b70e8c8edf4d21a93e1a5743fb74f57ef165ef95c6704c",
+      "git_blob": "5c6f6e2846046a972fe7edba085f37e813af58da",
+      "actual_git_blob": "5c6f6e2846046a972fe7edba085f37e813af58da",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/namespace_installer.py",
+      "size_bytes": 13573,
+      "sha256": "c30f233c12893021cfb063329441638f102cb355db2c5c30651b6115e51d5d2b",
+      "git_blob": "230101f8deec0de45319ff84c8a16ac0c0fa832a",
+      "actual_git_blob": "230101f8deec0de45319ff84c8a16ac0c0fa832a",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/replay_crt_c1.py",
+      "size_bytes": 3015,
+      "sha256": "63157962777dc08c90bab323ecf838321791e3ac2695a2a0f0fbcfb1e2e343f1",
+      "git_blob": "c1838f37758a3787b1f29781914276a4aad7ac9b",
+      "actual_git_blob": "c1838f37758a3787b1f29781914276a4aad7ac9b",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r2-20261009/test_crt_c1.py",
+      "size_bytes": 8296,
+      "sha256": "7044e1118f12c665210e261fd6e2f3fc56916acf66eef766a95807e64275e2d5",
+      "git_blob": "f9a806007e113aeb7660ac408e7ec0e8c172dc27",
+      "actual_git_blob": "f9a806007e113aeb7660ac408e7ec0e8c172dc27",
+      "matched": true,
+      "source_commit": "a161d88160b85fc01f58418392231862c8bc1216"
+    }
+  ],
+  "matched_files": 13,
+  "total_bytes": 139768,
+  "method": "native github_fetch_file exact UTF-8 plus Git Blob IDs",
+  "native_ref_success": true,
+  "production_execution": false,
+  "formal_acceptance": false
+}
