@@ -1,0 +1,50 @@
+{
+  "schema": "qf_current_governance_validation_v1",
+  "command": "python -B -m unittest discover -s delivery/tests -p test_send_once.py -v",
+  "cwd": "/workspace/governance-send-once-r1-20261009",
+  "chunk_id": "a74173",
+  "exit_code": 0,
+  "tests_passed": 12,
+  "tests_failed": 0,
+  "test_seconds": 0.031,
+  "earlier_same_suite": {
+    "chunk_id": "fae0bb",
+    "exit_code": 0,
+    "tests_passed": 12
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "httpx": "0.28.1",
+    "identity": "Cloud /workspace Linux; installed Hermes NOT_RUN"
+  },
+  "scope": "Synthetic zero-network parser/reservation/terminal tests only",
+  "synthetic_cost_constant_patch": "Tests only reduce fee bound to exercise dormant reservation. Runtime constant 2162688 exceeds cap1600000 and blocks all sends.",
+  "not_run": [
+    "Provider",
+    "native SDK startup",
+    "live account query",
+    "actual wrapper installation",
+    "production qualification",
+    "Worker",
+    "research",
+    "deployment"
+  ],
+  "read_errors": [
+    {
+      "action": "web open official news260910/list-models",
+      "result": "Timeout fetching",
+      "permission_denial": false
+    },
+    {
+      "action": "web open exact HF tokenizer files",
+      "result": "URL is not accessible via this tool",
+      "file_absence_proven": false
+    },
+    {
+      "action": "ordinary rg guessed quant-repo Hermes source",
+      "chunk": "675db1",
+      "exit_code": 2,
+      "error": "ENOENT for guessed path; ordinary read only"
+    }
+  ]
+}

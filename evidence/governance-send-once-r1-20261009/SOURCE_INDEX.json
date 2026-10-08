@@ -1,0 +1,39 @@
+{
+  "schema": "qf_current_governance_source_index_v1",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "status": "HELD_PEAK_INPUT_BOUND_EXCEEDS_OWNER_CAP",
+  "production_execution": false,
+  "routing": "NOT_EXPOSED",
+  "rules": {
+    "current": "SOP2.19",
+    "read": true,
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "source": "https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view"
+  },
+  "original_guard": {
+    "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+    "path": "evidence/governance-migration-20261005-r1/outbound_budget.py",
+    "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+    "runtime_copy": "runtime/outbound_budget_20261005.py"
+  },
+  "original_native_probe": {
+    "commit": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+    "path": "evidence/governance-migration-20261005-r1/native_governance_probe.py",
+    "sha256": "f25a242ce9ed88d23a37200d10a9ef20617715ef2a2e098636adace0a0a05303",
+    "retained_unchanged": true
+  },
+  "official_sources": [
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/commit/2cba9e42aa026125f3ed06c6d98c1db82f7ca027",
+    "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/main/encoding/README.md"
+  ],
+  "real_inputs_not_locally_supplied": [
+    "Owner approval source SHA6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+    "Main CNY balance 200 original",
+    "current runtime and applicable resource binding",
+    "final complete native wire and qualified API token-bound adapter"
+  ],
+  "provider_calls": 0,
+  "worker_dispatches": 0
+}
