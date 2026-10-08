@@ -1,0 +1,68 @@
+{
+  "schema": "qf_cloud_fixed_metadata_readback_v1",
+  "payload_commit": "998bdc39dbef9270593f4a3fa2b6f73a6c151904",
+  "payload_tree": "bc4aa7c1ad8c231f34c7a41d15d7ea96ec2acc62",
+  "files": [
+    {
+      "path": "evidence/freqtrade-adoption-interface-20261008-r1/ADOPTION.md",
+      "size_bytes": 3980,
+      "sha256": "9188bc628a3b2c277867bb5e704f00d33da1255ee5eceff4d590ad272d51d48f",
+      "git_blob": "39ee2d5dafec70bc4140beabd2b41f34a43b12b6",
+      "actual_git_blob": "39ee2d5dafec70bc4140beabd2b41f34a43b12b6",
+      "raw_utf8_content_match": true
+    },
+    {
+      "path": "evidence/freqtrade-adoption-interface-20261008-r1/ADOPTION_INTERFACE.json",
+      "size_bytes": 9328,
+      "sha256": "c806ffb1fa0127aa96524a3aec8b607894a676b04395e85f7e47a2f23156794b",
+      "git_blob": "b8596a3e52e18c53d0a33054b3df9996172d30f4",
+      "actual_git_blob": "b8596a3e52e18c53d0a33054b3df9996172d30f4",
+      "raw_utf8_content_match": true
+    },
+    {
+      "path": "evidence/freqtrade-adoption-interface-20261008-r1/RECEIVED_004.json",
+      "size_bytes": 2194,
+      "sha256": "0ad96847169249d08d594cc950ee97399f4a50f03ac8fe737ab974e2f6342336",
+      "git_blob": "4ed555d6bf33c75d837fedc2bd9f2d7eaf44aac8",
+      "actual_git_blob": "4ed555d6bf33c75d837fedc2bd9f2d7eaf44aac8",
+      "raw_utf8_content_match": true
+    }
+  ],
+  "total_files": 3,
+  "total_bytes": 15502,
+  "all_exact": true,
+  "consumer_source_check": {
+    "cashflow": true,
+    "native": true
+  },
+  "source_observations": {
+    "main_snapshot_commit": "9ce9f3ad7afc181123124c464ae6a1bacaa8344a",
+    "actual148_source_verified": false,
+    "client_blob": "9da975f9abd0d4eb1f0f586dcaab0b5ace3b6d24",
+    "artifact_blob": "facf42a3df17926904cd6b0f9cc93858f0e94985",
+    "cash_metadata_commit": "9aa7710594bebbd9775509b04bcb7f37074573be",
+    "cash_manifest_blob": "59eed98a133d19f56726299e47fbe67c88f77c5f",
+    "main_adapter_commit": "2c885a7ed6f7306d0e83f0dd10404f51a777f6dc",
+    "main_adapter_blob": "698147589b98ef6fe4bbf9b01b81a3b6b17a0e4d"
+  },
+  "native_terminal": {
+    "tree": "COMPLETED",
+    "commit": "COMPLETED",
+    "ref_cas": {
+      "success": true,
+      "force": false,
+      "old_sha": "0711d6a640a23c8b6831991c20d760f94a031377",
+      "new_sha": "998bdc39dbef9270593f4a3fa2b6f73a6c151904"
+    },
+    "payload_readback": "ALL_3_EXACT"
+  },
+  "cloud_this_turn": {
+    "engine_runs": 0,
+    "provider_calls": 0,
+    "sdk_runs": 0,
+    "old_suites_rerun": false,
+    "source_edits": 0
+  },
+  "production_execution": false,
+  "formal_acceptance": false
+}

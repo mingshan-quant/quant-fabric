@@ -1,0 +1,48 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/freqtrade-adoption-interface-20261008-r1",
+  "task_id": "freqtrade-adoption-interface-20261008-r1-custody",
+  "task_id_role": "artifact_version_not_new_task",
+  "original_cloud_context": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "commit": "998bdc39dbef9270593f4a3fa2b6f73a6c151904",
+  "tree": "bc4aa7c1ad8c231f34c7a41d15d7ea96ec2acc62",
+  "total_files": 3,
+  "total_bytes": 15502,
+  "files": [
+    {
+      "path": "evidence/freqtrade-adoption-interface-20261008-r1/ADOPTION.md",
+      "size_bytes": 3980,
+      "sha256": "9188bc628a3b2c277867bb5e704f00d33da1255ee5eceff4d590ad272d51d48f",
+      "git_blob": "39ee2d5dafec70bc4140beabd2b41f34a43b12b6"
+    },
+    {
+      "path": "evidence/freqtrade-adoption-interface-20261008-r1/ADOPTION_INTERFACE.json",
+      "size_bytes": 9328,
+      "sha256": "c806ffb1fa0127aa96524a3aec8b607894a676b04395e85f7e47a2f23156794b",
+      "git_blob": "b8596a3e52e18c53d0a33054b3df9996172d30f4"
+    },
+    {
+      "path": "evidence/freqtrade-adoption-interface-20261008-r1/RECEIVED_004.json",
+      "size_bytes": 2194,
+      "sha256": "0ad96847169249d08d594cc950ee97399f4a50f03ac8fe737ab974e2f6342336",
+      "git_blob": "4ed555d6bf33c75d837fedc2bd9f2d7eaf44aac8"
+    }
+  ],
+  "payload_kind": "metadata_only_received_result_and_existing_interface_definition",
+  "production_execution": false,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_costs": "UNKNOWN",
+  "code_changed": false,
+  "queue_registered": false,
+  "new_task": false,
+  "engine_tests_rerun": false,
+  "routing_actual": "NOT_EXPOSED",
+  "report_evidence_status": "MAIN_REPORTED_004_RECEIVED_NOT_CLOUD_ONSITE_ATTESTATION",
+  "unconfirmed_dependencies": "Main fixed 004 onsite receipt/current consumer source; same-task native-v3 original envelope and applicable independent/governance/resource adoption"
+}
