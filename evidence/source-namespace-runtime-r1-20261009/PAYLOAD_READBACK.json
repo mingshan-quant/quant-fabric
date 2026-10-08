@@ -1,0 +1,160 @@
+{
+  "schema": "qf_namespace_runtime_payload_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0",
+  "payload_tree": "12efc4a1a1ca0b12985418a3161b6d8794f9c2c4",
+  "files": [
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/INTEGRATION.md",
+      "size_bytes": 6813,
+      "sha256": "ba171b8110d2c3a82461dce86c8517e3c6ceb6e04474b7e7ce3f14427759b4f8",
+      "git_blob": "d681398d41099cee23194268e1e86e1feba82f1a",
+      "matched": true,
+      "actual_git_blob": "d681398d41099cee23194268e1e86e1feba82f1a",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/PRIOR_FAILURE_CHECKPOINT.json",
+      "size_bytes": 3088,
+      "sha256": "462a3790cc06c152042bf791a3fb78ee7166ebe7e7d8c6777de6d64341051845",
+      "git_blob": "cc313bea38f6dfeeb76579d418762836322668f1",
+      "matched": true,
+      "actual_git_blob": "cc313bea38f6dfeeb76579d418762836322668f1",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 26035,
+      "sha256": "b69828e010ac31f2d178b108ffeeee0716ff15b9776c1a0ac578e865aa20453b",
+      "git_blob": "3e63cabaf1c43403312669d992ff1c35988e7dd7",
+      "matched": true,
+      "actual_git_blob": "3e63cabaf1c43403312669d992ff1c35988e7dd7",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/TESTS_FINAL.txt",
+      "size_bytes": 2071,
+      "sha256": "59fcc6a263a7c09e9ab05e14e58c1019bd14526ba54ab5aa7b1aedda834efd50",
+      "git_blob": "44dea4ce37f735366cb4b75d5c38696bd1beb901",
+      "matched": true,
+      "actual_git_blob": "44dea4ce37f735366cb4b75d5c38696bd1beb901",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/VERIFICATION.json",
+      "size_bytes": 1477,
+      "sha256": "6bbc92cb3acb0888cc0cddbe38ede7a5c007716b70317923cd2d4af8a51ff467",
+      "git_blob": "ffff047005c17c9a6bd0c732b69ec4a009386481",
+      "matched": true,
+      "actual_git_blob": "ffff047005c17c9a6bd0c732b69ec4a009386481",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/construct.py",
+      "size_bytes": 6885,
+      "sha256": "a8773b579c8a08c7f4f311dfd7c7bbe65a309717f935792393fd1943c2b6a265",
+      "git_blob": "2842b3daedb8d51f6fa9963088a78b457458b234",
+      "matched": true,
+      "actual_git_blob": "2842b3daedb8d51f6fa9963088a78b457458b234",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/INTEGRATION_DEFINITION.json",
+      "size_bytes": 67996,
+      "sha256": "685b2c64383f8c2b11e3f062ba6818a43e0f9e114d2e2f3696867e79129e4019",
+      "git_blob": "ffe46be49a2aa0de10a5fcf2ca297ee0538d6430",
+      "matched": true,
+      "actual_git_blob": "ffe46be49a2aa0de10a5fcf2ca297ee0538d6430",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/lock-contract.json",
+      "size_bytes": 557,
+      "sha256": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+      "git_blob": "473c3576e9da3ccbbe85d075425c3e8c710dd546",
+      "matched": true,
+      "actual_git_blob": "473c3576e9da3ccbbe85d075425c3e8c710dd546",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/readonly_binding.json",
+      "size_bytes": 8523,
+      "sha256": "799910101bb14b7db251e0fabb2bbb44ec607a83c9cd2316adf4b73e8f786d46",
+      "git_blob": "d24846959706f2ec5b95aa64d9b67865d49b5ce1",
+      "matched": true,
+      "actual_git_blob": "d24846959706f2ec5b95aa64d9b67865d49b5ce1",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/readonly_entry.py",
+      "size_bytes": 8732,
+      "sha256": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506",
+      "git_blob": "80b9aead7c34dbc282e471456eccafaa0e592b36",
+      "matched": true,
+      "actual_git_blob": "80b9aead7c34dbc282e471456eccafaa0e592b36",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/source-control/consumer_migration_scope.json",
+      "size_bytes": 7167,
+      "sha256": "9023476ed1b47db2f3582a8451147c50036418c9c7f847260ebac5d0c4fda496",
+      "git_blob": "93e7b6815c367952d38e6cd0cd478ea4d0a07730",
+      "matched": true,
+      "actual_git_blob": "93e7b6815c367952d38e6cd0cd478ea4d0a07730",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/source-control/consumer_version.json",
+      "size_bytes": 3382,
+      "sha256": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+      "git_blob": "e68bd9f41eed4175a78b79b81eaa62ff4404163e",
+      "matched": true,
+      "actual_git_blob": "e68bd9f41eed4175a78b79b81eaa62ff4404163e",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/generated/source-control/owner_scope.json",
+      "size_bytes": 289,
+      "sha256": "9bbd61d724d7f1f63074b544ea4d82fcf0ac8a1cd51170178b0264f3b0bef0c6",
+      "git_blob": "debe0d9c5025a78ee525da7e6aca394a4583a8b6",
+      "matched": true,
+      "actual_git_blob": "debe0d9c5025a78ee525da7e6aca394a4583a8b6",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/namespace_installer.py",
+      "size_bytes": 12381,
+      "sha256": "d850926d9c43fd7ab5583c519331f21bd13432a5e3de79c3047f5b8fc3bba6f2",
+      "git_blob": "f8374085a0afbb63272744a9bce9672bababa78a",
+      "matched": true,
+      "actual_git_blob": "f8374085a0afbb63272744a9bce9672bababa78a",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/readonly_entry_template.py",
+      "size_bytes": 8683,
+      "sha256": "baa5dac0fb2b3a1f8e44369af8178c35be4d243b2366470253b5eecee5561190",
+      "git_blob": "449d53f343c81df550881524180c3ee40f106015",
+      "matched": true,
+      "actual_git_blob": "449d53f343c81df550881524180c3ee40f106015",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r1-20261009/test_runtime_candidate.py",
+      "size_bytes": 12210,
+      "sha256": "aaa95f475679b3d1a405dee8be222bcd083ef694b61715d76465dd6d76858639",
+      "git_blob": "58eff18634f7dc561a8f1ff0a9df6ccb5cee1143",
+      "matched": true,
+      "actual_git_blob": "58eff18634f7dc561a8f1ff0a9df6ccb5cee1143",
+      "source_commit": "c67cec42a14c2767112089477d6a5945a7ea29e0"
+    }
+  ],
+  "matched_files": 16,
+  "total_bytes": 176289,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "method": "native github_fetch_file exact UTF-8 content plus Git blob IDs",
+  "native_ref_success": true
+}
