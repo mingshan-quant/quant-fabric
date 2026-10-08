@@ -1,0 +1,33 @@
+{
+  "contract": "qf-windows-private-preflight-20261009-v3",
+  "stage": "READ_ONLY_PREFLIGHT",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003",
+  "node_id": "local-01",
+  "worker_token_sid": "S-1-5-18",
+  "powershell": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  "script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+  "system_executable_custody": "FIXED_PATH_HELD_HANDLE_ACL_OFFLINE_MICROSOFT_SIGNATURE_V1",
+  "tailscale_executable": "C:\\Program Files\\Tailscale\\tailscale.exe",
+  "target_local_user": "v1784",
+  "max_seconds": 90,
+  "queries": [
+    "Tailscale_sshd_services_and_fixed_executable_metadata",
+    "OpenSSH.Server_capability",
+    "Tailscale_version_status_current_node_projection",
+    "v1784_local_user_and_direct_administrator_membership",
+    "v1784_local_interactive_WTS_sessions",
+    "Tailscale_adapters",
+    "local_port_22_listeners",
+    "fixed_SSH_authorized_keys_and_ed25519_public_key",
+    "private_host_key_metadata_only"
+  ],
+  "read_only": true,
+  "no_model_call": true,
+  "research_only": true,
+  "trading_forbidden": true,
+  "state_changes": false,
+  "authentication_or_private_key_content_read": false,
+  "tailscale_login": false,
+  "install": false,
+  "external_connection_test": false
+}

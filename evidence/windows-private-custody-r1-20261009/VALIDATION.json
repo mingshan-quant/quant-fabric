@@ -1,0 +1,71 @@
+{
+  "schema": "qf_private_custody_isolated_validation_v1",
+  "runtime": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "actual_model": "NOT_EXPOSED"
+  },
+  "native_windows": "NOT_RUN",
+  "provider_calls": 0,
+  "production_execution": false,
+  "commands": [
+    {
+      "command": "python -B delivery/tests/test_system_executable_custody.py",
+      "chunk_id": "c7cb96",
+      "exit_code": 0,
+      "tests": 14,
+      "test_runtime_seconds": 0.008
+    },
+    {
+      "command": "python -B delivery/tests/test_handoff_read_scope.py",
+      "chunk_id": "6e9245",
+      "exit_code": 0,
+      "tests": 3,
+      "test_runtime_seconds": 0.264
+    }
+  ],
+  "initial_selected_suite": {
+    "chunk_id": "1f986b",
+    "tests": 11,
+    "exit_code": 0
+  },
+  "baseline_evidence": [
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/worker155/native-observation.json",
+      "git_blob": "4a919f879aa76b3c82f3227d61bd46de5b78f1cf",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "size_bytes": 19030,
+      "sha256": "b74a503263ed9569911d59db8d258ff6337adf2a6731ae97fa85b6ddb0cb83ef"
+    },
+    {
+      "path": "evidence/factory-integration-b-20261008/checkpoint-r2/windows-originals-index.json",
+      "git_blob": "9a280679d86799da16a82669bf546a26874c623f",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "size_bytes": 1915,
+      "sha256": "acbfcfa61b3ee1bbdb1ff1b866a774f209569df9a5bcafffc1d401c77d7069f0"
+    }
+  ],
+  "delivery_qualification": "CANDIDATE_ONLY",
+  "handoff_complete": false,
+  "metadata_preparation_failure": {
+    "type": "ReferenceError",
+    "message": "structuredClone is not defined",
+    "operations_executed": false
+  },
+  "prior_13_case_result": {
+    "chunk_id": "28a898",
+    "tests": 13,
+    "exit_code": 0
+  },
+  "query_script_unchanged": true,
+  "query_script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+  "changed_preexisting_functions": [
+    "_reason",
+    "_authenticate",
+    "_execute_query"
+  ],
+  "new_preflight_functions": [
+    "_execute_query_held"
+  ],
+  "unchanged_support_bytes_verified": true
+}

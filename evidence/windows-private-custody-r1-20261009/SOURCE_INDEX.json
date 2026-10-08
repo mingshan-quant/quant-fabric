@@ -1,0 +1,61 @@
+{
+  "schema": "qf_windows_private_custody_source_index_v1",
+  "new_runtime_files": [
+    {
+      "new_path": "runtime/worker/qf_windows_private_maintenance.py",
+      "install_path": "runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "74492785630ec2a1bb0f5b3e6390716131e0feec9fae12d9f9c6d46becbd9c82",
+      "size_bytes": 37601
+    },
+    {
+      "new_path": "runtime/worker/qf_system_executable_custody.py",
+      "install_path": "runtime/worker/qf_system_executable_custody.py",
+      "sha256": "da3fd6961c41ecc2661e0a2d1671ffc46fb53008062692411b97c35735edeb09",
+      "size_bytes": 11817
+    }
+  ],
+  "unchanged_supports_and_observed_snapshot": [
+    {
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "path": "runtime/worker/qf_worker_lifecycle.py",
+      "git_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    {
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "path": "runtime/worker/qf_harness_maintenance.py",
+      "git_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9"
+    },
+    {
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "path": "runtime/worker/qf_process_scope.py",
+      "git_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "repository": "aba415319ming/quant-fabric",
+      "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+      "path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+      "git_blob": "8995a05fc2383cb9eb836db053077e9aaa3ff590",
+      "size_bytes": 31955,
+      "sha256": "7b4511baf3bd2432bf0ee613d82bb40e78d48672d5ee5cc9c8f163a412fe42d4"
+    }
+  ],
+  "original_contract_preserved": "qf-windows-private-preflight-20261008-v2",
+  "new_contract": "qf-windows-private-preflight-20261009-v3",
+  "no_dispatch": true,
+  "routing": "NOT_EXPOSED",
+  "original_preflight": {
+    "commit": "43cabd8c9b027b1a620fd9f2a69156ba1e6f8413",
+    "path": "runtime/worker/qf_windows_private_maintenance.py",
+    "size_bytes": 36635,
+    "sha256": "40b04f30a012e372243d06f2c132d8b00162e42c9c91b0576dd1e862f02bd85d"
+  }
+}
