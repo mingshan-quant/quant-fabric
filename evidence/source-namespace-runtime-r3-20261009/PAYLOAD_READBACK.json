@@ -1,0 +1,124 @@
+{
+  "schema": "qf_crt_r2_f1_payload_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928",
+  "payload_tree": "2bff03d08f71490b94fd944015d3c78e499eae92",
+  "matched_files": 12,
+  "total_bytes": 132394,
+  "files": [
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/INPUT_BINDINGS.json",
+      "size_bytes": 2027,
+      "sha256": "63eda5ba59d9bb2685ad8b30174d6765e78e1d9b71a11785b829c1ea74ed3bd5",
+      "git_blob": "0f5f0d41cf683119bbc19b7dc2917e6a9fd0c226",
+      "actual_git_blob": "0f5f0d41cf683119bbc19b7dc2917e6a9fd0c226",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/INSTALLATION_DEFINITION.json",
+      "size_bytes": 68210,
+      "sha256": "aa7946a288c47054a4293259ddaaf82cf71e368f2ae37f636d695bafdeb36880",
+      "git_blob": "af65c70653d8db21cb228c9911a704217cdc86db",
+      "actual_git_blob": "af65c70653d8db21cb228c9911a704217cdc86db",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/MIGRATION.md",
+      "size_bytes": 3997,
+      "sha256": "1d3ecae421937ace0890f28f9b876964e551fa82c7f9488b2c26d2f3f96c5d85",
+      "git_blob": "063a4205c44593c5cfbcb409bdf9197166ea1ebb",
+      "actual_git_blob": "063a4205c44593c5cfbcb409bdf9197166ea1ebb",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/SOURCE_DIFF.patch",
+      "size_bytes": 1148,
+      "sha256": "7c837355eb80664da85f751c28de2f9d5e8232e9320963fd3c5854ba566e4b10",
+      "git_blob": "3e2c00648cf9fe63daef1cf71673c05332ad0538",
+      "actual_git_blob": "3e2c00648cf9fe63daef1cf71673c05332ad0538",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 26787,
+      "sha256": "0fed001c5c532fae20e38920e635a9b1974aea1be2724939b08b8862fc530695",
+      "git_blob": "2d474b82166756924eed959446831e5880aaa1c3",
+      "actual_git_blob": "2d474b82166756924eed959446831e5880aaa1c3",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/VERIFICATION.json",
+      "size_bytes": 1499,
+      "sha256": "c4d0238cb2a3a1269c5d03deb27b87ab9ad28487e126970ba7777b70201c7c03",
+      "git_blob": "73869de1e0238086dc277dd80f057220593727b0",
+      "actual_git_blob": "73869de1e0238086dc277dd80f057220593727b0",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/evidence/CRT_R2_F1_NATIVE_REPLAY.json",
+      "size_bytes": 3224,
+      "sha256": "1f4d8f14052e1b6922e23f69b0fe11a462d0f01dea36dde45da28fc1cd31112d",
+      "git_blob": "bdf1d9bb89654031d6ba41f5458dbc3c75a1f2ef",
+      "actual_git_blob": "bdf1d9bb89654031d6ba41f5458dbc3c75a1f2ef",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/evidence/INITIAL_READ_FAILURE.json",
+      "size_bytes": 650,
+      "sha256": "c8b6acd22e80711c3c03fdf522e894f30769641bd3bc5a1666260eb96a1dedca",
+      "git_blob": "db2690ff2e3811183bfc5a507601836b592ec45a",
+      "actual_git_blob": "db2690ff2e3811183bfc5a507601836b592ec45a",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/evidence/R2_REPRODUCTION.txt",
+      "size_bytes": 3323,
+      "sha256": "e7d398f4c8e2f6c73384a2125c1dcc405cbf6c944c6aefd4aef5c09a401bc297",
+      "git_blob": "231870c1afa302769f26561d7e783bd7e6ee3e62",
+      "actual_git_blob": "231870c1afa302769f26561d7e783bd7e6ee3e62",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/evidence/R3_TESTS.txt",
+      "size_bytes": 872,
+      "sha256": "d9e84159aa298465a80bd780f5b2d0f77282bbbde8a6164d0fafddc53f642895",
+      "git_blob": "3dbedbf8b3ccf433c5eea364ac5191943e9ac4c2",
+      "actual_git_blob": "3dbedbf8b3ccf433c5eea364ac5191943e9ac4c2",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/namespace_installer.py",
+      "size_bytes": 14204,
+      "sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+      "git_blob": "39199aad3c54a27870e0043e20d49a9b1ec5a1d9",
+      "actual_git_blob": "39199aad3c54a27870e0043e20d49a9b1ec5a1d9",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    },
+    {
+      "path": "evidence/source-namespace-runtime-r3-20261009/test_retirement_unknown.py",
+      "size_bytes": 6453,
+      "sha256": "72d582d649a048dbc17e88f0932e0a37cc22dd2820c5cafe372735e4c09b6c5a",
+      "git_blob": "646e7a62f9bf0ebaffc8532d3d50bf74df1a4eed",
+      "actual_git_blob": "646e7a62f9bf0ebaffc8532d3d50bf74df1a4eed",
+      "matched": true,
+      "source_commit": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+    }
+  ],
+  "method": "native github_fetch_file exact UTF-8 plus Git Blob IDs",
+  "native_ref_success": true,
+  "production_execution": false,
+  "formal_acceptance": false
+}
