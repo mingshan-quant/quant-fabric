@@ -1,0 +1,378 @@
+--- frozen-r1/research_supply_migration.py
++++ candidate-r2/research_supply_migration.py
+@@ -9,7 +9,21 @@
+ from pathlib import Path, PurePosixPath
+ import sys
+ 
+-from research_development_supply_contract import sha, encoded, digest
++# Bootstrap preparation must not cold-import a project module before preflight.
++# These three data-only helpers retain the exact canonical contract semantics.
++import ast
++import hashlib
++import importlib.abc
++import importlib.util
++
++def sha(raw):
++    return hashlib.sha256(raw).hexdigest()
++
++def encoded(value):
++    return (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2, allow_nan=False)+'\n').encode()
++
++def digest(value):
++    return sha(json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(',', ':'), allow_nan=False).encode())
+ 
+ SCHEMA = "research_supply_consumer_migration_v1"
+ EXPRESSION_SCHEMA = "research_supply_consumer_migration_v2_expression"
+@@ -52,7 +66,13 @@
+ KEY = "consumer_migration"
+ 
+ SOURCE_NAMESPACE_KEY = "consumer_source_namespace"
+-SOURCE_NAMESPACE_SCHEMA = "research_supply_readonly_cost_namespace_v1"
++SOURCE_NAMESPACE_SCHEMA = "research_supply_readonly_cost_namespace_v2_execution"
++NAMESPACE_EXECUTION_DEPENDENCIES = frozenset({
++    "research_program_recovery.py", "artifact_rebind_template.py",
++    "development_economic_interpretation.py", "strategy_compatibility.py",
++})
++NAMESPACE_DESCRIPTOR_SOURCES = ('deterministic_hypothesis_dsl.py', 'research_development_governance.py', 'research_development_material_reopen.py', 'research_development_materializer.py', 'research_development_operational_allocation.py', 'research_development_successor07.py', 'research_development_supply.py', 'research_development_supply_contract.py', 'research_material_projection.py', 'research_proposal_interface.py', 'research_proposal_layout_resume.py', 'research_proposal_layout_derivation.py', 'fresh_behavior_identity.py', 'research_material_contract.py', 'research_supply_versions.py', 'research_development_finite_allocation.py', 'research_proposal_abstention.py', 'research_proposal_rejection.py', 'research_supply_migration.py', 'research_consumer_bootstrap.py')
++_NAMESPACE_WITNESS_KEY = '_QF_NAMESPACE_EXECUTION_ATTEST' 
+ NAMESPACE_ADDITIONS = frozenset({
+     "native_cost_result_custody.py", "native_execution_result_custody.py",
+     "qf_freqtrade_candidate_health.py", "qf_freqtrade_candidate_observation.py",
+@@ -268,8 +288,215 @@
+ 
+ 
+ def _namespace_pointer(root):
+-    from research_supply_versions import raw_file
+-    return json.loads(raw_file(Path(root) / "09_configs/research_programs_v1.json")).get("development_supply") or {}
++    return json.loads(_namespace_raw_file(Path(root) / "09_configs/research_programs_v1.json")).get("development_supply") or {}
++
++
++def _namespace_raw_file(path, limit=1048576):
++    path = Path(path)
++    require(path.is_absolute() and path.resolve() == path and path.is_file(), 'namespace_physical_file')
++    require(path.stat().st_size <= limit, 'namespace_file_bound')
++    raw = path.read_bytes()
++    require(len(raw) <= limit, 'namespace_file_bound')
++    return raw
++
++
++def _namespace_reference(root, ref):
++    require(type(ref) is dict and set(ref) == {'path', 'sha256'}, 'namespace_reference_shape')
++    rel = PurePosixPath(ref['path'])
++    require(not rel.is_absolute() and rel.parts and all(p not in {'.', '..'} for p in rel.parts),
++            'namespace_reference_path')
++    raw = _namespace_raw_file(Path(root) / rel)
++    require(sha(raw) == ref['sha256'], 'namespace_reference_hash')
++    return json.loads(raw)
++
++
++def _namespace_members(path, maximum):
++    names = set()
++    for item in path.iterdir():
++        require(len(names) < maximum, 'namespace_member_bound')
++        names.add(item.name)
++    return names
++
++
++def _namespace_import_graph(bodies):
++    """Authenticate the actual eager import closure, not just an enlarged count.
++
++    Deferred research entrypoints are not qualified by this readonly profile.
++    Per-module import guards below reject their unbound project dependencies.
++    """
++    def eager(nodes):
++        found = set()
++        for node in nodes:
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
++                continue
++            if isinstance(node, ast.Import):
++                found.update(alias.name.split('.')[0] for alias in node.names)
++            elif isinstance(node, ast.ImportFrom) and node.module:
++                require(node.level == 0, 'namespace_relative_import')
++                found.add(node.module.split('.')[0])
++            else:
++                for _, value in ast.iter_fields(node):
++                    if isinstance(value, list):
++                        found.update(eager([v for v in value if isinstance(v, ast.AST)]))
++                    elif isinstance(value, ast.AST):
++                        found.update(eager([value]))
++        return found
++    names = {Path(name).stem for name in bodies}
++    graph = {}
++    for name, body in bodies.items():
++        tree = ast.parse(body, filename=name)
++        compile(tree, name, 'exec', dont_inherit=True)
++        dependencies = eager(tree.body) - sys.stdlib_module_names
++        require(dependencies <= names, 'namespace_unbound_eager_dependency:' + name)
++        graph[name] = tuple(sorted(dependencies))
++    return graph
++
++
++def _namespace_attest(root, scope=None, *, complete, authorize=None):
++    # The executing loader injects a bound capability, never a marker-derived
++    # claim. Copying __dict__/file/spec/loader/marker cannot add a module record.
++    callback = globals().get(_NAMESPACE_WITNESS_KEY)
++    finder = getattr(callback, '__self__', None)
++    require(callable(callback) and finder is not None and finder in sys.meta_path,
++            'namespace_execution_witness_required')
++    callback(root, scope, complete=complete, authorize=authorize)
++
++
++def prepare_namespace_loader(root, policy, base_scope, base_ref, scope):
++    """Pure preparation ABI for the fixed Main entry, before project imports.
++
++    Caller loads this exact pinned file under a bootstrap alias using stdlib.
++    Constructor/preflight is not acceptance, a grant or permission to execute
++    research. Runtime resolve still consumes the two genuine signed scopes.
++    """
++    root = Path(root)
++    validate_source_namespace(root, policy, base_scope, base_ref, scope)
++    source = root / scope['loader']['path']
++    require(Path(__file__) == source and sha(_namespace_raw_file(source, 524288)) ==
++            scope['loader']['sha256'], 'namespace_loader_actual_source')
++    sealed_scope = json.loads(json.dumps(scope, allow_nan=False))
++    pins = {**sealed_scope['replacement_source_pins'], **sealed_scope['execution_source_pins']}
++    sources = Path(sealed_scope['source_root'])
++    records = {}
++    authorized = False
++    bootstrap_names = {'research_supply_migration', 'research_supply_versions',
++                       'research_development_supply_contract', 'active_root_contract',
++                       'canonical_delivery_registry'}
++    finder = None
++    import builtins
++    original_import = builtins.__import__
++
++    def check_modules(*, complete=False):
++        # Scan ALL members before the first and every subsequent exec. Reject a
++        # late-ordered preloaded object before an earlier actor can run.
++        for name, pin in pins.items():
++            fullname = name[:-3]
++            module = sys.modules.get(fullname)
++            record = records.get(fullname)
++            if module is None:
++                require(not complete and record is None, 'namespace_missing_execution:' + name)
++                continue
++            require(record is not None and record[0] is module,
++                    'namespace_unwitnessed_module:' + name)
++            require(record[1] == 'DONE' or not complete and record[1] == 'EXECUTING',
++                    'namespace_incomplete_execution:' + name)
++            loader, spec = record[2], record[3]
++            require(module.__loader__ is loader and module.__spec__ is spec
++                    and spec.loader is loader and spec.origin == str(sources / name)
++                    and Path(module.__file__) == sources / name
++                    and getattr(module, '_QF_VERIFIED_SOURCE_SHA', None) == pin,
++                    'namespace_execution_metadata_drift:' + name)
++            require(sha(_namespace_raw_file(sources / name, 524288)) == pin,
++                    'namespace_execution_source_drift:' + name)
++
++    def bound_import(name, globals=None, locals=None, fromlist=(), level=0):
++        require(level == 0 and name.split('.')[0] in
++                ({n[:-3] for n in pins} | sys.stdlib_module_names),
++                'namespace_unbound_runtime_import')
++        check_modules()
++        value = original_import(name, globals, locals, fromlist, level)
++        check_modules()
++        return value
++
++    class ExecutionLoader(importlib.abc.Loader):
++        def __init__(self, fullname, path, pin):
++            self.fullname, self.path, self.pin = fullname, path, pin
++
++        def create_module(self, spec):
++            return None
++
++        def exec_module(self, module):
++            # This module is provisionally inserted by importlib itself. It is
++            # recorded as EXECUTING before recursive imports, never as DONE.
++            require(sys.modules.get(self.fullname) is module
++                    and self.fullname not in records and module.__spec__.loader is self,
++                    'namespace_execution_reservation')
++            require(authorized or self.fullname in bootstrap_names,
++                    'namespace_acceptance_before_execution')
++            module.__file__ = str(self.path)
++            module._QF_VERIFIED_SOURCE_SHA = self.pin
++            records[self.fullname] = (module, 'EXECUTING', self, module.__spec__)
++            check_modules()
++            raw = _namespace_raw_file(self.path, 524288)
++            require(sha(raw) == self.pin, 'namespace_execution_source_before_exec')
++            module.__dict__[_NAMESPACE_WITNESS_KEY] = finder.attest
++            module.__dict__['__builtins__'] = dict(vars(builtins), __import__=bound_import)
++            try:
++                exec(compile(raw, str(self.path), 'exec', dont_inherit=True), module.__dict__)
++                require(sys.modules.get(self.fullname) is module, 'namespace_execution_object_replaced')
++                records[self.fullname] = (module, 'DONE', self, module.__spec__)
++                check_modules()
++            except BaseException:
++                records[self.fullname] = (module, 'FAILED', self, module.__spec__)
++                raise
++
++    class ExecutionFinder(importlib.abc.MetaPathFinder):
++        def __init__(self):
++            self.root, self.source_root, self.pins = root, sources, dict(pins)
++
++        def attest(self, requested_root, requested_scope=None, *, complete=False, authorize=None):
++            nonlocal authorized
++            require(self is finder and Path(requested_root) == root
++                    and (requested_scope is None or requested_scope == sealed_scope),
++                    'namespace_witness_binding')
++            overlap = [f for f in sys.meta_path if isinstance(getattr(f, 'pins', None), dict)
++                       and set(f.pins) & set(pins)]
++            require(len(overlap) == 1 and overlap[0] is self, 'namespace_exact_execution_finder')
++            require(sha(_namespace_raw_file(source, 524288)) == sealed_scope['loader']['sha256'],
++                    'namespace_loader_drift')
++            if authorize is not None:
++                require(type(authorize) is tuple and len(authorize) == 2, 'namespace_authorization_arguments')
++                current_policy, original_scope = authorize
++                # Do not accept a caller's Boolean/marker. Reconsume both actual
++                # receipts through the fixed original signature verifier.
++                actual = source_namespace(root, current_policy, original_scope, recheck_base=True)
++                require(actual == sealed_scope, 'namespace_authorization_scope')
++                check_modules()
++                authorized = True
++            require(not complete or authorized, 'namespace_acceptance_before_execution')
++            check_modules(complete=complete)
++            return True
++
++        def find_spec(self, fullname, path=None, target=None):
++            name = fullname + '.py'
++            if name not in pins:
++                require(fullname.split('.')[0] in sys.stdlib_module_names,
++                        'namespace_unbound_runtime_import:' + fullname)
++                return None
++            self.attest(root)
++            require(authorized or fullname in bootstrap_names, 'namespace_acceptance_before_execution')
++            file = sources / name
++            require(sha(_namespace_raw_file(file, 524288)) == pins[name], 'namespace_source_before_spec')
++            return importlib.util.spec_from_file_location(fullname, file,
++                    loader=ExecutionLoader(fullname, file, pins[name]))
++
++    check_modules()
++    require(not any(isinstance(getattr(f, 'pins', None), dict) and set(f.pins) & set(pins)
++                    for f in sys.meta_path), 'namespace_existing_finder')
++    finder = ExecutionFinder()
++    sys.meta_path.insert(0, finder)
++    finder.attest(root)
++    return finder
+ 
+ 
+ def validate_source_namespace(root, policy, base_scope, base_ref, scope):
+@@ -278,12 +505,12 @@
+     This is not acceptance. Runtime source_namespace() additionally consumes
+     both real signed scopes before any namespace imports.
+     """
+-    from research_supply_versions import raw_file, CURRENT_SOURCES
++    raw_file, CURRENT_SOURCES = _namespace_raw_file, NAMESPACE_DESCRIPTOR_SOURCES
+     root = Path(root)
+     require(root.is_absolute() and root.resolve() == root, "namespace_canonical_root")
+     fields = {"schema_version", "policy", "policy_id", "base_migration",
+               "base_scope_sha256", "source_root", "loader", "replacement_source_pins",
+-              "shared_source_pins", "replacement_descriptors", "effects"}
++              "shared_source_pins", "replacement_descriptors", "effects", "execution_source_pins"}
+     require(type(scope) is dict and set(scope) == fields
+             and scope["schema_version"] == SOURCE_NAMESPACE_SCHEMA
+             and scope["effects"] == NAMESPACE_EFFECTS
+@@ -313,18 +540,26 @@
+             "namespace_source_root")
+     # A directory is not a wildcard source grant. Verify the full byte closure
+     # before signatures or imports, and reject unlisted Python shadow sources.
+-    require({p.name for p in sources.iterdir()} == set(pins) | {'freqtrade-cost-v2'},
++    execution = scope['execution_source_pins']
++    require(type(execution) is dict and set(execution) == NAMESPACE_EXECUTION_DEPENDENCIES
++            and all(type(pin) is str and len(pin) == 64 and all(c in '0123456789abcdef' for c in pin)
++                    for pin in execution.values()), 'namespace_execution_dependencies')
++    all_pins = {**pins, **execution}
++    require(_namespace_members(sources, 41) == set(all_pins) | {'freqtrade-cost-v2'},
+             "namespace_directory_members")
+     total = 0
+-    for name, pin in pins.items():
++    bodies = {}
++    for name, pin in all_pins.items():
+         body = raw_file(sources / name, 524288)
+         require(sha(body) == pin, "namespace_source_before_import:" + name)
++        bodies[name] = body
+         total += len(body)
++    _namespace_import_graph(bodies)
+     require(scope["shared_source_pins"] == NAMESPACE_SHARED,
+             "namespace_shared_source_identity")
+     shared = sources / 'freqtrade-cost-v2'
+     require(shared.resolve() == shared and shared.is_dir()
+-            and {p.name for p in shared.iterdir()} ==
++            and _namespace_members(shared, 2) ==
+                 {PurePosixPath(name).name for name in NAMESPACE_SHARED},
+             "namespace_shared_members")
+     for relative, pin in NAMESPACE_SHARED.items():
+@@ -337,15 +572,15 @@
+     rel = PurePosixPath(loader["path"])
+     require(type(loader['path']) is str and not rel.is_absolute() and str(rel) == loader['path']
+             and rel.parts and all(part not in {'.','..'} for part in rel.parts)
+-            and loader['sha256'] == pins['research_consumer_bootstrap.py'],
++            and loader['sha256'] == pins['research_supply_migration.py'],
+             "namespace_loader_reference")
+     require(sha(raw_file(root / rel, 524288)) == loader['sha256'], "namespace_loader_source")
+     descriptors = scope["replacement_descriptors"]
+     require(type(descriptors) is dict and set(descriptors) == set(DESCRIPTORS),
+             "namespace_descriptors")
+     for key in DESCRIPTORS:
+-        old = reference(root, base_scope['replacement_descriptors'][key])
+-        new = reference(root, descriptors[key])
++        old = _namespace_reference(root, base_scope['replacement_descriptors'][key])
++        new = _namespace_reference(root, descriptors[key])
+         # No schema, arithmetic, version label or request grammar upgrade.
+         require({k:v for k,v in old.items() if k != 'sources'} ==
+                 {k:v for k,v in new.items() if k != 'sources'}, "namespace_descriptor_semantics:" + key)
+@@ -391,41 +626,15 @@
+ 
+ 
+ def namespace_loaded(root, scope):
+-    """All mapped paths, markers and active loader code must match signed bytes."""
+-    from research_supply_versions import raw_file
+-    root, sources = Path(root), Path(scope['source_root'])
+-    pins, loader_path = scope['replacement_source_pins'], root / scope['loader']['path']
+-    matching = []
+-    for finder in sys.meta_path:
+-        offered = getattr(finder, 'pins', {})
+-        if not isinstance(offered, dict) or not set(offered) & set(pins):
+-            continue
+-        method = getattr(getattr(finder, 'find_spec', None), '__code__', None)
+-        require(finder.__class__.__name__ == 'VerifiedFinder'
+-                and getattr(finder, 'root', None) == root
+-                and offered == pins and getattr(finder, 'source_root', None) == sources
+-                and method is not None and method.co_filename == str(loader_path),
+-                "namespace_exact_finder")
+-        matching.append(finder)
+-    require(len(matching) == 1, "namespace_exact_finder")
+-    require(sha(raw_file(loader_path, 524288)) == scope['loader']['sha256'], "namespace_loader_drift")
+-    for name, pin in pins.items():
+-        module = sys.modules.get(name[:-3])
+-        expected = sources / name
+-        loader = getattr(module, '__loader__', None)
+-        method = getattr(getattr(loader, 'exec_module', None), '__code__', None)
+-        require(module is not None and Path(getattr(module, '__file__', '')) == expected
+-                and getattr(module, '_QF_VERIFIED_SOURCE_SHA', None) == pin
+-                and getattr(loader, 'path', None) == expected and getattr(loader, 'pin', None) == pin
+-                and loader.__class__.__name__ == 'VerifiedLoader'
+-                and method is not None and method.co_filename == str(loader_path)
+-                and getattr(getattr(module, '__spec__', None), 'origin', None) == str(expected)
+-                and sha(raw_file(expected, 524288)) == pin, "namespace_loaded_source:" + name)
++    """A sealed loader record, not copied module metadata, proves execution."""
++    _namespace_attest(root, scope, complete=True)
+     return True
+ 
+ 
+ def resolve(root, policy):
+     """Registry pointer opt-in; absence retains the original exact pin rule."""
++    if SOURCE_NAMESPACE_KEY in _namespace_pointer(root):
++        _namespace_attest(root, complete=False)
+     from research_supply_versions import raw_file
+     pointer = json.loads(raw_file(Path(root) / "09_configs/research_programs_v1.json")).get("development_supply") or {}
+     ref = pointer.get(KEY)
+@@ -603,7 +812,8 @@
+     if namespace is not None:
+         # The original canonical24 bytes and v4 acceptance were checked above.
+         # Namespace36 bytes and its distinct acceptance precede new imports.
+-        for name in namespace['replacement_source_pins']:
++        _namespace_attest(root, namespace, complete=False, authorize=(policy, scope))
++        for name in {**namespace['replacement_source_pins'], **namespace['execution_source_pins']}:
+             importlib.import_module(name[:-3])
+         namespace_loaded(root, namespace)
+         require(source_namespace(root, policy, scope, recheck_base=True) == namespace,

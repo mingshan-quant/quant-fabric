@@ -1,0 +1,40 @@
+{
+  "schema": "qf_namespace_b1_author_verification_v2",
+  "recorded_at_utc": "2026-10-08T16:11:57.057938+00:00",
+  "original_counterexample_reproduced": "test-evidence/B1_AUTHOR_REPRO.json",
+  "tests": {
+    "command": "python -B tests/source_namespace_compat_r2/test_b1_successor.py --r1-fixtures <r1-custody> --dependency-fixtures <fixed-four-source-directory> --math-fixtures <existing-math-directory>",
+    "native_start": "b1b588",
+    "native_completion": "6934af",
+    "tests": 15,
+    "seconds": 6.74,
+    "exit_code": 0,
+    "output": "test-evidence/TESTS_PORTABLE_FINAL.txt"
+  },
+  "actual_cold": {
+    "command": "python -I -B real_cold_probe.py --actual-sources <fixed-actual-primary-source-directory> --r1-fixtures <r1-custody> --dependency-fixtures <fixed-four-source-directory> --math-fixtures <existing-math-directory>",
+    "native_start": "305779",
+    "native_completion": "cac70a",
+    "exit_code": 0,
+    "seconds": 6.70411268301541,
+    "executed": 40,
+    "boundary_denials": 0,
+    "synthetic_signed_callbacks": true,
+    "real_acceptance": false,
+    "consumer_functions_executed": false,
+    "output": "test-evidence/REAL_COLD_PINNED_FINAL.json"
+  },
+  "preserved_failures": [
+    "test-evidence/REAL_COLD_ATTEMPT1.json",
+    "test-evidence/REAL_COLD_ATTEMPT2.json"
+  ],
+  "code_changed_after_final_tests": false,
+  "independent_review": "PENDING_ORIGINAL_MAIN_NONAUTHOR_REVIEW",
+  "provider_calls": 0,
+  "worker_calls": 0,
+  "research_runs": 0,
+  "production_changes": 0,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN"
+}

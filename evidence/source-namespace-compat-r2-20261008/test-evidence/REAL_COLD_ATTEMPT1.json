@@ -1,0 +1,1 @@
+{"boundary_denials": [], "consumer_execution": false, "error": "consumer_migration:namespace_only_affected_sources", "error_type": "ValueError", "network_operations": 0, "provider_calls": 0, "schema": "qf_real_source_cold_probe_v1", "scope": "ENGINEERING_COLD_IMPORT_ONLY_NO_ACTUAL_ACCEPTANCE", "seconds": 0.029302843962796032, "status": "HELD", "worker_calls": 0}

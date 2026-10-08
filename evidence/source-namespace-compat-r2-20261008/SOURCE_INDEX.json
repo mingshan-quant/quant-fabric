@@ -1,0 +1,73 @@
+{
+  "schema": "qf_namespace_execution_source_index_v2",
+  "previous_identity": "e526414cc6130eddf57d172274ba5b56c9b8d2f9",
+  "previous_payload": "85aa0a428178a9f7be69774458ead705ea43f479",
+  "previous_unchanged": true,
+  "primary36_preserved": true,
+  "execution_dependencies": {
+    "artifact_rebind_template.py": {
+      "path": "runtime/hub/artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "git_blob": "2d2c40d0cb1a0b53f23a8a3c278f948f1295c44c"
+    },
+    "development_economic_interpretation.py": {
+      "path": "runtime/hub/development_economic_interpretation.py",
+      "size_bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "git_blob": "bcbd5881fbfa08ffda18d9fd7934af2d45dc8e07"
+    },
+    "research_program_recovery.py": {
+      "path": "runtime/hub/research_program_recovery.py",
+      "size_bytes": 8824,
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "git_blob": "6ee221814f8e599bf78954164a3528dd4fe89812"
+    },
+    "strategy_compatibility.py": {
+      "path": "runtime/hub/strategy_compatibility.py",
+      "size_bytes": 9523,
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+      "git_blob": "5174818e731bac08b390aa10f291ce1cf970ff60"
+    }
+  },
+  "sources": [
+    {
+      "git_source": "runtime/hub/research_supply_migration.py",
+      "custody_source": "evidence/source-namespace-compat-r2-20261008/runtime/hub/research_supply_migration.py",
+      "size_bytes": 63138,
+      "sha256": "56f3246ee4f6294f973586d1e7e0c519d39e0355c0244ea82c1d819a79a90b20",
+      "git_blob": "ed87f707894ef5806f6e82056648338f2ab499db",
+      "bytes_changed_since_r1": true
+    },
+    {
+      "git_source": "runtime/hub/research_supply_versions.py",
+      "custody_source": "evidence/source-namespace-compat-r2-20261008/runtime/hub/research_supply_versions.py",
+      "size_bytes": 10827,
+      "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "git_blob": "0b0a5d1622becda9ec1a0d12259b20c92a6d7810",
+      "bytes_changed_since_r1": false
+    }
+  ],
+  "baseline_live_input_commit": "e6db045854aa50d136ab0065bfb924ab8728808c",
+  "r1_test_fixture": {
+    "commit": "e526414cc6130eddf57d172274ba5b56c9b8d2f9",
+    "namespace": "evidence/source-namespace-compat-r1-20261008",
+    "relative_test": "tests/source_namespace_compat_r1/test_source_namespace.py"
+  },
+  "shared_math_fixture": {
+    "commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+    "namespace": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker"
+  },
+  "actual_source_refs": "ACTUAL_REFERENCE_PINS.json",
+  "math_code_changed": false,
+  "main_loader_changed": false,
+  "main_entry_must_use": "prepare_namespace_loader before first project import, then genuine mapped migration.resolve before any actor import",
+  "ordinary_research_or_transport_qualified": false,
+  "bootstrap_alias_role": "Pinned stdlib-only factory construction; not a second Root or a substitute accepted consumer",
+  "new_task": false,
+  "formal_acceptance": false,
+  "production_execution": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "routing_actual": "NOT_EXPOSED"
+}

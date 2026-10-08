@@ -1,0 +1,20 @@
+test_actor_cannot_execute_before_both_runtime_receipts (__main__.SuccessorTests.test_actor_cannot_execute_before_both_runtime_receipts) ... ok
+test_caller_boolean_cannot_authorize_loader (__main__.SuccessorTests.test_caller_boolean_cannot_authorize_loader) ... ok
+test_cloned_module_even_whole_dict_cannot_attest (__main__.SuccessorTests.test_cloned_module_even_whole_dict_cannot_attest) ... ok
+test_copy_finder_attributes_cannot_copy_bound_capability (__main__.SuccessorTests.test_copy_finder_attributes_cannot_copy_bound_capability) ... ok
+test_dependency_bytes_after_load_rechecked (__main__.SuccessorTests.test_dependency_bytes_after_load_rechecked) ... ok
+test_failed_exec_is_not_a_success_record_or_retried (__main__.SuccessorTests.test_failed_exec_is_not_a_success_record_or_retried) ... ok
+test_helpers_and_original_signatures_limits_not_changed (__main__.SuccessorTests.test_helpers_and_original_signatures_limits_not_changed) ... ok
+test_late_preload_before_prepare_stops_all_execution (__main__.SuccessorTests.test_late_preload_before_prepare_stops_all_execution) ... ok
+test_late_preload_before_resolve_stops_earlier_actor (__main__.SuccessorTests.test_late_preload_before_resolve_stops_earlier_actor) ... ok
+test_missing_and_drifted_dependency_fail_before_import (__main__.SuccessorTests.test_missing_and_drifted_dependency_fail_before_import) ... ok
+test_missing_execution_dependency_not_solved_by_count (__main__.SuccessorTests.test_missing_execution_dependency_not_solved_by_count) ... ok
+test_new_eager_dependency_fails_before_any_project_exec (__main__.SuccessorTests.test_new_eager_dependency_fails_before_any_project_exec) ... ok
+test_old_loader_metadata_is_not_a_witness (__main__.SuccessorTests.test_old_loader_metadata_is_not_a_witness) ... ok
+test_preloaded_deferred_foreign_dependency_does_not_bypass_guard (__main__.SuccessorTests.test_preloaded_deferred_foreign_dependency_does_not_bypass_guard) ... ok
+test_whole40_and_current20_with_real_execution_records (__main__.SuccessorTests.test_whole40_and_current20_with_real_execution_records) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 6.740s
+
+OK
