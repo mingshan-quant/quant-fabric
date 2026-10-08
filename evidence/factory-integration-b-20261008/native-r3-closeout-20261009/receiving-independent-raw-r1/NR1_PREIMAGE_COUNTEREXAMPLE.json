@@ -1,0 +1,11 @@
+{
+  "drifted_actual_fixture_paths": [
+    "base_migration",
+    "original_owner_scope",
+    "pointer"
+  ],
+  "id": "NR1",
+  "real_Root_read": false,
+  "severity": "P2",
+  "verify_returned_success": true
+}

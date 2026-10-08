@@ -1,0 +1,57 @@
+[
+  {
+    "nonblocked_states_and_all_state_duplicate_refused": true,
+    "test": "test_01_all_state_duplicate_and_nonblocked_refused"
+  },
+  {
+    "exactblocked": "NO_DUPLICATE",
+    "prior_intent_no_row": "STOP",
+    "test": "test_02_prior_intent_without_row_and_exactblocked_reuse"
+  },
+  {
+    "actual_adapter_kwargs": [
+      300,
+      1
+    ],
+    "default_running_not_used": true,
+    "explicit_initial_status": "blocked",
+    "stored_body_execution_caps": 0,
+    "test": "test_03_actual_caller_300_1_metadata_caps0_and_blocked"
+  },
+  {
+    "in_transaction_old_schema_verify_faults_roll_back": true,
+    "t0_t917_unchanged": true,
+    "test": "test_04_old_rows_schema_and_verify_failure_roll_back"
+  },
+  {
+    "current_preimages_drifted_but_verify_passes": [
+      "base_migration",
+      "original_owner_scope",
+      "pointer"
+    ],
+    "id": "NR1",
+    "test": "test_05_four_preimage_drift_is_not_verified"
+  },
+  {
+    "id": "NR2",
+    "not_rollback": true,
+    "preflight_mismatch_fails_after_new_blocked_commit": true,
+    "test": "test_06_preflight_old_hash_drift_fails_after_commit"
+  },
+  {
+    "declared_Root_and_evidence_checks_reject_drift": true,
+    "test": "test_07_root_and_evidence_drift_are_rejected"
+  },
+  {
+    "commit_receipt_ambiguity_preserves_intent": true,
+    "exact_row_reconciliation_does_not_recreate": true,
+    "immutable_receipt_conflict_still_requires_readback": true,
+    "test": "test_08_commit_receipt_failure_no_new_row_on_reconciliation"
+  },
+  {
+    "id": "NR3",
+    "native_source_pins_only_checked_once_outside_verify": true,
+    "synthetic_caps1_grant_true_body_accepted_as_blocked": true,
+    "test": "test_09_caps_or_native_source_drift_not_inside_verify"
+  }
+]

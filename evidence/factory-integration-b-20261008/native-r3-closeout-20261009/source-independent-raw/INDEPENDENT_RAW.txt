@@ -1,0 +1,14 @@
+['/opt/homebrew/opt/python@3.13/bin/python3.13', '-B', '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-runtime-independent-b1/r3/review_r3.py', 'independent']
+test_01_exact_R2_F1_primary_uncertainty_before_retired_success (__main__.independent.<locals>.Tests.test_01_exact_R2_F1_primary_uncertainty_before_retired_success) ... OBSERVATION {"CRT_R2_F1": "CLOSED", "inspect": "UNKNOWN", "no_retry_or_restore": true, "primary_exception_and_both_records_preserved": true, "test": "test_01_exact_R2_F1_primary_uncertainty_before_retired_success"}
+ok
+test_02_normal_RETIRED_unchanged_and_readonly (__main__.independent.<locals>.Tests.test_02_normal_RETIRED_unchanged_and_readonly) ... OBSERVATION {"inspect_mutates_nothing": true, "normal": "RETIRED_CUSTODY_ONLY", "test": "test_02_normal_RETIRED_unchanged_and_readonly"}
+ok
+test_03_invalid_unknown_never_falls_through_to_retired (__main__.independent.<locals>.Tests.test_03_invalid_unknown_never_falls_through_to_retired) ... OBSERVATION {"API_raises_not_structured_HELD": true, "caller_must_fail_held": true, "invalid_JSON_shape_state_duplicate_nonfinite_cases": 5, "test": "test_03_invalid_unknown_never_falls_through_to_retired"}
+ok
+test_04_unreadable_and_dangling_unknown_refuse_success (__main__.independent.<locals>.Tests.test_04_unreadable_and_dangling_unknown_refuse_success) ... OBSERVATION {"lexists_does_not_hide_uncertainty": true, "quarantine_preserved": true, "test": "test_04_unreadable_and_dangling_unknown_refuse_success", "unreadable_and_dangling_fail_closed": true}
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.035s
+
+OK

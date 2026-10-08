@@ -1,0 +1,42 @@
+{
+  "schema": "qf_factory_b_publication_coverage/1",
+  "observed_utc": "2026-10-08T20:26:21.014675+00:00",
+  "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/factory-integration-20261008-b/STAGE_RETURN.md",
+  "sha256": "235d612ba083487859b3d6f944ce3bf08414c52414cb7c59a3a1cb068dfa87c7",
+  "bytes": 12747,
+  "Google01": {
+    "schema": "qf_factory_b_source_native01_publication_v1",
+    "observed_utc": "2026-10-08T20:25:45.741578+00:00",
+    "id": "1uF5WoUQwF3Hrdcc7Lzd--Ffdv-Rdn80E",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "name": "QF_FACTORY_B_20261008_STAGE_RETURN_md_235d612ba083.txt",
+    "bytes": 12747,
+    "sha256": "235d612ba083487859b3d6f944ce3bf08414c52414cb7c59a3a1cb068dfa87c7",
+    "full_same_content_readback": true,
+    "url": "https://drive.google.com/file/d/1uF5WoUQwF3Hrdcc7Lzd--Ffdv-Rdn80E/view",
+    "scope": "Named01 source only; not full knowledge backup or02 decision or03 adoption",
+    "shared02_attempts": 0,
+    "actual_Dots_consumption": "NOT_OBSERVED",
+    "Obsidian_mirror": "SEPARATELY_VERIFIED_NOT_INFERRED"
+  },
+  "local_exact_mirrors": [
+    {
+      "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/FREQTRADE_UPGRADE_20261007.md",
+      "sha256": "235d612ba083487859b3d6f944ce3bf08414c52414cb7c59a3a1cb068dfa87c7",
+      "bytes": 12747,
+      "preimage": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/QuantFabric-R2/FREQTRADE_UPGRADE_20261007.md.preimage-47ac0142d60b",
+      "preimage_sha256": "47ac0142d60bb03f2ee7ff9780dc960f91956bf3b36709f457335c279f559469"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/CURRENT_HANDOFF_20261008.md",
+      "sha256": "235d612ba083487859b3d6f944ce3bf08414c52414cb7c59a3a1cb068dfa87c7",
+      "bytes": 12747,
+      "preimage": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/CURRENT_HANDOFF_20261008.md.preimage-47ac0142d60b",
+      "preimage_sha256": "47ac0142d60bb03f2ee7ff9780dc960f91956bf3b36709f457335c279f559469"
+    }
+  ],
+  "scope": "B human receipt and referenced evidence only, not full knowledge backup",
+  "shared02_denied_write_attempts": 0,
+  "experience03_promotion": false,
+  "actual_Dots_consumption": "NOT_OBSERVED_NOT_INFERRED_FROM_PUBLICATION"
+}

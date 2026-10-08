@@ -1,0 +1,10 @@
+{
+  "verdict": "QUALIFIED_BOUND_NATIVE_INACTIVE_CREATE_ONLY_STAGE_AND_ISOLATED_FIXTURE_RETIREMENT",
+  "native_receipt_sha256": "9b0b04d2ebca9b5a25a58cb61459cd1fa49a3eb08b05da2557a3d6472cec2127",
+  "native_execution_sha256": "2febabf7155b206b5dcb91726b872245306b4c3b222f35ee88f811590325a299",
+  "49_bound": true,
+  "four_preimages_bound": true,
+  "profile_cleanup_and_real_exit_bound": true,
+  "stage_fixture_queries_rerun": 0,
+  "SSH_hash_only_calls": 1
+}

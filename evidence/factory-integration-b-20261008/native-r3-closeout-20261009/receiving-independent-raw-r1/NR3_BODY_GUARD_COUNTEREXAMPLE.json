@@ -1,0 +1,8 @@
+{
+  "actual_model_or_grant_call": false,
+  "id": "NR3",
+  "row_still_blocked": true,
+  "severity": "P2",
+  "source_API_pins_rechecked_inside_verify": false,
+  "synthetic_body_caps_model_1_grant_true_not_rejected": true
+}

@@ -1,0 +1,12 @@
+{
+  "changed_functions": [
+    "inspect"
+  ],
+  "unchanged_authority_definitions": {
+    "accepted_manifest_required_fields": true,
+    "consumer_migration_scope": true,
+    "readonly_entry_contract": true
+  },
+  "unchanged_reference_rows_and_bodies": 48,
+  "unchanged_stage_retire": true
+}

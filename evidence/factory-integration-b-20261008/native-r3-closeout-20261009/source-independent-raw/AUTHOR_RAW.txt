@@ -1,0 +1,12 @@
+['/opt/homebrew/opt/python@3.13/bin/python3.13', '-B', '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-runtime-independent-b1/r3/review_r3.py', 'author']
+test_before_retired_write_unknown_without_success_record (fixed_author6.Cases.test_before_retired_write_unknown_without_success_record) ... ok
+test_dangling_unknown_symlink_cannot_hide_uncertainty (fixed_author6.Cases.test_dangling_unknown_symlink_cannot_hide_uncertainty) ... ok
+test_exact_after_retired_write_exception_is_unknown (fixed_author6.Cases.test_exact_after_retired_write_exception_is_unknown) ... ok
+test_malformed_unknown_record_fails_closed_before_retired (fixed_author6.Cases.test_malformed_unknown_record_fails_closed_before_retired) ... ok
+test_normal_retirement_without_unknown_unchanged (fixed_author6.Cases.test_normal_retirement_without_unknown_unchanged) ... ok
+test_wrong_shape_unknown_record_fails_closed (fixed_author6.Cases.test_wrong_shape_unknown_record_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.046s
+
+OK

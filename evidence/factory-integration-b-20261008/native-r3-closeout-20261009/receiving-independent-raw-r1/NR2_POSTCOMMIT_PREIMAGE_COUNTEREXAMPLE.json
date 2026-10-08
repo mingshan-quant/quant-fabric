@@ -1,0 +1,8 @@
+{
+  "id": "NR2",
+  "native_production_mutation": false,
+  "new_blocked_row_already_committed": true,
+  "post_register_assertion_failed": true,
+  "preflight_old_row_hash_changed_before_BEGIN": true,
+  "severity": "P2"
+}

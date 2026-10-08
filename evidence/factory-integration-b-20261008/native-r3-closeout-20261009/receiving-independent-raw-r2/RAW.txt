@@ -1,0 +1,12 @@
+['/opt/homebrew/opt/python@3.13/bin/python3.13', '-B', '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-runtime-independent-b1/native-reception-r2/replay.py', 'test']
+test_NR1_all_four_current_preimage_drift_aborts_before_create (__main__.Replays.test_NR1_all_four_current_preimage_drift_aborts_before_create) ... {"closed": true, "four_roles": ["active_root", "base_migration", "original_owner_scope", "pointer"], "no_create_on_drift": true, "predicate": "NR1"}
+ok
+test_NR2_preflight_old_hash_checked_inside_BEGIN_before_create (__main__.Replays.test_NR2_preflight_old_hash_checked_inside_BEGIN_before_create) ... {"actual_main_supplies_preflight_old_hashes": true, "closed": true, "create_calls": 0, "external_old_drift_not_reverted": true, "predicate": "NR2"}
+ok
+test_NR3_caps_candidate_refs_and_source_pins_checked_each_verify (__main__.Replays.test_NR3_caps_candidate_refs_and_source_pins_checked_each_verify) ... {"candidate_refs_both_api_source_drifts_refused": true, "caps_and_grant_refused": true, "closed": true, "predicate": "NR3", "verify_at_entry_and_precommit": true}
+ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.028s
+
+OK

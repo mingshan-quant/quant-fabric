@@ -1,0 +1,27 @@
+[
+  {
+    "closed": true,
+    "four_roles": [
+      "active_root",
+      "base_migration",
+      "original_owner_scope",
+      "pointer"
+    ],
+    "no_create_on_drift": true,
+    "predicate": "NR1"
+  },
+  {
+    "actual_main_supplies_preflight_old_hashes": true,
+    "closed": true,
+    "create_calls": 0,
+    "external_old_drift_not_reverted": true,
+    "predicate": "NR2"
+  },
+  {
+    "candidate_refs_both_api_source_drifts_refused": true,
+    "caps_and_grant_refused": true,
+    "closed": true,
+    "predicate": "NR3",
+    "verify_at_entry_and_precommit": true
+  }
+]

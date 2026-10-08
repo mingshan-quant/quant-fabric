@@ -1,0 +1,12 @@
+{
+  "R1_manifest_sha256": "50f9a808b8b90ab1b2c92fb79c56d2310a7aa250f573a7475ac8b255e74e24ba",
+  "R2_manifest_sha256": "73ef24906dfe175837e93f52b9c7491136638ea17a9b41feabd7d29fcaa0f34e",
+  "bytes": 132394,
+  "files": 12,
+  "installer_sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+  "manifest_sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be",
+  "metadata": "fe52f1264d4b8005ea01457b4471393281d621d3",
+  "namespace_R3_manifest_sha256": "7121afb6b3653ad2ac485a171749623ee8b6574c94a44ef1eb2bedfef3711d39",
+  "no_checkout_source_edit_native_or_signature": true,
+  "payload": "bc9a3082d3035cc34027ab89472f67afbeaa0928"
+}
