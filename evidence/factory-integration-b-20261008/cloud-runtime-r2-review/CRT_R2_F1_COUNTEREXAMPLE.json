@@ -1,0 +1,14 @@
+{
+  "RETIRED_record_exists": true,
+  "RETIRE_UNKNOWN_state": "UNKNOWN",
+  "data_loss_or_restore_claim": false,
+  "expected_inspect_state": "UNKNOWN",
+  "id": "CRT-R2-F1",
+  "impact": "uncertain retirement can be presented as confirmed retirement; stage CRT-C1 remains closed",
+  "inspect_state": "RETIRED_CUSTODY_ONLY",
+  "introduced_by_R2": false,
+  "primary_error_preserved": true,
+  "scope": "ADJACENT_RETIRE_POST_RECEIPT_FAILURE_RECOVERY",
+  "severity": "P2",
+  "synthetic_local_only": true
+}

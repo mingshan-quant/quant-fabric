@@ -1,0 +1,18 @@
+['/opt/homebrew/opt/python@3.13/bin/python3.13', '-B', '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/cloud-runtime-independent-b1/r2/review_r2.py', 'independent']
+test_01_exact_original_CRT_C1_primary_unknown (__main__.independent.<locals>.Tests.test_01_exact_original_CRT_C1_primary_unknown) ... OBSERVATION {"CRT_C1": "CLOSED_EXACT_FUNCTION_FIXTURE", "inspect": "UNKNOWN", "primary_exception_preserved": true, "raw_terminal": "UNKNOWN", "retire": "REFUSED", "test": "test_01_exact_original_CRT_C1_primary_unknown"}
+ok
+test_02_adjacent_pre_attempt_and_ambiguous_attempt_states (__main__.independent.<locals>.Tests.test_02_adjacent_pre_attempt_and_ambiguous_attempt_states) ... OBSERVATION {"attempt_outcome_unknown_target_absent": "UNKNOWN", "pre_attempt": "HELD", "test": "test_02_adjacent_pre_attempt_and_ambiguous_attempt_states"}
+ok
+test_03_committed_plus_terminal_never_success_or_retire (__main__.independent.<locals>.Tests.test_03_committed_plus_terminal_never_success_or_retire) ... OBSERVATION {"commit_terminal_contradiction": "UNKNOWN", "retirement_before_pointer_read": "REFUSED", "test": "test_03_committed_plus_terminal_never_success_or_retire"}
+ok
+test_04_retire_before_receipt_failure_unknown_and_quarantine_kept (__main__.independent.<locals>.Tests.test_04_retire_before_receipt_failure_unknown_and_quarantine_kept) ... OBSERVATION {"quarantine_kept": true, "retire_postmove_pre_receipt": "UNKNOWN", "test": "test_04_retire_before_receipt_failure_unknown_and_quarantine_kept"}
+ok
+test_05_retired_receipt_plus_unknown_is_misclassified (__main__.independent.<locals>.Tests.test_05_retired_receipt_plus_unknown_is_misclassified) ... OBSERVATION {"RETIRED_record_exists": true, "RETIRE_UNKNOWN_state": "UNKNOWN", "data_loss_or_restore_claim": false, "expected_inspect_state": "UNKNOWN", "id": "CRT-R2-F1", "impact": "uncertain retirement can be presented as confirmed retirement; stage CRT-C1 remains closed", "inspect_state": "RETIRED_CUSTODY_ONLY", "introduced_by_R2": false, "primary_error_preserved": true, "scope": "ADJACENT_RETIRE_POST_RECEIPT_FAILURE_RECOVERY", "severity": "P2", "synthetic_local_only": true, "test": "test_05_retired_receipt_plus_unknown_is_misclassified"}
+ok
+test_06_existing_target_and_normal_commit_preimage_unchanged (__main__.independent.<locals>.Tests.test_06_existing_target_and_normal_commit_preimage_unchanged) ... OBSERVATION {"activation": false, "normal": "STAGED_NOT_ACCEPTED", "retry_with_existing_target": "REFUSED", "test": "test_06_existing_target_and_normal_commit_preimage_unchanged"}
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.033s
+
+OK
