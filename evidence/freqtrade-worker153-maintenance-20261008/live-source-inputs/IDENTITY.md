@@ -1,0 +1,13 @@
+# 实际现役源补件
+
+2026-10-08北京时间17:52，经原Mac SSH443只读sha256sum/wc核：
+
+- Hub 10_scripts/research_supply_migration.py：4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb，39376B，包含v4_initial_transport；
+  原repo runtime/hub仍ca435e...（旧v1/v2/v3），不可拿它覆盖现役。此补件与既有qualified closure原字节一致。
+- Hub 10_scripts/research_supply_versions.py：2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02，9976B，与repo原字节一致。
+- 活动源loader scope有24 replacement_source_pins；这不等于CURRENT_SOURCES必为24。
+- LIVE-SCOPE24.json原SHA f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3。
+- CLOSURE36-R1.json仅提供源inventory，不是Root/接受/分配。其native_cost_result_custody旧8e3...需替换为R2已独核54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1；namespace_loader候选8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3需另审，不借83e98原loader接受。
+
+新旧实际源码/署名与消费阶段不得混淆。Main补件并不修改Cloud两文件写面；原Cloud以此现役版本作有据最小兼容返修。
+保持旧签署/Root/消耗及冻结结果；namespace尚未部署，旧正式2026.8保持。
