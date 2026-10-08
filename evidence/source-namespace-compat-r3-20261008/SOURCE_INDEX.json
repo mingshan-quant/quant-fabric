@@ -1,0 +1,54 @@
+{
+  "schema": "qf_namespace_f3_source_index_v1",
+  "previous_payload": "a904c23e4cb799fdd406c58e6ae5108b99f89065",
+  "previous_metadata": "37e2e9159efd00a8ce901f93053faece14a31808",
+  "previous_namespace": "evidence/source-namespace-compat-r2-20261008",
+  "previous_frozen_bytes_unchanged": true,
+  "sources": [
+    {
+      "path": "runtime/hub/research_supply_migration.py",
+      "size_bytes": 65258,
+      "sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+      "git_blob": "d8d212341d2623b4bcbb5079746a21fe1d57f0fb",
+      "custody_source": "evidence/source-namespace-compat-r3-20261008/runtime/hub/research_supply_migration.py",
+      "byte_changed": true
+    },
+    {
+      "path": "runtime/hub/research_supply_versions.py",
+      "size_bytes": 10827,
+      "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "git_blob": "0b0a5d1622becda9ec1a0d12259b20c92a6d7810",
+      "custody_source": "evidence/source-namespace-compat-r3-20261008/runtime/hub/research_supply_versions.py",
+      "byte_changed": false
+    }
+  ],
+  "reference_closure": {
+    "commit": "a904c23e4cb799fdd406c58e6ae5108b99f89065",
+    "path": "evidence/source-namespace-compat-r2-20261008/ACTUAL_REFERENCE_PINS.json",
+    "override_only": {
+      "path": "runtime/hub/research_supply_migration.py",
+      "size_bytes": 65258,
+      "sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+      "git_blob": "d8d212341d2623b4bcbb5079746a21fe1d57f0fb"
+    },
+    "canonical24": 24,
+    "primary36": 36,
+    "execution_support": 4,
+    "shared_math": 2,
+    "current_descriptor": 20
+  },
+  "test_fixture": {
+    "r2_commit": "a904c23e4cb799fdd406c58e6ae5108b99f89065",
+    "r2_namespace": "evidence/source-namespace-compat-r2-20261008",
+    "r1_commit": "85aa0a428178a9f7be69774458ead705ea43f479",
+    "r1_namespace": "evidence/source-namespace-compat-r1-20261008",
+    "dependency_refs": "r2 ACTUAL_REFERENCE_PINS.json; exact four existing input bytes",
+    "math_commit": "0f3473fd8298f89b07673d53e430206b3dc18280",
+    "math_namespace": "evidence/freqtrade-cashflow-v2-r1-20261007/runtime/worker"
+  },
+  "new_task": false,
+  "runtime_trust_qualified": false,
+  "production_execution": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN"
+}

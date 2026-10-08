@@ -1,0 +1,90 @@
+test_base_signature_changes_canonical24 (__main__.F3Tests.test_base_signature_changes_canonical24) ... FAIL
+test_last_descriptor_read_changes_earlier_source (__main__.F3Tests.test_last_descriptor_read_changes_earlier_source) ... FAIL
+test_last_new40_read_changes_earlier_source (__main__.F3Tests.test_last_new40_read_changes_earlier_source) ... FAIL
+test_last_shared_read_changes_earlier_source (__main__.F3Tests.test_last_shared_read_changes_earlier_source) ... FAIL
+test_namespace_signature_changes_canonical24 (__main__.F3Tests.test_namespace_signature_changes_canonical24) ... FAIL
+test_preparation_write_and_restore_rejected (__main__.F3Tests.test_preparation_write_and_restore_rejected) ... FAIL
+test_signature_write_and_restore_is_not_same_snapshot (__main__.F3Tests.test_signature_write_and_restore_is_not_same_snapshot) ... FAIL
+test_unchanged_real_loader_resolves_and_verifies_current20 (__main__.F3Tests.test_unchanged_real_loader_resolves_and_verifies_current20) ... ok
+
+======================================================================
+FAIL: test_base_signature_changes_canonical24 (__main__.F3Tests.test_base_signature_changes_canonical24)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 51, in test_base_signature_changes_canonical24
+    self.signed_drift('base')
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 45, in signed_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed|source_before_import'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_last_descriptor_read_changes_earlier_source (__main__.F3Tests.test_last_descriptor_read_changes_earlier_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 94, in test_last_descriptor_read_changes_earlier_source
+    self.preparation_drift('descriptor')
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 81, in preparation_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_last_new40_read_changes_earlier_source (__main__.F3Tests.test_last_new40_read_changes_earlier_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 88, in test_last_new40_read_changes_earlier_source
+    self.preparation_drift('new40')
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 81, in preparation_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_last_shared_read_changes_earlier_source (__main__.F3Tests.test_last_shared_read_changes_earlier_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 91, in test_last_shared_read_changes_earlier_source
+    self.preparation_drift('shared')
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 81, in preparation_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_namespace_signature_changes_canonical24 (__main__.F3Tests.test_namespace_signature_changes_canonical24)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 54, in test_namespace_signature_changes_canonical24
+    self.signed_drift('namespace')
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 45, in signed_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed|source_before_import'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_preparation_write_and_restore_rejected (__main__.F3Tests.test_preparation_write_and_restore_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 97, in test_preparation_write_and_restore_rejected
+    self.preparation_drift('shared', restoring=True)
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 81, in preparation_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_signature_write_and_restore_is_not_same_snapshot (__main__.F3Tests.test_signature_write_and_restore_is_not_same_snapshot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 57, in test_signature_write_and_restore_is_not_same_snapshot
+    self.signed_drift('base', restoring=True)
+  File "/workspace/source-namespace-compat-r3-20261009/test_f3.py", line 45, in signed_drift
+    with self.assertRaisesRegex(ValueError, 'snapshot_changed|source_before_import'):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.956s
+
+FAILED (failures=7)

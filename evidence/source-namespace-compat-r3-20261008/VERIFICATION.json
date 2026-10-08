@@ -1,0 +1,47 @@
+{
+  "schema": "qf_namespace_f3_author_verification_v1",
+  "recorded_at_utc": "2026-10-08T16:46:48.083095+00:00",
+  "runtime": {
+    "python": "3.12.14",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "routing_actual": "NOT_EXPOSED"
+  },
+  "original_reproduction": {
+    "native_start": "1ccf56",
+    "native_finish": "87eb32",
+    "command": "python -B test_f3.py --candidate-source <fixed-r2-runtime>",
+    "tests": 8,
+    "failures": 7,
+    "unchanged_normal_success": 1,
+    "exit_code": 1,
+    "output": "test-evidence/F3_R2_REPRO.txt",
+    "test_revision": "initial 8-case F3 test revision; preserved original traceback paths"
+  },
+  "final": {
+    "native_start": "9151f5",
+    "native_finish": "44b112",
+    "command": "python -B tests/source_namespace_compat_r3/test_f3.py --r2-fixtures <r2-custody> --r1-fixtures <r1-custody> --dependency-fixtures <fixed-four-source-directory> --math-fixtures <existing-math-directory>",
+    "tests": 12,
+    "seconds": 3.745,
+    "exit_code": 0,
+    "output": "test-evidence/F3_R3_PORTABLE_FINAL.txt"
+  },
+  "original_signature_source60_and_transport_binding_ast_unchanged": true,
+  "versions_bytes_unchanged": true,
+  "synthetic_receipt_callbacks_only": true,
+  "independent_review": "PENDING_MAIN_NONAUTHOR_F3_REVIEW",
+  "runtime_trust_qualified": false,
+  "production_execution": false,
+  "provider_calls": 0,
+  "worker_calls": 0,
+  "research_runs": 0,
+  "formal_acceptance": false,
+  "financial_status": "HELD",
+  "historical_fees": "UNKNOWN",
+  "rules_baseline": {
+    "historical_engineering": "PR4 290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+    "historical_rules": "SOP2.16 / main d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "actual_adopted": "SOP2.18",
+    "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2"
+  }
+}

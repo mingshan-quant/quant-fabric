@@ -300,12 +300,46 @@ def _namespace_raw_file(path, limit=1048576):
     return raw
 
 
-def _namespace_reference(root, ref):
+def _namespace_snapshot():
+    """Bind each verified read to its actual file identity until the boundary.
+
+    This detects callback/concurrent drift including replacement and write/restore.
+    It is a bounded consistency check, not a substitute for protected installation
+    or an OS lock against mutation after the check has returned.
+    """
+    observed = {}
+
+    def identity(path):
+        path = Path(path)
+        require(path.is_absolute() and path.resolve() == path and path.is_file(),
+                'namespace_snapshot_physical_file')
+        stat = path.stat()
+        return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns,
+                stat.st_ctime_ns, stat.st_mode)
+
+    def read(path, limit=1048576, *, reader=None):
+        path = Path(path)
+        before = identity(path)
+        require(path not in observed or observed[path] == before,
+                'namespace_snapshot_changed:' + path.name)
+        raw = (reader or _namespace_raw_file)(path, limit)
+        require(identity(path) == before, 'namespace_snapshot_changed:' + path.name)
+        observed[path] = before
+        return raw
+
+    def check():
+        for path, before in observed.items():
+            require(identity(path) == before, 'namespace_snapshot_changed:' + path.name)
+
+    return read, check
+
+
+def _namespace_reference(root, ref, *, _read=None):
     require(type(ref) is dict and set(ref) == {'path', 'sha256'}, 'namespace_reference_shape')
     rel = PurePosixPath(ref['path'])
     require(not rel.is_absolute() and rel.parts and all(p not in {'.', '..'} for p in rel.parts),
             'namespace_reference_path')
-    raw = _namespace_raw_file(Path(root) / rel)
+    raw = (_read or _namespace_raw_file)(Path(root) / rel)
     require(sha(raw) == ref['sha256'], 'namespace_reference_hash')
     return json.loads(raw)
 
@@ -370,9 +404,11 @@ def prepare_namespace_loader(root, policy, base_scope, base_ref, scope):
     research. Runtime resolve still consumes the two genuine signed scopes.
     """
     root = Path(root)
-    validate_source_namespace(root, policy, base_scope, base_ref, scope)
+    snapshot = _namespace_snapshot()
+    read, close_snapshot = snapshot
+    validate_source_namespace(root, policy, base_scope, base_ref, scope, _snapshot=snapshot)
     source = root / scope['loader']['path']
-    require(Path(__file__) == source and sha(_namespace_raw_file(source, 524288)) ==
+    require(Path(__file__) == source and sha(read(source, 524288)) ==
             scope['loader']['sha256'], 'namespace_loader_actual_source')
     sealed_scope = json.loads(json.dumps(scope, allow_nan=False))
     pins = {**sealed_scope['replacement_source_pins'], **sealed_scope['execution_source_pins']}
@@ -494,18 +530,25 @@ def prepare_namespace_loader(root, policy, base_scope, base_ref, scope):
     require(not any(isinstance(getattr(f, 'pins', None), dict) and set(f.pins) & set(pins)
                     for f in sys.meta_path), 'namespace_existing_finder')
     finder = ExecutionFinder()
+    close_snapshot()
     sys.meta_path.insert(0, finder)
-    finder.attest(root)
+    try:
+        finder.attest(root)
+        close_snapshot()
+    except BaseException:
+        sys.meta_path.remove(finder)
+        raise
     return finder
 
 
-def validate_source_namespace(root, policy, base_scope, base_ref, scope):
+def validate_source_namespace(root, policy, base_scope, base_ref, scope, *, _snapshot=None):
     """Pure bounded construction/review checks; does not require future receipt.
 
     This is not acceptance. Runtime source_namespace() additionally consumes
     both real signed scopes before any namespace imports.
     """
-    raw_file, CURRENT_SOURCES = _namespace_raw_file, NAMESPACE_DESCRIPTOR_SOURCES
+    raw_file, close_snapshot = _snapshot or _namespace_snapshot()
+    CURRENT_SOURCES = NAMESPACE_DESCRIPTOR_SOURCES
     root = Path(root)
     require(root.is_absolute() and root.resolve() == root, "namespace_canonical_root")
     fields = {"schema_version", "policy", "policy_id", "base_migration",
@@ -579,8 +622,8 @@ def validate_source_namespace(root, policy, base_scope, base_ref, scope):
     require(type(descriptors) is dict and set(descriptors) == set(DESCRIPTORS),
             "namespace_descriptors")
     for key in DESCRIPTORS:
-        old = _namespace_reference(root, base_scope['replacement_descriptors'][key])
-        new = _namespace_reference(root, descriptors[key])
+        old = _namespace_reference(root, base_scope['replacement_descriptors'][key], _read=raw_file)
+        new = _namespace_reference(root, descriptors[key], _read=raw_file)
         # No schema, arithmetic, version label or request grammar upgrade.
         require({k:v for k,v in old.items() if k != 'sources'} ==
                 {k:v for k,v in new.items() if k != 'sources'}, "namespace_descriptor_semantics:" + key)
@@ -597,6 +640,7 @@ def validate_source_namespace(root, policy, base_scope, base_ref, scope):
         if key == 'consumer_version':
             require({row['path'] for row in new['sources']} ==
                     {'10_scripts/' + name for name in CURRENT_SOURCES}, "namespace_current20_descriptor")
+    close_snapshot()
     return scope
 
 
@@ -614,14 +658,20 @@ def source_namespace(root, policy, base_scope, *, recheck_base=False):
     require(type(base) is dict and set(base) == {'schema_version','scope','acceptance'}
             and base['scope'] == base_scope and base['schema_version'] == INITIAL_TRANSPORT_SCHEMA,
             "namespace_current_base")
+    snapshot = _namespace_snapshot()
+    read, close_snapshot = snapshot
+    for name, pin in base_scope['replacement_source_pins'].items():
+        require(sha(read(Path(root) / '10_scripts' / name)) == pin,
+                'source_before_import:' + name)
     if recheck_base:
         signed_receipt(root, base['acceptance'], base_scope)
     value = reference(root, pointer[SOURCE_NAMESPACE_KEY])
     require(type(value) is dict and set(value) == {'schema_version','scope','acceptance'}
             and value['schema_version'] == SOURCE_NAMESPACE_SCHEMA, "namespace_receipt_shape")
-    scope = validate_source_namespace(root, policy, base_scope, pointer[KEY], value['scope'])
+    scope = validate_source_namespace(root, policy, base_scope, pointer[KEY], value['scope'], _snapshot=snapshot)
     signed_receipt(root, value['acceptance'], scope)
     require(_namespace_pointer(root) == pointer, 'namespace_pointer_changed')
+    close_snapshot()
     return scope
 
 
@@ -803,11 +853,13 @@ def resolve(root, policy):
                         "descriptor_source_pin:" + key)
     # Verify the whole closure before importing any potentially shadowed module.
     from research_supply_versions import raw_file
+    read_snapshot, close_snapshot = _namespace_snapshot()
     for name, pin in replacement.items():
         require(Path(name).name == name and name.endswith(".py"), "source_name")
         path = Path(root) / "10_scripts" / name
-        require(sha(raw_file(path)) == pin, "source_before_import:" + name)
+        require(sha(read_snapshot(path, reader=lambda p, limit: raw_file(p))) == pin, "source_before_import:" + name)
     signed_receipt(root, value["acceptance"], scope)
+    close_snapshot()
     namespace = source_namespace(root, policy, scope)
     if namespace is not None:
         # The original canonical24 bytes and v4 acceptance were checked above.
@@ -818,6 +870,7 @@ def resolve(root, policy):
         namespace_loaded(root, namespace)
         require(source_namespace(root, policy, scope, recheck_base=True) == namespace,
                 'namespace_binding_changed')
+        close_snapshot()
         return scope
     for name, pin in replacement.items():
         module = importlib.import_module(name[:-3])
@@ -825,6 +878,7 @@ def resolve(root, policy):
         require(Path(module.__file__) == path
                 and getattr(module, "_QF_VERIFIED_SOURCE_SHA", None) == pin
                 and sha(raw_file(path)) == pin, "loaded_source:" + name)
+    close_snapshot()
     return scope
 
 
