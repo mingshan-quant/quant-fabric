@@ -1,6 +1,6 @@
 # R2 Static Profile Config Exclusion: Independent Reproduction
 
-Recorded at 2026-10-10 03:52 Asia/Shanghai. This is a synthetic, zero-network source review, not a Windows execution, production acceptance, or resource grant.
+Recorded during 2026-10-10 03:49 Asia/Shanghai (clock readback 2026-10-09 19:49:57 UTC). This is a synthetic, zero-network source review, not a Windows execution, production acceptance, or resource grant. The initial draft's 03:52 timestamp was not a measured event and is corrected here.
 
 - Original Cloud payload: `8add176005f509811d7acdf68ef482417d77b8e2`.
 - Metadata: `c5763dd5fd55b504fa24c0104162522d2d565d12`.
