@@ -1,0 +1,73 @@
+{
+  "schema": "r6_length_narrow_diagnosis_v1",
+  "files": [
+    {
+      "path": "ANALYSIS.json",
+      "bytes": 6639,
+      "sha256": "96da4abc74144428094665de7a4b0f6a83543e90848901aa394fb92b1c781cde"
+    },
+    {
+      "path": "PUBLIC_SOURCE_RECEIPT.json",
+      "bytes": 724,
+      "sha256": "dd3c07361a67bbb8be5919690db17e120522c4f8c5de0850d9565dd1c92b2df3"
+    },
+    {
+      "path": "PURE_COUNTEREXAMPLES.json",
+      "bytes": 1629,
+      "sha256": "bdbea447209b5d6d6fb7700d2448d9a4bc7c1495dbf19be75f9cdc54be24f0de"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 1114,
+      "sha256": "81ab707ca582746798953be11417cadf07adba45408ae5800f84dd82974861e6"
+    },
+    {
+      "path": "RETURN_TO_MAIN_AND_CLOUD.md",
+      "bytes": 8421,
+      "sha256": "5fe01732e9feb412091fc9952b040efb3fbfbb5c4c5aa0cd49e18624b17da26a"
+    },
+    {
+      "path": "agent__chat_completion_helpers.py",
+      "bytes": 209312,
+      "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c"
+    },
+    {
+      "path": "agent__reasoning_effort.py",
+      "bytes": 13021,
+      "sha256": "742bf0702d77d2a3db7853a1f0d23e8bdf9cb30b78c10135e8b9018517b4bb2d"
+    },
+    {
+      "path": "agent__reasoning_effort.source.json",
+      "bytes": 341,
+      "sha256": "d0623a7b82b443b43d5d9571b32a355db534f4681b4803097b4c3dd6ed786b97"
+    },
+    {
+      "path": "analyze_local.py",
+      "bytes": 4178,
+      "sha256": "79cbabaf4d516173595af7d910f7361ac06797a0b7b1996b0012423ebbe968b5"
+    },
+    {
+      "path": "fetch_public_source.py",
+      "bytes": 1386,
+      "sha256": "00b098de1d12987b68d437e1cbb8793a19c2df56a824464f99c1397d1943f5a9"
+    },
+    {
+      "path": "freeze.py",
+      "bytes": 843,
+      "sha256": "ef333d2d7564bf6b17637c136f0a5eba762057ea6804b22013157a27dea20425"
+    },
+    {
+      "path": "plugins__model-providers__deepseek____init__.py",
+      "bytes": 2876,
+      "sha256": "81004b1e3c5e01d95063d52433eb669230df892be753d1553d4f817c836baf45"
+    },
+    {
+      "path": "probe_pure.py",
+      "bytes": 2861,
+      "sha256": "a7974ca51fd1feabb8406a11d78f883190ceeca81f337fd603c252143b21daaf"
+    }
+  ],
+  "file_count": 13,
+  "bytes": 253345,
+  "no_paid_or_production_execution": true
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/f97608f178d1ffeca59860195ab7da295f7c8e5f/agent/chat_completion_helpers.py",
+    "file": "agent__chat_completion_helpers.py",
+    "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c",
+    "bytes": 209312,
+    "existing_runtime_pin_match": true
+  },
+  {
+    "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/f97608f178d1ffeca59860195ab7da295f7c8e5f/plugins/model-providers/deepseek/__init__.py",
+    "file": "plugins__model-providers__deepseek____init__.py",
+    "sha256": "81004b1e3c5e01d95063d52433eb669230df892be753d1553d4f817c836baf45",
+    "bytes": 2876,
+    "existing_runtime_pin_match": false
+  }
+]

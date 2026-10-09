@@ -1,0 +1,212 @@
+{
+  "status": "DIAGNOSIS_NOT_AUTHORIZATION",
+  "receipt_sha256": "73c48c1ca44d47b100c795b0b213e4aff8cd7e1329566385b7f4172c9dd7140d",
+  "provider_usage": {
+    "prompt_tokens": 109622,
+    "completion_tokens": 16384,
+    "total_tokens": 126006,
+    "prompt_tokens_details": {
+      "cached_tokens": 2176
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 16384
+    },
+    "prompt_cache_hit_tokens": 2176,
+    "prompt_cache_miss_tokens": 107446
+  },
+  "finish_reason": "length",
+  "provider_final_bytes": 0,
+  "sdk_final_response_bytes": 170,
+  "sdk_final_is_not_a_decision": true,
+  "wire": {
+    "sha256": "02308dc6df5278af4435d5e8b43d1fddadc373eb316ba4d52314aaeb8fc95411",
+    "bytes": 431388,
+    "settings": {
+      "model": "deepseek-flash",
+      "max_tokens": 16384,
+      "reasoning_effort": "high",
+      "thinking": {
+        "type": "enabled"
+      }
+    },
+    "messages": [
+      {
+        "role": "system",
+        "content_bytes": 10076
+      },
+      {
+        "role": "user",
+        "content_bytes": 421142
+      }
+    ]
+  },
+  "request_preview_bytes": 409415,
+  "request_preview_sha256": "e2e35c94c5613c3b1615cd6ddb66df991a2f442f2fcf2730733adb54c82134a7",
+  "seven_source_bytes": 361009,
+  "other_request_bytes": 48406,
+  "source_rows": [
+    {
+      "name": "qf_native_execution_contract.py",
+      "bytes": 12377,
+      "sha256": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac",
+      "local_imports": [
+        "qf_research_cashflow"
+      ]
+    },
+    {
+      "name": "qf_research_cashflow.py",
+      "bytes": 31834,
+      "sha256": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6",
+      "local_imports": []
+    },
+    {
+      "name": "research_development_publication.py",
+      "bytes": 27678,
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+      "local_imports": [
+        "research_development_material_reopen",
+        "research_development_materializer",
+        "research_development_supply",
+        "research_development_supply_contract",
+        "research_supply_migration"
+      ]
+    },
+    {
+      "name": "research_development_supply.parent-r4.py",
+      "bytes": 85123,
+      "sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+      "local_imports": [
+        "research_development_governance",
+        "research_development_material_reopen",
+        "research_development_publication",
+        "research_development_supply_contract",
+        "research_program_controller",
+        "research_program_review",
+        "research_proposal_abstention",
+        "research_proposal_feasibility",
+        "research_proposal_layout_resume",
+        "research_proposal_rejection",
+        "research_supply_migration",
+        "research_supply_versions"
+      ]
+    },
+    {
+      "name": "research_development_supply.py",
+      "bytes": 85268,
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "local_imports": [
+        "research_development_governance",
+        "research_development_material_reopen",
+        "research_development_publication",
+        "research_development_supply_contract",
+        "research_program_controller",
+        "research_program_review",
+        "research_proposal_abstention",
+        "research_proposal_feasibility",
+        "research_proposal_layout_resume",
+        "research_proposal_rejection",
+        "research_supply_migration",
+        "research_supply_versions"
+      ]
+    },
+    {
+      "name": "research_material_projection.py",
+      "bytes": 62670,
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "local_imports": [
+        "research_development_governance",
+        "research_development_material_reopen"
+      ]
+    },
+    {
+      "name": "research_supply_migration.py",
+      "bytes": 56059,
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "local_imports": [
+        "research_development_supply_contract",
+        "research_supply_versions"
+      ]
+    }
+  ],
+  "comparisons": {
+    "parent": {
+      "direct_sources": [
+        "research_development_supply.parent-r4.py",
+        "research_development_publication.py"
+      ],
+      "direct_source_bytes": 112801,
+      "same_old_non_source_bytes_counterfactual": 161207,
+      "not_a_request_or_complete_dependency_closure": true
+    },
+    "cashflow": {
+      "direct_sources": [
+        "qf_research_cashflow.py",
+        "qf_native_execution_contract.py"
+      ],
+      "direct_source_bytes": 44211,
+      "same_old_non_source_bytes_counterfactual": 92617,
+      "not_a_request_or_complete_dependency_closure": true
+    },
+    "mature_union": {
+      "direct_sources": [
+        "research_development_supply.parent-r4.py",
+        "research_development_publication.py",
+        "qf_research_cashflow.py",
+        "qf_native_execution_contract.py"
+      ],
+      "direct_source_bytes": 157012,
+      "same_old_non_source_bytes_counterfactual": 205418,
+      "not_a_request_or_complete_dependency_closure": true
+    },
+    "first_only": {
+      "direct_sources": [
+        "research_development_supply.py",
+        "research_material_projection.py",
+        "research_supply_migration.py"
+      ],
+      "direct_source_bytes": 203997,
+      "same_old_non_source_bytes_counterfactual": 252403,
+      "not_a_request_or_complete_dependency_closure": true
+    }
+  },
+  "runtime_pins": [
+    {
+      "name": "cost_review_scope.py",
+      "sha256": "3cf427626bdb7f38538beb083d498d51dddeeb55cca95bad2eecb8c277870239",
+      "bytes": 35626
+    },
+    {
+      "name": "native_governance_shared.py",
+      "sha256": "ce4c5d2c2c52dc965c218c08f69047e2843061331a7d62bb27cb6d6b62345b1b",
+      "bytes": 15430
+    },
+    {
+      "name": "shared_peak_send.py",
+      "sha256": "48595266a50a527896d9b173547e14975fe946c9f1654f01dcc87fd5753af3fd",
+      "bytes": 23931
+    },
+    {
+      "name": "sdk_once_policy.py",
+      "sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5",
+      "bytes": 8937
+    },
+    {
+      "name": "task_authority.py",
+      "sha256": "5bda3849b27f96afe98761c1dae2620807857308c7e2ec1d11ad93de86988174",
+      "bytes": 7840
+    },
+    {
+      "name": "task_ledger.py",
+      "sha256": "8c06f75a2d4d27427544e027550c476af058a507b58be1de7db38ef10d85802e",
+      "bytes": 20160
+    }
+  ],
+  "retained_new_risk_micro_cny": 2228224,
+  "retained_total_risk_micro_cny": 6619136,
+  "read_private_reasoning": false,
+  "Provider_calls": 0,
+  "Hub_calls": 0,
+  "signed": false,
+  "old_stage_not_reusable": true,
+  "usage_is_not_a_bill": true
+}

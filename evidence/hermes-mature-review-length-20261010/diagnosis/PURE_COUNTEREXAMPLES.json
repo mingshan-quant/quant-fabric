@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "checks": 7,
+  "cases": [
+    {
+      "configuration": {
+        "effort": "high"
+      },
+      "thinking": {
+        "thinking": {
+          "type": "enabled"
+        }
+      },
+      "top_level": {
+        "reasoning_effort": "high"
+      },
+      "current_guard_accepts": true,
+      "guard_code": null
+    },
+    {
+      "configuration": {
+        "effort": "low"
+      },
+      "thinking": {
+        "thinking": {
+          "type": "enabled"
+        }
+      },
+      "top_level": {
+        "reasoning_effort": "low"
+      },
+      "current_guard_accepts": false,
+      "guard_code": "reasoning_profile"
+    },
+    {
+      "configuration": {
+        "effort": "medium"
+      },
+      "thinking": {
+        "thinking": {
+          "type": "enabled"
+        }
+      },
+      "top_level": {
+        "reasoning_effort": "medium"
+      },
+      "current_guard_accepts": false,
+      "guard_code": "reasoning_profile"
+    },
+    {
+      "configuration": {
+        "effort": "none"
+      },
+      "thinking": {
+        "thinking": {
+          "type": "enabled"
+        }
+      },
+      "top_level": {},
+      "current_guard_accepts": true,
+      "guard_code": null
+    },
+    {
+      "configuration": {
+        "enabled": false,
+        "effort": "none"
+      },
+      "thinking": {
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "top_level": {},
+      "current_guard_accepts": false,
+      "guard_code": "reasoning_profile"
+    }
+  ],
+  "no_sdk_construct": true,
+  "no_provider": true,
+  "no_runtime_acceptance": true,
+  "upstream_profile_not_fresh_installed_readback": true
+}
