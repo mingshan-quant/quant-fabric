@@ -1,0 +1,34 @@
+{
+  "schema": "qf_signature_diagnostic_validation_v1",
+  "command": "python -B -m unittest discover -s delivery/tests -p 'test_*.py' -v",
+  "cwd": "/workspace/windows-signature-diagnostic-r2-20261009",
+  "native_shell_chunk": "91bb25",
+  "exit_code": 0,
+  "tests": 22,
+  "new_tests": 8,
+  "affected_baseline_tests": 14,
+  "test_output": "TEST_OUTPUT.txt",
+  "test_output_sha256": "9eb042c0965b272413fa51b8c0119214e85901e9fc7cf8b14564d1e67cb13de8",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "windows_dll_execution": "NOT_RUN",
+  "query_processes_started": 0,
+  "provider_calls": 0,
+  "production_execution": false,
+  "qualified_windows_result": false,
+  "formal_acceptance": false,
+  "native_dependencies": [
+    "actual Windows x64 DLL/structure/runtime identity",
+    "actual fixed exe file identity and trusted ACL",
+    "actual cache-only VERIFY/CLOSE LONG status",
+    "actual Microsoft publisher and revocation cache qualification"
+  ],
+  "retained_edit_failure": {
+    "action": "apply_patch maintenance diagnostic propagation",
+    "result": "FAILED_EXPECTED_LINES_NOT_FOUND",
+    "mutation": "not_applied",
+    "continuation": "inspect actual whitespace and apply narrow corrected hunk",
+    "previous_helper_patch": "APPLIED"
+  }
+}

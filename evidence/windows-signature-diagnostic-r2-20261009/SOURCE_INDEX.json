@@ -1,0 +1,70 @@
+{
+  "schema": "qf_windows_offline_signature_source_index_v1",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "engineering_parent": "599f63661f2f598d51e47a9d2102abf7cc013508",
+  "runtime_closure": [
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_harness_maintenance.py",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862,
+      "original_path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_harness_maintenance.py",
+      "original_commit": "088890245294b39d8276784c193e30161a8a428e",
+      "original_sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "byte_changed": false
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097,
+      "original_path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_process_scope.py",
+      "original_commit": "088890245294b39d8276784c193e30161a8a428e",
+      "original_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "byte_changed": false
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_system_executable_custody.py",
+      "sha256": "1c552c292501da0de22b442829e04fdf8e6a17974ed5caea4ee27bb468d372cc",
+      "size_bytes": 15674,
+      "original_path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_system_executable_custody.py",
+      "original_commit": "088890245294b39d8276784c193e30161a8a428e",
+      "original_sha256": "da3fd6961c41ecc2661e0a2d1671ffc46fb53008062692411b97c35735edeb09",
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "size_bytes": 37778,
+      "original_path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "original_commit": "088890245294b39d8276784c193e30161a8a428e",
+      "original_sha256": "74492785630ec2a1bb0f5b3e6390716131e0feec9fae12d9f9c6d46becbd9c82",
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "original_path": "evidence/windows-private-custody-r1-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "original_commit": "088890245294b39d8276784c193e30161a8a428e",
+      "original_sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "byte_changed": false
+    }
+  ],
+  "new_native_acceptance": false,
+  "original_counterexample": {
+    "source": "Main delegation; not directly fetched raw",
+    "claim_id": "55e50b3982cf43bd928b96284692956f",
+    "sequence": 6515,
+    "size_bytes": 2927,
+    "sha256": "5e7d1056473f6400d440ae3a2d817e1875215409d964e65cc9d164d991275e02",
+    "query_process_started": false,
+    "native_trust_status": null
+  },
+  "current_rules": {
+    "version": "SOP2.19",
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "read_status": "READ_IN_PRECEDING_SAME_TASK_FEE_STAGE"
+  },
+  "financial_status": "HELD_NO_PROVIDER_CALL_NO_NEW_GRANT",
+  "routing": "NOT_EXPOSED"
+}
