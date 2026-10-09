@@ -1,0 +1,37 @@
+test_1_60_not_a_hidden_gate (__main__.Tests.test_1_60_not_a_hidden_gate) ... ok
+test_balance_below_100_is_valid_and_registration_can_follow_snapshot (__main__.Tests.test_balance_below_100_is_valid_and_registration_can_follow_snapshot) ... ok
+test_balance_refresh_never_increases_cap (__main__.Tests.test_balance_refresh_never_increases_cap) ... ok
+test_cap_cannot_reset_by_registration_edit (__main__.Tests.test_cap_cannot_reset_by_registration_edit) ... ok
+test_crash_after_journal_physical_never_retry_or_refund (__main__.Tests.test_crash_after_journal_physical_never_retry_or_refund) ... ok
+test_duplicate_nonfinite_and_bool_cap_rejected (__main__.Tests.test_duplicate_nonfinite_and_bool_cap_rejected) ... ok
+test_expiry_not_old_1_60_expiry_and_deadline_fails_closed (__main__.Tests.test_expiry_not_old_1_60_expiry_and_deadline_fails_closed) ... ok
+test_external_channels_cumulative_and_dedup (__main__.Tests.test_external_channels_cumulative_and_dedup) ... ok
+test_guard_final_wire_reserves_once_and_restart_refuses (__main__.Tests.test_guard_final_wire_reserves_once_and_restart_refuses) ... ok
+test_journal_replay_no_second_session (__main__.Tests.test_journal_replay_no_second_session) ... ok
+test_missing_coverage_or_wrong_owner_fail_closed (__main__.Tests.test_missing_coverage_or_wrong_owner_fail_closed) ... ok
+test_no_business_inspection_cli (__main__.Tests.test_no_business_inspection_cli) ... usage: test_shared_cap100.py [-h]
+                             (--register-budget | --preflight | --execute | --status | --refresh-balance)
+                             --directory DIRECTORY
+test_shared_cap100.py: error: one of the arguments --register-budget --preflight --execute --status --refresh-balance is required
+ok
+test_observed_provider_terminal_keeps_charge_unknown_and_risk (__main__.Tests.test_observed_provider_terminal_keeps_charge_unknown_and_risk) ... ok
+test_own_future_decision_or_signature_is_not_a_registration_field (__main__.Tests.test_own_future_decision_or_signature_is_not_a_registration_field) ... ok
+test_partial_journal_remains_unknown (__main__.Tests.test_partial_journal_remains_unknown) ... ok
+test_provider_length_or_sdk_incomplete_never_complete (__main__.Tests.test_provider_length_or_sdk_incomplete_never_complete) ... ok
+test_provider_unknown_cannot_release_concurrency (__main__.Tests.test_provider_unknown_cannot_release_concurrency) ... ok
+test_real_cli_preflight_and_status_do_not_construct_sdk_session (__main__.Tests.test_real_cli_preflight_and_status_do_not_construct_sdk_session) ... ok
+test_refresh_below_unsettled_risk_rejected (__main__.Tests.test_refresh_below_unsettled_risk_rejected) ... ok
+test_refreshed_balance_blocks_new_cost_stage (__main__.Tests.test_refreshed_balance_blocks_new_cost_stage) ... ok
+test_request_or_qualification_drift_before_send_is_rejected (__main__.Tests.test_request_or_qualification_drift_before_send_is_rejected) ... ok
+test_stale_balance_requires_fresh_actual_record (__main__.Tests.test_stale_balance_requires_fresh_actual_record) ... ok
+test_symlink_or_hardlink_source_rejected (__main__.Tests.test_symlink_or_hardlink_source_rejected) ... ok
+test_terminal_retains_risk_and_stage_never_refills (__main__.Tests.test_terminal_retains_risk_and_stage_never_refills) ... ok
+test_three_forward_stages_one_cap (__main__.Tests.test_three_forward_stages_one_cap) ... ok
+test_two_processes_one_global_claim (__main__.Tests.test_two_processes_one_global_claim) ... ok
+test_unknown_history_never_zeroed_and_opening_risk_counts (__main__.Tests.test_unknown_history_never_zeroed_and_opening_risk_counts) ... ok
+test_wrong_route_tools_output_auxiliary_timeout_reject_no_physical (__main__.Tests.test_wrong_route_tools_output_auxiliary_timeout_reject_no_physical) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 0.198s
+
+OK

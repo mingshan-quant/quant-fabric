@@ -1,0 +1,19 @@
+{
+  "schema": "qf_shared_cap100_receiving_v1",
+  "status": "RECEIVED_IMPLEMENTING",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "owner_source_url": "https://drive.google.com/file/d/1mKFZyjMHqhOwiGZHr7QfoIBRFRN1Tmc8/view",
+  "owner_size_bytes": 10973,
+  "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "source_read": "Drive metadata+fetch; no denied resource touched",
+  "rules": "SOP2.19",
+  "scope": "current governance through one cost-after-research and successor receipt; one100CNY shared cap, all agents/API/recovery/retries; no trading/recharge/subscription",
+  "original_1_60_limit_superseded_for_new_scope": true,
+  "old_expiry_not_new_scope_expiry": true,
+  "paid_calls": 0,
+  "business_sessions": 0,
+  "writes": "isolated Cloud candidate, tests/evidence and original Git branch only",
+  "Main_responsibility": "actual initial balance/resource/adoption and applicable independent technical review",
+  "utc": "2026-10-09T09:06:13.945046+00:00",
+  "routing_actual": "NOT_EXPOSED"
+}

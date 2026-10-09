@@ -1,0 +1,56 @@
+{
+  "schema": "qf_cap100_offline_results_v1",
+  "status": "28_SYNTHETIC_TESTS_PASS_NOT_NATIVE_ACCEPTANCE",
+  "commands": [
+    {
+      "command": "python /tmp/build_cap100.py; python -m py_compile governance-shared-cap100-r1-20261009/delivery/runtime/*.py",
+      "exit_code": 0
+    },
+    {
+      "command": "python governance-shared-cap100-r1-20261009/delivery/tests/test_shared_cap100.py",
+      "attempt": 1,
+      "tests": 24,
+      "exit_code": 0,
+      "seconds": 0.193
+    },
+    {
+      "command": "python governance-shared-cap100-r1-20261009/delivery/tests/test_shared_cap100.py",
+      "attempt": 2,
+      "tests": 28,
+      "exit_code": 0,
+      "stderr_sha256": "b3a3a2b0185bc72064baef40c99f1a75adcf8592de29e9b79d8c40ccfb3abaa2"
+    }
+  ],
+  "runtime": {
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+    "model_routing_actual": "NOT_EXPOSED"
+  },
+  "actual_owner_local_read": {
+    "bytes": 10973,
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "rules_baseline": {
+    "historical_repo": "SOP2.16",
+    "actual_current": "SOP2.19",
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "paid_calls": 0,
+  "real_sdk_constructors": 0,
+  "business_sessions": 0,
+  "production_writes": 0,
+  "windows_dispatches": 0,
+  "no_denied_target_retry": true,
+  "real_hub_dependencies": [
+    "actual Main legal Owner/native receiving adoption",
+    "existing higher resource limits and all-agent opening risk/quotes bound to same state",
+    "fresh official CNY balance",
+    "actual applicable 0.21.5 R6 SDK/runtime/price qualification",
+    "independent affected-delta qualification",
+    "actual original native issuer/Registry consuming resulting decision"
+  ],
+  "financial_only_not_machine_grant": true,
+  "untested_new_native_sdk_execution": true
+}

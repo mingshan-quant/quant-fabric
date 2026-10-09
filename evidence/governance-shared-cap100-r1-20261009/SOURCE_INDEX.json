@@ -1,0 +1,84 @@
+{
+  "schema": "qf_cap100_source_index_v1",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "new_owner_source": {
+    "url": "https://drive.google.com/file/d/1mKFZyjMHqhOwiGZHr7QfoIBRFRN1Tmc8/view",
+    "bytes": 10973,
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+    "exported_original_body": false
+  },
+  "original_git_parent": "d0e0fbcacabe8f61f83ed8bc2e15d3e9a19d1bad",
+  "initial_engineering_pr4": "290b0b8ac468702343aa8d0246984c8b76ca1c4a",
+  "actual_current_sop": {
+    "historical_repo": "SOP2.16",
+    "actual_current": "SOP2.19",
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "earlier_r6_local_source": "governance-send-once-r6-20261009/delivery/runtime",
+  "runtime_closure": [
+    {
+      "name": "native_governance_shared.py",
+      "new_path": "runtime/native_governance_shared.py",
+      "sha256": "3f051cb34657d287634c8f420a40e832e0340c224b2af5eb361d569ac9e954c3",
+      "size_bytes": 11531,
+      "byte_changed_from_r6": true
+    },
+    {
+      "name": "outbound_budget_20261005.py",
+      "new_path": "runtime/outbound_budget_20261005.py",
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "size_bytes": 6664,
+      "byte_changed_from_r6": false
+    },
+    {
+      "name": "sdk_once_policy.py",
+      "new_path": "runtime/sdk_once_policy.py",
+      "sha256": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+      "size_bytes": 7950,
+      "byte_changed_from_r6": false
+    },
+    {
+      "name": "shared_peak_send.py",
+      "new_path": "runtime/shared_peak_send.py",
+      "sha256": "6feb7c7c939f727c226aab8e36a7ed9dfc145fe4dc3d23df2aa761864f1a38ba",
+      "size_bytes": 14435,
+      "byte_changed_from_r6": true
+    },
+    {
+      "name": "task_authority.py",
+      "new_path": "runtime/task_authority.py",
+      "sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "size_bytes": 7720,
+      "byte_changed_from_r6": true
+    },
+    {
+      "name": "task_ledger.py",
+      "new_path": "runtime/task_ledger.py",
+      "sha256": "386e35145203809be195fa03c2ebe7480f68b1a0a976bdb09caf39a28f70a865",
+      "size_bytes": 9806,
+      "byte_changed_from_r6": true
+    }
+  ],
+  "reused_unchanged": {
+    "sdk_once_policy.py": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+    "outbound_budget_20261005.py": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+  },
+  "main_reported_balance_original": {
+    "bytes": 135,
+    "sha256": "b5ad32182e4cbf16104adee3a6f19eee13ff5f69b6c65ca56b899960972b6e89",
+    "actual_cloud_read": false
+  },
+  "official_public_pricing": {
+    "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "actual_cloud_read_utc_date": "2026-10-09",
+    "currency": "CNY",
+    "peak_input_miss_per_million": 2,
+    "peak_output_per_million": 8
+  },
+  "list_models_public_read_this_turn": "TIMEOUT_NOT_DENIAL; existing Main actual metadata reused; no retry",
+  "production_execution": false,
+  "future_own_signature_required_for_build": false,
+  "scope": "engineering_custody_only"
+}
