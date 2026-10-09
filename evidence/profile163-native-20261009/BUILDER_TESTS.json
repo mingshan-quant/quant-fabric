@@ -1,0 +1,26 @@
+{
+  "scope": "Builder pure input/response checks only, not native execution or independent acceptance",
+  "checks_passed": 13,
+  "checks": [
+    "dryrun_exact",
+    "refused_dry_run",
+    "refused_payload",
+    "refused_source",
+    "refused_errors",
+    "refused_skipped",
+    "refused_canonical_transaction",
+    "refused_ingested",
+    "ingest_exact_confirmation",
+    "refused_missing_confirmation",
+    "refused_wrong_task",
+    "refused_projection_error",
+    "refused_bad_digest"
+  ],
+  "Provider_calls": 0,
+  "Hub_CLI_calls": 0,
+  "files": {
+    "profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "INPUT.json": "eda43c3b40ae70c78f6e79596c63911fde2d699417d1a7814f4e7370bc444fcb",
+    "DEPENDENCIES.json": "50f320e69a0866b2f7b0b6659ccee34cc6f27e4cc64d4f8b6e42a6997fff8f62"
+  }
+}

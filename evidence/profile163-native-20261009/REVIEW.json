@@ -1,0 +1,46 @@
+{
+  "schema": "exact_zero_model_profile163_caller_independent_review_v1",
+  "verdict": "QUALIFIED_EXACT_ZERO_MODEL_PROFILE163_CALLER",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "task_id": "qf-material-profile163-readonly-20261009-001",
+  "blocking_findings": [],
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "sole_issuer_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "files": {
+    "profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "INPUT.json": "eda43c3b40ae70c78f6e79596c63911fde2d699417d1a7814f4e7370bc444fcb",
+    "DEPENDENCIES.json": "50f320e69a0866b2f7b0b6659ccee34cc6f27e4cc64d4f8b6e42a6997fff8f62"
+  },
+  "scope": "Exact new profile163 readonly maintenance input and single-intent caller through the original pinned Hub bootstrap/CLI; Main remains sole issuer",
+  "original_dependencies": {
+    "common_sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb",
+    "pool010_sha256": "16725d4fd04813f3a75562077f57791c15511b4729a49df1f5426540aa1fa942"
+  },
+  "independent_verification": {
+    "builder_pure_boundary_checks_replayed": 13,
+    "additional_isolated_control_flow_tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "network_attempts": 0,
+    "process_attempts": 0,
+    "outside_review_write_attempts": 0,
+    "real_Hub_CLI_or_pool_executed": false,
+    "native_profile_executed": false
+  },
+  "accepted_IO_scope": "Installed runtime/config remain readonly; temporary default-TEMP prepare/overlay cleanup and original light evidence IO are allowed; no D-only claim",
+  "requirements": [
+    "Keep all three exact reviewed files and original dependency pins unchanged",
+    "Run only in the caller's fixed Hub directory under the original Main-controlled entry",
+    "Original fresh exact163 idle/source/package/SYSTEM-host and same-generation pool gates still apply",
+    "Actual CLI separately classifies the exact new task and applies original admission/capacity gates",
+    "Persist create-only per-phase intent and raw stdout/stderr/result; any UNKNOWN, existing intent/task, skip or conflict requires readonly reconciliation without automatic retry",
+    "Successful same-review dryrun and raw receipt hashes precede ingest",
+    "No 010 replay, original Worker change, profile repair, Provider request or economic research authorization"
+  ],
+  "native_result_is_not_a_caller_qualification_precondition": true,
+  "native_result_scope": "SOURCE_PREPARE_NOT_MODEL_WIRE; target behavior NOT_RUN",
+  "review_evidence": "worker-profile163-readonly-qualification/caller-review/"
+}

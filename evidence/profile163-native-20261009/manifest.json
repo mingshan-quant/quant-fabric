@@ -1,0 +1,61 @@
+{
+  "schema": "qf_native_profile163_readonly_result_v1",
+  "task_id": "qf-material-profile163-readonly-20261009-001",
+  "files": [
+    {
+      "path": "profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "INPUT.json",
+      "bytes": 477,
+      "sha256": "eda43c3b40ae70c78f6e79596c63911fde2d699417d1a7814f4e7370bc444fcb"
+    },
+    {
+      "path": "DEPENDENCIES.json",
+      "bytes": 349,
+      "sha256": "50f320e69a0866b2f7b0b6659ccee34cc6f27e4cc64d4f8b6e42a6997fff8f62"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 2666,
+      "sha256": "6f0a2e0da83db88b91d985eb7a567ec11917bd94eb0bcd2c9a976cab2bad6914"
+    },
+    {
+      "path": "BUILDER_TESTS.json",
+      "bytes": 825,
+      "sha256": "db82c83f134ae30e227fa3b19929693ae078be40bf66cd2e31000a971c406d22"
+    },
+    {
+      "path": "collect.py",
+      "bytes": 3137,
+      "sha256": "40f6152f8116bf2a08a2a8076e51ad7b2111cefd8cfb1d5bffec24efcde9ea5e"
+    },
+    {
+      "path": "NATIVE_REPORT.json",
+      "bytes": 13728,
+      "sha256": "f1bf6e51fa2305a0b37fd0de5a4239c773bafebaac50fbf79ab21f53711e80c7"
+    },
+    {
+      "path": "RESULT_IDENTITY.json",
+      "bytes": 2668,
+      "sha256": "e14846a3174902032ff6323b31d4323578d24ce772a3f00726f2d4b574635c7a"
+    },
+    {
+      "path": "CANONICAL_READBACKS.json",
+      "bytes": 6529,
+      "sha256": "ee92c73da94d491449a4cc762c2c0c88daf1066065ab28533de76ecee75618ae"
+    }
+  ],
+  "actual_native": true,
+  "new_model_calls": 0,
+  "new_economic_results": 0,
+  "failure_stage": "INSTALLATION_IDENTITY",
+  "failure_code": "INSTALLED_DSH_VERSION_OR_ENTRY_UNREVIEWED",
+  "old010_replayed": false,
+  "new_research_grant": false,
+  "Hermes_signature": false,
+  "same_single_result_seen_in_two_reads": true,
+  "next_action": "Review actual installed package metadata and profile dependency closure before another qualified request; no blind retry"
+}

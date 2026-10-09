@@ -1,0 +1,199 @@
+{
+  "schema": "qf_profile163_readonly_mismatch_diagnosis_v1",
+  "status": "BOUNDED_DIAGNOSIS_COMPLETE_NOT_REPAIR_OR_RUNTIME_QUALIFICATION",
+  "task_id": "qf-material-profile163-readonly-20261009-001",
+  "original_evidence": {
+    "sha256": "f1bf6e51fa2305a0b37fd0de5a4239c773bafebaac50fbf79ab21f53711e80c7",
+    "bytes": 13728,
+    "index_commit": 6776,
+    "verified_raw": true
+  },
+  "failure": {
+    "stage": "INSTALLATION_IDENTITY",
+    "code": "INSTALLED_DSH_VERSION_OR_ENTRY_UNREVIEWED",
+    "process_identity": {
+      "account": "SYSTEM",
+      "token_sid": "S-1-5-18"
+    },
+    "model_calls": 0,
+    "temporary_files_created": false,
+    "profile_composition_reached": false
+  },
+  "actual_package_field_values": {
+    "name": "NOT_EMITTED",
+    "version": "NOT_EMITTED",
+    "bin": "NOT_EMITTED"
+  },
+  "actual_bad_field": "ONE_OR_MORE_OF_NAME_VERSION_BIN_UNRESOLVED_WITHOUT_EXACT_PACKAGE_BYTES",
+  "historical_route_comparison": [
+    {
+      "role": "launcher",
+      "historical_path": "C:\\Program Files\\nodejs\\dsh.CMD",
+      "path_sha256_equal": true,
+      "historical_bytes": 166,
+      "current_bytes": 166,
+      "historical_sha256": "c0b399a128f0bee7f5daa28b81b83ecdde9302f9fde8f000fcc4e992ca910404",
+      "current_sha256": "c0b399a128f0bee7f5daa28b81b83ecdde9302f9fde8f000fcc4e992ca910404",
+      "content_equal": true
+    },
+    {
+      "role": "delegate_launcher",
+      "historical_path": "D:\\dsh\\global\\dsh.cmd",
+      "path_sha256_equal": true,
+      "historical_bytes": 342,
+      "current_bytes": 342,
+      "historical_sha256": "cee5d416f179f482763e1d5b218de246f9652defb7b0bf67e3bd70d91566287f",
+      "current_sha256": "cee5d416f179f482763e1d5b218de246f9652defb7b0bf67e3bd70d91566287f",
+      "content_equal": true
+    },
+    {
+      "role": "package",
+      "historical_path": "D:\\dsh\\global\\node_modules\\@deepseek-ai\\dsh\\package.json",
+      "path_sha256_equal": true,
+      "historical_bytes": 6748,
+      "current_bytes": 7333,
+      "historical_sha256": "8da881a5aa7d371dc1244ebb7acb8dfa9ac5fafce50404b31185d89cf152763a",
+      "current_sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac",
+      "content_equal": false
+    }
+  ],
+  "historical_version_not_current": "0.1.5-rc.1",
+  "predicate": {
+    "source_line": 945,
+    "expression": "app.get('name') != '@deepseek-ai/dsh' or app.get('version') != '0.1.5-rc.1' or app.get('bin') != {'dsh': 'lib/bin.js'}"
+  },
+  "offline_predicate_cases": [
+    {
+      "case": "reviewed_metadata_control",
+      "synthetic_not_actual_metadata": true,
+      "app": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.1.5-rc.1",
+        "bin": {
+          "dsh": "lib/bin.js"
+        }
+      },
+      "rejected": false,
+      "passed": true
+    },
+    {
+      "case": "synthetic_name_1",
+      "synthetic_not_actual_metadata": true,
+      "app": {
+        "name": "synthetic-other-package",
+        "version": "0.1.5-rc.1",
+        "bin": {
+          "dsh": "lib/bin.js"
+        }
+      },
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "synthetic_version_2",
+      "synthetic_not_actual_metadata": true,
+      "app": {
+        "name": "@deepseek-ai/dsh",
+        "version": "synthetic-unreviewed-version",
+        "bin": {
+          "dsh": "lib/bin.js"
+        }
+      },
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "synthetic_bin_3",
+      "synthetic_not_actual_metadata": true,
+      "app": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.1.5-rc.1",
+        "bin": {
+          "dsh": "synthetic-entry.js"
+        }
+      },
+      "rejected": true,
+      "passed": true
+    },
+    {
+      "case": "synthetic_bin_4",
+      "synthetic_not_actual_metadata": true,
+      "app": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.1.5-rc.1",
+        "bin": {
+          "dsh": "lib/bin.js",
+          "synthetic-extra": "extra.js"
+        }
+      },
+      "rejected": true,
+      "passed": true
+    }
+  ],
+  "unchanged_frozen164_members": [
+    {
+      "name": "deepseek_harness_canary.py",
+      "bytes": 120105,
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+      "163_equals_frozen164": true
+    },
+    {
+      "name": "qf_research_profile_guard.mjs",
+      "bytes": 16893,
+      "sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e",
+      "163_equals_frozen164": true
+    },
+    {
+      "name": "qf_research_profile_pins.json",
+      "bytes": 8552,
+      "sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7",
+      "163_equals_frozen164": true
+    }
+  ],
+  "top_level_dsh_in_dependency_pin_list": false,
+  "candidate_reuse": {
+    "D_io_R1_R2": "FREQTRADE_BACKTEST_PATHS_NOT_DSH_RESEARCH_PROFILE",
+    "frozen164": "D_READONLY_BOOTSTRAP_ONLY_PROFILE_FILES_UNCHANGED",
+    "harness_alpha_installer_R2": "SOURCE_ONLY_INSTALL_VERSION_HELP_NOT_RESEARCH_PROFILE_OR_NATIVE_INSTALL_PROOF",
+    "current_selected_D_root": "D:\\dsh\\global\\node_modules\\@deepseek-ai\\dsh\\package.json",
+    "qualified_current_DSH_research_profile": false
+  },
+  "minimum_source_owner_next_step": [
+    "Preserve this failed001; do not rerun it or maintenance010.",
+    "Obtain only the already-read exact package bytes or bounded name/version/bin projection bound to its actual 7333B/0a8520 hash via an authorized original material path, not a model call.",
+    "Keep metadata gate closed. If compatible source is reviewed, bind exact actual entry plus profile dependency bytes and audit composition; changing version allowlist alone is not a fix.",
+    "Minimal diagnostic source location is _routing_installation before the combined rejection; emit bounded sanitized type/value or mismatch booleans, not raw environment/config.",
+    "Any new-version compatibility patch must account for the embedded JS metadata gate, native prepare branch and qf_research_profile_guard/pins; no such implementation is made here."
+  ],
+  "source_pins": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/profile163-once/COLLECT_20261009T150311Z.json",
+      "bytes": 93902,
+      "sha256": "68f37b7a2b9290298f9625d5a1a50af158041148ada743ba6545e31ab9a45d84"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-harness-recon-001-567d37fe0626588d478af6699978803b611c6825af9da7bd8eccc45404e9c320.json",
+      "bytes": 30913,
+      "sha256": "567d37fe0626588d478af6699978803b611c6825af9da7bd8eccc45404e9c320"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/runtime/worker/deepseek_harness_canary.py",
+      "bytes": 120105,
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/local-worker-client_windows_v1.1.23.163.zip",
+      "bytes": 1463318,
+      "sha256": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker-d-io-deployment-preparation/bootstrap-binding-delta/prepared/local-worker-client_windows_v1.1.23.164.zip",
+      "bytes": 1511434,
+      "sha256": "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf"
+    }
+  ],
+  "remote_calls": 0,
+  "native_calls": 0,
+  "provider_calls": 0,
+  "original_or_frozen_files_modified": false
+}

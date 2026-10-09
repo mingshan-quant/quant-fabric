@@ -1,0 +1,69 @@
+{
+  "task_id": "qf-material-profile163-readonly-20261009-001",
+  "result_id": "result:2dffed7237b45ea30e0339b4bba0aad02af39b43fb0eae39c1e57d4bc6d87696",
+  "status": "failed",
+  "timestamp": "2026-10-09T15:02:44.968776+00:00",
+  "details_hash": "4f6e8b0a5c9ecce8f77a8e6f5e890c3ec13c9614be9560faaae17d9126741d5c",
+  "producer_attestation": {
+    "artifact_binding": {
+      "artifact_id": "result-envelope:result:2dffed7237b45ea30e0339b4bba0aad02af39b43fb0eae39c1e57d4bc6d87696",
+      "artifact_sha256": "2e20f6dfc2c7ae60982a3963c583b3f410e5df481764fefcb85bede260679dbf",
+      "bound": true,
+      "expected_registration": {
+        "artifact_id": "",
+        "artifact_sha256": ""
+      },
+      "hub_computed": true,
+      "producer_claim": {
+        "artifact_id": "",
+        "artifact_sha256": ""
+      },
+      "source": "hub_computed_result_envelope"
+    },
+    "attestation_hash": "27ff82a0a54c7f4fa52f6a2fefa293c9034db484af8281ac4bb7a507bd527b81",
+    "attestation_status": "VERIFIED",
+    "authenticated_scope": "node_bound",
+    "conflicts": [],
+    "lineage": {
+      "claim_id": "9456b9dbbb3248d0b52e7d8fd7be2b80",
+      "result_id": "result:2dffed7237b45ea30e0339b4bba0aad02af39b43fb0eae39c1e57d4bc6d87696",
+      "task_id": "qf-material-profile163-readonly-20261009-001"
+    },
+    "model": {
+      "id": "",
+      "source": "missing",
+      "strength": "UNKNOWN"
+    },
+    "node_id": "local-01",
+    "producer_role": "worker_responder",
+    "provider": {
+      "id": "",
+      "source": "missing",
+      "strength": "UNKNOWN"
+    },
+    "runtime_identity": {
+      "manifest_identity_hash": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+      "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+      "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+      "runtime_source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+      "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+      "startup_owner": "task_scheduler_worker_host",
+      "worker_generation": "bea6c70bf0624d63baadb3d0e799a812",
+      "worker_version": "1.1.23.163"
+    },
+    "runtime_identity_claim": {
+      "worker_version": "1.1.23.163"
+    },
+    "runtime_identity_match": true,
+    "schema_version": "v10_ed1_producer_attestation_v1",
+    "verification_basis": [
+      "authenticated_request_context",
+      "authenticated_node_bound_request",
+      "hub_authoritative_latest_node_state",
+      "hub_computed_result_envelope",
+      "append_only_result_projection"
+    ]
+  },
+  "producer_attestation_status": "VERIFIED",
+  "canonical_result_commit": 6777
+}

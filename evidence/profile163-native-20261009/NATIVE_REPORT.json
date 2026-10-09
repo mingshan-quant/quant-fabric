@@ -1,0 +1,477 @@
+{
+  "status_ok": false,
+  "attestation_scope": "research_profile_v1",
+  "worker_version": "1.1.23.163",
+  "attestation": {
+    "agent_started": false,
+    "credentials_read_or_copied": false,
+    "execution_authorization": false,
+    "failure_code": "INSTALLED_DSH_VERSION_OR_ENTRY_UNREVIEWED",
+    "failure_stage": "INSTALLATION_IDENTITY",
+    "failure_type": "RoutingIdentityError",
+    "installation_observations": {
+      "delegate_launcher": {
+        "bytes": 342,
+        "path_sha256": "2c53eccf5421164e3dd88c56c996217f463fa4f2920f0a48fadcfc8bfcad4e57",
+        "sha256": "cee5d416f179f482763e1d5b218de246f9652defb7b0bf67e3bd70d91566287f"
+      },
+      "delegate_launcher_structure": {
+        "bytes": 342,
+        "lexical_facts": [
+          {
+            "tokens": [
+              {
+                "kind": "@echo",
+                "quoted": false
+              },
+              {
+                "kind": "off",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "set",
+                "quoted": false
+              },
+              {
+                "kind": "ASSIGNMENT_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "exit",
+                "quoted": false
+              },
+              {
+                "kind": "/b",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "setlocal",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "call",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "if",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "LAUNCHER_RELATIVE_PATH_REDACTED",
+                "quoted": true
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "set",
+                "quoted": false
+              },
+              {
+                "kind": "ASSIGNMENT_REDACTED",
+                "quoted": true
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "set",
+                "quoted": false
+              },
+              {
+                "kind": "ASSIGNMENT_REDACTED",
+                "quoted": true
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "set",
+                "quoted": false
+              },
+              {
+                "kind": "ASSIGNMENT_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "endlocal",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "ENV_EXPANSION_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "ENV_EXPANSION_REDACTED",
+                "quoted": true
+              },
+              {
+                "kind": "LAUNCHER_RELATIVE_PATH_REDACTED",
+                "quoted": true
+              },
+              {
+                "kind": "%*",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          }
+        ],
+        "lexical_facts_authorize_execution": false,
+        "line_count": 17,
+        "line_kinds": [
+          "ECHO_OFF",
+          "OTHER_UNREVIEWED",
+          "LABEL",
+          "ENV_ASSIGNMENT_OR_SET_COMMAND",
+          "EXIT_BARE",
+          "LABEL",
+          "SETLOCAL",
+          "OTHER_UNREVIEWED",
+          "BLANK",
+          "OTHER_UNREVIEWED",
+          "ENV_ASSIGNMENT_OR_SET_COMMAND",
+          "OTHER_UNREVIEWED",
+          "ENV_ASSIGNMENT_OR_SET_COMMAND",
+          "ENV_ASSIGNMENT_OR_SET_COMMAND",
+          "OTHER_UNREVIEWED",
+          "BLANK",
+          "OTHER_UNREVIEWED"
+        ],
+        "omitted_line_count": 0,
+        "schema_version": "qf_cmd_structure_v1",
+        "sha256": "cee5d416f179f482763e1d5b218de246f9652defb7b0bf67e3bd70d91566287f"
+      },
+      "home_selection": {
+        "basis": "RELAY_DECLARED_DEFAULT",
+        "path_sha256": "59adeaa6d8a3bf213574d9c660da55d1eb2eb6678ac915b435efce142dc6aed7",
+        "scope": "CHILD_PROCESS_ONLY_NO_CONFIG_WRITE"
+      },
+      "launcher": {
+        "bytes": 166,
+        "path_sha256": "d376f8ada7e68248c72c85f0a19daa666160556398f433d304b265917f810c6f",
+        "sha256": "c0b399a128f0bee7f5daa28b81b83ecdde9302f9fde8f000fcc4e992ca910404"
+      },
+      "launcher_basis": "PROCESS_PATH",
+      "launcher_structure": {
+        "bytes": 166,
+        "lexical_facts": [
+          {
+            "tokens": [
+              {
+                "kind": "@echo",
+                "quoted": false
+              },
+              {
+                "kind": "off",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "rem",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "OTHER_REDACTED",
+                "quoted": false
+              },
+              {
+                "kind": "ABSOLUTE_OTHER_PATH_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "if",
+                "quoted": false
+              },
+              {
+                "kind": "not",
+                "quoted": false
+              },
+              {
+                "kind": "defined",
+                "quoted": false
+              },
+              {
+                "kind": "dsh_home",
+                "quoted": false
+              },
+              {
+                "kind": "set",
+                "quoted": false
+              },
+              {
+                "kind": "ASSIGNMENT_REDACTED",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          },
+          {
+            "tokens": [
+              {
+                "kind": "call",
+                "quoted": false
+              },
+              {
+                "kind": "ABSOLUTE_OTHER_PATH_REDACTED",
+                "quoted": true
+              },
+              {
+                "kind": "%*",
+                "quoted": false
+              }
+            ],
+            "tokens_truncated": false
+          }
+        ],
+        "lexical_facts_authorize_execution": false,
+        "line_count": 4,
+        "line_kinds": [
+          "ECHO_OFF",
+          "OTHER_UNREVIEWED",
+          "OTHER_UNREVIEWED",
+          "OTHER_UNREVIEWED"
+        ],
+        "omitted_line_count": 0,
+        "schema_version": "qf_cmd_structure_v1",
+        "sha256": "c0b399a128f0bee7f5daa28b81b83ecdde9302f9fde8f000fcc4e992ca910404"
+      },
+      "node_basis": "SHIM_FALLBACK_PROCESS_COMMAND_SEARCH",
+      "node_selected_path_sha256": "0bc1432343fc30e89a574e3b2eae8ad4e9215c49a7eef03794061b3ff0d8a392",
+      "package": {
+        "bytes": 7333,
+        "path_sha256": "83d3d6537013531a4b91e72aef31db666f7d2d7d331df202071d0cd30a242cb4",
+        "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+      }
+    },
+    "model_calls": 0,
+    "model_process_started": false,
+    "no_model_call": true,
+    "node_injection_environment": {
+      "NODE_OPTIONS": false,
+      "NODE_PATH": false
+    },
+    "persistent_config_changed": false,
+    "process_identity": {
+      "account": "SYSTEM",
+      "token_sid": "S-1-5-18"
+    },
+    "public_source_audit": {},
+    "read_only": true,
+    "read_only_scope": "INSTALLED_RUNTIME_AND_CONFIG; EPHEMERAL_PREPARE_FILES_DISCLOSED",
+    "revalidation_observations": {},
+    "schema_version": "qf_research_profile_preflight_v1",
+    "scope": "research_profile_v1",
+    "status_ok": false,
+    "target_behavior": "NOT_RUN",
+    "temporary_files_cleaned": false,
+    "temporary_files_created": false
+  },
+  "failure_reason": "bounded_runtime_observation_failed",
+  "no_model_call": true,
+  "read_only": true,
+  "research_only": true,
+  "trading_forbidden": true,
+  "side_effects_forbidden": true,
+  "probe": {
+    "returncode": 0,
+    "timeout": false
+  },
+  "task_id": "qf-material-profile163-readonly-20261009-001",
+  "task_type": "deepseek_harness_attestation",
+  "node_id": "local-01",
+  "created_at": "2026-10-09T15:02:37.701273+00:00",
+  "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\deepseek_harness_attestation_local-01_20261009T150237Z.json",
+  "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+  "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+  "next_action": "retry_or_escalate_by_rule",
+  "resource_request": "none unless official public data source remains unreachable after retries",
+  "can_continue_without_human": false,
+  "needs_codex": false,
+  "needs_master_resource": false,
+  "five_dimension_score": {
+    "profit_relevance": 2,
+    "efficiency": 3,
+    "stability": 3,
+    "evidence_quality": 3,
+    "evolution_gain": 3
+  }
+}

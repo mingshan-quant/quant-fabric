@@ -1,0 +1,6 @@
+{
+  "pool010_sha256": "16725d4fd04813f3a75562077f57791c15511b4729a49df1f5426540aa1fa942",
+  "common_sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb",
+  "original_source_unchanged": true,
+  "pool_scope": "Existing exact163 idle/generation OBSERVABILITY_READ_ONLY gate; actual CLI separately classifies the new task type"
+}

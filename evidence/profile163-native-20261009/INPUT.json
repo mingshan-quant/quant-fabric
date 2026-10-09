@@ -1,0 +1,17 @@
+{
+  "task_id": "qf-material-profile163-readonly-20261009-001",
+  "task_type": "deepseek_harness_attestation",
+  "target_node": "local-01",
+  "priority": 30,
+  "require_worker_version": "1.1.23.163",
+  "params": {
+    "attestation_scope": "research_profile_v1",
+    "expected_worker_version": "1.1.23.163",
+    "read_only": true,
+    "no_model_call": true,
+    "research_only": true,
+    "trading_forbidden": true,
+    "live_forbidden": true,
+    "deploy_forbidden": true
+  }
+}
