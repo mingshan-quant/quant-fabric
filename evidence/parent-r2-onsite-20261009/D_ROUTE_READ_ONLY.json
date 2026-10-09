@@ -1,0 +1,54 @@
+{
+  "status": "LEGACY202608_ROUTE_SUPPORTED_D_WRITER_AND_DAILY_BUDGET_ADOPTION_NOT_PROVEN",
+  "scope": "Next genuine research I/O route only, not full inventory or new research dispatch",
+  "can_keep_existing_FT2026_8": true,
+  "FT2026_9_or_CostR4_is_universal_precondition": false,
+  "current_163_task_params_alone_prove_all_D_and_2GB": false,
+  "minimal_existing_interface": {
+    "task_type": "freqtrade_min_backtest",
+    "target_node": "local-01",
+    "handler": "LocalWorker._execute_freqtrade_min_backtest -> _run_structured_backtest",
+    "supported_current_path_parameters": ["install_path", "venv_path", "user_data_path", "data_path"],
+    "keep_runtime": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+    "requested_D_user_data": "D:\\quant-fabric\\freqtrade\\user_data",
+    "requested_D_data": "D:\\quant-fabric\\freqtrade\\user_data\\data",
+    "offline_metadata_launcher_not_bypassed": true,
+    "existing_canonical_renderer_source_and_claim_resource_rules_preserved": true,
+    "not_a_dispatchable_complete_task_envelope": true
+  },
+  "minimum_changed_source": {
+    "file": "runtime/worker/local_worker_client.py",
+    "current_sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "functions": ["research first-write admission at original claim/lease boundary", "_research_artifact_compact_workspace", "_prepare_research_input_artifact", "_freqtrade_layout", "_run_structured_backtest research subprocess env and evidence finalizer"],
+    "implementation_owner": "Main delegates to original Cloud; this reader made no edits",
+    "do_not_move_global_control_workdir_or_machine_TEMP": true
+  },
+  "remaining_differences": [
+    "artifact root follows self.work_dir/.qf_ra and overrides task data_path; no implemented task D artifact hook",
+    "research child TEMP/TMP/TMPDIR has no D binding; actual current values not observed",
+    "logs/reports/evidence/outbox/cache/checkpoint write domain not closed by user_data alone",
+    "current Worker source does not consume pure storage candidate; native adoption absent",
+    "complete original D business-root allocation, pending/task growth/temp peak/recovery reserve/coherence evidence missing"
+  ],
+  "actual_cache_D_and_tmp_D": "UNKNOWN_NOT_ASSUMED_FROM_POLICY_OR_FREE_BYTES",
+  "storage_budget": {
+    "business_day_BJT": "2026-10-09 06:00 to2026-10-10 06:00",
+    "persistent_net_cap_bytes": 2000000000,
+    "full_day_compliance_proven": false,
+    "candidate_first_window_sufficient_bound": "Full governed-root allocation A + actual pending growth + task worst growth <= cap, plus physical peak/recovery and coherence gates",
+    "B06_zero_is_measured": false,
+    "wait_next_day_or_stop_all_other_work_required": false,
+    "full_disk_or_installed_venv_scan_performed": false
+  },
+  "cached_windows_capacity": {
+    "observed_BJT": "2026-10-09 16:14:50.430024",
+    "D_capacity_bytes": 366389227520,
+    "D_free_bytes": 330474934272,
+    "is_current_path_or_daily_growth_qualification": false
+  },
+  "live_Hub_observation_BJT": "2026-10-09 19:41:50.072504",
+  "worker_generation": "bea6c70bf0624d63baadb3d0e799a812",
+  "live_ingestion_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+  "remote_writes_dispatch_SDK_Provider_maintenance_install_or_source_edits": false,
+  "evidence": ["CURRENT_HUB_READ.json", "RETURN_TO_MAIN.md", "../storage-consumer-candidate/MANIFEST.json", "../research-readiness/EXISTING_WORKER_EVIDENCE.json"]
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "qf_scoped_non_author_engineering_review_v1",
+  "recorded_at_bjt": "2026-10-09T19:45:24+08:00",
+  "recorded_at_utc": "2026-10-09T11:45:24Z",
+  "time_source": "clock_tool_after_test_not_native_execution_timestamp",
+  "reviewer": "original_Mac_Main_not_Cloud_R2_source_author",
+  "payload_commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+  "metadata_commit": "50e54eafeca3dbbe7486f18d6f1b742e4674da0f",
+  "manifest_sha256": "08a72deb75c97fe452fb81c785abebcb179a4bdb17dab47ad9b39037b0e2cdb3",
+  "received_files_including_metadata": 20,
+  "received_bytes_including_metadata": 369750,
+  "supply_sha256": "859f72535cd186f9f03c15e379df952b3c60e1686d7689c02565acb504fcf36f",
+  "publication_sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+  "source_review": [
+    "historical economic parent is separate from current registry CAS predecessor",
+    "selection uses exact policy descriptor and existing canonical claim/result authentication",
+    "context, cached template, parent task, renderer and recovery intent are identity-bound",
+    "pre-CAS callback cannot silently change source or clobber a foreign registry write",
+    "old path remains covered by no-selection equivalence case",
+    "no allowance, signature, registry acceptance or task dispatch is created by the review"
+  ],
+  "executed_test_command": "python3 -I -B tests/test_publication_parent.py",
+  "test_exit_code": 0,
+  "tests_passed": 16,
+  "test_reported_seconds": 0.304,
+  "test_source": "cloud-parent-r2/tests/test_publication_parent.py",
+  "limitations": [
+    "canonical controller, renderer and admission preview use declared test doubles",
+    "not full actual-input materialization, governed loader, Worker or Freqtrade execution",
+    "technical evidence does not replace applicable independent Hermes qualification and Registry consumption"
+  ],
+  "disposition": "SCOPED_TESTS_PASS_PENDING_ACTUAL_BINDING_AND_ORIGINAL_QUALIFICATION",
+  "accepted": false,
+  "installed": false,
+  "new_model_requests": 0,
+  "new_economic_results": 0
+}

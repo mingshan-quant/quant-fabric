@@ -1,0 +1,188 @@
+{
+  "conditional_resource": {
+    "acceptance_signed": false,
+    "basis": "NEW_EXCLUSIVE_RESERVATION_NOT_PREDECESSOR_BALANCE",
+    "batch": "g1g2-ascent-20260926",
+    "binding_at_utc": "2026-10-09T11:34:49.490465+00:00",
+    "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "decision_id": "qf-dec-t_6d3eba11-20261009-res-01",
+    "exclusive": true,
+    "expires_at": "2026-10-11T09:52:17Z",
+    "fixture_only": false,
+    "limits": {
+      "max_concurrent_executions": 1,
+      "max_economic_executions": 1,
+      "max_model_calls": 1,
+      "max_model_seconds": 300,
+      "max_output_tokens_per_call": 8192,
+      "max_proposals": 1,
+      "max_task_seconds": 1800,
+      "maximum_reserved_worker_seconds": 2100
+    },
+    "machine_grant_effective": false,
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "no_carryover": true,
+    "no_refill": true,
+    "no_refund": true,
+    "not_before": "2026-10-09T11:34:49.490465+00:00",
+    "owner_source": {
+      "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/OWNER_SOURCE.md",
+      "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+    },
+    "policy_id": "economic-loop-c01-finite-governed-successorfix-20261009-t_6d3eba11",
+    "predecessor": {
+      "expires_at": "2026-10-07T13:49:29Z",
+      "old_consumed_claims_sha256": "a7587a7d4797db2dbc1a3539f8432e1e2943906b6c0792042339c3f6d3ab5985",
+      "old_unspent_arithmetic_is_current_grant": false,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "request001_decision_sha256": "375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+      "semantic_sha256": "40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "status": "EXPIRED_NOT_REOPENED"
+    },
+    "receiver_task_id": "t_6d3eba11",
+    "registry_consumed": false,
+    "research_dispatched": false,
+    "resource_id": "qf-res-t_6d3eba11-20261009-01",
+    "role": "OPERATIONAL_GOVERNANCE_NOT_ACCEPTOR",
+    "schema_version": "qf_conditional_finite_resource_binding_v1",
+    "status": "APPROVE_BOUNDED_RESERVATION_PENDING_QUALIFICATION",
+    "verdict": "ADOPT_CURRENT_OWNER_TASK_CAP"
+  },
+  "fixture_only": false,
+  "mapping": {
+    "actual_charge_micro_cny": null,
+    "actual_charge_status": "UNKNOWN",
+    "alias_mapping": {
+      "collision_check": "candidate alias slot is create-only; existing bytes must match the whole mapping",
+      "one_to_one_origin": {
+        "decision_id": "qf-dec-t_6d3eba11-20261009-res-01",
+        "final_sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+        "resource_id": "qf-res-t_6d3eba11-20261009-01"
+      },
+      "original_policy_id": "economic-loop-c01-finite-governed-successor-fix-20261009-t_6d3eba11",
+      "original_root_collision_check": "NOT_PERFORMED; original writer must verify namespace/claims/CAS",
+      "policy_id": "economic-loop-c01-finite-governed-successorfix-20261009-t_6d3eba11",
+      "rule": "remove only the hyphen between successor and fix"
+    },
+    "binder_source_sha256": "c7579b53d5bee7977d7ab7f4dea045778a0b0f6516afd2e83b53680cb6efc14e",
+    "grant_effective": false,
+    "identity_mapping": {
+      "attempt_key": "governance-repair-02",
+      "batch": "g1g2-ascent-20260926",
+      "canonical_source": "pinned OWNER_SOURCE Mission line; pinned original registration task",
+      "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+      "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+      "original_batch_text": "ONE_EXPLICIT_ATTEMPT_AFTER_LOCAL_SSE_FAILURE_NOT_SDK_RETRY_NOT_OVERWRITE",
+      "original_mission_text": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926\uff1b\u5b8c\u6574\u4efb\u52a1QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009\uff08\u5de5\u5382\u6cbb\u7406+\u9002\u7528\u91c7\u7528+\u4e00\u4efd\u6210\u672c\u540e\u5e02\u573a\u7814\u7a76+\u540e\u7ee7\u63a5\u6536\uff09"
+    },
+    "input_provenance": {
+      "OWNER_SOURCE.md": {
+        "bytes": 10973,
+        "original_absolute_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/OWNER_SOURCE.md"
+      },
+      "final.private.json": {
+        "bytes": 6945,
+        "original_absolute_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/governance-final-response.private.txt"
+      },
+      "protocol-report.json": {
+        "bytes": 3746,
+        "original_absolute_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/repair02-original-protocol-review.json"
+      },
+      "registration.json": {
+        "bytes": 1408,
+        "original_absolute_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/task-budget-registration.json"
+      },
+      "request.private.md": {
+        "bytes": 28171,
+        "original_absolute_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/HERMES_GOVERNANCE_REPAIR_REQUEST.md"
+      }
+    },
+    "limit_mapping": {
+      "classification": "explicit monotone reservation narrowing, not a revised native decision",
+      "effective_limits": {
+        "max_concurrent_executions": 1,
+        "max_economic_executions": 1,
+        "max_model_calls": 1,
+        "max_model_seconds": 300,
+        "max_output_tokens_per_call": 8192,
+        "max_proposals": 1,
+        "max_task_seconds": 1800,
+        "maximum_reserved_worker_seconds": 2100
+      },
+      "future_profile_constraints": {
+        "max_requests": 1,
+        "max_tokens_max": 8192,
+        "retries": 0,
+        "timeout_seconds_max": 300,
+        "tools": []
+      },
+      "original_limits": {
+        "max_concurrent_executions": 1,
+        "max_economic_executions": 1,
+        "max_model_calls": 1,
+        "max_model_seconds": 420,
+        "max_output_tokens_per_call": 8192,
+        "max_proposals": 1,
+        "max_task_seconds": 1800,
+        "maximum_reserved_worker_seconds": 2220
+      },
+      "policy_budget_for_original_consumer": {
+        "max_concurrent_executions": 1,
+        "max_economic_executions": 1,
+        "max_model_seconds": 300,
+        "max_proposals": 1,
+        "max_task_seconds": 1800
+      },
+      "resource_bound_maximum_reserved_worker_seconds": 2100
+    },
+    "next_consumer": "original authorized finite-resource/qualification receiver; not register-ready",
+    "original_failed_receipts_preserved": true,
+    "original_task_registration": {
+      "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+      "historical_unknown_reclassified": false,
+      "new_money_or_budget_reset": false,
+      "reference": {
+        "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/task-budget-registration.json",
+        "sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914"
+      },
+      "unchanged_shared_ceiling_micro_cny": 100000000
+    },
+    "original_verdict_preserved": true,
+    "qualification_created": false,
+    "register_directly_consumable": false,
+    "schema_version": "qf_conditional_fidelity_mapping_v1",
+    "source_references": {
+      "OWNER_SOURCE.md": {
+        "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/OWNER_SOURCE.md",
+        "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+      },
+      "final.private.json": {
+        "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/governance-final-response.private.txt",
+        "sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01"
+      },
+      "protocol-report.json": {
+        "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/repair02-original-protocol-review.json",
+        "sha256": "3c99e6fbcb9884f5d3d2e0abb852e1d51bb77b6f24338572ccc9d150e24dde3d"
+      },
+      "registration.json": {
+        "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/task-budget-registration.json",
+        "sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914"
+      },
+      "request.private.md": {
+        "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/HERMES_GOVERNANCE_REPAIR_REQUEST.md",
+        "sha256": "d6979190fd82dd8afa3956a529511664cd337c395d0eded15e6b7a4053b1e1fe"
+      }
+    },
+    "window_mapping": {
+      "binding_at_utc": "2026-10-09T11:34:49.490465+00:00",
+      "decision_at_source": "\u672c\u5305assembled_at_utc\u5b57\u6bb5\uff08\u975e\u65b0\u91c7\u6837\uff09",
+      "effective_not_before": "2026-10-09T11:34:49.490465+00:00",
+      "expires_at": "2026-10-11T09:52:17Z",
+      "original_decision_at_utc": "2026-10-09T10:48:53.831800+00:00",
+      "original_not_before": "2026-10-09T10:48:53Z",
+      "rule": "max(original decision_at, original not_before, actual binding_at); never extend expiry"
+    }
+  },
+  "schema_version": "qf_conditional_resource_mapping_bundle_v1"
+}

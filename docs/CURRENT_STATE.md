@@ -1,5 +1,17 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 19:47：条件绑定已保存，历史父研究R2已完成Hub隔离复核
+
+本段是原完整任务的增量，不是新额度或正式研究准入。19:34:49已由源件生成不可覆盖条件绑定，SHA `e2d694257fcbe3f0f184927ee46902b155d2bb9f63a52f4a20dc67c28eb4f629`，原decision/resource不刷新，仅一对一别名及300+1800秒收窄；重放时间/身份不变，Hub已同内容接收。原Hermes条件批准仍待适用资格和登记，不能把草稿或纯检查器当作ALLOCATE签署。
+
+Cloud R2源码 `9b537e3e6a246f6c2cd40f5377cdc72affa83996`、元数据 `50e54eafeca3dbbe7486f18d6f1b742e4674da0f`，manifest SHA `08a72deb75c97fe452fb81c785abebcb179a4bdb17dab47ad9b39037b0e2cdb3`；Main逐件接收20件369750B。经济父引用与当前注册器CAS分离。Mac定向16项通过后，19:47:11至19:47:20在Hub真实0.21.5/venv隔离复跑16项通过。原R6零网络挂载复用，进程网络namespace与父进程不同、联网ENETUNREACH、源码写入EROFS，测试仅写隔离临时目录。未部署两处新源码，未调用Provider、未创造签署或经济结果。原Cloud继续capture/同账本后续阶段返修；Main不与其争源码写面。
+
+19:41现场Worker163仍同源同generation，task/claim为空。窄核确认旧2026.8/v1研究可独立于2026.9候选继续；但D user_data参数不控制Worker artifact根，研究TEMP亦未绑定，原storage候选尚未接入实际消费。当前D日净增长仍未证明；已交独占旁线准备必要D I/O/预算接入，不能把历史D可用容量当2GB日预算。未重做163/010，无新研究派发。
+
+Dots19:32已实际全文读取Google恢复01 `19gu9boXTR-PvVg-C8tYITt_Dm8kH3S6m`，与Git d8398bb README的3531B/SHA `aba52b98d7da875f5102c185cfbc9f32de4dc2cb732372196e30d5815f9c34d9`一致；19:38原事件又接收Cloud R2完成回证。原两任务不改频、不新建。Obsidian已追加恢复摘要，非全库备份；本段新测试仍以Git/Hub原件为准，不借旧01声称全量同步。受拒02保持STOP。
+
+固定原件：[Hub隔离测试与条件接收](../evidence/parent-r2-onsite-20261009/manifest.json)。独立技术测试、Hermes正式裁决、Registry、部署及真实研究分别记账。现有两次调用风险4.390912元保留，实际费用UNKNOWN，无第3次调用。下一持有人为原Cloud费用源码、Main资源/资格集成、原Hermes登记及Worker D路径接入；普通工程继续，无新增必要Owner动作。
+
 ## 2026-10-09 19:27：100元共享权源已采用，原生有限资源裁定已恢复并接收
 
 本段覆盖下方较早活动结论；旧1.60元、Worker160、尚无治理会话等文字仅是历史时点。本轮Owner完整任务共享100元源SHA96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2，SOP2.19 SHA dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9；原登记按当时85.88元现有余额收窄，没有分别给各Agent100元。

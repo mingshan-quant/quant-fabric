@@ -1,0 +1,71 @@
+{
+  "cloud_manifest_sha256": "08a72deb75c97fe452fb81c785abebcb179a4bdb17dab47ad9b39037b0e2cdb3",
+  "cloud_metadata": "50e54eafeca3dbbe7486f18d6f1b742e4674da0f",
+  "cloud_payload": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+  "excluded": [
+    "private Provider response and reasoning",
+    "credentials",
+    "live databases",
+    "copied Cloud closure"
+  ],
+  "files": [
+    {
+      "bytes": 2061,
+      "path": "MAIN_REVIEW.json",
+      "sha256": "35011c008bfcb118c1f94081fd38646acbe275ed2263d851c17f995031e80faa"
+    },
+    {
+      "bytes": 834,
+      "path": "INSTALLED_RESULT.json",
+      "sha256": "f87a452366cef5dff5f4669eb242c949c0772f7cd65c8bb145c6a75e771774c6"
+    },
+    {
+      "bytes": 390,
+      "path": "ISOLATION_STDOUT.txt",
+      "sha256": "68a1570854c1386c423070bb813dfe9e688996a51c27215275f981e164fb0e85"
+    },
+    {
+      "bytes": 2311,
+      "path": "TEST_STDERR.txt",
+      "sha256": "d4466743f75029f3f3c2b575e2cc508eecb20a022e4af68a6003341b23bb5f8d"
+    },
+    {
+      "bytes": 9125,
+      "path": "conditional-binding.json",
+      "sha256": "e2d694257fcbe3f0f184927ee46902b155d2bb9f63a52f4a20dc67c28eb4f629"
+    },
+    {
+      "bytes": 238,
+      "path": "CONDITIONAL_HUB_READBACK.json",
+      "sha256": "17125de9645c8580b2f0e8c355929b021e15251b666e0440f4a7b022097c4fd1"
+    },
+    {
+      "bytes": 3486,
+      "path": "D_ROUTE_READ_ONLY.json",
+      "sha256": "af8d9f4d27e94ca413bb1102631611092c17432ebae665ac9cd43a9fe93221a3"
+    },
+    {
+      "bytes": 7497,
+      "path": "D_ROUTE_FINDINGS.md",
+      "sha256": "af78aff304b9fc669e35b2980a9f48d00e56d37c48488d761d9df010962e779b"
+    },
+    {
+      "bytes": 5195,
+      "path": "verify_parent_r2_installed.py",
+      "sha256": "add761cf530fc1cdaeca77ef4597d3a16a769c666b6de53ed9f7dfe4c27c13ff"
+    },
+    {
+      "bytes": 2589,
+      "path": "stage_parent_r2_installed.py",
+      "sha256": "55d6d8ab111cad5533bb66fac52ab1ce27e57bab9c0a2cf034bf3f1f7f56d784"
+    }
+  ],
+  "new_economic_results": 0,
+  "observed_utc": "2026-10-09T11:55:10.623158+00:00",
+  "prior_scope": "d8398bb9080fe688004c92dd7518ebdfc13b02e3/evidence/governance-recovery-20261009-r2",
+  "production_deployed": false,
+  "qualification_signed": false,
+  "repository_id": 1400728485,
+  "schema_version": "qf_scoped_onsite_evidence_v1",
+  "source_branch": "codex/freqtrade-runtime-20261007"
+}
