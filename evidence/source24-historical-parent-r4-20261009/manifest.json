@@ -1,0 +1,115 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "qf-historical-claim-projection-r4-20261009",
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/source24-historical-parent-r4-20261009",
+  "commit": "7c405ee084c8a63aa1484657004d8a11eddf6aec",
+  "tree": "59e2ccb74b929cc3ae29fc93a55705c280d742b1",
+  "total_files": 17,
+  "total_bytes": 327923,
+  "files": [
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/README.md",
+      "sha256": "551fa9b0a36969197f621d5bc571aa7718c8faf569131df448469d65325cf329",
+      "size_bytes": 1684
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/SOURCE_INDEX.json",
+      "sha256": "bb2bb6052067c5cf83f07446041d54e5cbedd9fed697664c0821484dbde6ea2c",
+      "size_bytes": 626
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/candidate/research_development_supply.py",
+      "sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+      "size_bytes": 85123
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/test-results/RESULT.json",
+      "sha256": "81bcabb515ad0f152d203f957971fc8dccde872953315df6e880eb16ccafa84b",
+      "size_bytes": 226
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/test-results/attempt01.stderr.txt",
+      "sha256": "230b051b48a993fa91f953a070fc39e17858b6b0f7d676eacd9c9c880a6dfbc9",
+      "size_bytes": 298
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/test-results/attempt02.stderr.txt",
+      "sha256": "789c5707a4a47d05adfcab0e85092e6c135950d5941dcda7c090863fe423c955",
+      "size_bytes": 1134
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/development_economic_interpretation.py",
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "size_bytes": 20938
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/paired_research_contract.py",
+      "sha256": "c167d6e6e02c970a4084a917afd66cb3f54ec1602f938d6aef830db1958dac90",
+      "size_bytes": 24967
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/research_program_controller.py",
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "size_bytes": 49239
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/research_program_recovery.py",
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "size_bytes": 8824
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/deps/strategy_compatibility.py",
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+      "size_bytes": 9523
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/synthetic_historical_fixture.py",
+      "sha256": "82c3cd82f74e724c631179ae8a3d6110d3ccffe43498bc54c841381d48dc5a77",
+      "size_bytes": 7477
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/test_claim_projection_r4.py",
+      "sha256": "39e52174f9c03138d96ea8eea9ee39dbb773066405ea8a5659ddcce35ebb39a6",
+      "size_bytes": 4685
+    },
+    {
+      "path": "evidence/source24-historical-parent-r4-20261009/tests/test_historical_observation.py",
+      "sha256": "0db408e3557354bac0dae7cb8e256bfc535f7e1ee6247ae5251b88b657e8e910",
+      "size_bytes": 12932
+    }
+  ],
+  "production_execution": false,
+  "rules_baseline": {
+    "historical": "SOP2.16",
+    "actual_current": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "tests": {
+    "affected": 8,
+    "exit_code": 0,
+    "old_suite_rerun": false
+  },
+  "remaining": [
+    "Actual Hub same-target delta replay",
+    "Independent qualification and genuine affected source acceptance"
+  ],
+  "routing": "NOT_EXPOSED"
+}
