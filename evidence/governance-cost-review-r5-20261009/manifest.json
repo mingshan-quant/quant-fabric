@@ -1,0 +1,159 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "qf-cost-independent-review-r5-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/governance-cost-review-r5-20261009",
+  "commit": "1a17a65c638210009321f0966e217255210e93d4",
+  "tree": "19d9ef43683d29bf4aa3be8e04d356920f177f44",
+  "total_files": 27,
+  "total_bytes": 384760,
+  "files": [
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/README.md",
+      "size_bytes": 3079,
+      "sha256": "90506943d4a1cd9b798ee4ccf3b98375d43848fee8cec97299920b78880b8b7c"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/SOURCE_INDEX.json",
+      "size_bytes": 1216,
+      "sha256": "c3b0aa21f376f77a338a6a0856d0eed64e20a4103a6c1333cda5e64f474aa729"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/cost_review_scope.py",
+      "size_bytes": 18569,
+      "sha256": "641e77854927aca828d18cf8dbd044993efd5a20636e0e78f1d980cf6a6ec137"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/decoded_protocol.py",
+      "size_bytes": 3687,
+      "sha256": "f19f083ba8ab394b0e46c71dbfd9f4164e91c6d1d2ce94bf81c313560cc1e4b8"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/ledger_recovery.py",
+      "size_bytes": 9928,
+      "sha256": "49804fa44d369d7943408234d3a12f58652fad0fc96275df81c3eb7e9cb9dcbb"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/native_cost_review.py",
+      "size_bytes": 3885,
+      "sha256": "1fa3736a50f05a913d9dfb3814aa50009c408a3046c3041adc8231dd4454f10d"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/native_governance_shared.py",
+      "size_bytes": 15304,
+      "sha256": "53f32bdfaf39e9db4c13f24671162aaa7d7e62f4eb359833a182baaca0bcae01"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/repair_contract.py",
+      "size_bytes": 4340,
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 8937,
+      "sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/shared_peak_send.py",
+      "size_bytes": 23699,
+      "sha256": "3489cc98d6f3f8bcc90b14a26fd9d80af79ac4ab8b1d2a08f3c7e796ef117f51"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/task_authority.py",
+      "size_bytes": 7840,
+      "sha256": "5bda3849b27f96afe98761c1dae2620807857308c7e2ec1d11ad93de86988174"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/runtime/task_ledger.py",
+      "size_bytes": 20160,
+      "sha256": "8c06f75a2d4d27427544e027550c476af058a507b58be1de7db38ef10d85802e"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/test-results/RESULT.json",
+      "size_bytes": 290,
+      "sha256": "e46acf2a800f080f38ee666c5e055b398b1f9b092a74c4dd4dd278b11210daa7"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/test-results/attempt01.stderr.txt",
+      "size_bytes": 7215,
+      "sha256": "9ccf6bcd5c52c7d00da11c6493f78838e5201b12969acf4bec41273d66826e50"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/test-results/attempt02.stderr.txt",
+      "size_bytes": 2965,
+      "sha256": "1bc954b6603bb3f758c87292d539d5f4913946a890217a4f969803e4a59d1cc6"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/test-results/attempt03.stderr.txt",
+      "size_bytes": 1962,
+      "sha256": "ab115a8347e8e8c176c7fe5f740a3b1cee28c298e5be2dd7d8c32d0118d0ca51"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/test-results/attempt04.stderr.txt",
+      "size_bytes": 2474,
+      "sha256": "e7242a020c27efe3bc299f325e5e50f05b1916b47c88d1fd30c5f7cb17b56c0a"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/consumer-sources/active_root_contract.py",
+      "size_bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/consumer-sources/canonical_delivery_registry.py",
+      "size_bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/consumer-sources/hub_canonical_accept.py",
+      "size_bytes": 13617,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/sources/qf_native_execution_contract.py",
+      "size_bytes": 12377,
+      "sha256": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/sources/qf_research_cashflow.py",
+      "size_bytes": 31834,
+      "sha256": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/sources/research_development_publication.py",
+      "size_bytes": 27678,
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/sources/research_development_supply.py",
+      "size_bytes": 83278,
+      "sha256": "534c984cfeb860401c3187ef25305f52ab7fc2c3e338ddaa52e6a13c83089046"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/state_fixture.py",
+      "size_bytes": 4298,
+      "sha256": "24d200717d0ce4d4aef8403ef8272e26a5b1aa880ec473cbe74f64185bca057a"
+    },
+    {
+      "path": "evidence/governance-cost-review-r5-20261009/tests/test_cost_review.py",
+      "size_bytes": 13832,
+      "sha256": "baef8710c53500e27e2d0765fea2bbd3cc8452ce3a9aa1f8598123eb37e13462"
+    }
+  ],
+  "production_execution": false,
+  "runtime_acceptance": "NOT_RUN_PENDING_ORIGINAL_HERMES_ROLE_RESOURCE_AND_MAIN_QUALIFICATION",
+  "rules_baseline": {
+    "historical": "SOP2.16",
+    "actual_read": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "routing": "NOT_EXPOSED",
+  "known_new_input": "Main reported R3 duplicate claimed/running projection counterexample after this review-source freeze. R3 source is NOT live-qualified. Do not execute this four-source review as qualification of a future R4 source; a source-pin successor will be required."
+}
