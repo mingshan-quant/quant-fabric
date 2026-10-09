@@ -1,0 +1,150 @@
+{
+  "schema": "qf_remote_exact_file_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "commit": "1349412ea7014e5c055d9078f6b7dd88e0ebc4c1",
+  "tree": "643a49a4f3081882e4d8c0ee35d7d47315af3733",
+  "files": [
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/ADOPTION_CONTRACT.json",
+      "size_bytes": 1512,
+      "sha256": "c22e24e25e3f134ad834a64ec77fc18e4e50416cf7e477a71380622ebdce364e",
+      "blob_id": "f5c5735e2cf5aa76bb3ac5f7c0d5b7596f6c4010"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/README.md",
+      "size_bytes": 1751,
+      "sha256": "f8ad2f6f60d41039d5132f788651bd0d820f07ac64b038d8fe322ff07785eb15",
+      "blob_id": "98584cf587db102bbd44ad7bd82b96213bcce063"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3646,
+      "sha256": "ba9b09c4019a7187c6b505f1c3d8e02142c25516a458070628ba395b0e0e8db7",
+      "blob_id": "1147b8dc3f26dc98b232c6d4e7afcd2d82e3e42f"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/candidate/research_development_supply.py",
+      "size_bytes": 83278,
+      "sha256": "534c984cfeb860401c3187ef25305f52ab7fc2c3e338ddaa52e6a13c83089046",
+      "blob_id": "a1ceee1875424a639030c6386b0c412ea49ec88e"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/RESULT.json",
+      "size_bytes": 873,
+      "sha256": "c3a26e89ade1fe6453324bacf33689f2e33aaff58605a85899d4b781d9cf7e51",
+      "blob_id": "47a8c82b4a28e4f18a20a799a26647325715be93"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt01.stderr.txt",
+      "size_bytes": 8647,
+      "sha256": "4afc3542a35bdac95d5fe831a629a3c7deab6aff3748febdb5593e0cb800d0dc",
+      "blob_id": "b7acd2e03f51683866ad4c2ad7d191d4b4ed198d"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt02.stderr.txt",
+      "size_bytes": 2981,
+      "sha256": "c8a4d45d69f6458f32198202b150f1ce74c8df2d865c32060008170d9326a869",
+      "blob_id": "4ecf15b8ea0b1b6bb7852c0be0bb227fe5a4222c"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt02.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt03.stderr.txt",
+      "size_bytes": 1821,
+      "sha256": "b22cb8ab5de0a0c99e611e0d4ae45d071899485c4723045bfbcde51a1ca536bf",
+      "blob_id": "47426b9f2d67dbfe02ebb9f420421887f9667cc0"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt03.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt04.stderr.txt",
+      "size_bytes": 2135,
+      "sha256": "cbee09e0a8437bdcbae46171fef9d9663429568e78f224cf537dbd89b51b4bc0",
+      "blob_id": "90de35348c9d34c7f95e3ccff4e7149ac346173f"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/test-results/attempt04.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/development_economic_interpretation.py",
+      "size_bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "blob_id": "bcbd5881fbfa08ffda18d9fd7934af2d45dc8e07"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/paired_research_contract.py",
+      "size_bytes": 24967,
+      "sha256": "c167d6e6e02c970a4084a917afd66cb3f54ec1602f938d6aef830db1958dac90",
+      "blob_id": "c2813ade44895a5b775ee5282c6d90bab04ea9f5"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "blob_id": "20b47a788f6ec668e0d2a070b116b24f12406f32"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "blob_id": "8d906a21a82ede35534844437eaaf4ba89c63ef0"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/research_program_controller.py",
+      "size_bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "blob_id": "97dce7e928a4c29acbb322196ecd8f29c9992e52"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/research_program_recovery.py",
+      "size_bytes": 8824,
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "blob_id": "6ee221814f8e599bf78954164a3528dd4fe89812"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "blob_id": "8a437550f716cbdac8a0616b9422fc0973ca3079"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/deps/strategy_compatibility.py",
+      "size_bytes": 9523,
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+      "blob_id": "5174818e731bac08b390aa10f291ce1cf970ff60"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/synthetic_historical_fixture.py",
+      "size_bytes": 7477,
+      "sha256": "82c3cd82f74e724c631179ae8a3d6110d3ccffe43498bc54c841381d48dc5a77",
+      "blob_id": "20d00b202cf0030f62850b26ec02c84a624e05d7"
+    },
+    {
+      "path": "evidence/source24-historical-parent-r3-20261009/tests/test_historical_observation.py",
+      "size_bytes": 12932,
+      "sha256": "0db408e3557354bac0dae7cb8e256bfc535f7e1ee6247ae5251b88b657e8e910",
+      "blob_id": "a6f323a5b1b3f2968030349771d34f47f2e9971a"
+    }
+  ],
+  "matched_files": 23,
+  "total_bytes": 340791,
+  "native_read_success": true,
+  "formal_acceptance": false
+}
