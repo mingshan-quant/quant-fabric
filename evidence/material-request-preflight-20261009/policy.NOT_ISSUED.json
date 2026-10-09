@@ -1,0 +1,90 @@
+{
+  "asset": "BTC/USDT:USDT",
+  "batch_id": "g1g2-ascent-20260926",
+  "budget": {
+    "max_concurrent_executions": 1,
+    "max_economic_executions": 1,
+    "max_model_seconds": 300,
+    "max_proposals": 1,
+    "max_task_seconds": 1800
+  },
+  "canonical_floor": 5450,
+  "consumer_version": null,
+  "continuation": "CONTINUATION-01",
+  "enabled": false,
+  "expires_at": "2026-10-11T09:52:17Z",
+  "finite_allocation": {
+    "decision_id": "qf-dec-t_6d3eba11-20261009-res-01",
+    "resource_id": "qf-res-t_6d3eba11-20261009-01",
+    "schema_version": "research_finite_allocation_v1"
+  },
+  "historical_parent_selection": null,
+  "material_contract": null,
+  "mission_source": {
+    "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "model_consumption": "existing local-01 headless profile; actual session tokens bound to each returned proposal; no new provider/subscription",
+  "no_automatic_budget_refill": true,
+  "no_automatic_economic_retry": true,
+  "no_automatic_promotion": true,
+  "no_real_funds": true,
+  "not_before": "2026-10-09T11:34:49.490465+00:00",
+  "old_allocations_modified": false,
+  "owner_contract": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "policy_id": "economic-loop-c01-finite-governed-successorfix-20261009-t_6d3eba11",
+  "prompt_contract": "typed_dsl_guidance_v2",
+  "proposal_interface": null,
+  "research_only": true,
+  "research_profile": {
+    "completion_policy": {
+      "contract": "qf_structured_completion_v130",
+      "reasoning_effort": "none",
+      "response_format": "json_object",
+      "thinking": "disabled"
+    },
+    "completion_policy_sha256": "9008cae8f41427522a7ba6b2c44c5123e4f0d94f102d55468007b2999da98b02",
+    "contract": "qf_research_only_profile_v122",
+    "guard_sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e",
+    "pins_sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7",
+    "policy": {
+      "contract": "qf_research_only_profile_v122",
+      "max_output_bytes": 131072,
+      "max_requests": 1,
+      "max_tokens": 8192,
+      "retries": 0,
+      "timeout_seconds": 240,
+      "tools": []
+    },
+    "route_selection_basis": "CURRENT_REGISTERED_DEFAULT_FROZEN_PER_RUN"
+  },
+  "resource_bound": {
+    "maximum_reserved_worker_seconds": 2100
+  },
+  "review_consumer": "existing Hermes governance and observer_candidate_bridge; bounded supply state consumed in current report/knowledge",
+  "risk_limits": {
+    "max_lookback_bars": 240,
+    "max_loss_fraction": 0.1,
+    "max_roi_fraction": 0.2,
+    "max_roi_minutes": 4320
+  },
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "schema_version": "research_development_supply_v1",
+  "sop_source": null,
+  "stop_conditions": [
+    "honest_abstain_with_material_reopen",
+    "execution_failure_requires_repair",
+    "fixed_allocation_exhausted",
+    "expiry",
+    "worker_capability_or_authority_not_valid",
+    "economic_run_requires_gate_nontriviality_and_benchmark_labeling"
+  ],
+  "template": null,
+  "worker_identity": {
+    "manifest_identity_hash": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+    "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+    "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "version": "1.1.23.163"
+  },
+  "worker_version": "1.1.23.163"
+}

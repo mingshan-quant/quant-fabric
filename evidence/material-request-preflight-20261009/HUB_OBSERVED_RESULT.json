@@ -1,0 +1,13 @@
+{
+  "schema": "fixed_observed_parent_onsite_validation_v1",
+  "started_utc": "2026-10-09T12:32:44.748137+00:00",
+  "finished_utc": "2026-10-09T12:32:57.496218+00:00",
+  "seconds": 12.748091914021643,
+  "exit_code": 0,
+  "reused_bwrap_args_sha256": "1fa5c44d0ffe9ba4886d8132b16c338caf3178f7bce1cacef52e352241f64a98",
+  "stdout_sha256": "b9b64a64cfbd630b4722709043b998e53ab3bba04ac945ed5f7876821acbf26b",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "Provider_calls": 0,
+  "production_deployment": false,
+  "formal_acceptance": false
+}

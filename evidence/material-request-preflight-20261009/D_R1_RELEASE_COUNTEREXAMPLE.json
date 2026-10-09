@@ -1,0 +1,24 @@
+{
+  "case": "ACK_PARTIAL_POSTSAMPLE_RELEASE_CLEARS_ONLY_SETTLEMENT_CUSTODY",
+  "original_immutable_candidate_manifest": "74cc21ab3cc53f2920ae2ffe8ed84a7756e659dac3bbde181c0688dc6e2042ca",
+  "claim_state_methods": "actual frozen original definitions; atomic writer is a local fixture only",
+  "budget_facts": "synthetic explicit author fixture, not production receipts",
+  "success_ack_durable": true,
+  "first_partial_settlement": {
+    "storage_settled": false,
+    "reason": "ACK_SAMPLE_OR_BOUNDARY_UNPROVEN"
+  },
+  "original_release_return": true,
+  "active_state_removed": true,
+  "original_claim_context_after_release": {},
+  "subsequent_sample_fixture": "COMPLETE",
+  "later_explicit_settlement": {
+    "storage_settled": false,
+    "reason": "ACK_SAMPLE_OR_BOUNDARY_UNPROVEN"
+  },
+  "reservation_status": "STARTED",
+  "occupied_growth_bytes": 100000000,
+  "claim_recreated": false,
+  "Provider_calls": 0,
+  "production_writes": 0
+}

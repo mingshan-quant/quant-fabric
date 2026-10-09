@@ -1,0 +1,10 @@
+{
+  "Provider_calls": 0,
+  "grant_issued": false,
+  "original_preview_bars": 48,
+  "production_changed": false,
+  "reason": "material_projection:projection_resource_bound",
+  "requested_bars": 241,
+  "started_utc": "2026-10-09T12:48:37.602269+00:00",
+  "status": "PREPARATION_HELD"
+}

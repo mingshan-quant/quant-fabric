@@ -1,0 +1,54 @@
+{
+  "Provider_calls": 0,
+  "builder_sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+  "execution_full_history_unchanged": true,
+  "feature_rows": [
+    120
+  ],
+  "fingerprint": "5c3e2066b7154c8a2af025580fd38fb92cf4e1675e929c04accfb7e5f76d77b4",
+  "finished_utc": "2026-10-09T12:49:44.514201+00:00",
+  "full_history_not_in_model_preview": true,
+  "grant_issued": false,
+  "negative_controls": [
+    {
+      "case": "wrong_source_hash",
+      "reason": "material_projection:task_hash",
+      "rejected": true
+    },
+    {
+      "case": "future_end",
+      "reason": "material_projection:selector_must_be_frozen_research_end",
+      "rejected": true
+    },
+    {
+      "case": "undeclared_feature",
+      "reason": "material_projection:feature_consumer_not_reviewed",
+      "rejected": true
+    }
+  ],
+  "old_specification": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/continuation-20260928-r71-r4/governance/material-bindings-mark-close-48/specification.json",
+    "sha256": "7a0f4826c18a24f42b62e96c987dccbd021fbd3de4eddd069f315a6b8f030f95"
+  },
+  "parent_required_candle_span": 92,
+  "parent_span_basis": "lag1 basis; rolling90 then shift1",
+  "preview_selection": "fixed_research_end_contiguous_outcome_blind",
+  "preview_sufficiency_not_full_backtest_or_general_240_lookback_permission": true,
+  "production_changed": false,
+  "projection": {
+    "bytes": 34755,
+    "path": "projection.json",
+    "sha256": "dd4545c194239508aad130fe26a7f3bf6f746dfc63cab78b71b5dc8cbb54c68b"
+  },
+  "projection_canonical_bytes": 20573,
+  "rows": 120,
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "source_hashes": [
+    "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+    "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+    "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+  ],
+  "source_rows": 9984,
+  "started_utc": "2026-10-09T12:49:44.381651+00:00",
+  "status": "MATERIAL_PREPARED_NOT_REGISTERED"
+}

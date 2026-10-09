@@ -1,0 +1,41 @@
+{
+  "authority_reference": {
+    "path": "04_reports/governance-receiving-20261009-r1/budget100-20261009/OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "contract": "development_material_projection_v2",
+  "expected_inputs": {
+    "bundle_sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+    "manifest_sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+    "task_sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+  },
+  "feature_bindings": [
+    {
+      "candle_type": "mark",
+      "columns": [
+        "close"
+      ],
+      "component": "mark",
+      "fmt": "mark_{column}",
+      "kind": "informative",
+      "method_name": "populate_informative_0",
+      "pair": "BTC/USDT:USDT",
+      "timeframe": "1h"
+    }
+  ],
+  "parent_selectors": [
+    {
+      "branch": {
+        "attribute": "ALPHA_PROFILE",
+        "equals": "basis_dislocation"
+      },
+      "class": "BTCBasisDislocationRelativeValueReversionV1",
+      "method": "populate_indicators"
+    }
+  ],
+  "selector": {
+    "bars": 120,
+    "end_exclusive_ms": 1783814400000,
+    "mode": "fixed_end_contiguous"
+  }
+}
