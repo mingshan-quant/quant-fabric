@@ -1,0 +1,265 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/windows-catalog-chain-r8-20261009",
+  "task_id": "qf-windows-native-selected-catalog-chain-r8-custody-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "deddd3ee2ad741523b83f7d01754f191c19ee4a2",
+  "tree": "4a90356cfbf56a1ea89b1ea4c1490dbd79c778bb",
+  "total_files": 25,
+  "total_bytes": 213507,
+  "files": [
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/README.md",
+      "size_bytes": 6638,
+      "sha256": "64b508e4e3862dc39ecfa2ae8e78dfc2a9dc9737ba229cd6767d8e950d4a7f9b",
+      "git_blob": "8d0b4243c8891d06231e921e830b6f327f269549"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/RECEIVED.json",
+      "size_bytes": 3796,
+      "sha256": "b7c0295a10b6096f01c8edbe0118555488d4ce01deb1a093723e3a2adeca9fa0",
+      "git_blob": "b79a2f41a6cfb0af484c2cb8bdf6d29b2ec8caf0"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/SOURCE_INDEX.json",
+      "size_bytes": 4842,
+      "sha256": "e3bd7ad8e0bad5fe14f916dc5055fcdf7dddd22c9ab14ead65e81ead2b07ea30",
+      "git_blob": "cc14f3f0502081864946e2490ac91df5a3faa3de"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/ATTEMPT01.json",
+      "size_bytes": 782,
+      "sha256": "5435d04ccf6bc08e4249f75bf6f656a07d25a63b5c25106069e6a164705e7fb4",
+      "git_blob": "a862861a9d1efeb98b8315adccf13d0b27114b06"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/ATTEMPT02.json",
+      "size_bytes": 989,
+      "sha256": "91ee21faba71aaeba4020bcfa4ce170af02e7c1aa531a54eed133e54a6c0d63f",
+      "git_blob": "7d8467596d348f7dfa404559d5f3c4ce0a9201cf"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/ATTEMPT03.json",
+      "size_bytes": 993,
+      "sha256": "d06f34ee6777ba560e56aefcf520dcf8e179d4d09bbd03dc5e60ee93a7752383",
+      "git_blob": "6c6ba4d3aa6a73ea9713f2487584be7f8cf57ee7"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/INITIAL_CHECKPOINT.json",
+      "size_bytes": 925,
+      "sha256": "c7799a921f5a0640d5e9957d09edfe899fa33b75cd6369c3ccaa6a4b30adc8c3",
+      "git_blob": "c61088f0e159a4c9ecae3f23b60c7154f4e2b3e5"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/INPUTS_VERIFIED.json",
+      "size_bytes": 1189,
+      "sha256": "456f1684034026de51498ffb8324634cc971e3b1235b42c6bad51fcbfcfe4fec",
+      "git_blob": "32dbe8d7d7580f64dea49fc15ec99bc4e72bd03b"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/OFFLINE_MASK_ANALYSIS.json",
+      "size_bytes": 590,
+      "sha256": "cbf876c294f890a792c0700c485d1c249d24df4fffe7fcdd3ab35fb7adff95e7",
+      "git_blob": "7ea7c88369a74f566676060f63bdd6328b83e14e"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/R7_TO_R8.patch",
+      "size_bytes": 8024,
+      "sha256": "740b7ede7bca391ee43cc2b859933d1f618e5d30236b3b97748614a24231ce46",
+      "git_blob": "f760aad3a1500d8ed90fdf0c0b46bf1936b9048b"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt01.stderr.txt",
+      "size_bytes": 4655,
+      "sha256": "5bb6e2c9fcedaa8a35c65699db862ed2863b07a3f587dd2fb30be542da667a28",
+      "git_blob": "bff10f736e790f553dbec4a04d9cb2e9c0b0fc33"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt02.stderr.txt",
+      "size_bytes": 4493,
+      "sha256": "1b33892333a5e092f2c218506823dcc32b1e07afe2184b22802f2a458f46696e",
+      "git_blob": "71ab13d75c60dd63d67a28cb27259cda94f87491"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt02.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt03.stderr.txt",
+      "size_bytes": 2707,
+      "sha256": "af3e19b9da2f701a6c69197e3c82df337e942a7976e0113377ebb6c62d221345",
+      "git_blob": "8ac3a24ebe70f04f26daf46aaacfae4f2bb1d9ac"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt03.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "git_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/fixtures/native_acl_doubles.py",
+      "size_bytes": 4567,
+      "sha256": "beb4aa6cb9b381567eed5c36dfca258def6aa3980c766a804e4cd3b198937648",
+      "git_blob": "88554efd7debfa185ff65fe48f89213a16f97275"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/fixtures/unchanged_pins.json",
+      "size_bytes": 2930,
+      "sha256": "0002a0602f4a64784507d13ce387d4c74de5e0e99c67e1fca7c83c25b8f986a1",
+      "git_blob": "b996535b921bf7ad6d8b633b373831a1fd86de68"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "git_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "git_blob": "752fc26355bfac22d248c0084780040fee662a5f"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 42481,
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "git_blob": "20cfd8baa15024d2df8149a426f7bfb0615ca98a"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "git_blob": "4552f30f688051f75a583553f37f95a5990ca4f5"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "git_blob": "10de531becefa39d0141c31040cdf840fae5a04e"
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/tests/test_selected_catalog_chain.py",
+      "size_bytes": 15569,
+      "sha256": "01aca846f0902b5c051fc3bb3349db5e6a9017a3035b217b6a56ade791cb43d0",
+      "git_blob": "8d311d02575ca8c21fe87ee8d05b4bb2e31adea3"
+    }
+  ],
+  "engineering_baseline": {
+    "commit": "82455e415b75dcf80c86e4a3dda5fdbf0f87fea7",
+    "payload_commit": "9b5e573867a98059056daa336943650c3f998ad0",
+    "manifest_sha256": "fc377dc7063b918baa710d2ea51d08636b1a12418b195638653c893c0bfa2f8f",
+    "custody_blob": "d6d11163ae93c7e88a836a04c63a2eddd10004bc",
+    "local_remote_baseline_byte_equal": true
+  },
+  "rules_baseline": {
+    "actual_read": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "historical_repo_instructions": "AGENTS.md points to SOP2.16; retained historical source, latest direct scoped delegation used"
+  },
+  "native_input_commit": "5135c5d45702227d1781b2989be7ecf903b66637",
+  "native_input_receipt_path": "evidence/windows-catalog-chain-r8-20261009/RECEIVED.json",
+  "production_execution": false,
+  "runtime_qualified": false,
+  "financial_state": "HELD_UNCHANGED",
+  "status": "GITHUB_CUSTODY_VERIFIED_CANDIDATE_NOT_ACCEPTED",
+  "purpose": "Bounded native-selected installed catalog chain custody, same held member, unchanged owner/trust/hash/cleanup, isolated affected counterexamples",
+  "runtime_closure": [
+    {
+      "name": "qf_harness_maintenance.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_harness_maintenance.py",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_harness_maintenance.py",
+      "original_sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_process_scope.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_process_scope.py",
+      "original_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_system_executable_custody.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_system_executable_custody.py",
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "size_bytes": 42481,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_system_executable_custody.py",
+      "original_sha256": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951",
+      "byte_changed": true
+    },
+    {
+      "name": "qf_windows_private_maintenance.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "size_bytes": 37778,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "original_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_worker_lifecycle.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "original_sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "byte_changed": false
+    }
+  ],
+  "tests": {
+    "profile": "Cloud CPython3.12.14 Linux; Win32 API/ACL buffers are explicitly synthetic",
+    "command": "python -B tests/test_selected_catalog_chain.py",
+    "test_methods": 16,
+    "exit_code": 0,
+    "attempts_01_02": "fixture errors preserved",
+    "actual_windows_qualification": "NOT_RUN",
+    "paid_calls": 0,
+    "worker_calls": 0,
+    "old_008_009_replayed": false
+  },
+  "readback": {
+    "file": "evidence/windows-catalog-chain-r8-20261009/REMOTE_READBACK.json",
+    "matched_files": 25,
+    "total_bytes": 213507,
+    "each_content_and_blob_equal": true
+  },
+  "metadata_excluded_from_payload_inventory": [
+    "delivery-definition.json",
+    "REMOTE_READBACK.json"
+  ],
+  "remaining_real_dependencies": [
+    "Independent source/trust-policy review",
+    "Main build pinned R8 into new qualified maintenance package; no replay 008/009",
+    "Actual same-handle native identity and CryptSvc mapping on each selected-chain object",
+    "Cache-only Microsoft catalog file AND member trust, publisher match, member/hash/ACL/identity/digest rechecks and cleanup",
+    "Applicable production adoption/Root/Registry/governance/resource decisions remain separate"
+  ],
+  "source_routing": "NOT_EXPOSED",
+  "created_utc": "2026-10-09 06:10:48 UTC",
+  "authority_boundary": "Candidate construction, offline tests and original-branch Git custody only; Main owns package/onsite qualification. Independent technical review does not grant runtime, Root, Registry or financial authority."
+}
