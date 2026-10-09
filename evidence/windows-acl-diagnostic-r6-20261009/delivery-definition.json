@@ -1,0 +1,154 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "task_id": "source24-windows-acl-diagnostic-r6-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/windows-acl-diagnostic-r6-20261009",
+  "commit": "f308c919b1bdff287ee274eeeb0ec4d7358b33be",
+  "tree": "a54a3badb137bf20ed9b933d3b12e8bedd2b6f2a",
+  "total_files": 17,
+  "total_bytes": 207308,
+  "files": [
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/README.md",
+      "size_bytes": 3704,
+      "sha256": "c713eefc01b36acfebe1238b606978da0b165df5e81a62f365904b1cee210638",
+      "blob": "0f1ee93e1e4b72807caa25b91c123cfc728e40b4"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/RECEIVED.json",
+      "size_bytes": 2774,
+      "sha256": "1ee4520b66edc028d6e3207e1941f2d408a6428427b75526dc1998688763f013",
+      "blob": "7bfa9062a1cf804f8a73246ca7d4f5f03d08031a"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3582,
+      "sha256": "d041a393cfb8d07affe678ee41ac6818da62d8628aad1f6cb5adf859ff53c496",
+      "blob": "9ff3731a32197f908fdc55c5d4fbc829e87bbc70"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/FINAL_TEST_RESULT.json",
+      "size_bytes": 596,
+      "sha256": "75af73ce0aeaa1d11cebdffdfada8f930d0ac1015e3b778f4b8f5bd33cf5bade",
+      "blob": "42ff2134d17e3d45da4f8f2cfdad421c66609595"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/FIRST_TEST_TOOL_RESULT.json",
+      "size_bytes": 24635,
+      "sha256": "fb3a59b34f3228aed57e07cbbe2d014feff1fab2bedf598e7aa85111078947cf",
+      "blob": "f10429499478dcff01ef807bd2914bfae4379181"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/R5_TO_R6.patch",
+      "size_bytes": 10988,
+      "sha256": "0960da0e60c833c4ab014c252afcfe419ed94f735880e21e859fe1f436cd37dd",
+      "blob": "bf4f6d428972856cb48c810a1aee1692cb477b57"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/final-tests.stderr.txt",
+      "size_bytes": 1863,
+      "sha256": "0399b77d6c298e65d61d621bd4b31a6f2ecb4fd079da3abff5f203c9860d4992",
+      "blob": "ed7066ed09dd8a9c72c19a12b05c6221a4d8cc26"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/final-tests.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/fixtures/native_acl_doubles.py",
+      "size_bytes": 3314,
+      "sha256": "dae0b96863cc1cf5624a4e3473db082d88b55064c4c15cd5b135dff9c042a437",
+      "blob": "d18164592f25332e0513e793ad310a9027a4de42"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/fixtures/unchanged_pins.json",
+      "size_bytes": 2270,
+      "sha256": "3e363450562f059a231cb7452fcce7c6e8c4a768fdc73ad047b659f1f73bf490",
+      "blob": "b5263c9f9e7f45341f2ab3b8569de56eae40fd1a"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "blob": "752fc26355bfac22d248c0084780040fee662a5f"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 37274,
+      "sha256": "916d8245541c3f430faa6138c15a449dbb308153da370caeb82effc159c8b1ef",
+      "blob": "b210782850b6cf6acc515a38e1af9e67a0d43404"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "blob": "4552f30f688051f75a583553f37f95a5990ca4f5"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "blob": "10de531becefa39d0141c31040cdf840fae5a04e"
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/tests/test_acl_observation.py",
+      "size_bytes": 8971,
+      "sha256": "197760a78f12cfe7b93d90ee656f00f7492cc012e69ee7e58cd3bdf82993424e",
+      "blob": "76a680519a330f88630b255ec676994fe2c0223d"
+    }
+  ],
+  "production_execution": false,
+  "runtime_acceptance": false,
+  "task_creation": false,
+  "governance_signature": false,
+  "provider_calls": 0,
+  "onsite_queries": 0,
+  "test_entry": "python -B tests/test_acl_observation.py",
+  "test_result": {
+    "methods": 12,
+    "exit_code": 0,
+    "profile": "SYNTHETIC_NATIVE_BUFFERS_NO_WINDOWS_API"
+  },
+  "current_rules_actually_read": {
+    "version": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "engineering_baseline": {
+    "payload_commit": "e60ec8376c6e672c338030555149103325f96bce",
+    "namespace": "evidence/windows-catalog-name-r5-20261009",
+    "custody_sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd"
+  },
+  "input_commit": "37eda60dc717f59d624596c56ec39f68fd7225f6",
+  "untested_real_dependencies": [
+    "Windows SYSTEM/x64 native API and actual ACL object/ACE",
+    "catalog/member Microsoft trust and local cache-only policy",
+    "new exact Main package and independent qualification",
+    "query execution not run or requested"
+  ],
+  "recipient_role": "Original Main/Mac onsite integrator",
+  "existing_failed_native_tasks_preserved": [
+    "005",
+    "006",
+    "007"
+  ],
+  "financial_state": "HELD_UNCHANGED",
+  "model_routing": "NOT_EXPOSED"
+}

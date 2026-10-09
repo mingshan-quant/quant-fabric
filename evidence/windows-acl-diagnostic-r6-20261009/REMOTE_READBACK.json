@@ -1,0 +1,221 @@
+{
+  "schema": "qf_github_custody_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "f308c919b1bdff287ee274eeeb0ec4d7358b33be",
+  "payload_tree": "a54a3badb137bf20ed9b933d3b12e8bedd2b6f2a",
+  "metadata_commit_binding": "Separate subsequent metadata commit; this receipt does not rewrite payload identity",
+  "total_files": 17,
+  "total_bytes": 207308,
+  "all_content_and_git_blob_exact": true,
+  "files": [
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/README.md",
+      "size_bytes": 3704,
+      "sha256": "c713eefc01b36acfebe1238b606978da0b165df5e81a62f365904b1cee210638",
+      "expected_blob": "0f1ee93e1e4b72807caa25b91c123cfc728e40b4",
+      "remote_blob": "0f1ee93e1e4b72807caa25b91c123cfc728e40b4",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/RECEIVED.json",
+      "size_bytes": 2774,
+      "sha256": "1ee4520b66edc028d6e3207e1941f2d408a6428427b75526dc1998688763f013",
+      "expected_blob": "7bfa9062a1cf804f8a73246ca7d4f5f03d08031a",
+      "remote_blob": "7bfa9062a1cf804f8a73246ca7d4f5f03d08031a",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3582,
+      "sha256": "d041a393cfb8d07affe678ee41ac6818da62d8628aad1f6cb5adf859ff53c496",
+      "expected_blob": "9ff3731a32197f908fdc55c5d4fbc829e87bbc70",
+      "remote_blob": "9ff3731a32197f908fdc55c5d4fbc829e87bbc70",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/FINAL_TEST_RESULT.json",
+      "size_bytes": 596,
+      "sha256": "75af73ce0aeaa1d11cebdffdfada8f930d0ac1015e3b778f4b8f5bd33cf5bade",
+      "expected_blob": "42ff2134d17e3d45da4f8f2cfdad421c66609595",
+      "remote_blob": "42ff2134d17e3d45da4f8f2cfdad421c66609595",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/FIRST_TEST_TOOL_RESULT.json",
+      "size_bytes": 24635,
+      "sha256": "fb3a59b34f3228aed57e07cbbe2d014feff1fab2bedf598e7aa85111078947cf",
+      "expected_blob": "f10429499478dcff01ef807bd2914bfae4379181",
+      "remote_blob": "f10429499478dcff01ef807bd2914bfae4379181",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/R5_TO_R6.patch",
+      "size_bytes": 10988,
+      "sha256": "0960da0e60c833c4ab014c252afcfe419ed94f735880e21e859fe1f436cd37dd",
+      "expected_blob": "bf4f6d428972856cb48c810a1aee1692cb477b57",
+      "remote_blob": "bf4f6d428972856cb48c810a1aee1692cb477b57",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/final-tests.stderr.txt",
+      "size_bytes": 1863,
+      "sha256": "0399b77d6c298e65d61d621bd4b31a6f2ecb4fd079da3abff5f203c9860d4992",
+      "expected_blob": "ed7066ed09dd8a9c72c19a12b05c6221a4d8cc26",
+      "remote_blob": "ed7066ed09dd8a9c72c19a12b05c6221a4d8cc26",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/evidence/final-tests.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "remote_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "expected_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "remote_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/fixtures/native_acl_doubles.py",
+      "size_bytes": 3314,
+      "sha256": "dae0b96863cc1cf5624a4e3473db082d88b55064c4c15cd5b135dff9c042a437",
+      "expected_blob": "d18164592f25332e0513e793ad310a9027a4de42",
+      "remote_blob": "d18164592f25332e0513e793ad310a9027a4de42",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/fixtures/unchanged_pins.json",
+      "size_bytes": 2270,
+      "sha256": "3e363450562f059a231cb7452fcce7c6e8c4a768fdc73ad047b659f1f73bf490",
+      "expected_blob": "b5263c9f9e7f45341f2ab3b8569de56eae40fd1a",
+      "remote_blob": "b5263c9f9e7f45341f2ab3b8569de56eae40fd1a",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "expected_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "remote_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "expected_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "remote_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 37274,
+      "sha256": "916d8245541c3f430faa6138c15a449dbb308153da370caeb82effc159c8b1ef",
+      "expected_blob": "b210782850b6cf6acc515a38e1af9e67a0d43404",
+      "remote_blob": "b210782850b6cf6acc515a38e1af9e67a0d43404",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "expected_blob": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "remote_blob": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "expected_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "remote_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-acl-diagnostic-r6-20261009/tests/test_acl_observation.py",
+      "size_bytes": 8971,
+      "sha256": "197760a78f12cfe7b93d90ee656f00f7492cc012e69ee7e58cd3bdf82993424e",
+      "expected_blob": "76a680519a330f88630b255ec676994fe2c0223d",
+      "remote_blob": "76a680519a330f88630b255ec676994fe2c0223d",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    }
+  ],
+  "native_create_tree": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "a54a3badb137bf20ed9b933d3b12e8bedd2b6f2a"
+    },
+    "isError": false
+  },
+  "native_create_commit": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "f308c919b1bdff287ee274eeeb0ec4d7358b33be"
+    },
+    "isError": false
+  },
+  "native_update_ref": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  },
+  "acceptance": "GITHUB_CUSTODY_ONLY_NOT_HERMES_ACCEPTANCE"
+}
