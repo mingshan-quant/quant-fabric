@@ -1,0 +1,17 @@
+{
+  "observed_utc": "2026-10-09T15:39:13.384749+00:00",
+  "task_id": "t_6d3eba11",
+  "comment_id": 5,
+  "created": false,
+  "body_sha256": "d77adf1eca9c43d7a026818af955783287502a6d9aed0888f428a1d5efe12795",
+  "task_unchanged": true,
+  "claim_unchanged": true,
+  "grant_issued": false,
+  "acceptance_signed": false,
+  "registry_consumed": false,
+  "new_provider_calls": 0,
+  "new_research": 0,
+  "claim_of_new_Hermes_execution": false,
+  "first_readback_assertion_preserved": "original_API_trimmed_one_trailing_newline_after_commit",
+  "existing_comment_reconciled_without_reinsertion": true
+}

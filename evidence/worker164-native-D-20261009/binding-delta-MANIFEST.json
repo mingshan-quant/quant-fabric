@@ -1,0 +1,132 @@
+{
+  "schema": "fixed_bootstrap_binding_delivery_delta_v1",
+  "status": "BUILDER_PASS_PENDING_FARADAY_INDEPENDENT_REVIEW",
+  "parents": {
+    "bootstrap-next-candidate": "5605fa86154acf95574953590310d8cbde341af191065f8ad4bf0f3b4cfb3419",
+    "worker-d-io-candidate": "74cc21ab3cc53f2920ae2ffe8ed84a7756e659dac3bbde181c0688dc6e2042ca",
+    "worker-d-io-candidate-r2": "70382f9679dc6d5f3430fc5ed6a63e8c513e09e5dad088ae594d696509c98a01"
+  },
+  "files": [
+    {
+      "path": "BOOTSTRAP_BINDING.diff",
+      "bytes": 10448,
+      "sha256": "a1705ca33d3b2530e95a133172609b199bf9fecf4efa89338c8f51eb8dd5f88a"
+    },
+    {
+      "path": "BUILD_RESULT.json",
+      "bytes": 2017,
+      "sha256": "66513111b5ca4ceb66f914f4318150be8ea5795e02a2f9989b2a2e63f0394d98"
+    },
+    {
+      "path": "DEPLOYMENT.md",
+      "bytes": 7737,
+      "sha256": "6745375a833aa5630ef8d1a582d834d4d585def8704af2517eab10c3d5c6888d"
+    },
+    {
+      "path": "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1146,
+      "sha256": "c1be6d6d1055a789c24474043af974104f1f2d30b4b3ad0a58057fd89be72b87"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 1734,
+      "sha256": "e8de3bd37f27670b6a2c10af7a741acd79dfc55374d89d5af0cc48530aff9576"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 1495,
+      "sha256": "8fc30f766fe95fbbd9afcd13e5856057283b5f73bdfb2346e481d2b3c2e4be8c"
+    },
+    {
+      "path": "SELF_UPDATE_PINS.NOT_ISSUED.json",
+      "bytes": 471,
+      "sha256": "9037b56f155acb1a1680085e16c280c56e47432c6d6956b0330113125f6be43d"
+    },
+    {
+      "path": "TEST_OUTPUT.txt",
+      "bytes": 3553,
+      "sha256": "9f71031a739998e1b15193c3b63ee5c809accc4739bc3116224130b40cc9d8f4"
+    },
+    {
+      "path": "attempt1-binding-only/BOOTSTRAP_BINDING.diff",
+      "bytes": 7677,
+      "sha256": "c2c8bc333a7abbedb00030e11153f67497a948793b3e6d2dd0c03b11c8f37c8b"
+    },
+    {
+      "path": "attempt1-binding-only/BUILD_RESULT.json",
+      "bytes": 2017,
+      "sha256": "d004bbaef2717552dcea739b57f597d0966d47fa8353fad91cb25a8cb97ce52a"
+    },
+    {
+      "path": "attempt1-binding-only/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1146,
+      "sha256": "fd06bad1f68162bfd8c464a50ef5362b52c6e26bee1dffd0e6e95490b61971d8"
+    },
+    {
+      "path": "attempt1-binding-only/SELF_UPDATE_PINS.NOT_ISSUED.json",
+      "bytes": 471,
+      "sha256": "336f074c34b6c13bbb34fa519359765e04755eca80605a0e37e8fa78aa996fba"
+    },
+    {
+      "path": "attempt1-binding-only/STATUS.json",
+      "bytes": 264,
+      "sha256": "b97e3162d23850cb7d2683b4802c26f3e065a7419ea00d95ea4cd4a5fa21fdb8"
+    },
+    {
+      "path": "attempt1-binding-only/materials/D_readonly_binding.local-01.json",
+      "bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+    },
+    {
+      "path": "attempt1-binding-only/materials/d_drive_storage_policy.readonly.json",
+      "bytes": 2552,
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+    },
+    {
+      "path": "attempt1-binding-only/prepared/local-worker-client_windows_v1.1.23.164.zip",
+      "bytes": 1511119,
+      "sha256": "b9a82a131ac85d2abd3362bbe90f9ae49504c50447c07fc06c4bbb0b6aa772ad"
+    },
+    {
+      "path": "attempt1-binding-only/prepared/local-worker-client_windows_v1.1.23.164_manifest.json",
+      "bytes": 102516,
+      "sha256": "6a89724de966d6b273bc2a473840bd0925b142ff207bb39d4c5d1b76f15f9813"
+    },
+    {
+      "path": "materials/D_readonly_binding.local-01.json",
+      "bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+    },
+    {
+      "path": "materials/d_drive_storage_policy.readonly.json",
+      "bytes": 2552,
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+    },
+    {
+      "path": "prepare_delivery.py",
+      "bytes": 10694,
+      "sha256": "12ed694ce2fcd61fdf78a7e23880fb96c6b35e2be7a3e5cc0bc9bebde3d1c1ec"
+    },
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.164.zip",
+      "bytes": 1511434,
+      "sha256": "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf"
+    },
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.164_manifest.json",
+      "bytes": 102516,
+      "sha256": "c1eb16d9d20c0a688bd447ee855af848b94e65ad0ccc2267ba2a6f591ea93386"
+    },
+    {
+      "path": "runtime/qf_d_readonly_bootstrap.py",
+      "bytes": 17588,
+      "sha256": "41e470cd85b09e28f41d8f094e26421fc314de22f7507d10999dafe189bf57e4"
+    },
+    {
+      "path": "tests/test_binding_delivery.py",
+      "bytes": 26769,
+      "sha256": "1c50d833e444a0b8f96aa603750e6aad92076010e9aced0e8934226f6bade395"
+    }
+  ],
+  "total_bytes": 3329420
+}

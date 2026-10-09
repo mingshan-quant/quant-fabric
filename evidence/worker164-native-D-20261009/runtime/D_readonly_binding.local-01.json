@@ -1,0 +1,16 @@
+{
+  "schema": "original_Worker_D_readonly_descriptor_v2",
+  "node_id": "local-01",
+  "project_id": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "scope_sha256": "1fcaf47160982fe198d1c6727eeb7765b7e950608707e58f39a29fbda805843c",
+  "original_policy_reference": {
+    "member": "d_drive_storage_policy.readonly.json",
+    "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+  },
+  "runtime_paths_to_observe": [
+    "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+    "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade\\__init__.py"
+  ],
+  "source_status": "DECLARED_ORIGINAL_POLICY_NOT_NATIVE_EXISTENCE_OR_BUDGET_PROOF"
+}

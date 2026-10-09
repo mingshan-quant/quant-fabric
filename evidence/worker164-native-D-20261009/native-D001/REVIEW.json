@@ -1,0 +1,64 @@
+{
+  "schema": "worker164_D_once_independent_caller_review_v1",
+  "verdict": "QUALIFIED_EXACT_WORKER164_D_READONLY_ONCE",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "task_id": "qf-worker164-D-readonly-20261009-001",
+  "blocking_findings": [],
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "files": {
+    "d_once.py": "da786845e737b02c661279d195037a4072d95d7b64760e90c237f5655b27ba3a",
+    "collect.py": "4437b350e4c84f8a2745383f639581578ee41206366a495b5161dd9617cd99e3",
+    "INPUT.json": "b4483252ca51096c50aac8ccbb754118a430fabad0eeb02f40454021de1039c3",
+    "DEPENDENCIES.json": "bc3a35db942651e348a0f3011cf0130866a01ee78fe835c2ca5990d190b20d98",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json": "c1be6d6d1055a789c24474043af974104f1f2d30b4b3ad0a58057fd89be72b87",
+    "original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+  },
+  "candidate_manifest_sha256": "be8c7a6efab01b28d730ddca5e0999f0d26052ad986bcf2dca6b5f07dfb5b413",
+  "fixed_generation": "6394497aa9ea43a284bc9cf375392ead",
+  "review_scope": "Exact frozen caller and collector only; reuse prior accepted Worker/bootstrap and original entry contracts.",
+  "tests": {
+    "original_methods_actually_run": 14,
+    "independent_methods_actually_run": 4,
+    "total_methods": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "evidence": "TEST_RESULTS.json",
+    "real_entry_subprocesses": 0,
+    "fixture_only": true
+  },
+  "validated_scope": [
+    "Frozen seed and original profile reference match their existing source bytes; exact task and original params.",
+    "Source checks require canonical fresh164 identity, manifest, fixed generation, startup owner, idle and converged durable view, plus pinned original dispatch gate.",
+    "Busy before intent is rejected; a failed recheck after intent yields UNKNOWN without a subprocess call.",
+    "Separate explicit dryrun and ingest; create-only fsynced intent precedes the single original entry call for each mode.",
+    "Existing intent/result/output and UNKNOWN exclude retry. Subprocess timeout is not proof of remote cancellation.",
+    "Collector uses original bounded read-only canonical/evidence readers with the exact task selector; digest mismatch remains unavailable, not diagnostic success."
+  ],
+  "remaining_runtime_conditions": [
+    "Main transfers these exact six pinned files and this genuine REVIEW.json via its create-only stage; Main remains the sole executor.",
+    "Each actual mode must pass current local/latest and durable checks, same generation, original pinned dependencies and real CLI task-class/gates. Historical idle is not fresh admission.",
+    "Inspect confirmed dryrun before the separate ingest. Any existing intent, UNKNOWN, timeout or drift goes to explicit read-only reconciliation, never automatic resubmission.",
+    "After task completion, independently interpret the original diagnostic status and missing facts; ingestion confirmation and MATCHED evidence hashes are not D-window qualification."
+  ],
+  "limits": {
+    "production_accessed": false,
+    "production_modified": false,
+    "candidate_modified": false,
+    "Provider_calls": 0,
+    "SSH_calls": 0,
+    "real_Hub_entry_calls": 0,
+    "native_Worker_calls": 0,
+    "Windows_execution": "NOT_TESTED",
+    "snapshot_and_original_dispatch_gate_live_execution": "NOT_RUN_SOURCE_REVIEW_ONLY",
+    "whole_original_entry_or_Worker_reaudit": false,
+    "stage_D164_py_reviewed": false,
+    "all_writer_fence_granted": false,
+    "full_D_business_window_proven": false,
+    "heavy_research_authorized": false
+  }
+}

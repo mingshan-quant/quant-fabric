@@ -1,0 +1,55 @@
+{
+  "status": "LOCAL_CREATE_ONLY_PACKAGE_NOT_PUBLISHED",
+  "parents": {
+    "bootstrap-next-candidate": {
+      "manifest_sha256": "5605fa86154acf95574953590310d8cbde341af191065f8ad4bf0f3b4cfb3419",
+      "verified_files": 12
+    },
+    "worker-d-io-candidate": {
+      "manifest_sha256": "74cc21ab3cc53f2920ae2ffe8ed84a7756e659dac3bbde181c0688dc6e2042ca",
+      "verified_files": 16
+    },
+    "worker-d-io-candidate-r2": {
+      "manifest_sha256": "70382f9679dc6d5f3430fc5ed6a63e8c513e09e5dad088ae594d696509c98a01",
+      "verified_files": 10
+    }
+  },
+  "parents_after": {
+    "bootstrap-next-candidate": {
+      "manifest_sha256": "5605fa86154acf95574953590310d8cbde341af191065f8ad4bf0f3b4cfb3419",
+      "verified_files": 12
+    },
+    "worker-d-io-candidate": {
+      "manifest_sha256": "74cc21ab3cc53f2920ae2ffe8ed84a7756e659dac3bbde181c0688dc6e2042ca",
+      "verified_files": 16
+    },
+    "worker-d-io-candidate-r2": {
+      "manifest_sha256": "70382f9679dc6d5f3430fc5ed6a63e8c513e09e5dad088ae594d696509c98a01",
+      "verified_files": 10
+    }
+  },
+  "package": {
+    "path": "prepared/local-worker-client_windows_v1.1.23.164.zip",
+    "bytes": 1511434,
+    "sha256": "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf"
+  },
+  "manifest": {
+    "path": "prepared/local-worker-client_windows_v1.1.23.164_manifest.json",
+    "bytes": 102516,
+    "sha256": "c1eb16d9d20c0a688bd447ee855af848b94e65ad0ccc2267ba2a6f591ea93386"
+  },
+  "manifest_identity_hash": "e240da6bbddbf90c041ae221a167f3686dbbb438a21e5f1a5c744b12abb50f80",
+  "members": 85,
+  "unchanged_parent_members": 82,
+  "changed_parent_members": [
+    "qf_d_readonly_bootstrap.py"
+  ],
+  "added_members": [
+    "D_readonly_binding.local-01.json",
+    "d_drive_storage_policy.readonly.json"
+  ],
+  "worker_source_unchanged_from_frozen_package": true,
+  "source_hash": "a52fde6a4b9782a113c3ef805082e8c3685723d36fcd502c3f71ea1d37b78421",
+  "version_proposal_not_reserved": "1.1.23.164",
+  "network_Provider_Windows_production_calls": 0
+}

@@ -1,0 +1,45 @@
+{
+  "event": "d_drive_storage_policy",
+  "timestamp": "2026-06-02T02:42:24.532103+00:00",
+  "version": "1.0",
+  "policy": "All external strategy packages, downloaded data, backtest results, temp caches, strategy deploy files, and future FreqAI/Hyperopt artifacts MUST use D: drive on L01/L02 workers.",
+  "rules": {
+    "L01_roots": {
+      "primary": "D:\\quant-fabric",
+      "strategies": "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+      "data": "D:\\quant-fabric\\freqtrade\\user_data\\data",
+      "backtest_results": "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+      "evidence": "D:\\quant-fabric\\workers\\local-01\\evidence",
+      "temp": "D:\\quant-fabric\\workers\\local-01\\temp",
+      "cache": "D:\\quant-fabric\\workers\\local-01\\cache",
+      "freqai": "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+      "hyperopt": "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results"
+    },
+    "L02_roots": {
+      "primary": "D:\\quant-fabric",
+      "strategies": "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+      "data": "D:\\quant-fabric\\freqtrade\\user_data\\data",
+      "backtest_results": "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+      "evidence": "D:\\quant-fabric\\workers\\local-02\\evidence",
+      "temp": "D:\\quant-fabric\\workers\\local-02\\temp",
+      "cache": "D:\\quant-fabric\\workers\\local-02\\cache",
+      "freqai": "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+      "hyperopt": "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results",
+      "external_scout": "D:\\quant-fabric\\workers\\local-02\\external_strategies"
+    }
+  },
+  "prohibited": [
+    "C:\\quant-fabric backfill/fallback for strategy files or data",
+    "C:\\Users\\* temp directories for backtest cache",
+    "C:\\Windows\\Temp for Freqtrade artifacts",
+    "Junction/symlink from C: to D: for strategy paths (use absolute D: paths)",
+    "Mixed C:/D: paths in worker config",
+    "Any strategy file NOT under D:\\quant-fabric\\freqtrade\\user_data\\strategies"
+  ],
+  "verification": {
+    "method": "L01/L02 worker must self-report disk volumes in heartbeat (D: drive size + free space). Hub must flag any evidence file written to C: paths.",
+    "organ": "strategy_asset_audit (existing) — extend to check evidence file paths for C: vs D:",
+    "failure_pattern": "c_drive_spill_detected"
+  },
+  "enforcement": "Worker handlers use absolute D:\\ paths in their fixed templates. Hub tasks MUST specify target paths in params. Hub governance MUST reject tasks with C: paths."
+}

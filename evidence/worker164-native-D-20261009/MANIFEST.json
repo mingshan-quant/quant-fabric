@@ -1,0 +1,132 @@
+{
+  "scope": "exact_reviewed_sources_and_selected_actual_evidence",
+  "files": [
+    {
+      "path": "runtime/local_worker_client.py",
+      "bytes": 682180,
+      "sha256": "a52fde6a4b9782a113c3ef805082e8c3685723d36fcd502c3f71ea1d37b78421"
+    },
+    {
+      "path": "runtime/qf_d_process_observation.py",
+      "bytes": 5514,
+      "sha256": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0"
+    },
+    {
+      "path": "runtime/qf_d_storage/__init__.py",
+      "bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8"
+    },
+    {
+      "path": "runtime/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000"
+    },
+    {
+      "path": "runtime/qf_d_storage/consumer.py",
+      "bytes": 12931,
+      "sha256": "cd6187a2db7ba4dae77aa0e67c579c6aeffd79bdbaed5275008e7e73abc9aac3"
+    },
+    {
+      "path": "runtime/qf_d_storage/sampler.py",
+      "bytes": 18401,
+      "sha256": "c9788d5288f36ffab4c8524cf7ccffaa186096a6d862801431da3fa8e3416487"
+    },
+    {
+      "path": "runtime/qf_d_storage/storage_v2.py",
+      "bytes": 18176,
+      "sha256": "93e621fad27c8bda942201d839c621f31bb72548acabb5c07561ffbce1965c80"
+    },
+    {
+      "path": "runtime/qf_d_terminal_metadata.py",
+      "bytes": 7028,
+      "sha256": "224bb8b266cd4b703db3180c33f532b1a8a4720e2eb4f8c9def7c59c1a7bf616"
+    },
+    {
+      "path": "runtime/qf_research_d_io.py",
+      "bytes": 21727,
+      "sha256": "2bc3798c0b12d4fb7dbddb646efcd8acf6d7302333c98ec2ccb753f14e06c49e"
+    },
+    {
+      "path": "runtime/qf_research_d_live.py",
+      "bytes": 21082,
+      "sha256": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca"
+    },
+    {
+      "path": "runtime/qf_research_d_owner.py",
+      "bytes": 10853,
+      "sha256": "0ca4b873be03ec624c1ed4c4e22e48da0746c81928f2c116a9f0733086e404d9"
+    },
+    {
+      "path": "runtime/qf_d_readonly_bootstrap.py",
+      "bytes": 17588,
+      "sha256": "41e470cd85b09e28f41d8f094e26421fc314de22f7507d10999dafe189bf57e4"
+    },
+    {
+      "path": "runtime/D_readonly_binding.local-01.json",
+      "bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+    },
+    {
+      "path": "runtime/d_drive_storage_policy.readonly.json",
+      "bytes": 2552,
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+    },
+    {
+      "path": "binding-delta-MANIFEST.json",
+      "bytes": 4687,
+      "sha256": "9f8c39e8c18a2fc0d61c279f82311e7333f9f6ca86c5d569dffd917d6002cfc8"
+    },
+    {
+      "path": "worker-release-manifest.json",
+      "bytes": 102516,
+      "sha256": "c1eb16d9d20c0a688bd447ee855af848b94e65ad0ccc2267ba2a6f591ea93386"
+    },
+    {
+      "path": "BUILD_RESULT.json",
+      "bytes": 2017,
+      "sha256": "66513111b5ca4ceb66f914f4318150be8ea5795e02a2f9989b2a2e63f0394d98"
+    },
+    {
+      "path": "BUILDER_TESTS.json",
+      "bytes": 1734,
+      "sha256": "e8de3bd37f27670b6a2c10af7a741acd79dfc55374d89d5af0cc48530aff9576"
+    },
+    {
+      "path": "tests/test_binding_delivery.py",
+      "bytes": 26769,
+      "sha256": "1c50d833e444a0b8f96aa603750e6aad92076010e9aced0e8934226f6bade395"
+    },
+    {
+      "path": "publish_worker164.py",
+      "bytes": 12837,
+      "sha256": "95a5eba63ad31c85601a46f977be4a27f145175b0b0cad84d5f146feaf561f46"
+    },
+    {
+      "path": "publisher-independent-review.json",
+      "bytes": 3386,
+      "sha256": "5679f5c4c0e43a38c30910e196a4862b4a6ba982a0e3e3d2c5c6743246e52328"
+    },
+    {
+      "path": "HUB_STAGING.json",
+      "bytes": 1702,
+      "sha256": "501338aa986e504c51952cd996792a425f366bdafa559347b4e1ba0b59bd6a53"
+    },
+    {
+      "path": "PUBLICATION.json",
+      "bytes": 1432,
+      "sha256": "bab6e36b7a2e616a80c1e11728c856f0666ce618cd0db288dcc489158a41d868"
+    },
+    {
+      "path": "ACTIVATION_AND_NATURAL_GOVERNANCE.json",
+      "bytes": 30456,
+      "sha256": "366fd10a63d6def0f00c8aa2bf14f241049a51a333d03ee9e6cc4a1716b49bcd"
+    }
+  ],
+  "total_bytes": 1025325,
+  "package_stays_at": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1.1.23.164.zip",
+  "package_sha256": "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf",
+  "restore_preimage": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker164-publication/worker163-preimage.zip",
+  "source_only_not_hermes_acceptance": true,
+  "paid_calls": 0,
+  "economic_results": 0
+}

@@ -1,0 +1,47 @@
+{
+  "status": "BUILDER_PASS_PENDING_FARADAY_INDEPENDENT_REVIEW",
+  "scope": "Original install plus claimed readonly binding delta only",
+  "tests": 21,
+  "test_exit": 0,
+  "parent_before": {
+    "bootstrap-next-candidate": {
+      "manifest_sha256": "5605fa86154acf95574953590310d8cbde341af191065f8ad4bf0f3b4cfb3419",
+      "verified_files": 12
+    },
+    "worker-d-io-candidate": {
+      "manifest_sha256": "74cc21ab3cc53f2920ae2ffe8ed84a7756e659dac3bbde181c0688dc6e2042ca",
+      "verified_files": 16
+    },
+    "worker-d-io-candidate-r2": {
+      "manifest_sha256": "70382f9679dc6d5f3430fc5ed6a63e8c513e09e5dad088ae594d696509c98a01",
+      "verified_files": 10
+    }
+  },
+  "parent_after": {
+    "bootstrap-next-candidate": {
+      "manifest_sha256": "5605fa86154acf95574953590310d8cbde341af191065f8ad4bf0f3b4cfb3419",
+      "verified_files": 12
+    },
+    "worker-d-io-candidate": {
+      "manifest_sha256": "74cc21ab3cc53f2920ae2ffe8ed84a7756e659dac3bbde181c0688dc6e2042ca",
+      "verified_files": 16
+    },
+    "worker-d-io-candidate-r2": {
+      "manifest_sha256": "70382f9679dc6d5f3430fc5ed6a63e8c513e09e5dad088ae594d696509c98a01",
+      "verified_files": 10
+    }
+  },
+  "old_R1_R2_suites_rerun": false,
+  "native_Windows_observed": false,
+  "SDK_Provider_model_production_calls": 0,
+  "published_registered_tasks": 0,
+  "FIRST_WINDOW_UNPROVEN": true,
+  "formal_D_governance_qualified": false,
+  "config_sync_or_validation_bypass": false,
+  "known_remaining": [
+    "Faraday affected-delta review",
+    "Main original publisher fresh version/CAS",
+    "Actual original self-update ACK and supervisor activation readback",
+    "Actual D roots/TEMP permissions and sample; no whole-day 2GB qualification from bootstrap"
+  ]
+}
