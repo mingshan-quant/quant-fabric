@@ -1,0 +1,43 @@
+{
+  "schema_version": "source24_historical_parent_source_index_v1",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "original_branch": "codex/source24-loader-offline-20261003",
+  "engineering_baseline_supply_sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+  "production_replacement_files": [
+    "candidate/research_development_supply.py"
+  ],
+  "original_source24_count": 24,
+  "old_three_replacement_scope_preserved": true,
+  "unchanged_test_dependencies": {
+    "research_proposal_interface.py": {
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941,
+      "role": "test_only_not_production_closure"
+    },
+    "research_development_supply_contract.py": {
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413,
+      "role": "test_only_not_production_closure"
+    },
+    "research_development_material_reopen.py": {
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962,
+      "role": "test_only_not_production_closure"
+    },
+    "research_development_publication.py": {
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "size_bytes": 21362,
+      "role": "test_only_not_production_closure"
+    },
+    "research_material_projection.py": {
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893,
+      "role": "test_only_not_production_closure"
+    }
+  },
+  "controller_reused": "research_program_controller.program_runtime + canonical_program_rows",
+  "controller_readonly_source_sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+  "controller_test_mode": "EXPLICIT_SYNTHETIC_DOUBLE",
+  "production_execution": false,
+  "actual_model_routing": "NOT_EXPOSED"
+}

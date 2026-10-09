@@ -1,0 +1,48 @@
+{
+  "command": "python -I -B tests/test_historical_parent.py",
+  "exit_code": 0,
+  "tests": 21,
+  "python": "3.12.14",
+  "shell": "bash",
+  "cwd": "/workspace/source24-historical-parent-r1-20261009/delivery",
+  "production_execution": false,
+  "real_controller_calls": 0,
+  "provider_calls": 0,
+  "sdk_sessions": 0,
+  "old001_replay": "NOT_RUN",
+  "new_policy_real_admission": "NOT_RUN",
+  "existing_functions_changed": [
+    "validate_request",
+    "observer_candidate"
+  ],
+  "compact_context_ast_unchanged": true,
+  "first_fixture_failures": [
+    {
+      "attempt": 1,
+      "exit": 1,
+      "errors": 4,
+      "cause": "missing synthetic informative_pairs"
+    },
+    {
+      "attempt": 2,
+      "exit": 1,
+      "errors": 1,
+      "failures": 1,
+      "cause": "missing synthetic feature scope fields"
+    },
+    {
+      "attempt": 3,
+      "exit": 1,
+      "failures": 1,
+      "cause": "source ID assertion exposed omitted display identity; added exact parent_program_id"
+    }
+  ],
+  "last_20_test_attempt": {
+    "attempt": 4,
+    "exit": 0
+  },
+  "last_21_test_attempt": {
+    "attempt": 5,
+    "exit": 0
+  }
+}

@@ -1,0 +1,25 @@
+test_actual_build_request_keeps_48_ohlcv_and_features (__main__.HistoricalParent.test_actual_build_request_keeps_48_ohlcv_and_features) ... ok
+test_callsite_hooks_are_in_actual_functions (__main__.HistoricalParent.test_callsite_hooks_are_in_actual_functions) ... ok
+test_evidence_hash_drift_rejected (__main__.HistoricalParent.test_evidence_hash_drift_rejected) ... ok
+test_evidence_not_consumed_rejected (__main__.HistoricalParent.test_evidence_not_consumed_rejected) ... ok
+test_explicit_history_and_latest_are_distinct (__main__.HistoricalParent.test_explicit_history_and_latest_are_distinct) ... ok
+test_latest_failure_facts_cannot_be_replaced (__main__.HistoricalParent.test_latest_failure_facts_cannot_be_replaced) ... ok
+test_latest_pointer_change_rejected (__main__.HistoricalParent.test_latest_pointer_change_rejected) ... ok
+test_malformed_present_selection_does_not_fallback (__main__.HistoricalParent.test_malformed_present_selection_does_not_fallback) ... ok
+test_mapped_late_task_drift_rejected (__main__.HistoricalParent.test_mapped_late_task_drift_rejected) ... ok
+test_material_different_parent_rejected (__main__.HistoricalParent.test_material_different_parent_rejected) ... ok
+test_multibyte_oversize_real_builder_rejects (__main__.HistoricalParent.test_multibyte_oversize_real_builder_rejects) ... ok
+test_no_selection_exact_old_context_and_no_controller (__main__.HistoricalParent.test_no_selection_exact_old_context_and_no_controller) ... ok
+test_old_publication_alias_is_reproducible_and_predispatch_held (__main__.HistoricalParent.test_old_publication_alias_is_reproducible_and_predispatch_held) ... ok
+test_optional_bytes_is_checked_not_dropped (__main__.HistoricalParent.test_optional_bytes_is_checked_not_dropped) ... ok
+test_policy_sequence_and_sample_are_bound (__main__.HistoricalParent.test_policy_sequence_and_sample_are_bound) ... ok
+test_relation_and_lineage_mismatch_rejected (__main__.HistoricalParent.test_relation_and_lineage_mismatch_rejected) ... ok
+test_symlink_reference_rejected (__main__.HistoricalParent.test_symlink_reference_rejected) ... ok
+test_unregistered_history_rejected (__main__.HistoricalParent.test_unregistered_history_rejected) ... ok
+test_wrong_claim_rejected (__main__.HistoricalParent.test_wrong_claim_rejected) ... ok
+test_wrong_lineage_rejected (__main__.HistoricalParent.test_wrong_lineage_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.093s
+
+OK

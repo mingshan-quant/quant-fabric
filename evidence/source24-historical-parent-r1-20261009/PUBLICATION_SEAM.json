@@ -1,0 +1,20 @@
+{
+  "schema_version": "historical_parent_publication_seam_design_v1",
+  "implementation_status": "NOT_IMPLEMENTED_OUTSIDE_ORIGINAL_THREE_SOURCE_REPLACEMENTS",
+  "current_publication_sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+  "required_affected_source": "research_development_publication.py",
+  "economic_parent_reads": ["parent_context", "template_for_parent"],
+  "required_new_parent_reference": "request.context.historical_parent.parent_program after actual selection/context verification",
+  "registry_cas_reference_unchanged": "request.predecessor_program (actual latest enabled ref)",
+  "no_selection_behavior": "exact legacy parent reference and CAS",
+  "additional_required_checks": [
+    "verify historical context through actual governed policy/controller before materialization",
+    "bind cached compatible-parent template custody to exact selected task and request",
+    "validate improvement lineage against actual selected parent task",
+    "keep predecessor quiescence, immutable publication plan and actual registry CAS on latest",
+    "new affected-source qualification, never reuse old Source24 acceptance"
+  ],
+  "r1_predispatch_behavior": "positive economic cap => historical_parent:publication_consumer_contract_required",
+  "future_signature_required_to_build_or_review": false,
+  "production_execution": false
+}
