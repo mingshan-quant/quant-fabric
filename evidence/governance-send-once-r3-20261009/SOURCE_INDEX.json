@@ -1,0 +1,76 @@
+{
+  "schema": "qf_governance_same_approval_wire_custody_r3",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime_closure": [
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/byte_bpe_bound.py",
+      "sha256": "496fb324c2b53dc487946f83854ae88e22f99d26b5c77cb882c9ff13f987d314",
+      "size_bytes": 5796,
+      "original_commit": "47af50f0b5eb7eb75a9defcecf2fcc22f21b033b",
+      "original_path": "evidence/governance-send-once-r2-20261009/runtime/byte_bpe_bound.py",
+      "original_sha256": "496fb324c2b53dc487946f83854ae88e22f99d26b5c77cb882c9ff13f987d314",
+      "byte_changed": false
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/native_governance_once.py",
+      "sha256": "a236c02ffd6a9bf86ac05bcb7b515767eb725b90e1cd643343bc2b2cc8b2c02c",
+      "size_bytes": 5763,
+      "original_commit": "47af50f0b5eb7eb75a9defcecf2fcc22f21b033b",
+      "original_path": "evidence/governance-send-once-r2-20261009/runtime/native_governance_once.py",
+      "original_sha256": "5284524e703e4cf3531d481f6c314edd38257838848e88133cb1404666b43b30",
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/offpeak_send_once.py",
+      "sha256": "c7c7b199f3a827eaba5412b646182eff99fe17d776e1d901a207a21f499223ae",
+      "size_bytes": 14615,
+      "original_commit": "47af50f0b5eb7eb75a9defcecf2fcc22f21b033b",
+      "original_path": "evidence/governance-send-once-r2-20261009/runtime/offpeak_send_once.py",
+      "original_sha256": "b59330f1b40283b9cdf0be5c9b17ec290e8e952d22c3fb4c088934d30f031038",
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/outbound_budget_20261005.py",
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "size_bytes": 6664,
+      "original_commit": "47af50f0b5eb7eb75a9defcecf2fcc22f21b033b",
+      "original_path": "evidence/governance-send-once-r2-20261009/runtime/outbound_budget_20261005.py",
+      "original_sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "byte_changed": false
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/sdk_once_policy.py",
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "size_bytes": 3393,
+      "original_commit": "47af50f0b5eb7eb75a9defcecf2fcc22f21b033b",
+      "original_path": "evidence/governance-send-once-r2-20261009/runtime/sdk_once_policy.py",
+      "original_sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "byte_changed": false
+    }
+  ],
+  "same_state_directory": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/offpeak-owner-0745",
+  "new_approval": false,
+  "approval_source_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "owner_recorded_utc": "2026-10-08T23:45:34Z",
+  "owner_expires_utc": "2026-10-10T00:00:00Z",
+  "main_source_commit": "b62d1d86cdd63b70e4ffef3ad41fed0c588a14af",
+  "main_sources_read": [
+    "evidence/factory-governance-20261009/OWNER_LIMITED_GOVERNANCE_APPROVAL.json",
+    "evidence/factory-governance-20261009/OWNER_APPROVAL_RECEPTION.json",
+    "evidence/factory-governance-20261009/ACCOUNT_CURRENCY_READBACK.json",
+    "evidence/factory-governance-20261009/NATIVE003_SOURCE_INDEX.json",
+    "evidence/factory-governance-20261009/MODEL_ACTUAL.json"
+  ],
+  "own_private_successor": {
+    "payload": "94774aa73f5d640bf8eb246d9e78ea206644cb93",
+    "metadata": "aa8503434c285cd9eddc09ecf7cec4f324af9daa",
+    "changed": false
+  },
+  "model_configuration_authenticated": false,
+  "complete_api_render_verified": false,
+  "native_wire_observed": false,
+  "paid_model_calls": 0,
+  "hf403": "STOPPED_NO_RETRY_NO_ALTERNATE_ROUTE",
+  "routing": "NOT_EXPOSED",
+  "production_execution": false
+}

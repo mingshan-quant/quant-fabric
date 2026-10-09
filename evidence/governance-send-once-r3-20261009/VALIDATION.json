@@ -1,0 +1,35 @@
+{
+  "schema": "qf_wire_custody_r3_validation",
+  "command": "python -B -m unittest discover -s delivery/tests -p 'test_*.py' -v",
+  "cwd": "/workspace/governance-send-once-r3-20261009",
+  "native_shell_chunk": "02acf6",
+  "exit_code": 0,
+  "tests": 11,
+  "new_affected_tests": 9,
+  "reused_httpx_tests": 2,
+  "output_sha256": "dfb73b8bd4434161def4c48c1492f2629cd4a7d7df2784750070b96c65d8288f",
+  "preceding_10_test_checkpoint": {
+    "native_shell_chunk": "dad86c",
+    "exit_code": 0,
+    "path": "native/tests.txt",
+    "preserved_locally": true
+  },
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "real_httpx_serialization": true,
+  "physical_transport_invocations": 0,
+  "actual_installed_sdk": "NOT_RUN",
+  "actual_provider": "NOT_RUN",
+  "formal_acceptance": false,
+  "actual_fee_micro_cny": null,
+  "financial_status": "HELD_MISSING_ACTUAL_FINAL_WIRE_AND_APPLICABLE_TOKENIZER_API_RENDER",
+  "inventory_initial_failure": {
+    "action": "python -B build_inventory.py",
+    "shell_chunk": "42a95c",
+    "exit_code": 1,
+    "error": "SyntaxError: unmatched ')' at line44",
+    "delivery_inventory_generated": false,
+    "correction": "remove one unmatched closing parenthesis; no runtime source change"
+  }
+}

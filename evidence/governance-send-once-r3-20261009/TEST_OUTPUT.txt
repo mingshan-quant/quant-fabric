@@ -1,0 +1,16 @@
+test_post_serialization_hook_drift_is_rejected (test_final_wire.FinalWire.test_post_serialization_hook_drift_is_rejected) ... ok
+test_real_httpx_final_wire (test_final_wire.FinalWire.test_real_httpx_final_wire) ... ok
+test_actual_owner_start_and_expiry_fail_closed (test_owner_interval_capture.OwnerIntervalCapture.test_actual_owner_start_and_expiry_fail_closed) ... ok
+test_complete_adjacent_entry_uses_new_pin_and_holds_before_sdk (test_owner_interval_capture.OwnerIntervalCapture.test_complete_adjacent_entry_uses_new_pin_and_holds_before_sdk) ... ok
+test_complete_final_bytes_not_reserialized_body (test_owner_interval_capture.OwnerIntervalCapture.test_complete_final_bytes_not_reserialized_body) ... ok
+test_execution_at_peak_still_held_no_reservation_and_charge_not_zero (test_owner_interval_capture.OwnerIntervalCapture.test_execution_at_peak_still_held_no_reservation_and_charge_not_zero) ... ok
+test_old_engineering_cutoff_not_owner_expiry_and_peak_not_discount (test_owner_interval_capture.OwnerIntervalCapture.test_old_engineering_cutoff_not_owner_expiry_and_peak_not_discount) ... ok
+test_qualification_drift_blocks_even_inspection_artifact (test_owner_interval_capture.OwnerIntervalCapture.test_qualification_drift_blocks_even_inspection_artifact) ... ok
+test_replay_exclusive_and_original_not_overwritten (test_owner_interval_capture.OwnerIntervalCapture.test_replay_exclusive_and_original_not_overwritten) ... ok
+test_unsupported_sdk_shape_original_preserved_before_refusal (test_owner_interval_capture.OwnerIntervalCapture.test_unsupported_sdk_shape_original_preserved_before_refusal) ... ok
+test_wrong_route_or_oversize_not_captured (test_owner_interval_capture.OwnerIntervalCapture.test_wrong_route_or_oversize_not_captured) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.396s
+
+OK
