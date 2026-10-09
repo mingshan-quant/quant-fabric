@@ -1,0 +1,16 @@
+{
+  "schema": "qf_observed_pre_intent_refusal_v1",
+  "task_id": "qf-worker166-D-readonly-20261010-001",
+  "review_sha256": "f8767fa0619b6c945afbaff84a0e5f61fdc53c26f6c4df42a1314550f847fee8",
+  "operation": "d_once.py --mode dryrun",
+  "tool_chunk_id": "77b016",
+  "exit_code": 1,
+  "exception_class": "ValueError",
+  "exception_reason": "worker_busy_no_intent",
+  "stack": ["main", "invoke:sample=snapshot(common)", "snapshot:identity=fresh(node)", "fresh:worker_busy_no_intent"],
+  "observed_after_activation": "9a87935346a64cbb942c105d82899034",
+  "instruction": "Preserve this refusal. Reconcile exact original task and absence of attempt files before continuing after fresh idle convergence; do not retry an intent or alter the gate.",
+  "new_Provider_calls": 0,
+  "new_economic_results": 0,
+  "raw_command_transcript": "original Codex tool result chunk 77b016; this JSON is a faithful selected diagnostic, not a fabricated native receipt"
+}

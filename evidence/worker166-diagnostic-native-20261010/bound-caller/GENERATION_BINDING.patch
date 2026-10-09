@@ -1,0 +1,29 @@
+--- unbound/d_once.py
++++ bound/d_once.py
+@@ -25,7 +25,7 @@
+ SOURCE = 'codex-worker166-D-readonly-20261010'
+ INPUT = 'INPUT.json'
+ VERSION = '1.1.23.166'
+-GENERATION = None
++GENERATION = '9a87935346a64cbb942c105d82899034'
+ PACKAGE = '14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e'
+ WORKER_SOURCE = '418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5'
+ MANIFEST_RAW = 'b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96'
+--- unbound/DEPENDENCIES.json
++++ bound/DEPENDENCIES.json
+@@ -12,6 +12,13 @@
+   "frozen_seed_sha256": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51",
+   "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+   "no_new_grant": true,
+-  "fixed_generation": null,
+-  "readiness": "NOT_READY_GENERATION"
++  "fixed_generation": "9a87935346a64cbb942c105d82899034",
++  "readiness": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
++  "generation_binding_source": {
++    "original_path": "WORKER166_ACTUAL_20261009T165435Z.json",
++    "bytes": 54494,
++    "sha256": "302da2e8c0b5dd8ded5f1a61eb98de7d23b85ce775ffbf29e98529f94a712237",
++    "local_copy": "ACTIVATION_ORIGINAL.json",
++    "activation_commit": 6853
++  }
+ }

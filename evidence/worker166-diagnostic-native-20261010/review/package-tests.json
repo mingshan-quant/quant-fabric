@@ -1,0 +1,39 @@
+{
+  "author_assembly_tests": 4,
+  "independent_tests": 2,
+  "tests_run": 6,
+  "success": true,
+  "failures": 0,
+  "errors": 0,
+  "independent_cases": [
+    {
+      "case": "archive_structure_metadata_pins",
+      "members": 88,
+      "unsafe_or_duplicate_members": 0,
+      "unchanged_members": 86,
+      "pin_delta_paths": [
+        "/params/D_readonly_bundle_ref/manifest_identity_hash",
+        "/params/D_readonly_bundle_ref/package_hash",
+        "/params/D_readonly_bundle_ref/source_hash",
+        "/params/D_readonly_bundle_ref/worker_version",
+        "/require_worker_version",
+        "/status"
+      ],
+      "generation": "UNKNOWN_NOT_GRANTED"
+    },
+    {
+      "case": "new_binding_accepted_old_binding_and_byte_tamper_refused",
+      "fixture_identity_only": true,
+      "negative_cases": 3
+    }
+  ],
+  "blocked_attempts": [],
+  "source_diagnostic_8_tests_rerun": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "native_Worker_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "native_Windows_execution": false,
+  "publisher_reviewed_here": false
+}

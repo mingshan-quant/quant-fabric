@@ -1,0 +1,58 @@
+{
+  "affected_author_tests": 5,
+  "independent_tests": 3,
+  "tests_run": 8,
+  "success": true,
+  "failures": 0,
+  "errors": 0,
+  "author_delta_records": {
+    "candidate_ast": {
+      "existing_helpers_identical": true,
+      "all_original_run_statements_unchanged_in_order": true,
+      "runtime_child_entry_unchanged": true
+    },
+    "candidate_stage_wiring": {
+      "cases": 15,
+      "all_pass": true,
+      "actual_sampler_or_processes_executed": false,
+      "failure_envelope_bytes_lt": 1024,
+      "original_submit_bound_passed": true,
+      "no_retry": true
+    },
+    "candidate_success": {
+      "original_result_equal_except_fixture_clocks": true,
+      "no_new_budget_or_runtime_acceptance": true
+    },
+    "original_dispatch_preserves_candidate_diagnostics": true
+  },
+  "independent_cases": [
+    {
+      "case": "180_static_codes_exactly_from_7_pinned_sources",
+      "pass": true
+    },
+    {
+      "case": "7_secret_or_nonexact_exception_forms",
+      "pass": true,
+      "unknown_code_with_stage_preserved": true,
+      "str_exception_calls": 0
+    },
+    {
+      "case": "original_submit_result_and_lifecycle_wire",
+      "payloads": 181,
+      "max_full_UTF8_payload_bytes": 1166,
+      "bound_bytes": 524288,
+      "original_autonomy_fields_included": true,
+      "client_open": "IN_MEMORY_FIXTURE_ONLY",
+      "real_transport_or_retry_exercised": false
+    }
+  ],
+  "blocked_attempts": [],
+  "prior_165_full_suite_rerun": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "native_sampler_calls": 0,
+  "native_Windows_execution": false,
+  "new_package_or_release": false
+}

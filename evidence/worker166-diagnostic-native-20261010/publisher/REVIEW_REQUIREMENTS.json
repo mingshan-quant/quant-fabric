@@ -1,0 +1,16 @@
+{
+  "status": "ACTUAL_INDEPENDENT_REVIEW_REQUIRED_NOT_CREATED",
+  "scope": "native_D_readonly_bootstrap_only",
+  "publisher_sha256": "61fe2dda49144c5fdac1a72bfbbd6da77eee3790e16e522fb2057c2c42a266d1",
+  "candidate_manifest_sha256": "d97b11f095c517fd3b673b5c12db922f85379e461adca3bb8ec197492fb76e78",
+  "fixed_source_review_input_manifest_sha256": "e320009b94734422dd4396715817d61da37ec6730d7291146aadffa0e6672d3d",
+  "required_files": [
+    "review/results.json",
+    "review/bootstrap-results.json"
+  ],
+  "binding_contract": "Unchanged165 review_binding() predicate; migrate only166 package/source/publisher hashes",
+  "not_future_Windows_or_D_budget_qualification": true,
+  "Hermes_signature": false,
+  "resource_grant": false,
+  "Provider_authorized": false
+}

@@ -1,0 +1,56 @@
+{
+  "status": "LOCAL166_DELIVERY_FIXED_PENDING_ACTUAL_INDEPENDENT_REVIEW_AND_ACTIVATION",
+  "package": {
+    "status": "FIXED166_DIAGNOSTIC_CANDIDATE_NOT_PUBLISHED",
+    "package_sha256": "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+    "package_bytes": 1751623,
+    "manifest_sha256": "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96",
+    "manifest_identity_hash": "cdd67c19c0cdf0c8e3452ec50a63c7cc7281701c4c4a05a2372b3cb2b7b8531e",
+    "source_hash": "418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5",
+    "bootstrap_sha256": "24be3c17212570ac58c8d8566290ee1627b6f52d733251c268653858ac71d029",
+    "diagnostic_pins_sha256": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51",
+    "descriptor_sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589",
+    "policy_sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+    "member_count": 88,
+    "changed_members": [
+      "local_worker_client.py",
+      "qf_d_readonly_bootstrap.py"
+    ],
+    "added_members": [],
+    "removed_members": [],
+    "unchanged_members": 86,
+    "readonly_closure_bytes": 1154237,
+    "base165_package_sha256": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+    "base165_manifest_sha256": "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba",
+    "base165_builder_sha256": "1516510606cd0d012f15c55e6e1c7cde5677a91d4723defd609daa51a7e50520",
+    "fixed_diagnostic_manifest_sha256": "e320009b94734422dd4396715817d61da37ec6730d7291146aadffa0e6672d3d",
+    "generation": null,
+    "published_or_installed": false,
+    "Provider_calls": 0,
+    "scope_policy_descriptor_timezone_unchanged": true,
+    "DSH_Cloud_source_changed": false
+  },
+  "package_candidate_manifest_sha256": "d97b11f095c517fd3b673b5c12db922f85379e461adca3bb8ec197492fb76e78",
+  "publisher_sha256": "61fe2dda49144c5fdac1a72bfbbd6da77eee3790e16e522fb2057c2c42a266d1",
+  "publisher_tests": [
+    {
+      "script": "tests/test_publisher166.py",
+      "tests": 17,
+      "returncode": 0,
+      "stdout_sha256": "2f70ae5d63fe813759972b68153182b12689b8a5af6871101c7dd3bcd48615c9",
+      "stderr_sha256": "e76baaada0eace03f4bb209f6e3fd07ee1430e236f1ed78c1742a9fd572f2051"
+    }
+  ],
+  "caller": {
+    "task_id": "qf-worker166-D-readonly-20261010-001",
+    "caller_sha256": "164ab7e97eb33afe0b3b7cee55bbcac51c5212372f29643b6357924702ec3360",
+    "input_sha256": "bc2956b3de591e9ecf8cbff549931b438e0bd592a476edd41a79488da1fc7e0a",
+    "seed_sha256": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51",
+    "generation": null,
+    "status": "NOT_READY_GENERATION"
+  },
+  "caller_manifest_sha256": "cba6f98c4e1dd897b13b98651e2540d6f45c74ae9798c7faabc3b45736692679",
+  "production_writes": 0,
+  "Provider_calls": 0,
+  "publication_or_dispatch": false
+}

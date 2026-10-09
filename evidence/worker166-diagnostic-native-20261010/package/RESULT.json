@@ -1,0 +1,17 @@
+{
+  "status": "AUTHOR_ASSEMBLY_PASS_NOT_PUBLISHED",
+  "tests": [
+    {
+      "script": "test_package.py",
+      "tests": 4,
+      "returncode": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "1e6d9541748e1bcb745df1d4ca03a042c5ebe90ebb3cc95cae83ef50e77d0214"
+    }
+  ],
+  "reused_fixed_bootstrap_tests": 11,
+  "fixed_bootstrap_tests_rerun": false,
+  "independent_review": "NOT_CLAIMED",
+  "production_actions": 0,
+  "Provider_calls": 0
+}

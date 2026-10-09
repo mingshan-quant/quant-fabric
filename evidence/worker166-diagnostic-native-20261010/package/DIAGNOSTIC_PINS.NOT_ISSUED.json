@@ -1,0 +1,29 @@
+{
+  "status": "PINS_ONLY_NOT_ISSUED_UNKNOWN_GENERATION",
+  "task_type": "worker_system_observability",
+  "target_node": "local-01",
+  "require_worker_version": "1.1.23.166",
+  "params": {
+    "D_storage_readonly": "worker_D_local_facts_r2",
+    "read_only": true,
+    "no_model_call": true,
+    "live_forbidden": true,
+    "deploy_forbidden": true,
+    "research_only": true,
+    "D_readonly_bundle_ref": {
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "worker_version": "1.1.23.166",
+      "package_hash": "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+      "source_hash": "418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5",
+      "manifest_identity_hash": "cdd67c19c0cdf0c8e3452ec50a63c7cc7281701c4c4a05a2372b3cb2b7b8531e",
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      }
+    }
+  }
+}

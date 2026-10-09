@@ -1,0 +1,96 @@
+--- adopted165_r3/d_once.py
++++ unbound166/d_once.py
+@@ -1,4 +1,4 @@
+-"""Fixed165 D-only observation intake. Main runs on Hub after independent review.
++"""Fixed166 D-only observation intake. Main runs on Hub after independent review.
+ 
+ No dispatch on import. Reuses pinned original bootstrap, owner/scope, CLI,
+ response validator and bounded canonical/evidence reader; no scheduler or SDK.
+@@ -19,22 +19,22 @@
+ 
+ sys.dont_write_bytecode = True
+ ROOT = Path('/opt/quant-fabric')
+-BASE = ROOT / '04_reports/governance-receiving-20261009-r1/budget100-20261009/worker165-d-once'
++BASE = ROOT / '04_reports/governance-receiving-20261009-r1/budget100-20261009/worker166-d-once'
+ OLD = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate'
+-TASK = 'qf-worker165-D-readonly-20261009-001'
+-SOURCE = 'codex-worker165-D-readonly-20261009'
++TASK = 'qf-worker166-D-readonly-20261010-001'
++SOURCE = 'codex-worker166-D-readonly-20261010'
+ INPUT = 'INPUT.json'
+-VERSION = '1.1.23.165'
+-GENERATION = 'ecc31737e15047e3b30515d6ea3a8657'
+-PACKAGE = '7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3'
+-WORKER_SOURCE = 'a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6'
+-MANIFEST_RAW = '07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba'
+-MANIFEST_ID = 'ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd'
++VERSION = '1.1.23.166'
++GENERATION = None
++PACKAGE = '14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e'
++WORKER_SOURCE = '418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5'
++MANIFEST_RAW = 'b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96'
++MANIFEST_ID = 'cdd67c19c0cdf0c8e3452ec50a63c7cc7281701c4c4a05a2372b3cb2b7b8531e'
+ COMMON_SHA = '4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb'
+ PROFILE_SHA = 'bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995'
+ COLLECTOR_SHA = '1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549'
+ GATE_SHA = 'e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87'
+-SEED_SHA = '2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230'
++SEED_SHA = '0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51'
+ BUILDER = '019e40ff-ce83-7791-9a83-5768cfa08586'
+ sha = lambda raw: hashlib.sha256(raw).hexdigest()
+ encode = lambda value: (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode()
+@@ -50,14 +50,14 @@
+     # the changed caller hash. No environment/CLI generation override exists.
+     need(isinstance(GENERATION, str) and len(GENERATION) == 32
+          and all(ch in '0123456789abcdef' for ch in GENERATION)
+-         and GENERATION != '6394497aa9ea43a284bc9cf375392ead',
++         and GENERATION not in {'6394497aa9ea43a284bc9cf375392ead', 'ecc31737e15047e3b30515d6ea3a8657'},
+          'NOT_READY_GENERATION')
+ 
+ 
+ def original_common():
+     path = OLD / 'maintenance010_common.py'
+     need(sha(path.read_bytes()) == COMMON_SHA, 'original_common_identity')
+-    spec = importlib.util.spec_from_file_location('d165_original_common', path)
++    spec = importlib.util.spec_from_file_location('d166_original_common', path)
+     common = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(common)
+     common.TASK = TASK  # Process-local reader selector, never edit original010.
+@@ -94,7 +94,7 @@
+     when = datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
+     need(when.tzinfo is not None and 0 <= (now-when).total_seconds() < 120, 'worker_not_fresh')
+     need(node.get('worker_version') == VERSION and node.get('package_hash') == PACKAGE
+-         and node.get('runtime_source_hash') == WORKER_SOURCE, 'worker165_identity')
++         and node.get('runtime_source_hash') == WORKER_SOURCE, 'worker166_identity')
+     if require_manifest:
+         need(node.get('manifest_identity_hash') == MANIFEST_ID, 'worker_manifest_identity')
+     need(node.get('runtime_instance_id') == GENERATION
+@@ -131,7 +131,7 @@
+     need(when.tzinfo is not None and 0 <= (datetime.now(timezone.utc)-when).total_seconds() < 300,
+          'durable_not_fresh')
+     gate_path = ROOT/'10_scripts/worker_dispatch_gate.py'
+-    gate = types.ModuleType('original_worker165_gate')
++    gate = types.ModuleType('original_worker166_gate')
+     gate.__file__ = str(gate_path)
+     exec(compile(common.pinned(gate_path, GATE_SHA), str(gate_path), 'exec'), gate.__dict__)
+     decision = gate.evaluate_worker_dispatch('local-01', required_version=VERSION,
+@@ -213,7 +213,7 @@
+ def validate_material(common, review_sha):
+     require_generation()
+     review = json.loads(common.pinned(BASE/'REVIEW.json', review_sha))
+-    need(review.get('verdict') == 'QUALIFIED_EXACT_WORKER165_D_READONLY_ONCE'
++    need(review.get('verdict') == 'QUALIFIED_EXACT_WORKER166_D_READONLY_ONCE'
+          and review.get('task_id') == TASK and review.get('blocking_findings') == [], 'independent_review_required')
+     need(isinstance(review.get('reviewer_thread_id'), str)
+          and review['reviewer_thread_id'] not in ('', BUILDER), 'independent_reviewer_required')
+--- adopted165_r3/collect.py
++++ unbound166/collect.py
+@@ -46,7 +46,7 @@
+     finally:
+         db.close()
+     reports = readers['evidence'](rows)
+-    return {'schema': 'qf_worker165_D_once_readonly_collect_v1', 'task_id': d.TASK,
++    return {'schema': 'qf_worker166_D_once_readonly_collect_v1', 'task_id': d.TASK,
+         'observed_utc': common.utc(), 'intent_sha256': intent_sha, 'canonical_floor': floor,
+         'canonical_ceiling': end, 'rows': rows, 'reports': reports, 'ingestions': ingestions,
+         'reconciliation': 'EXACT_INGEST_FOUND' if ingestions else 'NOT_FOUND_NOT_PROOF_OF_NO_EFFECT',

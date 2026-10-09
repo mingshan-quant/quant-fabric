@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-10 01:12：166诊断已实际采用，D临时目录前置被准确定位
+
+Worker166于00:53:43由原更新链自然SYSTEM启动，generation `9a87935346a64cbb942c105d82899034`，包`14d63993`、源码`418bd328`；治理/认证/租约检查均有原结果。01:03:05唯一D只读任务登记6875、claim6877、failed6878；回传明确为`D_TEMP / actual_D_temp_absent_no_C_fallback`，采样未开始。原policy指定的`D:\quant-fabric\workers\local-01\temp`没有通过目录存在检查，尚未区分不存在与非目录对象，不把D整盘认定故障。原165失败及本次门前busy拒绝保留，不重派001/维护010。
+
+源/包/发布器/实际generation绑定均有非作者限定独核，原生结果另核`d41fff59`；这不是Hermes研究接受或资源登记。原Hub终态消费者6879释放了残留current_task，没有伪装采样成功。Main/Huygens接必要目录维护的最小接线，仍须保持明确写范围、真实目录身份、恢复和独核，不借只读任务副作用写入，也不迁移无关治理平台。
+
+原Cloud材料R1/parent R4的Hub有效范围复用。DSH/profile入口和R6完整发布仍由原Cloud负责；任务最后idle，Git仍fcc70ca，native发送UNKNOWN，未发现能让Owner响应的精确审批对象。新增经济0、FT正式仍2026.8/D2026.9候选，D业务日增长UNKNOWN，条件分配和自动研究后继未成立。完整任务100元共享帽不重置，本段无新Provider调用；Codex订阅的现金归因未暴露。详见[166真实采用与目录断点](../evidence/worker166-diagnostic-native-20261010/README.md)。旧知识读回不代本段新覆盖，新的01/Obsidian分别留证。
+
 ## 2026-10-10 00:26：Worker165已采用，查重修复实际生效，D诊断仍失败
 
 原更新链已将165包7206d08b投产，SYSTEM实际generation ecc31737，原治理/认证/租约canary有回传。原只读D任务001经修复后的Hub准入登记6844、唯一claim6846、失败6847；ValueError的code/stage被旧捕获丢失，未形成D采样。不得将版本采用、SQL修复或工程失败当经济结果；旧164/165失败均保留，不重派001/维护010。

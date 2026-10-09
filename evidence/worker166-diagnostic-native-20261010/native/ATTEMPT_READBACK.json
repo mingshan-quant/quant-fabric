@@ -1,0 +1,42 @@
+[
+  {
+    "name": "dryrun.intent.json",
+    "bytes": 3961,
+    "sha256": "3a1533dfc15debb666192727f128a1ae62e1c89e6009d591085376bf81247ab7"
+  },
+  {
+    "name": "dryrun.result.json",
+    "bytes": 552,
+    "sha256": "73add45005ecedc6e8354e320f87b2970233ec371d8c7b2cac09325dc21ac1e1"
+  },
+  {
+    "name": "dryrun.stdout",
+    "bytes": 2332,
+    "sha256": "0a55f1856b738c17b0b411ef9a5b28c1efff14ca0829fd34a4e8964e83b90416"
+  },
+  {
+    "name": "dryrun.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "ingest.intent.json",
+    "bytes": 3961,
+    "sha256": "880fc92ce9e40b1a2f8b58497306b34cbd73aa9eb5f941adcfa54c451db33db2"
+  },
+  {
+    "name": "ingest.result.json",
+    "bytes": 552,
+    "sha256": "f12c819d06a6a62c691e7de93da6ff69a39097aaf9cfd22085052ccd59741c42"
+  },
+  {
+    "name": "ingest.stdout",
+    "bytes": 3075,
+    "sha256": "0ab2af693f3c71237b3bd5e50de1f17436df48f8565bfc5f6aedd69be4b9d68b"
+  },
+  {
+    "name": "ingest.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "tests": 6,
+  "passed": true,
+  "helper_main_called": false,
+  "binding_writer_called": false,
+  "actual166_receipt_consumed": false,
+  "bound_directory_created": false,
+  "Provider_calls": 0,
+  "production_actions": 0
+}

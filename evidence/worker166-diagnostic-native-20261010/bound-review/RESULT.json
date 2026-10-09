@@ -1,0 +1,59 @@
+{
+  "schema": "worker166_actual_bound_independent_result_v1",
+  "verdict": "QUALIFIED_EXACT_WORKER166_D_READONLY_ONCE",
+  "blocking_findings": [],
+  "REVIEW_sha256": "f8767fa0619b6c945afbaff84a0e5f61fdc53c26f6c4df42a1314550f847fee8",
+  "genuine_caller_validate_material_accepted": true,
+  "original_pin_reads": "MOCKED_NO_PRODUCTION",
+  "activation_verified": {
+    "generation": "9a87935346a64cbb942c105d82899034",
+    "runtime_pid": 8284,
+    "activation_commit": 6853,
+    "task_id": "worker-self-update-local-01-001-145",
+    "principal_reported": "SYSTEM",
+    "heartbeat_utc": "2026-10-09T16:53:49.394434+00:00",
+    "snapshot_not_live_dispatch_permission": true
+  },
+  "candidate_manifest_sha256": "1dcbbd14837eeb50a875095bc7d75bf1e8c448546285562311e8787c34f223af",
+  "verified_files": 28,
+  "verified_bytes": 159522,
+  "tests": {
+    "independent_tests": 3,
+    "tests_run": 3,
+    "success": true,
+    "failures": 0,
+    "errors": 0,
+    "cases": [
+      {
+        "case": "activation_wrong_process_nonce_task_checks_supervisor",
+        "negative_cases": 6
+      },
+      {
+        "case": "actual_activation_and_identity",
+        "generation": "9a87935346a64cbb942c105d82899034",
+        "runtime_pid": 8284,
+        "activation_commit": 6853,
+        "task_id": "worker-self-update-local-01-001-145",
+        "principal_reported": "SYSTEM",
+        "heartbeat_utc": "2026-10-09T16:53:49.394434+00:00",
+        "snapshot_not_live_dispatch_permission": true,
+        "fresh_checked_at": "RECORDED_TIME_ONLY"
+      },
+      {
+        "case": "bound_material_contract",
+        "old_source_hash_and_null_dependency_refused": true,
+        "original_pin_reads": "MOCKED_NOT_PRODUCTION"
+      }
+    ],
+    "blocked_attempts": [],
+    "full_suites_rerun": false,
+    "network_calls": 0,
+    "Provider_calls": 0,
+    "production_reads": 0,
+    "production_writes": 0,
+    "actual_CLI_calls": 0,
+    "current_idle_or_canary_qualification": "NOT_CHECKED"
+  },
+  "source_still_frozen": true,
+  "current_live_canary_idle_checked": false
+}

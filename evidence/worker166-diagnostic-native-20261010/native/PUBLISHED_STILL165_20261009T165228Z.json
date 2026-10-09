@@ -1,0 +1,30 @@
+{
+  "observed_utc": "2026-10-09T16:52:28.059022+00:00",
+  "publication_raw_utf8": "{\n  \"review_sha256\": \"1f3356a4ef71b92dde2e22f9f20a1b4c3d96863eceee71921ed88de52f1fa862\",\n  \"bootstrap_review_sha256\": \"8bbd4d1b5eb6520a5511e66c23afc288b89daf16b617036eda7294e879561652\",\n  \"publisher_sha256\": \"61fe2dda49144c5fdac1a72bfbbd6da77eee3790e16e522fb2057c2c42a266d1\",\n  \"binding_delta_manifest_sha256\": \"d97b11f095c517fd3b673b5c12db922f85379e461adca3bb8ec197492fb76e78\",\n  \"package_sha256\": \"14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e\",\n  \"manifest_sha256\": \"b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96\",\n  \"source_hash\": \"418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5\",\n  \"manifest_identity_hash\": \"cdd67c19c0cdf0c8e3452ec50a63c7cc7281701c4c4a05a2372b3cb2b7b8531e\",\n  \"preimage_package_sha256\": \"7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3\",\n  \"preimage_manifest_sha256\": \"07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba\",\n  \"scope\": \"native_D_readonly_bootstrap_only\",\n  \"formal_hermes_acceptance\": false,\n  \"research_default_switched\": false,\n  \"model_execution_authorized\": false,\n  \"freqtrade_switched\": false,\n  \"new_economic_results\": 0,\n  \"phase\": \"PUBLISHED_PENDING_NATIVE_ACTIVATION\",\n  \"started_utc\": \"2026-10-09T16:51:51.695828+00:00\",\n  \"baseline_generation\": \"ecc31737e15047e3b30515d6ea3a8657\",\n  \"baseline_heartbeat\": \"2026-10-09T16:51:18.655971+00:00\",\n  \"finished_utc\": \"2026-10-09T16:51:51.855968+00:00\"\n}\n",
+  "publication_sha256": "6686877206f4ba5b54c15ec19d419039695ab1aa02e44f33395765c533067557",
+  "worker": {
+    "timestamp": "2026-10-09T16:52:22.456970+00:00",
+    "last_seen": "2026-10-09T16:52:21.689077+00:00",
+    "worker_version": "1.1.23.165",
+    "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+    "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+    "runtime_source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+    "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+    "runtime_instance_id": "ecc31737e15047e3b30515d6ea3a8657",
+    "worker_generation": "ecc31737e15047e3b30515d6ea3a8657",
+    "runtime_pid": 7752,
+    "process_started_at": "2026-10-09T15:50:50.450880+00:00",
+    "activation_nonce": "7264cdb950fa4cb8867eb2c0ba76717f",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "current_claim_id": "",
+    "package_identity_status": "release_manifest_proof",
+    "canonical_authoritative": true,
+    "identity_conflict": false
+  },
+  "floor": 6848,
+  "ceiling": 6847,
+  "rows": [],
+  "readonly": true,
+  "new_tasks": 0
+}

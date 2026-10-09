@@ -1,0 +1,29 @@
+{
+  "affected_author_tests": 2,
+  "independent_tests": 2,
+  "tests_run": 4,
+  "success": true,
+  "failures": 0,
+  "errors": 0,
+  "cases": [
+    {
+      "case": "NULL_no_env_or_CLI_override",
+      "original_reads": 0,
+      "dispatch_calls": 0
+    },
+    {
+      "case": "new_task_exact_unprojected_duplicate_refused",
+      "old_failed165_and_other_ledger_not_task166_creation": true
+    }
+  ],
+  "blocked_attempts": [],
+  "prior_20_and_R3_9_full_tests_rerun": false,
+  "generation": null,
+  "dispatch_qualified": false,
+  "REVIEW_json_issued": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "actual_CLI_calls": 0
+}

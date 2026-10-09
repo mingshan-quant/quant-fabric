@@ -1,0 +1,45 @@
+{
+  "schema": "worker166_activation_binding_preparation_v1",
+  "files": [
+    {
+      "path": "HELPER_DELTA.patch",
+      "bytes": 19927,
+      "sha256": "822d06f6407d4c2cc7a90dadb441104586d2cb9c45504b0c69c7fa8ade747ec7"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 465,
+      "sha256": "6bd4755efd2d5fab2785f6eb71cf8f57312f89384b04b7228311bc826edd7a50"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 2665,
+      "sha256": "b757651280e9e717f297ebc743a3c8e12d1d862d14638296e1430194db15e0bc"
+    },
+    {
+      "path": "TEST_OUTPUT.txt",
+      "bytes": 958,
+      "sha256": "6ce8877d63b1ea36ebaa36072955f60be110807ba30d6ee5b1904ac344fd6806"
+    },
+    {
+      "path": "TEST_RESULT.json",
+      "bytes": 225,
+      "sha256": "89e155dd5e15fd2d92cf8b78ddd0da9641b0e6be1051f787cd8e62c47b14af50"
+    },
+    {
+      "path": "build_binding.py",
+      "bytes": 11494,
+      "sha256": "5a90f4ed4423370f07726b49c2ffe1d04a9a6ae8d9fc7ffb28554b10af6928f3"
+    },
+    {
+      "path": "freeze.py",
+      "bytes": 1793,
+      "sha256": "a6aef3eedc4e775bc46080ebe18adadd35b37bf84f963e4aa0ea01effd924588"
+    },
+    {
+      "path": "test_binding.py",
+      "bytes": 7947,
+      "sha256": "4efce1c5fa92087270302e32c60c7a81f23adca8ae15628e8b826264a69ff921"
+    }
+  ]
+}

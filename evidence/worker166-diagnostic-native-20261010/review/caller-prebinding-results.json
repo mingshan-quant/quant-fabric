@@ -1,0 +1,67 @@
+{
+  "schema": "worker166_D_once_prebinding_independent_review_v1",
+  "verdict": "LIMITED_GO_SOURCE_ONLY_NOT_READY_GENERATION",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "reviewed_at_utc": "2026-10-09T16:49:57.584448+00:00",
+  "task_id": "qf-worker166-D-readonly-20261010-001",
+  "candidate_manifest_sha256": "cba6f98c4e1dd897b13b98651e2540d6f45c74ae9798c7faabc3b45736692679",
+  "files": {
+    "d_once.py": "164ab7e97eb33afe0b3b7cee55bbcac51c5212372f29643b6357924702ec3360",
+    "collect.py": "656e4c10277381a999a60f2e579da574a531072de8f3f37aacc1db363c8c5022",
+    "INPUT.json": "bc2956b3de591e9ecf8cbff549931b438e0bd592a476edd41a79488da1fc7e0a",
+    "DEPENDENCIES.json": "8e0c711cbb4297ebc31648f7f047ac260edaba66fef9a1de3c25b404b456cd9b",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51",
+    "original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+  },
+  "blocking_source_findings": [],
+  "current_execution_blockers": [
+    "NOT_READY_GENERATION: GENERATION, dependencies and lineage intentionally null; real166 activation and separately frozen bound delta required."
+  ],
+  "generation": null,
+  "dispatch_qualified": false,
+  "executable_REVIEW_json_issued": false,
+  "tests": {
+    "affected_author": 2,
+    "independent": 2,
+    "total": 4,
+    "success": true,
+    "evidence": "TEST_RESULTS.json",
+    "sha256": "f898e575590a22005b67035ef1185ba4dff6659bb340e4d2fd3eb237e46e21ee"
+  },
+  "prior_reviews_reused": {
+    "caller20_result_sha256": "39befa1257aa0a250fb9145dccb1c76ce7018d6d3d332deefb4d66b81568e34e",
+    "R3_review_sha256": "0dfbe4e7ff77e73f24cd1e313188d04d2abd75f58bf071a0a95880cff5f6b9d6",
+    "166_package_review_sha256": "8bbd4d1b5eb6520a5511e66c23afc288b89daf16b617036eda7294e879561652",
+    "full_suites_rerun": false
+  },
+  "verified_delta": {
+    "changed_functions": [
+      "require_generation",
+      "original_common",
+      "fresh",
+      "snapshot",
+      "validate_material"
+    ],
+    "original_R3_exact_SQL_AST_identical": true,
+    "invoke_no_prior_main_exact_payload_original_response_AST_identical": true,
+    "collector_schema_label_only": true,
+    "no_full_suite_rerun": true
+  },
+  "original_entry_pins_unchanged": true,
+  "new_seed_package_bindings_verified": true,
+  "old165_failed_task_not_retried": true,
+  "remaining_minimal_step": "Main real166 activation -> author frozen generation-only bound successor -> narrow identity/provenance/source-hash review; no full re-audit required if no other change.",
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "Windows_execution": "NOT_TESTED",
+  "D_window_qualified": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "actual_CLI_calls": 0,
+  "candidate_modified": false
+}

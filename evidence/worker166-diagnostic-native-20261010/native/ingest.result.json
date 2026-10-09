@@ -1,0 +1,12 @@
+{
+  "task_id": "qf-worker166-D-readonly-20261010-001",
+  "mode": "ingest",
+  "review_sha256": "f8767fa0619b6c945afbaff84a0e5f61fdc53c26f6c4df42a1314550f847fee8",
+  "intent_sha256": "880fc92ce9e40b1a2f8b58497306b34cbd73aa9eb5f941adcfa54c451db33db2",
+  "state": "RETURNED_CONFIRMED",
+  "commit_seq": 6875,
+  "returncode": 0,
+  "stdout_sha256": "0ab2af693f3c71237b3bd5e50de1f17436df48f8565bfc5f6aedd69be4b9d68b",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "finished_utc": "2026-10-09T17:03:05.767665+00:00"
+}

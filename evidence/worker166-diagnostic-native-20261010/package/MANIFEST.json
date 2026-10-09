@@ -1,0 +1,72 @@
+{
+  "schema": "fixed_worker166_local_candidate_v1",
+  "files": [
+    {
+      "path": "AFFECTED_DELTA.patch",
+      "bytes": 15631,
+      "sha256": "1e029f7d51b455ab59910f932e4103d8407545899e7872d30e7f0440a9a36348"
+    },
+    {
+      "path": "BUILD_RESULT.json",
+      "bytes": 1603,
+      "sha256": "0ef2b43220fbe15d5e155e583bbd86898361e3ffebe37053a769bcbd6e807204"
+    },
+    {
+      "path": "DIAGNOSTIC_PINS.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 507,
+      "sha256": "120d71b1722a86efb3b989ba90dd76365d4128802467ec4da077c50ffcb455d5"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 735,
+      "sha256": "0d560714586ee2f4781e51aeb669ae94ffb1b8d7b213e3a17b59721a05d03ada"
+    },
+    {
+      "path": "build_candidate.py",
+      "bytes": 6426,
+      "sha256": "2f7d37b504d04be03b2966e735996d2edb79e28610472481665bee2cb640c686"
+    },
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.166.zip",
+      "bytes": 1751623,
+      "sha256": "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e"
+    },
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.166_manifest.json",
+      "bytes": 103392,
+      "sha256": "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+    },
+    {
+      "path": "runtime/local_worker_client.py",
+      "bytes": 682180,
+      "sha256": "418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5"
+    },
+    {
+      "path": "runtime/qf_d_readonly_bootstrap.py",
+      "bytes": 25699,
+      "sha256": "24be3c17212570ac58c8d8566290ee1627b6f52d733251c268653858ac71d029"
+    },
+    {
+      "path": "test_package.py",
+      "bytes": 5739,
+      "sha256": "2289a12b96f1a33fec5aef4131f6ef6dde22de8debe93261021bd010fe5c7096"
+    },
+    {
+      "path": "test_package.py.stderr",
+      "bytes": 644,
+      "sha256": "1e6d9541748e1bcb745df1d4ca03a042c5ebe90ebb3cc95cae83ef50e77d0214"
+    },
+    {
+      "path": "test_package.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "total_bytes": 2595319,
+  "file_count": 13
+}

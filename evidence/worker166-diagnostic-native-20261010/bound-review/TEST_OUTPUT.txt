@@ -1,0 +1,8 @@
+test_activation_process_nonce_task_checks_and_supervisor_negative (__main__.main.<locals>.Binding.test_activation_process_nonce_task_checks_and_supervisor_negative) ... ok
+test_actual_identity_and_recorded_time_freshness (__main__.main.<locals>.Binding.test_actual_identity_and_recorded_time_freshness) ... ok
+test_material_exact_bound_and_stale_hash_or_dependency_refused (__main__.main.<locals>.Binding.test_material_exact_bound_and_stale_hash_or_dependency_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.016s
+
+OK

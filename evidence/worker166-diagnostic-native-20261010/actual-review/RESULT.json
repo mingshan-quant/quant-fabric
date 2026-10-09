@@ -1,0 +1,115 @@
+{
+  "schema": "worker166_D_actual_independent_review_v1",
+  "verdict": "ACTUAL166_IDENTITY_VERIFIED_D_TEMP_HELD_NO_NATIVE_SAMPLE",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "reviewed_at_utc": "2026-10-09T17:09:26.883338+00:00",
+  "scope": "LOCAL_FIXED_RECEIPTS_AND_PRIOR_REVIEW_ONLY",
+  "task_id": "qf-worker166-D-readonly-20261010-001",
+  "fixed_generation": "9a87935346a64cbb942c105d82899034",
+  "review_scope_blocking_findings": [],
+  "actual_diagnostic_failure": {
+    "status": "failed",
+    "commit_seq": 6878,
+    "result_id": "result:175bbc06465fec7dfe230786d9fcecf4f4fa02b193bfeb7ac9ebd238b194dbf0",
+    "summary": "D_readonly_bootstrap_held",
+    "failure_stage": "D_TEMP",
+    "failure_reason": "actual_D_temp_absent_no_C_fallback",
+    "exception_class": "ValueError",
+    "native_sample_attempted": false,
+    "engine_started": false,
+    "admission_issued": false,
+    "automatic_retry": false,
+    "error_text_exported": false
+  },
+  "original_REVIEW": {
+    "path": "../worker166-d-once-bound-independent-review/REVIEW.json",
+    "sha256": "f8767fa0619b6c945afbaff84a0e5f61fdc53c26f6c4df42a1314550f847fee8",
+    "verdict": "QUALIFIED_EXACT_WORKER166_D_READONLY_ONCE",
+    "scope_reused_not_retested": true
+  },
+  "original_COLLECT": {
+    "path": "../worker166-D-actual/COLLECT_e47f2f192243be73afab828f1a6906ca190d0a3416a592fc3f6d237e1b44ae56.json",
+    "sha256": "e47f2f192243be73afab828f1a6906ca190d0a3416a592fc3f6d237e1b44ae56",
+    "bytes": 48225,
+    "canonical_floor": 6875,
+    "canonical_ceiling": 6880
+  },
+  "attempt_chain": {
+    "readback_path": "../worker166-D-actual/ATTEMPT_READBACK.json",
+    "original_files_verified": 8,
+    "dryrun": "RETURNED_CONFIRMED_NO_COMMIT",
+    "ingest": "RETURNED_CONFIRMED",
+    "ingest_commit": 6875,
+    "ingest_idempotent": false,
+    "claim_commit": 6877,
+    "claim_id": "52143fd3a6a945108b118f91b1a11a64",
+    "claim_projections": [
+      "claimed",
+      "running"
+    ],
+    "distinct_claims_in_bounded_receipt": 1,
+    "result_fence_status": "lease_fence_match",
+    "timestamps_utc": {
+      "dryrun_finished": "2026-10-09T17:02:52.816571+00:00",
+      "ingest_finished": "2026-10-09T17:03:05.767665+00:00",
+      "claimed": "2026-10-09T17:03:10.996392+00:00",
+      "failed": "2026-10-09T17:03:14.768503+00:00",
+      "release": "2026-10-09T17:03:23.296319+00:00"
+    }
+  },
+  "result_identity": {
+    "version": "1.1.23.166",
+    "runtime_and_input_and_prior_review_match": true,
+    "attestation_recorded_status": "VERIFIED",
+    "remote_attestation_recomputed": false
+  },
+  "Hub_terminal_release": {
+    "index_commit": 6879,
+    "task_projection_commit": 6880,
+    "sha256": "c7ba04d1ff1b94da48a3bb573df4f6c6d264da4777793506fc21e5405b8e740d",
+    "bytes": 1407,
+    "source": "cloud-hub-api",
+    "evidence_type": "current_task_terminal_release",
+    "truth_source": "failed_result",
+    "latest_task_status": "failed",
+    "has_sample_evidence": false,
+    "not_current_idle_permission": true
+  },
+  "semantic_limits": [
+    "Configured D TEMP Path.is_dir() returned false at reviewed source lines 336-340; does not establish that the entire D volume is absent or distinguish absent/non-directory/inaccessible.",
+    "native_sample_attempted=false is consistent with the guard before the call at lines 345-347. No D allocated-byte measurement, 06:00 baseline or 2GB window qualification was produced.",
+    "6879 is a Hub terminal-release receipt, not a native D sampling report. 6880 retains failed, same claim/result and has_evidence=false.",
+    "Generic next_action=retry_or_escalate_by_rule is not permission to redispatch; specific automatic_retry=false and collector no_redispatch_authorized=true remain controlling.",
+    "Original CLI capacity_admission is Hub storage admission, not Windows D measurement.",
+    "One ingest/claim is verified only within the supplied attempt originals and bounded 6875..6880 receipt; no all-history uniqueness or current live-state claim.",
+    "All seven projection hashes and declared hash links match. Original preprojection payload digest is not independently reconstructible after overwritten V8 metadata.",
+    "Provider/model identity remains missing/UNKNOWN in the result attestation; no model wire or global cost accounting audit is claimed."
+  ],
+  "checks": {
+    "receipt_consistency_checks": 60,
+    "failed_checks": [],
+    "fixture_tests_run": 0,
+    "full_suites_run": 0,
+    "evidence": "RECEIPT_CHECKS.json",
+    "originals_unchanged": true
+  },
+  "remaining_action": "Main may inspect the existing authorized D TEMP maintenance connection separately. This review does not authorize repair, retry, C fallback, publication or dispatch.",
+  "reviewer_activity": {
+    "network_calls": 0,
+    "SSH_calls": 0,
+    "Provider_calls": 0,
+    "production_reads": 0,
+    "production_writes": 0,
+    "new_tasks": 0,
+    "candidate_writes": 0
+  },
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "redispatch_001_authorized": false,
+  "C_fallback_authorized": false,
+  "D_sampling_success": false,
+  "D_2GB_window_qualified": false
+}

@@ -1,0 +1,13 @@
+{
+  "status": "PREPARED_NOT_EXECUTED",
+  "tests_passed": 6,
+  "helper_sha256": "5a90f4ed4423370f07726b49c2ffe1d04a9a6ae8d9fc7ffb28554b10af6928f3",
+  "base165_helper_sha256": "b5b54097aff3e200e182f7b54066e17bd66cda3cbfc015066c6d62f2822dd0a5",
+  "actual166_generation": null,
+  "actual166_receipt_consumed": false,
+  "bound_directory_created": false,
+  "helper_main_called": false,
+  "binding_writer_called": false,
+  "Provider_calls": 0,
+  "production_actions": 0
+}

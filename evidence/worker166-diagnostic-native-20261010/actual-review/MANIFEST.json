@@ -1,0 +1,18 @@
+{
+  "schema": "worker166_actual_independent_review_manifest_v1",
+  "files": {
+    "RESULT.json": {
+      "bytes": 5186,
+      "sha256": "d41fff594f9eee2d82d3498cd3ce412b06dbed7168b2b89ebdee9dd963eeb12e"
+    },
+    "RECEIPT_CHECKS.json": {
+      "bytes": 8561,
+      "sha256": "2709996f49db9d8c775d20cfbceb72cbb26aa603ef47fec2ee25b2a7baa3fdcd"
+    },
+    "RETURN_TO_MAIN.md": {
+      "bytes": 2335,
+      "sha256": "03b07d0b8699fa54a6db5adf0fdd0b627489c63c69030bc658957ebba7ef484a"
+    }
+  },
+  "source_originals_unchanged": true
+}

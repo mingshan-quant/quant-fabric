@@ -1,0 +1,20 @@
+{
+  "schema": "qf_worker166_D_diagnostic_lineage_v1",
+  "new_task_id": "qf-worker166-D-readonly-20261010-001",
+  "old_task_id": "qf-worker165-D-readonly-20261009-001",
+  "old_terminal": "failed",
+  "old_terminal_commit": 6847,
+  "old_pending_commit": 6844,
+  "old_claim_commit": 6846,
+  "old_capture_sha256": "c830909c1d268619d63bd0f899536921ae0c290e00c31c01d1eef3c38595f80c",
+  "old_observed_exception_class": "ValueError",
+  "old_failure_stage": "UNKNOWN",
+  "relationship": "distinct_once_observation_with_safe_stage_code_not_a_claimed_root_cause_fix",
+  "retry_of_old_task": false,
+  "old_task_and_failure_unchanged": true,
+  "candidate_manifest_sha256": "d97b11f095c517fd3b673b5c12db922f85379e461adca3bb8ec197492fb76e78",
+  "actual166_generation": null,
+  "status": "NOT_READY_GENERATION",
+  "Provider_calls_authorized": 0,
+  "diagnostic_success_is_not_2GB_window_qualification": true
+}

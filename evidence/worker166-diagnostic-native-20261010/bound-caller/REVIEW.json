@@ -1,0 +1,91 @@
+{
+  "schema": "worker166_D_once_actual_generation_independent_review_v1",
+  "verdict": "QUALIFIED_EXACT_WORKER166_D_READONLY_ONCE",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "reviewed_at_utc": "2026-10-09T16:59:36.365609+00:00",
+  "task_id": "qf-worker166-D-readonly-20261010-001",
+  "blocking_findings": [],
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "files": {
+    "d_once.py": "21d145b68a76ea9e9caea46cc75d06130f95883d1a70738964347a1b869b3dd1",
+    "collect.py": "656e4c10277381a999a60f2e579da574a531072de8f3f37aacc1db363c8c5022",
+    "INPUT.json": "bc2956b3de591e9ecf8cbff549931b438e0bd592a476edd41a79488da1fc7e0a",
+    "DEPENDENCIES.json": "9805945e2048175e22769fca25eaa52051a70d51902178ea6c8f6d1571212dc3",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51",
+    "original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+  },
+  "candidate_manifest_sha256": "1dcbbd14837eeb50a875095bc7d75bf1e8c448546285562311e8787c34f223af",
+  "fixed_generation": "9a87935346a64cbb942c105d82899034",
+  "activation_source": {
+    "original_path": "WORKER166_ACTUAL_20261009T165435Z.json",
+    "local_bound_copy": "ACTIVATION_ORIGINAL.json",
+    "sha256": "302da2e8c0b5dd8ded5f1a61eb98de7d23b85ce775ffbf29e98529f94a712237",
+    "bytes": 54494,
+    "activation_commit": 6853,
+    "activation_task_id": "worker-self-update-local-01-001-145",
+    "activation_state": "ACTIVE_VERIFIED",
+    "runtime_pid": 8284,
+    "process_started_at": "2026-10-09T16:53:43.239294+00:00",
+    "four_identity_and_process_match": true,
+    "supervisor_principal_reported": "SYSTEM",
+    "historical_snapshot_not_current_idle_permission": true
+  },
+  "prior_review_reused": {
+    "path": "worker166-d-once-independent-review/RESULT.json",
+    "sha256": "711ba53839d1749ae3c9797f78065d66c7c1f2db03b7f4258d46149207069868",
+    "prebinding_manifest_sha256": "cba6f98c4e1dd897b13b98651e2540d6f45c74ae9798c7faabc3b45736692679",
+    "prior_delta_tests": 4,
+    "original_20_and_R3_9_and_source8_package6_reused": true,
+    "full_suites_rerun": false
+  },
+  "publisher_receipt_reference": {
+    "sha256": "1f3356a4ef71b92dde2e22f9f20a1b4c3d96863eceee71921ed88de52f1fa862",
+    "publication_raw_sha256": "6686877206f4ba5b54c15ec19d419039695ab1aa02e44f33395765c533067557"
+  },
+  "delta_tests": {
+    "independent_methods": 3,
+    "total_methods": 3,
+    "failures": 0,
+    "errors": 0,
+    "activation_negative_variants": 6,
+    "evidence": "TEST_RESULTS.json",
+    "sha256": "d3496e7e444392a6db0ca3e3087b23734286d3cd339adf0dac6a140e16941190",
+    "actual_original_pin_reads": "MOCKED_NO_PRODUCTION"
+  },
+  "verified_runtime_delta": "GENERATION_CONSTANT_ONLY",
+  "unchanged_runtime_material": [
+    "collect.py",
+    "INPUT.json",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+    "original_profile_once.py"
+  ],
+  "dependencies_changes": [
+    "fixed_generation",
+    "generation_binding_source",
+    "readiness"
+  ],
+  "lineage_preserved_as_prebinding_history": true,
+  "execution_conditions": [
+    "Main alone stages the six exact files and this genuine REVIEW at the original worker166-d-once Hub BASE.",
+    "Main waits for real canary/idle convergence. Every real mode must independently pass fresh166 identity/generation, durable idle and original gates; snapshot is not current permission.",
+    "Same-review confirmed dryrun precedes separately authorized unique ingest. Existing intent/output or timeout/UNKNOWN forbids automatic retry; use original read-only reconciliation.",
+    "Original failed165D001 remains failed and is not redispatched. No D06 baseline/full2GB window, model/research/FT permission follows from this review."
+  ],
+  "original_D165001_retry_authorized": false,
+  "actual_new_task_dispatched": false,
+  "production_accessed": false,
+  "production_modified": false,
+  "candidate_modified": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "native_Worker_calls": 0,
+  "actual_dryrun": "NOT_RUN",
+  "actual_ingest": "NOT_RUN",
+  "current_live_idle": "NOT_CHECKED_BY_REVIEWER",
+  "current_canary_completion": "NOT_CHECKED_BY_REVIEWER",
+  "whole_Worker_source_publisher_or_machine_reaudit": false
+}

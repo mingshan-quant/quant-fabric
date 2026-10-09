@@ -1,0 +1,196 @@
+{
+  "schema": "worker166_native_result_index_v1",
+  "files": [
+    {
+      "path": "bound-caller/MANIFEST.json",
+      "bytes": 4598,
+      "sha256": "1dcbbd14837eeb50a875095bc7d75bf1e8c448546285562311e8787c34f223af"
+    },
+    {
+      "path": "bound-caller/REVIEW.json",
+      "bytes": 4303,
+      "sha256": "f8767fa0619b6c945afbaff84a0e5f61fdc53c26f6c4df42a1314550f847fee8"
+    },
+    {
+      "path": "bound-caller/BINDING.json",
+      "bytes": 1384,
+      "sha256": "10408155867d991ae482154bb3638e4036d3872b2078eb7eaa06ead1a93e92b9"
+    },
+    {
+      "path": "bound-caller/ACTIVATION_ORIGINAL.json",
+      "bytes": 54494,
+      "sha256": "302da2e8c0b5dd8ded5f1a61eb98de7d23b85ce775ffbf29e98529f94a712237"
+    },
+    {
+      "path": "bound-caller/GENERATION_BINDING.patch",
+      "bytes": 1238,
+      "sha256": "3a7851bc2a0e4d5b2a9856ff6a699a75ac296e9876717964267d092cdf5d08e8"
+    },
+    {
+      "path": "bound-caller/DEPENDENCIES.json",
+      "bytes": 1358,
+      "sha256": "9805945e2048175e22769fca25eaa52051a70d51902178ea6c8f6d1571212dc3"
+    },
+    {
+      "path": "bound-caller/d_once.py",
+      "bytes": 13774,
+      "sha256": "21d145b68a76ea9e9caea46cc75d06130f95883d1a70738964347a1b869b3dd1"
+    },
+    {
+      "path": "bound-caller/collect.py",
+      "bytes": 3783,
+      "sha256": "656e4c10277381a999a60f2e579da574a531072de8f3f37aacc1db363c8c5022"
+    },
+    {
+      "path": "bound-caller/INPUT.json",
+      "bytes": 1156,
+      "sha256": "bc2956b3de591e9ecf8cbff549931b438e0bd592a476edd41a79488da1fc7e0a"
+    },
+    {
+      "path": "bound-caller/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "0d7096234fa4994cf46c91c70af4262d14894edbe4b35b1451117ce638df1b51"
+    },
+    {
+      "path": "bound-caller/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "bound-caller/HUB_STAGING.json",
+      "bytes": 1070,
+      "sha256": "a6da5328f450962157c614ce70385f0d0c66300e914e40a916d2b72e67b0dc99"
+    },
+    {
+      "path": "bound-review/REVIEW.json",
+      "bytes": 4303,
+      "sha256": "f8767fa0619b6c945afbaff84a0e5f61fdc53c26f6c4df42a1314550f847fee8"
+    },
+    {
+      "path": "bound-review/RESULT.json",
+      "bytes": 2040,
+      "sha256": "eebf9a1cfb8d901eb33ad421aa1672a48b6624496dd5e1b1df0a4ad5d289999c"
+    },
+    {
+      "path": "bound-review/TEST_RESULTS.json",
+      "bytes": 1054,
+      "sha256": "d3496e7e444392a6db0ca3e3087b23734286d3cd339adf0dac6a140e16941190"
+    },
+    {
+      "path": "bound-review/TEST_OUTPUT.txt",
+      "bytes": 574,
+      "sha256": "b30cd35df43b3106670a374886c9fe328a62e26a7931a080ed05e01a4bd9ccf0"
+    },
+    {
+      "path": "bound-review/test_binding_delta.py",
+      "bytes": 11821,
+      "sha256": "d12f65458db421fe362a9616dd9cac119608e1ab971103634fd2686efb3ebcd2"
+    },
+    {
+      "path": "native/ATTEMPT_READBACK.json",
+      "bytes": 1118,
+      "sha256": "9934563cb30d662e16628630047b907226316195f531045a115a488d07c477ca"
+    },
+    {
+      "path": "native/COLLECT_e47f2f192243be73afab828f1a6906ca190d0a3416a592fc3f6d237e1b44ae56.json",
+      "bytes": 48225,
+      "sha256": "e47f2f192243be73afab828f1a6906ca190d0a3416a592fc3f6d237e1b44ae56"
+    },
+    {
+      "path": "native/dryrun.intent.json",
+      "bytes": 3961,
+      "sha256": "3a1533dfc15debb666192727f128a1ae62e1c89e6009d591085376bf81247ab7"
+    },
+    {
+      "path": "native/dryrun.result.json",
+      "bytes": 552,
+      "sha256": "73add45005ecedc6e8354e320f87b2970233ec371d8c7b2cac09325dc21ac1e1"
+    },
+    {
+      "path": "native/dryrun.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/dryrun.stdout",
+      "bytes": 2332,
+      "sha256": "0a55f1856b738c17b0b411ef9a5b28c1efff14ca0829fd34a4e8964e83b90416"
+    },
+    {
+      "path": "native/ingest.intent.json",
+      "bytes": 3961,
+      "sha256": "880fc92ce9e40b1a2f8b58497306b34cbd73aa9eb5f941adcfa54c451db33db2"
+    },
+    {
+      "path": "native/ingest.result.json",
+      "bytes": 552,
+      "sha256": "f12c819d06a6a62c691e7de93da6ff69a39097aaf9cfd22085052ccd59741c42"
+    },
+    {
+      "path": "native/ingest.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native/ingest.stdout",
+      "bytes": 3075,
+      "sha256": "0ab2af693f3c71237b3bd5e50de1f17436df48f8565bfc5f6aedd69be4b9d68b"
+    },
+    {
+      "path": "integration/D166_PRE_INTENT_BUSY.json",
+      "bytes": 946,
+      "sha256": "913612fec52696a56c4c3093633fa27ecb83568087768518139beb87808a6aeb"
+    },
+    {
+      "path": "integration/worker166-publication-staging.json",
+      "bytes": 1702,
+      "sha256": "8c05024855b45d7b907d86a49ce0fd9b77e8afde3a9d93153b206959fb31231b"
+    },
+    {
+      "path": "integration/stage_D166.py",
+      "bytes": 2495,
+      "sha256": "cd3078484f66ede435489348eae99e088816e754d553a177395c0deb3dc06662"
+    },
+    {
+      "path": "integration/read_D166_attempt.py",
+      "bytes": 1649,
+      "sha256": "88db58215a144a03229d78e3915810eeeac927943538fe1bb6b972cd21073673"
+    },
+    {
+      "path": "integration/fetch_D166_native.py",
+      "bytes": 1649,
+      "sha256": "d3ef7677427eebfa8100c81d95aa3e256c912dd6e0d2bea0a9ac1136a010aa93"
+    },
+    {
+      "path": "integration/stage_worker166.py",
+      "bytes": 3201,
+      "sha256": "90ddc1aeaa7eacc54f8609907684af87acff93cd39c018ffd0e6bd14c64d9697"
+    },
+    {
+      "path": "integration/collect_worker166.py",
+      "bytes": 3052,
+      "sha256": "557a872f4176c22f540534361fe14548f115d18a70131cfc6b2e2cb799ffc7ab"
+    },
+    {
+      "path": "integration/preserve_D166_actual.py",
+      "bytes": 3581,
+      "sha256": "cdc720b74646c190681920d5c70d607c7b689d77dedf0d9c3dbd97401f824c65"
+    }
+  ],
+  "task_id": "qf-worker166-D-readonly-20261010-001",
+  "status": "failed",
+  "result_id": "result:175bbc06465fec7dfe230786d9fcecf4f4fa02b193bfeb7ac9ebd238b194dbf0",
+  "ingest_commit": 6875,
+  "claim_commit": 6877,
+  "terminal_commit": 6878,
+  "failure_stage": "D_TEMP",
+  "failure_reason": "actual_D_temp_absent_no_C_fallback",
+  "native_sample_attempted": false,
+  "old165_failure_preserved": true,
+  "new_Provider_calls": 0,
+  "new_economic_results": 0,
+  "D_business_day_growth": "UNKNOWN",
+  "maintenance_directory_write_performed": false,
+  "formal_FT_switch": false,
+  "automatic_research_successor": "NOT_ESTABLISHED"
+}

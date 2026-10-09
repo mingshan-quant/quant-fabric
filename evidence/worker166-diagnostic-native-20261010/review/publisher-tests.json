@@ -1,0 +1,190 @@
+{
+  "schema": "isolated_publisher_independent_test_result_v1",
+  "success": true,
+  "author_tests": 17,
+  "independent_tests": 3,
+  "tests_run": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "independent_cases": [
+    {
+      "case": "partial_new_generation",
+      "result": "HELD_WITHOUT_ROLLBACK_OR_REBASING",
+      "pass": true
+    },
+    {
+      "case": "exact_new_pair_insufficient_intent",
+      "result": "REJECTED_NOT_ADOPTED",
+      "pass": true
+    },
+    {
+      "case": "old_zip_new_manifest",
+      "result": "HELD_NO_AUTOMATIC_REPAIR",
+      "pass": true
+    }
+  ],
+  "author_cases": [
+    {
+      "case": "prepared_receipt_before",
+      "first_phase": null,
+      "first_pair": [
+        "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "link_intent_receipt_before",
+      "first_phase": "PREPARED",
+      "first_pair": [
+        "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "link_after",
+      "first_phase": "NAMED_LINK_INTENT",
+      "first_pair": [
+        "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "named_receipt_before",
+      "first_phase": "NAMED_LINK_INTENT",
+      "first_pair": [
+        "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "zip_intent_receipt_before",
+      "first_phase": "NAMED_STAGED",
+      "first_pair": [
+        "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "zip_before",
+      "first_phase": "ZIP_SWAP_INTENT",
+      "first_pair": [
+        "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "zip_after",
+      "first_phase": "ZIP_SWAP_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "manifest_intent_receipt_before",
+      "first_phase": "ZIP_SWAP_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "manifest_before",
+      "first_phase": "MANIFEST_SWAP_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "manifest_after",
+      "first_phase": "MANIFEST_SWAP_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "final_receipt_before",
+      "first_phase": "MANIFEST_SWAP_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "final_receipt_after",
+      "first_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "publish_then_replay_after_native_state_change",
+      "pass": true,
+      "preimage165_retained": true,
+      "completed_replay_writes": 0
+    },
+    {
+      "case": "partial_copy",
+      "retained_bytes": 64,
+      "canonical_unchanged": true,
+      "status": "HELD_ORIGINAL_RECONCILIATION"
+    }
+  ],
+  "reviewer_blocked_attempts": {
+    "network": 0,
+    "subprocess": 0,
+    "outside_write": 0,
+    "production_read": 0
+  },
+  "author_blocked_attempts": {
+    "network": 0,
+    "subprocess": 0,
+    "outside_write": 0
+  },
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "fixture_only": true,
+  "Windows_execution": "NOT_TESTED"
+}
