@@ -1,0 +1,18 @@
+{
+  "marker": "MAIN-166-DSH-R6-20261010-0127",
+  "original_entry": true,
+  "expected_sha": "fcc70ca90cbce804fb760f4cd3500bb2ae57af1a",
+  "desired_sha": "280eab26be77f56643cddcb0f228916dac9e7437",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  }
+}

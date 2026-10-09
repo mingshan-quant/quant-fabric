@@ -1,0 +1,179 @@
+{
+  "schema": "qf_exact_remote_payload_readback_v1",
+  "commit": "280eab26be77f56643cddcb0f228916dac9e7437",
+  "files_matched": 28,
+  "total_bytes": 512597,
+  "members": [
+    {
+      "path": "evidence/material-compatibility-r1-20261009/QUALIFICATION.json",
+      "blob": "0b726a16c876ff6e237c71ebcae5d79bffb97c60",
+      "sha256": "c1009b0e9a3883db32571c95aa03d4076f25a409a796918b9589eddd0523cb81",
+      "size_bytes": 3117
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/README.md",
+      "blob": "7b8fcdf056ecf948963a5971ed7294c6b1c75f2b",
+      "sha256": "425fdbf4304df88407e11d5143df65bee4831f655cc1087f1e93e84a852d7957",
+      "size_bytes": 2711
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/SOURCE_INDEX.json",
+      "blob": "dcab2b671bc05c2e569ccae0ca6384e3045f38f1",
+      "sha256": "fa66658b1918d807c39324c8daae6df81875fb02ec7461f986327a1958c2c580",
+      "size_bytes": 2457
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/candidate/research_development_supply.py",
+      "blob": "7e65e61f31b7b2924b33f0b8dfb69bde0b698d9c",
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "size_bytes": 85268
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/candidate/research_material_projection.py",
+      "blob": "065b3c582bff4a7d554a25dd8e40b21494949abd",
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "size_bytes": 62670
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/candidate/research_supply_migration.py",
+      "blob": "a7c449551389b556f223e7e58e38d1b64e716dde",
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "size_bytes": 56059
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/RESULT.json",
+      "blob": "6b89fd79a9ce20d84a604302a2ce3cf93f0189c5",
+      "sha256": "1a30b07d9d670d51495bf535118ebbc50c4d1fd537a2007d02e8516d8fce6beb",
+      "size_bytes": 287
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt01.stderr.txt",
+      "blob": "b4962fb68a26d1edd156967b9eb865421dfe112f",
+      "sha256": "ef484dad7f6f19a92fc0a1b7c9274c3888aa5d2478cb83d07abfb3b6dffeb196",
+      "size_bytes": 2176
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt01.stdout.txt",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt02.stderr.txt",
+      "blob": "c434b2a70da7a90359d415624ba74b870cb688a7",
+      "sha256": "87763d1a985e809b170576ae290b4fc6b414d4c355cb8956d0d115d39bd4995b",
+      "size_bytes": 2585
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt02.stdout.txt",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt03.stderr.txt",
+      "blob": "5e5c68a9e86af06bd2cc62332ec1e79c85f4e875",
+      "sha256": "ab0751a92354e4379b7d30901dd87a7197cfe44a630aa84c9a289c15048eeaa8",
+      "size_bytes": 2751
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt03.stdout.txt",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt04.stderr.txt",
+      "blob": "5eb897d0d2d0a1eab20c3d5320152b3e3d8000d4",
+      "sha256": "9fb050d5ef447138eae19b9e70532ee2ffaed50038b13267449bc421ca7a575b",
+      "size_bytes": 2907
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/test-results/attempt04.stdout.txt",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/baseline/research_material_projection.py",
+      "blob": "8d906a21a82ede35534844437eaaf4ba89c63ef0",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "size_bytes": 55893
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/artifact_rebind_template.py",
+      "blob": "2d2c40d0cb1a0b53f23a8a3c278f948f1295c44c",
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "size_bytes": 10225
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/research_development_material_reopen.py",
+      "blob": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "size_bytes": 41962
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/research_development_materializer.py",
+      "blob": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/research_development_publication.py",
+      "blob": "141b0a0b6218f5d0ca51860ee6ad12f86b88f903",
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "size_bytes": 21362
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/research_development_supply_contract.py",
+      "blob": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "size_bytes": 24413
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/research_proposal_interface.py",
+      "blob": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/deps/research_supply_versions.py",
+      "blob": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce",
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "size_bytes": 9976
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/inputs/REQUEST_PREFLIGHT.json",
+      "blob": "1c077101b170acd380fe64ab79e22deb78b5e9d9",
+      "sha256": "a805f80390e291d91111030b02350331a81c29e7aeba92a043f0c0027bccb31f",
+      "size_bytes": 1008
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/inputs/context.NOT_ISSUED.json",
+      "blob": "6ce7d8613fee4bb78c9393d52db8906ccd15a13c",
+      "sha256": "fee7b8e5c72fbf78a8adee9a95492e76cec84a8b13824c34590b804a17a7d0d1",
+      "size_bytes": 42651
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/inputs/observations.json",
+      "blob": "e04731595ca37ead9fbe66c595309165a5ffd3d4",
+      "sha256": "225a79a8568e8e83bcf1b808073f1599a79ed006acacbbf9cf3923b8a34038be",
+      "size_bytes": 3933
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/inputs/policy.NOT_ISSUED.json",
+      "blob": "c87f95ae8154303f88be79663c508ce303832fb7",
+      "sha256": "92215f06ce7ae58d2f7886e6dbda41c720f02fac3271fa9ddb61356f18a15fd3",
+      "size_bytes": 3459
+    },
+    {
+      "path": "evidence/material-compatibility-r1-20261009/tests/test_material_compatibility.py",
+      "blob": "c39aff625a4fc4657d3ce62720dc27e0fe6c1c1f",
+      "sha256": "cabfb742e5bd6c8e3779b613a7da36c14016bb7f446b5b949fbb55dfd7f04cb2",
+      "size_bytes": 20856
+    }
+  ],
+  "branch_ref_write": "UNKNOWN_INTERNAL_ERROR",
+  "ref_at_read": "fcc70ca90cbce804fb760f4cd3500bb2ae57af1a",
+  "not_a_branch_delivery": true
+}
