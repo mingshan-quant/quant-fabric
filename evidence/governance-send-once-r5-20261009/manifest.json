@@ -1,0 +1,204 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/governance-send-once-r5-20261009",
+  "task_id": "qf-governance-send-once-r5-timeout-custody-20261009",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "cd79bc9b6f320f9fe8d5c4ddaa5964083fd17795",
+  "tree": "578dd428cf936cc6765ab94b206f5e6de4e75658",
+  "total_files": 16,
+  "total_size_bytes": 68715,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r5-20261009/MIGRATION.md",
+      "size_bytes": 4058,
+      "sha256": "857bce25c180024ab7aef00aacc3ccae5f8dfe5a48a7e89a9ae42a6835fb854b"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/SOURCE_INDEX.json",
+      "size_bytes": 1489,
+      "sha256": "9502c69e65cd95b7d79cc65599eebdae4600f1e1db3186274c777771bacf877f"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/evidence/READ_RECEIPT.json",
+      "size_bytes": 1967,
+      "sha256": "5c8087ca5b95e110e0b68c4682417e9a277743219985184f350c7e2a62f9d3c5"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/evidence/VALIDATION.json",
+      "size_bytes": 618,
+      "sha256": "f0b494a707b733429385f0e4cde88e0240d5bf860412ff637c835a3e9cb387f0"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/evidence/input-save-argument-limit.json",
+      "size_bytes": 409,
+      "sha256": "58bc98300e2568fccce3cf2923e2c6910c6ba9ca92f0c6240abd769d92bfcf39"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/evidence/timeout-tests-01.json",
+      "size_bytes": 419,
+      "sha256": "8cd79d3d9ffb1e4305f6cc9761e64abfdc38f15296dee9e5e43b79b858070962"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/evidence/timeout-tests-01.txt",
+      "size_bytes": 1847,
+      "sha256": "388cb661f2ca776e7dfad092f5cbbc04b96abfb869ce8ef87075ae8fa993b43c"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/fixtures/SOURCE.json",
+      "size_bytes": 681,
+      "sha256": "837296eacea6ed92efaa97e8cb3df527699f8662d4ef16ab6bd83575e96b25e7"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/fixtures/hermes_timeouts.py",
+      "size_bytes": 2037,
+      "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/fixtures/stream_timeouts.py",
+      "size_bytes": 1324,
+      "sha256": "d3534dd6170052f26284b0ab6adc041936d7f14b8869981534a086f3f7237d38"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/native_governance_once.py",
+      "size_bytes": 10314,
+      "sha256": "1973fb362742007d0686e4660041887b03ba8c51b47a0e52cc40d730a6dfd644"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 7644,
+      "sha256": "2086612da1c7ebf1ecf40aa8c3c81a3aa99539908aac02651f0dbcf829f9148b"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/tests/test_timeout_binding.py",
+      "size_bytes": 8173,
+      "sha256": "de47d6831e01c904b99810adb560d4d10e99f18ef18629c62e218e83ee66b54c"
+    }
+  ],
+  "production_execution": false,
+  "formal_acceptance": false,
+  "provider_calls": 0,
+  "runtime_closure": [
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/native_governance_once.py",
+      "size_bytes": 10314,
+      "sha256": "1973fb362742007d0686e4660041887b03ba8c51b47a0e52cc40d730a6dfd644"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    {
+      "path": "evidence/governance-send-once-r5-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 7644,
+      "sha256": "2086612da1c7ebf1ecf40aa8c3c81a3aa99539908aac02651f0dbcf829f9148b"
+    }
+  ],
+  "current_owner": {
+    "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+    "cap_micro_cny": 1600000,
+    "expire_utc": "2026-10-10T00:00:00Z",
+    "status": "HELD_PEAK_RESERVATION_EXCEEDS_APPROVED_CAP",
+    "consumption_identity_unchanged": true
+  },
+  "peak_reservation": {
+    "input_tokens_max": 1048576,
+    "output_tokens_max": 8192,
+    "input_cny_per_million": 2,
+    "output_cny_per_million": 8,
+    "micro_cny": 2162688,
+    "source": "Main's established official peak/context snapshot; actual route applicability requires independent qualification",
+    "tokenizer_dependency": false,
+    "discount_dependency": false,
+    "server_cancel_dependency": false
+  },
+  "activation": {
+    "future_owner_approval": "NOT_RECEIVED",
+    "amended_owner_sha256": null,
+    "reviewed_send_qualification_sha256": null,
+    "dispatch": "IMPOSSIBLE_WITH_CURRENT_FROZEN_PINS"
+  },
+  "same_runtime_state": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/offpeak-owner-0745",
+  "session_policy": "Single durable business-session identity for inspect/execute; real inspect consumes session; no second SDK initialization or automatic resume/refill",
+  "receiver_task_id": "t_6d3eba11",
+  "validation": {
+    "command": "python -B -m unittest discover -s delivery/tests -p test_timeout_binding.py -v",
+    "cwd": "/workspace/governance-send-once-r5-20261009",
+    "shell_chunk": "450eb4",
+    "exit_code": 0,
+    "tests_passed": 12,
+    "real_httpx": "0.28.1",
+    "transport": "SOURCE_EXTRACTED_ALGORITHM_AND_ISOLATED_HTTPX_NO_SEND",
+    "installed_sdk": "PENDING_MAIN_AFFECTED_QUALIFICATION",
+    "business_sessions": 0,
+    "old_suite_rerun": false,
+    "five_runtime_modules_compiled": true
+  },
+  "rules_baseline": {
+    "current_sop": "2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "read": "EARLIER_IN_SAME_TASK"
+  },
+  "actual_cloud_routing": "NOT_EXPOSED",
+  "remaining_dependencies": [
+    "Main zero-network actual installed stream/nonstream/rebuild affected timeout qualification with r5 exact sources; Cloud fixtures are not installed SDK acceptance",
+    "Real new approval if cap is to cover CNY2.162688; current1.60 must remain HELD",
+    "Real CNY amount covering actual approved cap, current route/model/peak-price applicability",
+    "Main actual installed SDK/private config/Root/resource qualification; metadata is not SDK proof",
+    "Applicable original governance registration and t_6d3eba11 decision consumer; no candidate self-signing",
+    "Reviewed successor binding actual amendment/send-qualification hashes only after actual originals exist"
+  ],
+  "metadata_members_excluded_from_payload": [
+    "manifest.json",
+    "REMOTE_READBACK.json"
+  ],
+  "supported_sdk": {
+    "version": "0.21.5",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "source_sha_verified_against_main_loaded_source": true,
+    "future_0_21_6": "NOT_QUALIFIED"
+  },
+  "timeout": {
+    "socket_ceiling_seconds": 420,
+    "supported_process_environment": [
+      "HERMES_API_TIMEOUT",
+      "HERMES_STREAM_READ_TIMEOUT"
+    ],
+    "config_precedence_preserved": true,
+    "explicit_overbound_or_drift": "HELD",
+    "production_config_write": false,
+    "server_cancel_or_billing_proof": false
+  },
+  "main_originals_commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+  "r4_payload_commit": "b13aed0f9bc4b38a21b229eb68c4cce038a456eb"
+}
