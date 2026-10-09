@@ -1,0 +1,27 @@
+{
+  "schema": "qf_material_01_publication_readback_v1",
+  "observed_utc": "2026-10-09T22:38:12.474175+00:00",
+  "google": {
+    "id": "1Za7rQKi24BmU1tWBauIB3JE5A45LfmEO",
+    "name": "WORKER168_NATIVE_AND_CARRIER_20261010.md",
+    "parents": [
+      "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+    ],
+    "version": "1",
+    "modifiedTime": "2026-10-09T22:38:10.115Z",
+    "size": "8323"
+  },
+  "created_now": true,
+  "bytes": 8323,
+  "sha256": "06a0e43c19ca108cf10caac4fdbc17bc9028ba42d29fa465f821b99acfe0ee75",
+  "full_readback_equal": true,
+  "hub_source": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/WORKER168_NATIVE_AND_CARRIER_20261010.md",
+  "hub_source_hash_equal": true,
+  "layer": "01",
+  "denied02": "STOP_NOT_RETRIED",
+  "03_promoted": false,
+  "Dots_consumption": "NOT_PROVEN_BY_PUBLICATION",
+  "Obsidian": "SEPARATE_RECEIPT_REQUIRED",
+  "new_Provider_calls": 0,
+  "new_economic_results": 0
+}

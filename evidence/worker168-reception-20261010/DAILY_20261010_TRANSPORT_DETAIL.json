@@ -1,0 +1,17 @@
+{
+  "source_delivery_sha256": "d23b287eb9fccaef1210b5456f90e6d93f168b24a9f3fbbe991d57260324ffa3",
+  "source": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261010-bj0600/delivery.json",
+  "source_hash_rechecked_before_selection": true,
+  "selected_transport_receipt": {
+    "delivered": null,
+    "skipped": null,
+    "status": null,
+    "success": true,
+    "unverified": null,
+    "verification_status": null,
+    "verified": null
+  },
+  "interpretation": "Original adapter reported success and parent status SENT; independent delivery and human read receipt are not proven.",
+  "message_or_destination_identity_exported": false,
+  "resent": false
+}

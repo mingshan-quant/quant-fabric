@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-10-09T22:39:28.616Z",
+  "url": "https://github.com/aba415319ming/quant-fabric/pull/9",
+  "title": "Freqtrade现场集成：Worker168原生回传、查询恢复与研究准入待解 by aba415319ming · Pull Request #9 · aba415319ming/quant-fabric",
+  "source_commit": "043c69726bb4b46a77f19dc0060ee49604bdc983",
+  "connector_read_status": "Transport closed; no explicit permission denial",
+  "draft": true,
+  "base": "codex/onsite-integration-20261006",
+  "local_full_DOM_sha256": "4ef2c0c105039b1c5860afcb56ff6fe914f7f703a72e3b0eed5883e163829cb7",
+  "saved_body_observed": true,
+  "Checks": 0,
+  "reviews": "No reviews",
+  "source_commit_remote_ls_remote": "043c69726bb4b46a77f19dc0060ee49604bdc983"
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "existing_daily_readonly_reception_v1",
+  "observed_utc": "2026-10-09T22:42:55.379935+00:00",
+  "report_id": "qf-daily-20261010-bj0600",
+  "current": {
+    "json": {
+      "path": "revisions/0001.json",
+      "sha256": "7060848599c0924669f592cde75646408ab738871f1e98cec6f51bd2d8d2d005"
+    },
+    "md": {
+      "path": "revisions/0001.md",
+      "sha256": "4d0fd47966b04b18434e21481f9aa2e1ab47f09539ff48f7505c042d727601b4"
+    },
+    "report_id": "qf-daily-20261010-bj0600",
+    "source_identity": "d11dd61621c3f821a78f2beeec19f0f712fee57261518b66d5ea48890dad90e8"
+  },
+  "seal": {
+    "authority": "DERIVED_REPORT_ID_NOT_CANONICAL",
+    "immutable": true,
+    "report_id": "qf-daily-20261010-bj0600",
+    "schedule_lag_seconds": 2.206898,
+    "scheduled_at": "2026-10-09T22:00:00+00:00",
+    "sealed_at": "2026-10-09T22:00:02.206898+00:00",
+    "window": {
+      "end": "2026-10-09T22:00:00+00:00",
+      "interval": "[start,end)",
+      "start": "2026-10-08T22:00:00+00:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "delivery": {
+    "status": "SENT",
+    "revision": 1,
+    "attempted_at": "2026-10-09T22:05:34.754651+00:00",
+    "scheduled_at": "2026-10-09T22:05:00+00:00",
+    "sent_at": "2026-10-09T22:05:40.100449+00:00",
+    "source_identity": "d11dd61621c3f821a78f2beeec19f0f712fee57261518b66d5ea48890dad90e8",
+    "message_sha256": "4d0fd47966b04b18434e21481f9aa2e1ab47f09539ff48f7505c042d727601b4",
+    "transport_receipt_sha256": "7830d23b93dca914bb9e61bb3749559c46045802ed2920670c141d502b86caa3"
+  },
+  "transport_receipt_type": "dict",
+  "transport_receipt_keys": [
+    "delivered",
+    "message_id",
+    "skipped",
+    "status",
+    "success",
+    "unverified",
+    "verification_status",
+    "verified"
+  ],
+  "source_pins": {
+    "current": {
+      "path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261010-bj0600/current.json",
+      "bytes": 397,
+      "sha256": "921ab7fd9d1fef4b5857f49b6deea5ba34a3a61b208abefdd1fd1b5e67031667"
+    },
+    "seal": {
+      "path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261010-bj0600/seal.json",
+      "bytes": 415,
+      "sha256": "be2ee0cc4dc996e264980c348cf28ea8bb2685ecfd806a3df7c1c398d2712436"
+    },
+    "delivery": {
+      "path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261010-bj0600/delivery.json",
+      "bytes": 1646,
+      "sha256": "d23b287eb9fccaef1210b5456f90e6d93f168b24a9f3fbbe991d57260324ffa3"
+    }
+  },
+  "artifacts_verified": {
+    "json": {
+      "path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261010-bj0600/revisions/0001.json",
+      "bytes": 410505,
+      "sha256": "7060848599c0924669f592cde75646408ab738871f1e98cec6f51bd2d8d2d005"
+    },
+    "md": {
+      "path": "/opt/quant-fabric/04_reports/operating_daily/qf-daily-20261010-bj0600/revisions/0001.md",
+      "bytes": 3627,
+      "sha256": "4d0fd47966b04b18434e21481f9aa2e1ab47f09539ff48f7505c042d727601b4"
+    }
+  },
+  "body_current_hash_verified": true,
+  "generated_or_sent_now": false,
+  "destination_identity_exported": false,
+  "human_read_receipt_proven": false,
+  "window_excludes_168_execution": true
+}

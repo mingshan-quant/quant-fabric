@@ -1,0 +1,47 @@
+{
+  "schema": "worker168_post_reception_v1",
+  "created_utc": "2026-10-09T22:44:50.693646+00:00",
+  "source_commit": "043c69726bb4b46a77f19dc0060ee49604bdc983",
+  "files": [
+    {
+      "path": "WORKER168_01_READBACK.json",
+      "bytes": 935,
+      "sha256": "c6fd4034c254bd18c631e516b0ccd5b427958ce646fcbef7b651f1f83b9b2fa9"
+    },
+    {
+      "path": "WORKER168_HERMES_RECEPTION.json",
+      "bytes": 438,
+      "sha256": "a4cfee3a2644616c3dedbbaec8a853aff764a42b4228598e25bd7dcf3e2cbf1e"
+    },
+    {
+      "path": "DOTS_WORKER168_READBACK_20261010.json",
+      "bytes": 5679,
+      "sha256": "7892c223993e16abce66cfd2f63acc17adbe8eb9fad55041e231edeb1360ca7c"
+    },
+    {
+      "path": "DAILY_20261010_NATURAL_READBACK.json",
+      "bytes": 3130,
+      "sha256": "60848945e9d7e864b5b6654ae59a1aa78fac9702ec437e904c2a03179402e627"
+    },
+    {
+      "path": "DAILY_20261010_TRANSPORT_DETAIL.json",
+      "bytes": 663,
+      "sha256": "a13ae94116d8b3bcc5ae3c93b64aa5d948aeef41848e57179be85965d99881c2"
+    },
+    {
+      "path": "DAILY_20261010_REVISION1_ORIGINAL.md",
+      "bytes": 3627,
+      "sha256": "4d0fd47966b04b18434e21481f9aa2e1ab47f09539ff48f7505c042d727601b4"
+    },
+    {
+      "path": "PR9_READBACK_SUMMARY.json",
+      "bytes": 729,
+      "sha256": "3b97feb1d4b754d5743e6518fba39ffa30671f928a81e52473f15f5fc601eb70"
+    }
+  ],
+  "new_research_results": 0,
+  "formal_Hermes_acceptance": false,
+  "private_canonical_or_secrets_included": false,
+  "source_manifest_changed": false,
+  "report_regenerated_or_resent": false
+}

@@ -1,0 +1,13 @@
+{
+  "observed_utc": "2026-10-09T22:38:58.585933+00:00",
+  "task_id": "t_6d3eba11",
+  "comment_id": 14,
+  "created": true,
+  "body_sha256": "14eed4adf3e6aac01efbebafc0079e671ee0d442ad2cd640d268211a95782f65",
+  "source_sha256": "06a0e43c19ca108cf10caac4fdbc17bc9028ba42d29fa465f821b99acfe0ee75",
+  "readback_equal": true,
+  "task_and_claim_unchanged": true,
+  "acceptance_signed": false,
+  "Registry_consumed": false,
+  "new_grant": false
+}
