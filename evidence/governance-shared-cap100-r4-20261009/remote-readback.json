@@ -1,0 +1,237 @@
+{
+  "schema": "cloud_native_github_payload_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "00827d557ef57cf37ad2f826065d4d1e164dc808",
+  "tree": "79001caa752d824631a551449d86d6363bc6f92d",
+  "total_files": 28,
+  "total_bytes": 161578,
+  "matched": 28,
+  "source": "native github_fetch_file at exact payload commit; exact UTF-8 original content plus Git Blob IDs",
+  "files": [
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/ADOPTION_CONTRACT.json",
+      "size_bytes": 1997,
+      "sha256": "c4ad3268d86d3e1913ece8ba6c238ab6f8536938f0bafbfee4cc8f14cc0be0c7",
+      "blob_id": "a9a1aed4638733f207ff6370433b14ca73057835",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/README.md",
+      "size_bytes": 9298,
+      "sha256": "e52b69c3efead4ef9dd8a743dfe24da743cf4e4c4085d972ec15a35f6458110f",
+      "blob_id": "4776bb93a3635bab65464df4a18863fe7c1de0c2",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3804,
+      "sha256": "174b75ac6ceee6187bf6cb0b024a5a9f36eac7ec1816a07db5b7fc7b87ac4b92",
+      "blob_id": "601a11ffa37d6d3f2b8fd00683722217a84ef144",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/inputs/INDEPENDENT_CONCLUSION.json",
+      "size_bytes": 3663,
+      "sha256": "ab4738d4820c7f18938b538b0b4cb9aa0691883c93fb3a2668d9df3ea49c9643",
+      "blob_id": "62412e54552cdd906e88fc0f9fafea613be51251",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/inputs/RECOVERY_MANIFEST.json",
+      "size_bytes": 3213,
+      "sha256": "9690afc7a17bb0be406eb865f0674b1046f7d28571c53293ebba266884fe75ce",
+      "blob_id": "a1c5dc510f048e94e376b163883e1e5552ba2edc",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/inputs/RECOVERY_README.md",
+      "size_bytes": 3531,
+      "sha256": "aba52b98d7da875f5102c185cfbc9f32de4dc2cb732372196e30d5815f9c34d9",
+      "blob_id": "e16634282156f2224851e9df0f55ea8b8cce48b1",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/inputs/repair02-protocol-recovery.json",
+      "size_bytes": 1678,
+      "sha256": "0089f2963ff566e8dbff4885551df79c29e82b68fc28a67f3b4e4d41ba2eb9d2",
+      "blob_id": "b5b4d4dd16b9e5301112447548faa78ad37de094",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/inputs/repair02-result-receipt.json",
+      "size_bytes": 7482,
+      "sha256": "9ea2fc613b655ab6d75769eebce8284fd8be0ae30ef4bc670d66fbad604a4d09",
+      "blob_id": "49b91013514a4681cc7310bd15effbe8838b2535",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/decoded_protocol.py",
+      "size_bytes": 3687,
+      "sha256": "f19f083ba8ab394b0e46c71dbfd9f4164e91c6d1d2ce94bf81c313560cc1e4b8",
+      "blob_id": "1f90d779c1cb30271e3ede331fee8a0469dec209",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/ledger_recovery.py",
+      "size_bytes": 9737,
+      "sha256": "d11a9eaa330625ffa146d772e7b323e499aec4c82deb2fa1b0f571a7cfe4cc1d",
+      "blob_id": "2322cf1bb0edf9e38424cc55e84476606a9229dd",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/native_governance_shared.py",
+      "size_bytes": 15149,
+      "sha256": "275440d31ca294fc61b2333b9e7a15f23ae66a60501c05817de9c275500919b8",
+      "blob_id": "b0401062ec9d3ba516d1c0c74d24192cbb8c8a58",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_id": "902683c30676af95506e5296a21d97a4a256ba87",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/repair_contract.py",
+      "size_bytes": 4340,
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "blob_id": "314472090dcc9a67802fcb126427203e25f1852b",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 8937,
+      "sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5",
+      "blob_id": "c3fb427fe7d2f6a897c9d3ff824f3226e8ccda27",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/shared_peak_send.py",
+      "size_bytes": 22958,
+      "sha256": "73870a577726dcf0a0394bc2453e881cd257f90b2840e9d56722a24154e653a0",
+      "blob_id": "2587d42146fa26c73ab030c34ba5438b0e9fa343",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/task_authority.py",
+      "size_bytes": 7720,
+      "sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "blob_id": "31d43154e842d287e269c045a3ca16259cbfe174",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/runtime/task_ledger.py",
+      "size_bytes": 19916,
+      "sha256": "7ea827c463c9cda6b5f6e2a2d8a63b27a93bb08363f0a23b89f43499fafe5bce",
+      "blob_id": "29ffef68f4957be9139d0f0c2b18f9fdb1b4bdd3",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/recovery-cli-help-attempt02.json",
+      "size_bytes": 127,
+      "sha256": "216079c55d22671e8570f99cbf3f06cdebb3b4f170eb6a9d1d8d40b00a92cbce",
+      "blob_id": "9976c546efbfa040b49f4f8b8f90c307f3a39e20",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/recovery-cli-help-attempt02.stdout.txt",
+      "size_bytes": 913,
+      "sha256": "b5983cdb7b0c5299a71eea1331ec622d9b6ff4136dcca6f862f2f96e539d93cb",
+      "blob_id": "f854dae461147b13c2f4d20225a881a0856a1f94",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/recovery-cli-help-result.json",
+      "size_bytes": 127,
+      "sha256": "f0b96447acba303248cfef677fd78934ac1462a1e05d99a709cd373407b42234",
+      "blob_id": "3030e283c31e348c42bd4607c1951141e1a1f8bc",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/recovery-cli-help.stdout.txt",
+      "size_bytes": 1065,
+      "sha256": "597de875bb361c1e29c3a1393e54227f75e0915c0d461477d09a164a3e982ffe",
+      "blob_id": "f716c4e13012a2f11761bf59d2619ae54658f44b",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/test-attempt01.stderr.txt",
+      "size_bytes": 123,
+      "sha256": "207bb4fd2dd7d5fc9ed0ee76569eff557bea75af7f7ee26e222c3fe3598d7aed",
+      "blob_id": "264459277766010ef966539249422692c462018e",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/test-attempt02.json",
+      "size_bytes": 162,
+      "sha256": "281b56d6c30270851213bfda17e7a6a921dae78ee7fdb6ce3ed95a67933ebd60",
+      "blob_id": "a66dd59e9fcad16f0d30341c02ec3957e6c811d6",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/test-attempt02.stderr.txt",
+      "size_bytes": 127,
+      "sha256": "6505eb833645e6f397edbbfd639dee7375176e0dbe10ec98cecab6eb1e91395d",
+      "blob_id": "f48b33b7518b079b03daaa7a8cfaf590f3ea24b9",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/test-attempt03.json",
+      "size_bytes": 162,
+      "sha256": "d55cdb6782f2dde385c23f9203990e41077759aa5c0a549a439dc86ca9c6c9e6",
+      "blob_id": "bec9bc5c9297fd2802ad393bcf451755926c6692",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/test-results/test-attempt03.stderr.txt",
+      "size_bytes": 129,
+      "sha256": "5a4dfce41ddf8d70d2a283ed323f3f999bf58482946e7252d1b01e8efc4e6970",
+      "blob_id": "c8c3940642b66b2b33423a3597b355d3297aa648",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/tests/state_fixture.py",
+      "size_bytes": 4298,
+      "sha256": "24d200717d0ce4d4aef8403ef8272e26a5b1aa880ec473cbe74f64185bca057a",
+      "blob_id": "ee6133abd80ce10bef6f29bb0416b46a1e51955c",
+      "matched": true,
+      "error": null
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r4-20261009/tests/test_decoded_and_forward.py",
+      "size_bytes": 20571,
+      "sha256": "94eb66b1f82147279f7ccad72bb57385b357071d5e79056aa15316b570a2bb9c",
+      "blob_id": "9bdffe0ce26c5b3ca8140c6946fcb83adf6cf62f",
+      "matched": true,
+      "error": null
+    }
+  ]
+}
