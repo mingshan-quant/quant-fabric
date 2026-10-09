@@ -1,0 +1,74 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/governance-send-once-r1-20261009",
+  "task_id": "source24-original-current-governance-once-r1-20261009",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "9570e3822cb6e6db984798906f4b1b0130d5c997",
+  "tree": "a2316027f2ee2b3a62123090aed097e5661a0824",
+  "total_files": 7,
+  "total_size_bytes": 44500,
+  "production_execution": false,
+  "formal_acceptance": false,
+  "status": "HELD_PEAK_INPUT_BOUND_EXCEEDS_OWNER_CAP",
+  "runtime_qualification": "NOT_RUN",
+  "maximum_physical_api_in_owner_approval": 8,
+  "maximum_physical_api_in_candidate": 1,
+  "actual_provider_calls": 0,
+  "owner_cap_micro_cny": 1600000,
+  "conservative_peak_bound_micro_cny": 2162688,
+  "fee_unknown_is_not_zero": true,
+  "sdk_retry_zero_qualified": false,
+  "rules": {
+    "current": "SOP2.19",
+    "actually_read": true,
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "source_baseline": "3450ee1d7211e929a682fc96ac7281a8babc966f",
+  "runtime_closure": [
+    "runtime/native_governance_once.py",
+    "runtime/offpeak_send_once.py",
+    "runtime/outbound_budget_20261005.py"
+  ],
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r1-20261009/CONTRACT.md",
+      "size_bytes": 7701,
+      "sha256": "4ad9bf8fe15dae680d48b68f7ccfe9da4b7b6868fe66daa07a380e12f5e356ab"
+    },
+    {
+      "path": "evidence/governance-send-once-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 1718,
+      "sha256": "cbb32dac1eb5affcea6a7c415d6b8c037134ccfd3bc3c8a6f885d3e3e4e6b887"
+    },
+    {
+      "path": "evidence/governance-send-once-r1-20261009/VALIDATION.json",
+      "size_bytes": 1493,
+      "sha256": "21cb0183100c26969283232ea7f6534fc12ffd3e56fd0fb4162614b0afadf51a"
+    },
+    {
+      "path": "evidence/governance-send-once-r1-20261009/runtime/native_governance_once.py",
+      "size_bytes": 5363,
+      "sha256": "5b593942a7095a985b192fc27409221da97800f3d00a6e9bd075e8070b79bdd4"
+    },
+    {
+      "path": "evidence/governance-send-once-r1-20261009/runtime/offpeak_send_once.py",
+      "size_bytes": 13114,
+      "sha256": "4c8c09eeffd30d69667f94a70c9886e4dc9dd242bd6130a5210e2833f4934e09"
+    },
+    {
+      "path": "evidence/governance-send-once-r1-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-send-once-r1-20261009/tests/test_send_once.py",
+      "size_bytes": 8447,
+      "sha256": "c08c8837bb360102462a4d12de60dc2628fde03655931672e18c19dd496dea00"
+    }
+  ]
+}
