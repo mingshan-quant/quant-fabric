@@ -1,0 +1,39 @@
+{
+  "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+  "python": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/python",
+  "source_pins": [
+    {
+      "relative": "run_agent.py",
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+    },
+    {
+      "relative": "agent/agent_init.py",
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81"
+    },
+    {
+      "relative": "agent/agent_runtime_helpers.py",
+      "sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6"
+    },
+    {
+      "relative": "agent/client_lifecycle.py",
+      "sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece"
+    },
+    {
+      "relative": "agent/conversation_loop.py",
+      "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8"
+    },
+    {
+      "relative": "agent/turn_recovery_autorecover.py",
+      "sha256": "24704820e3feec9cfafbba4c9c8aefeb52213d30bbdc49a182e4b79cef12f74c"
+    },
+    {
+      "relative": "agent/chat_completion_helpers.py",
+      "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c"
+    },
+    {
+      "relative": "hermes_cli/timeouts.py",
+      "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e"
+    }
+  ],
+  "UTC": "2026-10-09T02:14:13.207598+00:00"
+}

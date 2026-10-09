@@ -1,0 +1,42 @@
+{
+  "schema": "qf_fixed_git_reuse_refs/1",
+  "read_with_git_show": true,
+  "copied_bodies": false,
+  "references": [
+    {
+      "commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+      "path": "evidence/governance-installed-transport-20261009/REPORT.md",
+      "bytes": 5667,
+      "sha256": "c14fd5b2e48d62e763359295984c4590418ed53d81fe57206f14de814bdf4099",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/12df35fd6d0fbf9a110e793e627771dce056a12b/evidence/governance-installed-transport-20261009/REPORT.md"
+    },
+    {
+      "commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+      "path": "evidence/governance-installed-transport-20261009/RESULTS.json",
+      "bytes": 1458,
+      "sha256": "e8b8ed38622764709d34b89a0034717e547fd355a57a7774b93a3deb8a3b8b2c",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/12df35fd6d0fbf9a110e793e627771dce056a12b/evidence/governance-installed-transport-20261009/RESULTS.json"
+    },
+    {
+      "commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+      "path": "evidence/governance-installed-transport-20261009/hub-results/installed-source-identity.json",
+      "bytes": 2292,
+      "sha256": "754801f1136d2926c6b2b7dc3aa569ea9826ca23edfdb35671e05f0c5fb487bc",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/12df35fd6d0fbf9a110e793e627771dce056a12b/evidence/governance-installed-transport-20261009/hub-results/installed-source-identity.json"
+    },
+    {
+      "commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+      "path": "evidence/governance-installed-transport-20261009/hub-results/launcher-result.json",
+      "bytes": 67532,
+      "sha256": "e5a0e8f765ffa63c2adb94f4465e6dca950169b3584644e07af3f2a34a1d7ad6",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/12df35fd6d0fbf9a110e793e627771dce056a12b/evidence/governance-installed-transport-20261009/hub-results/launcher-result.json"
+    },
+    {
+      "commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+      "path": "evidence/governance-installed-transport-20261009/manifest.json",
+      "bytes": 3845,
+      "sha256": "6a5028247c2a0f2638917cf3d01cc5b5a23cf373d35741b01f260b502b1199bd",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/12df35fd6d0fbf9a110e793e627771dce056a12b/evidence/governance-installed-transport-20261009/manifest.json"
+    }
+  ]
+}

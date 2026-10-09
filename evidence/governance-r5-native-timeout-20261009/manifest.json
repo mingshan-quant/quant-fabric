@@ -1,0 +1,83 @@
+{
+  "schema": "qf_r5_minimal_return_package/1",
+  "scope": "R5_TIMEOUT_001_SMALL_CONFIG_SCALAR_COMPATIBILITY_ONLY",
+  "candidate_payload": "cd79bc9b6f320f9fe8d5c4ddaa5964083fd17795",
+  "candidate_metadata": "efac44a5b6f4736ba03459175630acc1eb7fb913",
+  "candidate_manifest_sha256": "42118813c10952c99c445bdefa453317091514577b3b2ef072ebf2c740110ab7",
+  "members": [
+    {
+      "path": "R4_REFERENCE.json",
+      "bytes": 2349,
+      "sha256": "32809b122185315a8706fd5863be745b6de411087c3a61732c2de24451ade235"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 8066,
+      "sha256": "71bfbe1487d0adcf58ec8e0691a3075a79861b15500980f1a968a1b8add6e239"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 4286,
+      "sha256": "9d508f8b63daf6db4f8c2103153ad6b7af9cdb1805dca6365aa9c5f0396f9c20"
+    },
+    {
+      "path": "RETURN_TO_CLOUD.md",
+      "bytes": 4756,
+      "sha256": "7235e2252b3e21d3263c9475e1820e7746c223f9cae3f1311bb66789831a1ba2"
+    },
+    {
+      "path": "WIRE_COMPARISON.json",
+      "bytes": 7832,
+      "sha256": "ecd4535246efee7262228af0565868a1ac6110be767f681d8ad63812291f4806"
+    },
+    {
+      "path": "cases/model-small.json",
+      "bytes": 131427,
+      "sha256": "764bf2fd213288bbd2a5e210234b5060b97df6b830e2e51205c039183b8cb69b"
+    },
+    {
+      "path": "cases/provider-small.json",
+      "bytes": 131293,
+      "sha256": "324530a0e247cfea01bfe8d9f44774876d135f15dbf853420e0fd97b3df93988"
+    },
+    {
+      "path": "historical-probes/aiagent_r5_case.py",
+      "bytes": 9134,
+      "sha256": "f5342812210f7fb9a0506020c3540ad95e29116a2ee48780e81134ac80a57e70"
+    },
+    {
+      "path": "historical-probes/aiagent_r5_remaining.py",
+      "bytes": 9593,
+      "sha256": "122c4bfa952d00b8e53fc33fcb611a6e61a7251f57db286a694a04e9709ed9c2"
+    },
+    {
+      "path": "historical-probes/launch_r5.py",
+      "bytes": 5962,
+      "sha256": "879a5b84c2087aa2fe8e83b2fc8197205b5bb8674b8af22a2cef66a9aab0c823"
+    },
+    {
+      "path": "historical-probes/launch_remaining.py",
+      "bytes": 6049,
+      "sha256": "66f92f70253b5c09f0300fe52d2f6dc351f4d837a5661fc9931250c1fec2e7ec"
+    },
+    {
+      "path": "identity/INSTALLED_IDENTITY.json",
+      "bytes": 1441,
+      "sha256": "5941cd53a6b532006799630679c71ee5ff478542936caaf387e7d8237d9bd9a3"
+    }
+  ],
+  "payload_files": 12,
+  "payload_bytes": 322188,
+  "manifest_excludes_itself": true,
+  "reviewed_installation": "Hermes0.21.5/f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "review_verdict": "NO_GO_FULL_SCOPE_SMALL_CONFIG_SCALAR_COMPATIBILITY_BLOCKER",
+  "future_0_21_6_qualified": false,
+  "new_probes": 0,
+  "new_paid_calls": 0,
+  "production_modified": false,
+  "MainGit_modified": false,
+  "owner_1_60": "HELD",
+  "owner_2_17_approved": false,
+  "Cloud_current_cost_turn_interrupted": false,
+  "handoff_status": "PREPARED_FOR_MAIN_SINGLE_COMMIT_AND_QUEUE_NOT_CLOUD_RECEIVED"
+}

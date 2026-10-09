@@ -1,0 +1,277 @@
+{
+  "schema": "qf_minimal_wire_comparison_projection/1",
+  "cases": [
+    {
+      "mode": "default-stream",
+      "source_relative_to_R5": "hub-results/runs/default-stream/result.json",
+      "source_sha256": "f6c5e6c00946cd08d143eb3a1620d682a9f8b585386eaed477e86f3da161ced4",
+      "source_bytes": 149165,
+      "evidence_kind": "EXACT_FIELD_PROJECTION_OF_NATIVE_RESULT_NOT_NEW_RUN",
+      "selected_fields": {
+        "completed_utc": "2026-10-09T02:14:34.865626+00:00",
+        "pass": true,
+        "constructed": true,
+        "policy_applied": true,
+        "wire_reached": true,
+        "wire_profile_passed": true,
+        "bound": 420,
+        "wire": {
+          "sha256": "ecdb96e15b85e2cbc27a1c130fc69c78fdf18946e80664e7a395704cdc2ffb66",
+          "bytes": 3359,
+          "method": "POST",
+          "scheme": "https",
+          "host": "api.deepseek.com",
+          "path": "/chat/completions",
+          "fields": [
+            "max_tokens",
+            "messages",
+            "model",
+            "reasoning_effort",
+            "stream",
+            "stream_options",
+            "thinking"
+          ],
+          "message_roles": [
+            "system",
+            "user"
+          ],
+          "message_fields": [
+            [
+              "content",
+              "role"
+            ],
+            [
+              "content",
+              "role"
+            ]
+          ],
+          "max_tokens": 8192,
+          "stream": true,
+          "transport_class": "_SharedTransport",
+          "transport_module": "agent.process_bootstrap",
+          "timeout": {
+            "connect": 30.0,
+            "read": 420.0,
+            "write": 420.0,
+            "pool": 30.0
+          }
+        },
+        "client_before": {
+          "timeout": {
+            "connect": 15.0,
+            "read": 420,
+            "write": 15.0,
+            "pool": 10.0
+          },
+          "rebuild_timeout": {
+            "connect": 15.0,
+            "read": 420,
+            "write": 15.0,
+            "pool": 10.0
+          }
+        },
+        "rebuilt_new_client": null,
+        "network_errno": 101,
+        "readonly_errno": 30,
+        "versions": {
+          "python": "3.11.15",
+          "sqlite": "3.53.1",
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9",
+          "python-dotenv": "1.2.2"
+        },
+        "provider_calls": 0,
+        "paid_calls": 0,
+        "business_session": false,
+        "real_inspect_request": false,
+        "future_approval_pins": [
+          null,
+          null
+        ]
+      },
+      "interpretation": "native final-wire capture passed"
+    },
+    {
+      "mode": "rebuild",
+      "source_relative_to_R5": "hub-results/runs/rebuild/result.json",
+      "source_sha256": "56da95d092eb77b4830194077add77df5757e5afeb0030f5582b164cd038196a",
+      "source_bytes": 149400,
+      "evidence_kind": "EXACT_FIELD_PROJECTION_OF_NATIVE_RESULT_NOT_NEW_RUN",
+      "selected_fields": {
+        "completed_utc": "2026-10-09T02:17:08.896662+00:00",
+        "pass": true,
+        "constructed": true,
+        "policy_applied": true,
+        "wire_reached": true,
+        "wire_profile_passed": true,
+        "bound": 420,
+        "wire": {
+          "sha256": "524af600589ee435db53beacce682617f47468f2fa2820f4cbc0eb6606d89afb",
+          "bytes": 3331,
+          "method": "POST",
+          "scheme": "https",
+          "host": "api.deepseek.com",
+          "path": "/chat/completions",
+          "fields": [
+            "max_tokens",
+            "messages",
+            "model",
+            "reasoning_effort",
+            "stream",
+            "stream_options",
+            "thinking"
+          ],
+          "message_roles": [
+            "system",
+            "user"
+          ],
+          "message_fields": [
+            [
+              "content",
+              "role"
+            ],
+            [
+              "content",
+              "role"
+            ]
+          ],
+          "max_tokens": 8192,
+          "stream": true,
+          "transport_class": "_SharedTransport",
+          "transport_module": "agent.process_bootstrap",
+          "timeout": {
+            "connect": 30.0,
+            "read": 420.0,
+            "write": 420.0,
+            "pool": 30.0
+          }
+        },
+        "client_before": {
+          "timeout": {
+            "connect": 15.0,
+            "read": 420,
+            "write": 15.0,
+            "pool": 10.0
+          },
+          "rebuild_timeout": {
+            "connect": 15.0,
+            "read": 420,
+            "write": 15.0,
+            "pool": 10.0
+          }
+        },
+        "rebuilt_new_client": true,
+        "network_errno": 101,
+        "readonly_errno": 30,
+        "versions": {
+          "python": "3.11.15",
+          "sqlite": "3.53.1",
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9",
+          "python-dotenv": "1.2.2"
+        },
+        "provider_calls": 0,
+        "paid_calls": 0,
+        "business_session": false,
+        "real_inspect_request": false,
+        "future_approval_pins": [
+          null,
+          null
+        ]
+      },
+      "interpretation": "native final-wire capture passed"
+    },
+    {
+      "mode": "nonstream",
+      "source_relative_to_R5": "hub-results/runs/nonstream/result.json",
+      "source_sha256": "661d5465d3d0a3abf9b72646bcc133b04a4833c613c282996ac2eff40a1142f5",
+      "source_bytes": 149331,
+      "evidence_kind": "EXACT_FIELD_PROJECTION_OF_NATIVE_RESULT_NOT_NEW_RUN",
+      "selected_fields": {
+        "completed_utc": "2026-10-09T02:17:23.832918+00:00",
+        "pass": false,
+        "constructed": true,
+        "policy_applied": true,
+        "wire_reached": true,
+        "wire_profile_passed": true,
+        "bound": 420,
+        "wire": {
+          "sha256": "9c031261bd64d7a14baadc8564a34d3b7332c2d8b277fa0e5c9cf6a1191a1935",
+          "bytes": 3285,
+          "method": "POST",
+          "scheme": "https",
+          "host": "api.deepseek.com",
+          "path": "/chat/completions",
+          "fields": [
+            "max_tokens",
+            "messages",
+            "model",
+            "reasoning_effort",
+            "thinking"
+          ],
+          "message_roles": [
+            "system",
+            "user"
+          ],
+          "message_fields": [
+            [
+              "content",
+              "role"
+            ],
+            [
+              "content",
+              "role"
+            ]
+          ],
+          "max_tokens": 8192,
+          "stream": null,
+          "transport_class": "_SharedTransport",
+          "transport_module": "agent.process_bootstrap",
+          "timeout": {
+            "connect": 420.0,
+            "read": 420.0,
+            "write": 420.0,
+            "pool": 420.0
+          }
+        },
+        "client_before": {
+          "timeout": {
+            "connect": 15.0,
+            "read": 420,
+            "write": 15.0,
+            "pool": 10.0
+          },
+          "rebuild_timeout": {
+            "connect": 15.0,
+            "read": 420,
+            "write": 15.0,
+            "pool": 10.0
+          }
+        },
+        "rebuilt_new_client": null,
+        "network_errno": 101,
+        "readonly_errno": 30,
+        "versions": {
+          "python": "3.11.15",
+          "sqlite": "3.53.1",
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9",
+          "python-dotenv": "1.2.2"
+        },
+        "provider_calls": 0,
+        "paid_calls": 0,
+        "business_session": false,
+        "real_inspect_request": false,
+        "future_approval_pins": [
+          null,
+          null
+        ]
+      },
+      "interpretation": "nonstream raw overall pass=false preserved; wire_profile_passed=true and absent stream field is nonstream"
+    }
+  ],
+  "not_full_provider_or_financial_qualification": true
+}

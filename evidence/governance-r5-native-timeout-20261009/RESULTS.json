@@ -1,0 +1,136 @@
+{
+  "schema": "qf_r5_installed_transport_independent_scope_review/1",
+  "verdict": "NO_GO_FULL_SCOPE_SMALL_CONFIG_SCALAR_COMPATIBILITY_BLOCKER",
+  "limited_pass_scope": [
+    "default_config_actual_AIAgent_stream_wire",
+    "same_client_kwargs_rebuild_stream_wire",
+    "actual_AIAgent_nonstream_wire",
+    "overbound_config_conflict_refused",
+    "environment_drift_refused",
+    "config_drift_refused",
+    "client_drift_refused"
+  ],
+  "blocking_findings": [
+    {
+      "id": "R5-TIMEOUT-001",
+      "priority": "P1",
+      "path": "runtime/sdk_once_policy.py",
+      "line": 81,
+      "reason": "Installed Hermes/OpenAI retains supported configured timeout as float; narrow_client requires httpx.Timeout",
+      "counterexamples": [
+        "provider=120",
+        "provider=240/model=90"
+      ],
+      "actual_model_timeout_type": "float",
+      "actual_model_timeout_value": 90.0
+    }
+  ],
+  "manifest_sha256": "42118813c10952c99c445bdefa453317091514577b3b2ef072ebf2c740110ab7",
+  "payload": "cd79bc9b6f320f9fe8d5c4ddaa5964083fd17795",
+  "metadata": "efac44a5b6f4736ba03459175630acc1eb7fb913",
+  "logical_scenarios": 9,
+  "fixture_processes": 10,
+  "remaining_live_processes": 0,
+  "R4_originals_preserved": true,
+  "unchanged_R4_nine_tests_reused_not_rerun": true,
+  "harness_corrections": [
+    {
+      "case": "env-drift",
+      "kind": "CHECK_ORDER",
+      "fixed_by": "env-drift-r2",
+      "original_preserved": true
+    },
+    {
+      "case": "nonstream",
+      "kind": "OMITTED_STREAM_FIELD_IS_NONSTREAM",
+      "derived_wire_pass": true,
+      "original_pass_false_preserved": true,
+      "rerun": false
+    }
+  ],
+  "wire_timeout_seconds": {
+    "default_stream": {
+      "connect": 30.0,
+      "read": 420.0,
+      "write": 420.0,
+      "pool": 30.0
+    },
+    "rebuilt_stream": {
+      "connect": 30.0,
+      "read": 420.0,
+      "write": 420.0,
+      "pool": 30.0
+    },
+    "nonstream": {
+      "connect": 420.0,
+      "read": 420.0,
+      "write": 420.0,
+      "pool": 420.0
+    }
+  },
+  "source_identity": {
+    "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+    "python": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/python",
+    "source_pins": [
+      {
+        "relative": "run_agent.py",
+        "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+      },
+      {
+        "relative": "agent/agent_init.py",
+        "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81"
+      },
+      {
+        "relative": "agent/agent_runtime_helpers.py",
+        "sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6"
+      },
+      {
+        "relative": "agent/client_lifecycle.py",
+        "sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece"
+      },
+      {
+        "relative": "agent/conversation_loop.py",
+        "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8"
+      },
+      {
+        "relative": "agent/turn_recovery_autorecover.py",
+        "sha256": "24704820e3feec9cfafbba4c9c8aefeb52213d30bbdc49a182e4b79cef12f74c"
+      },
+      {
+        "relative": "agent/chat_completion_helpers.py",
+        "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c"
+      },
+      {
+        "relative": "hermes_cli/timeouts.py",
+        "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e"
+      }
+    ],
+    "UTC": "2026-10-09T02:14:13.207598+00:00"
+  },
+  "versions": {
+    "python": "3.11.15",
+    "sqlite": "3.53.1",
+    "openai": "2.24.0",
+    "httpx": "0.28.1",
+    "httpcore": "1.0.9",
+    "python-dotenv": "1.2.2"
+  },
+  "future_0_21_6_qualified": false,
+  "paid_calls": 0,
+  "provider_network_calls": 0,
+  "real_business_session": false,
+  "real_inspect_request": false,
+  "production_modified": false,
+  "candidate_source_modified": false,
+  "Hermes_signature": false,
+  "Registry_consumption": false,
+  "owner_160_status": "HELD",
+  "owner_217_approved": false,
+  "future_approval_pins": [
+    null,
+    null
+  ],
+  "next_receiver": "Main to original Cloud for targeted scalar compatibility repair",
+  "Main_readback_not_claimed": true,
+  "UTC": "2026-10-09T02:20:48.370135+00:00"
+}
