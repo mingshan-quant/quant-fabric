@@ -1,0 +1,78 @@
+{
+  "schema": "qf_material_actual_installed_verification_v1",
+  "observed_utc": "2026-10-09T14:51:57.421459+00:00",
+  "repository_id": 1400728485,
+  "source_branch": "codex/freqtrade-runtime-20261007",
+  "Cloud_object": "280eab26be77f56643cddcb0f228916dac9e7437",
+  "Cloud_namespace": "evidence/material-compatibility-r1-20261009",
+  "Cloud_payload_files": 28,
+  "Cloud_payload_bytes": 512597,
+  "Cloud_ref_advanced": false,
+  "Cloud_metadata_received": false,
+  "files": [
+    {
+      "path": "SOURCE_READ_RECEIPT.json",
+      "bytes": 1590,
+      "sha256": "db33a0e9ab92f885dad8f7264cdb98943a2cab9af5eea78e1b7261929ab8ee91"
+    },
+    {
+      "path": "RECEIVED.json",
+      "bytes": 1225,
+      "sha256": "6eeb9be434b7c92d5306018c9505507aa490bbb5badcbe5efbcfc795bf1b186e"
+    },
+    {
+      "path": "PLATFORM_OBSERVATION.json",
+      "bytes": 1298,
+      "sha256": "f0428a5bd5d476d801d07cc11dc5d28cac4d68a86d7ca422466b8df45dac9224"
+    },
+    {
+      "path": "MAIN_RECEPTION.json",
+      "bytes": 4974,
+      "sha256": "3f5a6c5c2c0dc7c0ed54a1a93e71e5e01c289b1add6ca5b624b0a89e313016eb"
+    },
+    {
+      "path": "HUB_STAGING.json",
+      "bytes": 5595,
+      "sha256": "73aca44c040d202ea03f2c40fd0961d617b49ec716429d4383da64a96cd5f088"
+    },
+    {
+      "path": "HUB_RESULT.json",
+      "bytes": 593,
+      "sha256": "b0c58ffb3f4a01cfec43cc463edfefbb57ccbf07b2827e059afea04801946a74"
+    },
+    {
+      "path": "HUB_ISOLATION_STDOUT.txt",
+      "bytes": 366,
+      "sha256": "e21619240967540478f4c942347a4be16fb6d4b88c71ed22de015d5dcad0f363"
+    },
+    {
+      "path": "HUB_TEST_STDERR.txt",
+      "bytes": 2907,
+      "sha256": "960dd339ec6b5d84b34ba069d6239d5373b853342fc956aa954c2ae8959e441c"
+    },
+    {
+      "path": "verify_material_r1_installed.py",
+      "bytes": 4576,
+      "sha256": "c03de280eb99350ac598314871dd386d2928a61e717745feaa1c46994501322d"
+    },
+    {
+      "path": "HUB_CAPACITY.json",
+      "bytes": 1287,
+      "sha256": "10366d6cf062376e558c05e26258cfe2c3bda4324a7ff57d05bfeba599cba1b4"
+    }
+  ],
+  "qualification": "ACTUAL_HUB_ISOLATED_TEST_ONLY",
+  "native_Windows_qualified": false,
+  "production_deployed": false,
+  "new_grant_registered": false,
+  "Hermes_acceptance_signed": false,
+  "Provider_new_calls": 0,
+  "new_economic_results": 0,
+  "excluded": [
+    "Cloud implementation copies",
+    "market payloads",
+    "live databases",
+    "credentials",
+    "private Provider reasoning"
+  ]
+}

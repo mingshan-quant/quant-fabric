@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 22:42：首次完整材料已通过Hub实装隔离，生产资格仍分别办理
+
+Cloud提交对象280eab26be77f56643cddcb0f228916dac9e7437的28文件512597B已实际接收；Hub真实0.21.5/venv、零网络/源码只读中21项通过。sequence1完整120行材料和grammar/观察保留且可无损还原，提示26567/27000B、Windows保守29656/30000 UTF16；不把本机模拟当Windows实际执行。parent R4此前实读242笔历史父已通过，原claim投影误拒不再是当前活动根因。没有新经济结果、研究登记或FT正式切换。
+
+原Cloud R6独审修订仍缺完整发布接收；原update_ref内部错误、Main原生消息WebSocket超时、浏览器policy失败分别留证，尚无准确Owner审批对象。Main不竞争Cloud源码/ref写面。现役163零付费profile入口已有限定审阅，准备新精确caller；D bootstrap新材料绑定及完整512KiB修订独审在途。旧163/010不重做，旧费用和100元完整任务共用上限不重置。
+
+[本次完整回证与真实接收条件](../evidence/material-r1-onsite-20261009/README.md)，[原件manifest](../evidence/material-r1-onsite-20261009/manifest.json)。新Google/Obsidian及Dots消费以各自随后收据为准，不以旧读回代覆盖。以下历史时点保留。
+
 ## 2026-10-09 21:06：实际接收反例已定位，完整请求前置检查挡住无效付费
 
 原完整任务共享100元授权与原条件资源决定保持，旧1.60不是本轮阻塞。第二次原生响应已于20:10追加原费用账，风险4.390912元保留、实际账单UNKNOWN；本段新增Provider调用0、经济结果0。

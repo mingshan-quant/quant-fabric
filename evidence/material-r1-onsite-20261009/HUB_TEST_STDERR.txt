@@ -1,0 +1,26 @@
+test_24_count_and_exact_three_replacement_scope_reject (__main__.Loading.test_24_count_and_exact_three_replacement_scope_reject) ... ok
+test_actual_first_marker_and_constructor_interfaces_without_dispatch (__main__.Loading.test_actual_first_marker_and_constructor_interfaces_without_dispatch) ... ok
+test_explicit_parent_epoch_retains_24_and_first_delta_only_three (__main__.Loading.test_explicit_parent_epoch_retains_24_and_first_delta_only_three) ... ok
+test_held_runtime_and_launcher_drift_remain_held (__main__.Loading.test_held_runtime_and_launcher_drift_remain_held) ... ok
+test_migration_acceptance_cannot_be_runtime_admission (__main__.Loading.test_migration_acceptance_cannot_be_runtime_admission) ... ok
+test_nonaccepted_receipt_stops_before_import (__main__.Loading.test_nonaccepted_receipt_stops_before_import) ... ok
+test_pre_signature_pin_drift_cannot_import (__main__.Loading.test_pre_signature_pin_drift_cannot_import) ... ok
+test_real_resolve_interface_pins_and_receipts_precede_imports (__main__.Loading.test_real_resolve_interface_pins_and_receipts_precede_imports) ... ok
+test_scope_definition_needs_no_future_signature_and_does_not_make_one (__main__.Loading.test_scope_definition_needs_no_future_signature_and_does_not_make_one) ... ok
+test_signing_callback_late_drift_rejects_before_import (__main__.Loading.test_signing_callback_late_drift_rejects_before_import) ... ok
+test_wrong_loaded_marker_fails (__main__.Loading.test_wrong_loaded_marker_fails) ... ok
+test_boolean_numeric_profile_and_marker_reject (__main__.Material.test_boolean_numeric_profile_and_marker_reject) ... ok
+test_complete_real_request_fits_and_restores_every_source_value (__main__.Material.test_complete_real_request_fits_and_restores_every_source_value) ... ok
+test_first_marker_does_not_grant_acceptance (__main__.Material.test_first_marker_does_not_grant_acceptance) ... ok
+test_lost_rows_values_clock_or_parent_source_reject (__main__.Material.test_lost_rows_values_clock_or_parent_source_reject) ... ok
+test_missing_and_mismatched_worker_profile_version_pins_reject (__main__.Material.test_missing_and_mismatched_worker_profile_version_pins_reject) ... ok
+test_old_failures_preserved_no_faked_second_sequence (__main__.Material.test_old_failures_preserved_no_faked_second_sequence) ... ok
+test_old_worker_no_opt_in_bytes_equal_baseline (__main__.Material.test_old_worker_no_opt_in_bytes_equal_baseline) ... ok
+test_oversize_and_multibyte_still_fail_before_dispatch (__main__.Material.test_oversize_and_multibyte_still_fail_before_dispatch) ... ok
+test_prior_rejection_is_not_invented_or_reused_for_first (__main__.Material.test_prior_rejection_is_not_invented_or_reused_for_first) ... ok
+test_unknown_profile_and_marker_cannot_opt_in (__main__.Material.test_unknown_profile_and_marker_cannot_opt_in) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.334s
+
+OK

@@ -1,0 +1,20 @@
+{
+  "observed_bjt": "2026-10-09 22:44",
+  "original_cloud_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "last_observed_turn": "01a1209d-1d16-7357-8a0a-9715f588fb04",
+  "last_turn_status": "completed",
+  "cloud_turn_error": null,
+  "cloud_ref_update_report": "Mcp error -32603 Internal error",
+  "cloud_ref_update_side_effect": "UNKNOWN at original invocation; later read-only ref still fcc70ca90cbce804fb760f4cd3500bb2ae57af1a",
+  "material_commit_object_readback": "280eab26be77f56643cddcb0f228916dac9e7437",
+  "main_native_read_thread": "ASB history WebSocket read timed out",
+  "main_native_send_message": "ASB history WebSocket read timed out; delivery UNKNOWN; not claimed as received",
+  "coordination_marker": "MAIN-APPENDIX-20261009-2237",
+  "browser_control": "Unable to load browser request-header policy",
+  "native_Codex_UI": "Computer Use is not allowed to use com.openai.codex for safety reasons; STOP",
+  "approval_object_or_request_id": "NOT_OBSERVED",
+  "same_root_cause_proven": false,
+  "Owner_authentication_required_proven": false,
+  "changes": "No credential, permission, environment, approval or browser security change; no alternate actor ref publication",
+  "usable_paths": ["Mac SSH443 to Hub", "Git object fetch/readback", "existing Hub Google publication runtime"]
+}

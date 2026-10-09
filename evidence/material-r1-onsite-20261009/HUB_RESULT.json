@@ -1,0 +1,15 @@
+{
+  "observed_utc": "2026-10-09T14:42:48.115718+00:00",
+  "exit_code": 0,
+  "seconds": 9.59439289799775,
+  "commit": "280eab26be77f56643cddcb0f228916dac9e7437",
+  "parent_net_namespace": "net:[4026531994]",
+  "stdout_sha256": "e21619240967540478f4c942347a4be16fb6d4b88c71ed22de015d5dcad0f363",
+  "stderr_sha256": "960dd339ec6b5d84b34ba069d6239d5373b853342fc956aa954c2ae8959e441c",
+  "production_adoption": false,
+  "formal_acceptance": false,
+  "Provider_calls": 0,
+  "Windows_native_validation": false,
+  "new_economic_execution": false,
+  "synthetic_signatures_only_in_parser_tests": true
+}

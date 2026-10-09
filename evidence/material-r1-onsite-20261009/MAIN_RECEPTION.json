@@ -1,0 +1,149 @@
+{
+  "status": "GIT_OBJECT_CUSTODY_NOT_ACCEPTANCE",
+  "commit": "280eab26be77f56643cddcb0f228916dac9e7437",
+  "files": [
+    {
+      "path": "QUALIFICATION.json",
+      "bytes": 3117,
+      "sha256": "c1009b0e9a3883db32571c95aa03d4076f25a409a796918b9589eddd0523cb81"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2711,
+      "sha256": "425fdbf4304df88407e11d5143df65bee4831f655cc1087f1e93e84a852d7957"
+    },
+    {
+      "path": "SOURCE_INDEX.json",
+      "bytes": 2457,
+      "sha256": "fa66658b1918d807c39324c8daae6df81875fb02ec7461f986327a1958c2c580"
+    },
+    {
+      "path": "candidate/research_development_supply.py",
+      "bytes": 85268,
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79"
+    },
+    {
+      "path": "candidate/research_material_projection.py",
+      "bytes": 62670,
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9"
+    },
+    {
+      "path": "candidate/research_supply_migration.py",
+      "bytes": 56059,
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04"
+    },
+    {
+      "path": "test-results/RESULT.json",
+      "bytes": 287,
+      "sha256": "1a30b07d9d670d51495bf535118ebbc50c4d1fd537a2007d02e8516d8fce6beb"
+    },
+    {
+      "path": "test-results/attempt01.stderr.txt",
+      "bytes": 2176,
+      "sha256": "ef484dad7f6f19a92fc0a1b7c9274c3888aa5d2478cb83d07abfb3b6dffeb196"
+    },
+    {
+      "path": "test-results/attempt01.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test-results/attempt02.stderr.txt",
+      "bytes": 2585,
+      "sha256": "87763d1a985e809b170576ae290b4fc6b414d4c355cb8956d0d115d39bd4995b"
+    },
+    {
+      "path": "test-results/attempt02.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test-results/attempt03.stderr.txt",
+      "bytes": 2751,
+      "sha256": "ab0751a92354e4379b7d30901dd87a7197cfe44a630aa84c9a289c15048eeaa8"
+    },
+    {
+      "path": "test-results/attempt03.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test-results/attempt04.stderr.txt",
+      "bytes": 2907,
+      "sha256": "9fb050d5ef447138eae19b9e70532ee2ffaed50038b13267449bc421ca7a575b"
+    },
+    {
+      "path": "test-results/attempt04.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tests/baseline/research_material_projection.py",
+      "bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "tests/deps/artifact_rebind_template.py",
+      "bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6"
+    },
+    {
+      "path": "tests/deps/research_development_material_reopen.py",
+      "bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "tests/deps/research_development_materializer.py",
+      "bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "tests/deps/research_development_publication.py",
+      "bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+    },
+    {
+      "path": "tests/deps/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "tests/deps/research_proposal_interface.py",
+      "bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "tests/deps/research_supply_versions.py",
+      "bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    {
+      "path": "tests/inputs/REQUEST_PREFLIGHT.json",
+      "bytes": 1008,
+      "sha256": "a805f80390e291d91111030b02350331a81c29e7aeba92a043f0c0027bccb31f"
+    },
+    {
+      "path": "tests/inputs/context.NOT_ISSUED.json",
+      "bytes": 42651,
+      "sha256": "fee7b8e5c72fbf78a8adee9a95492e76cec84a8b13824c34590b804a17a7d0d1"
+    },
+    {
+      "path": "tests/inputs/observations.json",
+      "bytes": 3933,
+      "sha256": "225a79a8568e8e83bcf1b808073f1599a79ed006acacbbf9cf3923b8a34038be"
+    },
+    {
+      "path": "tests/inputs/policy.NOT_ISSUED.json",
+      "bytes": 3459,
+      "sha256": "92215f06ce7ae58d2f7886e6dbda41c720f02fac3271fa9ddb61356f18a15fd3"
+    },
+    {
+      "path": "tests/test_material_compatibility.py",
+      "bytes": 20856,
+      "sha256": "cabfb742e5bd6c8e3779b613a7da36c14016bb7f446b5b949fbb55dfd7f04cb2"
+    }
+  ],
+  "total_bytes": 512597,
+  "remote_branch_advanced": false,
+  "production_changed": false
+}

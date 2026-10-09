@@ -1,0 +1,157 @@
+{
+  "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/material-r1-installed",
+  "files": [
+    {
+      "path": "closure/MAIN_RECEPTION.json",
+      "sha256": "3f5a6c5c2c0dc7c0ed54a1a93e71e5e01c289b1add6ca5b624b0a89e313016eb",
+      "created": true
+    },
+    {
+      "path": "closure/QUALIFICATION.json",
+      "sha256": "c1009b0e9a3883db32571c95aa03d4076f25a409a796918b9589eddd0523cb81",
+      "created": true
+    },
+    {
+      "path": "closure/README.md",
+      "sha256": "425fdbf4304df88407e11d5143df65bee4831f655cc1087f1e93e84a852d7957",
+      "created": true
+    },
+    {
+      "path": "closure/SOURCE_INDEX.json",
+      "sha256": "fa66658b1918d807c39324c8daae6df81875fb02ec7461f986327a1958c2c580",
+      "created": true
+    },
+    {
+      "path": "closure/candidate/research_development_supply.py",
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "created": true
+    },
+    {
+      "path": "closure/candidate/research_material_projection.py",
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "created": true
+    },
+    {
+      "path": "closure/candidate/research_supply_migration.py",
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/RESULT.json",
+      "sha256": "1a30b07d9d670d51495bf535118ebbc50c4d1fd537a2007d02e8516d8fce6beb",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt01.stderr.txt",
+      "sha256": "ef484dad7f6f19a92fc0a1b7c9274c3888aa5d2478cb83d07abfb3b6dffeb196",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt01.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt02.stderr.txt",
+      "sha256": "87763d1a985e809b170576ae290b4fc6b414d4c355cb8956d0d115d39bd4995b",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt02.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt03.stderr.txt",
+      "sha256": "ab0751a92354e4379b7d30901dd87a7197cfe44a630aa84c9a289c15048eeaa8",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt03.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt04.stderr.txt",
+      "sha256": "9fb050d5ef447138eae19b9e70532ee2ffaed50038b13267449bc421ca7a575b",
+      "created": true
+    },
+    {
+      "path": "closure/test-results/attempt04.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "created": true
+    },
+    {
+      "path": "closure/tests/baseline/research_material_projection.py",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/artifact_rebind_template.py",
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/research_development_material_reopen.py",
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/research_development_publication.py",
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "created": true
+    },
+    {
+      "path": "closure/tests/deps/research_supply_versions.py",
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "created": true
+    },
+    {
+      "path": "closure/tests/inputs/REQUEST_PREFLIGHT.json",
+      "sha256": "a805f80390e291d91111030b02350331a81c29e7aeba92a043f0c0027bccb31f",
+      "created": true
+    },
+    {
+      "path": "closure/tests/inputs/context.NOT_ISSUED.json",
+      "sha256": "fee7b8e5c72fbf78a8adee9a95492e76cec84a8b13824c34590b804a17a7d0d1",
+      "created": true
+    },
+    {
+      "path": "closure/tests/inputs/observations.json",
+      "sha256": "225a79a8568e8e83bcf1b808073f1599a79ed006acacbbf9cf3923b8a34038be",
+      "created": true
+    },
+    {
+      "path": "closure/tests/inputs/policy.NOT_ISSUED.json",
+      "sha256": "92215f06ce7ae58d2f7886e6dbda41c720f02fac3271fa9ddb61356f18a15fd3",
+      "created": true
+    },
+    {
+      "path": "closure/tests/test_material_compatibility.py",
+      "sha256": "cabfb742e5bd6c8e3779b613a7da36c14016bb7f446b5b949fbb55dfd7f04cb2",
+      "created": true
+    },
+    {
+      "path": "verify_material_r1_installed.py",
+      "sha256": "c03de280eb99350ac598314871dd386d2928a61e717745feaa1c46994501322d",
+      "created": true
+    }
+  ],
+  "production_deployment": false,
+  "observed_utc": "2026-10-09T14:42:14.892794+00:00"
+}
