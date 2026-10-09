@@ -1,0 +1,26 @@
+{
+  "schema": "qf_parent_r3_installed_test_v1",
+  "observed_utc": "2026-10-09T13:30:59.991812+00:00",
+  "manifest_sha256": "a2dd346f99effea0941e2afa60e0c5ee2d4e28cf68b6f0b6bc52e1c68de7d24a",
+  "original_R6_mount_sha256": "80f8baa45509dd711dc25a69076b4e90bc99e55e2e0532e2f765c62e26f1735b",
+  "parent_network_namespace": "net:[4026531994]",
+  "runs": [
+    {
+      "mode": "tests",
+      "exit_code": 0,
+      "seconds": 10.503807633998804,
+      "stdout_sha256": "b3801e240c96707a4805a45a620959fd3bc27461ca24cb0bbd8261ce2c559b2e",
+      "stderr_sha256": "747f166a883810e165858fca3840dabbf4ab185f5676fa45989578041497df8b"
+    },
+    {
+      "mode": "actual-parent",
+      "exit_code": 0,
+      "seconds": 17.147849558998132,
+      "stdout_sha256": "fc931c966d940ab02d41e0abecf7c9909113d75492ee9576c6a5718a4222a29e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "production_adoption": false,
+  "formal_acceptance": false,
+  "provider_calls": 0
+}

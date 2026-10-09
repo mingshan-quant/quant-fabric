@@ -1,0 +1,54 @@
+{
+  "schema": "qf_fixed_site_delta_evidence_v1",
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2173,
+      "sha256": "1410372292b23e7e32c8d895ed207596acdaf41e7a60762c7aa09ae12b9e54f9"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 1001,
+      "sha256": "e2d0d28ce809a6252602df1263347e266f3282fcdaf6f1a3e75c9672c8feae85"
+    },
+    {
+      "path": "actual-parent.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "actual-parent.stdout",
+      "bytes": 6930,
+      "sha256": "fc931c966d940ab02d41e0abecf7c9909113d75492ee9576c6a5718a4222a29e"
+    },
+    {
+      "path": "parent-r4-installed-staging.json",
+      "bytes": 3943,
+      "sha256": "1929d6acd106b86f33c6acb8827b8da03037fb0d4cf4a6abff909021fc050d59"
+    },
+    {
+      "path": "stage_parent_r4_installed.py",
+      "bytes": 2857,
+      "sha256": "986397c4395a974c5f893d2df278e0223ee8d0185d487bbc8d55b1be4e3cd1bb"
+    },
+    {
+      "path": "tests.stderr",
+      "bytes": 1134,
+      "sha256": "747f166a883810e165858fca3840dabbf4ab185f5676fa45989578041497df8b"
+    },
+    {
+      "path": "tests.stdout",
+      "bytes": 364,
+      "sha256": "b3801e240c96707a4805a45a620959fd3bc27461ca24cb0bbd8261ce2c559b2e"
+    },
+    {
+      "path": "verify_parent_r4_installed.py",
+      "bytes": 8670,
+      "sha256": "a8f5911cdc91f5328a71c74deb2094bbd7fc195b0ed97b187f89c6eb827ec022"
+    }
+  ],
+  "formal_acceptance": false,
+  "provider_calls": 0,
+  "new_economic_results": 0
+}
