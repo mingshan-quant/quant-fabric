@@ -1,0 +1,147 @@
+{
+  "schema": "qf_remote_exact_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "source": "native github_fetch_file with explicit payload commit",
+  "payload_commit": "94774aa73f5d640bf8eb246d9e78ea206644cb93",
+  "payload_tree": "d440ee07dfb3229331a31b6e293929f06949a2bf",
+  "total_files": 11,
+  "total_size_bytes": 136780,
+  "matched_files": 11,
+  "files": [
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/README.md",
+      "size_bytes": 4307,
+      "sha256": "0d61bc105429e1e28aa88aa0d91998bc31030ea20af60a8f06cba781765670d4",
+      "expected_blob_id": "3e84227289e5358dab7b9740cffec715a8f75019",
+      "actual_blob_id": "3e84227289e5358dab7b9740cffec715a8f75019",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3572,
+      "sha256": "f2953685f7abc822c078c191287c344ee694c42ef24dd9bf1676a48de93b5782",
+      "expected_blob_id": "037440d06e10ea7e8cf60a6eaaabaefc71efc3ea",
+      "actual_blob_id": "037440d06e10ea7e8cf60a6eaaabaefc71efc3ea",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 3599,
+      "sha256": "9eb042c0965b272413fa51b8c0119214e85901e9fc7cf8b14564d1e67cb13de8",
+      "expected_blob_id": "a899ee92c591fce73b2f7fcf307149ef16e8dfa1",
+      "actual_blob_id": "a899ee92c591fce73b2f7fcf307149ef16e8dfa1",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/VALIDATION.json",
+      "size_bytes": 1415,
+      "sha256": "aee2c47bfc43b6b303dec4d00b3dbfefc03d42fdce6d70a974d379f40c548cd2",
+      "expected_blob_id": "bd27ccfeee8027d0dc4329f4eb39fb554fb28b64",
+      "actual_blob_id": "bd27ccfeee8027d0dc4329f4eb39fb554fb28b64",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "expected_blob_id": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "actual_blob_id": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "expected_blob_id": "752fc26355bfac22d248c0084780040fee662a5f",
+      "actual_blob_id": "752fc26355bfac22d248c0084780040fee662a5f",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 15674,
+      "sha256": "1c552c292501da0de22b442829e04fdf8e6a17974ed5caea4ee27bb468d372cc",
+      "expected_blob_id": "d96576c5fec1429a51108ea8bb67a4c073d89b82",
+      "actual_blob_id": "d96576c5fec1429a51108ea8bb67a4c073d89b82",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "expected_blob_id": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "actual_blob_id": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "expected_blob_id": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "actual_blob_id": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/tests/test_signature_diagnostics.py",
+      "size_bytes": 6584,
+      "sha256": "e2c0df04d1e126e6603623c2972df38462ffdae93c061914597397447bdf011e",
+      "expected_blob_id": "0cf569a7f89d669d928d54a6dd763f317a3ccbde",
+      "actual_blob_id": "0cf569a7f89d669d928d54a6dd763f317a3ccbde",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    },
+    {
+      "path": "evidence/windows-signature-diagnostic-r2-20261009/tests/test_system_executable_custody.py",
+      "size_bytes": 11060,
+      "sha256": "9f81666f5abb793a95ac620c97c7f3c6ac560d06e6db64bcf4bd05a5bacbbba2",
+      "expected_blob_id": "6893fbb9a43fe58b23a130c24175c2ab6143637c",
+      "actual_blob_id": "6893fbb9a43fe58b23a130c24175c2ab6143637c",
+      "exact_utf8_bytes": true,
+      "blob_matched": true,
+      "native_isError": false,
+      "status": "fulfilled"
+    }
+  ],
+  "publication": {
+    "tree": {
+      "sha": "d440ee07dfb3229331a31b6e293929f06949a2bf"
+    },
+    "commit": {
+      "sha": "94774aa73f5d640bf8eb246d9e78ea206644cb93"
+    },
+    "ref": {
+      "success": true
+    }
+  },
+  "production_execution": false,
+  "acceptance": false
+}
