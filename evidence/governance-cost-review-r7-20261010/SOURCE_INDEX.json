@@ -1,0 +1,193 @@
+{
+  "schema": "qf_cost_review_r7_source_index_v1",
+  "status": "CANDIDATE_NOT_ACCEPTED",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "namespace": "evidence/governance-cost-review-r7-20261010",
+  "previous_payload_commit": "5f1bdc73fd90b047c92cc35bc4d80db27f9453fe",
+  "runtime_closure": [
+    {
+      "name": "consumer_capture.py",
+      "new_path": "runtime/consumer_capture.py",
+      "sha256": "5d546102b99423a14ae516ffdb761f803ae4b453ec00a1e98fb18c01b638c004",
+      "size_bytes": 4599,
+      "original_sha256": null,
+      "byte_changed": true
+    },
+    {
+      "name": "cost_review_scope.py",
+      "new_path": "runtime/cost_review_scope.py",
+      "sha256": "f0bcee5b0af84f6d326f88ad8c52c8d2ef101ae50b6cad13efa9a8cc80cd56d4",
+      "size_bytes": 42179,
+      "original_sha256": "3cf427626bdb7f38538beb083d498d51dddeeb55cca95bad2eecb8c277870239",
+      "byte_changed": true
+    },
+    {
+      "name": "decoded_protocol.py",
+      "new_path": "runtime/decoded_protocol.py",
+      "sha256": "f19f083ba8ab394b0e46c71dbfd9f4164e91c6d1d2ce94bf81c313560cc1e4b8",
+      "size_bytes": 3687,
+      "original_sha256": "f19f083ba8ab394b0e46c71dbfd9f4164e91c6d1d2ce94bf81c313560cc1e4b8",
+      "byte_changed": false
+    },
+    {
+      "name": "ledger_recovery.py",
+      "new_path": "runtime/ledger_recovery.py",
+      "sha256": "cd71b459fc44aa81f8e1be8e71eae419bb2e956b05c304f4831b1ff86f0d835f",
+      "size_bytes": 9925,
+      "original_sha256": "2ec7cc234aacfb59c9fb894de8471950ce430d63ecd09f0791f0e93b101c9065",
+      "byte_changed": true
+    },
+    {
+      "name": "native_cost_review.py",
+      "new_path": "runtime/native_cost_review.py",
+      "sha256": "66f18fe59ffc5c07ebfdf4ef1865171cf420ed520431a2b4985548582485d320",
+      "size_bytes": 4544,
+      "original_sha256": "c4f347857ad7f761e183633c5085c4b757dd292059c5788422fd0972693e67aa",
+      "byte_changed": true
+    },
+    {
+      "name": "native_governance_shared.py",
+      "new_path": "runtime/native_governance_shared.py",
+      "sha256": "04afd3441e152a161f6ae78a007e7c192c82ba8cea65c8cf0478d9458c486c8e",
+      "size_bytes": 15781,
+      "original_sha256": "ce4c5d2c2c52dc965c218c08f69047e2843061331a7d62bb27cb6d6b62345b1b",
+      "byte_changed": true
+    },
+    {
+      "name": "outbound_budget_20261005.py",
+      "new_path": "runtime/outbound_budget_20261005.py",
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "size_bytes": 6664,
+      "original_sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "byte_changed": false
+    },
+    {
+      "name": "repair_contract.py",
+      "new_path": "runtime/repair_contract.py",
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "size_bytes": 4340,
+      "original_sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "byte_changed": false
+    },
+    {
+      "name": "sdk_once_policy.py",
+      "new_path": "runtime/sdk_once_policy.py",
+      "sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5",
+      "size_bytes": 8937,
+      "original_sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5",
+      "byte_changed": false
+    },
+    {
+      "name": "shared_peak_send.py",
+      "new_path": "runtime/shared_peak_send.py",
+      "sha256": "2c512a7286784660a9609f6a4533ba2b9e15c3bb2c91a2d1375a5820f0e8523d",
+      "size_bytes": 24769,
+      "original_sha256": "48595266a50a527896d9b173547e14975fe946c9f1654f01dcc87fd5753af3fd",
+      "byte_changed": true
+    },
+    {
+      "name": "task_authority.py",
+      "new_path": "runtime/task_authority.py",
+      "sha256": "b7e5b489ae7623b5f57586f484cc45b3bc8c202a0b61180152bc0d831835f82a",
+      "size_bytes": 8258,
+      "original_sha256": "5bda3849b27f96afe98761c1dae2620807857308c7e2ec1d11ad93de86988174",
+      "byte_changed": true
+    },
+    {
+      "name": "task_ledger.py",
+      "new_path": "runtime/task_ledger.py",
+      "sha256": "1a0869e624849df22f99033c97b13c727a5decf39bb7f5b70ce8f1c413c9fdf5",
+      "size_bytes": 20398,
+      "original_sha256": "8c06f75a2d4d27427544e027550c476af058a507b58be1de7db38ef10d85802e",
+      "byte_changed": true
+    }
+  ],
+  "reviewed_business_catalog": {
+    "qf_native_execution_contract.py": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac",
+    "qf_research_cashflow.py": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6",
+    "research_development_publication.py": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+    "research_development_supply.parent-r4.py": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+    "research_development_supply.py": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+    "research_material_projection.py": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+    "research_supply_migration.py": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04"
+  },
+  "necessary_contract_dependency": {
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+  },
+  "original_consumers_unchanged": {
+    "hub_canonical_accept.py": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+    "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+    "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+  },
+  "parent_import_alias": {
+    "research_development_supply": "research_development_supply.parent-r4.py"
+  },
+  "owner": {
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+    "size_bytes": 10973,
+    "cap_micro_cny": 100000000
+  },
+  "rules": {
+    "actual_read_sop": "2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "historical_baselines_unchanged": true
+  },
+  "input_diagnosis": {
+    "commit": "1b785c073f019e213af323f183f8d1cf80f7b12e",
+    "path": "evidence/hermes-mature-review-length-20261010/diagnosis/RETURN_TO_MAIN_AND_CLOUD.md",
+    "blob": "c7e706a33f47b78ab3ea7fa2d73e18f18c1d8ab7",
+    "body_file": "RECEIVED_DIAGNOSIS.json"
+  },
+  "selected_source_scopes": {
+    "cost-cashflow-review-r7": [
+      "qf_research_cashflow.py",
+      "qf_native_execution_contract.py"
+    ],
+    "cost-parent-review-r7": [
+      "research_development_supply.parent-r4.py",
+      "research_development_publication.py",
+      "research_development_supply_contract.py"
+    ],
+    "cost-first-transport-review-r7": [
+      "research_development_supply.py",
+      "research_material_projection.py",
+      "research_supply_migration.py",
+      "research_development_supply_contract.py"
+    ],
+    "cost-mature-review-r7": [
+      "research_development_supply.parent-r4.py",
+      "research_development_publication.py",
+      "research_development_supply_contract.py",
+      "qf_research_cashflow.py",
+      "qf_native_execution_contract.py"
+    ]
+  },
+  "untested_real_dependencies": [
+    "actual pinned Hermes0.21.5 low/off construction and final wire",
+    "actual current Root/resource/acceptor/source24 epoch bindings",
+    "actual signer/Registry bounded outputs and read-only recovery"
+  ],
+  "production_execution": false,
+  "provider_calls": 0,
+  "sdk_business_sessions": 0,
+  "formal_acceptance": false,
+  "routing_requested": "gpt-6.1-sol/high",
+  "routing_actual": "NOT_EXPOSED",
+  "safe_tests": {
+    "command": "python -B delivery/tests/test_r7_changes.py",
+    "passed": 23,
+    "exit_code": 0,
+    "final_native_chunks": [
+      "177678",
+      "f555d9"
+    ],
+    "warning_attempt_retained": true
+  },
+  "public_document_check": {
+    "url": "https://api-docs.deepseek.com/guides/thinking_mode/",
+    "result": "web fetch timeout; no fresh page contents claimed; implementation uses fixed source diagnosis"
+  }
+}
