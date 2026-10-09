@@ -1,0 +1,109 @@
+{
+  "schema": "qf_current_governance_byte_bound_source_index_v2",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "retained_r1": {
+    "payload": "9570e3822cb6e6db984798906f4b1b0130d5c997",
+    "metadata": "1c402a35bcab7299f1fab05f166b3f443db0b3d1"
+  },
+  "status": "HELD_MISSING_AUTHENTICATED_MODEL_TOKENIZER_AND_COMPLETE_API_RENDER",
+  "source_rows": [
+    {
+      "path": "agent/agent_init.py",
+      "size_bytes": 129095,
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81"
+    },
+    {
+      "path": "agent/agent_runtime_helpers.py",
+      "size_bytes": 195868,
+      "sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6"
+    },
+    {
+      "path": "agent/api_request_hooks.py",
+      "size_bytes": 8208,
+      "sha256": "c7c248e71714afa0047885fa0a1414efbc6f8288cea3ec21470bc9353b4b1a43"
+    },
+    {
+      "path": "agent/chat_completion_helpers.py",
+      "size_bytes": 209312,
+      "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c"
+    },
+    {
+      "path": "agent/client_lifecycle.py",
+      "size_bytes": 58730,
+      "sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece"
+    },
+    {
+      "path": "agent/conversation_loop.py",
+      "size_bytes": 90181,
+      "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8"
+    },
+    {
+      "path": "agent/turn_api_call.py",
+      "size_bytes": 13304,
+      "sha256": "a2b2c0232b1d37d5ebfefff2d06ce1bd3b69cfe93ab3a8c9f382d62f2a6deb8b"
+    },
+    {
+      "path": "agent/turn_facade.py",
+      "size_bytes": 11682,
+      "sha256": "09675cbc96c72d8f01a2a44712da2b508b2fda5d35c1b6f004edc781a588f38c"
+    },
+    {
+      "path": "agent/turn_recovery_autorecover.py",
+      "size_bytes": 6443,
+      "sha256": "24704820e3feec9cfafbba4c9c8aefeb52213d30bbdc49a182e4b79cef12f74c"
+    },
+    {
+      "path": "run_agent.py",
+      "size_bytes": 90983,
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+    },
+    {
+      "path": "tokenizers/src/models/bpe/model.rs",
+      "size_bytes": 33065,
+      "sha256": "f348b70dd712de21f50f244d7fea164788419904cdf52f581dc180f90e31d671"
+    },
+    {
+      "path": "tokenizers/src/pre_tokenizers/byte_level.rs",
+      "size_bytes": 20007,
+      "sha256": "f9b5a747a0ad936f0c49cff8f32bc8f166126704ab02d5af0505ad032fe6d99a"
+    }
+  ],
+  "hermes_source": {
+    "repository": "NousResearch/hermes-agent",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "actually_read": true,
+    "installed_native_run": "NOT_RUN"
+  },
+  "bpe_reference": {
+    "repository": "huggingface/tokenizers",
+    "ref": "v0.22.2",
+    "actual_model_applicability": "NOT_PROVEN"
+  },
+  "model_artifacts_missing": {
+    "repository": "deepseek-ai/DeepSeek-V4.1-Flash",
+    "revision": "2cba9e42aa026125f3ed06c6d98c1db82f7ca027",
+    "paths": [
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "chat_template.jinja",
+      "encoding/encoding.py"
+    ],
+    "sha256": null
+  },
+  "official_sources": [
+    "https://api-docs.deepseek.com/api/create-chat-completion/",
+    "https://api-docs.deepseek.com/zh-cn/quick_start/token_usage/",
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/"
+  ],
+  "rules": {
+    "current": "SOP2.19",
+    "actually_read": true,
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "routing": "NOT_EXPOSED",
+  "provider_calls": 0,
+  "worker_dispatches": 0,
+  "engineering_custody_only": true,
+  "original_scope_unchanged": true
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "qf_current_governance_conditional_bound_validation_v2",
+  "latest_native_result": {
+    "chunk_id": "062cbb",
+    "wall_time_seconds": 0.503258453,
+    "exit_code": 0,
+    "original_token_count": 480,
+    "output": "test_complete_wire_not_escaped_wire_bytes (test_bounded_policy.ByteProof.test_complete_wire_not_escaped_wire_bytes) ... ok\ntest_hidden_fields_images_history_tools_output_and_size_rejected (test_bounded_policy.ByteProof.test_hidden_fields_images_history_tools_output_and_size_rejected) ... ok\ntest_missing_byte_and_empty_addedtoken (test_bounded_policy.ByteProof.test_missing_byte_and_empty_addedtoken) ... ok\ntest_multibyte_and_special_tokens_bound_is_bytes_not_chars_div4 (test_bounded_policy.ByteProof.test_multibyte_and_special_tokens_bound_is_bytes_not_chars_div4) ... ok\ntest_peak_exact_boundary_and_bool (test_bounded_policy.ByteProof.test_peak_exact_boundary_and_bool) ... ok\ntest_render_bound_does_not_authenticate_official_model (test_bounded_policy.ByteProof.test_render_bound_does_not_authenticate_official_model) ... ok\ntest_unsafe_pipeline_expansion_rejected (test_bounded_policy.ByteProof.test_unsafe_pipeline_expansion_rejected) ... ok\ntest_native_total_attempts_one_not_zero (test_bounded_policy.NativeRetry.test_native_total_attempts_one_not_zero) ... ok\ntest_real_pinned_loop_failure_one_call (test_bounded_policy.NativeRetry.test_real_pinned_loop_failure_one_call) ... ok\ntest_real_pinned_request_client_constructor_forces_sdk_retry_zero (test_bounded_policy.NativeRetry.test_real_pinned_request_client_constructor_forces_sdk_retry_zero) ... ok\ntest_recovery_and_sdk_drift (test_bounded_policy.NativeRetry.test_recovery_and_sdk_drift) ... ok\ntest_sdk_retry_rotation_tools_fail_before_changes (test_bounded_policy.NativeRetry.test_sdk_retry_rotation_tools_fail_before_changes) ... ok\ntest_post_serialization_hook_drift_is_rejected (test_final_wire.FinalWire.test_post_serialization_hook_drift_is_rejected) ... ok\ntest_real_httpx_final_wire (test_final_wire.FinalWire.test_real_httpx_final_wire) ... ok\n\n----------------------------------------------------------------------\nRan 14 tests in 0.490s\n\nOK\n"
+  },
+  "command": "python -B -m unittest discover -s delivery/tests -p 'test_*.py' -v",
+  "cwd": "/workspace/governance-send-once-r2-20261009",
+  "tests_passed": 14,
+  "scope": "Synthetic mathematical model configs, exact original SDK functions via doubles, real HTTPX final serialization and late hooks only",
+  "actual_native_sdk_startup": "NOT_RUN",
+  "actual_provider_calls": 0,
+  "actual_worker_dispatches": 0,
+  "source_errors": [
+    {
+      "chunk_id": "f00602",
+      "exit_code": 1,
+      "result": "default sandbox socket EPERM"
+    },
+    {
+      "chunk_id": "4885c5",
+      "exit_code": 1,
+      "result": "additional-network proxy Tunnel connection failed:403 Forbidden",
+      "action_stopped": true,
+      "retrieval_target": "HF model tree metadata at exact revision"
+    },
+    {
+      "action": "Git recursive-tree read",
+      "result": "Transport closed",
+      "retry": false
+    },
+    {
+      "action": "Git guessed agent/initialization.py",
+      "result": "404",
+      "actual_path": "agent/agent_init.py"
+    }
+  ],
+  "fee": {
+    "peak_hard_bound_for_actual_wire": "NOT_YET_PROVEN",
+    "formula_micro_cny": "2*rendered_verified_byte_BPE_bound+8*8192",
+    "example_conditional_input_bound": 32768,
+    "example_conditional_micro_cny": 131072,
+    "model_specific_config_received": false,
+    "template_complete_received": false,
+    "actual_wire_received": false
+  },
+  "routing": "NOT_EXPOSED"
+}
