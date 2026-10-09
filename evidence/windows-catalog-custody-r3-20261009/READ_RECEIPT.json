@@ -1,0 +1,70 @@
+{
+  "schema": "qf_native004_actual_read_receipt_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "commit": "80e15defb018a5c3acdfa5671bd62eb96d25fabe",
+  "path": "evidence/worker157-diagnostic-20261009/worker157/NATIVE004-6551-6555.json",
+  "capture_size_bytes": 60547,
+  "capture_sha256": "39691f977c6cef5cf471b89903d5a05fa0f68144f2cf72eb7e0206f70edf234a",
+  "capture_blob_sha1": "0fb7793ea712e5ba60a8952fab72549fba8d3564",
+  "report_size_bytes": 18832,
+  "report_sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+  "full_capture_actually_read": true,
+  "report_actually_hashed": true,
+  "old_native_verify": {
+    "long_signed": -2146762496,
+    "hex_u32": "0x800B0100",
+    "symbol_hint": "TRUST_E_NOSIGNATURE",
+    "accepted": false,
+    "last_error_supplementary": -2146762496
+  },
+  "old_native_close": {
+    "long_signed": 0,
+    "hex_u32": "0x00000000",
+    "symbol_hint": "ERROR_SUCCESS",
+    "accepted": true,
+    "last_error_supplementary": 0
+  },
+  "old_policy": {
+    "ui": 2,
+    "revoke": 1,
+    "choice": 1,
+    "flags": 12416,
+    "network_revocation": false,
+    "catalog_evaluated": false
+  },
+  "old_abi": {
+    "pointer_bytes": 8,
+    "long_bytes": 4,
+    "wchar_bytes": 2,
+    "trust_file_bytes": 32,
+    "trust_data_bytes": 88,
+    "trust_file_offsets": {
+      "size": 0,
+      "path": 8,
+      "handle": 16,
+      "subject": 24
+    },
+    "trust_data_offsets": {
+      "size": 0,
+      "policy": 8,
+      "sip": 16,
+      "ui": 24,
+      "revoke": 28,
+      "choice": 32,
+      "file": 40,
+      "action": 48,
+      "state": 56,
+      "url": 64,
+      "flags": 72,
+      "context": 76,
+      "settings": 80
+    }
+  },
+  "old_query_started": false,
+  "old_handles_closed": true,
+  "old_content_read": false,
+  "native_catalog_state": "NOT_EVALUATED",
+  "observations_not_new_acceptance": true,
+  "git_abbreviated_commit_read": "404; original branch ref resolved full matching SHA; exact read succeeded",
+  "original_raw_not_reexported": true
+}

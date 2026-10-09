@@ -1,0 +1,22 @@
+test_bad_native_hash_size_or_failed_api_refused (test_catalog_custody.CatalogPolicy.test_bad_native_hash_size_or_failed_api_refused) ... ok
+test_catalog_absent_preserves_embedded_failure_and_native_hash_read (test_catalog_custody.CatalogPolicy.test_catalog_absent_preserves_embedded_failure_and_native_hash_read) ... ok
+test_catalog_boundary_acl_size_and_reparse_are_not_exempt (test_catalog_custody.CatalogPolicy.test_catalog_boundary_acl_size_and_reparse_are_not_exempt) ... ok
+test_catalog_mutation_during_use_rejected (test_catalog_custody.CatalogPolicy.test_catalog_mutation_during_use_rejected) ... ok
+test_cleanup_failure_cannot_return_success (test_catalog_custody.CatalogPolicy.test_cleanup_failure_cannot_return_success) ... ok
+test_embedded_close_failure_does_not_allow_catalog (test_catalog_custody.CatalogPolicy.test_embedded_close_failure_does_not_allow_catalog) ... ok
+test_embedded_valid_never_enumerates_or_reads_catalog (test_catalog_custody.CatalogPolicy.test_embedded_valid_never_enumerates_or_reads_catalog) ... ok
+test_every_other_embedded_failure_refuses_catalog (test_catalog_custody.CatalogPolicy.test_every_other_embedded_failure_refuses_catalog) ... ok
+test_first_cancel_survives_trust_close_and_catalog_cleanup (test_catalog_custody.CatalogPolicy.test_first_cancel_survives_trust_close_and_catalog_cleanup) ... ok
+test_fixed_windows_abi_layout (test_catalog_custody.CatalogPolicy.test_fixed_windows_abi_layout) ... ok
+test_hash_and_acl_drift_after_member_verification_refuse (test_catalog_custody.CatalogPolicy.test_hash_and_acl_drift_after_member_verification_refuse) ... ok
+test_held_catalog_member_success_and_handle_lifetime (test_catalog_custody.CatalogPolicy.test_held_catalog_member_success_and_handle_lifetime) ... ok
+test_native_acquire_catalog_is_read_share_only (test_catalog_custody.CatalogPolicy.test_native_acquire_catalog_is_read_share_only) ... ok
+test_non_microsoft_publisher_refused (test_catalog_custody.CatalogPolicy.test_non_microsoft_publisher_refused) ... ok
+test_path_escape_alias_ads_other_store_or_extra_depth_rejected (test_catalog_custody.CatalogPolicy.test_path_escape_alias_ads_other_store_or_extra_depth_rejected) ... ok
+test_rejected_catalog_cannot_start_query (test_catalog_custody.CatalogPolicy.test_rejected_catalog_cannot_start_query) ... ok
+test_untrusted_catalog_and_membership_nonzero_both_refused (test_catalog_custody.CatalogPolicy.test_untrusted_catalog_and_membership_nonzero_both_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.039s
+
+OK
