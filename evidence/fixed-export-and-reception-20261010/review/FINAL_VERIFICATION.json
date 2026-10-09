@@ -1,0 +1,10 @@
+{
+  "acceptance": "SOURCE_ENGINEERING_ONLY_NOT_ADOPTED",
+  "author15_pass": true,
+  "independent10_pass": true,
+  "no_external_operations": true,
+  "original_candidate_and_predecessors_unchanged": true,
+  "partial19B_preserved": true,
+  "source_file_count": 38,
+  "source_snapshots_equal": true
+}

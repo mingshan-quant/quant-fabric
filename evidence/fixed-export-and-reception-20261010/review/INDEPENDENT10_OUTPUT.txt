@@ -1,0 +1,15 @@
+test_01_original_members_and_numerical_semantics_are_preserved (__main__.IndependentTests.test_01_original_members_and_numerical_semantics_are_preserved) ... ok
+test_02_exact_zip_boundary_including_final_central_directory_record (__main__.IndependentTests.test_02_exact_zip_boundary_including_final_central_directory_record) ... ok
+test_03_metadata_utf8_cap_and_seek_buffer_limits (__main__.IndependentTests.test_03_metadata_utf8_cap_and_seek_buffer_limits) ... ok
+test_04_recomputed_digest_does_not_expand_fixed_market_or_inputs (__main__.IndependentTests.test_04_recomputed_digest_does_not_expand_fixed_market_or_inputs) ... ok
+test_05_input_member_bytes_match_real_selected_archive (__main__.IndependentTests.test_05_input_member_bytes_match_real_selected_archive) ... ok
+test_06_strategy_root_paths_sidecars_and_extra_members_rejected (__main__.IndependentTests.test_06_strategy_root_paths_sidecars_and_extra_members_rejected) ... ok
+test_07_process_style_interrupts_retain_all_existing_bytes_and_refuse_restart (__main__.IndependentTests.test_07_process_style_interrupts_retain_all_existing_bytes_and_refuse_restart) ... ok
+test_08_preexisting_files_no_overwrite_and_same_root_dedup (__main__.IndependentTests.test_08_preexisting_files_no_overwrite_and_same_root_dedup) ... ok
+test_09_all_five_engine_source_pins_fail_before_hook_mutation (__main__.IndependentTests.test_09_all_five_engine_source_pins_fail_before_hook_mutation) ... ok
+test_10_persistent_limits_and_no_ntfs_or_whole_task_qualification (__main__.IndependentTests.test_10_persistent_limits_and_no_ntfs_or_whole_task_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.083s
+
+OK

@@ -1,0 +1,17 @@
+{
+  "observed_utc": "2026-10-09T21:14:31.058256+00:00",
+  "task_id": "t_6d3eba11",
+  "comment_id": 12,
+  "created": true,
+  "body_sha256": "893627c43a10724d634f1af2403c28e195b32f8da74f1c756b6a96a74227e22c",
+  "source_readbacks": [
+    {"id": "12Xpduv-AFCteZh-NOD-DRvY9BWgxy5ay", "bytes": 5752, "sha256": "400d14ace3dc012835776a638cce8954161174680780fcecf4a14f3b285a70f4"},
+    {"id": "19seIl7TP2ZYrm1FxflFJFX7Pu3V5lBec", "bytes": 2754, "sha256": "5fcddc41f41760331f06521a394344ad1765f697c686a4f52a3584172e47d4de"}
+  ],
+  "task_unchanged": true,
+  "claim_unchanged": true,
+  "acceptance_signed": false,
+  "Registry_consumed": false,
+  "new_grant": false,
+  "new_Provider_calls": 0
+}

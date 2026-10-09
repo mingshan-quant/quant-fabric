@@ -1,0 +1,128 @@
+DECISION: GO_FIXED_FT2026_8_EXPORT_SOURCE_ENGINEERING_ONLY
+No unresolved source finding in the requested fixed single-export delta.
+This is not a production or engine-execution acceptance.
+
+1. FROZEN SOURCE AND REVIEW ENVIRONMENT
+MANIFEST: 01479a5313500592bcd46a00cddcd67a94e4140427840213d7bd2e9455788b83
+21 listed files / 188591B, excluding the manifest itself, match exactly.
+fixed_export.py: 13967B,
+778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759
+All FIXED_INPUT_FACTS references and unchanged predecessor manifest pins were
+checked without importing/rerunning the other projects. Source snapshots record
+SHA/size/mode/mtime before, after and at final freeze. Prior DIO review untouched.
+Engine __init__.py declares 2026.8. Its local six-file source freeze matches the
+author receipt; this review did not recontact Hub or verify live installed bytes.
+
+Local Python 3.13.3, -I -B. Original author test bytes were imported under a
+non-main name. Only HERE/tempfile roots were redirected into this review, with
+resolved real paths; production no-reparse/hardlink rules were not relaxed.
+Native orjson, Arrow and sanitize_config are NOT independently qualified here:
+the author's explicit JSON/Feather/sanitizer shims execute the original selected
+serializer/export function bodies. No full FT module or strategy was imported.
+
+2. ORIGINAL SERIALIZER AND MEMBER SEMANTICS
+Original bt_storage.py:49-164 is the actual store_backtest_results producer;
+backtesting.py:1949 is its original callsite. It writes metadata, latest and ZIP.
+Original misc.dump_json_to_file calls orjson.dumps before sink write; this is
+not a RAM cap. Candidate:225-231 clones the same code/defaults/closure and changes
+only I/O globals (ZipFile, BytesIO, StringIO, file_dump_json). Statistics are not
+rewritten, clipped or converted into an economic result. sanitize_config remains
+the original callable in production; fixture sanitizer behavior is explicit.
+
+Original/candidate outputs under identical shims have the same member order and
+bytes: stats JSON, config JSON, selected .py, market Feather, wallet Feather.
+Metadata/latest bytes match. The independent case retains 1001 trades, negative
+profit values and Unicode tags; input stats are unchanged. Optional market/wallet
+members remain optional as in the original function; the allowed ZIP-member set
+is AT MOST five, not five mandatory members. Extra strategies, wallet keys,
+signals export, parameter sidecar and nonfixed market/config changes are refused.
+
+File sequencing intentionally changes from metadata/latest then ZIP to bounded
+capture followed by create-only metadata/ZIP/latest. This is not identical
+filesystem sequencing and not an atomic multi-file commit. An interrupted latest
+write need not leave a complete result, and no successful result is fabricated.
+
+3. CAPS, CENTRAL DIRECTORY AND REAL INPUTS
+Five persistent file maxima are [33554432,1048576,4096,4096,4096], sum 34615296B.
+The archive buffer includes local headers, compressed data, central-directory
+entries and EOCD. Individual materialized member bytes also have a 32MiB check.
+Independent boundary probe produced a 3984B ZIP. With cap=3984 the original
+export body succeeds. With cap=3983, the final 22B EOCD write at offset3962
+is rejected EXPORT_BYTE_LIMIT. No ZIP is persisted; failure receipts survive
+and restart is refused. This exact small-cap probe tests the same code, not a
+claim of native codec throughput or memory use at a full 32MiB workload.
+UTF8 metadata overflow is counted by bytes, not characters. Byte seek/truncate
+negatives do not enlarge the captured output. No truncation is treated as valid.
+
+The actual rebound input ZIP members were read locally and hashed against the
+fixed manifest: OHLCV 586272B, mark 670536B, funding 51993B, total1308801B.
+Pinned row counts are 9984/9984/1248; the 120-bar preview is not the full input.
+The selected 10714B strategy has SHA f333d4adba61dab8b8a3572ad988d4049e9adbe2e58268eb03bf1dedda986b89.
+The input binding is the original fixture, not a new issued allocation. Rehashed
+changed market parameters or component count/size/hash/duplicate members still
+fail fixed_request. No row count, historical trade count or input byte subtotal
+was promoted into a future result maximum or allocated-volume observation.
+
+4. CREATE-ONLY, INTERRUPTION AND DEDUPLICATION
+Candidate:152-159 uses xb, checks write length and fsyncs each opened file.
+Candidate:216-222 creates intent before original serialization/persistent result
+writes. No replace/unlink/delete path exists. Existing archive/metadata/latest
+files are retained and cause a refusal. Original 13B failure fixture was replayed;
+independent cases preserve a 19B partial ZIP and its metadata/intent on disk.
+
+Five BaseException injections model loss of the current Python control flow:
+after intent, after metadata, during partial ZIP, after latest, after result.
+Each retained byte/hash is unchanged after a fresh boundary refuses restart.
+Both a later appendix and a different task id cannot evade a retained intent
+within the same root. These are process-style failure fixtures, not SIGKILL,
+kernel, NTFS or power-loss tests. No subprocess was launched to simulate them.
+No automatic export replay/refund follows capture overflow or a partial write.
+In-memory rejected result is honestly not preserved as complete economic evidence.
+
+The dedup scope is one owned attempt root, not a global task registry. A failed
+prevalidation before intent is not a persistent attempt record. Authenticated
+cross-root/task dedup and no engine rerun remain responsibilities of the absent
+parent carrier. The module itself never runs an engine. File fsync does not prove
+directory-entry persistence across host power loss; no such OS guarantee is added.
+
+5. SOURCE PINS AND PATH BOUNDARY
+install:253-258 verifies the five declared engine files on disk, requires the
+original storage/backtesting export binding to be the same object, then replaces
+only that explicit callsite. Each individual pin was changed in an independent
+local fixture: all five fail ENGINE_SOURCE_PIN_CHANGED before callsite mutation.
+Changed callsite and double install are refused. This verifies the declared
+source/binding checks, not a hostile Python-global/bytecode attestation sandbox.
+
+Export path changes away from the supplied root, wrong strategy inputs, symlinks,
+hardlinks and unselected strategy sidecars are rejected in the covered cases.
+plain() checks observed links, not hostile concurrent filesystem replacement.
+The constructor trusts parent-supplied export_root/strategy_file/canonical digest;
+it does not independently prove D ownership, claim, lease or reservation. This is
+the documented parent interface boundary, not a claim that arbitrary constructor
+paths have been authenticated by this candidate.
+
+6. EXACT ENGINEERING ACCEPTANCE, NOT LAUNCH QUALIFICATION
+Author15 PASS and independent10 PASS; zero assertion failures, errors or skips.
+Expected refusal/crash residual files are retained under cases/ and indexed.
+No author source or old failure was edited. The earlier author source-fetch
+failure remains in the frozen candidate; this review made no fetch attempt.
+
+Main may accept this fixed export source as engineering work. Actual original
+launcher installs only offline metadata and calls runpy; no FixedExport hookup
+or task/claim/D RESERVED/STARTED carrier exists. No live launcher adoption,
+package activation, backtest rerun or production dispatch is signed by this GO.
+
+The subtotal is FILE LOGICAL DATA ONLY. The 4096-unit illustration equals the
+same number but is not an observed NTFS allocation fact. Directory/MFT, old risk,
+logging/control/evidence/capsule copies and other task files remain outside it.
+The bound is not RAM, runtime, whole Worker, all eight roots or the 06:00-day rule.
+The existing 2000000000B rule and FT execution HOLD remain unchanged.
+Native orjson/Arrow, Windows installed-source equivalence and actual filesystem
+allocation are unproven. These are not inflated into an all-future-strategy or
+whole-OS-quota prerequisite for accepting this narrow source candidate.
+
+Original trusted parent must later bind canonical task/manifest/config paths,
+existing claim and real D reservation to the actual launcher import. Missing
+carrier custody is stated explicitly but is not misreported as a defect in the
+already tested export delta. No new grant, all-writer platform or permission
+boolean was invented. All review writes remain in the exclusive review directory.

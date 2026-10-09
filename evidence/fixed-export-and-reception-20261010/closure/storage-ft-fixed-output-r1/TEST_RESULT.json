@@ -1,0 +1,17 @@
+{
+  "tests_run": 15,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "original_function_body_used": true,
+  "orjson_and_arrow": "LOCAL_EXPLICIT_SHIMS_NOT_NATIVE_QUALIFICATION",
+  "engine_runs": 0,
+  "Windows_execution": false,
+  "Provider_calls": 0,
+  "Hub_test_calls": 0,
+  "source_published": false,
+  "whole_task_bound": null,
+  "grant": false,
+  "independent_acceptance": false,
+  "source_sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+}

@@ -1,0 +1,20 @@
+test_byte_seek_and_rewrite_do_not_grow_beyond_limit (original_author_fixture.FixedExportTests.test_byte_seek_and_rewrite_do_not_grow_beyond_limit) ... ok
+test_capture_overflow_writes_only_failure_receipts_no_refund (original_author_fixture.FixedExportTests.test_capture_overflow_writes_only_failure_receipts_no_refund) ... ok
+test_different_engine_scope_and_root_rejected (original_author_fixture.FixedExportTests.test_different_engine_scope_and_root_rejected) ... ok
+test_existing_result_not_overwritten (original_author_fixture.FixedExportTests.test_existing_result_not_overwritten) ... ok
+test_extra_strategy_parameter_file_refused_before_read (original_author_fixture.FixedExportTests.test_extra_strategy_parameter_file_refused_before_read) ... ok
+test_non_native_receipt_does_not_turn_invalid_trade_count_into_acceptance (original_author_fixture.FixedExportTests.test_non_native_receipt_does_not_turn_invalid_trade_count_into_acceptance) ... ok
+test_original_body_same_members_metadata_no_stats_mutation (original_author_fixture.FixedExportTests.test_original_body_same_members_metadata_no_stats_mutation) ... ok
+test_original_callsite_hook_pin_and_double_install (original_author_fixture.FixedExportTests.test_original_callsite_hook_pin_and_double_install) ... ok
+test_partial_write_preserved_and_restart_never_reexports (original_author_fixture.FixedExportTests.test_partial_write_preserved_and_restart_never_reexports) ... ok
+test_plain_paths_reject_link (original_author_fixture.FixedExportTests.test_plain_paths_reject_link) ... ok
+test_recomputable_bound_not_whole_task_or_admission (original_author_fixture.FixedExportTests.test_recomputable_bound_not_whole_task_or_admission) ... ok
+test_single_attempt_even_after_success (original_author_fixture.FixedExportTests.test_single_attempt_even_after_success) ... ok
+test_task_input_strategy_and_member_identity_negative (original_author_fixture.FixedExportTests.test_task_input_strategy_and_member_identity_negative) ... ok
+test_unicode_limits_count_utf8_not_characters (original_author_fixture.FixedExportTests.test_unicode_limits_count_utf8_not_characters) ... ok
+test_zip_central_directory_and_compression_overflow (original_author_fixture.FixedExportTests.test_zip_central_directory_and_compression_overflow) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.057s
+
+OK

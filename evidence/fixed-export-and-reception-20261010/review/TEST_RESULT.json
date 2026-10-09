@@ -1,0 +1,28 @@
+{
+  "Windows_execution": false,
+  "audit": {
+    "external_attempts": [],
+    "local_write_events": 249,
+    "outside_write_attempts": []
+  },
+  "author": {
+    "errors": 0,
+    "failures": 0,
+    "passed": true,
+    "skipped": 0,
+    "tests_run": 15
+  },
+  "engine_run": false,
+  "executable": "/opt/homebrew/opt/python@3.13/bin/python3.13",
+  "independent": {
+    "errors": 0,
+    "failures": 0,
+    "passed": true,
+    "skipped": 0,
+    "tests_run": 10
+  },
+  "native_codecs": false,
+  "parent_carrier_executed": false,
+  "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "sources_unchanged": true
+}

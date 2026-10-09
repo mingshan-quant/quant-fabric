@@ -1,0 +1,344 @@
+{
+  "schema": "qf_fixed_export_and_reception_selected_evidence_v1",
+  "created_utc": "2026-10-09T21:28:28.820685+00:00",
+  "files": [
+    {
+      "path": "closure/research-parent-context-candidate/fixture-package/11_packages/research_artifacts/qf_research_artifact_fixture-throttle12-parent-improvement-trial_v1.json",
+      "bytes": 9980,
+      "sha256": "04e956e2cf5466adf871c46631c63a4a15c59ca390ea426d995d20d5b4b9b728",
+      "source_relative_to_main_b100": "research-parent-context-candidate/fixture-package/11_packages/research_artifacts/qf_research_artifact_fixture-throttle12-parent-improvement-trial_v1.json"
+    },
+    {
+      "path": "closure/research-parent-context-candidate/fixture-package/11_packages/research_programs/fixture-throttle12-parent-improvement/trial.task.json",
+      "bytes": 25326,
+      "sha256": "4d4426b767c04f1e1bfd69fb26f961d87d30b615797a8cabd5b308a352b204bd",
+      "source_relative_to_main_b100": "research-parent-context-candidate/fixture-package/11_packages/research_programs/fixture-throttle12-parent-improvement/trial.task.json"
+    },
+    {
+      "path": "closure/research-parent-context-candidate/inputs/execution-contract.json",
+      "bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "source_relative_to_main_b100": "research-parent-context-candidate/inputs/execution-contract.json"
+    },
+    {
+      "path": "closure/research-parent-context-candidate/inputs/market-manifest.json",
+      "bytes": 9958,
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "source_relative_to_main_b100": "research-parent-context-candidate/inputs/market-manifest.json"
+    },
+    {
+      "path": "closure/storage-dio-artifact-name-r1/MANIFEST.json",
+      "bytes": 1433,
+      "sha256": "54019affd9a1a432e31785c9d4351ca57cae04edbb028756642fe9012f53cf35",
+      "source_relative_to_main_b100": "storage-dio-artifact-name-r1/MANIFEST.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/ENGINE_SOURCE_RECEIPT.json",
+      "bytes": 1401,
+      "sha256": "b0b5b9a731e1265993818a4be3d45e01c1e6dddc3b25f4fa2dc5de794c1ca1e9",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/ENGINE_SOURCE_RECEIPT.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/FIXED_INPUT_FACTS.json",
+      "bytes": 4357,
+      "sha256": "6ce567026e29b1fd4aa46d0f40af1378858dfcb5199a0dbe8b62ac90a210713c",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/FIXED_INPUT_FACTS.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/MANIFEST.json",
+      "bytes": 4294,
+      "sha256": "01479a5313500592bcd46a00cddcd67a94e4140427840213d7bd2e9455788b83",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/MANIFEST.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/PRODUCER_BOUNDARIES.md",
+      "bytes": 5186,
+      "sha256": "1afa67ad8232a3bc4d7b7f7cc36c01dbb4975a111b03bd150a9c29ea7b504486",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/PRODUCER_BOUNDARIES.md"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/RESULT.json",
+      "bytes": 2287,
+      "sha256": "e2325511324b18cb43ad0c866d6a3c231cfdf749d79b078b4582604cd5012547",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/RESULT.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/RETURN_TO_MAIN.md",
+      "bytes": 5086,
+      "sha256": "8a2c086b3fccfbd9df2ca2c1714f4952fb310a6eb85662ddad385cc553207a4f",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/SOURCE_FETCH_ATTEMPT01.json",
+      "bytes": 295,
+      "sha256": "cd55745d97d3c0f1ab50de6e047c8bc80c3b5665b48fb7dc556d495c157f9d57",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/SOURCE_FETCH_ATTEMPT01.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/TEST_OUTPUT.txt",
+      "bytes": 2152,
+      "sha256": "8c1e2325e071068a64242d2ec5fedb3f086afb821fb40ebb55442ef5d3492efe",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/TEST_RESULT.json",
+      "bytes": 475,
+      "sha256": "75e19f66bbe3acff5b6d104f5411a503a33b8896bf67be6b215470ff8a8f1fc7",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/TEST_RESULT.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/WORKER_SOURCE_RECEIPT.json",
+      "bytes": 609,
+      "sha256": "443e4aaeceff1c55c85eff0ca91efb6e3e8f147181eae542f5569f183d3cbaec",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/WORKER_SOURCE_RECEIPT.json"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/candidate/fixed_export.py",
+      "bytes": 13967,
+      "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/candidate/fixed_export.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/freeze_results.py",
+      "bytes": 6065,
+      "sha256": "9b1772e26034f27c6987bc560ebd3a241b9c0dbf1a67c339abc006ccada2f2fe",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/freeze_results.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/engine/freqtrade/__init__.py",
+      "bytes": 972,
+      "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/engine/freqtrade/__init__.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/engine/freqtrade/loggers/__init__.py",
+      "bytes": 8744,
+      "sha256": "39c5ff64674ee14f6ae15be83c91707b88e72309377614b9bdfadd2807e334c5",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/engine/freqtrade/loggers/__init__.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/engine/freqtrade/misc.py",
+      "bytes": 8835,
+      "sha256": "71e307111720704f2736ac24fcfae32870131cfcbc99499cfdf7f7779eaca21b",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/engine/freqtrade/misc.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/backtest_caching.py",
+      "bytes": 1497,
+      "sha256": "c4df81ed9ff785d20d73847942cec8f32b2aeb4e8b36e33a1fd11154eeb1078d",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/backtest_caching.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/backtesting.py",
+      "bytes": 82684,
+      "sha256": "2420410f96451cb993a7b475e9f7a4232d89480185cc25c59da8883551be6384",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/backtesting.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/optimize_reports/bt_storage.py",
+      "bytes": 6305,
+      "sha256": "1188cb6d128fbeb8b20c7b735bb7de6f8235872030c9eae466f9fe3536f40e18",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/optimize_reports/bt_storage.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_launcher.py",
+      "bytes": 517,
+      "sha256": "1b4cc33852b8ed5fee07bfabd91f0d8adb0fcae14755365ce2e54a768e713d94",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_launcher.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_metadata.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/sources/worker/qf_native_execution_artifact.py",
+      "bytes": 14386,
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/sources/worker/qf_native_execution_artifact.py"
+    },
+    {
+      "path": "closure/storage-ft-fixed-output-r1/test_fixed_export.py",
+      "bytes": 12075,
+      "sha256": "4387667048f2fb27466cb16a0aa882a20867698b380e1bda974ed258e8aeaa87",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-r1/test_fixed_export.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/__init__.py",
+      "bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/__init__.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/checkpoint.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/consumer.py",
+      "bytes": 13446,
+      "sha256": "b46202efae178184e5380d7c965bdb8081e175be268edb9efb67b7f7deac0e4d",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/consumer.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/managed_sampling.py",
+      "bytes": 7776,
+      "sha256": "cc0f96fef5e4f14f5966c386f76c92d197fd9e56f14d6cfc32aacc7896342a9e",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/managed_sampling.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/shanghai_zone.py",
+      "bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/shanghai_zone.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-candidate/runtime/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789",
+      "source_relative_to_main_b100": "storage-managed-sampling-candidate/runtime/qf_d_storage/storage_v2.py"
+    },
+    {
+      "path": "closure/storage-managed-sampling-r2/MANIFEST.json",
+      "bytes": 1819,
+      "sha256": "0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c",
+      "source_relative_to_main_b100": "storage-managed-sampling-r2/MANIFEST.json"
+    },
+    {
+      "path": "reception/DOTS_NATURAL_PARENT_RECEPTION_20261010.json",
+      "bytes": 1566,
+      "sha256": "b1b4f93f3b7d56c43376bc17a26b1ac42f65b9fd34b92fbf68c940c30ba598e6",
+      "source_relative_to_main_b100": "knowledge/DOTS_NATURAL_PARENT_RECEPTION_20261010.json"
+    },
+    {
+      "path": "reception/DOTS_R9_AND_PLATFORM_20261010.json",
+      "bytes": 2924,
+      "sha256": "1179476acaacf89c0b33beea384fa223719eb78bde43514ed7f57fbfea19621b",
+      "source_relative_to_main_b100": "knowledge/DOTS_R9_AND_PLATFORM_20261010.json"
+    },
+    {
+      "path": "reception/PARENT_NATIVE_STORAGE_01_READBACK.json",
+      "bytes": 959,
+      "sha256": "a96202688abfcc873683b3ccc8d2d8067bc402556ae229b3da92560f0da06548",
+      "source_relative_to_main_b100": "knowledge/PARENT_NATIVE_STORAGE_01_READBACK.json"
+    },
+    {
+      "path": "reception/PARENT_ORIGINAL_TASK_RECEPTION_20261010.json",
+      "bytes": 682,
+      "sha256": "509ae3128b571ea91c61113d1b0502959952b488f9b06c5c7c0e6d75b1a21173",
+      "source_relative_to_main_b100": "knowledge/PARENT_ORIGINAL_TASK_RECEPTION_20261010.json"
+    },
+    {
+      "path": "reception/PARENT_OUTPUT_CONTRACT_01_READBACK.json",
+      "bytes": 953,
+      "sha256": "fca22a987daa5e646ea18ebc445dc75663feb34d6337a96f99e64498cd01050b",
+      "source_relative_to_main_b100": "knowledge/PARENT_OUTPUT_CONTRACT_01_READBACK.json"
+    },
+    {
+      "path": "review/AUTHOR15_OUTPUT.txt",
+      "bytes": 2377,
+      "sha256": "19f18d19040bbecb3fcf5d21090b3bd54496d396470e500093e9588b8a3572a2",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/AUTHOR15_OUTPUT.txt"
+    },
+    {
+      "path": "review/COUNTEREXAMPLES.json",
+      "bytes": 6939,
+      "sha256": "90a5c1cc9224b2d608eafe9853696941e10bcec8bfd9d237a999ed0d5776c058",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/COUNTEREXAMPLES.json"
+    },
+    {
+      "path": "review/FINAL_VERIFICATION.json",
+      "bytes": 297,
+      "sha256": "2a73295e0c911949c0e25a9bb654fe2034dbd4f89ceea0cd064b9e3beb1c4b1c",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/FINAL_VERIFICATION.json"
+    },
+    {
+      "path": "review/INDEPENDENT10_OUTPUT.txt",
+      "bytes": 1707,
+      "sha256": "1ea48c7c3586049904aa133b1a365160103fb32ae88881d062c42266baaea45d",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/INDEPENDENT10_OUTPUT.txt"
+    },
+    {
+      "path": "review/INDEPENDENT10_RESULT.json",
+      "bytes": 88,
+      "sha256": "164abe004ee808839e95594c0a23b21ef5d10ba3c2c0139f5e1c81c0dd622181",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/INDEPENDENT10_RESULT.json"
+    },
+    {
+      "path": "review/MANIFEST.json",
+      "bytes": 16451,
+      "sha256": "afd7accfe1de1908ffc8cedf3a0e94f7f867b6e9e79a5ba4be84cc66f3dcdb8a",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/MANIFEST.json"
+    },
+    {
+      "path": "review/RESULT.json",
+      "bytes": 3085,
+      "sha256": "6c0518840d9afd57f4d757273c8f6d5aafc34dcbecd28005767f5447a31f777d",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/RESULT.json"
+    },
+    {
+      "path": "review/RETURN_TO_MAIN.md",
+      "bytes": 3101,
+      "sha256": "242cb18d59e7e8eba758efa2c6f13b97825917b8c001a0722cbfdfc2072ae05a",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "review/REVIEW.txt",
+      "bytes": 8525,
+      "sha256": "f5baa10797e8f7ef36966a022d06d3d416006926bf31308680034a37049a9e97",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/REVIEW.txt"
+    },
+    {
+      "path": "review/TEST_RESULT.json",
+      "bytes": 640,
+      "sha256": "888ae54aa0fbc6728941db50bcd484223823c53772b54154c67a996172af37d4",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/TEST_RESULT.json"
+    },
+    {
+      "path": "review/review.py",
+      "bytes": 20955,
+      "sha256": "16000bd7bc7807cf53256960ec09f96b555df2ab22b78c3d39ec85919d6d1823",
+      "source_relative_to_main_b100": "storage-ft-fixed-output-independent-review-r1/review.py"
+    }
+  ],
+  "file_count": 51,
+  "total_bytes": 399304,
+  "excluded_same_identity_references": [
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_artifacts/qf_research_artifact_fixture-throttle12-parent-improvement-trial_v1.zip",
+      "bytes": 458037,
+      "sha256": "b31b4184765e11b10b93494f8fb971c1f5eac8768be61d28cc69df126406e821",
+      "external_custodian": "Main fixed local evidence; original Hub/Worker lineage",
+      "reason": "Market bundle or unchanged monolithic Worker; indexed not duplicated"
+    },
+    {
+      "path": "research-parent-context-candidate/inputs/market-bundle.zip",
+      "bytes": 458020,
+      "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+      "external_custodian": "Main fixed local evidence; original Hub/Worker lineage",
+      "reason": "Market bundle or unchanged monolithic Worker; indexed not duplicated"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/base/local_worker_client.py",
+      "bytes": 683375,
+      "sha256": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+      "external_custodian": "Main fixed local evidence; original Hub/Worker lineage",
+      "reason": "Market bundle or unchanged monolithic Worker; indexed not duplicated"
+    }
+  ],
+  "Cloud_R9_sources_included": false,
+  "Windows_adopted": false,
+  "research_grant": false,
+  "economic_results": 0,
+  "qualification": "GO_FIXED_FT2026_8_EXPORT_SOURCE_ENGINEERING_ONLY",
+  "native_codec": false,
+  "complete_independent_replay_requires_external_references": true
+}

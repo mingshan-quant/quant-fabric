@@ -1,0 +1,42 @@
+{
+  "observed_utc": "2026-10-09T21:00:48.059131+00:00",
+  "ssh_port": 443,
+  "source_public_only": true,
+  "source_root": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.8-20260902T001001+0800",
+  "host": "cloud-hub-01",
+  "python": "3.6.8 (default, Feb 10 2026, 10:25:17) \n[GCC 10.2.1 20200825 (Alibaba 10.2.1-3.8 2.32)]",
+  "files": [
+    {
+      "path": "freqtrade/__init__.py",
+      "bytes": 972,
+      "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457"
+    },
+    {
+      "path": "freqtrade/optimize/optimize_reports/bt_storage.py",
+      "bytes": 6305,
+      "sha256": "1188cb6d128fbeb8b20c7b735bb7de6f8235872030c9eae466f9fe3536f40e18"
+    },
+    {
+      "path": "freqtrade/optimize/backtesting.py",
+      "bytes": 82684,
+      "sha256": "2420410f96451cb993a7b475e9f7a4232d89480185cc25c59da8883551be6384"
+    },
+    {
+      "path": "freqtrade/optimize/backtest_caching.py",
+      "bytes": 1497,
+      "sha256": "c4df81ed9ff785d20d73847942cec8f32b2aeb4e8b36e33a1fd11154eeb1078d"
+    },
+    {
+      "path": "freqtrade/loggers/__init__.py",
+      "bytes": 8744,
+      "sha256": "39c5ff64674ee14f6ae15be83c91707b88e72309377614b9bdfadd2807e334c5"
+    },
+    {
+      "path": "freqtrade/misc.py",
+      "bytes": 8835,
+      "sha256": "71e307111720704f2736ac24fcfae32870131cfcbc99499cfdf7f7779eaca21b"
+    }
+  ],
+  "total_bytes": 109037,
+  "engine_imported": false
+}

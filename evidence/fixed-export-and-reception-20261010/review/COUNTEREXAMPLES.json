@@ -1,0 +1,214 @@
+{
+  "bound": {
+    "admission": false,
+    "allocated_file_data_bytes": null,
+    "directory_metadata_bytes": null,
+    "files": 5,
+    "logical_bytes": 34615296,
+    "whole_task_bound": null
+  },
+  "central_directory": {
+    "exact_zip_bytes": 3984,
+    "failed_attempt_files": {
+      ".qf-fixed-export.intent": {
+        "bytes": 202,
+        "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+      },
+      ".qf-fixed-export.result": {
+        "bytes": 284,
+        "sha256": "76e98aa006eff7d3cb251e9efbd03a6c30a31e01ba2aec2280248c05c46f65f4"
+      }
+    },
+    "failure_cap": 3983,
+    "last_sink_write": {
+      "bytes": 22,
+      "position": 3962,
+      "signature": "504b0506"
+    }
+  },
+  "interruptions": [
+    {
+      "files": {
+        ".qf-fixed-export.intent": {
+          "bytes": 202,
+          "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+        }
+      },
+      "restart_refused": true,
+      "stage": "intent"
+    },
+    {
+      "files": {
+        ".qf-fixed-export.intent": {
+          "bytes": 202,
+          "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+        },
+        "backtest-result-2026-10-10_06-00-00.meta.json": {
+          "bytes": 16,
+          "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2"
+        }
+      },
+      "restart_refused": true,
+      "stage": "metadata"
+    },
+    {
+      "files": {
+        ".qf-fixed-export.intent": {
+          "bytes": 202,
+          "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+        },
+        "backtest-result-2026-10-10_06-00-00.meta.json": {
+          "bytes": 16,
+          "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2"
+        },
+        "backtest-result-2026-10-10_06-00-00.zip": {
+          "bytes": 19,
+          "sha256": "e429895c063d79d52b82cd24d2f8ccd1638a42a84ad95baab0baa2337a9543c5"
+        }
+      },
+      "restart_refused": true,
+      "stage": "archive_partial"
+    },
+    {
+      "files": {
+        ".last_result.json": {
+          "bytes": 61,
+          "sha256": "7f66a39d3a4cd4e0174875e0042369d9c767f04c1d0b76f6736260b7c2ae0d71"
+        },
+        ".qf-fixed-export.intent": {
+          "bytes": 202,
+          "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+        },
+        "backtest-result-2026-10-10_06-00-00.meta.json": {
+          "bytes": 16,
+          "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2"
+        },
+        "backtest-result-2026-10-10_06-00-00.zip": {
+          "bytes": 3984,
+          "sha256": "d76d7ad3836b8256f0961ee85edd0bc32d7c1e3597e009507ee6db33f8503f53"
+        }
+      },
+      "restart_refused": true,
+      "stage": "latest"
+    },
+    {
+      "files": {
+        ".last_result.json": {
+          "bytes": 61,
+          "sha256": "7f66a39d3a4cd4e0174875e0042369d9c767f04c1d0b76f6736260b7c2ae0d71"
+        },
+        ".qf-fixed-export.intent": {
+          "bytes": 202,
+          "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+        },
+        ".qf-fixed-export.result": {
+          "bytes": 603,
+          "sha256": "50d7deabd7e1e7cf2ccf24166c1bef41f8ff5eb9655cd42611f2a7196fb097c0"
+        },
+        "backtest-result-2026-10-10_06-00-00.meta.json": {
+          "bytes": 16,
+          "sha256": "ffbc2dfc402782325da71132100e74ff511d1585dd80e4ea196ed4bcace3fef2"
+        },
+        "backtest-result-2026-10-10_06-00-00.zip": {
+          "bytes": 3984,
+          "sha256": "d76d7ad3836b8256f0961ee85edd0bc32d7c1e3597e009507ee6db33f8503f53"
+        }
+      },
+      "restart_refused": true,
+      "stage": "result"
+    }
+  ],
+  "member_equivalence": {
+    "economic_acceptance": false,
+    "files": {
+      ".last_result.json": {
+        "bytes": 61,
+        "sha256": "7f66a39d3a4cd4e0174875e0042369d9c767f04c1d0b76f6736260b7c2ae0d71"
+      },
+      ".qf-fixed-export.intent": {
+        "bytes": 202,
+        "sha256": "798a6c14363901b67c54bd522fca783df9a30ee5f00cc4e7039f74e8d1952e64"
+      },
+      ".qf-fixed-export.result": {
+        "bytes": 603,
+        "sha256": "3f8f8804238d70493a9793c80dcd5b9c80e2b18f4d6d0c39c5bf22bba6008e71"
+      },
+      "backtest-result-2026-10-10_06-00-00.meta.json": {
+        "bytes": 58,
+        "sha256": "95929692f46771b963a96bf1a1764439d8cd9de88c7e969c13a98873f504f85e"
+      },
+      "backtest-result-2026-10-10_06-00-00.zip": {
+        "bytes": 6671,
+        "sha256": "2dd0f65db54736e1c6113eb527091c70c1984d4d86740b7662580535681e00c6"
+      }
+    },
+    "members": [
+      {
+        "bytes": 52050,
+        "name": "backtest-result-2026-10-10_06-00-00.json",
+        "sha256": "41dec24dc096865b2e8cee8684ccf2bd7f23545ef1b70376ffcd1ee9d3634981"
+      },
+      {
+        "bytes": 25,
+        "name": "backtest-result-2026-10-10_06-00-00_config.json",
+        "sha256": "2103d78cb3fabbbcaee38d917373a0c7e82466ac921dc88f4d578c0fbf9c928f"
+      },
+      {
+        "bytes": 10714,
+        "name": "backtest-result-2026-10-10_06-00-00_QFDevelopmentefb52f726f8a56661c23e6e9.py",
+        "sha256": "f333d4adba61dab8b8a3572ad988d4049e9adbe2e58268eb03bf1dedda986b89"
+      },
+      {
+        "bytes": 19,
+        "name": "backtest-result-2026-10-10_06-00-00_market_change.feather",
+        "sha256": "7145c39d58104c5c7d3df04bb6385a5b6b3e7d969d6b85161f21ba50556429ab"
+      },
+      {
+        "bytes": 19,
+        "name": "backtest-result-2026-10-10_06-00-00_QFDevelopmentefb52f726f8a56661c23e6e9_wallet.feather",
+        "sha256": "6ddda088c4547ffeeab255bc67b7329294fe5f787a98717def5e3ae1402d8bbe"
+      }
+    ],
+    "native_codecs": false,
+    "trades_preserved": 1001
+  },
+  "real_selected_members": [
+    {
+      "bytes": 586272,
+      "component": "ohlcv",
+      "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f"
+    },
+    {
+      "bytes": 670536,
+      "component": "mark",
+      "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091"
+    },
+    {
+      "bytes": 51993,
+      "component": "funding",
+      "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8"
+    }
+  ],
+  "source_pin_negatives": [
+    {
+      "path": "optimize/optimize_reports/bt_storage.py",
+      "rejected_sha256": "b2df043e2473c1ecebda72b84132acc4774a1d8a46d446ecbf1aca096c12e7a8"
+    },
+    {
+      "path": "optimize/backtesting.py",
+      "rejected_sha256": "d280e461eb35a0e66df5289bf2d3bcf46e815b433f09f13149343ad009a8fe4a"
+    },
+    {
+      "path": "optimize/backtest_caching.py",
+      "rejected_sha256": "8f4053f6bfd85fc202f3ba5996f730ce4dd341f433556c32487c2521182e9663"
+    },
+    {
+      "path": "misc.py",
+      "rejected_sha256": "314002941d01b3890ca05cded4a102794f2e076b41b35b75c9612d81fd417693"
+    },
+    {
+      "path": "__init__.py",
+      "rejected_sha256": "b3158a7884a53d777e6715025d870be4ea55375531353ce0ede3a27a5bf6f68f"
+    }
+  ]
+}

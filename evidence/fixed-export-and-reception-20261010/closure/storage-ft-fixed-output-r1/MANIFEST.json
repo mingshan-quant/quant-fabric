@@ -1,0 +1,115 @@
+{
+  "schema": "local_candidate_freeze_v1",
+  "scope": "fixed_BTC_1h_FT2026_8_export_boundary_only",
+  "files": [
+    {
+      "path": "storage-ft-fixed-output-r1/ENGINE_SOURCE_RECEIPT.json",
+      "bytes": 1401,
+      "sha256": "b0b5b9a731e1265993818a4be3d45e01c1e6dddc3b25f4fa2dc5de794c1ca1e9"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/FIXED_INPUT_FACTS.json",
+      "bytes": 4357,
+      "sha256": "6ce567026e29b1fd4aa46d0f40af1378858dfcb5199a0dbe8b62ac90a210713c"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/PRODUCER_BOUNDARIES.md",
+      "bytes": 5186,
+      "sha256": "1afa67ad8232a3bc4d7b7f7cc36c01dbb4975a111b03bd150a9c29ea7b504486"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/RESULT.json",
+      "bytes": 2287,
+      "sha256": "e2325511324b18cb43ad0c866d6a3c231cfdf749d79b078b4582604cd5012547"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/RETURN_TO_MAIN.md",
+      "bytes": 5086,
+      "sha256": "8a2c086b3fccfbd9df2ca2c1714f4952fb310a6eb85662ddad385cc553207a4f"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/SOURCE_FETCH_ATTEMPT01.json",
+      "bytes": 295,
+      "sha256": "cd55745d97d3c0f1ab50de6e047c8bc80c3b5665b48fb7dc556d495c157f9d57"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/TEST_OUTPUT.txt",
+      "bytes": 2152,
+      "sha256": "8c1e2325e071068a64242d2ec5fedb3f086afb821fb40ebb55442ef5d3492efe"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/TEST_RESULT.json",
+      "bytes": 475,
+      "sha256": "75e19f66bbe3acff5b6d104f5411a503a33b8896bf67be6b215470ff8a8f1fc7"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/WORKER_SOURCE_RECEIPT.json",
+      "bytes": 609,
+      "sha256": "443e4aaeceff1c55c85eff0ca91efb6e3e8f147181eae542f5569f183d3cbaec"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/candidate/fixed_export.py",
+      "bytes": 13967,
+      "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/freeze_results.py",
+      "bytes": 6065,
+      "sha256": "9b1772e26034f27c6987bc560ebd3a241b9c0dbf1a67c339abc006ccada2f2fe"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/engine/freqtrade/__init__.py",
+      "bytes": 972,
+      "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/engine/freqtrade/loggers/__init__.py",
+      "bytes": 8744,
+      "sha256": "39c5ff64674ee14f6ae15be83c91707b88e72309377614b9bdfadd2807e334c5"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/engine/freqtrade/misc.py",
+      "bytes": 8835,
+      "sha256": "71e307111720704f2736ac24fcfae32870131cfcbc99499cfdf7f7779eaca21b"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/backtest_caching.py",
+      "bytes": 1497,
+      "sha256": "c4df81ed9ff785d20d73847942cec8f32b2aeb4e8b36e33a1fd11154eeb1078d"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/backtesting.py",
+      "bytes": 82684,
+      "sha256": "2420410f96451cb993a7b475e9f7a4232d89480185cc25c59da8883551be6384"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/engine/freqtrade/optimize/optimize_reports/bt_storage.py",
+      "bytes": 6305,
+      "sha256": "1188cb6d128fbeb8b20c7b735bb7de6f8235872030c9eae466f9fe3536f40e18"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_launcher.py",
+      "bytes": 517,
+      "sha256": "1b4cc33852b8ed5fee07bfabd91f0d8adb0fcae14755365ce2e54a768e713d94"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/sources/worker/qf_native_execution_artifact.py",
+      "bytes": 14386,
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/test_fixed_export.py",
+      "bytes": 12075,
+      "sha256": "4387667048f2fb27466cb16a0aa882a20867698b380e1bda974ed258e8aeaa87"
+    }
+  ],
+  "file_count": 21,
+  "total_bytes": 188591,
+  "manifest_self_excluded": true,
+  "deployment_authorized": false
+}

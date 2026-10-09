@@ -1,0 +1,20 @@
+{
+  "package_sha256": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+  "files": [
+    {
+      "path": "qf_freqtrade_offline_launcher.py",
+      "sha256": "1b4cc33852b8ed5fee07bfabd91f0d8adb0fcae14755365ce2e54a768e713d94",
+      "bytes": 517
+    },
+    {
+      "path": "qf_freqtrade_offline_metadata.py",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "bytes": 10696
+    },
+    {
+      "path": "qf_native_execution_artifact.py",
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "bytes": 14386
+    }
+  ]
+}

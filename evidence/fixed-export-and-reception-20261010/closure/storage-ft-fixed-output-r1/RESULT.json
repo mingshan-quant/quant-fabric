@@ -1,0 +1,66 @@
+{
+  "status": "PARTIAL_EXPORT_BOUND_IMPLEMENTED_NOT_ADOPTED",
+  "author_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "frozen_at": "2026-10-09T21:18:31.752038+00:00",
+  "candidate": {
+    "path": "storage-ft-fixed-output-r1/candidate/fixed_export.py",
+    "bytes": 13967,
+    "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+  },
+  "persistent_file_limits_bytes": {
+    "archive": 33554432,
+    "metadata": 1048576,
+    "latest": 4096,
+    "intent": 4096,
+    "result": 4096
+  },
+  "file_count": 5,
+  "logical_file_data_bound": 34615296,
+  "allocated_file_data_formula": "sum(ceil(file_limit / actual_allocation_unit) * actual_allocation_unit)",
+  "illustrative_allocation_unit_not_observed": 4096,
+  "illustrative_rounded_file_data": 34615296,
+  "directory_metadata_bound": null,
+  "whole_task_allocated_bound": null,
+  "native_codec_qualification": false,
+  "Windows_execution": false,
+  "tests": {
+    "tests_run": 15,
+    "failures": 0,
+    "errors": 0,
+    "passed": true,
+    "original_function_body_used": true,
+    "orjson_and_arrow": "LOCAL_EXPLICIT_SHIMS_NOT_NATIVE_QUALIFICATION",
+    "engine_runs": 0,
+    "Windows_execution": false,
+    "Provider_calls": 0,
+    "Hub_test_calls": 0,
+    "source_published": false,
+    "whole_task_bound": null,
+    "grant": false,
+    "independent_acceptance": false,
+    "source_sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+  },
+  "original_functions": [
+    "freqtrade.optimize.optimize_reports.bt_storage.store_backtest_results",
+    "freqtrade.optimize.optimize_reports.bt_storage._generate_filename",
+    "freqtrade.misc.dump_json_to_file",
+    "freqtrade.optimize.backtest_caching.get_backtest_metadata_filename"
+  ],
+  "hook": "FixedExport(...); install(backtesting, storage, boundary)",
+  "original_parent_carrier_implemented": false,
+  "failure": {
+    "create_only": true,
+    "partial_files_retained": true,
+    "automatic_retry": false,
+    "risk_released": false,
+    "complete_in_memory_result_preserved_on_overflow": false
+  },
+  "production_writes": 0,
+  "Provider_calls": 0,
+  "engine_runs": 0,
+  "SSH": "READ_ONLY_PUBLIC_SOURCE_ONLY",
+  "new_task_created": false,
+  "budget_admission": false,
+  "research_grant": false,
+  "independent_acceptance": false
+}

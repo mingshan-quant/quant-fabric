@@ -1,0 +1,112 @@
+{
+  "task_identity_kind": "EXISTING_FIXTURE_NOT_NEW_ALLOCATION",
+  "task_id": "fixture-throttle12-parent-improvement-trial-001",
+  "components": [
+    {
+      "component": "ohlcv",
+      "row_count": 9984,
+      "byte_size": 586272,
+      "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f"
+    },
+    {
+      "component": "mark",
+      "row_count": 9984,
+      "byte_size": 670536,
+      "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091"
+    },
+    {
+      "component": "funding",
+      "row_count": 1248,
+      "byte_size": 51993,
+      "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8"
+    }
+  ],
+  "component_data_bytes": 1308801,
+  "strategy_bytes": 10714,
+  "strategy_sha256": "f333d4adba61dab8b8a3572ad988d4049e9adbe2e58268eb03bf1dedda986b89",
+  "references_not_copies": [
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_programs/fixture-throttle12-parent-improvement/trial.task.json",
+      "bytes": 25326,
+      "sha256": "4d4426b767c04f1e1bfd69fb26f961d87d30b615797a8cabd5b308a352b204bd"
+    },
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_artifacts/qf_research_artifact_fixture-throttle12-parent-improvement-trial_v1.json",
+      "bytes": 9980,
+      "sha256": "04e956e2cf5466adf871c46631c63a4a15c59ca390ea426d995d20d5b4b9b728"
+    },
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_artifacts/qf_research_artifact_fixture-throttle12-parent-improvement-trial_v1.zip",
+      "bytes": 458037,
+      "sha256": "b31b4184765e11b10b93494f8fb971c1f5eac8768be61d28cc69df126406e821"
+    },
+    {
+      "path": "research-parent-context-candidate/inputs/market-manifest.json",
+      "bytes": 9958,
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+    },
+    {
+      "path": "research-parent-context-candidate/inputs/market-bundle.zip",
+      "bytes": 458020,
+      "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+    },
+    {
+      "path": "research-parent-context-candidate/inputs/execution-contract.json",
+      "bytes": 3587,
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/__init__.py",
+      "bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/consumer.py",
+      "bytes": 13446,
+      "sha256": "b46202efae178184e5380d7c965bdb8081e175be268edb9efb67b7f7deac0e4d"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/managed_sampling.py",
+      "bytes": 7776,
+      "sha256": "cc0f96fef5e4f14f5966c386f76c92d197fd9e56f14d6cfc32aacc7896342a9e"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/shanghai_zone.py",
+      "bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/base/local_worker_client.py",
+      "bytes": 683375,
+      "sha256": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d"
+    }
+  ],
+  "unchanged_predecessors": [
+    {
+      "path": "storage-managed-sampling-r2/MANIFEST.json",
+      "bytes": 1819,
+      "sha256": "0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c"
+    },
+    {
+      "path": "storage-dio-artifact-name-r1/MANIFEST.json",
+      "bytes": 1433,
+      "sha256": "54019affd9a1a432e31785c9d4351ca57cae04edbb028756642fe9012f53cf35"
+    }
+  ],
+  "whole_input_allocated_bound": null
+}

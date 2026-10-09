@@ -1,0 +1,5 @@
+{
+  "status": "FAILED_BEFORE_LOCAL_SOURCE_COPY",
+  "remote_exit_code": 1,
+  "diagnostic": "Remote system Python 3.6.8 has no pathlib.Path.is_relative_to; follow-up read-only inspection confirmed method absent. First stderr was truncated in caller assertion. No engine import or remote write."
+}
