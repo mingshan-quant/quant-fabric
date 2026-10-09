@@ -1,0 +1,101 @@
+{
+  "schema": "qf_fee_feasibility_sources_v1",
+  "engineering_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "base_r6": {
+    "commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+    "namespace": "evidence/governance-send-once-r6-20261009",
+    "approval_contract_sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+    "peak_send_once_sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+    "dispatch_files_changed": false
+  },
+  "owner": {
+    "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+    "unchanged_bytes": true,
+    "currency": "CNY",
+    "expires_bjt": "2026-10-10T08:00:00+08:00",
+    "session_limit": 1,
+    "requests_upper_limit": 8,
+    "profile_selected_physical_limit": 1,
+    "retries": 0
+  },
+  "r6_review": {
+    "commit": "ce83dea7cfa35e5a21a5ce738b0ba2c5db1f5871",
+    "actual_path": "evidence/factory-recovery-20261009/r6-installed-review",
+    "source_index": "EVIDENCE_INDEX.json",
+    "verdict": "LIMITED_GO_SOURCE_DELTA_AND_INSTALLED_TIMEOUT_CONSTRUCTION",
+    "fresh_read": true,
+    "business_sessions": 0,
+    "provider_calls": 0
+  },
+  "inspected_installed_sdk_sources": [
+    {
+      "path": "run_agent.py",
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+    },
+    {
+      "path": "agent/agent_init.py",
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81"
+    },
+    {
+      "path": "agent/chat_completion_helpers.py",
+      "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c"
+    }
+  ],
+  "official_docs": [
+    {
+      "purpose": "pricing",
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "checked_date_bjt": "2026-10-09",
+      "raw_page_bytes_sha256": "NOT_CAPTURED_AS_RAW_BYTES"
+    },
+    {
+      "purpose": "joint_context",
+      "url": "https://api-docs.deepseek.com/api/list-models/",
+      "checked_date_bjt": "2026-10-09",
+      "raw_page_bytes_sha256": "NOT_CAPTURED_AS_RAW_BYTES"
+    },
+    {
+      "purpose": "output_cap_and_wire_fields",
+      "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+      "checked_date_bjt": "2026-10-09",
+      "raw_page_bytes_sha256": "NOT_CAPTURED_AS_RAW_BYTES"
+    },
+    {
+      "purpose": "estimates_not_proof",
+      "url": "https://api-docs.deepseek.com/quick_start/token_usage/",
+      "checked_date_bjt": "2026-10-09",
+      "raw_page_bytes_sha256": "NOT_CAPTURED_AS_RAW_BYTES"
+    },
+    {
+      "purpose": "unsupported_input_controls",
+      "url": "https://api-docs.deepseek.com/guides/responses_api/",
+      "checked_date_bjt": "2026-10-09",
+      "raw_page_bytes_sha256": "NOT_CAPTURED_AS_RAW_BYTES"
+    },
+    {
+      "purpose": "ignored_reasoning_budget",
+      "url": "https://api-docs.deepseek.com/guides/anthropic_api/",
+      "checked_date_bjt": "2026-10-09",
+      "raw_page_bytes_sha256": "NOT_CAPTURED_AS_RAW_BYTES"
+    }
+  ],
+  "tokenizer": {
+    "prior_hf403_preserved": true,
+    "fetch_attempts_this_turn": 0,
+    "alternative_route_or_actor": false,
+    "exact_pipeline_and_api_template": "NOT_AUTHENTICATED"
+  },
+  "qualification": {
+    "runtime": "Cloud CPython3.12.14",
+    "actual_model_routing": "NOT_EXPOSED",
+    "provider_calls": 0,
+    "business_sessions": 0,
+    "production_execution": false,
+    "SDK_initialized": false
+  },
+  "rules": {
+    "repo_historical_baseline": "SOP2.18",
+    "current_task_snapshot_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "current_task_version": "SOP2.19 previously read in same task"
+  }
+}

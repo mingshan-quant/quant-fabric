@@ -1,0 +1,20 @@
+test_actual_original_wire_contract_rejects_invented_input_caps (__main__.Feasibility.test_actual_original_wire_contract_rejects_invented_input_caps) ... ok
+test_duplicate_and_nonfinite_json_reject (__main__.Feasibility.test_duplicate_and_nonfinite_json_reject) ... ok
+test_eight_is_limit_not_eight_requests_allocated (__main__.Feasibility.test_eight_is_limit_not_eight_requests_allocated) ... ok
+test_expiry_is_original_not_r2_engineering_window (__main__.Feasibility.test_expiry_is_original_not_r2_engineering_window) ... ok
+test_fixed_cli_held_and_no_execute_or_inspect_path (__main__.Feasibility.test_fixed_cli_held_and_no_execute_or_inspect_path) ... ok
+test_joint_ceiling_covers_boundary_cases (__main__.Feasibility.test_joint_ceiling_covers_boundary_cases) ... ok
+test_lower_output_is_supported_but_does_not_prove_input (__main__.Feasibility.test_lower_output_is_supported_but_does_not_prove_input) ... ok
+test_message_utf8_size_does_not_set_token_proof (__main__.Feasibility.test_message_utf8_size_does_not_set_token_proof) ... ok
+test_non_integer_nan_bool_zero_negative_and_too_large_reject (__main__.Feasibility.test_non_integer_nan_bool_zero_negative_and_too_large_reject) ... ok
+test_original_approval_and_joint_bound (__main__.Feasibility.test_original_approval_and_joint_bound) ... ok
+test_original_wire_rejects_tools_auxiliary_wrong_model_and_output_drift (__main__.Feasibility.test_original_wire_rejects_tools_auxiliary_wrong_model_and_output_drift) ... ok
+test_output_only_reduction_cannot_close_current_cap (__main__.Feasibility.test_output_only_reduction_cannot_close_current_cap) ... ok
+test_proposed_cap_does_not_become_authorization (__main__.Feasibility.test_proposed_cap_does_not_become_authorization) ... ok
+test_required_bound_and_one_token_over_boundary (__main__.Feasibility.test_required_bound_and_one_token_over_boundary) ... ok
+test_same_offline_report_replay_never_consumes_or_refunds (__main__.Feasibility.test_same_offline_report_replay_never_consumes_or_refunds) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.167s
+
+OK
