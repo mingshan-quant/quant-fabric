@@ -1,0 +1,50 @@
+FINAL LIMITED DECISION: GO_SOURCE_SCOPE_OWNER100_AND_ACTUAL_PREFLIGHT
+Observed UTC: 2026-10-09T20:27:09.206913+00:00
+
+The eight first-run author failures are CLOSED as REVIEWER FIXTURE ERRORS,
+not candidate source defects. Each stack terminates at the reviewer's guard
+rejecting os.fdopen(integer_fd) during fixture creation, before the candidate
+test assertion. The sole driver correction permits wrapping a regular fd whose
+write-open path already passed that hook. Original author tests, builder,
+parser and production guard bytes were not changed or relaxed.
+Original author recheck: 12/12 PASS. Independent checks: 18/18 PASS.
+First failure logs, TEST_RESULT.json pass=false, old driver, all original
+negative cases and expected rejection outputs remain unchanged and retained.
+AUTHOR_RECHECK_RESULT.json is the successful author-run receipt; do not use the
+earlier aggregate pass=false as an unresolved source finding.
+
+Frozen candidate manifest remains:
+03e499cd119aed0ab769fdf4d44c6d31ac48f79d2862cadd6ae0f98769473790
+All 54 frozen files and 25 referenced source files were rechecked unchanged.
+Source identity, cashflow-only role, THINKING_LOW_V1 and Owner shared 100-CNY
+task authority are compatible within the previously reviewed exact controls.
+Only prepared-r2/21 files; 2 complete sources / 44211 bytes. Old risk remains
+6.619136 CNY, one new request upper bound 2.228224 CNY, combined 8.847360 CNY;
+no new reservation, independent per-agent budget or retry allowance is issued.
+Scope SHA256:
+aa18d419aad7140f0394d4d82b9513e8f558253e644229c8fd113052bf4c48d9
+
+Main reports that original Hub R7 --prepare-review succeeded. This closeout
+also read Main's local MAIN_STAGING.json and HUB_ORIGINAL_REQUEST.md; existence
+of a new prepare is not a read prohibition. The local returned request is
+110830 bytes and byte-for-byte identical to original-parser-request.raw:
+be20be81ae20f63c45879e22af199e00ce26323091314f238f788e2d03012f08
+MAIN_STAGING reports rc0, verified21, created16 and source manifest 03e499... .
+This reviewer did not independently connect to Hub or replay its command.
+The prior report's "Main receipts not read" describes the earlier review only;
+this addendum records the subsequent authorized local reads.
+
+Main is GO to proceed with original qualification/resource binding and actual
+preflight. No remaining independent-review blocker on source identity,
+cashflow scope or Owner100 compatibility. This does not certify preflight has
+already passed, create a financial qualification, waive fresh balance/current
+CAS/original guards, or itself authorize a paid send/signature/Registry/grant.
+Existing R7 expiry P2 is NOT enlarged into a within-expiry preflight ban.
+Original expiry and post-expiry recovery behavior remain unchanged. The bound
+deadline is 2026-10-11T09:52:17.749137+00:00; this review is within that interval.
+Future Worker/first/parent acceptance, Windows proof and future signatures are
+not prerequisites added by this limited decision.
+
+No tests were unnecessarily rerun in this closeout. No candidate edits, SDK,
+network, Hub write, paid call, signature, Registry or grant operation occurred.
+This addendum clarifies the earlier limited GO without replacing its evidence.

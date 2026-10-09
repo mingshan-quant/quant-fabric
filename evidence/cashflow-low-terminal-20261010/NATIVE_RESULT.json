@@ -1,0 +1,243 @@
+{
+  "observed_utc": "2026-10-09T20:29:38.825267+00:00",
+  "records": {
+    "finished.json": {
+      "started_utc": "2026-10-09T20:27:51.689433+00:00",
+      "status": "NATIVE_EXIT_REQUIRES_ORIGINAL_RESULT_INTERPRETATION",
+      "automatic_retry": false,
+      "acceptance_signed_by_wrapper": false,
+      "Registry_called_by_wrapper": false,
+      "returncode": 2,
+      "finished_utc": "2026-10-09T20:29:12.740163+00:00",
+      "files": {
+        "stdout.private": {
+          "sha256": "94bf1ce53008c69ba1e30425985f8de96ee952e418a32826b493133654decabf",
+          "bytes": 1108
+        },
+        "stderr.private": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        }
+      }
+    },
+    "execution-start.json": {
+      "automatic_retry": false,
+      "created_utc": "2026-10-09T20:27:51.921787+00:00",
+      "maximum_physical_requests": 1,
+      "native_sessions": 1,
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+      "receiver_task_id": "t_6d3eba11",
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "request_sha256": "be20be81ae20f63c45879e22af199e00ce26323091314f238f788e2d03012f08",
+      "schema": "governance_execution_start_cap100_v1"
+    },
+    "execution-native-identity.json": {
+      "attempt_key": "cost-cashflow-review-r7",
+      "auto_recovery": 0,
+      "economic_dispatch": false,
+      "fallbacks": 0,
+      "hermes_total_attempts": 1,
+      "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+      "reasoning_profile": "THINKING_LOW_V1",
+      "receiver_task_id": "t_6d3eba11",
+      "request_mode": "NONSTREAM",
+      "request_sha256": "be20be81ae20f63c45879e22af199e00ce26323091314f238f788e2d03012f08",
+      "schema": "governance_native_identity_v4",
+      "sdk_retries": 0,
+      "session_id": "20261010_042756_2e4e4c",
+      "supported_hermes_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "supported_hermes_version": "0.21.5",
+      "timeout_binding": {
+        "effective_config_bound_seconds": 420,
+        "production_config_modified": false,
+        "scope": "THIS_RUNNER_PROCESS_ONLY",
+        "server_cancellation_or_cost_proof": false,
+        "socket_timeout_ceiling_seconds": 420
+      },
+      "tools": 0
+    },
+    "physical-send-reservation.json": {
+      "actual_charge_micro_cny": null,
+      "automatic_retry": false,
+      "body_sha256": "14111db3760bd39b8318c03d72cd5b551eb5c3e654a069cbe52a8e56d864bed0",
+      "charge_status": "UNKNOWN_RESERVED_UPPER_NOT_REFUNDED",
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+      "receiver_task_id": "t_6d3eba11",
+      "refund": false,
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "reserved_micro_cny": 2228224,
+      "schema": "governance_physical_send_cap100_v1",
+      "sequence": 1
+    },
+    "provider-observation.json": {
+      "actual_charge_micro_cny": null,
+      "charge_status": "UNKNOWN",
+      "complete_provider_stop": false,
+      "decoded_bytes": 69986,
+      "decoded_sha256": "9f18cd272a4f72a618a55c19900bd5633e11c2235343713848b77e6755bb243a",
+      "encoding": "br",
+      "final_content_bytes": 0,
+      "final_content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "frame_complete": true,
+      "headers": {
+        "content-encoding": "br",
+        "content-type": "application/json"
+      },
+      "http_response_complete": true,
+      "http_status": 200,
+      "protocol_response_complete": true,
+      "provider_request_terminal": true,
+      "provider_terminal_kind": "LENGTH",
+      "raw_bytes": 37630,
+      "raw_sha256": "e315d726367509815f93015d69a81db95fed75375389ea531123a7b75afff7a9",
+      "representation_complete": true,
+      "schema": "governance_provider_terminal_v6"
+    },
+    "provider-response-metadata.json": {
+      "headers": {
+        "content-encoding": "br",
+        "content-type": "application/json"
+      },
+      "http_complete": true,
+      "http_status": 200,
+      "raw_bytes": 37630,
+      "raw_sha256": "e315d726367509815f93015d69a81db95fed75375389ea531123a7b75afff7a9",
+      "schema": "qf_response_representation_v1"
+    },
+    "execution-terminal-cap100.json": {
+      "acceptance_signed": false,
+      "actual_charge_micro_cny": null,
+      "automatic_retry": false,
+      "charge_status": "UNKNOWN_NOT_REFUNDABLE",
+      "grant_effective": false,
+      "local_guard_send_slots_used": 1,
+      "local_sdk_closed": true,
+      "native_result_bytes": 118334,
+      "native_result_sha256": "b89bc69247cad90df31059e5ce8ee34f006e7e572e5cd5fb887c08c2a66e4b63",
+      "provider_request_terminal": true,
+      "provider_requests_reserved": 1,
+      "provider_terminal_kind": "LENGTH",
+      "response_capture_error_type": null,
+      "runtime_budget_state": {
+        "actual_charge_micro_cny": null,
+        "busy_stages": [],
+        "ceiling_micro_cny": 85800000,
+        "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+        "consumed_stages": [
+          "cost-cashflow-review-r7",
+          "cost-source-independent-review",
+          "governance",
+          "governance-repair-02"
+        ],
+        "grant_effective": false,
+        "remaining_micro_cny": 76952640,
+        "reserved_or_committed_risk_micro_cny": 8847360,
+        "schema": "qf_shared_task_budget_status_v1",
+        "unknown_not_refunded": true,
+        "unknown_provider_stages": [
+          "governance"
+        ]
+      },
+      "sdk_constructor_started": true,
+      "status": "HELD_INCOMPLETE_OR_UNOBSERVED_PROVIDER_RESULT"
+    }
+  },
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cashflow-r7-review-launch-20261010/finished.json",
+      "bytes": 588,
+      "sha256": "c270d0c4db39dbef6669f8d981547c1035431820874a94d9a95cc7da9affbf2c"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-cashflow-review-r7/execution-start.json",
+      "bytes": 477,
+      "sha256": "7d13da7e117b9e8518542fd362a19b8a533ce8e85abcee3e44d4dc7f86267fb3"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-cashflow-review-r7/execution-native-identity.json",
+      "bytes": 869,
+      "sha256": "0959b6be4c048fee802580743953e6d19985aa3414ce4d76cd92557a5221ef90"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-cashflow-review-r7/physical-send-reservation.json",
+      "bytes": 519,
+      "sha256": "35d9e98ef9d6df5561f189f00593f0e1f19ea6f854764e0c2aa62e7c0840b1c5"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-cashflow-review-r7/provider-observation.json",
+      "bytes": 779,
+      "sha256": "52671e59f850ed79ecd6e1b007c03f593902174be757ba043ee10a808ec91271"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-cashflow-review-r7/provider-response-metadata.json",
+      "bytes": 264,
+      "sha256": "802019f000f8b50b149796ec7f909c88095fdb0cdc36fda46725cdec66d7d40f"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-cashflow-review-r7/execution-terminal-cap100.json",
+      "bytes": 1108,
+      "sha256": "ecc1e8cc8236a07ba332a372ca1337c41cbe276f5b34978f04af93cba79a615f"
+    }
+  ],
+  "sdk": {
+    "completed": false,
+    "failed": false,
+    "api_calls": 1,
+    "billing_unverified": null,
+    "turn_id": "20261010_042756_2e4e4c:t_6d3eba11:f930946d",
+    "final_response_bytes": 170,
+    "raw_sha256": "b89bc69247cad90df31059e5ce8ee34f006e7e572e5cd5fb887c08c2a66e4b63"
+  },
+  "native_final_decision": null,
+  "provider": {
+    "id": "b07ef4c6-2610-47f7-85c0-5cb001284c91",
+    "model": "deepseek-flash",
+    "created": 1791577679,
+    "usage": {
+      "prompt_tokens": 36136,
+      "completion_tokens": 16384,
+      "total_tokens": 52520,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 16384
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 36136
+    },
+    "choices": [
+      {
+        "index": 0,
+        "finish_reason": "length",
+        "content_bytes": 0,
+        "reasoning_bytes": 68151
+      }
+    ]
+  },
+  "wire": {
+    "sha256": "14111db3760bd39b8318c03d72cd5b551eb5c3e654a069cbe52a8e56d864bed0",
+    "bytes": 126703,
+    "settings": {
+      "model": "deepseek-flash",
+      "max_tokens": 16384,
+      "reasoning_effort": "low",
+      "thinking": {
+        "type": "enabled"
+      }
+    },
+    "messages": [
+      {
+        "role": "system",
+        "content_bytes": 10076
+      },
+      {
+        "role": "user",
+        "content_bytes": 116458
+      }
+    ]
+  },
+  "acceptance_signed": false,
+  "research_dispatched": false,
+  "reasoning_exported": false
+}
