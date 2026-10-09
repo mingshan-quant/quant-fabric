@@ -1,0 +1,111 @@
+{
+  "schema": "qf_remote_exact_readback_v1",
+  "source": "native github_fetch_file explicit fixed payload commit",
+  "payload_commit": "3180ea0271d2e0da09874e68abf709e17547bc2a",
+  "payload_tree": "01e87e3e16fddb5f7b61043c51d706fabf0c4dbd",
+  "matched_files": 11,
+  "total_files": 11,
+  "total_size_bytes": 60381,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r3-20261009/CONTRACT.md",
+      "size_bytes": 6218,
+      "sha256": "373207f33902b9ed36cfc4f59ba042fcef1523ee53f7e7a7cff7e5363f2fb2a7",
+      "expected_blob_id": "ba9d90c5cd6fadd9657b423a5b545ee97bc561cb",
+      "actual_blob_id": "ba9d90c5cd6fadd9657b423a5b545ee97bc561cb",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3879,
+      "sha256": "fadad8acfa5cbf40e0d8bfcbc534cc699ffcdddaaf71827fb6a52dca6f793cf5",
+      "expected_blob_id": "0df425a00b7157d2c913cb775f0a249b9c3d9cc1",
+      "actual_blob_id": "0df425a00b7157d2c913cb775f0a249b9c3d9cc1",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 1849,
+      "sha256": "dfb73b8bd4434161def4c48c1492f2629cd4a7d7df2784750070b96c65d8288f",
+      "expected_blob_id": "251ae7dda94028538c241c1b3bbca3f759a84f55",
+      "actual_blob_id": "251ae7dda94028538c241c1b3bbca3f759a84f55",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/VALIDATION.json",
+      "size_bytes": 1382,
+      "sha256": "8ffe8826d2aa79cc9ece49983d489d2da222fff096ff2869bfca0704ddaa2fc1",
+      "expected_blob_id": "f8f0374b8203575945682423f35f262f477f7617",
+      "actual_blob_id": "f8f0374b8203575945682423f35f262f477f7617",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/byte_bpe_bound.py",
+      "size_bytes": 5796,
+      "sha256": "496fb324c2b53dc487946f83854ae88e22f99d26b5c77cb882c9ff13f987d314",
+      "expected_blob_id": "b6ce7c8cec7a3a1b9fb125585a9c4640923455ba",
+      "actual_blob_id": "b6ce7c8cec7a3a1b9fb125585a9c4640923455ba",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/native_governance_once.py",
+      "size_bytes": 5763,
+      "sha256": "a236c02ffd6a9bf86ac05bcb7b515767eb725b90e1cd643343bc2b2cc8b2c02c",
+      "expected_blob_id": "6b15a32bda92de2146022cbbac3c738f34cf03fd",
+      "actual_blob_id": "6b15a32bda92de2146022cbbac3c738f34cf03fd",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/offpeak_send_once.py",
+      "size_bytes": 14615,
+      "sha256": "c7c7b199f3a827eaba5412b646182eff99fe17d776e1d901a207a21f499223ae",
+      "expected_blob_id": "5266a200e451483fc09fc6bccea2bc6132c7ed6a",
+      "actual_blob_id": "5266a200e451483fc09fc6bccea2bc6132c7ed6a",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "expected_blob_id": "902683c30676af95506e5296a21d97a4a256ba87",
+      "actual_blob_id": "902683c30676af95506e5296a21d97a4a256ba87",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "expected_blob_id": "a40872d6c2e20d54bf6639b2921dc4a5832c077c",
+      "actual_blob_id": "a40872d6c2e20d54bf6639b2921dc4a5832c077c",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/tests/test_final_wire.py",
+      "size_bytes": 3249,
+      "sha256": "6b99d525bad2d062816167575a84c5b3184b12e769ad219749df2d512e1ce3be",
+      "expected_blob_id": "8fa294d77e67fe95b50e1a737fd15d300aa960d6",
+      "actual_blob_id": "8fa294d77e67fe95b50e1a737fd15d300aa960d6",
+      "matched": true
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/tests/test_owner_interval_capture.py",
+      "size_bytes": 7573,
+      "sha256": "88af42ee8dbda634b9f20c73a0be81cfe0cdc9c0ae7d68e4be5af47419f84160",
+      "expected_blob_id": "6697c43979642c681405349e701c71587faa22dd",
+      "actual_blob_id": "6697c43979642c681405349e701c71587faa22dd",
+      "matched": true
+    }
+  ],
+  "native_publication": {
+    "tree": {
+      "sha": "01e87e3e16fddb5f7b61043c51d706fabf0c4dbd"
+    },
+    "commit": {
+      "sha": "3180ea0271d2e0da09874e68abf709e17547bc2a"
+    },
+    "ref": {
+      "success": true
+    }
+  },
+  "acceptance": false
+}

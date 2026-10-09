@@ -1,0 +1,114 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/governance-send-once-r3-20261009",
+  "task_id": "governance-send-once-r3-20261009-custody",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "3180ea0271d2e0da09874e68abf709e17547bc2a",
+  "tree": "01e87e3e16fddb5f7b61043c51d706fabf0c4dbd",
+  "engineering_parent": "aa8503434c285cd9eddc09ecf7cec4f324af9daa",
+  "total_files": 11,
+  "total_size_bytes": 60381,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r3-20261009/CONTRACT.md",
+      "size_bytes": 6218,
+      "sha256": "373207f33902b9ed36cfc4f59ba042fcef1523ee53f7e7a7cff7e5363f2fb2a7"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3879,
+      "sha256": "fadad8acfa5cbf40e0d8bfcbc534cc699ffcdddaaf71827fb6a52dca6f793cf5"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 1849,
+      "sha256": "dfb73b8bd4434161def4c48c1492f2629cd4a7d7df2784750070b96c65d8288f"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/VALIDATION.json",
+      "size_bytes": 1382,
+      "sha256": "8ffe8826d2aa79cc9ece49983d489d2da222fff096ff2869bfca0704ddaa2fc1"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/byte_bpe_bound.py",
+      "size_bytes": 5796,
+      "sha256": "496fb324c2b53dc487946f83854ae88e22f99d26b5c77cb882c9ff13f987d314"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/native_governance_once.py",
+      "size_bytes": 5763,
+      "sha256": "a236c02ffd6a9bf86ac05bcb7b515767eb725b90e1cd643343bc2b2cc8b2c02c"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/offpeak_send_once.py",
+      "size_bytes": 14615,
+      "sha256": "c7c7b199f3a827eaba5412b646182eff99fe17d776e1d901a207a21f499223ae"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/tests/test_final_wire.py",
+      "size_bytes": 3249,
+      "sha256": "6b99d525bad2d062816167575a84c5b3184b12e769ad219749df2d512e1ce3be"
+    },
+    {
+      "path": "evidence/governance-send-once-r3-20261009/tests/test_owner_interval_capture.py",
+      "size_bytes": 7573,
+      "sha256": "88af42ee8dbda634b9f20c73a0be81cfe0cdc9c0ae7d68e4be5af47419f84160"
+    }
+  ],
+  "production_execution": false,
+  "formal_acceptance": false,
+  "paid_model_calls": 0,
+  "native_sdk": "NOT_RUN",
+  "financial_status": "HELD_MISSING_ACTUAL_FINAL_WIRE_AND_APPLICABLE_TOKENIZER_API_RENDER",
+  "reserved_peak_micro_cny": 2162688,
+  "owner_cap_micro_cny": 1600000,
+  "provider_send_permitted": false,
+  "same_authorization_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "owner_recorded_utc": "2026-10-08T23:45:34Z",
+  "owner_expires_utc": "2026-10-10T00:00:00Z",
+  "obsolete_offpeak_window_required": false,
+  "same_runtime_state": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/offpeak-owner-0745",
+  "old_records": "PRESERVED_NO_RESET_NO_REFUND_NO_RETRY",
+  "hf403": "STOPPED_NO_ROUTE_OR_ACTOR_BYPASS",
+  "main_source_commit": "b62d1d86cdd63b70e4ffef3ad41fed0c588a14af",
+  "tests": {
+    "passed": 11,
+    "native_shell_chunk": "02acf6",
+    "exit_code": 0,
+    "physical_transport_invocations": 0,
+    "new_affected": 9,
+    "reused_httpx": 2
+  },
+  "rules": {
+    "version": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "actual_read": "READ_IN_SAME_TASK_PRIOR_STAGE"
+  },
+  "routing": "NOT_EXPOSED",
+  "real_dependencies": [
+    "Main qualified native/config/source inspection without Provider send",
+    "actual complete final wire",
+    "authenticated applicable model tokenizer/template and complete API render",
+    "independently verified peak reservation below cap and original valid resources"
+  ],
+  "private_successor": {
+    "payload": "94774aa73f5d640bf8eb246d9e78ea206644cb93",
+    "metadata": "aa8503434c285cd9eddc09ecf7cec4f324af9daa",
+    "untouched": true
+  }
+}
