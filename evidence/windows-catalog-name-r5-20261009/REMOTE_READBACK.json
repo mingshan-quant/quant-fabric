@@ -1,0 +1,80 @@
+{
+  "schema": "qf_remote_payload_readback_v1",
+  "commit": "e60ec8376c6e672c338030555149103325f96bce",
+  "tree": "07f4af1d78157d01531d1573bdd6392cb4765cf2",
+  "matched_files": 14,
+  "total_bytes": 159395,
+  "files": [
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/MIGRATION.md",
+      "match": true,
+      "blob_id": "defd1435265c272ae14a17b069a549672d2ef751"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/SOURCE_INDEX.json",
+      "match": true,
+      "blob_id": "0434418b1e2d90fbae138bba2a7efa6a74ec559f"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/evidence/QUALIFICATION.json",
+      "match": true,
+      "blob_id": "f2e64ea2fcb78739a5e216d85bf4f27e785f6a49"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/evidence/TESTS_02.txt",
+      "match": true,
+      "blob_id": "009f3f7f111c495b24f1d1551c6de3dcdc331ce5"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/fixtures/catalog_helpers_r3.py",
+      "match": true,
+      "blob_id": "50c883c8914cb4e14a8cc988564a71d2777c94d6"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/fixtures/catalog_path_r3.py",
+      "match": true,
+      "blob_id": "c117688e161845f4814c04a64d1c9641ce8518be"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/fixtures/native006_path.json",
+      "match": true,
+      "blob_id": "493576959dbf10674bc893a0b6ed79458c36ce59"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/fixtures/unchanged_pins.json",
+      "match": true,
+      "blob_id": "e3b26dd837df133552af04b76df88b9d00ecd484"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/runtime/worker/qf_harness_maintenance.py",
+      "match": true,
+      "blob_id": "7a283b09e3232576b54e5f23641a1132a68fb6ce"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/runtime/worker/qf_process_scope.py",
+      "match": true,
+      "blob_id": "752fc26355bfac22d248c0084780040fee662a5f"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/runtime/worker/qf_system_executable_custody.py",
+      "match": true,
+      "blob_id": "3cf894ec1a93d4128351399ce0a5ca43d0288091"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "match": true,
+      "blob_id": "4552f30f688051f75a583553f37f95a5990ca4f5"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "match": true,
+      "blob_id": "10de531becefa39d0141c31040cdf840fae5a04e"
+    },
+    {
+      "path": "evidence/windows-catalog-name-r5-20261009/tests/test_catalog_names.py",
+      "match": true,
+      "blob_id": "118a548360004cd8a47b3d9e0dd4dcf891891f11"
+    }
+  ],
+  "custody_is_acceptance": false
+}
