@@ -1,0 +1,31 @@
+test_builder_and_nonindependent_scope_rejected (__main__.Review.test_builder_and_nonindependent_scope_rejected) ... ok
+test_decision_source_root_hash_and_unresolved_findings_reject (__main__.Review.test_decision_source_root_hash_and_unresolved_findings_reject) ... ok
+test_direct_unqualified_review_reservation_rejected (__main__.Review.test_direct_unqualified_review_reservation_rejected) ... ok
+test_expired_permission_and_extended_task_expiry_rejected (__main__.Review.test_expired_permission_and_extended_task_expiry_rejected) ... ok
+test_full_four_source_material_prepared_without_sdk_or_reservation (__main__.Review.test_full_four_source_material_prepared_without_sdk_or_reservation) ... ok
+test_late_source_drift_refuses_wire_before_physical (__main__.Review.test_late_source_drift_refuses_wire_before_physical) ... ok
+test_length_or_incomplete_native_result_cannot_be_signed (__main__.Review.test_length_or_incomplete_native_result_cannot_be_signed) ... ok
+test_original_consumer_sources_and_cli_are_exact_supported_interfaces (__main__.Review.test_original_consumer_sources_and_cli_are_exact_supported_interfaces) ... ok
+test_review_replay_and_second_stage_do_not_reset_risk (__main__.Review.test_review_replay_and_second_stage_do_not_reset_risk) ... ok
+test_same_ledger_retains_old_unknown_risk_and_one_send (__main__.Review.test_same_ledger_retains_old_unknown_risk_and_one_send) ... ERROR
+test_signature_stdout_without_matching_registry_row_not_acceptance (__main__.Review.test_signature_stdout_without_matching_registry_row_not_acceptance) ... ok
+test_unknown_source_and_body_drift_fail_before_prepare (__main__.Review.test_unknown_source_and_body_drift_fail_before_prepare) ... ok
+test_wide_material_only_review_wire_bound_tools_and_output_still_guarded (__main__.Review.test_wide_material_only_review_wire_bound_tools_and_output_still_guarded) ... ok
+
+======================================================================
+ERROR: test_same_ledger_retains_old_unknown_risk_and_one_send (__main__.Review.test_same_ledger_retains_old_unknown_risk_and_one_send)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/governance-cost-review-r5-20261009/delivery/tests/test_cost_review.py", line 128, in test_same_ledger_retains_old_unknown_risk_and_one_send
+    guard.reserve(self.wire_request(guard,max_tokens=16384))
+  File "/workspace/governance-cost-review-r5-20261009/delivery/runtime/shared_peak_send.py", line 235, in reserve
+    check(set(timeout)=={'connect','read','write','pool'} and all(type(v) in (int,float) and
+  File "/workspace/governance-cost-review-r5-20261009/delivery/runtime/shared_peak_send.py", line 27, in check
+    if not ok:raise RuntimeError('peak_once:'+why)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: peak_once:timeout
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.260s
+
+FAILED (errors=1)

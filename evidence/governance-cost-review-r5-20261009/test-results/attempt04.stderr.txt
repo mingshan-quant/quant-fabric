@@ -1,0 +1,20 @@
+test_actual_entry_closure_and_adjacent_drift_fail_before_sdk (tests.test_cost_review.Review.test_actual_entry_closure_and_adjacent_drift_fail_before_sdk) ... ok
+test_builder_and_nonindependent_scope_rejected (tests.test_cost_review.Review.test_builder_and_nonindependent_scope_rejected) ... ok
+test_consumer_exception_preserves_primary_and_exclusive_no_retry (tests.test_cost_review.Review.test_consumer_exception_preserves_primary_and_exclusive_no_retry) ... ok
+test_decision_source_root_hash_and_unresolved_findings_reject (tests.test_cost_review.Review.test_decision_source_root_hash_and_unresolved_findings_reject) ... ok
+test_direct_unqualified_review_reservation_rejected (tests.test_cost_review.Review.test_direct_unqualified_review_reservation_rejected) ... ok
+test_expired_permission_and_extended_task_expiry_rejected (tests.test_cost_review.Review.test_expired_permission_and_extended_task_expiry_rejected) ... ok
+test_full_four_source_material_prepared_without_sdk_or_reservation (tests.test_cost_review.Review.test_full_four_source_material_prepared_without_sdk_or_reservation) ... ok
+test_late_source_drift_refuses_wire_before_physical (tests.test_cost_review.Review.test_late_source_drift_refuses_wire_before_physical) ... ok
+test_length_or_incomplete_native_result_cannot_be_signed (tests.test_cost_review.Review.test_length_or_incomplete_native_result_cannot_be_signed) ... ok
+test_original_consumer_sources_and_cli_are_exact_supported_interfaces (tests.test_cost_review.Review.test_original_consumer_sources_and_cli_are_exact_supported_interfaces) ... ok
+test_review_replay_and_second_stage_do_not_reset_risk (tests.test_cost_review.Review.test_review_replay_and_second_stage_do_not_reset_risk) ... ok
+test_same_ledger_retains_old_unknown_risk_and_one_send (tests.test_cost_review.Review.test_same_ledger_retains_old_unknown_risk_and_one_send) ... ok
+test_signature_stdout_without_matching_registry_row_not_acceptance (tests.test_cost_review.Review.test_signature_stdout_without_matching_registry_row_not_acceptance) ... ok
+test_unknown_source_and_body_drift_fail_before_prepare (tests.test_cost_review.Review.test_unknown_source_and_body_drift_fail_before_prepare) ... ok
+test_wide_material_only_review_wire_bound_tools_and_output_still_guarded (tests.test_cost_review.Review.test_wide_material_only_review_wire_bound_tools_and_output_still_guarded) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.502s
+
+OK

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "tests/test_cost_review.py"
+  ],
+  "exit_code": 0,
+  "seconds": 0.9419563210103661,
+  "provider_calls": 0,
+  "production_writes": 0,
+  "actual_sdk_initialized": false,
+  "synthetic_qualification_only": true
+}

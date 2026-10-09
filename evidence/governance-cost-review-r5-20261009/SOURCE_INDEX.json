@@ -1,0 +1,35 @@
+{
+  "schema": "qf_cost_review_source_index_v1",
+  "status": "CANDIDATE_NOT_ACCEPTED",
+  "rules": {
+    "historical": "SOP2.16",
+    "actual_current": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "routing": "NOT_EXPOSED",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "review_stage": "cost-source-independent-review",
+  "provider_calls": 0,
+  "production_execution": false,
+  "unchanged_r4_payload": "00827d557ef57cf37ad2f826065d4d1e164dc808",
+  "reviewed_source_origins": {
+    "parent_r3": "1349412ea7014e5c055d9078f6b7dd88e0ebc4c1",
+    "publication_r2": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+    "cashflow_r1": "2150114238139f7ca4e7bffbd9657b1ee0aba057"
+  },
+  "runtime_files": [
+    "cost_review_scope.py",
+    "decoded_protocol.py",
+    "ledger_recovery.py",
+    "native_cost_review.py",
+    "native_governance_shared.py",
+    "outbound_budget_20261005.py",
+    "repair_contract.py",
+    "sdk_once_policy.py",
+    "shared_peak_send.py",
+    "task_authority.py",
+    "task_ledger.py"
+  ],
+  "formal_qualification": "PENDING_ORIGINAL_HERMES_ROLE_RESOURCE_ROOT_REGISTRY",
+  "tests": "python -B -m unittest -v tests/test_cost_review.py"
+}
