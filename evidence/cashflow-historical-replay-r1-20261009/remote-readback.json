@@ -1,0 +1,117 @@
+{
+  "schema": "cloud_native_github_payload_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+  "tree": "aac6abaff7c031a89bf6f2e8e07db6afe1d82f68",
+  "total_files": 13,
+  "total_bytes": 133289,
+  "matched": 13,
+  "files": [
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/ADOPTION_CONTRACT.json",
+      "size_bytes": 1474,
+      "sha256": "cfc1f802e718ad32c8416213610d1a863dd4d433163d47c78fee6347e7202a75",
+      "matched": true,
+      "blob_id": "bbe45fb5f6ee17696816946ea764f65e2226e82d",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/README.md",
+      "size_bytes": 6063,
+      "sha256": "a48ad227d0ea9ff19f4393a18e5b5201b82b889fa0e01d768bb89cbe84938d9b",
+      "matched": true,
+      "blob_id": "11eca80963e1f370ac8464dfc5444d93f392fdb7",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 2122,
+      "sha256": "69934ce68a8ece39ed084430ea5777d4cb14b68ea5ebd3ddbd170b9ad914aa74",
+      "matched": true,
+      "blob_id": "4b34857766296e19cab8641b6d22480f8ff8ef00",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/runtime/qf_native_execution_contract.py",
+      "size_bytes": 12377,
+      "sha256": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac",
+      "matched": true,
+      "blob_id": "f0f202d7d27ab92abeca94599c60ba977f5df05f",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/runtime/qf_research_cashflow.py",
+      "size_bytes": 31834,
+      "sha256": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6",
+      "matched": true,
+      "blob_id": "6b50ee1e80cae1cc1a5d17aeb6074b3cdba2174e",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/test-results/test-attempt01.json",
+      "size_bytes": 182,
+      "sha256": "1aed97a5c6a9544820ab67475643409da9208cace2718958dc6e24b90c922079",
+      "matched": true,
+      "blob_id": "a2221e9c7d299d36171a19ebd1d152a0de49226e",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/test-results/test-attempt01.stderr.txt",
+      "size_bytes": 2187,
+      "sha256": "89c22008138abf8d8a6fade1223d0d56204513fb7e6bf898f75a8213fe1e6bcb",
+      "matched": true,
+      "blob_id": "b156130874db7b304c7547a6d5ac7e371c26d4e1",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/tests/native_execution_result_custody.py",
+      "size_bytes": 6883,
+      "sha256": "4c3ef320179caabfd2c19c18ffdbedac996e4202331344f7fbf0816199926607",
+      "matched": true,
+      "blob_id": "41248d7cda73a31d8acaa479328efc55859526dc",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/tests/original_cashflow_1_0_2.py",
+      "size_bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "matched": true,
+      "blob_id": "409584517faf0704a17204beee4b30591cf3ab47",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/tests/original_native_contract.py",
+      "size_bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "matched": true,
+      "blob_id": "e08b87f5861d6cd770e8f92012fd40a58cd9a4b9",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/tests/qf_native_execution_artifact.py",
+      "size_bytes": 13027,
+      "sha256": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4",
+      "matched": true,
+      "blob_id": "4db94d9a56133bb6e1362d557e667d78c4fe1013",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/tests/synthetic_export.json",
+      "size_bytes": 3442,
+      "sha256": "71472400283b81f5bdada3c06cd8bf54c5e0c42d4cb7264ba762d5bad4e46bb8",
+      "matched": true,
+      "blob_id": "eeb747efe6d38f3f8ab17da90a52fcd24ec73bfb",
+      "error": null
+    },
+    {
+      "path": "evidence/cashflow-historical-replay-r1-20261009/tests/test_historical_replay.py",
+      "size_bytes": 12354,
+      "sha256": "561559a4c523e32f72390dc22e83001ddc90849a195322d7d23331fa3e1dcb3e",
+      "matched": true,
+      "blob_id": "661a818b97f9e665da97e47ed4bcd755f27ab814",
+      "error": null
+    }
+  ],
+  "source": "Native GitHub exact commit fetch_file, original UTF-8 content and Git Blob IDs"
+}
