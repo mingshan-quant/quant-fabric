@@ -1,0 +1,96 @@
+{
+  "schema": "main_native010_stage_sources_v1",
+  "files": [
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/verify_native010.py",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/verify_native010.py",
+      "bytes": 16067,
+      "sha256": "907deb67eaef70b69152dc581eb067f3d2c3fb375ae10c34e8d089be352ad32c"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/RESULTS.json",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/RESULTS.json",
+      "bytes": 14802,
+      "sha256": "5069542a48c6cfe3f02a4b6166b7e6c0e99e722864506a43a913f4e67e324880"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/ACTUAL010_REVIEW.md",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/ACTUAL010_REVIEW.md",
+      "bytes": 6196,
+      "sha256": "1592e27dac0ef0df29d6642a78533e4f8928614abd832bd3126b2a9e43e6626c"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/native-report.raw.json",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/native-report.raw.json",
+      "bytes": 32429,
+      "sha256": "2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/terminal-release.raw.json",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/terminal-release.raw.json",
+      "bytes": 1554,
+      "sha256": "7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/RETURN.json",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/RETURN.json",
+      "bytes": 1263,
+      "sha256": "b3d6bfcb2df6f2b95d8786837c8e2a94f29cd34cf11f5513686afe2cae3c9eb2"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-independent-review/package/native010/FROZEN_INDEX.json",
+      "path": "evidence/factory-recovery-20261009/worker163/independent/package/native010/FROZEN_INDEX.json",
+      "bytes": 994,
+      "sha256": "8f9686d8b613df357a1961f331257503f9cc100999f122f0d16296f227bfc130"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/POST_NATIVE010_HEALTH_1445.json",
+      "path": "evidence/factory-recovery-20261009/worker163/POST_NATIVE010_HEALTH_1445.json",
+      "bytes": 1516,
+      "sha256": "56e651b36d580d4b2c69f87b149d4db9920b013fe46080834e1f437a6d417c1a"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/STAGE_RETURN_WORKER163_NATIVE010.md",
+      "path": "evidence/factory-recovery-20261009/worker163/STAGE_RETURN_WORKER163_NATIVE010.md",
+      "bytes": 5428,
+      "sha256": "aa89360d02708670bb7a67463a7b3c6bc36b04a1776f388583180a54e23bb489"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/MODEL_ACTUAL.json",
+      "path": "evidence/factory-recovery-20261009/worker163/MODEL_ACTUAL.json",
+      "bytes": 156,
+      "sha256": "c31bdf5d890232cc17bb3300edca8e0939cd94f246ac48426482779eb9c207e7"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/ACCOUNT_MODELS_READBACK_1359.json",
+      "path": "evidence/factory-recovery-20261009/fee-account-metadata/ACCOUNT_MODELS_READBACK_1359.json",
+      "bytes": 1813,
+      "sha256": "7dec3827b2a0baa1fecf9ad049149e2aa71795a72c8fee1922e66598a68d1fb1"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/ACCOUNT_MODELS_FIRST_LOCAL_FAILURE.json",
+      "path": "evidence/factory-recovery-20261009/fee-account-metadata/ACCOUNT_MODELS_FIRST_LOCAL_FAILURE.json",
+      "bytes": 335,
+      "sha256": "29c9cbfbcdf5e1b04610813a09296f49c606bd5753a42cdfcc2ed7e88b971ab1"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/verify_account_models.py",
+      "path": "evidence/factory-recovery-20261009/fee-account-metadata/verify_account_models.py",
+      "bytes": 2653,
+      "sha256": "5fc776d92b3e9e428d80b57be9e0e1e1d5254f96c89b1265e0e410aba311eeaa"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/governance-fee-route-delta/ACCOUNT_MODELS_1359_RECEIPT.json",
+      "path": "evidence/factory-recovery-20261009/fee-account-metadata/ACCOUNT_MODELS_1359_RECEIPT.json",
+      "bytes": 2370,
+      "sha256": "b63510392c63194f636d843df963561721bb33a6f930341b4be31039074bd751"
+    },
+    {
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/governance-fee-route-delta/REVIEW.md",
+      "path": "evidence/factory-recovery-20261009/fee-account-metadata/PRE_METADATA_REVIEW.md",
+      "bytes": 5188,
+      "sha256": "ba96e11000e34764771bf614319bb78eacba73dca949626ac8eafad95ed12204"
+    }
+  ],
+  "duplicate_raw_reports_reason": "Exact small independent frozen artifacts; original capture retained. No large runtime package/database/log copy."
+}

@@ -1,0 +1,16 @@
+{
+  "tests": 29,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "audit_denials": [],
+  "actual_dispatches": 0,
+  "paid_calls": 0,
+  "network_calls": 0,
+  "production_writes": 0,
+  "independent_review": false,
+  "runner_sha256": "642d1ea04f0892b3ac037db3e1eea6964c7c005f63d1c5d34586f6f769a75beb",
+  "frozen_fixture_sha256": "53a105557aa2858d966cbf77a344d3a24ed1c7780247312b401ebad14315b8ba",
+  "fixture_delta": "Overlay runner path and real dryrun null/no-confirmation response; same original gate and negative tests",
+  "finished_utc": "2026-10-09T06:21:07.566654+00:00"
+}

@@ -1,0 +1,72 @@
+{
+  "recorded_utc": "2026-10-09T06:35:19.575459+00:00",
+  "tests": [
+    {
+      "name": "test_worker163_delivery_identity.py",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_worker163_delivery_identity.py",
+        "-v"
+      ],
+      "returncode": 0,
+      "output_sha256": "416e3201b79d1fd8f2fa2e01d4f57fb0f7e6e3a4f86c26605af1fee0ded15330",
+      "test_sha256": "f0c90cf44aedc16d7f4eabc995ebdf2d34c0475ac4fa9db6388c2a369e162004"
+    },
+    {
+      "name": "test_worker162_delivery_identity.py",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_worker162_delivery_identity.py",
+        "-v"
+      ],
+      "returncode": 0,
+      "output_sha256": "209051b061a0bffdd2b76b0160d34e49444b0bfe26ec66320da552db4ac0b1ec",
+      "test_sha256": "656c2eace0122bf99bb554a49c4e1f8f6960124c874a228a1899d970ad5dfcaa"
+    }
+  ],
+  "distinct_identity_tests": 13,
+  "scope": "7 current163 and6 historical162 proof-chain tests; no full-suite/native/SSH/dispatch claims",
+  "historical_test_adjustment": "162 original evidence immutable; runtime rows checked against162 manifest,163 before hashes and current163 after hashes",
+  "syntax_files": [
+    "evidence/factory-recovery-20261009/worker163/build_worker163.py",
+    "evidence/factory-recovery-20261009/worker163/caller-r2/run_maintenance010.py",
+    "evidence/factory-recovery-20261009/worker163/caller-r2/test_caller_r2.py",
+    "evidence/factory-recovery-20261009/worker163/collect_maintenance010_r2.py",
+    "evidence/factory-recovery-20261009/worker163/freeze163.py",
+    "evidence/factory-recovery-20261009/worker163/independent/package/independent010.py",
+    "evidence/factory-recovery-20261009/worker163/independent/package/verify.py",
+    "evidence/factory-recovery-20261009/worker163/maintenance010_common.py",
+    "evidence/factory-recovery-20261009/worker163/pool010.py",
+    "evidence/factory-recovery-20261009/worker163/prepare_checks163.py",
+    "evidence/factory-recovery-20261009/worker163/publish_worker163.py",
+    "evidence/factory-recovery-20261009/worker163/test_collector010_r2.py",
+    "evidence/factory-recovery-20261009/worker163/test_maintenance010.py",
+    "evidence/factory-recovery-20261009/worker163/tests-fixtures/worker_dispatch_gate.py",
+    "runtime/worker/local_worker_client.py",
+    "runtime/worker/qf_system_executable_custody.py",
+    "runtime/worker/qf_windows_private_maintenance.py",
+    "tests/test_worker162_delivery_identity.py",
+    "tests/test_worker163_delivery_identity.py"
+  ],
+  "secret_scan_files": 54,
+  "secret_hits": [],
+  "pattern_scan_not_absolute_secret_guarantee": true,
+  "no_package_retest": true,
+  "native010_not_included": true,
+  "commit": false,
+  "push": false
+}

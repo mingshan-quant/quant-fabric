@@ -1,0 +1,339 @@
+{
+  "schema": "worker163_mechanical_repo_import_v1",
+  "base_commit": "5135c5d45702227d1781b2989be7ecf903b66637",
+  "created_utc": "2026-10-09T06:33:07.629507+00:00",
+  "files": [
+    {
+      "source_relative_to_run": "worker163-candidate/build.json",
+      "target": "evidence/factory-recovery-20261009/worker163/build.json",
+      "bytes": 2374,
+      "sha256": "65fc4682a5dfa9bec901a43cb748759439ad2272575f5f7cbd6ceb02caf0eef4"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/DELIVERY_INDEX.json",
+      "target": "evidence/factory-recovery-20261009/worker163/DELIVERY_INDEX.json",
+      "bytes": 16188,
+      "sha256": "19b4bdb6dae925e4f78bf2217fc9f9b9268f9da30b31717421e6eeb8b5f059dd"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/MEMBER_DELTA.json",
+      "target": "evidence/factory-recovery-20261009/worker163/MEMBER_DELTA.json",
+      "bytes": 13410,
+      "sha256": "46dec410248a4357b3d8d1e1cb14aabd8ca8670ba3d273940083467639bfb8bb"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/ADAPTATION_SCOPE.json",
+      "target": "evidence/factory-recovery-20261009/worker163/ADAPTATION_SCOPE.json",
+      "bytes": 857,
+      "sha256": "ef7fadb0cb597b109663200f5cbf0557c9eb094e76632434c5029ae41800d8ec"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/CALLER_ADAPTATION.json",
+      "target": "evidence/factory-recovery-20261009/worker163/CALLER_ADAPTATION.json",
+      "bytes": 1790,
+      "sha256": "c8175397b52947d492cd409a29e373da3ae8be84a288501bea105937e8c3cb51"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/RECOVERY_INDEX.json",
+      "target": "evidence/factory-recovery-20261009/worker163/RECOVERY_INDEX.json",
+      "bytes": 727,
+      "sha256": "81fce3d560dc4a1f81bd7425bc350066477c9a61c702b92932b5dc9e4147d2e5"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/SOURCE_REVIEW_REFERENCE.json",
+      "target": "evidence/factory-recovery-20261009/worker163/SOURCE_REVIEW_REFERENCE.json",
+      "bytes": 398,
+      "sha256": "95fad51445fe4a08c7218879f5afddead0dea2568d1e7c8ac6febd9b1ff966f7"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/PREDECESSOR009_TO010.json",
+      "target": "evidence/factory-recovery-20261009/worker163/PREDECESSOR009_TO010.json",
+      "bytes": 882,
+      "sha256": "bb2ae5d2c84a59391861a6819ede6a65368aa36e94293efae0440ddaf7bdf488"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/PUBLISHER_ADAPTATION.json",
+      "target": "evidence/factory-recovery-20261009/worker163/PUBLISHER_ADAPTATION.json",
+      "bytes": 1064,
+      "sha256": "d47fec076076426d3013244b1cb0490378e2fe5f0c5bc0140162a3ef3d1db22b"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/publication.json",
+      "target": "evidence/factory-recovery-20261009/worker163/publication.json",
+      "bytes": 877,
+      "sha256": "1316798bcdf386cf3785878746e91f539554ee1fc7b80a46120a8375bb6d5516"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/local-worker-client_windows_v1.1.23.163_manifest.json",
+      "target": "evidence/factory-recovery-20261009/worker163/local-worker-client_windows_v1.1.23.163_manifest.json",
+      "bytes": 99497,
+      "sha256": "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/build_worker163.py",
+      "target": "evidence/factory-recovery-20261009/worker163/build_worker163.py",
+      "bytes": 15068,
+      "sha256": "cb697fb46660cd7d3896f105b83e41461ce2d1a328fd89ed7f2dfbb48c9c61a1"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/prepare_checks163.py",
+      "target": "evidence/factory-recovery-20261009/worker163/prepare_checks163.py",
+      "bytes": 2943,
+      "sha256": "b8a5cb16710632e8e05f345e9f327eec5ef2a7f85dbb88e723f314038e8c7db4"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/freeze163.py",
+      "target": "evidence/factory-recovery-20261009/worker163/freeze163.py",
+      "bytes": 12701,
+      "sha256": "86b2e94e0a9034c75a0ef4a03e12306cc2300dabceec785596e3c0ba4db59cb3"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/publish_worker163.py",
+      "target": "evidence/factory-recovery-20261009/worker163/publish_worker163.py",
+      "bytes": 7787,
+      "sha256": "fab153c9f710eb38d08ec9d2195dc1259cd691bca6898af63a0ace396a8f67f9"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/maintenance010_common.py",
+      "target": "evidence/factory-recovery-20261009/worker163/maintenance010_common.py",
+      "bytes": 6912,
+      "sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/pool010.py",
+      "target": "evidence/factory-recovery-20261009/worker163/pool010.py",
+      "bytes": 3850,
+      "sha256": "16725d4fd04813f3a75562077f57791c15511b4729a49df1f5426540aa1fa942"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/collect_maintenance010_r2.py",
+      "target": "evidence/factory-recovery-20261009/worker163/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/caller-r2/run_maintenance010.py",
+      "target": "evidence/factory-recovery-20261009/worker163/caller-r2/run_maintenance010.py",
+      "bytes": 9652,
+      "sha256": "642d1ea04f0892b3ac037db3e1eea6964c7c005f63d1c5d34586f6f769a75beb"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/test_maintenance010.py",
+      "target": "evidence/factory-recovery-20261009/worker163/test_maintenance010.py",
+      "bytes": 20243,
+      "sha256": "53a105557aa2858d966cbf77a344d3a24ed1c7780247312b401ebad14315b8ba"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/caller-r2/test_caller_r2.py",
+      "target": "evidence/factory-recovery-20261009/worker163/caller-r2/test_caller_r2.py",
+      "bytes": 6596,
+      "sha256": "e30f57da58956655e0c844d321c9d7f884a7175e93017814d0b416761422a70a"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/test_collector010_r2.py",
+      "target": "evidence/factory-recovery-20261009/worker163/test_collector010_r2.py",
+      "bytes": 9724,
+      "sha256": "a4632213a174e278167a60c922f0e5ac4aabe2b93d0a19d939f874c50e0df042"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/tests-fixtures/worker_dispatch_gate.py",
+      "target": "evidence/factory-recovery-20261009/worker163/tests-fixtures/worker_dispatch_gate.py",
+      "bytes": 18013,
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/caller-r2/test-results/results.json",
+      "target": "evidence/factory-recovery-20261009/worker163/caller-r2/test-results/results.json",
+      "bytes": 578,
+      "sha256": "2e2ea1347ac7a2697fcd66f009c779938746fa7d22c36d6d0bd0ab662273df06"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/collector-r2-tests/summary.json",
+      "target": "evidence/factory-recovery-20261009/worker163/collector-r2-tests/summary.json",
+      "bytes": 556,
+      "sha256": "94bff34a359aa43117ffabfa95355b97567b44daed974c885d4aa7fcbe019613"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/tests-evidence/test-summary.json",
+      "target": "evidence/factory-recovery-20261009/worker163/tests-evidence/test-summary.json",
+      "bytes": 1179,
+      "sha256": "d8737f3f19e288e30f42e16f4a46c3999122f6b5688b98a8d8f8b32762559d75"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-010.json",
+      "target": "evidence/factory-recovery-20261009/worker163/qf-ft-upgrade-capacity-20261007-windows-private-preflight-010.json",
+      "bytes": 473,
+      "sha256": "91881c9b89b2c9b4bba76749a1b12ce2989d3c9f34d9dbd2812434c4edba6628"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/metadata/delivery-definition.json",
+      "target": "evidence/factory-recovery-20261009/worker163/metadata/delivery-definition.json",
+      "bytes": 12730,
+      "sha256": "210d3d2bfddc06fe1ecefb541cd20dae066edefdbc3bdadd70020d2ad4b5718a"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/metadata/REMOTE_READBACK.json",
+      "target": "evidence/factory-recovery-20261009/worker163/metadata/REMOTE_READBACK.json",
+      "bytes": 11212,
+      "sha256": "4b25dae337829ed5dd8b93e54e0423acf372e855e5352755ba8d46487c59996a"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/source/RESULTS.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/source/RESULTS.json",
+      "bytes": 5221,
+      "sha256": "df1fa3adec45759e6655326363f7b8c354d590771b243a6823289422d221be48"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/source/REVIEW.md",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/source/REVIEW.md",
+      "bytes": 5483,
+      "sha256": "7e2efaae7dff3a20d16234fc10bf5434bee4d7937d1ffd33bef541aa5b8e783b"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/source/FROZEN_INDEX.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/source/FROZEN_INDEX.json",
+      "bytes": 7030,
+      "sha256": "04bd4feb1e8eb0415f42c0f366c89897542fa02d966c67fc6cbf93b69472958b"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/source/METADATA_VERIFICATION.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/source/METADATA_VERIFICATION.json",
+      "bytes": 791,
+      "sha256": "aa30e8250ea4a8be2c29e85ac52242bacacaebe16187c03ec18e9a8818684228"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/source/INDEPENDENT_RESULTS.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/source/INDEPENDENT_RESULTS.json",
+      "bytes": 266,
+      "sha256": "f6594296662edd09dc4c7c7e7807ccd1a8144e5847606a16b0f6a02546770baa"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/results.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/results.json",
+      "bytes": 2517,
+      "sha256": "6cff40253a5bcc545906afdb195c7cfbe2d60266c860301867971132b19d00a5"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/maintenance-ingestion-163.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/maintenance-ingestion-163.json",
+      "bytes": 2925,
+      "sha256": "60472cd77a4b4d27c36eb905ba4a7aee19782e6d5f048dad3d091a3c361eb7d4"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/REVIEW.md",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/REVIEW.md",
+      "bytes": 4966,
+      "sha256": "6c6c76510b491126b5703bfac174f491789407226afb5ce115853857d88d4795"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/FROZEN_INDEX.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/FROZEN_INDEX.json",
+      "bytes": 3995,
+      "sha256": "5a88ac1628977f80efa8c32773d93747508b2a9d91895a40606e463d51d2f933"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/PACKAGE_VERIFICATION.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/PACKAGE_VERIFICATION.json",
+      "bytes": 3911,
+      "sha256": "80debb4112d8fa6d953fe4d5e3099a524d0246b82279afb002aee57ea6638643"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/independent010.py",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/independent010.py",
+      "bytes": 8357,
+      "sha256": "f5ff88dff03a6a7d308ee2367ef73a730d72d902c8fc66d5de5e23d4d76515ea"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/verify.py",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/verify.py",
+      "bytes": 7986,
+      "sha256": "134a95a848363a49c288c956417cbdcdb3ec2c6c33d7b84c5051edda8406cd50"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/tests/RESULTS.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/tests/RESULTS.json",
+      "bytes": 205,
+      "sha256": "6f84be5f231f1e21e4ff99c5fcb036744e68f74bd108a48392db0a218bc4ef12"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/tests/COLLECTOR_BUDGET.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/tests/COLLECTOR_BUDGET.json",
+      "bytes": 572,
+      "sha256": "5f06e66c6d4ada4201c8774a143922e4d8cb2e567b9e3ccea081fefaedf17de2"
+    },
+    {
+      "source_relative_to_run": "worker163-independent-review/package/tests/SIDE_EFFECT_REJECTED.json",
+      "target": "evidence/factory-recovery-20261009/worker163/independent/package/tests/SIDE_EFFECT_REJECTED.json",
+      "bytes": 2046,
+      "sha256": "fac05a667ce09f7a426b97e832716018049fbe66468d23ecdf37c8ac9ac0e49e"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/runtime/worker/local_worker_client.py",
+      "target": "runtime/worker/local_worker_client.py",
+      "bytes": 674106,
+      "sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+      "preimage_commit": "5135c5d45702227d1781b2989be7ecf903b66637",
+      "preimage_sha256": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/runtime/worker/qf_system_executable_custody.py",
+      "target": "runtime/worker/qf_system_executable_custody.py",
+      "bytes": 42481,
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "preimage_commit": "5135c5d45702227d1781b2989be7ecf903b66637",
+      "preimage_sha256": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/runtime/worker/qf_windows_private_maintenance.py",
+      "target": "runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37779,
+      "sha256": "3e78672c575d381bd14f6a5279afb64f619b7bf6d954497b595f7f5f1cd75603",
+      "preimage_commit": "5135c5d45702227d1781b2989be7ecf903b66637",
+      "preimage_sha256": "93363c3fd4ecc03695938a71a709698d5010640a9bf32efcefe67377a35fe8ca"
+    }
+  ],
+  "file_count": 47,
+  "source_pins": {
+    "local_worker_client.py": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "qf_system_executable_custody.py": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+    "qf_windows_private_maintenance.py": "3e78672c575d381bd14f6a5279afb64f619b7bf6d954497b595f7f5f1cd75603",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "harness_preserved": {
+    "runtime/worker/qf_harness_candidate_install.py": "2e57d681e2a31ab175a1142b2c37e91108277626f677a14f043d2ab9428b01a9",
+    "tests/test_harness_candidate_install.py": "d64a3c475a794bb25fe3c51d9ef6f5ec871693cf55dc3a0022f860e2350915cf"
+  },
+  "delivery_index_sha256": "19b4bdb6dae925e4f78bf2217fc9f9b9268f9da30b31717421e6eeb8b5f059dd",
+  "frozen92_verified": true,
+  "fixed_cloud": {
+    "repository": "aba415319ming/quant-fabric",
+    "repository_id": 1400728485,
+    "metadata": "686b1d2ca390468c8def696d9d54223b873f24de",
+    "payload": "deddd3ee2ad741523b83f7d01754f191c19ee4a2",
+    "namespace": "evidence/windows-catalog-chain-r8-20261009",
+    "definition_sha256": "210d3d2bfddc06fe1ecefb541cd20dae066edefdbc3bdadd70020d2ad4b5718a",
+    "source_tests_fixtures_retrieval": "git show <payload>:<path> for each exact manifest entry; verify SHA/size/blob before offline use",
+    "entries_reference": "metadata/delivery-definition.json; all25 payload entries213507B verified, not duplicated here"
+  },
+  "external_package": {
+    "Mac": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/local-worker-client_windows_v1.1.23.163.zip",
+    "Hub": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/local-worker-client_windows_v1.1.23.163.zip",
+    "sha256": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+    "restore": "RECOVERY_INDEX.json; actual162 minimum recovery retained outside Git"
+  },
+  "review_aliases": {
+    "review/results.json": "independent/package/results.json",
+    "review/maintenance-ingestion-163.json": "independent/package/maintenance-ingestion-163.json"
+  },
+  "omitted": [
+    "ZIP and72 member copies",
+    "large backups",
+    "prior008/009/162 evidence duplicates",
+    "live DB/secrets",
+    "future010 results"
+  ],
+  "snapshot_status": "PUBLISHED_PENDING_NATIVE_ACTIVATION per fixed publication; later activity is Main-owned and not sampled here",
+  "native010": "NOT_INCLUDED_PENDING_MAIN",
+  "new_economic_results": 0,
+  "financial_authorization_changed": false
+}

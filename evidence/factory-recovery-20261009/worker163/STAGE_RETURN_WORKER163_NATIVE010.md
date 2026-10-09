@@ -1,0 +1,41 @@
+# Worker163 / native010 现场阶段收口
+
+事实截止：2026-10-09 14:45:11北京时间；原UTC 2026-10-09T06:45:11.347993+00:00。
+Mission不变。本阶段关闭固定catalog信任链与只读维护查询断点，不签整批G1/G2完成。
+
+## 已采用和真实结果
+
+原Cloud R8源码提交deddd3ee2ad741523b83f7d01754f191c19ee4a2、元数据686b1d2ca390468c8def696d9d54223b873f24de。Main唯一发布Worker1.1.23.163，原publisher的CAS及恢复前像保留；生产包SHA25623c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81，manifest ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c，实际source e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6。14:32:58原SYSTEM宿主自然运行，generation bea6c70bf0624d63baadb3d0e799a812 / PID9972。
+
+任务qf-ft-upgrade-capacity-20261007-windows-private-preflight-010按原零模型只读维护授权单次执行。6724登记→6729唯一claim a3bbc2b961164bba84286512031084fa→6730证据→6734成功结果→6735/6736原results_first_recovery_guard释放。6733是同claim续租，不是第二次执行。Main没有强改终态、重试008/009或清旧失败。
+
+完整capture193418B，SHA25682fc512a2ad6291bea4c9a3c3278a16cc594213519252969641eeefab12d88c3。固定PowerShell用catalog-file及member双验证通过，原embedded TRUST_E_NOSIGNATURE仍保留。实际查询PID13244、exit0，Windows Job ActiveProcesses=0且释放确认。根目录/GUID路径检查按固定R8代码成功流证明，原件仅留最终catalog-file ACL观察，130次观察不是130个对象。没有更改Windows ACL、安全检查、服务或防火墙。
+
+独立者Ampere对源码、整包/调用资格、原生回证分层复核。本次actual010限定裁决LIMITED_GO_ACTUAL010_NATIVE_CUSTODY_AND_READONLY_PREFLIGHT_OBSERVED；RESULTS SHA2565069542a48c6cfe3f02a4b6166b7e6c0e99e722864506a43a913f4e67e324880，审阅正文1592e27dac0ef0df29d6642a78533e4f8928614abd832bd3126b2a9e43e6626c。不是Hermes正式签署或Registry接受。
+
+14:44:56新心跳已核同generation/source、current_task和claim均空；与原capture内14:34:09陈旧心跳分开。Hub gateway264235/API82228/daemon6959正常，NRestarts0。这个新只读采样未重发维护任务。
+
+## 已核事实与未获资格
+
+Windows账户v1784确有匹配本机域的Active WTS会话，已登录是实际会话观察，不是目录存在或Owner Google登录推断。Tailscale服务/固定程序未安装，OpenSSH.Server NotPresent、sshd缺失；监听查询QUERY_UNAVAILABLE。private_channel_qualified=false、scope_complete=false。Mac浏览器Google登录不证明Windows已进同一tailnet；010不包含安装、登录、远控或公网开放，后续不得沿010扩权执行。
+
+实际生产Hermes保持已恢复0.21.5/f97608f，未重复升级。工蜂正式Freqtrade仍2026.8，D盘2026.9候选；成本R4仍暂存未接受/未激活。新经济结果0、独立正经济证据0，实盘未就绪。Worker版本成功不能代FT成本接受或研究结果。
+
+## 1.60元批准和真实首阻塞
+
+本次Owner1.60元、一次治理会话、最多8次物理推理请求、并发1、零自动重试，截止2026-10-10 08:00BJT，原批准SHA2566633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c继续有效，旧UNKNOWN/HELD不清账。实际新付费推理0、治理业务会话0、有效新grant0；不是已领到可执行的研究资源。
+
+真实费用硬限尚未证明：完整上下文保守单请求联合上界2.146304元超过1.60，非实际账单或不可降低的最低费用。完整最终请求的精确/保守计数来源未认证；账户金额硬停NOT_VERIFIED。13:59实际账户/models只返回Flash/Pro两种1,048,576 context，未找到较小上下文候选。元数据GET一次HTTP200，不是推理调用；第一次API venv在httpx导入处本地失败、网络0，随后用既有Hermes venv完成，无新安装。
+
+不扩大到2.17、不把余额/估算/事后停止代硬帽；不重发付费提案，不重复询问同一批准。下一费用补证须由原Cloud源码责任线给当前账户完整wire上界的可验证依据，或原Provider有权配置给实际金额硬停；没有新证明前t_6d3eba11维持原阻塞，Main不能自签费用资格。
+
+## 资源、归档和接收边界
+
+同一根文件系统总105285210112B、已用39805071360B、可用60970729472B。与14:27样本比已用增加7008256B，不计为清理收益。无新扩盘/维护挡板/临时循环。
+
+已有162正文Google1jEDfs-PNZ56sdJHGt3yPzVwkluYtP5G1已由Dots全文读取；旧162包16Bk5KkW8tBSizaxJvw8MXmlDn9i0SLv-在Dots侧403，停止该路径，不换形补送。Main原fullbytes读回不等Dots已读包。本次163新事实单独原01增量，只有后续发布/读回凭据成立才登记Google、Obsidian及Dots覆盖；不改被冻结162、不触碰受拒02。本文件不预签尚未发生的上传或消费。
+
+本机阶段可保全后退出；Hub/Worker健康服务不用Mac在线。费用补证、FT切换及下一研究没有部署的自动执行资格，不宣称离线会自行完成。已完成的R8可交原Cloud/Dots核读；其下一次实际领取另留凭据，评论或发送成功不代执行。
+
+本轮实测路由gpt-6-astra/ultra，CLI0.159.0-alpha.12.1，速度未暴露；不把请求模型或旧冻结当当前路由。Codex/Cloud总费用缺账，不与Hermes付费推理0混为全系统成本0。
+

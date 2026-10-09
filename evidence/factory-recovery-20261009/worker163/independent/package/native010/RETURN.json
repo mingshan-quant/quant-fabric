@@ -1,0 +1,41 @@
+{
+  "schema": "actual010_independent_return_v1",
+  "verdict": "LIMITED_GO_ACTUAL010_NATIVE_CUSTODY_AND_READONLY_PREFLIGHT_OBSERVED",
+  "files": [
+    {
+      "path": "verify_native010.py",
+      "bytes": 16067,
+      "sha256": "907deb67eaef70b69152dc581eb067f3d2c3fb375ae10c34e8d089be352ad32c"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 14802,
+      "sha256": "5069542a48c6cfe3f02a4b6166b7e6c0e99e722864506a43a913f4e67e324880"
+    },
+    {
+      "path": "ACTUAL010_REVIEW.md",
+      "bytes": 6196,
+      "sha256": "1592e27dac0ef0df29d6642a78533e4f8928614abd832bd3126b2a9e43e6626c"
+    },
+    {
+      "path": "native-report.raw.json",
+      "bytes": 32429,
+      "sha256": "2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb"
+    },
+    {
+      "path": "terminal-release.raw.json",
+      "bytes": 1554,
+      "sha256": "7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548"
+    }
+  ],
+  "scope": "Fixed163/010 native custody, query and canonical release evidence only",
+  "not_qualified": [
+    "remote/private channel",
+    "complete listener scope",
+    "fresh idle heartbeat",
+    "financial/economic authority"
+  ],
+  "source_package_unchanged": true,
+  "no_rerun_no_dispatch_no_ssh": true,
+  "exec_in_flight": false
+}

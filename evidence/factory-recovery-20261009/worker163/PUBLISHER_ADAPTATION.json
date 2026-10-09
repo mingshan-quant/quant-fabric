@@ -1,0 +1,20 @@
+{
+  "source_sha256": "679a772e2a5375fc3fd1e23d2cd33ad385578e56029313e822ae59697e3a0010",
+  "target_sha256": "fab153c9f710eb38d08ec9d2195dc1259cd691bca6898af63a0ace396a8f67f9",
+  "matched_literal_counts": {
+    "NEW_ZIP = \"4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421\"": 1,
+    "NEW_MANIFEST = \"d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c\"": 1,
+    "NEW_SOURCE = \"67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231\"": 1,
+    "OLD_ZIP = \"473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3\"": 1,
+    "OLD_MANIFEST = \"d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308\"": 1,
+    "OLD_SOURCE = \"b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a\"": 1,
+    "read-only162": 1,
+    "1.1.23.162.zip": 1,
+    "1.1.23.162_manifest": 1,
+    "1.1.23.161\"": 1,
+    "idle161": 1,
+    "worker161-preimage": 3,
+    "qf162-r1-next": 3,
+    "fixed_zero_model_readonly_private009_exact_catroot_cryptsvc_writer_only_snapshot003_and003_to008_preserved_no_redispatch": 1
+  }
+}

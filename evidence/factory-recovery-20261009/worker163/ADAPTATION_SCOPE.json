@@ -1,0 +1,17 @@
+{
+  "runtime_delta": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "unchanged_members": 69,
+  "custody_source_sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+  "actual162_helper_sha256": "93363c3fd4ecc03695938a71a709698d5010640a9bf32efcefe67377a35fe8ca",
+  "private_delta": "v9/009 to v10/010 only",
+  "client_delta": "162 to163 version and v9 to v10 dispatcher only",
+  "caller_delta": "actual009 caller-r2 identity-only generation; full control flow equivalence verified",
+  "snapshot003_unchanged_no_new_input": true,
+  "008_009_terminals_and_intents_untouched": true,
+  "qualification": "Source limited GO; package/caller pending independent review; native NOT_RUN",
+  "issuer": "Main only; review is not governance grant or financial authorization"
+}

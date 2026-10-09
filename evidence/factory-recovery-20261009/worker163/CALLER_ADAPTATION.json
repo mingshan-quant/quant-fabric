@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "source": "../worker162-candidate/maintenance009_common.py",
+      "source_sha256": "2cba91e67987cdf5e8e8efc4fc20cfc07b968d5d96829a07291da7f380582625",
+      "target": "maintenance010_common.py",
+      "target_sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb"
+    },
+    {
+      "source": "../worker162-candidate/pool009.py",
+      "source_sha256": "ca783d25c8fac0f3434cec2da65ced5dd84172dfe1036f77931cd4002601acc8",
+      "target": "pool010.py",
+      "target_sha256": "16725d4fd04813f3a75562077f57791c15511b4729a49df1f5426540aa1fa942"
+    },
+    {
+      "source": "../worker162-candidate/collect_maintenance009_r2.py",
+      "source_sha256": "bbc0c88366ba97f6a0dfdbaa8a1a6bd3871d895d57b437b0dd7cd3d97bfaf619",
+      "target": "collect_maintenance010_r2.py",
+      "target_sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549"
+    },
+    {
+      "source": "../worker162-candidate/caller-r2/run_maintenance009.py",
+      "source_sha256": "22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447",
+      "target": "caller-r2/run_maintenance010.py",
+      "target_sha256": "642d1ea04f0892b3ac037db3e1eea6964c7c005f63d1c5d34586f6f769a75beb"
+    }
+  ],
+  "delta": "generation/task/contract and exact pins only; 009 caller-r2 control flow preserved",
+  "guard_scope": "Main sole issuer/shared invocation lock; not global atomic dedup; UNKNOWN no redispatch; purepool before intent; raw dryrun stdout/stderr revalidation",
+  "old_failures_preserved": true,
+  "collector_raw_budget": "16 reports / 4MiB reserved before read; read(size), no limit+1 probe",
+  "pre_freeze_correction": "Generation token rewrite corrected before tests/freeze; full hashes and 20261009 dates protected; no invocation took place."
+}

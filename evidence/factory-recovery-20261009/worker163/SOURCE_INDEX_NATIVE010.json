@@ -1,0 +1,95 @@
+{
+  "schema": "worker163_native010_source_append_v1",
+  "recorded_utc": "2026-10-09T06:37:22.069209+00:00",
+  "files": [
+    {
+      "source_relative_to_run": "worker163-candidate/NATIVE010-6724-6736.json",
+      "target": "evidence/factory-recovery-20261009/worker163/NATIVE010-6724-6736.json",
+      "bytes": 193418,
+      "sha256": "82fc512a2ad6291bea4c9a3c3278a16cc594213519252969641eeefab12d88c3"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/ACTIVATION_READBACK.json",
+      "target": "evidence/factory-recovery-20261009/worker163/ACTIVATION_READBACK.json",
+      "bytes": 591,
+      "sha256": "da9631ef710197d5eaf54bee35017c06730eb6917d4b2f31491a6bc4201d19b8"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/dryrun-010.intent.json",
+      "target": "evidence/factory-recovery-20261009/worker163/dryrun-010.intent.json",
+      "bytes": 5972,
+      "sha256": "2635070a1db272becb62be1d30f6a8eef47258d3a4d85dd898f7362c9a02c2b7"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/dryrun-010.result.json",
+      "target": "evidence/factory-recovery-20261009/worker163/dryrun-010.result.json",
+      "bytes": 4374,
+      "sha256": "c3996530b49211bb302fcfe20b4908283ea2b4428a69dc32236065388e5eecbf"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/dryrun-010.stdout",
+      "target": "evidence/factory-recovery-20261009/worker163/dryrun-010.stdout",
+      "bytes": 2451,
+      "sha256": "db27057b862ea30291bbbd243d029e8401b96d6034ce0ca334dd368b5cee24d2"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/dryrun-010.stderr",
+      "target": "evidence/factory-recovery-20261009/worker163/dryrun-010.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/ingest-010.intent.json",
+      "target": "evidence/factory-recovery-20261009/worker163/ingest-010.intent.json",
+      "bytes": 5972,
+      "sha256": "e499d70feb38b6da8bc0bdf032f3a2fc8a6640aadbe45f27c1a81c4c4604cd64"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/ingest-010.result.json",
+      "target": "evidence/factory-recovery-20261009/worker163/ingest-010.result.json",
+      "bytes": 5141,
+      "sha256": "fc7440157c3404f6c05bc8368a049ca43021bf45ee1da16ae1221ff130adf20d"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/ingest-010.stdout",
+      "target": "evidence/factory-recovery-20261009/worker163/ingest-010.stdout",
+      "bytes": 3218,
+      "sha256": "9acc00c24de9348c42ecc264e68316e6c7d340fc08894fd1e56bc520848ae4bb"
+    },
+    {
+      "source_relative_to_run": "worker163-candidate/ingest-010.stderr",
+      "target": "evidence/factory-recovery-20261009/worker163/ingest-010.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "file_count": 10,
+  "capture_sha256": "82fc512a2ad6291bea4c9a3c3278a16cc594213519252969641eeefab12d88c3",
+  "builder_records_not_independent_verdict": true,
+  "independent_native_review": "PENDING_AMPERE_SEPARATE_ORIGINAL",
+  "canonical_scope": {
+    "from": 6724,
+    "to": 6736,
+    "rows": 9,
+    "claims": 1,
+    "success_results": 1
+  },
+  "job_success": true,
+  "internal_status_ok": true,
+  "query_pid": 13244,
+  "whole_job_active_processes": 0,
+  "whole_job_root_returncode": 0,
+  "local_WTS_login_verified": true,
+  "tailscale_sshd_missing": true,
+  "openssh_capability": "NotPresent",
+  "SSH_key_metadata_missing": true,
+  "private_channel_qualified": false,
+  "windows_tailscale_login_qualified": false,
+  "install_invoked": false,
+  "scope_complete": false,
+  "economic_results": 0,
+  "budget_or_Registry_grant": false,
+  "release_observation": "6735 release evidence and6736 completed task retained; capture worker_observation still has old current_task/claim, not proof of later idle heartbeat",
+  "raw_reports": "Two exact UTF8 reports retained within capture; no duplicate body files",
+  "earlier_stage_index": "SOURCE_INDEX.json remains the earlier pre-native import snapshot"
+}

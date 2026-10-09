@@ -1,0 +1,122 @@
+{
+  "schema": "fixed163_package010_independent_freeze_v1",
+  "package_review_sha256": "6cff40253a5bcc545906afdb195c7cfbe2d60266c860301867971132b19d00a5",
+  "invocation_review_sha256": "60472cd77a4b4d27c36eb905ba4a7aee19782e6d5f048dad3d091a3c361eb7d4",
+  "files": [
+    {
+      "path": "PACKAGE_VERIFICATION.json",
+      "bytes": 3911,
+      "sha256": "80debb4112d8fa6d953fe4d5e3099a524d0246b82279afb002aee57ea6638643"
+    },
+    {
+      "path": "RETURN.md",
+      "bytes": 1940,
+      "sha256": "9739c5a615d3a519781c937c7e69efeed3e1738837bbf70c0a31fe88abb7b867"
+    },
+    {
+      "path": "REVIEW.md",
+      "bytes": 4966,
+      "sha256": "6c6c76510b491126b5703bfac174f491789407226afb5ce115853857d88d4795"
+    },
+    {
+      "path": "TRANSPORT_REFERENCE.json",
+      "bytes": 549,
+      "sha256": "0a082cc9615ddd7b42d9877d0812e52de20f4267a8c6edc7cac47eabc114b24f"
+    },
+    {
+      "path": "finalize.py",
+      "bytes": 6508,
+      "sha256": "7eef555a41f181258e967b9d9911534c4a9bccda84755fa63a202b870d05d967"
+    },
+    {
+      "path": "independent010.py",
+      "bytes": 8357,
+      "sha256": "f5ff88dff03a6a7d308ee2367ef73a730d72d902c8fc66d5de5e23d4d76515ea"
+    },
+    {
+      "path": "inputs/caller-r2/run_maintenance010.py",
+      "bytes": 9652,
+      "sha256": "642d1ea04f0892b3ac037db3e1eea6964c7c005f63d1c5d34586f6f769a75beb"
+    },
+    {
+      "path": "inputs/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549"
+    },
+    {
+      "path": "inputs/local-worker-client_windows_v1.1.23.163_manifest.json",
+      "bytes": 99497,
+      "sha256": "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c"
+    },
+    {
+      "path": "inputs/maintenance010_common.py",
+      "bytes": 6912,
+      "sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb"
+    },
+    {
+      "path": "inputs/pool010.py",
+      "bytes": 3850,
+      "sha256": "16725d4fd04813f3a75562077f57791c15511b4729a49df1f5426540aa1fa942"
+    },
+    {
+      "path": "inputs/qf-ft-upgrade-capacity-20261007-windows-private-preflight-010.json",
+      "bytes": 473,
+      "sha256": "91881c9b89b2c9b4bba76749a1b12ce2989d3c9f34d9dbd2812434c4edba6628"
+    },
+    {
+      "path": "inputs/run_maintenance010.py",
+      "bytes": 9652,
+      "sha256": "642d1ea04f0892b3ac037db3e1eea6964c7c005f63d1c5d34586f6f769a75beb"
+    },
+    {
+      "path": "inputs/test_collector010_r2.py",
+      "bytes": 9724,
+      "sha256": "a4632213a174e278167a60c922f0e5ac4aabe2b93d0a19d939f874c50e0df042"
+    },
+    {
+      "path": "inputs/test_maintenance010.py",
+      "bytes": 20243,
+      "sha256": "53a105557aa2858d966cbf77a344d3a24ed1c7780247312b401ebad14315b8ba"
+    },
+    {
+      "path": "inputs/tests-fixtures/worker_dispatch_gate.py",
+      "bytes": 18013,
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+    },
+    {
+      "path": "maintenance-ingestion-163.json",
+      "bytes": 2925,
+      "sha256": "60472cd77a4b4d27c36eb905ba4a7aee19782e6d5f048dad3d091a3c361eb7d4"
+    },
+    {
+      "path": "results.json",
+      "bytes": 2517,
+      "sha256": "6cff40253a5bcc545906afdb195c7cfbe2d60266c860301867971132b19d00a5"
+    },
+    {
+      "path": "tests/COLLECTOR_BUDGET.json",
+      "bytes": 572,
+      "sha256": "5f06e66c6d4ada4201c8774a143922e4d8cb2e567b9e3ccea081fefaedf17de2"
+    },
+    {
+      "path": "tests/LOG.txt",
+      "bytes": 1590,
+      "sha256": "81de3c5f64ca09b36fc610dbcb59b5f5e233b19a996749c4dbbcb6254df9862c"
+    },
+    {
+      "path": "tests/RESULTS.json",
+      "bytes": 205,
+      "sha256": "6f84be5f231f1e21e4ff99c5fcb036744e68f74bd108a48392db0a218bc4ef12"
+    },
+    {
+      "path": "tests/SIDE_EFFECT_REJECTED.json",
+      "bytes": 2046,
+      "sha256": "fac05a667ce09f7a426b97e832716018049fbe66468d23ecdf37c8ac9ac0e49e"
+    },
+    {
+      "path": "verify.py",
+      "bytes": 7986,
+      "sha256": "134a95a848363a49c288c956417cbdcdb3ec2c6c33d7b84c5051edda8406cd50"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+test_actual_publication_not_native (test_worker163_delivery_identity.Worker163DeliveryTests.test_actual_publication_not_native) ... ok
+test_harness_and_no_large_duplicates (test_worker163_delivery_identity.Worker163DeliveryTests.test_harness_and_no_large_duplicates) ... ok
+test_package_and_caller_qualification (test_worker163_delivery_identity.Worker163DeliveryTests.test_package_and_caller_qualification) ... ok
+test_runtime_and_member_delta (test_worker163_delivery_identity.Worker163DeliveryTests.test_runtime_and_member_delta) ... ok
+test_source_manifest_and_independent_binding (test_worker163_delivery_identity.Worker163DeliveryTests.test_source_manifest_and_independent_binding) ... ok
+test_source_mapping (test_worker163_delivery_identity.Worker163DeliveryTests.test_source_mapping) ... ok
+test_unique010_and_raw_budget (test_worker163_delivery_identity.Worker163DeliveryTests.test_unique010_and_raw_budget) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.105s
+
+OK

@@ -1,0 +1,35 @@
+{
+  "utc": "2026-10-09T06:45:11.347993+00:00",
+  "read_only": true,
+  "services": {
+    "hermes-gateway-cloud-hub.service": "MainPID=264235\nNRestarts=0\nActiveState=active\nSubState=running\n",
+    "cloud-hub-api.service": "MainPID=82228\nNRestarts=0\nActiveState=active\nSubState=running\n",
+    "quant-fabric-self-operating-daemon.service": "MainPID=6959\nNRestarts=0\nActiveState=active\nSubState=running\n"
+  },
+  "worker": {
+    "timestamp": "2026-10-09T06:44:57.511992+00:00",
+    "last_seen": "2026-10-09T06:44:56.733486+00:00",
+    "worker_version": "1.1.23.163",
+    "runtime_source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+    "current_task": "",
+    "current_claim_id": "",
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 9972
+  },
+  "fs": {
+    "total": 105285210112,
+    "used": 39805071360,
+    "available": 60970729472
+  },
+  "scope": "POST_NATIVE010_READ_ONLY_HEALTH_NOT_A_RESEARCH_EXECUTION",
+  "prior_capture_worker_observation_stale": true,
+  "post_release_idle_verified": true,
+  "original_exec_exit_code": 0,
+  "original_ssh_warning": [
+    "** WARNING: connection is not using a post-quantum key exchange algorithm.",
+    "** This session may be vulnerable to \"store now, decrypt later\" attacks.",
+    "** The server may need to be upgraded. See https://openssh.com/pq.html"
+  ],
+  "models_route": "gpt-6-astra/ultra as observed in MODEL_ACTUAL.json; speed not exposed"
+}

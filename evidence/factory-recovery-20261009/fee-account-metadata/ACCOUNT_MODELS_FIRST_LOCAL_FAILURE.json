@@ -1,0 +1,9 @@
+{
+  "observed_utc": "2026-10-09T05:59:26.942839+00:00",
+  "attempt": "WRONG_API_VENV_ABORTED_BEFORE_REQUEST",
+  "httpx_spec_in_api_venv": "None",
+  "source_line8": "import httpx",
+  "metadata_requests": 0,
+  "inference_calls": 0,
+  "stderr_truncation": "initial wrapper retained first200 characters only; not full exception evidence"
+}

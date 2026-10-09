@@ -1,0 +1,2533 @@
+{
+  "schema": "fixed010_native_capture_v1",
+  "observed_utc": "2026-10-09T06:34:41.930322+00:00",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+  "contract": "qf-windows-private-preflight-20261009-v10",
+  "intent_sha256": "e499d70feb38b6da8bc0bdf032f3a2fc8a6640aadbe45f27c1a81c4c4604cd64",
+  "bindings": {
+    "review_sha256": "60472cd77a4b4d27c36eb905ba4a7aee19782e6d5f048dad3d091a3c361eb7d4",
+    "package_review_sha256": "6cff40253a5bcc545906afdb195c7cfbe2d60266c860301867971132b19d00a5",
+    "input_sha256": "91881c9b89b2c9b4bba76749a1b12ce2989d3c9f34d9dbd2812434c4edba6628",
+    "package_sha256": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+    "manifest_sha256": "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c",
+    "source_sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "runner_sha256": "642d1ea04f0892b3ac037db3e1eea6964c7c005f63d1c5d34586f6f769a75beb",
+    "common_sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb",
+    "pool_sha256": "16725d4fd04813f3a75562077f57791c15511b4729a49df1f5426540aa1fa942",
+    "collector_sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+    "sole_issuer_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586"
+  },
+  "requested_read_floor": 6724,
+  "maximum_commit": 6736,
+  "actual_ingest_commit": {
+    "commit_seq": 6724,
+    "command_id": "task_ingestion:1876ed76d47cc5e2bc3db2d41d01afa010f7ebaf6aa31e40ff1ed7e4009c7b64",
+    "commit_sha256": "ca8b27dd365ea9074094b8e5dc497f15c580e0149722237beeab0a8b841e91a3",
+    "created_at": "2026-10-09T06:33:25.153797+00:00"
+  },
+  "rows": [
+    {
+      "outbox_id": "6724:0",
+      "commit_seq": 6724,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "8f4b43cc428914afaa122e55fa9ab4ac3bb451a7d053c73fa9469258b60a4d3e",
+      "payload_json": "{\"_v8_command_id\":\"task_ingestion:1876ed76d47cc5e2bc3db2d41d01afa010f7ebaf6aa31e40ff1ed7e4009c7b64\",\"_v8_commit_seq\":6724,\"_v8_commit_sha256\":\"ca8b27dd365ea9074094b8e5dc497f15c580e0149722237beeab0a8b841e91a3\",\"_v8_payload_sha256\":\"8f4b43cc428914afaa122e55fa9ab4ac3bb451a7d053c73fa9469258b60a4d3e\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"created_at\":\"2026-10-09T06:33:24.784986+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-factory-maintenance-20261009\",\"live_forbidden\":true,\"params\":{\"deploy_forbidden\":true,\"live_forbidden\":true,\"maintenance_contract\":\"qf-windows-private-preflight-20261009-v10\",\"no_model_call\":true,\"read_only\":true,\"research_only\":true,\"trading_forbidden\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.163\",\"status\":\"pending\",\"target_node\":\"local-01\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T06:33:24.784978+00:00\"}",
+      "projected_at": "2026-10-09T06:33:25.208197+00:00",
+      "payload": {
+        "_v8_command_id": "task_ingestion:1876ed76d47cc5e2bc3db2d41d01afa010f7ebaf6aa31e40ff1ed7e4009c7b64",
+        "_v8_commit_seq": 6724,
+        "_v8_commit_sha256": "ca8b27dd365ea9074094b8e5dc497f15c580e0149722237beeab0a8b841e91a3",
+        "_v8_payload_sha256": "8f4b43cc428914afaa122e55fa9ab4ac3bb451a7d053c73fa9469258b60a4d3e",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "created_at": "2026-10-09T06:33:24.784986+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-factory-maintenance-20261009",
+        "live_forbidden": true,
+        "params": {
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v10",
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true,
+          "trading_forbidden": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.163",
+        "status": "pending",
+        "target_node": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T06:33:24.784978+00:00"
+      },
+      "projection_sha256": "ffcd0a931c07fbe3a65b396a6530e59fc02e1c75a8d1b0c48a5e202944ca019a",
+      "declared_payload_sha256": "8f4b43cc428914afaa122e55fa9ab4ac3bb451a7d053c73fa9469258b60a4d3e",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6729:0",
+      "commit_seq": 6729,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "3e9a52506335f3b044a462d37e66a65e4f1fcacc3153f54db7f0c2bcb65a31e0",
+      "payload_json": "{\"_v8_command_id\":\"task_claim:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:a3bbc2b961164bba84286512031084fa\",\"_v8_commit_seq\":6729,\"_v8_commit_sha256\":\"bea6a7eebeb5b2a31d1cdd4a6acd7565d80d87c2a60b50f59eb011d1661407b0\",\"_v8_payload_sha256\":\"3e9a52506335f3b044a462d37e66a65e4f1fcacc3153f54db7f0c2bcb65a31e0\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"claimed_at\":\"2026-10-09T06:33:57.264806+00:00\",\"claimed_by\":\"local-01\",\"created_at\":\"2026-10-09T06:33:24.784986+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-factory-maintenance-20261009\",\"lease_expires_at\":\"2026-10-09T06:48:57.264877+00:00\",\"lease_fencing_required\":true,\"lease_seconds\":900,\"lease_token_sha256\":\"471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0\",\"live_forbidden\":true,\"params\":{\"deploy_forbidden\":true,\"live_forbidden\":true,\"maintenance_contract\":\"qf-windows-private-preflight-20261009-v10\",\"no_model_call\":true,\"read_only\":true,\"research_only\":true,\"trading_forbidden\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.163\",\"stale_checked_at\":\"2026-10-09T06:33:57.264806+00:00\",\"status\":\"claimed\",\"target_node\":\"local-01\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T06:33:57.264806+00:00\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\"}",
+      "projected_at": "2026-10-09T06:33:57.678539+00:00",
+      "payload": {
+        "_v8_command_id": "task_claim:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:a3bbc2b961164bba84286512031084fa",
+        "_v8_commit_seq": 6729,
+        "_v8_commit_sha256": "bea6a7eebeb5b2a31d1cdd4a6acd7565d80d87c2a60b50f59eb011d1661407b0",
+        "_v8_payload_sha256": "3e9a52506335f3b044a462d37e66a65e4f1fcacc3153f54db7f0c2bcb65a31e0",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "a3bbc2b961164bba84286512031084fa",
+        "claimed_at": "2026-10-09T06:33:57.264806+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-09T06:33:24.784986+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-factory-maintenance-20261009",
+        "lease_expires_at": "2026-10-09T06:48:57.264877+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0",
+        "live_forbidden": true,
+        "params": {
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v10",
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true,
+          "trading_forbidden": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.163",
+        "stale_checked_at": "2026-10-09T06:33:57.264806+00:00",
+        "status": "claimed",
+        "target_node": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T06:33:57.264806+00:00",
+        "worker_generation": "bea6c70bf0624d63baadb3d0e799a812"
+      },
+      "projection_sha256": "8e512581395ee611b558727c6fac4fe6d78eaf09ab814d44423ad47877e437cc",
+      "declared_payload_sha256": "3e9a52506335f3b044a462d37e66a65e4f1fcacc3153f54db7f0c2bcb65a31e0",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6729:1",
+      "commit_seq": 6729,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "394992ca764a80e69bf074476ba05a212042265bad948ee3656879e054166175",
+      "payload_json": "{\"_v8_command_id\":\"task_claim:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:a3bbc2b961164bba84286512031084fa\",\"_v8_commit_seq\":6729,\"_v8_commit_sha256\":\"bea6a7eebeb5b2a31d1cdd4a6acd7565d80d87c2a60b50f59eb011d1661407b0\",\"_v8_payload_sha256\":\"394992ca764a80e69bf074476ba05a212042265bad948ee3656879e054166175\",\"_v8_projection_ordinal\":1,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"claimed_at\":\"2026-10-09T06:33:57.264806+00:00\",\"claimed_by\":\"local-01\",\"created_at\":\"2026-10-09T06:33:24.784986+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-factory-maintenance-20261009\",\"lease_expires_at\":\"2026-10-09T06:48:57.264877+00:00\",\"lease_fencing_required\":true,\"lease_seconds\":900,\"lease_token_sha256\":\"471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0\",\"live_forbidden\":true,\"params\":{\"deploy_forbidden\":true,\"live_forbidden\":true,\"maintenance_contract\":\"qf-windows-private-preflight-20261009-v10\",\"no_model_call\":true,\"read_only\":true,\"research_only\":true,\"trading_forbidden\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.163\",\"running_at\":\"2026-10-09T06:33:57.264806+00:00\",\"running_by\":\"local-01\",\"stale_checked_at\":\"2026-10-09T06:33:57.264806+00:00\",\"status\":\"running\",\"target_node\":\"local-01\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T06:33:57.264806+00:00\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\"}",
+      "projected_at": "2026-10-09T06:33:57.711140+00:00",
+      "payload": {
+        "_v8_command_id": "task_claim:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:a3bbc2b961164bba84286512031084fa",
+        "_v8_commit_seq": 6729,
+        "_v8_commit_sha256": "bea6a7eebeb5b2a31d1cdd4a6acd7565d80d87c2a60b50f59eb011d1661407b0",
+        "_v8_payload_sha256": "394992ca764a80e69bf074476ba05a212042265bad948ee3656879e054166175",
+        "_v8_projection_ordinal": 1,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "a3bbc2b961164bba84286512031084fa",
+        "claimed_at": "2026-10-09T06:33:57.264806+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-09T06:33:24.784986+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-factory-maintenance-20261009",
+        "lease_expires_at": "2026-10-09T06:48:57.264877+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0",
+        "live_forbidden": true,
+        "params": {
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v10",
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true,
+          "trading_forbidden": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.163",
+        "running_at": "2026-10-09T06:33:57.264806+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-09T06:33:57.264806+00:00",
+        "status": "running",
+        "target_node": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T06:33:57.264806+00:00",
+        "worker_generation": "bea6c70bf0624d63baadb3d0e799a812"
+      },
+      "projection_sha256": "c7c02ae533407546f4d09ff18fc07f1c29d1202d2f4a2bc815d85b8fd1c94625",
+      "declared_payload_sha256": "394992ca764a80e69bf074476ba05a212042265bad948ee3656879e054166175",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6730:0",
+      "commit_seq": 6730,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/evidence_index.jsonl",
+      "payload_sha256": "b9a8e67eb83f67edc6a4cc87963997e4f1d5d9167322812fd9576e2173ac8c76",
+      "payload_json": "{\"_v8_command_id\":\"evidence_acceptance:e1d2663b02302b0889d35af380865f0e7dc6e9949d3554a6ad7797199f7f51db\",\"_v8_commit_seq\":6730,\"_v8_commit_sha256\":\"fb0f10db740d663bd824dbf2cba7b4f35db45ce922b87350a9d8d083a809051d\",\"_v8_payload_sha256\":\"b9a8e67eb83f67edc6a4cc87963997e4f1d5d9167322812fd9576e2173ac8c76\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"content_sha256\":\"2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb\",\"contract_identity_mismatches\":[],\"contract_identity_status\":\"NOT_APPLICABLE_OR_LEGACY_TASK\",\"contract_market_type\":\"\",\"contract_pair\":\"\",\"event\":\"evidence_upload\",\"evidence_id\":\"evidence:f330bd91e11b0d3990e0f2583e92fa4305de98ecd8ec11a9243681b04832f48f\",\"evidence_type\":\"worker_system_observability\",\"filename\":\"worker_system_observability_local-01_20261009T063405Z.json\",\"node_id\":\"local-01\",\"producer_attestation\":{\"artifact_binding\":{\"artifact_id\":\"2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json\",\"artifact_sha256\":\"2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb\",\"bound\":true,\"expected_registration\":{\"artifact_id\":\"\",\"artifact_sha256\":\"\"},\"hub_computed\":true,\"producer_claim\":{\"artifact_id\":\"\",\"artifact_sha256\":\"\"},\"source\":\"hub_computed_evidence_content\"},\"attestation_hash\":\"f7a8d5843635c6c475fcc744ad2a75e4f0f7824b2e2490cdbebe92583549dcf0\",\"attestation_status\":\"VERIFIED\",\"authenticated_scope\":\"node_bound\",\"conflicts\":[],\"lineage\":{\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"evidence_id\":\"evidence:f330bd91e11b0d3990e0f2583e92fa4305de98ecd8ec11a9243681b04832f48f\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\"},\"model\":{\"id\":\"\",\"source\":\"missing\",\"strength\":\"UNKNOWN\"},\"node_id\":\"local-01\",\"producer_role\":\"worker_responder\",\"provider\":{\"id\":\"\",\"source\":\"missing\",\"strength\":\"UNKNOWN\"},\"runtime_identity\":{\"manifest_identity_hash\":\"0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b\",\"package_hash\":\"23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81\",\"runtime_instance_id\":\"bea6c70bf0624d63baadb3d0e799a812\",\"runtime_source_hash\":\"e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6\",\"source_hash\":\"e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6\",\"startup_owner\":\"task_scheduler_worker_host\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\",\"worker_version\":\"1.1.23.163\"},\"runtime_identity_claim\":{\"runtime_instance_id\":\"bea6c70bf0624d63baadb3d0e799a812\",\"worker_version\":\"1.1.23.163\"},\"runtime_identity_match\":true,\"schema_version\":\"v10_ed1_producer_attestation_v1\",\"verification_basis\":[\"authenticated_request_context\",\"authenticated_node_bound_request\",\"hub_authoritative_latest_node_state\",\"hub_computed_evidence_content\",\"append_only_evidence_projection\"]},\"producer_attestation_status\":\"VERIFIED\",\"size_bytes\":32429,\"stored_as\":\"2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"timestamp\":\"2026-10-09T06:34:06.896330+00:00\"}",
+      "projected_at": "2026-10-09T06:34:20.846433+00:00",
+      "payload": {
+        "_v8_command_id": "evidence_acceptance:e1d2663b02302b0889d35af380865f0e7dc6e9949d3554a6ad7797199f7f51db",
+        "_v8_commit_seq": 6730,
+        "_v8_commit_sha256": "fb0f10db740d663bd824dbf2cba7b4f35db45ce922b87350a9d8d083a809051d",
+        "_v8_payload_sha256": "b9a8e67eb83f67edc6a4cc87963997e4f1d5d9167322812fd9576e2173ac8c76",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "content_sha256": "2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb",
+        "contract_identity_mismatches": [],
+        "contract_identity_status": "NOT_APPLICABLE_OR_LEGACY_TASK",
+        "contract_market_type": "",
+        "contract_pair": "",
+        "event": "evidence_upload",
+        "evidence_id": "evidence:f330bd91e11b0d3990e0f2583e92fa4305de98ecd8ec11a9243681b04832f48f",
+        "evidence_type": "worker_system_observability",
+        "filename": "worker_system_observability_local-01_20261009T063405Z.json",
+        "node_id": "local-01",
+        "producer_attestation": {
+          "artifact_binding": {
+            "artifact_id": "2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json",
+            "artifact_sha256": "2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb",
+            "bound": true,
+            "expected_registration": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "hub_computed": true,
+            "producer_claim": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "source": "hub_computed_evidence_content"
+          },
+          "attestation_hash": "f7a8d5843635c6c475fcc744ad2a75e4f0f7824b2e2490cdbebe92583549dcf0",
+          "attestation_status": "VERIFIED",
+          "authenticated_scope": "node_bound",
+          "conflicts": [],
+          "lineage": {
+            "claim_id": "a3bbc2b961164bba84286512031084fa",
+            "evidence_id": "evidence:f330bd91e11b0d3990e0f2583e92fa4305de98ecd8ec11a9243681b04832f48f",
+            "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010"
+          },
+          "model": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "node_id": "local-01",
+          "producer_role": "worker_responder",
+          "provider": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "runtime_identity": {
+            "manifest_identity_hash": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+            "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+            "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+            "runtime_source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+            "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+            "startup_owner": "task_scheduler_worker_host",
+            "worker_generation": "bea6c70bf0624d63baadb3d0e799a812",
+            "worker_version": "1.1.23.163"
+          },
+          "runtime_identity_claim": {
+            "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+            "worker_version": "1.1.23.163"
+          },
+          "runtime_identity_match": true,
+          "schema_version": "v10_ed1_producer_attestation_v1",
+          "verification_basis": [
+            "authenticated_request_context",
+            "authenticated_node_bound_request",
+            "hub_authoritative_latest_node_state",
+            "hub_computed_evidence_content",
+            "append_only_evidence_projection"
+          ]
+        },
+        "producer_attestation_status": "VERIFIED",
+        "size_bytes": 32429,
+        "stored_as": "2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "timestamp": "2026-10-09T06:34:06.896330+00:00"
+      },
+      "projection_sha256": "4fdcb87042c54986814938caedc0d01dbe494461e543d705f5aedc2d55aa5f8e",
+      "declared_payload_sha256": "b9a8e67eb83f67edc6a4cc87963997e4f1d5d9167322812fd9576e2173ac8c76",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6733:0",
+      "commit_seq": 6733,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "491967e91de38a95b909719ab99e581aa2626e49c3d171dd50c2c76fdb761326",
+      "payload_json": "{\"_v8_command_id\":\"implicit:tasks.jsonl:491967e91de38a95b909719ab99e581aa2626e49c3d171dd50c2c76fdb761326\",\"_v8_commit_seq\":6733,\"_v8_commit_sha256\":\"d0584249d8e68605e6b50b3ff9ece71e3a86dad972777bb46968e4460b615185\",\"_v8_payload_sha256\":\"491967e91de38a95b909719ab99e581aa2626e49c3d171dd50c2c76fdb761326\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"claimed_at\":\"2026-10-09T06:33:57.264806+00:00\",\"claimed_by\":\"local-01\",\"created_at\":\"2026-10-09T06:33:24.784986+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-factory-maintenance-20261009\",\"lease_expires_at\":\"2026-10-09T06:49:22.282039+00:00\",\"lease_fencing_required\":true,\"lease_renewed_at\":\"2026-10-09T06:34:22.282037+00:00\",\"lease_seconds\":900,\"lease_token_sha256\":\"471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0\",\"live_forbidden\":true,\"params\":{\"deploy_forbidden\":true,\"live_forbidden\":true,\"maintenance_contract\":\"qf-windows-private-preflight-20261009-v10\",\"no_model_call\":true,\"read_only\":true,\"research_only\":true,\"trading_forbidden\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.163\",\"running_at\":\"2026-10-09T06:33:57.264806+00:00\",\"running_by\":\"local-01\",\"stale_checked_at\":\"2026-10-09T06:33:57.264806+00:00\",\"status\":\"running\",\"target_node\":\"local-01\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T06:34:22.282011+00:00\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\"}",
+      "projected_at": "2026-10-09T06:34:22.655887+00:00",
+      "payload": {
+        "_v8_command_id": "implicit:tasks.jsonl:491967e91de38a95b909719ab99e581aa2626e49c3d171dd50c2c76fdb761326",
+        "_v8_commit_seq": 6733,
+        "_v8_commit_sha256": "d0584249d8e68605e6b50b3ff9ece71e3a86dad972777bb46968e4460b615185",
+        "_v8_payload_sha256": "491967e91de38a95b909719ab99e581aa2626e49c3d171dd50c2c76fdb761326",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "a3bbc2b961164bba84286512031084fa",
+        "claimed_at": "2026-10-09T06:33:57.264806+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-09T06:33:24.784986+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-factory-maintenance-20261009",
+        "lease_expires_at": "2026-10-09T06:49:22.282039+00:00",
+        "lease_fencing_required": true,
+        "lease_renewed_at": "2026-10-09T06:34:22.282037+00:00",
+        "lease_seconds": 900,
+        "lease_token_sha256": "471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0",
+        "live_forbidden": true,
+        "params": {
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v10",
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true,
+          "trading_forbidden": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.163",
+        "running_at": "2026-10-09T06:33:57.264806+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-09T06:33:57.264806+00:00",
+        "status": "running",
+        "target_node": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T06:34:22.282011+00:00",
+        "worker_generation": "bea6c70bf0624d63baadb3d0e799a812"
+      },
+      "projection_sha256": "4db673f724deeaa2006692b0c8433b519069d80e407fe5188d27bde6d6c13452",
+      "declared_payload_sha256": "491967e91de38a95b909719ab99e581aa2626e49c3d171dd50c2c76fdb761326",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6734:0",
+      "commit_seq": 6734,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "payload_sha256": "3558a03e649ded1722f5006cf52541d3c037338cb00764a35cefb47549b13464",
+      "payload_json": "{\"_v8_command_id\":\"task_result:local-01:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:success:9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5\",\"_v8_commit_seq\":6734,\"_v8_commit_sha256\":\"c89ae88a9b58d5539cb0347053f55fdd6bad45b1dd29dd58ed3d8193614f4ce2\",\"_v8_payload_sha256\":\"3558a03e649ded1722f5006cf52541d3c037338cb00764a35cefb47549b13464\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"details\":{\"administrator_membership_semantics\":\"DIRECT_LOCAL_GROUP_MEMBER_ONLY_NOT_SYSTEM_WORKER_PRIVILEGE\",\"can_continue_without_human\":true,\"channel_state\":\"NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION\",\"claim_id_sha256\":\"1c48ee57d3f5a7ea81bb5257d3ac642881496845e1ad5ce16747ef477ae4ce7d\",\"contract\":\"qf-windows-private-preflight-20261009-v10\",\"created_at\":\"2026-10-09T06:34:05.257080+00:00\",\"economic_rerun\":false,\"engine_started\":false,\"evidence_file\":\"C:\\\\quant-fabric\\\\workers\\\\local-01\\\\evidence\\\\worker_system_observability_local-01_20261009T063405Z.json\",\"evidence_id\":\"2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json\",\"evidence_upload\":{\"content_sha256\":\"2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb\",\"evidence_id\":\"evidence:f330bd91e11b0d3990e0f2583e92fa4305de98ecd8ec11a9243681b04832f48f\",\"file_id\":\"2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json\",\"idempotent\":false,\"producer_attestation_status\":\"VERIFIED\",\"size_bytes\":32429,\"status\":\"stored\"},\"failure_reason\":\"\",\"failure_stage\":null,\"five_dimension_score\":{\"efficiency\":4,\"evidence_quality\":4,\"evolution_gain\":4,\"profit_relevance\":2,\"stability\":4},\"generation_sha256\":\"73cd8022cea386de7ace92061d376ceb1f4dbcc7df55cb0f1b931f74a72b8510\",\"install_invoked\":false,\"interactive_sessions\":{\"directory_existence_is_login\":false,\"identity_basis\":\"WTS_USERNAME_AND_NATIVE_LOCAL_COMPUTER_DOMAIN\",\"local_login_verified\":true,\"rows\":[{\"local_account_match\":true,\"session_id\":1,\"state\":\"Active\"}],\"state\":\"OBSERVED\"},\"legacy_fallthrough_allowed\":false,\"lesson_learned\":\"Task produced auditable evidence/result for cloud-hub-01 governance.\",\"listener_scope\":\"LOCAL_LISTENERS_PORT_22_NO_REMOTE_CONNECTIONS\",\"max_seconds\":90,\"needs_codex\":false,\"needs_master_resource\":false,\"network_sandbox\":\"NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY\",\"next_action\":\"continue_without_human\",\"no_model_call\":true,\"node_id\":\"local-01\",\"own_files_written\":false,\"package_manifest_identity\":\"0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b\",\"phase\":\"PREFLIGHT_OBSERVED_NOT_CHANNEL_OR_CHANGE_QUALIFICATION\",\"powershell_sha256\":\"8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e\",\"private_channel_qualified\":false,\"private_key_content_read\":false,\"profile_directory\":{\"existence_is_local_account_or_login_proof\":false,\"exists\":true,\"path\":\"C:\\\\Users\\\\v1784\"},\"query_run\":{\"cleanup_errors\":[],\"executable\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"finished_at_utc\":\"2026-10-09T06:34:05.183032+00:00\",\"first_cause\":null,\"pid\":13244,\"raw_stderr_returned\":false,\"raw_stdout_returned\":false,\"returncode\":0,\"script_sha256\":\"3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838\",\"shell\":false,\"started_at_utc\":\"2026-10-09T06:33:58.093802+00:00\",\"stderr_bytes\":0,\"stdout_bytes\":892,\"validation\":{\"acl_diagnostic_errors\":[],\"acl_failure\":null,\"acl_observation\":{\"ace_count\":6,\"acl_policy\":\"NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2\",\"acl_size_bytes\":164,\"cryptsvc_writer_bound\":false,\"current_ace\":null,\"current_ace_index\":null,\"dacl_present\":true,\"diagnostic_only_not_authorization\":true,\"directory\":false,\"first_rejected_ace\":null,\"get_ace_last_error_supplementary\":0,\"get_ace_returned_nonzero\":true,\"get_security_info_return_u32\":0,\"held_handle_observed\":true,\"identity\":[3264763419,589824,410254,232893,3,[3771734813,31282728],32],\"identity_basis\":\"LAST_HELD_RECORD\",\"native_phase\":\"POLICY\",\"object_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"object_role\":\"CATALOG_FILE\",\"owner_sid\":\"S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464\",\"owner_sid_truncated\":false,\"owner_trusted\":true,\"policy_checked\":true,\"schema\":\"qf_fixed_held_acl_observation_v1\",\"sid_conversion\":{\"called\":true,\"last_error_supplementary\":0,\"returned_nonzero\":true},\"stage\":\"HELD_RECHECK\",\"state\":\"ACCEPTED\"},\"acl_observation_count\":82,\"acl_policy\":\"TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2\",\"acl_sha256\":\"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\"bytes\":495616,\"cleanup_errors\":[],\"content_read\":true,\"content_read_attempted\":true,\"content_read_basis\":\"RAW_SHA256_AFTER_VERIFIED_SIGNATURE\",\"content_validation_complete\":true,\"device\":3264763419,\"file_id\":3940649674397796,\"fixed_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"fixed_path_only\":true,\"handles_closed\":null,\"hardlink_exception\":true,\"held_file_identity\":[3264763419,917504,448612,495616,2,[1916956371,31277047],32],\"identity_basis\":\"HELD_NATIVE_HANDLE_READ_SHARE_ONLY\",\"link_count\":2,\"native_member_hash_read_attempted\":true,\"observed_at_utc\":\"2026-10-09T06:33:58.077975+00:00\",\"publisher\":\"Microsoft Windows\",\"query_process_started\":true,\"raw_content_exported\":false,\"regular_file\":true,\"reparse_point\":false,\"revocation_freshness\":\"LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS\",\"sha256\":\"8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e\",\"signature\":\"CACHED_AUTHENTICODE_VALID\",\"signature_diagnostic\":{\"abi\":{\"catalog_info_bytes\":524,\"long_bytes\":4,\"pointer_bytes\":8,\"trust_catalog_bytes\":72,\"trust_data_bytes\":88,\"trust_data_offsets\":{\"action\":48,\"choice\":32,\"context\":76,\"file\":40,\"flags\":72,\"policy\":8,\"revoke\":28,\"settings\":80,\"sip\":16,\"size\":0,\"state\":56,\"ui\":24,\"url\":64},\"trust_file_bytes\":32,\"trust_file_offsets\":{\"handle\":16,\"path\":8,\"size\":0,\"subject\":24},\"wchar_bytes\":2},\"action_guid\":\"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\"catalog\":{\"admin_released\":true,\"api_calls\":[{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"acquire\"},{\"last_error_supplementary\":122,\"nonzero\":true,\"stage\":\"hash\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"hash\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"enumerate\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"info\"},{\"last_error_supplementary\":122,\"nonzero\":true,\"stage\":\"hash\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"hash\"}],\"api_exception\":null,\"candidate_limit\":1,\"catalog_acl_sha256\":\"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\"catalog_context_released\":true,\"catalog_file_trust\":{\"abi\":{\"catalog_info_bytes\":524,\"long_bytes\":4,\"pointer_bytes\":8,\"trust_catalog_bytes\":72,\"trust_data_bytes\":88,\"trust_data_offsets\":{\"action\":48,\"choice\":32,\"context\":76,\"file\":40,\"flags\":72,\"policy\":8,\"revoke\":28,\"settings\":80,\"sip\":16,\"size\":0,\"state\":56,\"ui\":24,\"url\":64},\"trust_file_bytes\":32,\"trust_file_offsets\":{\"handle\":16,\"path\":8,\"size\":0,\"subject\":24},\"wchar_bytes\":2},\"action_guid\":\"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\"close\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"close_exception_type\":null,\"fixed_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"policy\":{\"catalog_evaluated\":false,\"choice\":1,\"flags\":12416,\"network_revocation\":false,\"revoke\":1,\"ui\":2},\"publisher_allowed\":true,\"schema\":\"qf_offline_signature_diagnostic_v2\",\"signer_error_u32\":0,\"state_present_after_verify\":true,\"verify\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"verify_exception_type\":null},\"catalog_identity\":[3264763419,589824,410254,232893,3,[3771734813,31282728],32],\"catalog_member_trust\":{\"abi\":{\"catalog_info_bytes\":524,\"long_bytes\":4,\"pointer_bytes\":8,\"trust_catalog_bytes\":72,\"trust_data_bytes\":88,\"trust_data_offsets\":{\"action\":48,\"choice\":32,\"context\":76,\"file\":40,\"flags\":72,\"policy\":8,\"revoke\":28,\"settings\":80,\"sip\":16,\"size\":0,\"state\":56,\"ui\":24,\"url\":64},\"trust_file_bytes\":32,\"trust_file_offsets\":{\"handle\":16,\"path\":8,\"size\":0,\"subject\":24},\"wchar_bytes\":2},\"action_guid\":\"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\"close\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"close_exception_type\":null,\"fixed_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"policy\":{\"catalog_evaluated\":true,\"choice\":2,\"flags\":12416,\"network_revocation\":false,\"revoke\":1,\"ui\":2},\"publisher_allowed\":true,\"schema\":\"qf_offline_signature_diagnostic_v2\",\"signer_error_u32\":0,\"state_present_after_verify\":true,\"verify\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"verify_exception_type\":null},\"catalog_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"catalog_path_observation\":{\"capture_character_limit\":1024,\"captured_before_validation\":true,\"characters\":152,\"diagnostic_only_not_authorization\":true,\"first_failed_predicate\":null,\"path_or_catalog_body_opened_by_observer\":false,\"predicates\":{\"canonical_spelling_unchanged\":true,\"filename_has_no_dot_dot\":true,\"filename_matches_cat_rule\":true,\"is_string\":true,\"length_lt_260\":true,\"no_nul\":true,\"parent_is_exact_installed_subsystem\":true},\"raw_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"raw_path_truncated\":false,\"raw_path_type\":\"str\",\"representation_sha256_utf16le\":\"173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54\",\"schema\":\"qf_catalog_info_path_observation_v2\",\"source\":\"CryptCATCatalogInfoFromContext.CatalogInfo.path\",\"utf16_code_units\":152},\"catalog_raw_sha256\":\"4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161\",\"catalog_raw_size_bytes\":232893,\"cleanup_errors\":[],\"hash_algorithm\":\"SHA256\",\"installed_store_enumeration_only\":true,\"member_hash\":\"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\"member_hash_after\":\"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\"member_hash_native_read_attempted\":true,\"member_tag\":\"AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1\",\"native_checks_returned_zero\":true,\"schema\":\"qf_held_local_catalog_member_v1\",\"subsystem\":\"f750e6c3-38ee-11d1-85e5-00c04fc295ee\"},\"catalog_evaluated\":true,\"close\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"close_exception_type\":null,\"fixed_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"policy\":{\"catalog_evaluated\":false,\"choice\":1,\"flags\":12416,\"network_revocation\":false,\"revoke\":1,\"ui\":2},\"publisher_allowed\":null,\"schema\":\"qf_offline_signature_diagnostic_v2\",\"signer_error_u32\":null,\"state_present_after_verify\":true,\"validation_basis\":\"CACHED_MICROSOFT_CATALOG_MEMBER\",\"verify\":{\"accepted\":false,\"hex_u32\":\"0x800B0100\",\"last_error_supplementary\":-2146762496,\"long_signed\":-2146762496,\"symbol_hint\":\"TRUST_E_NOSIGNATURE\"},\"verify_exception_type\":null},\"substep\":\"OWNED_QUERY_JOB\",\"symbolic_link\":false,\"validation_basis\":\"CACHED_MICROSOFT_CATALOG_MEMBER\"},\"whole_job\":{\"active_processes\":0,\"cleanup_elapsed_seconds\":0.0,\"cleanup_timed_out\":false,\"cleanup_timeout_seconds\":2,\"close_error\":null,\"close_succeeded\":true,\"containment_established\":true,\"platform\":\"windows_job\",\"query_count\":1,\"query_error\":null,\"query_method\":\"QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses\",\"root_exit_confirmed\":true,\"root_returncode\":0,\"schema\":\"qf_process_scope_exit_v1\",\"status\":\"CONFIRMED\",\"termination_error\":null,\"termination_requested\":true,\"termination_succeeded\":true,\"tree_exit_confirmed\":true},\"window\":\"CREATE_NO_WINDOW\"},\"read_only\":true,\"research_only\":true,\"resource_request\":\"\",\"result_accepted\":false,\"root_scope\":\"OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY\",\"runtime_instance_id\":\"bea6c70bf0624d63baadb3d0e799a812\",\"scope_complete\":false,\"self_improvement\":\"Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.\",\"service_firewall_or_driver_change\":false,\"snapshot\":{\"adapters\":{\"rows\":[],\"state\":\"OBSERVED\"},\"capability\":{\"installation_state\":\"NotPresent\",\"name\":\"OpenSSH.Server~~~~0.0.1.0\",\"state\":\"OBSERVED\"},\"listeners\":{\"rows\":[],\"state\":\"QUERY_UNAVAILABLE\"},\"schema\":\"qf_windows_private_preflight_snapshot_v1\",\"services\":[{\"executable\":null,\"name\":\"Tailscale\",\"startup\":null,\"state\":\"MISSING\",\"status\":null},{\"executable\":null,\"name\":\"sshd\",\"startup\":null,\"state\":\"MISSING\",\"status\":null}],\"tailscale\":{\"current\":{\"BackendState\":null,\"HostName\":null,\"Online\":null,\"TailscaleIPs\":[],\"Version\":null},\"executable\":{\"path\":\"C:\\\\Program Files\\\\Tailscale\\\\tailscale.exe\",\"state\":\"MISSING\"},\"state\":\"MISSING\",\"status_state\":\"QUERY_UNAVAILABLE\",\"version_state\":\"QUERY_UNAVAILABLE\"},\"user\":{\"administrator_direct_member\":true,\"enabled\":true,\"membership_state\":\"OBSERVED\",\"name\":\"v1784\",\"sid\":\"S-1-5-21-1699619911-1929483567-3757661427-1001\",\"state\":\"OBSERVED\"}},\"source_sha256\":\"e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6\",\"ssh_key_metadata\":[{\"content_read\":false,\"path\":\"C:\\\\Users\\\\v1784\\\\.ssh\\\\authorized_keys\",\"role\":\"user_authorized_keys\",\"state\":\"MISSING\"},{\"content_read\":false,\"path\":\"C:\\\\ProgramData\\\\ssh\\\\administrators_authorized_keys\",\"role\":\"administrators_authorized_keys\",\"state\":\"MISSING\"},{\"content_read\":false,\"path\":\"C:\\\\ProgramData\\\\ssh\\\\ssh_host_ed25519_key.pub\",\"role\":\"host_ed25519_public\",\"state\":\"MISSING\"},{\"content_read\":false,\"path\":\"C:\\\\ProgramData\\\\ssh\\\\ssh_host_ed25519_key\",\"role\":\"host_ed25519_private_metadata_only\",\"state\":\"MISSING\"}],\"state_mutations_requested\":false,\"status_ok\":true,\"system_executable_custody\":{\"acl_diagnostic_errors\":[],\"acl_failure\":null,\"acl_observation\":{\"ace_count\":6,\"acl_policy\":\"NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2\",\"acl_size_bytes\":164,\"cryptsvc_writer_bound\":false,\"current_ace\":null,\"current_ace_index\":null,\"dacl_present\":true,\"diagnostic_only_not_authorization\":true,\"directory\":false,\"first_rejected_ace\":null,\"get_ace_last_error_supplementary\":0,\"get_ace_returned_nonzero\":true,\"get_security_info_return_u32\":0,\"held_handle_observed\":true,\"identity\":[3264763419,589824,410254,232893,3,[3771734813,31282728],32],\"identity_basis\":\"LAST_HELD_RECORD\",\"native_phase\":\"POLICY\",\"object_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"object_role\":\"CATALOG_FILE\",\"owner_sid\":\"S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464\",\"owner_sid_truncated\":false,\"owner_trusted\":true,\"policy_checked\":true,\"schema\":\"qf_fixed_held_acl_observation_v1\",\"sid_conversion\":{\"called\":true,\"last_error_supplementary\":0,\"returned_nonzero\":true},\"stage\":\"HELD_RECHECK\",\"state\":\"ACCEPTED\"},\"acl_observation_count\":130,\"acl_policy\":\"TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2\",\"acl_sha256\":\"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\"bytes\":495616,\"cleanup_errors\":[],\"content_read\":true,\"content_read_attempted\":true,\"content_read_basis\":\"RAW_SHA256_AFTER_VERIFIED_SIGNATURE\",\"fixed_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"fixed_path_only\":true,\"handles_closed\":true,\"held_file_identity\":[3264763419,917504,448612,495616,2,[1916956371,31277047],32],\"identity_basis\":\"HELD_NATIVE_HANDLE_READ_SHARE_ONLY\",\"link_count\":2,\"native_member_hash_read_attempted\":true,\"publisher\":\"Microsoft Windows\",\"raw_content_exported\":false,\"revocation_freshness\":\"LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS\",\"sha256\":\"8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e\",\"signature\":\"CACHED_AUTHENTICODE_VALID\",\"signature_diagnostic\":{\"abi\":{\"catalog_info_bytes\":524,\"long_bytes\":4,\"pointer_bytes\":8,\"trust_catalog_bytes\":72,\"trust_data_bytes\":88,\"trust_data_offsets\":{\"action\":48,\"choice\":32,\"context\":76,\"file\":40,\"flags\":72,\"policy\":8,\"revoke\":28,\"settings\":80,\"sip\":16,\"size\":0,\"state\":56,\"ui\":24,\"url\":64},\"trust_file_bytes\":32,\"trust_file_offsets\":{\"handle\":16,\"path\":8,\"size\":0,\"subject\":24},\"wchar_bytes\":2},\"action_guid\":\"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\"catalog\":{\"admin_released\":true,\"api_calls\":[{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"acquire\"},{\"last_error_supplementary\":122,\"nonzero\":true,\"stage\":\"hash\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"hash\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"enumerate\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"info\"},{\"last_error_supplementary\":122,\"nonzero\":true,\"stage\":\"hash\"},{\"last_error_supplementary\":0,\"nonzero\":true,\"stage\":\"hash\"}],\"api_exception\":null,\"candidate_limit\":1,\"catalog_acl_sha256\":\"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\"catalog_context_released\":true,\"catalog_file_trust\":{\"abi\":{\"catalog_info_bytes\":524,\"long_bytes\":4,\"pointer_bytes\":8,\"trust_catalog_bytes\":72,\"trust_data_bytes\":88,\"trust_data_offsets\":{\"action\":48,\"choice\":32,\"context\":76,\"file\":40,\"flags\":72,\"policy\":8,\"revoke\":28,\"settings\":80,\"sip\":16,\"size\":0,\"state\":56,\"ui\":24,\"url\":64},\"trust_file_bytes\":32,\"trust_file_offsets\":{\"handle\":16,\"path\":8,\"size\":0,\"subject\":24},\"wchar_bytes\":2},\"action_guid\":\"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\"close\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"close_exception_type\":null,\"fixed_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"policy\":{\"catalog_evaluated\":false,\"choice\":1,\"flags\":12416,\"network_revocation\":false,\"revoke\":1,\"ui\":2},\"publisher_allowed\":true,\"schema\":\"qf_offline_signature_diagnostic_v2\",\"signer_error_u32\":0,\"state_present_after_verify\":true,\"verify\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"verify_exception_type\":null},\"catalog_identity\":[3264763419,589824,410254,232893,3,[3771734813,31282728],32],\"catalog_member_trust\":{\"abi\":{\"catalog_info_bytes\":524,\"long_bytes\":4,\"pointer_bytes\":8,\"trust_catalog_bytes\":72,\"trust_data_bytes\":88,\"trust_data_offsets\":{\"action\":48,\"choice\":32,\"context\":76,\"file\":40,\"flags\":72,\"policy\":8,\"revoke\":28,\"settings\":80,\"sip\":16,\"size\":0,\"state\":56,\"ui\":24,\"url\":64},\"trust_file_bytes\":32,\"trust_file_offsets\":{\"handle\":16,\"path\":8,\"size\":0,\"subject\":24},\"wchar_bytes\":2},\"action_guid\":\"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\"close\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"close_exception_type\":null,\"fixed_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"policy\":{\"catalog_evaluated\":true,\"choice\":2,\"flags\":12416,\"network_revocation\":false,\"revoke\":1,\"ui\":2},\"publisher_allowed\":true,\"schema\":\"qf_offline_signature_diagnostic_v2\",\"signer_error_u32\":0,\"state_present_after_verify\":true,\"verify\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"verify_exception_type\":null},\"catalog_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"catalog_path_observation\":{\"capture_character_limit\":1024,\"captured_before_validation\":true,\"characters\":152,\"diagnostic_only_not_authorization\":true,\"first_failed_predicate\":null,\"path_or_catalog_body_opened_by_observer\":false,\"predicates\":{\"canonical_spelling_unchanged\":true,\"filename_has_no_dot_dot\":true,\"filename_matches_cat_rule\":true,\"is_string\":true,\"length_lt_260\":true,\"no_nul\":true,\"parent_is_exact_installed_subsystem\":true},\"raw_path\":\"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\"raw_path_truncated\":false,\"raw_path_type\":\"str\",\"representation_sha256_utf16le\":\"173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54\",\"schema\":\"qf_catalog_info_path_observation_v2\",\"source\":\"CryptCATCatalogInfoFromContext.CatalogInfo.path\",\"utf16_code_units\":152},\"catalog_raw_sha256\":\"4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161\",\"catalog_raw_size_bytes\":232893,\"cleanup_errors\":[],\"hash_algorithm\":\"SHA256\",\"installed_store_enumeration_only\":true,\"member_hash\":\"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\"member_hash_after\":\"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\"member_hash_native_read_attempted\":true,\"member_tag\":\"AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1\",\"native_checks_returned_zero\":true,\"schema\":\"qf_held_local_catalog_member_v1\",\"subsystem\":\"f750e6c3-38ee-11d1-85e5-00c04fc295ee\"},\"catalog_evaluated\":true,\"close\":{\"accepted\":true,\"hex_u32\":\"0x00000000\",\"last_error_supplementary\":0,\"long_signed\":0,\"symbol_hint\":\"ERROR_SUCCESS\"},\"close_exception_type\":null,\"fixed_path\":\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\"policy\":{\"catalog_evaluated\":false,\"choice\":1,\"flags\":12416,\"network_revocation\":false,\"revoke\":1,\"ui\":2},\"publisher_allowed\":null,\"schema\":\"qf_offline_signature_diagnostic_v2\",\"signer_error_u32\":null,\"state_present_after_verify\":true,\"validation_basis\":\"CACHED_MICROSOFT_CATALOG_MEMBER\",\"verify\":{\"accepted\":false,\"hex_u32\":\"0x800B0100\",\"last_error_supplementary\":-2146762496,\"long_signed\":-2146762496,\"symbol_hint\":\"TRUST_E_NOSIGNATURE\"},\"verify_exception_type\":null},\"validation_basis\":\"CACHED_MICROSOFT_CATALOG_MEMBER\"},\"tailscale_login_invoked\":false,\"tailscale_state_or_authkey_files_read\":false,\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_type\":\"worker_system_observability\",\"trading_forbidden\":true,\"windows_tailscale_login_qualified\":false,\"worker_token_sid\":\"S-1-5-18\",\"worker_version\":\"1.1.23.163\"},\"details_hash\":\"9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5\",\"event\":\"task_result\",\"node_id\":\"local-01\",\"producer_attestation\":{\"artifact_binding\":{\"artifact_id\":\"result-envelope:result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44\",\"artifact_sha256\":\"4b53d19d96eaf82554c53833f92bd987ca2d19300ef756bf15eeb01d6bce643d\",\"bound\":true,\"expected_registration\":{\"artifact_id\":\"\",\"artifact_sha256\":\"\"},\"hub_computed\":true,\"producer_claim\":{\"artifact_id\":\"\",\"artifact_sha256\":\"\"},\"source\":\"hub_computed_result_envelope\"},\"attestation_hash\":\"bd5974fcf8f98387fc8092c2ff2dbc63ac670cc6d267b2d885de317d7f1a747e\",\"attestation_status\":\"VERIFIED\",\"authenticated_scope\":\"node_bound\",\"conflicts\":[],\"lineage\":{\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"result_id\":\"result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\"},\"model\":{\"id\":\"\",\"source\":\"missing\",\"strength\":\"UNKNOWN\"},\"node_id\":\"local-01\",\"producer_role\":\"worker_responder\",\"provider\":{\"id\":\"\",\"source\":\"missing\",\"strength\":\"UNKNOWN\"},\"runtime_identity\":{\"manifest_identity_hash\":\"0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b\",\"package_hash\":\"23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81\",\"runtime_instance_id\":\"bea6c70bf0624d63baadb3d0e799a812\",\"runtime_source_hash\":\"e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6\",\"source_hash\":\"e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6\",\"startup_owner\":\"task_scheduler_worker_host\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\",\"worker_version\":\"1.1.23.163\"},\"runtime_identity_claim\":{\"runtime_instance_id\":\"bea6c70bf0624d63baadb3d0e799a812\",\"worker_version\":\"1.1.23.163\"},\"runtime_identity_match\":true,\"schema_version\":\"v10_ed1_producer_attestation_v1\",\"verification_basis\":[\"authenticated_request_context\",\"authenticated_node_bound_request\",\"hub_authoritative_latest_node_state\",\"hub_computed_result_envelope\",\"append_only_result_projection\"]},\"producer_attestation_status\":\"VERIFIED\",\"result_id\":\"result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44\",\"status\":\"success\",\"summary\":\"worker_system_observability success — worker_system_observability_local-01_20261009T063405Z.json\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"timestamp\":\"2026-10-09T06:34:25.047706+00:00\"}",
+      "projected_at": "2026-10-09T06:34:25.690082+00:00",
+      "payload": {
+        "_v8_command_id": "task_result:local-01:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:success:9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5",
+        "_v8_commit_seq": 6734,
+        "_v8_commit_sha256": "c89ae88a9b58d5539cb0347053f55fdd6bad45b1dd29dd58ed3d8193614f4ce2",
+        "_v8_payload_sha256": "3558a03e649ded1722f5006cf52541d3c037338cb00764a35cefb47549b13464",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "details": {
+          "administrator_membership_semantics": "DIRECT_LOCAL_GROUP_MEMBER_ONLY_NOT_SYSTEM_WORKER_PRIVILEGE",
+          "can_continue_without_human": true,
+          "channel_state": "NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION",
+          "claim_id_sha256": "1c48ee57d3f5a7ea81bb5257d3ac642881496845e1ad5ce16747ef477ae4ce7d",
+          "contract": "qf-windows-private-preflight-20261009-v10",
+          "created_at": "2026-10-09T06:34:05.257080+00:00",
+          "economic_rerun": false,
+          "engine_started": false,
+          "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\worker_system_observability_local-01_20261009T063405Z.json",
+          "evidence_id": "2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json",
+          "evidence_upload": {
+            "content_sha256": "2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb",
+            "evidence_id": "evidence:f330bd91e11b0d3990e0f2583e92fa4305de98ecd8ec11a9243681b04832f48f",
+            "file_id": "2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json",
+            "idempotent": false,
+            "producer_attestation_status": "VERIFIED",
+            "size_bytes": 32429,
+            "status": "stored"
+          },
+          "failure_reason": "",
+          "failure_stage": null,
+          "five_dimension_score": {
+            "efficiency": 4,
+            "evidence_quality": 4,
+            "evolution_gain": 4,
+            "profit_relevance": 2,
+            "stability": 4
+          },
+          "generation_sha256": "73cd8022cea386de7ace92061d376ceb1f4dbcc7df55cb0f1b931f74a72b8510",
+          "install_invoked": false,
+          "interactive_sessions": {
+            "directory_existence_is_login": false,
+            "identity_basis": "WTS_USERNAME_AND_NATIVE_LOCAL_COMPUTER_DOMAIN",
+            "local_login_verified": true,
+            "rows": [
+              {
+                "local_account_match": true,
+                "session_id": 1,
+                "state": "Active"
+              }
+            ],
+            "state": "OBSERVED"
+          },
+          "legacy_fallthrough_allowed": false,
+          "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+          "listener_scope": "LOCAL_LISTENERS_PORT_22_NO_REMOTE_CONNECTIONS",
+          "max_seconds": 90,
+          "needs_codex": false,
+          "needs_master_resource": false,
+          "network_sandbox": "NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY",
+          "next_action": "continue_without_human",
+          "no_model_call": true,
+          "node_id": "local-01",
+          "own_files_written": false,
+          "package_manifest_identity": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+          "phase": "PREFLIGHT_OBSERVED_NOT_CHANNEL_OR_CHANGE_QUALIFICATION",
+          "powershell_sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+          "private_channel_qualified": false,
+          "private_key_content_read": false,
+          "profile_directory": {
+            "existence_is_local_account_or_login_proof": false,
+            "exists": true,
+            "path": "C:\\Users\\v1784"
+          },
+          "query_run": {
+            "cleanup_errors": [],
+            "executable": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "finished_at_utc": "2026-10-09T06:34:05.183032+00:00",
+            "first_cause": null,
+            "pid": 13244,
+            "raw_stderr_returned": false,
+            "raw_stdout_returned": false,
+            "returncode": 0,
+            "script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+            "shell": false,
+            "started_at_utc": "2026-10-09T06:33:58.093802+00:00",
+            "stderr_bytes": 0,
+            "stdout_bytes": 892,
+            "validation": {
+              "acl_diagnostic_errors": [],
+              "acl_failure": null,
+              "acl_observation": {
+                "ace_count": 6,
+                "acl_policy": "NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2",
+                "acl_size_bytes": 164,
+                "cryptsvc_writer_bound": false,
+                "current_ace": null,
+                "current_ace_index": null,
+                "dacl_present": true,
+                "diagnostic_only_not_authorization": true,
+                "directory": false,
+                "first_rejected_ace": null,
+                "get_ace_last_error_supplementary": 0,
+                "get_ace_returned_nonzero": true,
+                "get_security_info_return_u32": 0,
+                "held_handle_observed": true,
+                "identity": [
+                  3264763419,
+                  589824,
+                  410254,
+                  232893,
+                  3,
+                  [
+                    3771734813,
+                    31282728
+                  ],
+                  32
+                ],
+                "identity_basis": "LAST_HELD_RECORD",
+                "native_phase": "POLICY",
+                "object_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                "object_role": "CATALOG_FILE",
+                "owner_sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+                "owner_sid_truncated": false,
+                "owner_trusted": true,
+                "policy_checked": true,
+                "schema": "qf_fixed_held_acl_observation_v1",
+                "sid_conversion": {
+                  "called": true,
+                  "last_error_supplementary": 0,
+                  "returned_nonzero": true
+                },
+                "stage": "HELD_RECHECK",
+                "state": "ACCEPTED"
+              },
+              "acl_observation_count": 82,
+              "acl_policy": "TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2",
+              "acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+              "bytes": 495616,
+              "cleanup_errors": [],
+              "content_read": true,
+              "content_read_attempted": true,
+              "content_read_basis": "RAW_SHA256_AFTER_VERIFIED_SIGNATURE",
+              "content_validation_complete": true,
+              "device": 3264763419,
+              "file_id": 3940649674397796,
+              "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+              "fixed_path_only": true,
+              "handles_closed": null,
+              "hardlink_exception": true,
+              "held_file_identity": [
+                3264763419,
+                917504,
+                448612,
+                495616,
+                2,
+                [
+                  1916956371,
+                  31277047
+                ],
+                32
+              ],
+              "identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+              "link_count": 2,
+              "native_member_hash_read_attempted": true,
+              "observed_at_utc": "2026-10-09T06:33:58.077975+00:00",
+              "publisher": "Microsoft Windows",
+              "query_process_started": true,
+              "raw_content_exported": false,
+              "regular_file": true,
+              "reparse_point": false,
+              "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
+              "sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+              "signature": "CACHED_AUTHENTICODE_VALID",
+              "signature_diagnostic": {
+                "abi": {
+                  "catalog_info_bytes": 524,
+                  "long_bytes": 4,
+                  "pointer_bytes": 8,
+                  "trust_catalog_bytes": 72,
+                  "trust_data_bytes": 88,
+                  "trust_data_offsets": {
+                    "action": 48,
+                    "choice": 32,
+                    "context": 76,
+                    "file": 40,
+                    "flags": 72,
+                    "policy": 8,
+                    "revoke": 28,
+                    "settings": 80,
+                    "sip": 16,
+                    "size": 0,
+                    "state": 56,
+                    "ui": 24,
+                    "url": 64
+                  },
+                  "trust_file_bytes": 32,
+                  "trust_file_offsets": {
+                    "handle": 16,
+                    "path": 8,
+                    "size": 0,
+                    "subject": 24
+                  },
+                  "wchar_bytes": 2
+                },
+                "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                "catalog": {
+                  "admin_released": true,
+                  "api_calls": [
+                    {
+                      "last_error_supplementary": 0,
+                      "nonzero": true,
+                      "stage": "acquire"
+                    },
+                    {
+                      "last_error_supplementary": 122,
+                      "nonzero": true,
+                      "stage": "hash"
+                    },
+                    {
+                      "last_error_supplementary": 0,
+                      "nonzero": true,
+                      "stage": "hash"
+                    },
+                    {
+                      "last_error_supplementary": 0,
+                      "nonzero": true,
+                      "stage": "enumerate"
+                    },
+                    {
+                      "last_error_supplementary": 0,
+                      "nonzero": true,
+                      "stage": "info"
+                    },
+                    {
+                      "last_error_supplementary": 122,
+                      "nonzero": true,
+                      "stage": "hash"
+                    },
+                    {
+                      "last_error_supplementary": 0,
+                      "nonzero": true,
+                      "stage": "hash"
+                    }
+                  ],
+                  "api_exception": null,
+                  "candidate_limit": 1,
+                  "catalog_acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+                  "catalog_context_released": true,
+                  "catalog_file_trust": {
+                    "abi": {
+                      "catalog_info_bytes": 524,
+                      "long_bytes": 4,
+                      "pointer_bytes": 8,
+                      "trust_catalog_bytes": 72,
+                      "trust_data_bytes": 88,
+                      "trust_data_offsets": {
+                        "action": 48,
+                        "choice": 32,
+                        "context": 76,
+                        "file": 40,
+                        "flags": 72,
+                        "policy": 8,
+                        "revoke": 28,
+                        "settings": 80,
+                        "sip": 16,
+                        "size": 0,
+                        "state": 56,
+                        "ui": 24,
+                        "url": 64
+                      },
+                      "trust_file_bytes": 32,
+                      "trust_file_offsets": {
+                        "handle": 16,
+                        "path": 8,
+                        "size": 0,
+                        "subject": 24
+                      },
+                      "wchar_bytes": 2
+                    },
+                    "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                    "close": {
+                      "accepted": true,
+                      "hex_u32": "0x00000000",
+                      "last_error_supplementary": 0,
+                      "long_signed": 0,
+                      "symbol_hint": "ERROR_SUCCESS"
+                    },
+                    "close_exception_type": null,
+                    "fixed_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                    "policy": {
+                      "catalog_evaluated": false,
+                      "choice": 1,
+                      "flags": 12416,
+                      "network_revocation": false,
+                      "revoke": 1,
+                      "ui": 2
+                    },
+                    "publisher_allowed": true,
+                    "schema": "qf_offline_signature_diagnostic_v2",
+                    "signer_error_u32": 0,
+                    "state_present_after_verify": true,
+                    "verify": {
+                      "accepted": true,
+                      "hex_u32": "0x00000000",
+                      "last_error_supplementary": 0,
+                      "long_signed": 0,
+                      "symbol_hint": "ERROR_SUCCESS"
+                    },
+                    "verify_exception_type": null
+                  },
+                  "catalog_identity": [
+                    3264763419,
+                    589824,
+                    410254,
+                    232893,
+                    3,
+                    [
+                      3771734813,
+                      31282728
+                    ],
+                    32
+                  ],
+                  "catalog_member_trust": {
+                    "abi": {
+                      "catalog_info_bytes": 524,
+                      "long_bytes": 4,
+                      "pointer_bytes": 8,
+                      "trust_catalog_bytes": 72,
+                      "trust_data_bytes": 88,
+                      "trust_data_offsets": {
+                        "action": 48,
+                        "choice": 32,
+                        "context": 76,
+                        "file": 40,
+                        "flags": 72,
+                        "policy": 8,
+                        "revoke": 28,
+                        "settings": 80,
+                        "sip": 16,
+                        "size": 0,
+                        "state": 56,
+                        "ui": 24,
+                        "url": 64
+                      },
+                      "trust_file_bytes": 32,
+                      "trust_file_offsets": {
+                        "handle": 16,
+                        "path": 8,
+                        "size": 0,
+                        "subject": 24
+                      },
+                      "wchar_bytes": 2
+                    },
+                    "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                    "close": {
+                      "accepted": true,
+                      "hex_u32": "0x00000000",
+                      "last_error_supplementary": 0,
+                      "long_signed": 0,
+                      "symbol_hint": "ERROR_SUCCESS"
+                    },
+                    "close_exception_type": null,
+                    "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                    "policy": {
+                      "catalog_evaluated": true,
+                      "choice": 2,
+                      "flags": 12416,
+                      "network_revocation": false,
+                      "revoke": 1,
+                      "ui": 2
+                    },
+                    "publisher_allowed": true,
+                    "schema": "qf_offline_signature_diagnostic_v2",
+                    "signer_error_u32": 0,
+                    "state_present_after_verify": true,
+                    "verify": {
+                      "accepted": true,
+                      "hex_u32": "0x00000000",
+                      "last_error_supplementary": 0,
+                      "long_signed": 0,
+                      "symbol_hint": "ERROR_SUCCESS"
+                    },
+                    "verify_exception_type": null
+                  },
+                  "catalog_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                  "catalog_path_observation": {
+                    "capture_character_limit": 1024,
+                    "captured_before_validation": true,
+                    "characters": 152,
+                    "diagnostic_only_not_authorization": true,
+                    "first_failed_predicate": null,
+                    "path_or_catalog_body_opened_by_observer": false,
+                    "predicates": {
+                      "canonical_spelling_unchanged": true,
+                      "filename_has_no_dot_dot": true,
+                      "filename_matches_cat_rule": true,
+                      "is_string": true,
+                      "length_lt_260": true,
+                      "no_nul": true,
+                      "parent_is_exact_installed_subsystem": true
+                    },
+                    "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                    "raw_path_truncated": false,
+                    "raw_path_type": "str",
+                    "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+                    "schema": "qf_catalog_info_path_observation_v2",
+                    "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+                    "utf16_code_units": 152
+                  },
+                  "catalog_raw_sha256": "4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161",
+                  "catalog_raw_size_bytes": 232893,
+                  "cleanup_errors": [],
+                  "hash_algorithm": "SHA256",
+                  "installed_store_enumeration_only": true,
+                  "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+                  "member_hash_after": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+                  "member_hash_native_read_attempted": true,
+                  "member_tag": "AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1",
+                  "native_checks_returned_zero": true,
+                  "schema": "qf_held_local_catalog_member_v1",
+                  "subsystem": "f750e6c3-38ee-11d1-85e5-00c04fc295ee"
+                },
+                "catalog_evaluated": true,
+                "close": {
+                  "accepted": true,
+                  "hex_u32": "0x00000000",
+                  "last_error_supplementary": 0,
+                  "long_signed": 0,
+                  "symbol_hint": "ERROR_SUCCESS"
+                },
+                "close_exception_type": null,
+                "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "policy": {
+                  "catalog_evaluated": false,
+                  "choice": 1,
+                  "flags": 12416,
+                  "network_revocation": false,
+                  "revoke": 1,
+                  "ui": 2
+                },
+                "publisher_allowed": null,
+                "schema": "qf_offline_signature_diagnostic_v2",
+                "signer_error_u32": null,
+                "state_present_after_verify": true,
+                "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER",
+                "verify": {
+                  "accepted": false,
+                  "hex_u32": "0x800B0100",
+                  "last_error_supplementary": -2146762496,
+                  "long_signed": -2146762496,
+                  "symbol_hint": "TRUST_E_NOSIGNATURE"
+                },
+                "verify_exception_type": null
+              },
+              "substep": "OWNED_QUERY_JOB",
+              "symbolic_link": false,
+              "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER"
+            },
+            "whole_job": {
+              "active_processes": 0,
+              "cleanup_elapsed_seconds": 0.0,
+              "cleanup_timed_out": false,
+              "cleanup_timeout_seconds": 2,
+              "close_error": null,
+              "close_succeeded": true,
+              "containment_established": true,
+              "platform": "windows_job",
+              "query_count": 1,
+              "query_error": null,
+              "query_method": "QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses",
+              "root_exit_confirmed": true,
+              "root_returncode": 0,
+              "schema": "qf_process_scope_exit_v1",
+              "status": "CONFIRMED",
+              "termination_error": null,
+              "termination_requested": true,
+              "termination_succeeded": true,
+              "tree_exit_confirmed": true
+            },
+            "window": "CREATE_NO_WINDOW"
+          },
+          "read_only": true,
+          "research_only": true,
+          "resource_request": "",
+          "result_accepted": false,
+          "root_scope": "OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY",
+          "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+          "scope_complete": false,
+          "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+          "service_firewall_or_driver_change": false,
+          "snapshot": {
+            "adapters": {
+              "rows": [],
+              "state": "OBSERVED"
+            },
+            "capability": {
+              "installation_state": "NotPresent",
+              "name": "OpenSSH.Server~~~~0.0.1.0",
+              "state": "OBSERVED"
+            },
+            "listeners": {
+              "rows": [],
+              "state": "QUERY_UNAVAILABLE"
+            },
+            "schema": "qf_windows_private_preflight_snapshot_v1",
+            "services": [
+              {
+                "executable": null,
+                "name": "Tailscale",
+                "startup": null,
+                "state": "MISSING",
+                "status": null
+              },
+              {
+                "executable": null,
+                "name": "sshd",
+                "startup": null,
+                "state": "MISSING",
+                "status": null
+              }
+            ],
+            "tailscale": {
+              "current": {
+                "BackendState": null,
+                "HostName": null,
+                "Online": null,
+                "TailscaleIPs": [],
+                "Version": null
+              },
+              "executable": {
+                "path": "C:\\Program Files\\Tailscale\\tailscale.exe",
+                "state": "MISSING"
+              },
+              "state": "MISSING",
+              "status_state": "QUERY_UNAVAILABLE",
+              "version_state": "QUERY_UNAVAILABLE"
+            },
+            "user": {
+              "administrator_direct_member": true,
+              "enabled": true,
+              "membership_state": "OBSERVED",
+              "name": "v1784",
+              "sid": "S-1-5-21-1699619911-1929483567-3757661427-1001",
+              "state": "OBSERVED"
+            }
+          },
+          "source_sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+          "ssh_key_metadata": [
+            {
+              "content_read": false,
+              "path": "C:\\Users\\v1784\\.ssh\\authorized_keys",
+              "role": "user_authorized_keys",
+              "state": "MISSING"
+            },
+            {
+              "content_read": false,
+              "path": "C:\\ProgramData\\ssh\\administrators_authorized_keys",
+              "role": "administrators_authorized_keys",
+              "state": "MISSING"
+            },
+            {
+              "content_read": false,
+              "path": "C:\\ProgramData\\ssh\\ssh_host_ed25519_key.pub",
+              "role": "host_ed25519_public",
+              "state": "MISSING"
+            },
+            {
+              "content_read": false,
+              "path": "C:\\ProgramData\\ssh\\ssh_host_ed25519_key",
+              "role": "host_ed25519_private_metadata_only",
+              "state": "MISSING"
+            }
+          ],
+          "state_mutations_requested": false,
+          "status_ok": true,
+          "system_executable_custody": {
+            "acl_diagnostic_errors": [],
+            "acl_failure": null,
+            "acl_observation": {
+              "ace_count": 6,
+              "acl_policy": "NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2",
+              "acl_size_bytes": 164,
+              "cryptsvc_writer_bound": false,
+              "current_ace": null,
+              "current_ace_index": null,
+              "dacl_present": true,
+              "diagnostic_only_not_authorization": true,
+              "directory": false,
+              "first_rejected_ace": null,
+              "get_ace_last_error_supplementary": 0,
+              "get_ace_returned_nonzero": true,
+              "get_security_info_return_u32": 0,
+              "held_handle_observed": true,
+              "identity": [
+                3264763419,
+                589824,
+                410254,
+                232893,
+                3,
+                [
+                  3771734813,
+                  31282728
+                ],
+                32
+              ],
+              "identity_basis": "LAST_HELD_RECORD",
+              "native_phase": "POLICY",
+              "object_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+              "object_role": "CATALOG_FILE",
+              "owner_sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+              "owner_sid_truncated": false,
+              "owner_trusted": true,
+              "policy_checked": true,
+              "schema": "qf_fixed_held_acl_observation_v1",
+              "sid_conversion": {
+                "called": true,
+                "last_error_supplementary": 0,
+                "returned_nonzero": true
+              },
+              "stage": "HELD_RECHECK",
+              "state": "ACCEPTED"
+            },
+            "acl_observation_count": 130,
+            "acl_policy": "TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2",
+            "acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+            "bytes": 495616,
+            "cleanup_errors": [],
+            "content_read": true,
+            "content_read_attempted": true,
+            "content_read_basis": "RAW_SHA256_AFTER_VERIFIED_SIGNATURE",
+            "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "fixed_path_only": true,
+            "handles_closed": true,
+            "held_file_identity": [
+              3264763419,
+              917504,
+              448612,
+              495616,
+              2,
+              [
+                1916956371,
+                31277047
+              ],
+              32
+            ],
+            "identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+            "link_count": 2,
+            "native_member_hash_read_attempted": true,
+            "publisher": "Microsoft Windows",
+            "raw_content_exported": false,
+            "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
+            "sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+            "signature": "CACHED_AUTHENTICODE_VALID",
+            "signature_diagnostic": {
+              "abi": {
+                "catalog_info_bytes": 524,
+                "long_bytes": 4,
+                "pointer_bytes": 8,
+                "trust_catalog_bytes": 72,
+                "trust_data_bytes": 88,
+                "trust_data_offsets": {
+                  "action": 48,
+                  "choice": 32,
+                  "context": 76,
+                  "file": 40,
+                  "flags": 72,
+                  "policy": 8,
+                  "revoke": 28,
+                  "settings": 80,
+                  "sip": 16,
+                  "size": 0,
+                  "state": 56,
+                  "ui": 24,
+                  "url": 64
+                },
+                "trust_file_bytes": 32,
+                "trust_file_offsets": {
+                  "handle": 16,
+                  "path": 8,
+                  "size": 0,
+                  "subject": 24
+                },
+                "wchar_bytes": 2
+              },
+              "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+              "catalog": {
+                "admin_released": true,
+                "api_calls": [
+                  {
+                    "last_error_supplementary": 0,
+                    "nonzero": true,
+                    "stage": "acquire"
+                  },
+                  {
+                    "last_error_supplementary": 122,
+                    "nonzero": true,
+                    "stage": "hash"
+                  },
+                  {
+                    "last_error_supplementary": 0,
+                    "nonzero": true,
+                    "stage": "hash"
+                  },
+                  {
+                    "last_error_supplementary": 0,
+                    "nonzero": true,
+                    "stage": "enumerate"
+                  },
+                  {
+                    "last_error_supplementary": 0,
+                    "nonzero": true,
+                    "stage": "info"
+                  },
+                  {
+                    "last_error_supplementary": 122,
+                    "nonzero": true,
+                    "stage": "hash"
+                  },
+                  {
+                    "last_error_supplementary": 0,
+                    "nonzero": true,
+                    "stage": "hash"
+                  }
+                ],
+                "api_exception": null,
+                "candidate_limit": 1,
+                "catalog_acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+                "catalog_context_released": true,
+                "catalog_file_trust": {
+                  "abi": {
+                    "catalog_info_bytes": 524,
+                    "long_bytes": 4,
+                    "pointer_bytes": 8,
+                    "trust_catalog_bytes": 72,
+                    "trust_data_bytes": 88,
+                    "trust_data_offsets": {
+                      "action": 48,
+                      "choice": 32,
+                      "context": 76,
+                      "file": 40,
+                      "flags": 72,
+                      "policy": 8,
+                      "revoke": 28,
+                      "settings": 80,
+                      "sip": 16,
+                      "size": 0,
+                      "state": 56,
+                      "ui": 24,
+                      "url": 64
+                    },
+                    "trust_file_bytes": 32,
+                    "trust_file_offsets": {
+                      "handle": 16,
+                      "path": 8,
+                      "size": 0,
+                      "subject": 24
+                    },
+                    "wchar_bytes": 2
+                  },
+                  "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                  "close": {
+                    "accepted": true,
+                    "hex_u32": "0x00000000",
+                    "last_error_supplementary": 0,
+                    "long_signed": 0,
+                    "symbol_hint": "ERROR_SUCCESS"
+                  },
+                  "close_exception_type": null,
+                  "fixed_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                  "policy": {
+                    "catalog_evaluated": false,
+                    "choice": 1,
+                    "flags": 12416,
+                    "network_revocation": false,
+                    "revoke": 1,
+                    "ui": 2
+                  },
+                  "publisher_allowed": true,
+                  "schema": "qf_offline_signature_diagnostic_v2",
+                  "signer_error_u32": 0,
+                  "state_present_after_verify": true,
+                  "verify": {
+                    "accepted": true,
+                    "hex_u32": "0x00000000",
+                    "last_error_supplementary": 0,
+                    "long_signed": 0,
+                    "symbol_hint": "ERROR_SUCCESS"
+                  },
+                  "verify_exception_type": null
+                },
+                "catalog_identity": [
+                  3264763419,
+                  589824,
+                  410254,
+                  232893,
+                  3,
+                  [
+                    3771734813,
+                    31282728
+                  ],
+                  32
+                ],
+                "catalog_member_trust": {
+                  "abi": {
+                    "catalog_info_bytes": 524,
+                    "long_bytes": 4,
+                    "pointer_bytes": 8,
+                    "trust_catalog_bytes": 72,
+                    "trust_data_bytes": 88,
+                    "trust_data_offsets": {
+                      "action": 48,
+                      "choice": 32,
+                      "context": 76,
+                      "file": 40,
+                      "flags": 72,
+                      "policy": 8,
+                      "revoke": 28,
+                      "settings": 80,
+                      "sip": 16,
+                      "size": 0,
+                      "state": 56,
+                      "ui": 24,
+                      "url": 64
+                    },
+                    "trust_file_bytes": 32,
+                    "trust_file_offsets": {
+                      "handle": 16,
+                      "path": 8,
+                      "size": 0,
+                      "subject": 24
+                    },
+                    "wchar_bytes": 2
+                  },
+                  "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                  "close": {
+                    "accepted": true,
+                    "hex_u32": "0x00000000",
+                    "last_error_supplementary": 0,
+                    "long_signed": 0,
+                    "symbol_hint": "ERROR_SUCCESS"
+                  },
+                  "close_exception_type": null,
+                  "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                  "policy": {
+                    "catalog_evaluated": true,
+                    "choice": 2,
+                    "flags": 12416,
+                    "network_revocation": false,
+                    "revoke": 1,
+                    "ui": 2
+                  },
+                  "publisher_allowed": true,
+                  "schema": "qf_offline_signature_diagnostic_v2",
+                  "signer_error_u32": 0,
+                  "state_present_after_verify": true,
+                  "verify": {
+                    "accepted": true,
+                    "hex_u32": "0x00000000",
+                    "last_error_supplementary": 0,
+                    "long_signed": 0,
+                    "symbol_hint": "ERROR_SUCCESS"
+                  },
+                  "verify_exception_type": null
+                },
+                "catalog_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                "catalog_path_observation": {
+                  "capture_character_limit": 1024,
+                  "captured_before_validation": true,
+                  "characters": 152,
+                  "diagnostic_only_not_authorization": true,
+                  "first_failed_predicate": null,
+                  "path_or_catalog_body_opened_by_observer": false,
+                  "predicates": {
+                    "canonical_spelling_unchanged": true,
+                    "filename_has_no_dot_dot": true,
+                    "filename_matches_cat_rule": true,
+                    "is_string": true,
+                    "length_lt_260": true,
+                    "no_nul": true,
+                    "parent_is_exact_installed_subsystem": true
+                  },
+                  "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                  "raw_path_truncated": false,
+                  "raw_path_type": "str",
+                  "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+                  "schema": "qf_catalog_info_path_observation_v2",
+                  "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+                  "utf16_code_units": 152
+                },
+                "catalog_raw_sha256": "4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161",
+                "catalog_raw_size_bytes": 232893,
+                "cleanup_errors": [],
+                "hash_algorithm": "SHA256",
+                "installed_store_enumeration_only": true,
+                "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+                "member_hash_after": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+                "member_hash_native_read_attempted": true,
+                "member_tag": "AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1",
+                "native_checks_returned_zero": true,
+                "schema": "qf_held_local_catalog_member_v1",
+                "subsystem": "f750e6c3-38ee-11d1-85e5-00c04fc295ee"
+              },
+              "catalog_evaluated": true,
+              "close": {
+                "accepted": true,
+                "hex_u32": "0x00000000",
+                "last_error_supplementary": 0,
+                "long_signed": 0,
+                "symbol_hint": "ERROR_SUCCESS"
+              },
+              "close_exception_type": null,
+              "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+              "policy": {
+                "catalog_evaluated": false,
+                "choice": 1,
+                "flags": 12416,
+                "network_revocation": false,
+                "revoke": 1,
+                "ui": 2
+              },
+              "publisher_allowed": null,
+              "schema": "qf_offline_signature_diagnostic_v2",
+              "signer_error_u32": null,
+              "state_present_after_verify": true,
+              "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER",
+              "verify": {
+                "accepted": false,
+                "hex_u32": "0x800B0100",
+                "last_error_supplementary": -2146762496,
+                "long_signed": -2146762496,
+                "symbol_hint": "TRUST_E_NOSIGNATURE"
+              },
+              "verify_exception_type": null
+            },
+            "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER"
+          },
+          "tailscale_login_invoked": false,
+          "tailscale_state_or_authkey_files_read": false,
+          "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+          "task_type": "worker_system_observability",
+          "trading_forbidden": true,
+          "windows_tailscale_login_qualified": false,
+          "worker_token_sid": "S-1-5-18",
+          "worker_version": "1.1.23.163"
+        },
+        "details_hash": "9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5",
+        "event": "task_result",
+        "node_id": "local-01",
+        "producer_attestation": {
+          "artifact_binding": {
+            "artifact_id": "result-envelope:result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44",
+            "artifact_sha256": "4b53d19d96eaf82554c53833f92bd987ca2d19300ef756bf15eeb01d6bce643d",
+            "bound": true,
+            "expected_registration": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "hub_computed": true,
+            "producer_claim": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "source": "hub_computed_result_envelope"
+          },
+          "attestation_hash": "bd5974fcf8f98387fc8092c2ff2dbc63ac670cc6d267b2d885de317d7f1a747e",
+          "attestation_status": "VERIFIED",
+          "authenticated_scope": "node_bound",
+          "conflicts": [],
+          "lineage": {
+            "claim_id": "a3bbc2b961164bba84286512031084fa",
+            "result_id": "result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44",
+            "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010"
+          },
+          "model": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "node_id": "local-01",
+          "producer_role": "worker_responder",
+          "provider": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "runtime_identity": {
+            "manifest_identity_hash": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+            "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+            "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+            "runtime_source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+            "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+            "startup_owner": "task_scheduler_worker_host",
+            "worker_generation": "bea6c70bf0624d63baadb3d0e799a812",
+            "worker_version": "1.1.23.163"
+          },
+          "runtime_identity_claim": {
+            "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+            "worker_version": "1.1.23.163"
+          },
+          "runtime_identity_match": true,
+          "schema_version": "v10_ed1_producer_attestation_v1",
+          "verification_basis": [
+            "authenticated_request_context",
+            "authenticated_node_bound_request",
+            "hub_authoritative_latest_node_state",
+            "hub_computed_result_envelope",
+            "append_only_result_projection"
+          ]
+        },
+        "producer_attestation_status": "VERIFIED",
+        "result_id": "result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44",
+        "status": "success",
+        "summary": "worker_system_observability success — worker_system_observability_local-01_20261009T063405Z.json",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "timestamp": "2026-10-09T06:34:25.047706+00:00"
+      },
+      "projection_sha256": "124b7ec643312fa7997802cfc33328d076a407fcd145278b5315f873a84aba2c",
+      "declared_payload_sha256": "3558a03e649ded1722f5006cf52541d3c037338cb00764a35cefb47549b13464",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6734:1",
+      "commit_seq": 6734,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "d6ecd06efe3dad33f2d30166b1e63591bf38b13ec3da68ada70c3d628a292740",
+      "payload_json": "{\"_v8_command_id\":\"task_result:local-01:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:success:9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5\",\"_v8_commit_seq\":6734,\"_v8_commit_sha256\":\"c89ae88a9b58d5539cb0347053f55fdd6bad45b1dd29dd58ed3d8193614f4ce2\",\"_v8_payload_sha256\":\"d6ecd06efe3dad33f2d30166b1e63591bf38b13ec3da68ada70c3d628a292740\",\"_v8_projection_ordinal\":1,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"claimed_at\":\"2026-10-09T06:33:57.264806+00:00\",\"claimed_by\":\"local-01\",\"completed_at\":\"2026-10-09T06:34:25.047991+00:00\",\"completed_by\":\"local-01\",\"created_at\":\"2026-10-09T06:33:24.784986+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"has_evidence\":true,\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-factory-maintenance-20261009\",\"lease_expires_at\":\"2026-10-09T06:49:22.282039+00:00\",\"lease_fencing_required\":true,\"lease_renewed_at\":\"2026-10-09T06:34:22.282037+00:00\",\"lease_seconds\":900,\"lease_token_sha256\":\"471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0\",\"live_forbidden\":true,\"params\":{\"deploy_forbidden\":true,\"live_forbidden\":true,\"maintenance_contract\":\"qf-windows-private-preflight-20261009-v10\",\"no_model_call\":true,\"read_only\":true,\"research_only\":true,\"trading_forbidden\":true},\"priority\":30,\"producer_attestation_hash\":\"bd5974fcf8f98387fc8092c2ff2dbc63ac670cc6d267b2d885de317d7f1a747e\",\"producer_attestation_status\":\"VERIFIED\",\"require_worker_version\":\"1.1.23.163\",\"result_details_hash\":\"9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5\",\"result_fence_status\":\"lease_fence_match\",\"result_id\":\"result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44\",\"result_status\":\"success\",\"result_summary\":\"worker_system_observability success — worker_system_observability_local-01_20261009T063405Z.json\",\"running_at\":\"2026-10-09T06:33:57.264806+00:00\",\"running_by\":\"local-01\",\"stale_checked_at\":\"2026-10-09T06:33:57.264806+00:00\",\"status\":\"completed\",\"target_node\":\"local-01\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T06:34:25.047981+00:00\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\"}",
+      "projected_at": "2026-10-09T06:34:25.755249+00:00",
+      "payload": {
+        "_v8_command_id": "task_result:local-01:qf-ft-upgrade-capacity-20261007-windows-private-preflight-010:success:9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5",
+        "_v8_commit_seq": 6734,
+        "_v8_commit_sha256": "c89ae88a9b58d5539cb0347053f55fdd6bad45b1dd29dd58ed3d8193614f4ce2",
+        "_v8_payload_sha256": "d6ecd06efe3dad33f2d30166b1e63591bf38b13ec3da68ada70c3d628a292740",
+        "_v8_projection_ordinal": 1,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "a3bbc2b961164bba84286512031084fa",
+        "claimed_at": "2026-10-09T06:33:57.264806+00:00",
+        "claimed_by": "local-01",
+        "completed_at": "2026-10-09T06:34:25.047991+00:00",
+        "completed_by": "local-01",
+        "created_at": "2026-10-09T06:33:24.784986+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "has_evidence": true,
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-factory-maintenance-20261009",
+        "lease_expires_at": "2026-10-09T06:49:22.282039+00:00",
+        "lease_fencing_required": true,
+        "lease_renewed_at": "2026-10-09T06:34:22.282037+00:00",
+        "lease_seconds": 900,
+        "lease_token_sha256": "471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0",
+        "live_forbidden": true,
+        "params": {
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v10",
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true,
+          "trading_forbidden": true
+        },
+        "priority": 30,
+        "producer_attestation_hash": "bd5974fcf8f98387fc8092c2ff2dbc63ac670cc6d267b2d885de317d7f1a747e",
+        "producer_attestation_status": "VERIFIED",
+        "require_worker_version": "1.1.23.163",
+        "result_details_hash": "9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5",
+        "result_fence_status": "lease_fence_match",
+        "result_id": "result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44",
+        "result_status": "success",
+        "result_summary": "worker_system_observability success — worker_system_observability_local-01_20261009T063405Z.json",
+        "running_at": "2026-10-09T06:33:57.264806+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-09T06:33:57.264806+00:00",
+        "status": "completed",
+        "target_node": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T06:34:25.047981+00:00",
+        "worker_generation": "bea6c70bf0624d63baadb3d0e799a812"
+      },
+      "projection_sha256": "e3a6a065b9a297d5190f488f2e935afe101b7dfe1076cdd2c0a29606989855e3",
+      "declared_payload_sha256": "d6ecd06efe3dad33f2d30166b1e63591bf38b13ec3da68ada70c3d628a292740",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6735:0",
+      "commit_seq": 6735,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/evidence_index.jsonl",
+      "payload_sha256": "e5e15b9b4ac77030ce7454775a1ff957791719253525afcb701c5dde6a9c864f",
+      "payload_json": "{\"_v8_command_id\":\"implicit:evidence_index.jsonl:e5e15b9b4ac77030ce7454775a1ff957791719253525afcb701c5dde6a9c864f\",\"_v8_commit_seq\":6735,\"_v8_commit_sha256\":\"0b9a0e98dc669f5473c172bbe3c0056eb2f1e0e945dec5d1a93ce2371f5591d7\",\"_v8_payload_sha256\":\"e5e15b9b4ac77030ce7454775a1ff957791719253525afcb701c5dde6a9c864f\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"content_sha256\":\"7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548\",\"contract_identity_mismatches\":[],\"contract_identity_status\":\"NOT_APPLICABLE_OR_LEGACY_TASK\",\"contract_market_type\":\"\",\"contract_pair\":\"\",\"event\":\"evidence_upload\",\"evidence_type\":\"current_task_terminal_release\",\"filename\":\"2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json\",\"node_id\":\"local-01\",\"size_bytes\":1554,\"source\":\"cloud-hub-api\",\"storage_contract\":\"recovery_evidence_content_sha256_no_replace_v1\",\"stored_as\":\"2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"timestamp\":\"2026-10-09T06:34:30.304553+00:00\"}",
+      "projected_at": "2026-10-09T06:34:33.743183+00:00",
+      "payload": {
+        "_v8_command_id": "implicit:evidence_index.jsonl:e5e15b9b4ac77030ce7454775a1ff957791719253525afcb701c5dde6a9c864f",
+        "_v8_commit_seq": 6735,
+        "_v8_commit_sha256": "0b9a0e98dc669f5473c172bbe3c0056eb2f1e0e945dec5d1a93ce2371f5591d7",
+        "_v8_payload_sha256": "e5e15b9b4ac77030ce7454775a1ff957791719253525afcb701c5dde6a9c864f",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "content_sha256": "7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548",
+        "contract_identity_mismatches": [],
+        "contract_identity_status": "NOT_APPLICABLE_OR_LEGACY_TASK",
+        "contract_market_type": "",
+        "contract_pair": "",
+        "event": "evidence_upload",
+        "evidence_type": "current_task_terminal_release",
+        "filename": "2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json",
+        "node_id": "local-01",
+        "size_bytes": 1554,
+        "source": "cloud-hub-api",
+        "storage_contract": "recovery_evidence_content_sha256_no_replace_v1",
+        "stored_as": "2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "timestamp": "2026-10-09T06:34:30.304553+00:00"
+      },
+      "projection_sha256": "0f9e7a75766ed61eac14c0c8556b67988ecfa4e51593b125e2a9429420dabc7a",
+      "declared_payload_sha256": "e5e15b9b4ac77030ce7454775a1ff957791719253525afcb701c5dde6a9c864f",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6736:0",
+      "commit_seq": 6736,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "24617876f9c3f03061774f7e80c691a02cbd26ecae35aea1a97463d2ac04ae43",
+      "payload_json": "{\"_v8_command_id\":\"implicit:tasks.jsonl:24617876f9c3f03061774f7e80c691a02cbd26ecae35aea1a97463d2ac04ae43\",\"_v8_commit_seq\":6736,\"_v8_commit_sha256\":\"62c99073910e1955247b22c269244b796082fd773be3f9e4313af431286c44d6\",\"_v8_payload_sha256\":\"24617876f9c3f03061774f7e80c691a02cbd26ecae35aea1a97463d2ac04ae43\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"a3bbc2b961164bba84286512031084fa\",\"claimed_at\":\"2026-10-09T06:33:57.264806+00:00\",\"claimed_by\":\"local-01\",\"completed_at\":\"2026-10-09T06:34:25.047991+00:00\",\"completed_by\":\"local-01\",\"created_at\":\"2026-10-09T06:33:24.784986+00:00\",\"current_task_cleanup_owner\":\"results_first_recovery_guard\",\"current_task_release_id\":\"b27e0eba0758\",\"current_task_release_status\":\"current_task_released_result_evidence_truth\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"has_evidence\":true,\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-factory-maintenance-20261009\",\"lease_expires_at\":\"2026-10-09T06:49:22.282039+00:00\",\"lease_fencing_required\":true,\"lease_renewed_at\":\"2026-10-09T06:34:22.282037+00:00\",\"lease_seconds\":900,\"lease_token_sha256\":\"471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0\",\"live_forbidden\":true,\"params\":{\"deploy_forbidden\":true,\"live_forbidden\":true,\"maintenance_contract\":\"qf-windows-private-preflight-20261009-v10\",\"no_model_call\":true,\"read_only\":true,\"research_only\":true,\"trading_forbidden\":true},\"previous_status\":\"completed\",\"priority\":30,\"producer_attestation_hash\":\"bd5974fcf8f98387fc8092c2ff2dbc63ac670cc6d267b2d885de317d7f1a747e\",\"producer_attestation_status\":\"VERIFIED\",\"recovery_evidence\":\"2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json\",\"release_reason\":\"current_task qf-ft-upgrade-capacity-20261007-windows-private-preflight-010 points to task already backed by result; release stale heartbeat residual and skip worker_state_reset\",\"released_at\":\"2026-10-09T06:34:33.751304+00:00\",\"require_worker_version\":\"1.1.23.163\",\"result_details_hash\":\"9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5\",\"result_fence_status\":\"lease_fence_match\",\"result_id\":\"result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44\",\"result_status\":\"success\",\"result_summary\":\"worker_system_observability success — worker_system_observability_local-01_20261009T063405Z.json\",\"running_at\":\"2026-10-09T06:33:57.264806+00:00\",\"running_by\":\"local-01\",\"stale_checked_at\":\"2026-10-09T06:33:57.264806+00:00\",\"status\":\"completed\",\"target_node\":\"local-01\",\"task_id\":\"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T06:34:33.751285+00:00\",\"worker_generation\":\"bea6c70bf0624d63baadb3d0e799a812\"}",
+      "projected_at": "2026-10-09T06:34:34.178212+00:00",
+      "payload": {
+        "_v8_command_id": "implicit:tasks.jsonl:24617876f9c3f03061774f7e80c691a02cbd26ecae35aea1a97463d2ac04ae43",
+        "_v8_commit_seq": 6736,
+        "_v8_commit_sha256": "62c99073910e1955247b22c269244b796082fd773be3f9e4313af431286c44d6",
+        "_v8_payload_sha256": "24617876f9c3f03061774f7e80c691a02cbd26ecae35aea1a97463d2ac04ae43",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "a3bbc2b961164bba84286512031084fa",
+        "claimed_at": "2026-10-09T06:33:57.264806+00:00",
+        "claimed_by": "local-01",
+        "completed_at": "2026-10-09T06:34:25.047991+00:00",
+        "completed_by": "local-01",
+        "created_at": "2026-10-09T06:33:24.784986+00:00",
+        "current_task_cleanup_owner": "results_first_recovery_guard",
+        "current_task_release_id": "b27e0eba0758",
+        "current_task_release_status": "current_task_released_result_evidence_truth",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "has_evidence": true,
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-factory-maintenance-20261009",
+        "lease_expires_at": "2026-10-09T06:49:22.282039+00:00",
+        "lease_fencing_required": true,
+        "lease_renewed_at": "2026-10-09T06:34:22.282037+00:00",
+        "lease_seconds": 900,
+        "lease_token_sha256": "471f22bd8e00243b380dcd7ba1bd927767dce4ca873423cb645550b73f2165f0",
+        "live_forbidden": true,
+        "params": {
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v10",
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true,
+          "trading_forbidden": true
+        },
+        "previous_status": "completed",
+        "priority": 30,
+        "producer_attestation_hash": "bd5974fcf8f98387fc8092c2ff2dbc63ac670cc6d267b2d885de317d7f1a747e",
+        "producer_attestation_status": "VERIFIED",
+        "recovery_evidence": "2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json",
+        "release_reason": "current_task qf-ft-upgrade-capacity-20261007-windows-private-preflight-010 points to task already backed by result; release stale heartbeat residual and skip worker_state_reset",
+        "released_at": "2026-10-09T06:34:33.751304+00:00",
+        "require_worker_version": "1.1.23.163",
+        "result_details_hash": "9a432f4ab4605f89d77f935f52fc65a301596476d9d813f264105b26a89ed2c5",
+        "result_fence_status": "lease_fence_match",
+        "result_id": "result:743c1866c4eb4b6fc7b0ec6e41286ac4b9261ba158ac7a8a40f1c4e65fa69d44",
+        "result_status": "success",
+        "result_summary": "worker_system_observability success — worker_system_observability_local-01_20261009T063405Z.json",
+        "running_at": "2026-10-09T06:33:57.264806+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-09T06:33:57.264806+00:00",
+        "status": "completed",
+        "target_node": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T06:34:33.751285+00:00",
+        "worker_generation": "bea6c70bf0624d63baadb3d0e799a812"
+      },
+      "projection_sha256": "801582fc78a149fa2fd58a5aec1cbe8337a6661465cb03e8f8d62ae9b9d1976c",
+      "declared_payload_sha256": "24617876f9c3f03061774f7e80c691a02cbd26ecae35aea1a97463d2ac04ae43",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    }
+  ],
+  "small_evidence_reports": [
+    {
+      "stored_as": "2026-10-09T06-34-06_local-01_7f23a76674c4_worker_system_observability_local-01_20261009T063405Z.json",
+      "declared_sha256": "2145e8f75722e6fdde78f9269a5c140c6798a1d7068b7a331e8a664e03bebbdb",
+      "index_commit": 6730,
+      "readback": "MATCHED",
+      "bytes": 32429,
+      "raw_utf8": "{\r\n  \"contract\": \"qf-windows-private-preflight-20261009-v10\",\r\n  \"status_ok\": true,\r\n  \"phase\": \"PREFLIGHT_OBSERVED_NOT_CHANNEL_OR_CHANGE_QUALIFICATION\",\r\n  \"read_only\": true,\r\n  \"no_model_call\": true,\r\n  \"research_only\": true,\r\n  \"trading_forbidden\": true,\r\n  \"max_seconds\": 90,\r\n  \"legacy_fallthrough_allowed\": false,\r\n  \"state_mutations_requested\": false,\r\n  \"own_files_written\": false,\r\n  \"private_key_content_read\": false,\r\n  \"tailscale_state_or_authkey_files_read\": false,\r\n  \"tailscale_login_invoked\": false,\r\n  \"windows_tailscale_login_qualified\": false,\r\n  \"private_channel_qualified\": false,\r\n  \"channel_state\": \"NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION\",\r\n  \"install_invoked\": false,\r\n  \"service_firewall_or_driver_change\": false,\r\n  \"result_accepted\": false,\r\n  \"root_scope\": \"OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY\",\r\n  \"network_sandbox\": \"NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY\",\r\n  \"failure_stage\": null,\r\n  \"package_manifest_identity\": \"0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b\",\r\n  \"worker_token_sid\": \"S-1-5-18\",\r\n  \"claim_id_sha256\": \"1c48ee57d3f5a7ea81bb5257d3ac642881496845e1ad5ce16747ef477ae4ce7d\",\r\n  \"generation_sha256\": \"73cd8022cea386de7ace92061d376ceb1f4dbcc7df55cb0f1b931f74a72b8510\",\r\n  \"system_executable_custody\": {\r\n    \"identity_basis\": \"HELD_NATIVE_HANDLE_READ_SHARE_ONLY\",\r\n    \"fixed_path_only\": true,\r\n    \"fixed_path\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n    \"sha256\": \"8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e\",\r\n    \"content_read\": true,\r\n    \"content_read_attempted\": true,\r\n    \"signature\": \"CACHED_AUTHENTICODE_VALID\",\r\n    \"signature_diagnostic\": {\r\n      \"schema\": \"qf_offline_signature_diagnostic_v2\",\r\n      \"fixed_path\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n      \"action_guid\": \"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\r\n      \"policy\": {\r\n        \"ui\": 2,\r\n        \"revoke\": 1,\r\n        \"choice\": 1,\r\n        \"flags\": 12416,\r\n        \"network_revocation\": false,\r\n        \"catalog_evaluated\": false\r\n      },\r\n      \"abi\": {\r\n        \"pointer_bytes\": 8,\r\n        \"long_bytes\": 4,\r\n        \"wchar_bytes\": 2,\r\n        \"trust_file_bytes\": 32,\r\n        \"trust_data_bytes\": 88,\r\n        \"trust_catalog_bytes\": 72,\r\n        \"catalog_info_bytes\": 524,\r\n        \"trust_file_offsets\": {\r\n          \"size\": 0,\r\n          \"path\": 8,\r\n          \"handle\": 16,\r\n          \"subject\": 24\r\n        },\r\n        \"trust_data_offsets\": {\r\n          \"size\": 0,\r\n          \"policy\": 8,\r\n          \"sip\": 16,\r\n          \"ui\": 24,\r\n          \"revoke\": 28,\r\n          \"choice\": 32,\r\n          \"file\": 40,\r\n          \"action\": 48,\r\n          \"state\": 56,\r\n          \"url\": 64,\r\n          \"flags\": 72,\r\n          \"context\": 76,\r\n          \"settings\": 80\r\n        }\r\n      },\r\n      \"verify\": {\r\n        \"long_signed\": -2146762496,\r\n        \"hex_u32\": \"0x800B0100\",\r\n        \"symbol_hint\": \"TRUST_E_NOSIGNATURE\",\r\n        \"accepted\": false,\r\n        \"last_error_supplementary\": -2146762496\r\n      },\r\n      \"close\": {\r\n        \"long_signed\": 0,\r\n        \"hex_u32\": \"0x00000000\",\r\n        \"symbol_hint\": \"ERROR_SUCCESS\",\r\n        \"accepted\": true,\r\n        \"last_error_supplementary\": 0\r\n      },\r\n      \"state_present_after_verify\": true,\r\n      \"signer_error_u32\": null,\r\n      \"publisher_allowed\": null,\r\n      \"verify_exception_type\": null,\r\n      \"close_exception_type\": null,\r\n      \"catalog\": {\r\n        \"schema\": \"qf_held_local_catalog_member_v1\",\r\n        \"subsystem\": \"f750e6c3-38ee-11d1-85e5-00c04fc295ee\",\r\n        \"hash_algorithm\": \"SHA256\",\r\n        \"member_hash_native_read_attempted\": true,\r\n        \"member_hash\": \"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\r\n        \"member_hash_after\": \"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\r\n        \"member_tag\": \"AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1\",\r\n        \"installed_store_enumeration_only\": true,\r\n        \"candidate_limit\": 1,\r\n        \"catalog_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n        \"catalog_identity\": [\r\n          3264763419,\r\n          589824,\r\n          410254,\r\n          232893,\r\n          3,\r\n          [\r\n            3771734813,\r\n            31282728\r\n          ],\r\n          32\r\n        ],\r\n        \"catalog_acl_sha256\": \"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\r\n        \"catalog_path_observation\": {\r\n          \"schema\": \"qf_catalog_info_path_observation_v2\",\r\n          \"source\": \"CryptCATCatalogInfoFromContext.CatalogInfo.path\",\r\n          \"captured_before_validation\": true,\r\n          \"raw_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n          \"raw_path_type\": \"str\",\r\n          \"characters\": 152,\r\n          \"utf16_code_units\": 152,\r\n          \"raw_path_truncated\": false,\r\n          \"capture_character_limit\": 1024,\r\n          \"representation_sha256_utf16le\": \"173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54\",\r\n          \"predicates\": {\r\n            \"is_string\": true,\r\n            \"length_lt_260\": true,\r\n            \"no_nul\": true,\r\n            \"canonical_spelling_unchanged\": true,\r\n            \"parent_is_exact_installed_subsystem\": true,\r\n            \"filename_matches_cat_rule\": true,\r\n            \"filename_has_no_dot_dot\": true\r\n          },\r\n          \"first_failed_predicate\": null,\r\n          \"diagnostic_only_not_authorization\": true,\r\n          \"path_or_catalog_body_opened_by_observer\": false\r\n        },\r\n        \"catalog_raw_sha256\": \"4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161\",\r\n        \"catalog_raw_size_bytes\": 232893,\r\n        \"catalog_file_trust\": {\r\n          \"schema\": \"qf_offline_signature_diagnostic_v2\",\r\n          \"fixed_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n          \"action_guid\": \"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\r\n          \"policy\": {\r\n            \"ui\": 2,\r\n            \"revoke\": 1,\r\n            \"choice\": 1,\r\n            \"flags\": 12416,\r\n            \"network_revocation\": false,\r\n            \"catalog_evaluated\": false\r\n          },\r\n          \"abi\": {\r\n            \"pointer_bytes\": 8,\r\n            \"long_bytes\": 4,\r\n            \"wchar_bytes\": 2,\r\n            \"trust_file_bytes\": 32,\r\n            \"trust_data_bytes\": 88,\r\n            \"trust_catalog_bytes\": 72,\r\n            \"catalog_info_bytes\": 524,\r\n            \"trust_file_offsets\": {\r\n              \"size\": 0,\r\n              \"path\": 8,\r\n              \"handle\": 16,\r\n              \"subject\": 24\r\n            },\r\n            \"trust_data_offsets\": {\r\n              \"size\": 0,\r\n              \"policy\": 8,\r\n              \"sip\": 16,\r\n              \"ui\": 24,\r\n              \"revoke\": 28,\r\n              \"choice\": 32,\r\n              \"file\": 40,\r\n              \"action\": 48,\r\n              \"state\": 56,\r\n              \"url\": 64,\r\n              \"flags\": 72,\r\n              \"context\": 76,\r\n              \"settings\": 80\r\n            }\r\n          },\r\n          \"verify\": {\r\n            \"long_signed\": 0,\r\n            \"hex_u32\": \"0x00000000\",\r\n            \"symbol_hint\": \"ERROR_SUCCESS\",\r\n            \"accepted\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          \"close\": {\r\n            \"long_signed\": 0,\r\n            \"hex_u32\": \"0x00000000\",\r\n            \"symbol_hint\": \"ERROR_SUCCESS\",\r\n            \"accepted\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          \"state_present_after_verify\": true,\r\n          \"signer_error_u32\": 0,\r\n          \"publisher_allowed\": true,\r\n          \"verify_exception_type\": null,\r\n          \"close_exception_type\": null\r\n        },\r\n        \"catalog_member_trust\": {\r\n          \"schema\": \"qf_offline_signature_diagnostic_v2\",\r\n          \"fixed_path\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n          \"action_guid\": \"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\r\n          \"policy\": {\r\n            \"ui\": 2,\r\n            \"revoke\": 1,\r\n            \"choice\": 2,\r\n            \"flags\": 12416,\r\n            \"network_revocation\": false,\r\n            \"catalog_evaluated\": true\r\n          },\r\n          \"abi\": {\r\n            \"pointer_bytes\": 8,\r\n            \"long_bytes\": 4,\r\n            \"wchar_bytes\": 2,\r\n            \"trust_file_bytes\": 32,\r\n            \"trust_data_bytes\": 88,\r\n            \"trust_catalog_bytes\": 72,\r\n            \"catalog_info_bytes\": 524,\r\n            \"trust_file_offsets\": {\r\n              \"size\": 0,\r\n              \"path\": 8,\r\n              \"handle\": 16,\r\n              \"subject\": 24\r\n            },\r\n            \"trust_data_offsets\": {\r\n              \"size\": 0,\r\n              \"policy\": 8,\r\n              \"sip\": 16,\r\n              \"ui\": 24,\r\n              \"revoke\": 28,\r\n              \"choice\": 32,\r\n              \"file\": 40,\r\n              \"action\": 48,\r\n              \"state\": 56,\r\n              \"url\": 64,\r\n              \"flags\": 72,\r\n              \"context\": 76,\r\n              \"settings\": 80\r\n            }\r\n          },\r\n          \"verify\": {\r\n            \"long_signed\": 0,\r\n            \"hex_u32\": \"0x00000000\",\r\n            \"symbol_hint\": \"ERROR_SUCCESS\",\r\n            \"accepted\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          \"close\": {\r\n            \"long_signed\": 0,\r\n            \"hex_u32\": \"0x00000000\",\r\n            \"symbol_hint\": \"ERROR_SUCCESS\",\r\n            \"accepted\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          \"state_present_after_verify\": true,\r\n          \"signer_error_u32\": 0,\r\n          \"publisher_allowed\": true,\r\n          \"verify_exception_type\": null,\r\n          \"close_exception_type\": null\r\n        },\r\n        \"api_calls\": [\r\n          {\r\n            \"stage\": \"acquire\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          {\r\n            \"stage\": \"hash\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 122\r\n          },\r\n          {\r\n            \"stage\": \"hash\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          {\r\n            \"stage\": \"enumerate\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          {\r\n            \"stage\": \"info\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 0\r\n          },\r\n          {\r\n            \"stage\": \"hash\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 122\r\n          },\r\n          {\r\n            \"stage\": \"hash\",\r\n            \"nonzero\": true,\r\n            \"last_error_supplementary\": 0\r\n          }\r\n        ],\r\n        \"api_exception\": null,\r\n        \"cleanup_errors\": [],\r\n        \"admin_released\": true,\r\n        \"catalog_context_released\": true,\r\n        \"native_checks_returned_zero\": true\r\n      },\r\n      \"catalog_evaluated\": true,\r\n      \"validation_basis\": \"CACHED_MICROSOFT_CATALOG_MEMBER\"\r\n    },\r\n    \"held_file_identity\": [\r\n      3264763419,\r\n      917504,\r\n      448612,\r\n      495616,\r\n      2,\r\n      [\r\n        1916956371,\r\n        31277047\r\n      ],\r\n      32\r\n    ],\r\n    \"acl_sha256\": \"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\r\n    \"handles_closed\": true,\r\n    \"cleanup_errors\": [],\r\n    \"content_read_basis\": \"RAW_SHA256_AFTER_VERIFIED_SIGNATURE\",\r\n    \"raw_content_exported\": false,\r\n    \"acl_observation\": {\r\n      \"schema\": \"qf_fixed_held_acl_observation_v1\",\r\n      \"diagnostic_only_not_authorization\": true,\r\n      \"held_handle_observed\": true,\r\n      \"object_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n      \"directory\": false,\r\n      \"stage\": \"HELD_RECHECK\",\r\n      \"identity_basis\": \"LAST_HELD_RECORD\",\r\n      \"identity\": [\r\n        3264763419,\r\n        589824,\r\n        410254,\r\n        232893,\r\n        3,\r\n        [\r\n          3771734813,\r\n          31282728\r\n        ],\r\n        32\r\n      ],\r\n      \"state\": \"ACCEPTED\",\r\n      \"owner_sid\": \"S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464\",\r\n      \"first_rejected_ace\": null,\r\n      \"object_role\": \"CATALOG_FILE\",\r\n      \"native_phase\": \"POLICY\",\r\n      \"policy_checked\": true,\r\n      \"get_security_info_return_u32\": 0,\r\n      \"dacl_present\": true,\r\n      \"acl_size_bytes\": 164,\r\n      \"ace_count\": 6,\r\n      \"current_ace_index\": null,\r\n      \"current_ace\": null,\r\n      \"sid_conversion\": {\r\n        \"called\": true,\r\n        \"returned_nonzero\": true,\r\n        \"last_error_supplementary\": 0\r\n      },\r\n      \"get_ace_returned_nonzero\": true,\r\n      \"get_ace_last_error_supplementary\": 0,\r\n      \"owner_sid_truncated\": false,\r\n      \"owner_trusted\": true,\r\n      \"acl_policy\": \"NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2\",\r\n      \"cryptsvc_writer_bound\": false\r\n    },\r\n    \"acl_failure\": null,\r\n    \"acl_observation_count\": 130,\r\n    \"acl_diagnostic_errors\": [],\r\n    \"bytes\": 495616,\r\n    \"link_count\": 2,\r\n    \"publisher\": \"Microsoft Windows\",\r\n    \"revocation_freshness\": \"LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS\",\r\n    \"acl_policy\": \"TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2\",\r\n    \"validation_basis\": \"CACHED_MICROSOFT_CATALOG_MEMBER\",\r\n    \"native_member_hash_read_attempted\": true\r\n  },\r\n  \"query_run\": {\r\n    \"executable\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n    \"script_sha256\": \"3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838\",\r\n    \"started_at_utc\": \"2026-10-09T06:33:58.093802+00:00\",\r\n    \"pid\": 13244,\r\n    \"window\": \"CREATE_NO_WINDOW\",\r\n    \"shell\": false,\r\n    \"first_cause\": null,\r\n    \"cleanup_errors\": [],\r\n    \"whole_job\": {\r\n      \"schema\": \"qf_process_scope_exit_v1\",\r\n      \"platform\": \"windows_job\",\r\n      \"status\": \"CONFIRMED\",\r\n      \"tree_exit_confirmed\": true,\r\n      \"containment_established\": true,\r\n      \"root_returncode\": 0,\r\n      \"root_exit_confirmed\": true,\r\n      \"active_processes\": 0,\r\n      \"query_method\": \"QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses\",\r\n      \"query_count\": 1,\r\n      \"query_error\": null,\r\n      \"termination_requested\": true,\r\n      \"termination_succeeded\": true,\r\n      \"termination_error\": null,\r\n      \"close_succeeded\": true,\r\n      \"close_error\": null,\r\n      \"cleanup_timeout_seconds\": 2,\r\n      \"cleanup_elapsed_seconds\": 0.0,\r\n      \"cleanup_timed_out\": false\r\n    },\r\n    \"validation\": {\r\n      \"substep\": \"OWNED_QUERY_JOB\",\r\n      \"content_read\": true,\r\n      \"content_read_attempted\": true,\r\n      \"content_validation_complete\": true,\r\n      \"query_process_started\": true,\r\n      \"hardlink_exception\": true,\r\n      \"observed_at_utc\": \"2026-10-09T06:33:58.077975+00:00\",\r\n      \"bytes\": 495616,\r\n      \"link_count\": 2,\r\n      \"device\": 3264763419,\r\n      \"file_id\": 3940649674397796,\r\n      \"identity_basis\": \"HELD_NATIVE_HANDLE_READ_SHARE_ONLY\",\r\n      \"regular_file\": true,\r\n      \"symbolic_link\": false,\r\n      \"reparse_point\": false,\r\n      \"fixed_path_only\": true,\r\n      \"fixed_path\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n      \"sha256\": \"8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e\",\r\n      \"signature\": \"CACHED_AUTHENTICODE_VALID\",\r\n      \"signature_diagnostic\": {\r\n        \"schema\": \"qf_offline_signature_diagnostic_v2\",\r\n        \"fixed_path\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n        \"action_guid\": \"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\r\n        \"policy\": {\r\n          \"ui\": 2,\r\n          \"revoke\": 1,\r\n          \"choice\": 1,\r\n          \"flags\": 12416,\r\n          \"network_revocation\": false,\r\n          \"catalog_evaluated\": false\r\n        },\r\n        \"abi\": {\r\n          \"pointer_bytes\": 8,\r\n          \"long_bytes\": 4,\r\n          \"wchar_bytes\": 2,\r\n          \"trust_file_bytes\": 32,\r\n          \"trust_data_bytes\": 88,\r\n          \"trust_catalog_bytes\": 72,\r\n          \"catalog_info_bytes\": 524,\r\n          \"trust_file_offsets\": {\r\n            \"size\": 0,\r\n            \"path\": 8,\r\n            \"handle\": 16,\r\n            \"subject\": 24\r\n          },\r\n          \"trust_data_offsets\": {\r\n            \"size\": 0,\r\n            \"policy\": 8,\r\n            \"sip\": 16,\r\n            \"ui\": 24,\r\n            \"revoke\": 28,\r\n            \"choice\": 32,\r\n            \"file\": 40,\r\n            \"action\": 48,\r\n            \"state\": 56,\r\n            \"url\": 64,\r\n            \"flags\": 72,\r\n            \"context\": 76,\r\n            \"settings\": 80\r\n          }\r\n        },\r\n        \"verify\": {\r\n          \"long_signed\": -2146762496,\r\n          \"hex_u32\": \"0x800B0100\",\r\n          \"symbol_hint\": \"TRUST_E_NOSIGNATURE\",\r\n          \"accepted\": false,\r\n          \"last_error_supplementary\": -2146762496\r\n        },\r\n        \"close\": {\r\n          \"long_signed\": 0,\r\n          \"hex_u32\": \"0x00000000\",\r\n          \"symbol_hint\": \"ERROR_SUCCESS\",\r\n          \"accepted\": true,\r\n          \"last_error_supplementary\": 0\r\n        },\r\n        \"state_present_after_verify\": true,\r\n        \"signer_error_u32\": null,\r\n        \"publisher_allowed\": null,\r\n        \"verify_exception_type\": null,\r\n        \"close_exception_type\": null,\r\n        \"catalog\": {\r\n          \"schema\": \"qf_held_local_catalog_member_v1\",\r\n          \"subsystem\": \"f750e6c3-38ee-11d1-85e5-00c04fc295ee\",\r\n          \"hash_algorithm\": \"SHA256\",\r\n          \"member_hash_native_read_attempted\": true,\r\n          \"member_hash\": \"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\r\n          \"member_hash_after\": \"aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1\",\r\n          \"member_tag\": \"AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1\",\r\n          \"installed_store_enumeration_only\": true,\r\n          \"candidate_limit\": 1,\r\n          \"catalog_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n          \"catalog_identity\": [\r\n            3264763419,\r\n            589824,\r\n            410254,\r\n            232893,\r\n            3,\r\n            [\r\n              3771734813,\r\n              31282728\r\n            ],\r\n            32\r\n          ],\r\n          \"catalog_acl_sha256\": \"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\r\n          \"catalog_path_observation\": {\r\n            \"schema\": \"qf_catalog_info_path_observation_v2\",\r\n            \"source\": \"CryptCATCatalogInfoFromContext.CatalogInfo.path\",\r\n            \"captured_before_validation\": true,\r\n            \"raw_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n            \"raw_path_type\": \"str\",\r\n            \"characters\": 152,\r\n            \"utf16_code_units\": 152,\r\n            \"raw_path_truncated\": false,\r\n            \"capture_character_limit\": 1024,\r\n            \"representation_sha256_utf16le\": \"173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54\",\r\n            \"predicates\": {\r\n              \"is_string\": true,\r\n              \"length_lt_260\": true,\r\n              \"no_nul\": true,\r\n              \"canonical_spelling_unchanged\": true,\r\n              \"parent_is_exact_installed_subsystem\": true,\r\n              \"filename_matches_cat_rule\": true,\r\n              \"filename_has_no_dot_dot\": true\r\n            },\r\n            \"first_failed_predicate\": null,\r\n            \"diagnostic_only_not_authorization\": true,\r\n            \"path_or_catalog_body_opened_by_observer\": false\r\n          },\r\n          \"catalog_raw_sha256\": \"4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161\",\r\n          \"catalog_raw_size_bytes\": 232893,\r\n          \"catalog_file_trust\": {\r\n            \"schema\": \"qf_offline_signature_diagnostic_v2\",\r\n            \"fixed_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n            \"action_guid\": \"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\r\n            \"policy\": {\r\n              \"ui\": 2,\r\n              \"revoke\": 1,\r\n              \"choice\": 1,\r\n              \"flags\": 12416,\r\n              \"network_revocation\": false,\r\n              \"catalog_evaluated\": false\r\n            },\r\n            \"abi\": {\r\n              \"pointer_bytes\": 8,\r\n              \"long_bytes\": 4,\r\n              \"wchar_bytes\": 2,\r\n              \"trust_file_bytes\": 32,\r\n              \"trust_data_bytes\": 88,\r\n              \"trust_catalog_bytes\": 72,\r\n              \"catalog_info_bytes\": 524,\r\n              \"trust_file_offsets\": {\r\n                \"size\": 0,\r\n                \"path\": 8,\r\n                \"handle\": 16,\r\n                \"subject\": 24\r\n              },\r\n              \"trust_data_offsets\": {\r\n                \"size\": 0,\r\n                \"policy\": 8,\r\n                \"sip\": 16,\r\n                \"ui\": 24,\r\n                \"revoke\": 28,\r\n                \"choice\": 32,\r\n                \"file\": 40,\r\n                \"action\": 48,\r\n                \"state\": 56,\r\n                \"url\": 64,\r\n                \"flags\": 72,\r\n                \"context\": 76,\r\n                \"settings\": 80\r\n              }\r\n            },\r\n            \"verify\": {\r\n              \"long_signed\": 0,\r\n              \"hex_u32\": \"0x00000000\",\r\n              \"symbol_hint\": \"ERROR_SUCCESS\",\r\n              \"accepted\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            \"close\": {\r\n              \"long_signed\": 0,\r\n              \"hex_u32\": \"0x00000000\",\r\n              \"symbol_hint\": \"ERROR_SUCCESS\",\r\n              \"accepted\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            \"state_present_after_verify\": true,\r\n            \"signer_error_u32\": 0,\r\n            \"publisher_allowed\": true,\r\n            \"verify_exception_type\": null,\r\n            \"close_exception_type\": null\r\n          },\r\n          \"catalog_member_trust\": {\r\n            \"schema\": \"qf_offline_signature_diagnostic_v2\",\r\n            \"fixed_path\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\r\n            \"action_guid\": \"00aac56b-cd44-11d0-8cc2-00c04fc295ee\",\r\n            \"policy\": {\r\n              \"ui\": 2,\r\n              \"revoke\": 1,\r\n              \"choice\": 2,\r\n              \"flags\": 12416,\r\n              \"network_revocation\": false,\r\n              \"catalog_evaluated\": true\r\n            },\r\n            \"abi\": {\r\n              \"pointer_bytes\": 8,\r\n              \"long_bytes\": 4,\r\n              \"wchar_bytes\": 2,\r\n              \"trust_file_bytes\": 32,\r\n              \"trust_data_bytes\": 88,\r\n              \"trust_catalog_bytes\": 72,\r\n              \"catalog_info_bytes\": 524,\r\n              \"trust_file_offsets\": {\r\n                \"size\": 0,\r\n                \"path\": 8,\r\n                \"handle\": 16,\r\n                \"subject\": 24\r\n              },\r\n              \"trust_data_offsets\": {\r\n                \"size\": 0,\r\n                \"policy\": 8,\r\n                \"sip\": 16,\r\n                \"ui\": 24,\r\n                \"revoke\": 28,\r\n                \"choice\": 32,\r\n                \"file\": 40,\r\n                \"action\": 48,\r\n                \"state\": 56,\r\n                \"url\": 64,\r\n                \"flags\": 72,\r\n                \"context\": 76,\r\n                \"settings\": 80\r\n              }\r\n            },\r\n            \"verify\": {\r\n              \"long_signed\": 0,\r\n              \"hex_u32\": \"0x00000000\",\r\n              \"symbol_hint\": \"ERROR_SUCCESS\",\r\n              \"accepted\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            \"close\": {\r\n              \"long_signed\": 0,\r\n              \"hex_u32\": \"0x00000000\",\r\n              \"symbol_hint\": \"ERROR_SUCCESS\",\r\n              \"accepted\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            \"state_present_after_verify\": true,\r\n            \"signer_error_u32\": 0,\r\n            \"publisher_allowed\": true,\r\n            \"verify_exception_type\": null,\r\n            \"close_exception_type\": null\r\n          },\r\n          \"api_calls\": [\r\n            {\r\n              \"stage\": \"acquire\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            {\r\n              \"stage\": \"hash\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 122\r\n            },\r\n            {\r\n              \"stage\": \"hash\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            {\r\n              \"stage\": \"enumerate\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            {\r\n              \"stage\": \"info\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 0\r\n            },\r\n            {\r\n              \"stage\": \"hash\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 122\r\n            },\r\n            {\r\n              \"stage\": \"hash\",\r\n              \"nonzero\": true,\r\n              \"last_error_supplementary\": 0\r\n            }\r\n          ],\r\n          \"api_exception\": null,\r\n          \"cleanup_errors\": [],\r\n          \"admin_released\": true,\r\n          \"catalog_context_released\": true,\r\n          \"native_checks_returned_zero\": true\r\n        },\r\n        \"catalog_evaluated\": true,\r\n        \"validation_basis\": \"CACHED_MICROSOFT_CATALOG_MEMBER\"\r\n      },\r\n      \"held_file_identity\": [\r\n        3264763419,\r\n        917504,\r\n        448612,\r\n        495616,\r\n        2,\r\n        [\r\n          1916956371,\r\n          31277047\r\n        ],\r\n        32\r\n      ],\r\n      \"acl_sha256\": \"662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b\",\r\n      \"handles_closed\": null,\r\n      \"cleanup_errors\": [],\r\n      \"content_read_basis\": \"RAW_SHA256_AFTER_VERIFIED_SIGNATURE\",\r\n      \"raw_content_exported\": false,\r\n      \"acl_observation\": {\r\n        \"schema\": \"qf_fixed_held_acl_observation_v1\",\r\n        \"diagnostic_only_not_authorization\": true,\r\n        \"held_handle_observed\": true,\r\n        \"object_path\": \"C:\\\\WINDOWS\\\\system32\\\\CatRoot\\\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat\",\r\n        \"directory\": false,\r\n        \"stage\": \"HELD_RECHECK\",\r\n        \"identity_basis\": \"LAST_HELD_RECORD\",\r\n        \"identity\": [\r\n          3264763419,\r\n          589824,\r\n          410254,\r\n          232893,\r\n          3,\r\n          [\r\n            3771734813,\r\n            31282728\r\n          ],\r\n          32\r\n        ],\r\n        \"state\": \"ACCEPTED\",\r\n        \"owner_sid\": \"S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464\",\r\n        \"first_rejected_ace\": null,\r\n        \"object_role\": \"CATALOG_FILE\",\r\n        \"native_phase\": \"POLICY\",\r\n        \"policy_checked\": true,\r\n        \"get_security_info_return_u32\": 0,\r\n        \"dacl_present\": true,\r\n        \"acl_size_bytes\": 164,\r\n        \"ace_count\": 6,\r\n        \"current_ace_index\": null,\r\n        \"current_ace\": null,\r\n        \"sid_conversion\": {\r\n          \"called\": true,\r\n          \"returned_nonzero\": true,\r\n          \"last_error_supplementary\": 0\r\n        },\r\n        \"get_ace_returned_nonzero\": true,\r\n        \"get_ace_last_error_supplementary\": 0,\r\n        \"owner_sid_truncated\": false,\r\n        \"owner_trusted\": true,\r\n        \"acl_policy\": \"NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2\",\r\n        \"cryptsvc_writer_bound\": false\r\n      },\r\n      \"acl_failure\": null,\r\n      \"acl_observation_count\": 82,\r\n      \"acl_diagnostic_errors\": [],\r\n      \"publisher\": \"Microsoft Windows\",\r\n      \"revocation_freshness\": \"LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS\",\r\n      \"acl_policy\": \"TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2\",\r\n      \"validation_basis\": \"CACHED_MICROSOFT_CATALOG_MEMBER\",\r\n      \"native_member_hash_read_attempted\": true\r\n    },\r\n    \"returncode\": 0,\r\n    \"finished_at_utc\": \"2026-10-09T06:34:05.183032+00:00\",\r\n    \"stdout_bytes\": 892,\r\n    \"stderr_bytes\": 0,\r\n    \"raw_stdout_returned\": false,\r\n    \"raw_stderr_returned\": false\r\n  },\r\n  \"powershell_sha256\": \"8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e\",\r\n  \"snapshot\": {\r\n    \"capability\": {\r\n      \"name\": \"OpenSSH.Server~~~~0.0.1.0\",\r\n      \"installation_state\": \"NotPresent\",\r\n      \"state\": \"OBSERVED\"\r\n    },\r\n    \"services\": [\r\n      {\r\n        \"executable\": null,\r\n        \"startup\": null,\r\n        \"state\": \"MISSING\",\r\n        \"name\": \"Tailscale\",\r\n        \"status\": null\r\n      },\r\n      {\r\n        \"executable\": null,\r\n        \"startup\": null,\r\n        \"state\": \"MISSING\",\r\n        \"name\": \"sshd\",\r\n        \"status\": null\r\n      }\r\n    ],\r\n    \"schema\": \"qf_windows_private_preflight_snapshot_v1\",\r\n    \"tailscale\": {\r\n      \"status_state\": \"QUERY_UNAVAILABLE\",\r\n      \"executable\": {\r\n        \"state\": \"MISSING\",\r\n        \"path\": \"C:\\\\Program Files\\\\Tailscale\\\\tailscale.exe\"\r\n      },\r\n      \"version_state\": \"QUERY_UNAVAILABLE\",\r\n      \"state\": \"MISSING\",\r\n      \"current\": {\r\n        \"Online\": null,\r\n        \"TailscaleIPs\": [],\r\n        \"Version\": null,\r\n        \"BackendState\": null,\r\n        \"HostName\": null\r\n      }\r\n    },\r\n    \"user\": {\r\n      \"administrator_direct_member\": true,\r\n      \"name\": \"v1784\",\r\n      \"membership_state\": \"OBSERVED\",\r\n      \"enabled\": true,\r\n      \"state\": \"OBSERVED\",\r\n      \"sid\": \"S-1-5-21-1699619911-1929483567-3757661427-1001\"\r\n    },\r\n    \"adapters\": {\r\n      \"rows\": [],\r\n      \"state\": \"OBSERVED\"\r\n    },\r\n    \"listeners\": {\r\n      \"state\": \"QUERY_UNAVAILABLE\",\r\n      \"rows\": []\r\n    }\r\n  },\r\n  \"interactive_sessions\": {\r\n    \"state\": \"OBSERVED\",\r\n    \"rows\": [\r\n      {\r\n        \"session_id\": 1,\r\n        \"state\": \"Active\",\r\n        \"local_account_match\": true\r\n      }\r\n    ],\r\n    \"identity_basis\": \"WTS_USERNAME_AND_NATIVE_LOCAL_COMPUTER_DOMAIN\",\r\n    \"directory_existence_is_login\": false,\r\n    \"local_login_verified\": true\r\n  },\r\n  \"profile_directory\": {\r\n    \"path\": \"C:\\\\Users\\\\v1784\",\r\n    \"exists\": true,\r\n    \"existence_is_local_account_or_login_proof\": false\r\n  },\r\n  \"ssh_key_metadata\": [\r\n    {\r\n      \"role\": \"user_authorized_keys\",\r\n      \"path\": \"C:\\\\Users\\\\v1784\\\\.ssh\\\\authorized_keys\",\r\n      \"content_read\": false,\r\n      \"state\": \"MISSING\"\r\n    },\r\n    {\r\n      \"role\": \"administrators_authorized_keys\",\r\n      \"path\": \"C:\\\\ProgramData\\\\ssh\\\\administrators_authorized_keys\",\r\n      \"content_read\": false,\r\n      \"state\": \"MISSING\"\r\n    },\r\n    {\r\n      \"role\": \"host_ed25519_public\",\r\n      \"path\": \"C:\\\\ProgramData\\\\ssh\\\\ssh_host_ed25519_key.pub\",\r\n      \"content_read\": false,\r\n      \"state\": \"MISSING\"\r\n    },\r\n    {\r\n      \"role\": \"host_ed25519_private_metadata_only\",\r\n      \"path\": \"C:\\\\ProgramData\\\\ssh\\\\ssh_host_ed25519_key\",\r\n      \"content_read\": false,\r\n      \"state\": \"MISSING\"\r\n    }\r\n  ],\r\n  \"scope_complete\": false,\r\n  \"administrator_membership_semantics\": \"DIRECT_LOCAL_GROUP_MEMBER_ONLY_NOT_SYSTEM_WORKER_PRIVILEGE\",\r\n  \"listener_scope\": \"LOCAL_LISTENERS_PORT_22_NO_REMOTE_CONNECTIONS\",\r\n  \"runtime_instance_id\": \"bea6c70bf0624d63baadb3d0e799a812\",\r\n  \"worker_version\": \"1.1.23.163\",\r\n  \"source_sha256\": \"e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6\",\r\n  \"engine_started\": false,\r\n  \"economic_rerun\": false,\r\n  \"task_id\": \"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\r\n  \"task_type\": \"worker_system_observability\",\r\n  \"node_id\": \"local-01\",\r\n  \"created_at\": \"2026-10-09T06:34:05.257080+00:00\",\r\n  \"evidence_file\": \"C:\\\\quant-fabric\\\\workers\\\\local-01\\\\evidence\\\\worker_system_observability_local-01_20261009T063405Z.json\",\r\n  \"lesson_learned\": \"Task produced auditable evidence/result for cloud-hub-01 governance.\",\r\n  \"failure_reason\": \"\",\r\n  \"self_improvement\": \"Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.\",\r\n  \"next_action\": \"continue_without_human\",\r\n  \"resource_request\": \"\",\r\n  \"can_continue_without_human\": true,\r\n  \"needs_codex\": false,\r\n  \"needs_master_resource\": false,\r\n  \"five_dimension_score\": {\r\n    \"profit_relevance\": 2,\r\n    \"efficiency\": 4,\r\n    \"stability\": 4,\r\n    \"evidence_quality\": 4,\r\n    \"evolution_gain\": 4\r\n  }\r\n}",
+      "payload": {
+        "contract": "qf-windows-private-preflight-20261009-v10",
+        "status_ok": true,
+        "phase": "PREFLIGHT_OBSERVED_NOT_CHANNEL_OR_CHANGE_QUALIFICATION",
+        "read_only": true,
+        "no_model_call": true,
+        "research_only": true,
+        "trading_forbidden": true,
+        "max_seconds": 90,
+        "legacy_fallthrough_allowed": false,
+        "state_mutations_requested": false,
+        "own_files_written": false,
+        "private_key_content_read": false,
+        "tailscale_state_or_authkey_files_read": false,
+        "tailscale_login_invoked": false,
+        "windows_tailscale_login_qualified": false,
+        "private_channel_qualified": false,
+        "channel_state": "NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION",
+        "install_invoked": false,
+        "service_firewall_or_driver_change": false,
+        "result_accepted": false,
+        "root_scope": "OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY",
+        "network_sandbox": "NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY",
+        "failure_stage": null,
+        "package_manifest_identity": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+        "worker_token_sid": "S-1-5-18",
+        "claim_id_sha256": "1c48ee57d3f5a7ea81bb5257d3ac642881496845e1ad5ce16747ef477ae4ce7d",
+        "generation_sha256": "73cd8022cea386de7ace92061d376ceb1f4dbcc7df55cb0f1b931f74a72b8510",
+        "system_executable_custody": {
+          "identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+          "fixed_path_only": true,
+          "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+          "content_read": true,
+          "content_read_attempted": true,
+          "signature": "CACHED_AUTHENTICODE_VALID",
+          "signature_diagnostic": {
+            "schema": "qf_offline_signature_diagnostic_v2",
+            "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+            "policy": {
+              "ui": 2,
+              "revoke": 1,
+              "choice": 1,
+              "flags": 12416,
+              "network_revocation": false,
+              "catalog_evaluated": false
+            },
+            "abi": {
+              "pointer_bytes": 8,
+              "long_bytes": 4,
+              "wchar_bytes": 2,
+              "trust_file_bytes": 32,
+              "trust_data_bytes": 88,
+              "trust_catalog_bytes": 72,
+              "catalog_info_bytes": 524,
+              "trust_file_offsets": {
+                "size": 0,
+                "path": 8,
+                "handle": 16,
+                "subject": 24
+              },
+              "trust_data_offsets": {
+                "size": 0,
+                "policy": 8,
+                "sip": 16,
+                "ui": 24,
+                "revoke": 28,
+                "choice": 32,
+                "file": 40,
+                "action": 48,
+                "state": 56,
+                "url": 64,
+                "flags": 72,
+                "context": 76,
+                "settings": 80
+              }
+            },
+            "verify": {
+              "long_signed": -2146762496,
+              "hex_u32": "0x800B0100",
+              "symbol_hint": "TRUST_E_NOSIGNATURE",
+              "accepted": false,
+              "last_error_supplementary": -2146762496
+            },
+            "close": {
+              "long_signed": 0,
+              "hex_u32": "0x00000000",
+              "symbol_hint": "ERROR_SUCCESS",
+              "accepted": true,
+              "last_error_supplementary": 0
+            },
+            "state_present_after_verify": true,
+            "signer_error_u32": null,
+            "publisher_allowed": null,
+            "verify_exception_type": null,
+            "close_exception_type": null,
+            "catalog": {
+              "schema": "qf_held_local_catalog_member_v1",
+              "subsystem": "f750e6c3-38ee-11d1-85e5-00c04fc295ee",
+              "hash_algorithm": "SHA256",
+              "member_hash_native_read_attempted": true,
+              "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+              "member_hash_after": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+              "member_tag": "AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1",
+              "installed_store_enumeration_only": true,
+              "candidate_limit": 1,
+              "catalog_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+              "catalog_identity": [
+                3264763419,
+                589824,
+                410254,
+                232893,
+                3,
+                [
+                  3771734813,
+                  31282728
+                ],
+                32
+              ],
+              "catalog_acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+              "catalog_path_observation": {
+                "schema": "qf_catalog_info_path_observation_v2",
+                "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+                "captured_before_validation": true,
+                "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                "raw_path_type": "str",
+                "characters": 152,
+                "utf16_code_units": 152,
+                "raw_path_truncated": false,
+                "capture_character_limit": 1024,
+                "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+                "predicates": {
+                  "is_string": true,
+                  "length_lt_260": true,
+                  "no_nul": true,
+                  "canonical_spelling_unchanged": true,
+                  "parent_is_exact_installed_subsystem": true,
+                  "filename_matches_cat_rule": true,
+                  "filename_has_no_dot_dot": true
+                },
+                "first_failed_predicate": null,
+                "diagnostic_only_not_authorization": true,
+                "path_or_catalog_body_opened_by_observer": false
+              },
+              "catalog_raw_sha256": "4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161",
+              "catalog_raw_size_bytes": 232893,
+              "catalog_file_trust": {
+                "schema": "qf_offline_signature_diagnostic_v2",
+                "fixed_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                "policy": {
+                  "ui": 2,
+                  "revoke": 1,
+                  "choice": 1,
+                  "flags": 12416,
+                  "network_revocation": false,
+                  "catalog_evaluated": false
+                },
+                "abi": {
+                  "pointer_bytes": 8,
+                  "long_bytes": 4,
+                  "wchar_bytes": 2,
+                  "trust_file_bytes": 32,
+                  "trust_data_bytes": 88,
+                  "trust_catalog_bytes": 72,
+                  "catalog_info_bytes": 524,
+                  "trust_file_offsets": {
+                    "size": 0,
+                    "path": 8,
+                    "handle": 16,
+                    "subject": 24
+                  },
+                  "trust_data_offsets": {
+                    "size": 0,
+                    "policy": 8,
+                    "sip": 16,
+                    "ui": 24,
+                    "revoke": 28,
+                    "choice": 32,
+                    "file": 40,
+                    "action": 48,
+                    "state": 56,
+                    "url": 64,
+                    "flags": 72,
+                    "context": 76,
+                    "settings": 80
+                  }
+                },
+                "verify": {
+                  "long_signed": 0,
+                  "hex_u32": "0x00000000",
+                  "symbol_hint": "ERROR_SUCCESS",
+                  "accepted": true,
+                  "last_error_supplementary": 0
+                },
+                "close": {
+                  "long_signed": 0,
+                  "hex_u32": "0x00000000",
+                  "symbol_hint": "ERROR_SUCCESS",
+                  "accepted": true,
+                  "last_error_supplementary": 0
+                },
+                "state_present_after_verify": true,
+                "signer_error_u32": 0,
+                "publisher_allowed": true,
+                "verify_exception_type": null,
+                "close_exception_type": null
+              },
+              "catalog_member_trust": {
+                "schema": "qf_offline_signature_diagnostic_v2",
+                "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                "policy": {
+                  "ui": 2,
+                  "revoke": 1,
+                  "choice": 2,
+                  "flags": 12416,
+                  "network_revocation": false,
+                  "catalog_evaluated": true
+                },
+                "abi": {
+                  "pointer_bytes": 8,
+                  "long_bytes": 4,
+                  "wchar_bytes": 2,
+                  "trust_file_bytes": 32,
+                  "trust_data_bytes": 88,
+                  "trust_catalog_bytes": 72,
+                  "catalog_info_bytes": 524,
+                  "trust_file_offsets": {
+                    "size": 0,
+                    "path": 8,
+                    "handle": 16,
+                    "subject": 24
+                  },
+                  "trust_data_offsets": {
+                    "size": 0,
+                    "policy": 8,
+                    "sip": 16,
+                    "ui": 24,
+                    "revoke": 28,
+                    "choice": 32,
+                    "file": 40,
+                    "action": 48,
+                    "state": 56,
+                    "url": 64,
+                    "flags": 72,
+                    "context": 76,
+                    "settings": 80
+                  }
+                },
+                "verify": {
+                  "long_signed": 0,
+                  "hex_u32": "0x00000000",
+                  "symbol_hint": "ERROR_SUCCESS",
+                  "accepted": true,
+                  "last_error_supplementary": 0
+                },
+                "close": {
+                  "long_signed": 0,
+                  "hex_u32": "0x00000000",
+                  "symbol_hint": "ERROR_SUCCESS",
+                  "accepted": true,
+                  "last_error_supplementary": 0
+                },
+                "state_present_after_verify": true,
+                "signer_error_u32": 0,
+                "publisher_allowed": true,
+                "verify_exception_type": null,
+                "close_exception_type": null
+              },
+              "api_calls": [
+                {
+                  "stage": "acquire",
+                  "nonzero": true,
+                  "last_error_supplementary": 0
+                },
+                {
+                  "stage": "hash",
+                  "nonzero": true,
+                  "last_error_supplementary": 122
+                },
+                {
+                  "stage": "hash",
+                  "nonzero": true,
+                  "last_error_supplementary": 0
+                },
+                {
+                  "stage": "enumerate",
+                  "nonzero": true,
+                  "last_error_supplementary": 0
+                },
+                {
+                  "stage": "info",
+                  "nonzero": true,
+                  "last_error_supplementary": 0
+                },
+                {
+                  "stage": "hash",
+                  "nonzero": true,
+                  "last_error_supplementary": 122
+                },
+                {
+                  "stage": "hash",
+                  "nonzero": true,
+                  "last_error_supplementary": 0
+                }
+              ],
+              "api_exception": null,
+              "cleanup_errors": [],
+              "admin_released": true,
+              "catalog_context_released": true,
+              "native_checks_returned_zero": true
+            },
+            "catalog_evaluated": true,
+            "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER"
+          },
+          "held_file_identity": [
+            3264763419,
+            917504,
+            448612,
+            495616,
+            2,
+            [
+              1916956371,
+              31277047
+            ],
+            32
+          ],
+          "acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+          "handles_closed": true,
+          "cleanup_errors": [],
+          "content_read_basis": "RAW_SHA256_AFTER_VERIFIED_SIGNATURE",
+          "raw_content_exported": false,
+          "acl_observation": {
+            "schema": "qf_fixed_held_acl_observation_v1",
+            "diagnostic_only_not_authorization": true,
+            "held_handle_observed": true,
+            "object_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+            "directory": false,
+            "stage": "HELD_RECHECK",
+            "identity_basis": "LAST_HELD_RECORD",
+            "identity": [
+              3264763419,
+              589824,
+              410254,
+              232893,
+              3,
+              [
+                3771734813,
+                31282728
+              ],
+              32
+            ],
+            "state": "ACCEPTED",
+            "owner_sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+            "first_rejected_ace": null,
+            "object_role": "CATALOG_FILE",
+            "native_phase": "POLICY",
+            "policy_checked": true,
+            "get_security_info_return_u32": 0,
+            "dacl_present": true,
+            "acl_size_bytes": 164,
+            "ace_count": 6,
+            "current_ace_index": null,
+            "current_ace": null,
+            "sid_conversion": {
+              "called": true,
+              "returned_nonzero": true,
+              "last_error_supplementary": 0
+            },
+            "get_ace_returned_nonzero": true,
+            "get_ace_last_error_supplementary": 0,
+            "owner_sid_truncated": false,
+            "owner_trusted": true,
+            "acl_policy": "NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2",
+            "cryptsvc_writer_bound": false
+          },
+          "acl_failure": null,
+          "acl_observation_count": 130,
+          "acl_diagnostic_errors": [],
+          "bytes": 495616,
+          "link_count": 2,
+          "publisher": "Microsoft Windows",
+          "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
+          "acl_policy": "TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2",
+          "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER",
+          "native_member_hash_read_attempted": true
+        },
+        "query_run": {
+          "executable": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+          "started_at_utc": "2026-10-09T06:33:58.093802+00:00",
+          "pid": 13244,
+          "window": "CREATE_NO_WINDOW",
+          "shell": false,
+          "first_cause": null,
+          "cleanup_errors": [],
+          "whole_job": {
+            "schema": "qf_process_scope_exit_v1",
+            "platform": "windows_job",
+            "status": "CONFIRMED",
+            "tree_exit_confirmed": true,
+            "containment_established": true,
+            "root_returncode": 0,
+            "root_exit_confirmed": true,
+            "active_processes": 0,
+            "query_method": "QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses",
+            "query_count": 1,
+            "query_error": null,
+            "termination_requested": true,
+            "termination_succeeded": true,
+            "termination_error": null,
+            "close_succeeded": true,
+            "close_error": null,
+            "cleanup_timeout_seconds": 2,
+            "cleanup_elapsed_seconds": 0.0,
+            "cleanup_timed_out": false
+          },
+          "validation": {
+            "substep": "OWNED_QUERY_JOB",
+            "content_read": true,
+            "content_read_attempted": true,
+            "content_validation_complete": true,
+            "query_process_started": true,
+            "hardlink_exception": true,
+            "observed_at_utc": "2026-10-09T06:33:58.077975+00:00",
+            "bytes": 495616,
+            "link_count": 2,
+            "device": 3264763419,
+            "file_id": 3940649674397796,
+            "identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+            "regular_file": true,
+            "symbolic_link": false,
+            "reparse_point": false,
+            "fixed_path_only": true,
+            "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+            "signature": "CACHED_AUTHENTICODE_VALID",
+            "signature_diagnostic": {
+              "schema": "qf_offline_signature_diagnostic_v2",
+              "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+              "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+              "policy": {
+                "ui": 2,
+                "revoke": 1,
+                "choice": 1,
+                "flags": 12416,
+                "network_revocation": false,
+                "catalog_evaluated": false
+              },
+              "abi": {
+                "pointer_bytes": 8,
+                "long_bytes": 4,
+                "wchar_bytes": 2,
+                "trust_file_bytes": 32,
+                "trust_data_bytes": 88,
+                "trust_catalog_bytes": 72,
+                "catalog_info_bytes": 524,
+                "trust_file_offsets": {
+                  "size": 0,
+                  "path": 8,
+                  "handle": 16,
+                  "subject": 24
+                },
+                "trust_data_offsets": {
+                  "size": 0,
+                  "policy": 8,
+                  "sip": 16,
+                  "ui": 24,
+                  "revoke": 28,
+                  "choice": 32,
+                  "file": 40,
+                  "action": 48,
+                  "state": 56,
+                  "url": 64,
+                  "flags": 72,
+                  "context": 76,
+                  "settings": 80
+                }
+              },
+              "verify": {
+                "long_signed": -2146762496,
+                "hex_u32": "0x800B0100",
+                "symbol_hint": "TRUST_E_NOSIGNATURE",
+                "accepted": false,
+                "last_error_supplementary": -2146762496
+              },
+              "close": {
+                "long_signed": 0,
+                "hex_u32": "0x00000000",
+                "symbol_hint": "ERROR_SUCCESS",
+                "accepted": true,
+                "last_error_supplementary": 0
+              },
+              "state_present_after_verify": true,
+              "signer_error_u32": null,
+              "publisher_allowed": null,
+              "verify_exception_type": null,
+              "close_exception_type": null,
+              "catalog": {
+                "schema": "qf_held_local_catalog_member_v1",
+                "subsystem": "f750e6c3-38ee-11d1-85e5-00c04fc295ee",
+                "hash_algorithm": "SHA256",
+                "member_hash_native_read_attempted": true,
+                "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+                "member_hash_after": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+                "member_tag": "AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1",
+                "installed_store_enumeration_only": true,
+                "candidate_limit": 1,
+                "catalog_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                "catalog_identity": [
+                  3264763419,
+                  589824,
+                  410254,
+                  232893,
+                  3,
+                  [
+                    3771734813,
+                    31282728
+                  ],
+                  32
+                ],
+                "catalog_acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+                "catalog_path_observation": {
+                  "schema": "qf_catalog_info_path_observation_v2",
+                  "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+                  "captured_before_validation": true,
+                  "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                  "raw_path_type": "str",
+                  "characters": 152,
+                  "utf16_code_units": 152,
+                  "raw_path_truncated": false,
+                  "capture_character_limit": 1024,
+                  "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+                  "predicates": {
+                    "is_string": true,
+                    "length_lt_260": true,
+                    "no_nul": true,
+                    "canonical_spelling_unchanged": true,
+                    "parent_is_exact_installed_subsystem": true,
+                    "filename_matches_cat_rule": true,
+                    "filename_has_no_dot_dot": true
+                  },
+                  "first_failed_predicate": null,
+                  "diagnostic_only_not_authorization": true,
+                  "path_or_catalog_body_opened_by_observer": false
+                },
+                "catalog_raw_sha256": "4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161",
+                "catalog_raw_size_bytes": 232893,
+                "catalog_file_trust": {
+                  "schema": "qf_offline_signature_diagnostic_v2",
+                  "fixed_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+                  "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                  "policy": {
+                    "ui": 2,
+                    "revoke": 1,
+                    "choice": 1,
+                    "flags": 12416,
+                    "network_revocation": false,
+                    "catalog_evaluated": false
+                  },
+                  "abi": {
+                    "pointer_bytes": 8,
+                    "long_bytes": 4,
+                    "wchar_bytes": 2,
+                    "trust_file_bytes": 32,
+                    "trust_data_bytes": 88,
+                    "trust_catalog_bytes": 72,
+                    "catalog_info_bytes": 524,
+                    "trust_file_offsets": {
+                      "size": 0,
+                      "path": 8,
+                      "handle": 16,
+                      "subject": 24
+                    },
+                    "trust_data_offsets": {
+                      "size": 0,
+                      "policy": 8,
+                      "sip": 16,
+                      "ui": 24,
+                      "revoke": 28,
+                      "choice": 32,
+                      "file": 40,
+                      "action": 48,
+                      "state": 56,
+                      "url": 64,
+                      "flags": 72,
+                      "context": 76,
+                      "settings": 80
+                    }
+                  },
+                  "verify": {
+                    "long_signed": 0,
+                    "hex_u32": "0x00000000",
+                    "symbol_hint": "ERROR_SUCCESS",
+                    "accepted": true,
+                    "last_error_supplementary": 0
+                  },
+                  "close": {
+                    "long_signed": 0,
+                    "hex_u32": "0x00000000",
+                    "symbol_hint": "ERROR_SUCCESS",
+                    "accepted": true,
+                    "last_error_supplementary": 0
+                  },
+                  "state_present_after_verify": true,
+                  "signer_error_u32": 0,
+                  "publisher_allowed": true,
+                  "verify_exception_type": null,
+                  "close_exception_type": null
+                },
+                "catalog_member_trust": {
+                  "schema": "qf_offline_signature_diagnostic_v2",
+                  "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+                  "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+                  "policy": {
+                    "ui": 2,
+                    "revoke": 1,
+                    "choice": 2,
+                    "flags": 12416,
+                    "network_revocation": false,
+                    "catalog_evaluated": true
+                  },
+                  "abi": {
+                    "pointer_bytes": 8,
+                    "long_bytes": 4,
+                    "wchar_bytes": 2,
+                    "trust_file_bytes": 32,
+                    "trust_data_bytes": 88,
+                    "trust_catalog_bytes": 72,
+                    "catalog_info_bytes": 524,
+                    "trust_file_offsets": {
+                      "size": 0,
+                      "path": 8,
+                      "handle": 16,
+                      "subject": 24
+                    },
+                    "trust_data_offsets": {
+                      "size": 0,
+                      "policy": 8,
+                      "sip": 16,
+                      "ui": 24,
+                      "revoke": 28,
+                      "choice": 32,
+                      "file": 40,
+                      "action": 48,
+                      "state": 56,
+                      "url": 64,
+                      "flags": 72,
+                      "context": 76,
+                      "settings": 80
+                    }
+                  },
+                  "verify": {
+                    "long_signed": 0,
+                    "hex_u32": "0x00000000",
+                    "symbol_hint": "ERROR_SUCCESS",
+                    "accepted": true,
+                    "last_error_supplementary": 0
+                  },
+                  "close": {
+                    "long_signed": 0,
+                    "hex_u32": "0x00000000",
+                    "symbol_hint": "ERROR_SUCCESS",
+                    "accepted": true,
+                    "last_error_supplementary": 0
+                  },
+                  "state_present_after_verify": true,
+                  "signer_error_u32": 0,
+                  "publisher_allowed": true,
+                  "verify_exception_type": null,
+                  "close_exception_type": null
+                },
+                "api_calls": [
+                  {
+                    "stage": "acquire",
+                    "nonzero": true,
+                    "last_error_supplementary": 0
+                  },
+                  {
+                    "stage": "hash",
+                    "nonzero": true,
+                    "last_error_supplementary": 122
+                  },
+                  {
+                    "stage": "hash",
+                    "nonzero": true,
+                    "last_error_supplementary": 0
+                  },
+                  {
+                    "stage": "enumerate",
+                    "nonzero": true,
+                    "last_error_supplementary": 0
+                  },
+                  {
+                    "stage": "info",
+                    "nonzero": true,
+                    "last_error_supplementary": 0
+                  },
+                  {
+                    "stage": "hash",
+                    "nonzero": true,
+                    "last_error_supplementary": 122
+                  },
+                  {
+                    "stage": "hash",
+                    "nonzero": true,
+                    "last_error_supplementary": 0
+                  }
+                ],
+                "api_exception": null,
+                "cleanup_errors": [],
+                "admin_released": true,
+                "catalog_context_released": true,
+                "native_checks_returned_zero": true
+              },
+              "catalog_evaluated": true,
+              "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER"
+            },
+            "held_file_identity": [
+              3264763419,
+              917504,
+              448612,
+              495616,
+              2,
+              [
+                1916956371,
+                31277047
+              ],
+              32
+            ],
+            "acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+            "handles_closed": null,
+            "cleanup_errors": [],
+            "content_read_basis": "RAW_SHA256_AFTER_VERIFIED_SIGNATURE",
+            "raw_content_exported": false,
+            "acl_observation": {
+              "schema": "qf_fixed_held_acl_observation_v1",
+              "diagnostic_only_not_authorization": true,
+              "held_handle_observed": true,
+              "object_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+              "directory": false,
+              "stage": "HELD_RECHECK",
+              "identity_basis": "LAST_HELD_RECORD",
+              "identity": [
+                3264763419,
+                589824,
+                410254,
+                232893,
+                3,
+                [
+                  3771734813,
+                  31282728
+                ],
+                32
+              ],
+              "state": "ACCEPTED",
+              "owner_sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+              "first_rejected_ace": null,
+              "object_role": "CATALOG_FILE",
+              "native_phase": "POLICY",
+              "policy_checked": true,
+              "get_security_info_return_u32": 0,
+              "dacl_present": true,
+              "acl_size_bytes": 164,
+              "ace_count": 6,
+              "current_ace_index": null,
+              "current_ace": null,
+              "sid_conversion": {
+                "called": true,
+                "returned_nonzero": true,
+                "last_error_supplementary": 0
+              },
+              "get_ace_returned_nonzero": true,
+              "get_ace_last_error_supplementary": 0,
+              "owner_sid_truncated": false,
+              "owner_trusted": true,
+              "acl_policy": "NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2",
+              "cryptsvc_writer_bound": false
+            },
+            "acl_failure": null,
+            "acl_observation_count": 82,
+            "acl_diagnostic_errors": [],
+            "publisher": "Microsoft Windows",
+            "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
+            "acl_policy": "TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2",
+            "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER",
+            "native_member_hash_read_attempted": true
+          },
+          "returncode": 0,
+          "finished_at_utc": "2026-10-09T06:34:05.183032+00:00",
+          "stdout_bytes": 892,
+          "stderr_bytes": 0,
+          "raw_stdout_returned": false,
+          "raw_stderr_returned": false
+        },
+        "powershell_sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+        "snapshot": {
+          "capability": {
+            "name": "OpenSSH.Server~~~~0.0.1.0",
+            "installation_state": "NotPresent",
+            "state": "OBSERVED"
+          },
+          "services": [
+            {
+              "executable": null,
+              "startup": null,
+              "state": "MISSING",
+              "name": "Tailscale",
+              "status": null
+            },
+            {
+              "executable": null,
+              "startup": null,
+              "state": "MISSING",
+              "name": "sshd",
+              "status": null
+            }
+          ],
+          "schema": "qf_windows_private_preflight_snapshot_v1",
+          "tailscale": {
+            "status_state": "QUERY_UNAVAILABLE",
+            "executable": {
+              "state": "MISSING",
+              "path": "C:\\Program Files\\Tailscale\\tailscale.exe"
+            },
+            "version_state": "QUERY_UNAVAILABLE",
+            "state": "MISSING",
+            "current": {
+              "Online": null,
+              "TailscaleIPs": [],
+              "Version": null,
+              "BackendState": null,
+              "HostName": null
+            }
+          },
+          "user": {
+            "administrator_direct_member": true,
+            "name": "v1784",
+            "membership_state": "OBSERVED",
+            "enabled": true,
+            "state": "OBSERVED",
+            "sid": "S-1-5-21-1699619911-1929483567-3757661427-1001"
+          },
+          "adapters": {
+            "rows": [],
+            "state": "OBSERVED"
+          },
+          "listeners": {
+            "state": "QUERY_UNAVAILABLE",
+            "rows": []
+          }
+        },
+        "interactive_sessions": {
+          "state": "OBSERVED",
+          "rows": [
+            {
+              "session_id": 1,
+              "state": "Active",
+              "local_account_match": true
+            }
+          ],
+          "identity_basis": "WTS_USERNAME_AND_NATIVE_LOCAL_COMPUTER_DOMAIN",
+          "directory_existence_is_login": false,
+          "local_login_verified": true
+        },
+        "profile_directory": {
+          "path": "C:\\Users\\v1784",
+          "exists": true,
+          "existence_is_local_account_or_login_proof": false
+        },
+        "ssh_key_metadata": [
+          {
+            "role": "user_authorized_keys",
+            "path": "C:\\Users\\v1784\\.ssh\\authorized_keys",
+            "content_read": false,
+            "state": "MISSING"
+          },
+          {
+            "role": "administrators_authorized_keys",
+            "path": "C:\\ProgramData\\ssh\\administrators_authorized_keys",
+            "content_read": false,
+            "state": "MISSING"
+          },
+          {
+            "role": "host_ed25519_public",
+            "path": "C:\\ProgramData\\ssh\\ssh_host_ed25519_key.pub",
+            "content_read": false,
+            "state": "MISSING"
+          },
+          {
+            "role": "host_ed25519_private_metadata_only",
+            "path": "C:\\ProgramData\\ssh\\ssh_host_ed25519_key",
+            "content_read": false,
+            "state": "MISSING"
+          }
+        ],
+        "scope_complete": false,
+        "administrator_membership_semantics": "DIRECT_LOCAL_GROUP_MEMBER_ONLY_NOT_SYSTEM_WORKER_PRIVILEGE",
+        "listener_scope": "LOCAL_LISTENERS_PORT_22_NO_REMOTE_CONNECTIONS",
+        "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+        "worker_version": "1.1.23.163",
+        "source_sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+        "engine_started": false,
+        "economic_rerun": false,
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "task_type": "worker_system_observability",
+        "node_id": "local-01",
+        "created_at": "2026-10-09T06:34:05.257080+00:00",
+        "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\worker_system_observability_local-01_20261009T063405Z.json",
+        "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+        "failure_reason": "",
+        "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+        "next_action": "continue_without_human",
+        "resource_request": "",
+        "can_continue_without_human": true,
+        "needs_codex": false,
+        "needs_master_resource": false,
+        "five_dimension_score": {
+          "profit_relevance": 2,
+          "efficiency": 4,
+          "stability": 4,
+          "evidence_quality": 4,
+          "evolution_gain": 4
+        }
+      }
+    },
+    {
+      "stored_as": "2026-10-09T06-34-30_local-01_current_task_terminal_release_qf-ft-upgrade-capacity-20261007-windows-private-preflight-010_7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548.json",
+      "declared_sha256": "7539755a2282341dc554300421e63de7241c5b28c55962a261740c310ebaa548",
+      "index_commit": 6735,
+      "readback": "MATCHED",
+      "bytes": 1554,
+      "raw_utf8": "{\n  \"release_id\": \"b27e0eba0758\",\n  \"reason\": \"current_task qf-ft-upgrade-capacity-20261007-windows-private-preflight-010 points to task already backed by result; release stale heartbeat residual and skip worker_state_reset\",\n  \"current_task\": \"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\n  \"current_task_type\": \"worker_system_observability\",\n  \"current_task_status\": \"completed\",\n  \"age_seconds\": 33.027035,\n  \"threshold_seconds\": 600,\n  \"result_after_start\": true,\n  \"evidence_after_start\": true,\n  \"latest_result_time\": \"2026-10-09T06:34:25.047706+00:00\",\n  \"latest_evidence_time\": \"2026-10-09T06:34:06.896330+00:00\",\n  \"completion_truth\": {\n    \"release_current_task\": true,\n    \"truth_source\": \"result\",\n    \"release_status\": \"completed\",\n    \"task_status\": \"completed\",\n    \"result_status\": \"success\",\n    \"result_timestamp\": \"2026-10-09T06:34:25.047706+00:00\",\n    \"evidence_timestamp\": \"2026-10-09T06:34:06.896330+00:00\",\n    \"has_result\": true,\n    \"has_evidence\": true\n  },\n  \"heartbeat_ok\": true,\n  \"process_visibility\": \"hub_cannot_inspect_local_child_process; release only when result/evidence truth or idempotent install residual proves reset is unnecessary\",\n  \"stale_current_task_recovered\": false,\n  \"current_task_terminal_released\": true,\n  \"can_claim_task\": true,\n  \"event\": \"current_task_terminal_release\",\n  \"node_id\": \"local-01\",\n  \"task_id\": \"qf-ft-upgrade-capacity-20261007-windows-private-preflight-010\",\n  \"created_at\": \"2026-10-09T06:34:30.304553+00:00\",\n  \"evidence_type\": \"current_task_terminal_release\"\n}",
+      "payload": {
+        "release_id": "b27e0eba0758",
+        "reason": "current_task qf-ft-upgrade-capacity-20261007-windows-private-preflight-010 points to task already backed by result; release stale heartbeat residual and skip worker_state_reset",
+        "current_task": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "current_task_type": "worker_system_observability",
+        "current_task_status": "completed",
+        "age_seconds": 33.027035,
+        "threshold_seconds": 600,
+        "result_after_start": true,
+        "evidence_after_start": true,
+        "latest_result_time": "2026-10-09T06:34:25.047706+00:00",
+        "latest_evidence_time": "2026-10-09T06:34:06.896330+00:00",
+        "completion_truth": {
+          "release_current_task": true,
+          "truth_source": "result",
+          "release_status": "completed",
+          "task_status": "completed",
+          "result_status": "success",
+          "result_timestamp": "2026-10-09T06:34:25.047706+00:00",
+          "evidence_timestamp": "2026-10-09T06:34:06.896330+00:00",
+          "has_result": true,
+          "has_evidence": true
+        },
+        "heartbeat_ok": true,
+        "process_visibility": "hub_cannot_inspect_local_child_process; release only when result/evidence truth or idempotent install residual proves reset is unnecessary",
+        "stale_current_task_recovered": false,
+        "current_task_terminal_released": true,
+        "can_claim_task": true,
+        "event": "current_task_terminal_release",
+        "node_id": "local-01",
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+        "created_at": "2026-10-09T06:34:30.304553+00:00",
+        "evidence_type": "current_task_terminal_release"
+      }
+    }
+  ],
+  "reconciliation": "EXACT010_INGEST_FOUND",
+  "no_redispatch_authorized": true,
+  "job_terminal_is_not_internal_preflight_success": true,
+  "long_diagnostics": "Raw UTF-8 reports and projection bytes preserved; no LONG/HRESULT reinterpretation",
+  "production_writes": false,
+  "new_tasks": 0,
+  "worker_observation": {
+    "timestamp": "2026-10-09T06:34:38.162867+00:00",
+    "last_seen": "2026-10-09T06:34:09.217097+00:00",
+    "worker_version": "1.1.23.163",
+    "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+    "runtime_source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+    "worker_generation": "bea6c70bf0624d63baadb3d0e799a812",
+    "current_task": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+    "current_claim_id": "a3bbc2b961164bba84286512031084fa",
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 9972
+  }
+}

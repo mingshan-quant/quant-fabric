@@ -1,0 +1,14 @@
+{
+  "baseline": "../worker162-candidate",
+  "version": "1.1.23.162",
+  "pins": {
+    "zip": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+    "manifest": "d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c",
+    "publisher": "679a772e2a5375fc3fd1e23d2cd33ad385578e56029313e822ae59697e3a0010",
+    "private": "93363c3fd4ecc03695938a71a709698d5010640a9bf32efcefe67377a35fe8ca",
+    "runner": "22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447"
+  },
+  "restore_policy": "Main only; preserve active/new data. Use original publication journal and exact preimage CAS; no automatic rollback or replay.",
+  "production_not_touched": true,
+  "old_native009_terminal_preserved": true
+}

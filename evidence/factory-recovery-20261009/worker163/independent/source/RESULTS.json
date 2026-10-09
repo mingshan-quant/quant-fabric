@@ -1,0 +1,109 @@
+{
+  "schema": "r8_independent_source_review_v1",
+  "verdict": "LIMITED_GO_NATIVE_SELECTED_THREE_OBJECT_CATALOG_CUSTODY_SOURCE",
+  "reviewer_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "completed_utc": "2026-10-09T06:16:39.926648+00:00",
+  "metadata_commit": "686b1d2ca390468c8def696d9d54223b873f24de",
+  "payload_commit": "deddd3ee2ad741523b83f7d01754f191c19ee4a2",
+  "manifest_sha256": "210d3d2bfddc06fe1ecefb541cd20dae066edefdbc3bdadd70020d2ad4b5718a",
+  "namespace": "evidence/windows-catalog-chain-r8-20261009",
+  "source_sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "necessary_source_repairs": [],
+  "payload_files": 25,
+  "payload_bytes": 213507,
+  "metadata_files": 2,
+  "official_manifest_verified": true,
+  "runtime_fixture_closure_verified": true,
+  "runtime_closure": [
+    {
+      "name": "qf_harness_maintenance.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_harness_maintenance.py",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_harness_maintenance.py",
+      "original_sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_process_scope.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_process_scope.py",
+      "original_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_system_executable_custody.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_system_executable_custody.py",
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "size_bytes": 42481,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_system_executable_custody.py",
+      "original_sha256": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951",
+      "byte_changed": true
+    },
+    {
+      "name": "qf_windows_private_maintenance.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "size_bytes": 37778,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "original_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_worker_lifecycle.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "original_sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "byte_changed": false
+    }
+  ],
+  "independent_tests": {
+    "tests": 11,
+    "passed": true,
+    "failures": 0,
+    "errors": 0,
+    "audit_denials": [],
+    "network_calls": 0,
+    "tasks": 0,
+    "native_Windows": false,
+    "source_sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+    "host_wchar_bytes": 4
+  },
+  "author_replay": {
+    "tests": 16,
+    "passed": true,
+    "failures": 0,
+    "errors": 0,
+    "audit_denials": [],
+    "classification": "AUTHOR_TESTS_REPLAY_NOT_INDEPENDENT_CASES",
+    "AST_compatibility": "show_empty=True on3.13 matches Cloud3.12 dump format; no source or pins changed",
+    "native_Windows": false
+  },
+  "TRUSTED_WRITE_and_other_module_assignments_unchanged": true,
+  "review_sha256": "7e2efaae7dff3a20d16234fc10bf5434bee4d7937d1ffd33bef541aa5b8e783b",
+  "metadata_verification_sha256": "aa30e8250ea4a8be2c29e85ac52242bacacaebe16187c03ec18e9a8818684228",
+  "package_qualification": false,
+  "invocation_qualification": false,
+  "native_qualification": "NOT_RUN",
+  "old008_009_replayed": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "financial_authorization_changed": false,
+  "production_writes": false,
+  "network_provider_paid_calls": 0,
+  "integration_caution": "Cloud private helper5ce13 is historical closure, not current162 helper93363; future package must preserve current helper plus necessary version/task adaptation",
+  "unproved": [
+    "Actual Windows same-handle three-object identity and CryptSvc name mapping",
+    "Actual catalog file/member cache-only trust, publishers and final rechecks",
+    "Actual new package/caller/task/query/cleanup",
+    "Private channel qualification"
+  ],
+  "scope_limit": "Code/trust-policy engineering only; no package/native/governance acceptance"
+}

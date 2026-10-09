@@ -1,0 +1,12 @@
+{
+  "tests": 11,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "audit_denials": [],
+  "network_calls": 0,
+  "tasks": 0,
+  "native_Windows": false,
+  "source_sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+  "host_wchar_bytes": 4
+}

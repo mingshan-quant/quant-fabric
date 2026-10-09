@@ -1,0 +1,8 @@
+{
+  "path_relative_to_run": "worker163-independent-review/source/RESULTS.json",
+  "sha256": "df1fa3adec45759e6655326363f7b8c354d590771b243a6823289422d221be48",
+  "review_sha256": "7e2efaae7dff3a20d16234fc10bf5434bee4d7937d1ffd33bef541aa5b8e783b",
+  "verdict": "LIMITED_GO_NATIVE_SELECTED_THREE_OBJECT_CATALOG_CUSTODY_SOURCE",
+  "package_qualification": false,
+  "invocation_qualification": false
+}

@@ -1,0 +1,22 @@
+{
+  "metadata_commit": "686b1d2ca390468c8def696d9d54223b873f24de",
+  "payload_commit": "deddd3ee2ad741523b83f7d01754f191c19ee4a2",
+  "manifest_sha256": "210d3d2bfddc06fe1ecefb541cd20dae066edefdbc3bdadd70020d2ad4b5718a",
+  "payload_files": 25,
+  "payload_bytes": 213507,
+  "metadata_files": {
+    "delivery-definition.json": {
+      "sha256": "210d3d2bfddc06fe1ecefb541cd20dae066edefdbc3bdadd70020d2ad4b5718a",
+      "bytes": 12730
+    },
+    "REMOTE_READBACK.json": {
+      "sha256": "4b25dae337829ed5dd8b93e54e0423acf372e855e5352755ba8d46487c59996a",
+      "bytes": 11212
+    }
+  },
+  "namespace_total_files": 27,
+  "all_content_size_and_git_blob_match": true,
+  "payload_unchanged_in_metadata_commit": true,
+  "runtime_closure_verified": true,
+  "package_or_native_qualification": false
+}

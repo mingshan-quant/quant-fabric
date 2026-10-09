@@ -1,0 +1,43 @@
+{
+  "schema": "qf_worker163_candidate_v1",
+  "phase": "BUILT_NOT_PACKAGE_REVIEWED_NOT_PUBLISHED",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+  "manifest_sha256": "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c",
+  "publisher_sha256": "fab153c9f710eb38d08ec9d2195dc1259cd691bca6898af63a0ace396a8f67f9",
+  "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+  "baseline_package_sha256": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+  "baseline_manifest_sha256": "d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c",
+  "baseline_publisher_sha256": "679a772e2a5375fc3fd1e23d2cd33ad385578e56029313e822ae59697e3a0010",
+  "cloud_metadata_commit": "686b1d2ca390468c8def696d9d54223b873f24de",
+  "cloud_payload_commit": "deddd3ee2ad741523b83f7d01754f191c19ee4a2",
+  "cloud_definition_sha256": "210d3d2bfddc06fe1ecefb541cd20dae066edefdbc3bdadd70020d2ad4b5718a",
+  "source_review_sha256": "df1fa3adec45759e6655326363f7b8c354d590771b243a6823289422d221be48",
+  "source_pins": {
+    "local_worker_client.py": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "qf_system_executable_custody.py": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+    "qf_windows_private_maintenance.py": "3e78672c575d381bd14f6a5279afb64f619b7bf6d954497b595f7f5f1cd75603",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "files": 72,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "preserved_files": 69,
+  "payload": {
+    "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010.json",
+    "sha256": "91881c9b89b2c9b4bba76749a1b12ce2989d3c9f34d9dbd2812434c4edba6628"
+  },
+  "cloud_private_helper_not_deployed": true,
+  "actual_private162_sha256": "93363c3fd4ecc03695938a71a709698d5010640a9bf32efcefe67377a35fe8ca",
+  "cloud_historical_private_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+  "publisher_owner": "Main",
+  "native_qualification": false,
+  "publication_executed": false,
+  "task_dispatches": 0,
+  "model_calls": 0,
+  "new_fees": 0,
+  "research_grant": false
+}

@@ -1,0 +1,927 @@
+{
+  "contract": "qf-windows-private-preflight-20261009-v10",
+  "status_ok": true,
+  "phase": "PREFLIGHT_OBSERVED_NOT_CHANNEL_OR_CHANGE_QUALIFICATION",
+  "read_only": true,
+  "no_model_call": true,
+  "research_only": true,
+  "trading_forbidden": true,
+  "max_seconds": 90,
+  "legacy_fallthrough_allowed": false,
+  "state_mutations_requested": false,
+  "own_files_written": false,
+  "private_key_content_read": false,
+  "tailscale_state_or_authkey_files_read": false,
+  "tailscale_login_invoked": false,
+  "windows_tailscale_login_qualified": false,
+  "private_channel_qualified": false,
+  "channel_state": "NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION",
+  "install_invoked": false,
+  "service_firewall_or_driver_change": false,
+  "result_accepted": false,
+  "root_scope": "OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY",
+  "network_sandbox": "NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY",
+  "failure_stage": null,
+  "package_manifest_identity": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+  "worker_token_sid": "S-1-5-18",
+  "claim_id_sha256": "1c48ee57d3f5a7ea81bb5257d3ac642881496845e1ad5ce16747ef477ae4ce7d",
+  "generation_sha256": "73cd8022cea386de7ace92061d376ceb1f4dbcc7df55cb0f1b931f74a72b8510",
+  "system_executable_custody": {
+    "identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+    "fixed_path_only": true,
+    "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+    "content_read": true,
+    "content_read_attempted": true,
+    "signature": "CACHED_AUTHENTICODE_VALID",
+    "signature_diagnostic": {
+      "schema": "qf_offline_signature_diagnostic_v2",
+      "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+      "policy": {
+        "ui": 2,
+        "revoke": 1,
+        "choice": 1,
+        "flags": 12416,
+        "network_revocation": false,
+        "catalog_evaluated": false
+      },
+      "abi": {
+        "pointer_bytes": 8,
+        "long_bytes": 4,
+        "wchar_bytes": 2,
+        "trust_file_bytes": 32,
+        "trust_data_bytes": 88,
+        "trust_catalog_bytes": 72,
+        "catalog_info_bytes": 524,
+        "trust_file_offsets": {
+          "size": 0,
+          "path": 8,
+          "handle": 16,
+          "subject": 24
+        },
+        "trust_data_offsets": {
+          "size": 0,
+          "policy": 8,
+          "sip": 16,
+          "ui": 24,
+          "revoke": 28,
+          "choice": 32,
+          "file": 40,
+          "action": 48,
+          "state": 56,
+          "url": 64,
+          "flags": 72,
+          "context": 76,
+          "settings": 80
+        }
+      },
+      "verify": {
+        "long_signed": -2146762496,
+        "hex_u32": "0x800B0100",
+        "symbol_hint": "TRUST_E_NOSIGNATURE",
+        "accepted": false,
+        "last_error_supplementary": -2146762496
+      },
+      "close": {
+        "long_signed": 0,
+        "hex_u32": "0x00000000",
+        "symbol_hint": "ERROR_SUCCESS",
+        "accepted": true,
+        "last_error_supplementary": 0
+      },
+      "state_present_after_verify": true,
+      "signer_error_u32": null,
+      "publisher_allowed": null,
+      "verify_exception_type": null,
+      "close_exception_type": null,
+      "catalog": {
+        "schema": "qf_held_local_catalog_member_v1",
+        "subsystem": "f750e6c3-38ee-11d1-85e5-00c04fc295ee",
+        "hash_algorithm": "SHA256",
+        "member_hash_native_read_attempted": true,
+        "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+        "member_hash_after": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+        "member_tag": "AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1",
+        "installed_store_enumeration_only": true,
+        "candidate_limit": 1,
+        "catalog_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+        "catalog_identity": [
+          3264763419,
+          589824,
+          410254,
+          232893,
+          3,
+          [
+            3771734813,
+            31282728
+          ],
+          32
+        ],
+        "catalog_acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+        "catalog_path_observation": {
+          "schema": "qf_catalog_info_path_observation_v2",
+          "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+          "captured_before_validation": true,
+          "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+          "raw_path_type": "str",
+          "characters": 152,
+          "utf16_code_units": 152,
+          "raw_path_truncated": false,
+          "capture_character_limit": 1024,
+          "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+          "predicates": {
+            "is_string": true,
+            "length_lt_260": true,
+            "no_nul": true,
+            "canonical_spelling_unchanged": true,
+            "parent_is_exact_installed_subsystem": true,
+            "filename_matches_cat_rule": true,
+            "filename_has_no_dot_dot": true
+          },
+          "first_failed_predicate": null,
+          "diagnostic_only_not_authorization": true,
+          "path_or_catalog_body_opened_by_observer": false
+        },
+        "catalog_raw_sha256": "4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161",
+        "catalog_raw_size_bytes": 232893,
+        "catalog_file_trust": {
+          "schema": "qf_offline_signature_diagnostic_v2",
+          "fixed_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+          "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+          "policy": {
+            "ui": 2,
+            "revoke": 1,
+            "choice": 1,
+            "flags": 12416,
+            "network_revocation": false,
+            "catalog_evaluated": false
+          },
+          "abi": {
+            "pointer_bytes": 8,
+            "long_bytes": 4,
+            "wchar_bytes": 2,
+            "trust_file_bytes": 32,
+            "trust_data_bytes": 88,
+            "trust_catalog_bytes": 72,
+            "catalog_info_bytes": 524,
+            "trust_file_offsets": {
+              "size": 0,
+              "path": 8,
+              "handle": 16,
+              "subject": 24
+            },
+            "trust_data_offsets": {
+              "size": 0,
+              "policy": 8,
+              "sip": 16,
+              "ui": 24,
+              "revoke": 28,
+              "choice": 32,
+              "file": 40,
+              "action": 48,
+              "state": 56,
+              "url": 64,
+              "flags": 72,
+              "context": 76,
+              "settings": 80
+            }
+          },
+          "verify": {
+            "long_signed": 0,
+            "hex_u32": "0x00000000",
+            "symbol_hint": "ERROR_SUCCESS",
+            "accepted": true,
+            "last_error_supplementary": 0
+          },
+          "close": {
+            "long_signed": 0,
+            "hex_u32": "0x00000000",
+            "symbol_hint": "ERROR_SUCCESS",
+            "accepted": true,
+            "last_error_supplementary": 0
+          },
+          "state_present_after_verify": true,
+          "signer_error_u32": 0,
+          "publisher_allowed": true,
+          "verify_exception_type": null,
+          "close_exception_type": null
+        },
+        "catalog_member_trust": {
+          "schema": "qf_offline_signature_diagnostic_v2",
+          "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+          "policy": {
+            "ui": 2,
+            "revoke": 1,
+            "choice": 2,
+            "flags": 12416,
+            "network_revocation": false,
+            "catalog_evaluated": true
+          },
+          "abi": {
+            "pointer_bytes": 8,
+            "long_bytes": 4,
+            "wchar_bytes": 2,
+            "trust_file_bytes": 32,
+            "trust_data_bytes": 88,
+            "trust_catalog_bytes": 72,
+            "catalog_info_bytes": 524,
+            "trust_file_offsets": {
+              "size": 0,
+              "path": 8,
+              "handle": 16,
+              "subject": 24
+            },
+            "trust_data_offsets": {
+              "size": 0,
+              "policy": 8,
+              "sip": 16,
+              "ui": 24,
+              "revoke": 28,
+              "choice": 32,
+              "file": 40,
+              "action": 48,
+              "state": 56,
+              "url": 64,
+              "flags": 72,
+              "context": 76,
+              "settings": 80
+            }
+          },
+          "verify": {
+            "long_signed": 0,
+            "hex_u32": "0x00000000",
+            "symbol_hint": "ERROR_SUCCESS",
+            "accepted": true,
+            "last_error_supplementary": 0
+          },
+          "close": {
+            "long_signed": 0,
+            "hex_u32": "0x00000000",
+            "symbol_hint": "ERROR_SUCCESS",
+            "accepted": true,
+            "last_error_supplementary": 0
+          },
+          "state_present_after_verify": true,
+          "signer_error_u32": 0,
+          "publisher_allowed": true,
+          "verify_exception_type": null,
+          "close_exception_type": null
+        },
+        "api_calls": [
+          {
+            "stage": "acquire",
+            "nonzero": true,
+            "last_error_supplementary": 0
+          },
+          {
+            "stage": "hash",
+            "nonzero": true,
+            "last_error_supplementary": 122
+          },
+          {
+            "stage": "hash",
+            "nonzero": true,
+            "last_error_supplementary": 0
+          },
+          {
+            "stage": "enumerate",
+            "nonzero": true,
+            "last_error_supplementary": 0
+          },
+          {
+            "stage": "info",
+            "nonzero": true,
+            "last_error_supplementary": 0
+          },
+          {
+            "stage": "hash",
+            "nonzero": true,
+            "last_error_supplementary": 122
+          },
+          {
+            "stage": "hash",
+            "nonzero": true,
+            "last_error_supplementary": 0
+          }
+        ],
+        "api_exception": null,
+        "cleanup_errors": [],
+        "admin_released": true,
+        "catalog_context_released": true,
+        "native_checks_returned_zero": true
+      },
+      "catalog_evaluated": true,
+      "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER"
+    },
+    "held_file_identity": [
+      3264763419,
+      917504,
+      448612,
+      495616,
+      2,
+      [
+        1916956371,
+        31277047
+      ],
+      32
+    ],
+    "acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+    "handles_closed": true,
+    "cleanup_errors": [],
+    "content_read_basis": "RAW_SHA256_AFTER_VERIFIED_SIGNATURE",
+    "raw_content_exported": false,
+    "acl_observation": {
+      "schema": "qf_fixed_held_acl_observation_v1",
+      "diagnostic_only_not_authorization": true,
+      "held_handle_observed": true,
+      "object_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+      "directory": false,
+      "stage": "HELD_RECHECK",
+      "identity_basis": "LAST_HELD_RECORD",
+      "identity": [
+        3264763419,
+        589824,
+        410254,
+        232893,
+        3,
+        [
+          3771734813,
+          31282728
+        ],
+        32
+      ],
+      "state": "ACCEPTED",
+      "owner_sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+      "first_rejected_ace": null,
+      "object_role": "CATALOG_FILE",
+      "native_phase": "POLICY",
+      "policy_checked": true,
+      "get_security_info_return_u32": 0,
+      "dacl_present": true,
+      "acl_size_bytes": 164,
+      "ace_count": 6,
+      "current_ace_index": null,
+      "current_ace": null,
+      "sid_conversion": {
+        "called": true,
+        "returned_nonzero": true,
+        "last_error_supplementary": 0
+      },
+      "get_ace_returned_nonzero": true,
+      "get_ace_last_error_supplementary": 0,
+      "owner_sid_truncated": false,
+      "owner_trusted": true,
+      "acl_policy": "NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2",
+      "cryptsvc_writer_bound": false
+    },
+    "acl_failure": null,
+    "acl_observation_count": 130,
+    "acl_diagnostic_errors": [],
+    "bytes": 495616,
+    "link_count": 2,
+    "publisher": "Microsoft Windows",
+    "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
+    "acl_policy": "TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2",
+    "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER",
+    "native_member_hash_read_attempted": true
+  },
+  "query_run": {
+    "executable": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "script_sha256": "3f98ad75cc4c1e9bdad30c060cfd83ca00f27a6f4cb0160c99f43541a3e62838",
+    "started_at_utc": "2026-10-09T06:33:58.093802+00:00",
+    "pid": 13244,
+    "window": "CREATE_NO_WINDOW",
+    "shell": false,
+    "first_cause": null,
+    "cleanup_errors": [],
+    "whole_job": {
+      "schema": "qf_process_scope_exit_v1",
+      "platform": "windows_job",
+      "status": "CONFIRMED",
+      "tree_exit_confirmed": true,
+      "containment_established": true,
+      "root_returncode": 0,
+      "root_exit_confirmed": true,
+      "active_processes": 0,
+      "query_method": "QueryInformationJobObject:JobObjectBasicAccountingInformation.ActiveProcesses",
+      "query_count": 1,
+      "query_error": null,
+      "termination_requested": true,
+      "termination_succeeded": true,
+      "termination_error": null,
+      "close_succeeded": true,
+      "close_error": null,
+      "cleanup_timeout_seconds": 2,
+      "cleanup_elapsed_seconds": 0.0,
+      "cleanup_timed_out": false
+    },
+    "validation": {
+      "substep": "OWNED_QUERY_JOB",
+      "content_read": true,
+      "content_read_attempted": true,
+      "content_validation_complete": true,
+      "query_process_started": true,
+      "hardlink_exception": true,
+      "observed_at_utc": "2026-10-09T06:33:58.077975+00:00",
+      "bytes": 495616,
+      "link_count": 2,
+      "device": 3264763419,
+      "file_id": 3940649674397796,
+      "identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+      "regular_file": true,
+      "symbolic_link": false,
+      "reparse_point": false,
+      "fixed_path_only": true,
+      "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+      "signature": "CACHED_AUTHENTICODE_VALID",
+      "signature_diagnostic": {
+        "schema": "qf_offline_signature_diagnostic_v2",
+        "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+        "policy": {
+          "ui": 2,
+          "revoke": 1,
+          "choice": 1,
+          "flags": 12416,
+          "network_revocation": false,
+          "catalog_evaluated": false
+        },
+        "abi": {
+          "pointer_bytes": 8,
+          "long_bytes": 4,
+          "wchar_bytes": 2,
+          "trust_file_bytes": 32,
+          "trust_data_bytes": 88,
+          "trust_catalog_bytes": 72,
+          "catalog_info_bytes": 524,
+          "trust_file_offsets": {
+            "size": 0,
+            "path": 8,
+            "handle": 16,
+            "subject": 24
+          },
+          "trust_data_offsets": {
+            "size": 0,
+            "policy": 8,
+            "sip": 16,
+            "ui": 24,
+            "revoke": 28,
+            "choice": 32,
+            "file": 40,
+            "action": 48,
+            "state": 56,
+            "url": 64,
+            "flags": 72,
+            "context": 76,
+            "settings": 80
+          }
+        },
+        "verify": {
+          "long_signed": -2146762496,
+          "hex_u32": "0x800B0100",
+          "symbol_hint": "TRUST_E_NOSIGNATURE",
+          "accepted": false,
+          "last_error_supplementary": -2146762496
+        },
+        "close": {
+          "long_signed": 0,
+          "hex_u32": "0x00000000",
+          "symbol_hint": "ERROR_SUCCESS",
+          "accepted": true,
+          "last_error_supplementary": 0
+        },
+        "state_present_after_verify": true,
+        "signer_error_u32": null,
+        "publisher_allowed": null,
+        "verify_exception_type": null,
+        "close_exception_type": null,
+        "catalog": {
+          "schema": "qf_held_local_catalog_member_v1",
+          "subsystem": "f750e6c3-38ee-11d1-85e5-00c04fc295ee",
+          "hash_algorithm": "SHA256",
+          "member_hash_native_read_attempted": true,
+          "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+          "member_hash_after": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+          "member_tag": "AA8081B5700150D9BD06AC161F164B257F022B122F055B2707C64EC44B7517A1",
+          "installed_store_enumeration_only": true,
+          "candidate_limit": 1,
+          "catalog_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+          "catalog_identity": [
+            3264763419,
+            589824,
+            410254,
+            232893,
+            3,
+            [
+              3771734813,
+              31282728
+            ],
+            32
+          ],
+          "catalog_acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+          "catalog_path_observation": {
+            "schema": "qf_catalog_info_path_observation_v2",
+            "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+            "captured_before_validation": true,
+            "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+            "raw_path_type": "str",
+            "characters": 152,
+            "utf16_code_units": 152,
+            "raw_path_truncated": false,
+            "capture_character_limit": 1024,
+            "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+            "predicates": {
+              "is_string": true,
+              "length_lt_260": true,
+              "no_nul": true,
+              "canonical_spelling_unchanged": true,
+              "parent_is_exact_installed_subsystem": true,
+              "filename_matches_cat_rule": true,
+              "filename_has_no_dot_dot": true
+            },
+            "first_failed_predicate": null,
+            "diagnostic_only_not_authorization": true,
+            "path_or_catalog_body_opened_by_observer": false
+          },
+          "catalog_raw_sha256": "4cd19d90dbf90e147ebc04127a240412237d9aa2ee2f6c7ea5272f7532772161",
+          "catalog_raw_size_bytes": 232893,
+          "catalog_file_trust": {
+            "schema": "qf_offline_signature_diagnostic_v2",
+            "fixed_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+            "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+            "policy": {
+              "ui": 2,
+              "revoke": 1,
+              "choice": 1,
+              "flags": 12416,
+              "network_revocation": false,
+              "catalog_evaluated": false
+            },
+            "abi": {
+              "pointer_bytes": 8,
+              "long_bytes": 4,
+              "wchar_bytes": 2,
+              "trust_file_bytes": 32,
+              "trust_data_bytes": 88,
+              "trust_catalog_bytes": 72,
+              "catalog_info_bytes": 524,
+              "trust_file_offsets": {
+                "size": 0,
+                "path": 8,
+                "handle": 16,
+                "subject": 24
+              },
+              "trust_data_offsets": {
+                "size": 0,
+                "policy": 8,
+                "sip": 16,
+                "ui": 24,
+                "revoke": 28,
+                "choice": 32,
+                "file": 40,
+                "action": 48,
+                "state": 56,
+                "url": 64,
+                "flags": 72,
+                "context": 76,
+                "settings": 80
+              }
+            },
+            "verify": {
+              "long_signed": 0,
+              "hex_u32": "0x00000000",
+              "symbol_hint": "ERROR_SUCCESS",
+              "accepted": true,
+              "last_error_supplementary": 0
+            },
+            "close": {
+              "long_signed": 0,
+              "hex_u32": "0x00000000",
+              "symbol_hint": "ERROR_SUCCESS",
+              "accepted": true,
+              "last_error_supplementary": 0
+            },
+            "state_present_after_verify": true,
+            "signer_error_u32": 0,
+            "publisher_allowed": true,
+            "verify_exception_type": null,
+            "close_exception_type": null
+          },
+          "catalog_member_trust": {
+            "schema": "qf_offline_signature_diagnostic_v2",
+            "fixed_path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+            "policy": {
+              "ui": 2,
+              "revoke": 1,
+              "choice": 2,
+              "flags": 12416,
+              "network_revocation": false,
+              "catalog_evaluated": true
+            },
+            "abi": {
+              "pointer_bytes": 8,
+              "long_bytes": 4,
+              "wchar_bytes": 2,
+              "trust_file_bytes": 32,
+              "trust_data_bytes": 88,
+              "trust_catalog_bytes": 72,
+              "catalog_info_bytes": 524,
+              "trust_file_offsets": {
+                "size": 0,
+                "path": 8,
+                "handle": 16,
+                "subject": 24
+              },
+              "trust_data_offsets": {
+                "size": 0,
+                "policy": 8,
+                "sip": 16,
+                "ui": 24,
+                "revoke": 28,
+                "choice": 32,
+                "file": 40,
+                "action": 48,
+                "state": 56,
+                "url": 64,
+                "flags": 72,
+                "context": 76,
+                "settings": 80
+              }
+            },
+            "verify": {
+              "long_signed": 0,
+              "hex_u32": "0x00000000",
+              "symbol_hint": "ERROR_SUCCESS",
+              "accepted": true,
+              "last_error_supplementary": 0
+            },
+            "close": {
+              "long_signed": 0,
+              "hex_u32": "0x00000000",
+              "symbol_hint": "ERROR_SUCCESS",
+              "accepted": true,
+              "last_error_supplementary": 0
+            },
+            "state_present_after_verify": true,
+            "signer_error_u32": 0,
+            "publisher_allowed": true,
+            "verify_exception_type": null,
+            "close_exception_type": null
+          },
+          "api_calls": [
+            {
+              "stage": "acquire",
+              "nonzero": true,
+              "last_error_supplementary": 0
+            },
+            {
+              "stage": "hash",
+              "nonzero": true,
+              "last_error_supplementary": 122
+            },
+            {
+              "stage": "hash",
+              "nonzero": true,
+              "last_error_supplementary": 0
+            },
+            {
+              "stage": "enumerate",
+              "nonzero": true,
+              "last_error_supplementary": 0
+            },
+            {
+              "stage": "info",
+              "nonzero": true,
+              "last_error_supplementary": 0
+            },
+            {
+              "stage": "hash",
+              "nonzero": true,
+              "last_error_supplementary": 122
+            },
+            {
+              "stage": "hash",
+              "nonzero": true,
+              "last_error_supplementary": 0
+            }
+          ],
+          "api_exception": null,
+          "cleanup_errors": [],
+          "admin_released": true,
+          "catalog_context_released": true,
+          "native_checks_returned_zero": true
+        },
+        "catalog_evaluated": true,
+        "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER"
+      },
+      "held_file_identity": [
+        3264763419,
+        917504,
+        448612,
+        495616,
+        2,
+        [
+          1916956371,
+          31277047
+        ],
+        32
+      ],
+      "acl_sha256": "662808cc05c65694be116182dd35d25dca64af503965914847d6c417d56c3b3b",
+      "handles_closed": null,
+      "cleanup_errors": [],
+      "content_read_basis": "RAW_SHA256_AFTER_VERIFIED_SIGNATURE",
+      "raw_content_exported": false,
+      "acl_observation": {
+        "schema": "qf_fixed_held_acl_observation_v1",
+        "diagnostic_only_not_authorization": true,
+        "held_handle_observed": true,
+        "object_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+        "directory": false,
+        "stage": "HELD_RECHECK",
+        "identity_basis": "LAST_HELD_RECORD",
+        "identity": [
+          3264763419,
+          589824,
+          410254,
+          232893,
+          3,
+          [
+            3771734813,
+            31282728
+          ],
+          32
+        ],
+        "state": "ACCEPTED",
+        "owner_sid": "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+        "first_rejected_ace": null,
+        "object_role": "CATALOG_FILE",
+        "native_phase": "POLICY",
+        "policy_checked": true,
+        "get_security_info_return_u32": 0,
+        "dacl_present": true,
+        "acl_size_bytes": 164,
+        "ace_count": 6,
+        "current_ace_index": null,
+        "current_ace": null,
+        "sid_conversion": {
+          "called": true,
+          "returned_nonzero": true,
+          "last_error_supplementary": 0
+        },
+        "get_ace_returned_nonzero": true,
+        "get_ace_last_error_supplementary": 0,
+        "owner_sid_truncated": false,
+        "owner_trusted": true,
+        "acl_policy": "NATIVE_SELECTED_INSTALLED_CATALOG_CRYPTSVC_WRITER_V2",
+        "cryptsvc_writer_bound": false
+      },
+      "acl_failure": null,
+      "acl_observation_count": 82,
+      "acl_diagnostic_errors": [],
+      "publisher": "Microsoft Windows",
+      "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
+      "acl_policy": "TRUSTED_SYSTEM_WRITERS_WITH_NATIVE_SELECTED_CATALOG_CRYPTSVC_V2",
+      "validation_basis": "CACHED_MICROSOFT_CATALOG_MEMBER",
+      "native_member_hash_read_attempted": true
+    },
+    "returncode": 0,
+    "finished_at_utc": "2026-10-09T06:34:05.183032+00:00",
+    "stdout_bytes": 892,
+    "stderr_bytes": 0,
+    "raw_stdout_returned": false,
+    "raw_stderr_returned": false
+  },
+  "powershell_sha256": "8bb6fa8c283b4d92120b1ef249a9b311b0f804d4cabbe9981159976c8be76a5e",
+  "snapshot": {
+    "capability": {
+      "name": "OpenSSH.Server~~~~0.0.1.0",
+      "installation_state": "NotPresent",
+      "state": "OBSERVED"
+    },
+    "services": [
+      {
+        "executable": null,
+        "startup": null,
+        "state": "MISSING",
+        "name": "Tailscale",
+        "status": null
+      },
+      {
+        "executable": null,
+        "startup": null,
+        "state": "MISSING",
+        "name": "sshd",
+        "status": null
+      }
+    ],
+    "schema": "qf_windows_private_preflight_snapshot_v1",
+    "tailscale": {
+      "status_state": "QUERY_UNAVAILABLE",
+      "executable": {
+        "state": "MISSING",
+        "path": "C:\\Program Files\\Tailscale\\tailscale.exe"
+      },
+      "version_state": "QUERY_UNAVAILABLE",
+      "state": "MISSING",
+      "current": {
+        "Online": null,
+        "TailscaleIPs": [],
+        "Version": null,
+        "BackendState": null,
+        "HostName": null
+      }
+    },
+    "user": {
+      "administrator_direct_member": true,
+      "name": "v1784",
+      "membership_state": "OBSERVED",
+      "enabled": true,
+      "state": "OBSERVED",
+      "sid": "S-1-5-21-1699619911-1929483567-3757661427-1001"
+    },
+    "adapters": {
+      "rows": [],
+      "state": "OBSERVED"
+    },
+    "listeners": {
+      "state": "QUERY_UNAVAILABLE",
+      "rows": []
+    }
+  },
+  "interactive_sessions": {
+    "state": "OBSERVED",
+    "rows": [
+      {
+        "session_id": 1,
+        "state": "Active",
+        "local_account_match": true
+      }
+    ],
+    "identity_basis": "WTS_USERNAME_AND_NATIVE_LOCAL_COMPUTER_DOMAIN",
+    "directory_existence_is_login": false,
+    "local_login_verified": true
+  },
+  "profile_directory": {
+    "path": "C:\\Users\\v1784",
+    "exists": true,
+    "existence_is_local_account_or_login_proof": false
+  },
+  "ssh_key_metadata": [
+    {
+      "role": "user_authorized_keys",
+      "path": "C:\\Users\\v1784\\.ssh\\authorized_keys",
+      "content_read": false,
+      "state": "MISSING"
+    },
+    {
+      "role": "administrators_authorized_keys",
+      "path": "C:\\ProgramData\\ssh\\administrators_authorized_keys",
+      "content_read": false,
+      "state": "MISSING"
+    },
+    {
+      "role": "host_ed25519_public",
+      "path": "C:\\ProgramData\\ssh\\ssh_host_ed25519_key.pub",
+      "content_read": false,
+      "state": "MISSING"
+    },
+    {
+      "role": "host_ed25519_private_metadata_only",
+      "path": "C:\\ProgramData\\ssh\\ssh_host_ed25519_key",
+      "content_read": false,
+      "state": "MISSING"
+    }
+  ],
+  "scope_complete": false,
+  "administrator_membership_semantics": "DIRECT_LOCAL_GROUP_MEMBER_ONLY_NOT_SYSTEM_WORKER_PRIVILEGE",
+  "listener_scope": "LOCAL_LISTENERS_PORT_22_NO_REMOTE_CONNECTIONS",
+  "runtime_instance_id": "bea6c70bf0624d63baadb3d0e799a812",
+  "worker_version": "1.1.23.163",
+  "source_sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+  "engine_started": false,
+  "economic_rerun": false,
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+  "task_type": "worker_system_observability",
+  "node_id": "local-01",
+  "created_at": "2026-10-09T06:34:05.257080+00:00",
+  "evidence_file": "C:\\quant-fabric\\workers\\local-01\\evidence\\worker_system_observability_local-01_20261009T063405Z.json",
+  "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+  "failure_reason": "",
+  "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.",
+  "next_action": "continue_without_human",
+  "resource_request": "",
+  "can_continue_without_human": true,
+  "needs_codex": false,
+  "needs_master_resource": false,
+  "five_dimension_score": {
+    "profit_relevance": 2,
+    "efficiency": 4,
+    "stability": 4,
+    "evidence_quality": 4,
+    "evolution_gain": 4
+  }
+}

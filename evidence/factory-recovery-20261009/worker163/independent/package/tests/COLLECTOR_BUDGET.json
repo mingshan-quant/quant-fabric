@@ -1,0 +1,31 @@
+{
+  "reports_offered": 17,
+  "reports_read": 16,
+  "bytes_read": 4194304,
+  "reads": [
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144,
+    262144
+  ],
+  "last": {
+    "stored_as": "bounded-16.json",
+    "declared_sha256": "d99a173798312dfb848a53271c8e54fbc926e12abda9eebe4ddbae9d6ea7880a",
+    "index_commit": 117,
+    "readback": "UNAVAILABLE_OR_MISMATCH",
+    "error_type": "ValueError",
+    "error": "small_report_budget_exceeded"
+  }
+}

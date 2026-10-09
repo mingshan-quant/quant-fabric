@@ -1,0 +1,266 @@
+{
+  "schema": "qf_github_exact_payload_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "deddd3ee2ad741523b83f7d01754f191c19ee4a2",
+  "payload_tree": "4a90356cfbf56a1ea89b1ea4c1490dbd79c778bb",
+  "total_files": 25,
+  "total_bytes": 213507,
+  "matched_files": 25,
+  "files": [
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/README.md",
+      "size_bytes": 6638,
+      "sha256": "64b508e4e3862dc39ecfa2ae8e78dfc2a9dc9737ba229cd6767d8e950d4a7f9b",
+      "expected_blob": "8d0b4243c8891d06231e921e830b6f327f269549",
+      "remote_blob": "8d0b4243c8891d06231e921e830b6f327f269549",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/RECEIVED.json",
+      "size_bytes": 3796,
+      "sha256": "b7c0295a10b6096f01c8edbe0118555488d4ce01deb1a093723e3a2adeca9fa0",
+      "expected_blob": "b79a2f41a6cfb0af484c2cb8bdf6d29b2ec8caf0",
+      "remote_blob": "b79a2f41a6cfb0af484c2cb8bdf6d29b2ec8caf0",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/SOURCE_INDEX.json",
+      "size_bytes": 4842,
+      "sha256": "e3bd7ad8e0bad5fe14f916dc5055fcdf7dddd22c9ab14ead65e81ead2b07ea30",
+      "expected_blob": "cc14f3f0502081864946e2490ac91df5a3faa3de",
+      "remote_blob": "cc14f3f0502081864946e2490ac91df5a3faa3de",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/ATTEMPT01.json",
+      "size_bytes": 782,
+      "sha256": "5435d04ccf6bc08e4249f75bf6f656a07d25a63b5c25106069e6a164705e7fb4",
+      "expected_blob": "a862861a9d1efeb98b8315adccf13d0b27114b06",
+      "remote_blob": "a862861a9d1efeb98b8315adccf13d0b27114b06",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/ATTEMPT02.json",
+      "size_bytes": 989,
+      "sha256": "91ee21faba71aaeba4020bcfa4ce170af02e7c1aa531a54eed133e54a6c0d63f",
+      "expected_blob": "7d8467596d348f7dfa404559d5f3c4ce0a9201cf",
+      "remote_blob": "7d8467596d348f7dfa404559d5f3c4ce0a9201cf",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/ATTEMPT03.json",
+      "size_bytes": 993,
+      "sha256": "d06f34ee6777ba560e56aefcf520dcf8e179d4d09bbd03dc5e60ee93a7752383",
+      "expected_blob": "6c6ba4d3aa6a73ea9713f2487584be7f8cf57ee7",
+      "remote_blob": "6c6ba4d3aa6a73ea9713f2487584be7f8cf57ee7",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/INITIAL_CHECKPOINT.json",
+      "size_bytes": 925,
+      "sha256": "c7799a921f5a0640d5e9957d09edfe899fa33b75cd6369c3ccaa6a4b30adc8c3",
+      "expected_blob": "c61088f0e159a4c9ecae3f23b60c7154f4e2b3e5",
+      "remote_blob": "c61088f0e159a4c9ecae3f23b60c7154f4e2b3e5",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/INPUTS_VERIFIED.json",
+      "size_bytes": 1189,
+      "sha256": "456f1684034026de51498ffb8324634cc971e3b1235b42c6bad51fcbfcfe4fec",
+      "expected_blob": "32dbe8d7d7580f64dea49fc15ec99bc4e72bd03b",
+      "remote_blob": "32dbe8d7d7580f64dea49fc15ec99bc4e72bd03b",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/OFFLINE_MASK_ANALYSIS.json",
+      "size_bytes": 590,
+      "sha256": "cbf876c294f890a792c0700c485d1c249d24df4fffe7fcdd3ab35fb7adff95e7",
+      "expected_blob": "7ea7c88369a74f566676060f63bdd6328b83e14e",
+      "remote_blob": "7ea7c88369a74f566676060f63bdd6328b83e14e",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/R7_TO_R8.patch",
+      "size_bytes": 8024,
+      "sha256": "740b7ede7bca391ee43cc2b859933d1f618e5d30236b3b97748614a24231ce46",
+      "expected_blob": "f760aad3a1500d8ed90fdf0c0b46bf1936b9048b",
+      "remote_blob": "f760aad3a1500d8ed90fdf0c0b46bf1936b9048b",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt01.stderr.txt",
+      "size_bytes": 4655,
+      "sha256": "5bb6e2c9fcedaa8a35c65699db862ed2863b07a3f587dd2fb30be542da667a28",
+      "expected_blob": "bff10f736e790f553dbec4a04d9cb2e9c0b0fc33",
+      "remote_blob": "bff10f736e790f553dbec4a04d9cb2e9c0b0fc33",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "remote_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt02.stderr.txt",
+      "size_bytes": 4493,
+      "sha256": "1b33892333a5e092f2c218506823dcc32b1e07afe2184b22802f2a458f46696e",
+      "expected_blob": "71ab13d75c60dd63d67a28cb27259cda94f87491",
+      "remote_blob": "71ab13d75c60dd63d67a28cb27259cda94f87491",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt02.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "remote_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt03.stderr.txt",
+      "size_bytes": 2707,
+      "sha256": "af3e19b9da2f701a6c69197e3c82df337e942a7976e0113377ebb6c62d221345",
+      "expected_blob": "8ac3a24ebe70f04f26daf46aaacfae4f2bb1d9ac",
+      "remote_blob": "8ac3a24ebe70f04f26daf46aaacfae4f2bb1d9ac",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/evidence/attempt03.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "remote_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "expected_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "remote_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/fixtures/native_acl_doubles.py",
+      "size_bytes": 4567,
+      "sha256": "beb4aa6cb9b381567eed5c36dfca258def6aa3980c766a804e4cd3b198937648",
+      "expected_blob": "88554efd7debfa185ff65fe48f89213a16f97275",
+      "remote_blob": "88554efd7debfa185ff65fe48f89213a16f97275",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/fixtures/unchanged_pins.json",
+      "size_bytes": 2930,
+      "sha256": "0002a0602f4a64784507d13ce387d4c74de5e0e99c67e1fca7c83c25b8f986a1",
+      "expected_blob": "b996535b921bf7ad6d8b633b373831a1fd86de68",
+      "remote_blob": "b996535b921bf7ad6d8b633b373831a1fd86de68",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "expected_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "remote_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "expected_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "remote_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 42481,
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "expected_blob": "20cfd8baa15024d2df8149a426f7bfb0615ca98a",
+      "remote_blob": "20cfd8baa15024d2df8149a426f7bfb0615ca98a",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "expected_blob": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "remote_blob": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "expected_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "remote_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    },
+    {
+      "path": "evidence/windows-catalog-chain-r8-20261009/tests/test_selected_catalog_chain.py",
+      "size_bytes": 15569,
+      "sha256": "01aca846f0902b5c051fc3bb3349db5e6a9017a3035b217b6a56ade791cb43d0",
+      "expected_blob": "8d311d02575ca8c21fe87ee8d05b4bb2e31adea3",
+      "remote_blob": "8d311d02575ca8c21fe87ee8d05b4bb2e31adea3",
+      "native_error": false,
+      "content_equal": true,
+      "blob_equal": true
+    }
+  ],
+  "transport": "github_fetch_file at exact payload commit",
+  "custody_only": true,
+  "production_execution": false
+}

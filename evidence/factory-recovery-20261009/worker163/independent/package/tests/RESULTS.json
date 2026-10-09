@@ -1,0 +1,11 @@
+{
+  "tests": 17,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "audit_denials": [],
+  "native_execution": false,
+  "real_bootstrap_calls": 0,
+  "network_calls": 0,
+  "source_suite_repeated": false
+}

@@ -1,0 +1,12 @@
+{
+  "tests": 10,
+  "returncode": 0,
+  "test_sha256": "3cd8cfa56e1ea91a8b177ce711c27a77a84943fab401a3d7f677c199bbe9ad3d",
+  "log_sha256": "2c2c7f07280c0da9266af43caeb87c7eff206b15786c3fd8fa11403b80a3ce6e",
+  "native_execution_repeated": false,
+  "independent_review": "Pending separate Ampere receipt; this is builder import validation",
+  "full_capture_bytes": 193418,
+  "native_originals": 10,
+  "actual_new_economic_results": 0,
+  "completed_utc": "2026-10-09T06:38:33.866594+00:00"
+}

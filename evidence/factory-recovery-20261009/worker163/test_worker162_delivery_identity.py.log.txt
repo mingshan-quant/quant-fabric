@@ -1,0 +1,11 @@
+test_actual_caller_review_and_wires (test_worker162_delivery_identity.Worker162DeliveryTests.test_actual_caller_review_and_wires) ... ok
+test_native_failed_subsystem_not_root (test_worker162_delivery_identity.Worker162DeliveryTests.test_native_failed_subsystem_not_root) ... ok
+test_published_and_activated_identity (test_worker162_delivery_identity.Worker162DeliveryTests.test_published_and_activated_identity) ... ok
+test_r1_held_and_r2_not_native_approval (test_worker162_delivery_identity.Worker162DeliveryTests.test_r1_held_and_r2_not_native_approval) ... ok
+test_runtime_and_untracked_harness (test_worker162_delivery_identity.Worker162DeliveryTests.test_runtime_and_untracked_harness) ... ok
+test_source_mapping_and_bytes (test_worker162_delivery_identity.Worker162DeliveryTests.test_source_mapping_and_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.017s
+
+OK

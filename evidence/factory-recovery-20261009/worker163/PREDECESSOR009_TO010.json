@@ -1,0 +1,19 @@
+{
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-010",
+  "contract": "qf-windows-private-preflight-20261009-v10",
+  "input_sha256": "91881c9b89b2c9b4bba76749a1b12ce2989d3c9f34d9dbd2812434c4edba6628",
+  "predecessor_task": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-009",
+  "capture": "../worker162-candidate/NATIVE009-6696-6703.json",
+  "capture_sha256": "79b9a0a7051912f2a0d1f35654022c66cbc8aaacb7afa7658c4624561d85e370",
+  "claim_commit": 6699,
+  "terminal_commit": 6701,
+  "terminal": "failed",
+  "first_cause": "system_executable_untrusted_write_acl",
+  "failed_scope": "CatRoot fixed GUID subsystem directory",
+  "hypothesis": "Native selected three-object catalog chain with exact account/identity binding",
+  "replay_008_or_009": false,
+  "reuse_claim": false,
+  "new_fees": 0,
+  "research_grant": false,
+  "Main_only_issuer": true
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "qf_fee_route_delta_account_models_receipt_v1",
+  "decision": "LIMITED_ACCOUNT_METADATA_RECEIVED_SMALLER_CONTEXT_ROUTE_NOT_ESTABLISHED",
+  "source": "../ACCOUNT_MODELS_READBACK_1359.json",
+  "source_file_sha256": "7dec3827b2a0baa1fecf9ad049149e2aa71795a72c8fee1922e66598a68d1fb1",
+  "collector": "../verify_account_models.py",
+  "collector_sha256": "5fc776d92b3e9e428d80b57be9e0e1e1d5254f96c89b1265e0e410aba311eeaa",
+  "collector_matches_reported_source_sha256": true,
+  "observation_bjt": "2026-10-09T13:59:27.346605+08:00",
+  "observation_utc": "2026-10-09T05:59:27.346605+00:00",
+  "endpoint": "https://api.deepseek.com/models",
+  "http_status": 200,
+  "reported_response_bytes": 743,
+  "reported_response_sha256": "b86388abe65929c84de3825eee299b8d78bae23e82e300239f3c788569eb5f39",
+  "models": [
+    {
+      "id": "deepseek-flash",
+      "name": "DeepSeek-V4.1-Flash",
+      "context_window": 1048576,
+      "max_output_tokens": 393216
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek-V4-Pro",
+      "context_window": 1048576,
+      "max_output_tokens": 393216
+    }
+  ],
+  "conclusion": "在该账户、该时点的实际返回中，未出现更小上下文模型；不能据此开启较小context路线。",
+  "limits": [
+    "仅接收Main账户元数据原件与源码身份，不独立重发HTTP。",
+    "原始743B响应未另行读取，response_sha256为采集回证所记，不冒称独立重算响应。",
+    "不扩大为其他账户或未来模型永久不存在；不证明账户金额硬限不存在。",
+    "不赋予新模型/Provider选择、付费、治理资源或研究资格。"
+  ],
+  "provider_account_amount_limit": "NOT_VERIFIED_UNCHANGED",
+  "financial_state": "CNY1.60_APPROVAL_UNCHANGED_EXECUTION_HELD",
+  "main_reported_collection": {
+    "metadata_http_requests": 1,
+    "retries": 0,
+    "inference_calls": 0,
+    "first_attempt": "API venv在import httpx处中止、0request（Main回证）；源码导入位于main/凭据读取/HTTP之前。",
+    "successful_runtime": "既有Hermes venv -I -B（Main回证；本接收未重新核启动命令原件）"
+  },
+  "reviewer_actions": {
+    "http_requests": 0,
+    "tests": 0,
+    "sdk_runs": 0,
+    "secret_reads": 0,
+    "production_changes": 0,
+    "old_report_changes": 0
+  },
+  "next_receiver": "Main",
+  "status": "CLOSED_APPEND_ONLY_RECEIPT"
+}

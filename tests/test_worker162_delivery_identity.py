@@ -11,11 +11,26 @@ sha=lambda raw:hashlib.sha256(raw).hexdigest()
 def j(path):return json.loads(path.read_bytes())
 
 class Worker162DeliveryTests(unittest.TestCase):
+    def assert_historical_runtime(self,row):
+        name=Path(row['target']).name
+        old_manifest=E/'local-worker-client_windows_v1.1.23.162_manifest.json'
+        prior={r['path']:r for r in j(old_manifest)['files']}[name]
+        self.assertEqual((row['bytes'],row['sha256']),(prior['size_bytes'],prior['sha256']))
+        successor=E.parent/'worker163'
+        build=j(successor/'build.json')
+        self.assertEqual(build['baseline_manifest_sha256'],sha(old_manifest.read_bytes()))
+        change={r['path']:r for r in j(successor/'MEMBER_DELTA.json')['changed']}[name]
+        self.assertEqual(change['before_sha256'],row['sha256'])
+        self.assertEqual(sha((ROOT/row['target']).read_bytes()),change['after_sha256'])
+
     def test_source_mapping_and_bytes(self):
         for name in ('SOURCE_INDEX.json','SOURCE_INDEX_NATIVE_REVIEW.json'):
             index=j(E/name)
             self.assertEqual(index['file_count'],len(index['files']))
             for row in index['files']:
+                if row['target'].startswith('runtime/worker/'):
+                    self.assert_historical_runtime(row)
+                    continue
                 path=ROOT/row['target']
                 self.assertTrue(path.resolve().is_relative_to(ROOT))
                 data=path.read_bytes()
@@ -26,7 +41,9 @@ class Worker162DeliveryTests(unittest.TestCase):
         self.assertEqual(len(build['changed']),3)
         self.assertEqual(build['preserved_files'],69)
         for name in build['changed']:
-            self.assertEqual(sha((ROOT/'runtime/worker'/name).read_bytes()),build['source_pins'][name])
+            row=next(r for r in index['files'] if r['target']=='runtime/worker/'+name)
+            self.assertEqual(row['sha256'],build['source_pins'][name])
+            self.assert_historical_runtime(row)
         self.assertEqual(stat.S_IMODE((ROOT/'runtime/worker/local_worker_client.py').stat().st_mode),0o755)
         targets={r['target'] for r in index['files']}
         for name,digest in index['harness_preserved'].items():

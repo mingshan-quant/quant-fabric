@@ -1,0 +1,56 @@
+{
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "package_sha256": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+  "manifest_sha256": "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c",
+  "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+  "publisher_sha256": "fab153c9f710eb38d08ec9d2195dc1259cd691bca6898af63a0ace396a8f67f9",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "schema": "fixed163_independent_package_qualification_v1",
+  "reviewer_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "completed_utc": "2026-10-09T06:30:15.029372+00:00",
+  "delivery_index_sha256": "19b4bdb6dae925e4f78bf2217fc9f9b9268f9da30b31717421e6eeb8b5f059dd",
+  "source_results_sha256": "df1fa3adec45759e6655326363f7b8c354d590771b243a6823289422d221be48",
+  "review_sha256": "6c6c76510b491126b5703bfac174f491789407226afb5ce115853857d88d4795",
+  "input_verification_sha256": "80debb4112d8fa6d953fe4d5e3099a524d0246b82279afb002aee57ea6638643",
+  "files": 72,
+  "unchanged": 69,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "indexed_delivery_files": 92,
+  "independent_affected_tests": 17,
+  "source_suite_repeated": false,
+  "identity_normalized_AST_equivalence": {
+    "maintenance010_common.py": true,
+    "pool010.py": true,
+    "collect_maintenance010_r2.py": true,
+    "caller-r2/run_maintenance010.py": true,
+    "publish_worker163.py": true
+  },
+  "native_qualification": "NOT_RUN",
+  "actual_publication": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "research_or_trading_authorized": false,
+  "review_scope": "Fixed163 package/publisher only;010 separately qualified; native actual remains unproved",
+  "independence_disclosure": "Not author of CloudR8 or163; prior159 packaging author;162 publisher behavior and009R2 proofs reused",
+  "constraints": [
+    "Main only execution",
+    "Original nonoptimized Python",
+    "Fresh canonical162 idle and exact preimage guards",
+    "UNKNOWN retains state for original reconciliation",
+    "No008/009 replay"
+  ],
+  "unproven": [
+    "Actual163 activation",
+    "Actual Windows native three-object/catalog/member/query/cleanup",
+    "Actual010 receipt/private-channel qualification"
+  ]
+}
