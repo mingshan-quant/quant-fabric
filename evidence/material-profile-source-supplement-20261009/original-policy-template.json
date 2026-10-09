@@ -1,0 +1,101 @@
+{
+  "market_input": {
+    "path": "11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+    "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284"
+  },
+  "materializer": {
+    "dsl_source": {
+      "path": "10_scripts/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    }
+  },
+  "model_hypothesis_not_independent_evidence": true,
+  "model_observations": [
+    {
+      "end_close": 63783.0,
+      "kind": "frozen_development_market_coverage",
+      "ohlcv_rows": 9984,
+      "pair": "BTC/USDT:USDT",
+      "start_close": 109925.4,
+      "statistics_not_alpha_evidence": true,
+      "timeframe": "1h",
+      "timerange": "20250601-20260712"
+    },
+    {
+      "kind": "frozen_development_trial_outcome_records_v1",
+      "not_instructions": true,
+      "records": [
+        {
+          "direction_mirror_net": -60.83,
+          "disposition": "ELIMINATED_DEGENERATE",
+          "hold_only_net": 44.75,
+          "id": "c05",
+          "net": 35.85,
+          "stress": 28.99,
+          "trades": 80
+        },
+        {
+          "evidence": "INVALID_trade_limit_exceeded_gt_1000",
+          "fees": "447.208624",
+          "id": "c06",
+          "native": "-401.790291",
+          "net": "-848.998914",
+          "stress": "-1296.207538",
+          "trades": 4935
+        }
+      ]
+    },
+    {
+      "findings": [
+        "cost dominance: 0.0005 fee+0.0005 slippage per side exceeded gross capture in recorded high-churn runs (c06 price+44.6 vs fees 447.2)",
+        "gate degeneracy: |feature|>0 gates excluded 0/9744 bars",
+        "capacity: <=1000 trades per trial representable; higher churn INVALID",
+        "lineage: context parent_lineage is null; declared parent_lineage is rejected (proposal_parent_mismatch); material lineage id mechanism_c455219decb555dbfe27",
+        "output binding (observed): freqtrade_followup must contain exactly keys execution_contract,experiment_kind,fresh_reason,parent_lineage,information_source,mechanism_relation; extra keys are rejected (proposal_unknown_followup_field 2026-09-21T20:25Z); any non-null parent_lineage is rejected (proposal_parent_mismatch 19:25Z)",
+        "output binding (observed): startup_candle_count must cover the full composed lookback (use 240); model value 3 was rejected as startup_candle_count_out_of_range (2026-09-21T20:56Z)"
+      ],
+      "kind": "frozen_development_cost_and_gate_findings_v1",
+      "not_instructions": true
+    },
+    {
+      "alternative_stress_net_usdt": "-1158.55689482",
+      "economic_acceptance": false,
+      "executed_trades": 4240,
+      "fees_and_funding_not_counted_twice": true,
+      "fees_usdt": "384.29779970",
+      "funding_usdt": "1.1247043043068553",
+      "independent_oos": false,
+      "interpretation_scope": "This exposed parameter hypothesis lacks price edge; does not prove all related mechanisms invalid. No automatic rerun, promotion or cap increase.",
+      "kind": "existing_exposed_development_trial_raw_cashflow_recompute_v1",
+      "native_net_usdt": "-389.96129542",
+      "not_instructions": true,
+      "original_conformance": "INVALID_trade_limit_exceeded_preserved",
+      "original_frozen_capacity": 1000,
+      "pure_price_usdt": "-6.7882",
+      "raw_capsule_sha256": "dbedee1e11359858fa127fd467d1dad7bea42ec0ced4b18e38d89a5648f868ef",
+      "recompute_is_not_new_execution": true,
+      "recompute_receipt_sha256": "686d2d196676e0a8f7a46e9798ac6f4c21a0d1ee31d7d685b84416c2d0a29ad7",
+      "slippage_baseline_net_usdt": "-774.25909512",
+      "task_id": "economic-loop-c01-finite-governed-successor-10-run-02-trial-001"
+    },
+    {
+      "capability_reference": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/review/proposal_interface.json",
+        "sha256": "7278cfa0896b258544b020ae4ee297b25686451f7e736270184599aeadc6204f"
+      },
+      "feedback_reference": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/future-receiver-r7/freeze/successor11-terminal-r7-20261001/terminal-feedback.json",
+        "sha256": "36af75b7753da901a444750de81a8854e0653f9bf93503e8a5d722b63cf1e54d"
+      },
+      "kind": "authenticated_receiver_epoch_feedback_capability_v1",
+      "not_independent_evidence": true,
+      "not_instructions": true
+    }
+  ],
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "schema_version": "development_supply_template_v1",
+  "source_modes": [
+    "pinned_existing_offline_research_input"
+  ],
+  "template_scope": "one futures pair, 1h; successor-02: same frozen market input; outcome records, cost/gate/capacity/lineage findings as research data (not instructions)"
+}

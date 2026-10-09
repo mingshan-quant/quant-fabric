@@ -1,0 +1,75 @@
+{
+  "schema": "qf_original_material_source_supplement_v1",
+  "request_inputs": {
+    "commit": "7f3a31bb2473a2470e11ac78729cc15edfb4d998",
+    "path": "evidence/material-request-preflight-20261009/",
+    "sequence": 1
+  },
+  "grammar_call": "interface.grammar(context['material_projection']['feature_scope'], expression_v3=True, prospective=True)",
+  "grammar_dependencies": [
+    {
+      "commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    }
+  ],
+  "files": [
+    {
+      "path": "original-policy-template.json",
+      "bytes": 4956,
+      "sha256": "9e5afaaf7d607f11d6441b970478fab73272d322744ab486e61130451d987148"
+    },
+    {
+      "path": "grammar.sequence1.txt",
+      "bytes": 5914,
+      "sha256": "0c4499e4e2679c1279eb947b25eaced65c8f1aa2b71e621d75c351cc11626a94"
+    }
+  ],
+  "worker_manifest": {
+    "commit": "db462f1cb49361e9c8179753373c83e995a71a48",
+    "path": "evidence/factory-recovery-20261009/worker163/local-worker-client_windows_v1.1.23.163_manifest.json",
+    "raw_sha256": "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c",
+    "bytes": 99497
+  },
+  "manifest_identity_hash": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+  "identity_fields_original": {
+    "worker_version": "V1.1.23.163",
+    "current_worker_version": "V1.1.23.163",
+    "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+    "manifest_identity_hash_semantics": "sha256 of canonical JSON manifest content, excluding no fields"
+  },
+  "real_research_profile_guard_original": {
+    "completion_policy": {
+      "contract": "qf_structured_completion_v130",
+      "reasoning_effort": "none",
+      "response_format": "json_object",
+      "thinking": "disabled"
+    },
+    "completion_policy_sha256": "9008cae8f41427522a7ba6b2c44c5123e4f0d94f102d55468007b2999da98b02",
+    "contract": "qf_research_only_profile_v122",
+    "full_stdout": true,
+    "guard_sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e",
+    "helper_sha256": "095abae0334a3be5690023143c20dddbfaf967f0a53bfec0f339ab3cca9828a8",
+    "model_requests": 1,
+    "output_tokens": 8192,
+    "paid_model_calls": 0,
+    "pins_sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7",
+    "project_guard_supported_hook": "llm/stream",
+    "prompt_transport": "direct Node argv, no shell",
+    "target_windows_behavior_proven": false,
+    "timeout_seconds": 240,
+    "tools": [],
+    "upstream_native_max_steps_option": false
+  },
+  "template_model_observations_equal_frozen_observations": true,
+  "full_authenticated_request_existed": false,
+  "qualification": "REPRODUCTION_INPUTS_ONLY_NOT_ISSUED_NO_DISPATCH_NO_NEW_AUTHORITY",
+  "provider_calls": 0,
+  "old_frozen_input_modified": false
+}
