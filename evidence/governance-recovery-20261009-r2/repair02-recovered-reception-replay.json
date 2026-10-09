@@ -1,0 +1,14 @@
+{
+  "acceptance_signed": false,
+  "comment_body_sha256": "25545edffc5ec6860c126cf813b42d25821e22cdcb7a3e88e2b53ab8d542c67f",
+  "comment_id": 4,
+  "created": false,
+  "grant_effective": false,
+  "native_final_sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+  "new_provider_calls": 0,
+  "observed_utc": "2026-10-09T11:27:57.953667+00:00",
+  "recovery_sha256": "0089f2963ff566e8dbff4885551df79c29e82b68fc28a67f3b4e4d41ba2eb9d2",
+  "schema": "qf_native_recovered_disposition_reception_v1",
+  "task_claim_and_body_unchanged": true,
+  "task_id": "t_6d3eba11"
+}

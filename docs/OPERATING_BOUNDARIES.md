@@ -1,6 +1,6 @@
 # 当前操作边界
 
-先读[SOP-2.16工程快照](sop/OPERATING_PROFILE_SOP-2.16.md)、[Drive权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[AGENTS](../AGENTS.md)与[当前状态](CURRENT_STATE.md)。SOP-2.15及首次基线是历史任务约束，不是永久规则。
+先读[SOP-2.19工程快照](sop/OPERATING_PROFILE_SOP-2.19.md)、[Drive权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[AGENTS](../AGENTS.md)与[当前状态](CURRENT_STATE.md)。更晚有效正文优先，首次采用须核内容身份。SOP-2.15/2.16及首次基线是历史任务约束，不是永久规则。
 
 G1真实成本后盈利能力、G2递归改进和O1减少人工依赖保留。同范围持续委托与有限任务grant区别，实际资源、期限、范围、平台检查和Owner撤销仍有效；旧spent65/H65不续杯、不退款、不重置，不复活旧票。
 

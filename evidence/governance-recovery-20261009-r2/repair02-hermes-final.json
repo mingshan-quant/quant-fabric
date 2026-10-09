@@ -1,0 +1,97 @@
+{
+"schema_version":"qf_budget100_operational_disposition_v1",
+"role":"OPERATIONAL_GOVERNANCE_NOT_ACCEPTOR",
+"mission":"CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926；完整任务QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009（工厂治理+适用采用+一份成本后市场研究+后继接收）",
+"batch":"ONE_EXPLICIT_ATTEMPT_AFTER_LOCAL_SSE_FAILURE_NOT_SDK_RETRY_NOT_OVERWRITE",
+"receiver_task_id":"t_6d3eba11",
+"owner_source_sha256":"96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+"sop_sha256":"dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+"decision_at_utc":"2026-10-09T10:48:53.831800+00:00",
+"decision_at_utc_source":"本包assembled_at_utc字段（非新采样）",
+"verdict":"ADOPT_CURRENT_OWNER_TASK_CAP",
+"verdict_basis":["Owner来源为01层新授权，覆盖其范围内旧1.60元逐次小额审批","单一完整任务共享100元上限，不拆Agent/子任务/恢复刷新","不扩本金/杠杆/转账/订阅，不自动实盘"],
+"financial_scope":{
+ "shared_cap":"100元人民币=当前完整任务唯一共享上限（普通工程/治理/非真钱研究）",
+ "consumed_unknown":"首attempt 20261009_175827_ba1b66：物理调用1、保留最坏风险2162688 micro-CNY=2.162688元、Provider终止与实付UNKNOWN（不回退为0）",
+ "old_tickets":"旧1.60元票与旧UNKNOWN保留，不倒改、不复活、不作新范围上限",
+ "refill":"无充值；账户余额与共享账取实际出站绑定"
+},
+"proposed_finite_resources":{
+ "status":"APPROVE_BOUNDED_RESERVATION_PENDING_QUALIFICATION",
+ "decision_id":"qf-dec-t_6d3eba11-20261009-res-01",
+ "resource_id":"qf-res-t_6d3eba11-20261009-01",
+ "policy_id":"economic-loop-c01-finite-governed-successor-fix-20261009-t_6d3eba11",
+ "not_before":"2026-10-09T10:48:53Z",
+ "expires_at":"2026-10-11T09:52:17Z",
+ "expires_basis":"取same_task_resource_deadline_utc(2026-10-11T09:52:17.749137Z)与决策时刻+48h之较早者",
+ "limits":{
+  "max_proposals":1,
+  "max_model_calls":1,
+  "max_economic_executions":1,
+  "max_model_seconds":420,
+  "max_task_seconds":1800,
+  "max_concurrent_executions":1,
+  "max_output_tokens_per_call":8192,
+  "maximum_reserved_worker_seconds":2220
+ },
+ "basis":"NEW_EXCLUSIVE_RESERVATION_NOT_PREDECESSOR_BALANCE",
+ "no_refund":true,"no_refill":true,"no_carryover":true,"exclusive":true,
+ "purpose":"一次研究闭环：治理消费→工蜂真实领取→市场数据研究→成本后结果→自动接出下一项",
+ "predecessor":{
+  "path":"11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+  "sha256":"cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+  "semantic_sha256":"40e00622f184e0feb7d524114b761400c15afccbc929d3d6ba6c8adae675489c",
+  "expires_at":"2026-10-07T13:49:29Z",
+  "status":"EXPIRED_NOT_REOPENED",
+  "request001_decision_sha256":"375e132c7b54192d7309ee0eed203978c53ba740539e42b4b736b855e4132ae7",
+  "old_consumed_claims_sha256":"a7587a7d4797db2dbc1a3539f8432e1e2943906b6c0792042339c3f6d3ab5985",
+  "old_unspent_arithmetic_is_current_grant":false
+ },
+ "note":"资格完成前只裁定资源；本决定不使机器grant生效，不编未来文件hash"
+},
+"first_research":{
+ "question":"BTC 1h 基差收敛+滞后价格确认（同家族改进）在费/滑点/资金费成本后是否保留可消费的信息价值",
+ "sample_level":"DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+ "version_cost_route":"Freqtrade 2026.8 + cashflow_evidence_v1；CostR4非普适前提，不以CostR4/2026.9未接受封死2026.8/v1已可用路线；成本接入适用采用并行办理",
+ "parent":{
+  "task_id":"economic-loop-btc-turnover-20260919-throttle12-001",
+  "trial_id":"throttle12",
+  "evidence_path":"/opt/quant-fabric/03_evidence/inbox/2026-09-19T16-46-14_local-01_422a1d44c67b_freqtrade_min_backtest_local-01_20260919T164612Z.json",
+  "evidence_sha256":"dea57ab62f3648fc092c83c2e995ab0ebc18d591efe2b030823ac110a2100c69",
+  "trades":242,
+  "native_profit_abs":"-33.38512509",
+  "net_after_slippage":"-55.38112419",
+  "stress_net":"-77.37712329"
+ },
+ "blocking_responsibility":"原context必须显式选择该真实父研究并绑定parent_lineage，不得冒充parentless新机制；new_parent_allocation_accepted=false、old_adapter_covers_new_allocation=false，新parent分配接受前不得称已适用",
+ "data_route":{"futures_rows":9984,"mark":9984,"funding":1248,"current_candidate_eligible_rows":9744,"long_predicates":800,"short_predicates":106,"predicates_are_trades":false,"new_economic_results":0}
+},
+"next_receivers":{
+ "original_hermes_governance_register":{
+  "done":"21个A1 pin不变，其适用证明可复用；3个变更源码（research_development_supply.py/research_material_projection.py/research_supply_migration.py）的SOURCE24_INITIAL_TRANSPORT_V2_HELD_CODE_SWITCH技术接受为CANONICAL_ACCEPTED",
+  "todo":"按research_development_finite_allocation.py register(root,bindings)，以decision/receiving/qualification三精确键+root相对路径+真实完整SHA256登记本新分配；仅审新parent选择、材料与分配适用性，不从头总审",
+  "accept_condition":"三键齐备且引用为实件；本决定原文保全经确定性绑定器加真实原件引用后送原登记入口，登记事件生成前registry_consumed=false"
+ },
+ "main_onsite_qualification":{
+  "done":"local-01心跳2026-10-09T10:20:40Z online、worker 1.1.23.163、runtime_source_hash e411093f...、current_task为空（idle≠业务链健康）",
+  "todo":"给出实际输入/入口/办理者；对该候选作真实parent选择与资格适用；给可执行的输入与资源转移",
+  "accept_condition":"有实际输入、价值、领取者与消费方；心跳≠领取，通知/ACK/暂存≠资源决定"
+ },
+ "worker_native_api":{
+  "done":"none",
+  "todo":"经原API真实claim后执行1次成本后研究并回落结果",
+  "accept_condition":"绑定有效上级授权与本resource_id；出站前预留、全链路请求计数；超时/断连不得假定Provider停计费、不得释放后重发"
+ }
+},
+"other_constraints":{
+ "disk":"北京时间06:00—次日06:00业务日项目持久净增长帽2000000000B；历史日基线尚未测齐，不得称已达标；非必须写满",
+ "sop_rule":"旧有效2026.8/v1路线与低分探索并行，版本追新与报表完善不构成永久前门",
+ "zip_note":"旧/新ZIP403是特定下载路径问题，不改判为全部Google授权失效，不重包规避拒绝",
+ "self_limit":"本会话无工具；不声称已运行Shell、已签署、已登记或已派发；模型输出非HMAC/Registry签署"
+},
+"owner_action":"NONE（当前无已证必须本人登录/补密钥/搬文件/额外批准事项）；若确需本人，一次性给页面/动作/仅本人原因/完成后自动接续者；>100元支出事前给累计值与用途",
+"machine_grant_effective":false,
+"acceptance_signed":false,
+"registry_consumed":false,
+"research_dispatched":false
+}

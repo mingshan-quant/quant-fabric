@@ -1,5 +1,17 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 19:27：100元共享权源已采用，原生有限资源裁定已恢复并接收
+
+本段覆盖下方较早活动结论；旧1.60元、Worker160、尚无治理会话等文字仅是历史时点。本轮Owner完整任务共享100元源SHA96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2，SOP2.19 SHA dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9；原登记按当时85.88元现有余额收窄，没有分别给各Agent100元。
+
+第二次治理实际会话20261009_190000_2e3e3a已完成，只有1次物理API。原HTTP响应是Brotli压缩体，采集器在HTTPX解码前将其当JSON/SSE，导致外层exit2/HELD。独立者用现场HTTPX解码器对原13112B完整帧只读恢复，唯一stop终态、usage和6945B final与SDK逐字相同；不补造缺失响应头、不再次付费、不覆盖失败。19:27:25原Kanban t_6d3eba11 comment4已接收，19:27:57重放仍comment4、created=false，task/claim未改。恢复原件SHA0089f2963ff566e8dbff4885551df79c29e82b68fc28a67f3b4e4d41ba2eb9d2。
+
+Hermes原决定为ADOPT_CURRENT_OWNER_TASK_CAP和APPROVE_BOUNDED_RESERVATION_PENDING_QUALIFICATION。拟1提案/1经济执行，原420+1800秒；为符合现有研究契约，限定复核允许确定性收窄为300+1800秒、期限仍10月11日17:52:17北京时间，不新增票、不滚动期限。尚未完成实际资格/登记，grant、正式签署、新经济结果仍0。原Cloud同任务独占历史parent读取与真实predecessor CAS分离源码；Main负责现场绑定，不能借旧技术接受覆盖新parent/资源资格。
+
+累计2次物理API保留最坏风险4.390912元；19:05账户85.77元，相比最初85.88的0.11元变化不是独立归因账单，实际任务费用仍UNKNOWN。无第3次调用，没有重做Worker163/维护010。工蜂正式Freqtrade2026.8、D盘2026.9候选；CostR4仅暂存未正式采用。D盘2GB业务日持久净增长仍缺完整同口径证据，不虚报零或产能。当前无必要Owner动作，下一执行由原Cloud源码返修、Main资格集成、原Hermes登记和Worker承担；未部署后继不称Mac离线自转。
+
+本轮恢复原件见[evidence/governance-recovery-20261009-r2](../evidence/governance-recovery-20261009-r2/README.md)。Google/Obsidian后续读回单独留证，旧Google01第一失败包不覆盖本次恢复。受拒02及特定403路径保持STOP，不重包或代写。
+
 ## 2026-10-09 12:15：成本R4真实托管、160原生失败已定位、1.60费用资格仍HELD
 
 本节为当前活动结论，下文保留各自历史时点。Owner1.60元批准源6633f38e不变，登记/读回已完成；付费请求、治理业务session、新grant、新经济结果仍均0。原Cloud R7固定7a99e6ec/42f2a962已完成11件44712B，Main与Heisenberg读回，8组独立检查通过。联合上下文最大2.146304元比原保守2.162688更紧，仍非1.60内真实请求证明；单次输入<=767232/output<=8192只是数学充分条件，未取得实际final-wire的适用token/模板绑定。原R6 guard不改、低峰时钟不放行、旧UNKNOWN与未批2.17保留。无新费用，不能借此声明Hermes已领取治理。

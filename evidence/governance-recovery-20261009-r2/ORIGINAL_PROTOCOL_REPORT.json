@@ -1,0 +1,108 @@
+{
+  "Provider_or_SDK_called": false,
+  "SDK_completed": true,
+  "SDK_failed": false,
+  "actual_HTTPX_decoder": {
+    "Content_Encoding_header_claim": "NOT_OBSERVED_NOT_FABRICATED",
+    "added_one_byte_tail_rejected": true,
+    "all_original_compressed_bytes_fed": 13112,
+    "binding": "brotlicffi",
+    "class": "httpx._decoders.BrotliDecoder",
+    "decoder_module_file": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/lib/python3.11/site-packages/httpx/_decoders.py",
+    "decoder_module_sha256": "a74757f08d0d1077b1b37506a784ac66eb62321b17aeb5a5ebe1a7a956f488a3",
+    "first_finished_input_offset": 13112,
+    "original_response_headers_recorded": false,
+    "prior_counterexample": "Third-party decoder accepted added one-byte tail; this does not make the original corrupt.",
+    "remaining_after_first_finished": 0,
+    "tail_rejection_enforced_by_probe_not_third_party": true,
+    "truncated_last_byte_rejected": true,
+    "underlying_stream_finished": true
+  },
+  "actual_charge": "UNKNOWN_USAGE_IS_NOT_INVOICE",
+  "bounded_decoded_bytes": 18382,
+  "business_acceptance_signed": false,
+  "choices_count": 1,
+  "compressed_unused_bytes": 0,
+  "compression_stream_complete": true,
+  "declared_output_cap": 16384,
+  "declared_wire_stream": false,
+  "decoded_parser": {
+    "actual_charge_micro_cny": null,
+    "charge_status": "UNKNOWN",
+    "complete_provider_stop": true,
+    "http_response_complete": true,
+    "http_status": 200,
+    "protocol_response_complete": true,
+    "provider_request_terminal": true,
+    "provider_terminal_kind": "STOP",
+    "raw_bytes": 18382,
+    "raw_sha256": "14f11653ad52b3f14cd444a9c47a57166d7521e30c51ae60f46454356c6eb241",
+    "schema": "governance_provider_terminal_v5"
+  },
+  "decoded_sha256": "14f11653ad52b3f14cd444a9c47a57166d7521e30c51ae60f46454356c6eb241",
+  "decoded_terminal_qualified_with_actual_SDK_flags": true,
+  "encoding": "COMPLETE_BROTLI_BY_ACTUAL_HTTPX_DECODER",
+  "final_JSON_syntax_valid": true,
+  "finish_reasons": [
+    "stop"
+  ],
+  "model_matches_deepseek_flash": true,
+  "native_final_bytes": 6945,
+  "native_final_sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+  "numeric_usage": {
+    "completion_tokens": 5165,
+    "completion_tokens_details": {
+      "reasoning_tokens": 2945
+    },
+    "prompt_cache_hit_tokens": 3328,
+    "prompt_cache_miss_tokens": 7694,
+    "prompt_tokens": 11022,
+    "prompt_tokens_details": {
+      "cached_tokens": 3328
+    },
+    "total_tokens": 16187
+  },
+  "offline_bounded_decode_trials": [
+    {
+      "codec": "ZLIB",
+      "complete_valid_JSON": false
+    },
+    {
+      "codec": "RAW_DEFLATE",
+      "complete_valid_JSON": false
+    },
+    {
+      "codec": "ACTUAL_HTTPX_BROTLI",
+      "complete_valid_JSON": true
+    }
+  ],
+  "original_files_modified": false,
+  "original_parser": {
+    "actual_charge_micro_cny": null,
+    "charge_status": "UNKNOWN",
+    "complete_provider_stop": false,
+    "http_response_complete": true,
+    "http_status": 200,
+    "protocol_response_complete": false,
+    "provider_request_terminal": false,
+    "provider_terminal_kind": "UNKNOWN",
+    "raw_bytes": 13112,
+    "raw_sha256": "32c1005d0548bcd5d1899219870e3d2c98319f3233ec5a72fd15e9c2f108801c",
+    "schema": "governance_provider_terminal_v5"
+  },
+  "provider_content_bytes": 6945,
+  "provider_content_equals_SDK_final": true,
+  "provider_content_sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+  "raw_bytes": 13112,
+  "raw_sha256": "32c1005d0548bcd5d1899219870e3d2c98319f3233ec5a72fd15e9c2f108801c",
+  "status": "READ_ONLY_ORIGINAL_PROTOCOL_DIAGNOSIS",
+  "top_level_keys": [
+    "choices",
+    "created",
+    "id",
+    "model",
+    "object",
+    "system_fingerprint",
+    "usage"
+  ]
+}

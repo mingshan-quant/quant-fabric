@@ -1,0 +1,100 @@
+{
+  "schema_version": "review_only_conditional_fidelity_binding_plan_v1",
+  "conclusion": "LIMITED_GO_FOR_SOURCE_BACKED_CONDITIONAL_MAPPING_AND_MONOTONE_NARROWING",
+  "actual_binding_created": false,
+  "original_final": {
+    "bytes": 6945,
+    "sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+    "schema_version": "qf_budget100_operational_disposition_v1",
+    "verdict": "ADOPT_CURRENT_OWNER_TASK_CAP",
+    "resource_status": "APPROVE_BOUNDED_RESERVATION_PENDING_QUALIFICATION",
+    "modified": false
+  },
+  "source_binding": {
+    "request_sha256": "d6979190fd82dd8afa3956a529511664cd337c395d0eded15e6b7a4053b1e1fe",
+    "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+    "sop_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "original_task_registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+    "original_resource_binding_sha256": "c5f18e2c19b74e6e2854216f07ffab437073c5c350aa5b1db3545c2abf03d87b",
+    "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "batch": "g1g2-ascent-20260926",
+    "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "receiver_task_id": "t_6d3eba11",
+    "attempt_key": "governance-repair-02",
+    "preserve_original_mission_and_batch_text": true
+  },
+  "mapping_candidates": {
+    "policy_id": {
+      "original": "economic-loop-c01-finite-governed-successor-fix-20261009-t_6d3eba11",
+      "candidate_alias": "economic-loop-c01-finite-governed-successorfix-20261009-t_6d3eba11",
+      "rule": "remove only the hyphen between successor and fix; retain original ID in provenance",
+      "actual_collision_check": "NOT_PERFORMED",
+      "requires_one_to_one_create_only_binding": true
+    },
+    "decision_id": "qf-dec-t_6d3eba11-20261009-res-01",
+    "resource_id": "qf-res-t_6d3eba11-20261009-01",
+    "window": {
+      "original_decision_at": "2026-10-09T10:48:53.831800+00:00",
+      "decision_at_source": "request assembled_at_utc; not a newly observed generation time",
+      "original_not_before": "2026-10-09T10:48:53Z",
+      "real_binding_at": null,
+      "effective_not_before_rule": "max(original_decision_at, original_not_before, real_binding_at)",
+      "effective_expires_at": "2026-10-11T09:52:17Z",
+      "reject_if_binding_at_or_after_expiry": true,
+      "extend_expiry": false
+    },
+    "limits": {
+      "original_model_seconds": 420,
+      "original_reserved_worker_seconds": 2220,
+      "effective_model_seconds": 300,
+      "effective_task_seconds": 1800,
+      "effective_reserved_worker_seconds": 2100,
+      "max_proposals": 1,
+      "max_model_calls": 1,
+      "max_economic_executions": 1,
+      "max_concurrent_executions": 1,
+      "max_output_tokens_per_call": 8192,
+      "require_policy_resource_and_profile_consistency": true,
+      "classification": "explicit narrower reservation; not modification of original decision"
+    }
+  },
+  "protocol_evidence": {
+    "report_path": "../fee-review/R3/postrun-diagnostic/ORIGINAL_PROTOCOL_REPORT.json",
+    "reviewed": true,
+    "decoded_terminal_qualified_with_actual_SDK_flags": true,
+    "finish_reasons": ["stop"],
+    "provider_content_equals_SDK_final": true,
+    "original_failed_receipts_preserved": true,
+    "canonical_guard_receipt_repair_verified_here": false,
+    "actual_charge": "UNKNOWN_USAGE_IS_NOT_INVOICE"
+  },
+  "original_consumer": {
+    "entry": "research_development_finite_allocation.register(root, bindings)",
+    "binding_keys": ["decision", "receiving", "qualification"],
+    "required_schemas": [
+      "hermes_versioned_finite_decision_v1",
+      "hermes_versioned_finite_receiving_v1",
+      "hermes_exclusive_finite_resource_v1",
+      "versioned_finite_registration_qualification_v1"
+    ],
+    "generic_operational_JSON_directly_accepted": false,
+    "future_qualification_must_bind_final_derived_refs": true,
+    "source_refs": {
+      "finite_allocation_sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "supply_contract_sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    }
+  },
+  "remaining": [
+    "Main actual create-only mapping and conditional receiving artifact",
+    "original Cloud parenthook and actual material/D write-path consistency",
+    "genuine qualification/signature/Registry verification for final bound delivery",
+    "original guard receipt/account reconciliation, without overwriting original failures"
+  ],
+  "machine_grant_effective": false,
+  "acceptance_signed": false,
+  "registry_consumed": false,
+  "research_dispatched": false,
+  "new_provider_calls": 0,
+  "remote_writes": 0,
+  "additional_tests_this_closeout": 0
+}
