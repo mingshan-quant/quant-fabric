@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<string>", line 36, in <module>
+  File "/opt/quant-fabric/10_scripts/research_program_controller.py", line 521, in program_runtime
+    return _program_runtime(program, root, deadline_monotonic=deadline_monotonic)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/quant-fabric/10_scripts/research_program_controller.py", line 762, in _program_runtime
+    selection = select_trial(program, tasks, outcomes, datetime.now(timezone.utc), failures)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/quant-fabric/10_scripts/research_program_controller.py", line 174, in select_trial
+    validate_program(program, now)
+  File "/opt/quant-fabric/10_scripts/research_program_controller.py", line 141, in validate_program
+    raise ValueError("program_expired")
+ValueError: program_expired

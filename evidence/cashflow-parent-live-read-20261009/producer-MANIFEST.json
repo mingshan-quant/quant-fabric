@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "path": "CASE.json",
+      "bytes": 6825,
+      "sha256": "cae878b04aaba9d3cbda9e1c3d8209832275d5fdfeace46e7e39554ccdd39c8f"
+    },
+    {
+      "path": "REPRODUCE.md",
+      "bytes": 1696,
+      "sha256": "5da97ddd89445be734c39c287638498494883751ab308968e648bfbf0ee1bf00"
+    },
+    {
+      "path": "SOURCE_DIFFERENCE.patch",
+      "bytes": 1469,
+      "sha256": "2e5ff97d21e6ea65eb8aa211f997054e6827b8d9d3b07d0c04974c15c448dc37"
+    },
+    {
+      "path": "inspect_cashflow.py",
+      "bytes": 9224,
+      "sha256": "fb9d710f095e40dc4ecef380ece2afc02f1a827b69c8c2526ec8f5addb8eeeeb"
+    }
+  ],
+  "source_raw_utf8_included": false,
+  "big_evidence_or_DB_included": false,
+  "Provider_calls": 0,
+  "production_writes": 0
+}

@@ -1,0 +1,41 @@
+--- producer-1.0.1-9b33a43e.py
++++ hub-1.0.2-bd4d0960.py
+@@ -14,7 +14,7 @@
+ 
+ 
+ SCHEMA = "cashflow_evidence_v1"
+-IMPLEMENTATION_VERSION = "1.0.1"
++IMPLEMENTATION_VERSION = "1.0.2"
+ FREQTRADE_VERSION = "2026.8"
+ SOURCE_COMMIT = "9f10e357a93c1dcf10c2a2b367659214d89c073e"
+ MAX_TRADES = 10000
+@@ -109,6 +109,20 @@
+     return b"".join(parts)
+ 
+ 
++def _export_number(value):
++    """Bound JSON analytics without imposing monetary decimal scale.
++
++    Freqtrade emits binary64 statistics such as tiny p-values. Financial fields
++    still pass through the unchanged _number validator at their actual use.
++    """
++    _require(type(value) in (int, float, Decimal), "invalid_number", "export.number")
++    number = value if isinstance(value, Decimal) else Decimal(str(value))
++    _require(number.is_finite(), "nonfinite_number", "export.number")
++    sign, digits, exponent = number.as_tuple()
++    _require(len(digits) <= 32 and -350 <= exponent <= 24 and number.copy_abs() <= Decimal("1e24"),
++             "numeric_bound_exceeded", "export.number")
++
++
+ def _validate_tree(value):
+     pending, nodes = [(value, 0)], 0
+     while pending:
+@@ -126,7 +140,7 @@
+         elif item is None or type(item) is bool:
+             continue
+         elif type(item) in (int, float, Decimal):
+-            _number(item, "export.number")
++            _export_number(item)
+         else:
+             _require(isinstance(item, str) and len(item) <= 4096, "value_limit", "export")
+ 

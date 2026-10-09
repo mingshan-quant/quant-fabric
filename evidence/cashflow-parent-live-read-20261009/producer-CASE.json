@@ -1,0 +1,154 @@
+{
+  "HMAC_or_original_Registry_membership_revalidated": false,
+  "Provider_calls": 0,
+  "canonical_or_DB_new_scan": false,
+  "current_probe": {
+    "current_cashflow_sha256": "e3ba0f95e8cf6c397925e7b50959a8701eda4820cc0406a6c8f3e4df954d3451",
+    "current_complete": true,
+    "current_status": "VALID",
+    "current_valid": true,
+    "differences": [
+      {
+        "path": "/canonical_sha256",
+        "recomputed": "e3ba0f95e8cf6c397925e7b50959a8701eda4820cc0406a6c8f3e4df954d3451",
+        "reported": "9dbbff83e7db4d89622a24b1e21366cc1a7f538843c333625f350c558a67c5b9"
+      },
+      {
+        "path": "/implementation_version",
+        "recomputed": "1.0.2",
+        "reported": "1.0.1"
+      }
+    ],
+    "loaded_sources": [
+      {
+        "path": "/opt/quant-fabric/10_scripts/qf_native_execution_artifact.py",
+        "sha256": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4"
+      },
+      {
+        "path": "/opt/quant-fabric/10_scripts/qf_native_execution_contract.py",
+        "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673"
+      },
+      {
+        "path": "/opt/quant-fabric/10_scripts/qf_research_cashflow.py",
+        "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+      }
+    ],
+    "observed_utc": "2026-10-09T12:05:29.825571+00:00",
+    "reported_cashflow_sha256": "9dbbff83e7db4d89622a24b1e21366cc1a7f538843c333625f350c558a67c5b9",
+    "reported_self_hash_matches": true
+  },
+  "exact_totals": {
+    "close_notional": "21993.7173",
+    "fee_close": "10.99685865",
+    "fee_open": "10.99914045",
+    "fees": "21.9959991",
+    "funding_pnl": "-0.08052597238932465955",
+    "native_profit_abs": "-33.38512509",
+    "native_reconciliation_delta": "0.00000001761067534045",
+    "net_after_slippage": "-55.38112419",
+    "open_notional": "21998.2809",
+    "price_pnl": "-11.3086",
+    "reconstructed_net_profit": "-33.38512507238932465955",
+    "slippage_close": "10.99685865",
+    "slippage_cost": "21.9959991",
+    "slippage_open": "10.99914045",
+    "stress_additional_fee": "0",
+    "stress_adverse_funding": "0",
+    "stress_net": "-77.37712329",
+    "stress_slippage_close": "21.9937173",
+    "stress_slippage_open": "21.9982809"
+  },
+  "historical_report_modified": false,
+  "identity_fields_removed_for_pass": false,
+  "producer_probe": {
+    "cashflow_count": {
+      "declared": 242,
+      "emitted": 242,
+      "observed": 242,
+      "transactions": 1210
+    },
+    "current_cashflow_sha256": "9dbbff83e7db4d89622a24b1e21366cc1a7f538843c333625f350c558a67c5b9",
+    "differences": [],
+    "loaded_sources": [
+      {
+        "path": "/opt/quant-fabric/11_packages/staged_corrected_release_v120/tree/qf_native_execution_artifact.py",
+        "sha256": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4"
+      },
+      {
+        "path": "/opt/quant-fabric/11_packages/staged_corrected_release_v120/tree/qf_native_execution_contract.py",
+        "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673"
+      },
+      {
+        "path": "/opt/quant-fabric/11_packages/staged_corrected_release_v120/tree/qf_research_cashflow.py",
+        "sha256": "9b33a43e351e6c1674eb9da58e8cf50de32d496cd8d0ad47d1a3d2e17251bd6e"
+      }
+    ],
+    "observed_utc": "2026-10-09T12:11:00.851025+00:00",
+    "producer_release_binding": {
+      "canonical_ledger_requeried": false,
+      "exact_zip_members_verified": {
+        "local_worker_client.py": "bf07a55d57a5dd0856492228ebf7534f2ff427a5c6cceefc3cde004633e2a448",
+        "qf_native_execution_artifact.py": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4",
+        "qf_native_execution_contract.py": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+        "qf_research_cashflow.py": "9b33a43e351e6c1674eb9da58e8cf50de32d496cd8d0ad47d1a3d2e17251bd6e"
+      },
+      "manifest_sha256": "1893aef9222c1f379e1a64c2097ec49f3dc1ad340ab2e01f19baf153399a51ae",
+      "package_hash": "925f5554a916baef48d45529a187b44de1633a2b120c73c97815526e4886f90b",
+      "release_path": "/opt/quant-fabric/11_packages/staged_corrected_release_v120",
+      "source_hash": "bf07a55d57a5dd0856492228ebf7534f2ff427a5c6cceefc3cde004633e2a448",
+      "worker_version": "V1.1.23.120"
+    },
+    "reported_cashflow_sha256": "9dbbff83e7db4d89622a24b1e21366cc1a7f538843c333625f350c558a67c5b9",
+    "reported_self_hash_matches": true,
+    "reproduced_native_conformant": true,
+    "whole_cashflow_equal": true,
+    "whole_native_report_equal": true
+  },
+  "production_writes": 0,
+  "pure_non_equivalence_controls": [
+    {
+      "implementation": "producer_1.0.1",
+      "tiny_analytics": "REJECTED:numeric_bound_exceeded",
+      "tiny_monetary": "REJECTED:numeric_bound_exceeded"
+    },
+    {
+      "implementation": "Hub_1.0.2",
+      "tiny_analytics": "ACCEPTED",
+      "tiny_monetary": "REJECTED:numeric_bound_exceeded"
+    }
+  ],
+  "remaining_authority": "original Cloud cost owner qualifies a version-pinned custody route; live gate unchanged",
+  "retained_original_canonical_witness": {
+    "commit_seq": 3972,
+    "content_sha256": "dea57ab62f3648fc092c83c2e995ab0ebc18d591efe2b030823ac110a2100c69",
+    "evidence_id": "evidence:d2f2ebd64c83fcfc623d626759c84bb8a2cf52a99f9941000617b200430e33b8",
+    "lineage": {
+      "claim_id": "82c743fe37c544e791debb76343c3309",
+      "evidence_id": "evidence:d2f2ebd64c83fcfc623d626759c84bb8a2cf52a99f9941000617b200430e33b8",
+      "task_id": "economic-loop-btc-turnover-20260919-throttle12-001"
+    },
+    "runtime_identity": {
+      "manifest_identity_hash": "246619f1120614b08377c1bb8ae37a303f5bd6a2177c12f8cdb58979e08dae68",
+      "package_hash": "925f5554a916baef48d45529a187b44de1633a2b120c73c97815526e4886f90b",
+      "runtime_instance_id": "121ebac6c95240a4a844693724204ce8",
+      "runtime_source_hash": "bf07a55d57a5dd0856492228ebf7534f2ff427a5c6cceefc3cde004633e2a448",
+      "source_hash": "bf07a55d57a5dd0856492228ebf7534f2ff427a5c6cceefc3cde004633e2a448",
+      "startup_owner": "task_scheduler_worker_host",
+      "worker_generation": "121ebac6c95240a4a844693724204ce8",
+      "worker_version": "1.1.23.120"
+    }
+  },
+  "schema": "historical_cashflow_version_delta_fixed_case_v1",
+  "scope": "one exact task/evidence/capsule and verified producer release; pins also fixed in reproduce script",
+  "source_changed_function_names": [
+    "_export_number",
+    "_validate_tree"
+  ],
+  "status": "EXACT_HISTORICAL_VERSION_REPLAY_VERIFIED_NOT_ACCEPTANCE",
+  "task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+  "whole_report_hashes": {
+    "current_1_0_2_replay": "d94ddc816f9a886213344a550395f4e3cb1ba41f1c8c2e461c6e513e167370dc",
+    "reported_and_old_replay": "f77fe592f2ef86d434cf8dfd761d0bb3d0922b32de6ff95ef06222c4935be752",
+    "reported_equals_old_replay": true
+  }
+}

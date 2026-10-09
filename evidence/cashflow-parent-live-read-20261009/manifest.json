@@ -1,0 +1,87 @@
+{
+  "schema": "qf_actual_parent_replay_counterexample_v1",
+  "observed_utc": "2026-10-09T12:31:02.337889+00:00",
+  "repository_id": 1400728485,
+  "candidate_payload": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+  "candidate_metadata": "f2751acb83134e7e5f1d075059412c9ef4f8f369",
+  "candidate_manifest_sha256": "b17de74a05d830f483dd2450c6de821bc271baa5abc7900a7c1cc9a1fbd59fa2",
+  "tests": {
+    "Mac": 15,
+    "Hub_actual_venv_OS_isolated": 15,
+    "actual_parent_read": "FAILED_PROGRAM_EXPIRED"
+  },
+  "meaning": "Cost compatibility cleared original report mismatch; historical read still incorrectly shares current dispatch expiry check. No old expiry, result or cost changed.",
+  "source_owner": "original Cloud 01a0fea2-92db-7268-a6ac-326d6661102f",
+  "onsite_integrator": "original Mac 019e40ff-ce83-7791-9a83-5768cfa08586",
+  "files": [
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/MAC_ENVIRONMENT_AND_TESTS.json",
+      "bytes": 2748,
+      "sha256": "45f2377c39e57b35c588c4a62dc62ea91b677a486331c15c7abe406a01f2203f"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/hub-RESULT.json",
+      "bytes": 1011,
+      "sha256": "6f0e03312ffe6e05d591b2657ce16ef231f0fd7fb0ed80b788b72fc56b0d4596"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/hub-actual-parent.stderr",
+      "bytes": 923,
+      "sha256": "0c1845cefbe417bcc9533132fd90d3a7d6ee4db993ec6ffabff77cce04c387da"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/hub-actual-parent.stdout",
+      "bytes": 373,
+      "sha256": "26724560ce7f5c6cf57df687345e5b5fa8079e5c3993d5df221c0c9629b23c15"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/hub-tests.stderr",
+      "bytes": 2187,
+      "sha256": "f81cdfc0732269cfcdc63829c631ee1b215917830fb5a13ea1d917364abc2d43"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/hub-tests.stdout",
+      "bytes": 373,
+      "sha256": "26724560ce7f5c6cf57df687345e5b5fa8079e5c3993d5df221c0c9629b23c15"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/producer-CASE.json",
+      "bytes": 6825,
+      "sha256": "cae878b04aaba9d3cbda9e1c3d8209832275d5fdfeace46e7e39554ccdd39c8f"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/producer-MANIFEST.json",
+      "bytes": 749,
+      "sha256": "4d9676d362c8ac0d5cad9ef14dfaddb4b679ed5c0d1ca46b6399a03cb8c2641b"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/producer-REPRODUCE.md",
+      "bytes": 1696,
+      "sha256": "5da97ddd89445be734c39c287638498494883751ab308968e648bfbf0ee1bf00"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/producer-SOURCE_DIFFERENCE.patch",
+      "bytes": 1469,
+      "sha256": "2e5ff97d21e6ea65eb8aa211f997054e6827b8d9d3b07d0c04974c15c448dc37"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/producer-inspect_cashflow.py",
+      "bytes": 9224,
+      "sha256": "fb9d710f095e40dc4ecef380ece2afc02f1a827b69c8c2526ec8f5addb8eeeeb"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/research_program_controller.installed.py",
+      "bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    },
+    {
+      "path": "evidence/cashflow-parent-live-read-20261009/verify_cashflow_replay_installed.py",
+      "bytes": 7812,
+      "sha256": "32d5db22aea20ebaebbcd26d767ebb18dab4c99322e3920419d408987933cbb2"
+    }
+  ],
+  "new_provider_calls": 0,
+  "new_economic_results": 0,
+  "production_adoption": false,
+  "formal_acceptance": false
+}

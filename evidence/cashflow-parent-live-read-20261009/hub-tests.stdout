@@ -1,0 +1,1 @@
+{"isolation": {"network_namespace": "net:[4026532232]", "temp_dir": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cashflow-replay-r1-installed/isolated-state/tmp", "python": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/python", "connect": "OSError:101", "source_write": "OSError:30"}}

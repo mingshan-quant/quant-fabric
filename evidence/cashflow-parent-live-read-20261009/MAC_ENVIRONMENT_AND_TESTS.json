@@ -1,0 +1,14 @@
+{
+  "exit_code": 0,
+  "seconds": 0.16685900004813448,
+  "TMPDIR": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/cashflow-local-physical-tmp",
+  "previous_attempt": {
+    "status": "FAILED",
+    "cause": "Mac /var TMPDIR symlink rejected by unchanged capsule link protection",
+    "errors": 1,
+    "failures": 1,
+    "tests": 15
+  },
+  "stdout": "",
+  "stderr": "test_actual_custody_exact_report_guard_preserved_and_passes (__main__.Tests.test_actual_custody_exact_report_guard_preserved_and_passes) ... ok\ntest_arbitrary_historical_canonical_hash_rejected (__main__.Tests.test_arbitrary_historical_canonical_hash_rejected) ... ok\ntest_current_identity_and_no_summary_behavior_preserved (__main__.Tests.test_current_identity_and_no_summary_behavior_preserved) ... ok\ntest_custody_claim_source_and_receipt_guards_not_bypassed (__main__.Tests.test_custody_claim_source_and_receipt_guards_not_bypassed) ... ok\ntest_custody_original_report_tamper_still_rejected (__main__.Tests.test_custody_original_report_tamper_still_rejected) ... ok\ntest_decimal_context_and_all_source_inputs_preserved (__main__.Tests.test_decimal_context_and_all_source_inputs_preserved) ... ok\ntest_explicit_old_projection_verifies_both_hashes_and_no_mutation (__main__.Tests.test_explicit_old_projection_verifies_both_hashes_and_no_mutation) ... ok\ntest_fee_totals_or_rows_mutation_self_hashed_rejected (__main__.Tests.test_fee_totals_or_rows_mutation_self_hashed_rejected) ... ok\ntest_input_contract_source_count_and_boolean_alias_mutations_rejected (__main__.Tests.test_input_contract_source_count_and_boolean_alias_mutations_rejected) ... ok\ntest_invalid_incomplete_or_current_math_changed_not_projected (__main__.Tests.test_invalid_incomplete_or_current_math_changed_not_projected) ... ok\ntest_missing_trade_not_fabricated_from_report (__main__.Tests.test_missing_trade_not_fabricated_from_report) ... ok\ntest_previous_contract_rejects_same_synthetic_old_report (__main__.Tests.test_previous_contract_rejects_same_synthetic_old_report) ... ok\ntest_real_contract_and_capsule_reproduce_original_identity (__main__.Tests.test_real_contract_and_capsule_reproduce_original_identity) ... ok\ntest_unknown_version_and_schema_even_self_hashed_rejected (__main__.Tests.test_unknown_version_and_schema_even_self_hashed_rejected) ... ok\ntest_wrong_fee_in_actual_capsule_cannot_be_hidden_by_old_report (__main__.Tests.test_wrong_fee_in_actual_capsule_cannot_be_hidden_by_old_report) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.063s\n\nOK\n"
+}
