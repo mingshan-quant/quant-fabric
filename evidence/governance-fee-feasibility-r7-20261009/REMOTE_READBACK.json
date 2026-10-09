@@ -1,0 +1,65 @@
+{
+  "schema": "qf_remote_payload_readback_v1",
+  "commit": "7a99e6ec293fcab2627a7d4f800de97d082dcd1f",
+  "tree": "0a71aa6f2dea5745bfcb3c4bc371b038bb6d4086",
+  "total_bytes": 44712,
+  "matched_files": 11,
+  "files": [
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/FINDINGS.md",
+      "match": true,
+      "blob_id": "39bd1b42a2a81c10562070c0b65754028144e167"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/REPORT.json",
+      "match": true,
+      "blob_id": "39ad18fa112c69a08042f386a4b3c9d5fb9fd71b"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/SOURCE_INDEX.json",
+      "match": true,
+      "blob_id": "7164da3e5a67f22799f160679473a1f36c05b3f0"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/evidence/REPORT_NATIVE.json",
+      "match": true,
+      "blob_id": "11ed13203c17becda2b870ef59a26ea52e539d05"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/evidence/TESTS.json",
+      "match": true,
+      "blob_id": "9e424e8b9c71db316cafebdb919700b51d235b7d"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/evidence/TESTS.txt",
+      "match": true,
+      "blob_id": "afa80f41d7e5c7de40b84a63fffefcc2bde5aad5"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/fixtures/current-owner.json",
+      "match": true,
+      "blob_id": "328e92e85ff2e7de658d683f2cc8088b31cb7f83"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/fixtures/original_final_wire.py",
+      "match": true,
+      "blob_id": "5d316dce2c8dcb364d81e15e582c332eaa5d12d5"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/runtime/approval_contract.py",
+      "match": true,
+      "blob_id": "cb1867a2f8b9670c3cca5e226fbc4e02a0446adc"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/runtime/fee_feasibility.py",
+      "match": true,
+      "blob_id": "3f9ff32a39bd0403c251d93e6e2090007e8111ee"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/tests/test_fee_feasibility.py",
+      "match": true,
+      "blob_id": "faf2484d2ad1d3d6ff9ca07f03b52d3b48520406"
+    }
+  ],
+  "custody_is_acceptance": false
+}

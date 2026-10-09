@@ -1,0 +1,113 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "task_id": "governance-fee-feasibility-r7-custody-20261009",
+  "engineering_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/governance-fee-feasibility-r7-20261009",
+  "commit": "7a99e6ec293fcab2627a7d4f800de97d082dcd1f",
+  "tree": "0a71aa6f2dea5745bfcb3c4bc371b038bb6d4086",
+  "total_files": 11,
+  "total_bytes": 44712,
+  "files": [
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/FINDINGS.md",
+      "size_bytes": 7250,
+      "sha256": "87b789dbb1eb258917db1b2fa0db45ddc21b55581ad20d2e85f9d20923eed959",
+      "blob_id": "39bd1b42a2a81c10562070c0b65754028144e167"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/REPORT.json",
+      "size_bytes": 3621,
+      "sha256": "9490d507170fc6435da84a71d18e2177c1f8e770ee7906250b703ad00cccf1e4",
+      "blob_id": "39ad18fa112c69a08042f386a4b3c9d5fb9fd71b"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3605,
+      "sha256": "2999affeb4a22ea135962cd073b961fdaa789d2f04e7abfbdec6769747c81caf",
+      "blob_id": "7164da3e5a67f22799f160679473a1f36c05b3f0"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/evidence/REPORT_NATIVE.json",
+      "size_bytes": 3444,
+      "sha256": "f7e5f702c49949eecd0d5e28931a6b152e6e1762170cf568050f21f66ae68965",
+      "blob_id": "11ed13203c17becda2b870ef59a26ea52e539d05"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/evidence/TESTS.json",
+      "size_bytes": 2251,
+      "sha256": "4e7faef66b0ab46bc60064f0a7cb7b876d9b959db7c390056170d2205dd6272d",
+      "blob_id": "9e424e8b9c71db316cafebdb919700b51d235b7d"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/evidence/TESTS.txt",
+      "size_bytes": 2103,
+      "sha256": "ff712f6d69f2be4b44c4d51e8e81ed2059a20158c814327ac634d00c273e8b8b",
+      "blob_id": "afa80f41d7e5c7de40b84a63fffefcc2bde5aad5"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/fixtures/current-owner.json",
+      "size_bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+      "blob_id": "328e92e85ff2e7de658d683f2cc8088b31cb7f83"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/fixtures/original_final_wire.py",
+      "size_bytes": 2108,
+      "sha256": "a2092182e3363db55f041e42dc118ebf4d9da078dcee542c0db51692e444eb2f",
+      "blob_id": "5d316dce2c8dcb364d81e15e582c332eaa5d12d5"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "blob_id": "cb1867a2f8b9670c3cca5e226fbc4e02a0446adc"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/runtime/fee_feasibility.py",
+      "size_bytes": 6127,
+      "sha256": "00d9d15d37fe93b8c1a4df74e99095c27b9a95b3b97eb3e090087f7b5eb828b1",
+      "blob_id": "3f9ff32a39bd0403c251d93e6e2090007e8111ee"
+    },
+    {
+      "path": "evidence/governance-fee-feasibility-r7-20261009/tests/test_fee_feasibility.py",
+      "size_bytes": 7741,
+      "sha256": "3ea893fa2a228432a23526d753297f8a098466751f5ed1a200f80733e8ec4d3a",
+      "blob_id": "faf2484d2ad1d3d6ff9ca07f03b52d3b48520406"
+    }
+  ],
+  "tests": {
+    "targeted": 15,
+    "command": "python -B tests/test_fee_feasibility.py",
+    "exit_code": 0,
+    "native_chunk": "469da4",
+    "runtime": "Cloud CPython3.12.14"
+  },
+  "report": {
+    "command": "python -I -B runtime/fee_feasibility.py --offline-report",
+    "exit_code": 2,
+    "native_chunk": "68c900",
+    "status": "HELD_NO_AUTHENTICATED_NARROW_INPUT_BOUND"
+  },
+  "production_execution": false,
+  "provider_calls": 0,
+  "business_sessions": 0,
+  "existing_dispatch_guard_changed": false,
+  "financial_status": "1.60_HELD_2.17_NOT_APPROVED",
+  "owner_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "joint_capacity_peak_bound_micro_cny": 2146304,
+  "required_input_bound_one_send_8192_output": 767232,
+  "remaining": [
+    "Applicable proof for complete final request input bound under current model/API/tokenizer/template, or documented enforceable final input cap",
+    "Existing real runtime/resource/financial/final-send qualification remains separate; no self-signing"
+  ],
+  "formal_acceptance": "NOT_ACCEPTED",
+  "actual_model_routing": "NOT_EXPOSED",
+  "metadata_excluded": [
+    "manifest.json",
+    "REMOTE_READBACK.json"
+  ]
+}
