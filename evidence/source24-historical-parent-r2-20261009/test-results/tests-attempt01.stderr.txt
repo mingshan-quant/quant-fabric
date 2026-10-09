@@ -1,0 +1,21 @@
+test_actual_transaction_cas_latest_not_history_and_replay_no_dispatch (__main__.PublicationParent.test_actual_transaction_cas_latest_not_history_and_replay_no_dispatch) ... ok
+test_cache_cannot_repin_changed_compatible_task (__main__.PublicationParent.test_cache_cannot_repin_changed_compatible_task) ... ok
+test_cache_custody_bound_to_request_and_selected_parent (__main__.PublicationParent.test_cache_custody_bound_to_request_and_selected_parent) ... ok
+test_cas_rejects_history_as_preimage (__main__.PublicationParent.test_cas_rejects_history_as_preimage) ... ok
+test_changed_selected_task_is_rejected (__main__.PublicationParent.test_changed_selected_task_is_rejected) ... ok
+test_context_hash_and_forged_parent_are_rejected (__main__.PublicationParent.test_context_hash_and_forged_parent_are_rejected) ... ok
+test_declared_relation_mismatch_is_proposal_error (__main__.PublicationParent.test_declared_relation_mismatch_is_proposal_error) ... ok
+test_economic_parent_reads_history_and_materializer_accepts_its_identity (__main__.PublicationParent.test_economic_parent_reads_history_and_materializer_accepts_its_identity) ... ok
+test_final_validation_callback_source_drift_is_held_before_cas (__main__.PublicationParent.test_final_validation_callback_source_drift_is_held_before_cas) ... ok
+test_foreign_latest_write_is_preserved (__main__.PublicationParent.test_foreign_latest_write_is_preserved) ... ok
+test_matching_cache_is_idempotent (__main__.PublicationParent.test_matching_cache_is_idempotent) ... ok
+test_no_selection_legacy_parent_and_cas_bytes_exact (__main__.PublicationParent.test_no_selection_legacy_parent_and_cas_bytes_exact) ... ok
+test_parent_template_retains_source_market_costs (__main__.PublicationParent.test_parent_template_retains_source_market_costs) ... ok
+test_positive_economic_preflight_uses_actual_new_publisher (__main__.PublicationParent.test_positive_economic_preflight_uses_actual_new_publisher) ... ok
+test_recovery_plan_binds_exact_historical_context (__main__.PublicationParent.test_recovery_plan_binds_exact_historical_context) ... ok
+test_stale_publisher_and_marker_only_are_rejected (__main__.PublicationParent.test_stale_publisher_and_marker_only_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.154s
+
+OK

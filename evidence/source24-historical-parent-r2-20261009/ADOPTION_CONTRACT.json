@@ -1,0 +1,31 @@
+{
+  "schema_version": "explicit_historical_parent_publication_adoption_v1",
+  "status": "ENGINEERING_CANDIDATE_NOT_ACCEPTED_NOT_INSTALLED",
+  "original_task_retained": true,
+  "baseline_supply": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+  "context_r1_payload_commit": "8a1a13fe91cd22dde1c93b0bdcb46cc851c78175",
+  "old_source24_count": 24,
+  "new_source24_count": 24,
+  "implementation_files": ["candidate/research_development_supply.py", "candidate/research_development_publication.py"],
+  "economic_parent_reference": "request.context.historical_parent.parent_program",
+  "cas_preimage_reference": "request.predecessor_program",
+  "parent_reference_contract": "explicit_historical_parent_publication_v1",
+  "call_interfaces": [
+    "supply.selected_compact_context(program,selection,evidence,rounds,root,policy,registry,sequence)",
+    "supply.validate_historical_parent_context(root,policy,registry,sequence,context)",
+    "publication.parent_context(root,request,proposal,template)",
+    "publication.template_for_parent(root,policy,request,directory,producer)",
+    "publication.publish_program(root,policy,request,proposal,evidence,directory)",
+    "publication.publish_transaction(..., *, policy=policy) for explicit historical contexts"
+  ],
+  "source_pins": "exact candidate hashes from SOURCE_INDEX.json/manifest; supply pins exact publication hash",
+  "real_input_contract": "reuse r1 INPUT_CONTRACT.md; new policy binds descriptor reference before admission",
+  "unchanged_guards": ["live governed policy/resource", "applicable signed receipt and replacement pins before import", "_QF_VERIFIED_SOURCE_SHA", "material/source/projection validation", "27000 UTF8/30000 argv UTF16", "latest quiescence/lock/CAS/rollback"],
+  "qualification_requirement": "new applicable scope/pins for changed supply and publication; old three-replacement signature is not reused",
+  "actual_input_owner": "Main onsite integrator using existing canonical/controller/claim and governed policy consumers",
+  "not_supplied_here": ["real new policy/selection/material", "actual current claim/evidence IDs and sequences", "applicable independent Hermes acceptance", "new accepted affected-source scope/Root/Registry/resource"],
+  "future_signature_is_build_precondition": false,
+  "production_execution": false,
+  "economic_execution": false,
+  "provider_calls": 0
+}

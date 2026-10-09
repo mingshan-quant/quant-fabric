@@ -1,0 +1,27 @@
+{
+  "current_installed_baseline_confirmed": {
+    "research_development_publication.py": {
+      "path": "10_scripts/research_development_publication.py",
+      "size_bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "onsite_identity_source": "Main fresh SSH readonly report received this turn",
+      "local_original_bytes_match": true
+    },
+    "research_development_materializer.py": {
+      "path": "10_scripts/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "onsite_identity_source": "Main fresh SSH readonly report received this turn",
+      "local_original_bytes_match": true
+    },
+    "research_program_controller.py": {
+      "path": "10_scripts/research_program_controller.py",
+      "size_bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "onsite_identity_source": "Main fresh SSH readonly report received this turn",
+      "local_original_bytes_match": true
+    }
+  },
+  "new_source_live_qualification": false,
+  "production_execution": false
+}

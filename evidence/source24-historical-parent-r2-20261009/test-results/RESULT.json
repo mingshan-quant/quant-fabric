@@ -1,0 +1,24 @@
+{
+  "command": "python -I -B tests/test_publication_parent.py",
+  "exit_code": 0,
+  "passed": 16,
+  "python": "3.12.14",
+  "real_modules": [
+    "publication/template/CAS/recovery",
+    "supply historical binding",
+    "materializer._validate_parent_origin"
+  ],
+  "explicit_doubles": [
+    "canonical controller/claim/evidence",
+    "renderer reference",
+    "metadata producer",
+    "synthetic admission preview"
+  ],
+  "full_materializer_package_run": false,
+  "old_r1_21_tests": "REUSED_NOT_RERUN",
+  "provider_calls": 0,
+  "economic_results": 0,
+  "production": false,
+  "fixture_extraction_after_attempt01": "extracted identical Fixture class instead of copying unexecuted r1 test suite",
+  "attempt02_exit": 0
+}
