@@ -1,0 +1,13 @@
+test_01_actual_wire_has_no_output_format_or_tool_api (__main__.Cases.test_01_actual_wire_has_no_output_format_or_tool_api) ... ok
+test_02_current_wire_guard_accepts_missing_json_and_unbound_system (__main__.Cases.test_02_current_wire_guard_accepts_missing_json_and_unbound_system) ... ok
+test_03_json_object_is_already_allowed_json_schema_is_not (__main__.Cases.test_03_json_object_is_already_allowed_json_schema_is_not) ... ok
+test_04_capture_complete_can_be_nonjson_but_original_decision_rejects (__main__.Cases.test_04_capture_complete_can_be_nonjson_but_original_decision_rejects) ... ok
+test_05_installed_normalizer_preserves_fake_tool_text_as_content (__main__.Cases.test_05_installed_normalizer_preserves_fake_tool_text_as_content) ... ok
+test_06_installed_profile_merge_preserves_json_request_override (__main__.Cases.test_06_installed_profile_merge_preserves_json_request_override) ... ok
+test_07_tool_enforcement_not_forced_when_no_tools (__main__.Cases.test_07_tool_enforcement_not_forced_when_no_tools) ... ok
+test_08_builtin_memory_not_gated_by_empty_tools (__main__.Cases.test_08_builtin_memory_not_gated_by_empty_tools) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.029s
+
+OK
