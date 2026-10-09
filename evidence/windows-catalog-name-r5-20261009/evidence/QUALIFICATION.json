@@ -1,0 +1,37 @@
+{
+  "schema": "qf_catalog_r5_qualification_v1",
+  "source_commit": "ca216bea4496c592f612d3e500f90cdbb1038841",
+  "source_sha256": "8b59222f558b0ece08e8e15bd6613d7eba040ae062e2cd4e2698ead3de4f472f",
+  "status": "OFFLINE_SYNTHETIC_ONLY_NOT_WINDOWS_QUALIFIED",
+  "native_query_started": false,
+  "provider_calls": 0,
+  "first_run": {
+    "command": "python -B tests/test_catalog_names.py",
+    "cwd": "/workspace/windows-catalog-name-r5-20261009/delivery",
+    "chunk_id": "89008e",
+    "exit_code": 1,
+    "failures": [
+      "cleanup fixture raised on earlier embedded CLOSE, before intended member cancellation",
+      "AST assertion omitted intentional Native diagnostic fallback schema v2 constant",
+      "ACL fixture changed to another trusted owner/ACE; not a denied ACL"
+    ]
+  },
+  "final_run": {
+    "chunk_id": "cda418",
+    "wall_time_seconds": 0.129106937,
+    "exit_code": 0,
+    "original_token_count": 302,
+    "output": "test_cleanup_preserves_primary_after_name_pass (__main__.CatalogNames.test_cleanup_preserves_primary_after_name_pass) ... ok\ntest_exact_native006_path_and_diagnostic (__main__.CatalogNames.test_exact_native006_path_and_diagnostic) ... ok\ntest_invalid_tilde_path_refused_before_body_or_catalog_trust (__main__.CatalogNames.test_invalid_tilde_path_refused_before_body_or_catalog_trust) ... ok\ntest_only_bounded_single_component_under_exact_store (__main__.CatalogNames.test_only_bounded_single_component_under_exact_store) ... ok\ntest_original_rule_reproduces_native_refusal (__main__.CatalogNames.test_original_rule_reproduces_native_refusal) ... ok\ntest_other_source_functions_and_four_runtime_dependencies_unchanged (__main__.CatalogNames.test_other_source_functions_and_four_runtime_dependencies_unchanged) ... ok\ntest_real_native_chain_with_synthetic_native006_name (__main__.CatalogNames.test_real_native_chain_with_synthetic_native006_name) ... ok\ntest_tilde_never_substitutes_for_trust_publisher_acl_or_member (__main__.CatalogNames.test_tilde_never_substitutes_for_trust_publisher_acl_or_member) ... ok\n\n----------------------------------------------------------------------\nRan 8 tests in 0.030s\n\nOK\n"
+  },
+  "runtime": {
+    "python": "3.12.14",
+    "windows_native_abi": "NOT_RUN",
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "remaining": [
+    "Native Windows offline catalog and member verification with held object identity/ACL/rechecks",
+    "Applicable independent review and package/source qualification; Main sole onsite integrator"
+  ],
+  "old_005_path": "UNKNOWN",
+  "old_failures_preserved": true
+}
