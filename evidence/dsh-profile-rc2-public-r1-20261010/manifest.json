@@ -1,0 +1,97 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "task_id": "qf-dsh-rc2-public-inspection-r1-20261010",
+  "namespace": "evidence/dsh-profile-rc2-public-r1-20261010",
+  "commit": "2fceff8458b19cd182184661fbf07b785c27993e",
+  "tree": "cf98796a6661c3585a0950081d2fad09ffba3210",
+  "total_files": 14,
+  "total_bytes": 404982,
+  "files": [
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/README.md",
+      "size_bytes": 9178,
+      "sha256": "419b2975dba5b0c00ff150a95b0e0237abb5f1ecc99e4fd5fe553eb00c5ba66f"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/RECEIVED.json",
+      "size_bytes": 1488,
+      "sha256": "24fabf0dbc63b635680b45c50303765bed3b190352547818f3fb4e4469b80426"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/SOURCE_INDEX.json",
+      "size_bytes": 2611,
+      "sha256": "840c80ea8cbb20b220709b31ad0e00dee88a70931cc5c6ca393e3fed67694917"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/inputs/0.2.0-rc.2.package.json",
+      "size_bytes": 7333,
+      "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/inputs/EXACT_GATE_REPLAY.json",
+      "size_bytes": 1273,
+      "sha256": "b6201e8a957f509ce7ff285c00fec37dbbcddc9fabe416c57a45d9d6eb393c40"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/inputs/LICENSE",
+      "size_bytes": 1065,
+      "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/inputs/OFFICIAL_PUBLIC_BYTES.json",
+      "size_bytes": 335333,
+      "sha256": "e1fc6d527976c6127ed5a5ba3503a5ca3fba31db16b04a7240f1f9005a908f51"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/inputs/OFFICIAL_SOURCE_RECEIPTS.json",
+      "size_bytes": 14455,
+      "sha256": "d9b0a1439f6299f342830ca544a2d9d2a26f763c365862f829773c29c028d02a"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/inputs/RESULT.json",
+      "size_bytes": 5751,
+      "sha256": "b8b20d4de14966a899c6132bb40e37cc835e939ac2be1d0b0bd23f263154601b"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/runtime/worker/qf_dsh_rc2_public_plan.json",
+      "size_bytes": 3757,
+      "sha256": "2a08f3e962a53db677006cd1f93fb30a1021cf018cdd2939f9a77f0d8a6c57f2"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/runtime/worker/qf_dsh_rc2_public_snapshot.mjs",
+      "size_bytes": 9006,
+      "sha256": "8bd48c3560fbc5a4643518dd81b8352c4fc004f3cdf692c1a7090acc36870d3e"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/test-results/FINAL_TEST_RESULT.json",
+      "size_bytes": 3541,
+      "sha256": "ff38554ea4430249b9bf1b0e1cacb1235c3952a0d1c4398af4d65c853073741b"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/test-results/NATIVE_TEST_RESULT.json",
+      "size_bytes": 3715,
+      "sha256": "0a48be389d27bdff096b55a5b3dd7814624eec0728d422a9b3df297abf1951e8"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-public-r1-20261010/tests/test_public_snapshot.mjs",
+      "size_bytes": 6476,
+      "sha256": "7ef84c033ba2faf538514869014949056031ec786ea3f5a1e031f059c564f0f6"
+    }
+  ],
+  "production_execution": false,
+  "profile_qualified": false,
+  "runtime_qualified": false,
+  "Provider_calls": 0,
+  "tests": {
+    "cases": 13,
+    "exit_code": 0,
+    "scope": "isolated Node public-source fixture inspection",
+    "Windows_calls": 0
+  },
+  "routing": "NOT_EXPOSED",
+  "original_source_files_changed": false,
+  "same_Cloud_task": true
+}
