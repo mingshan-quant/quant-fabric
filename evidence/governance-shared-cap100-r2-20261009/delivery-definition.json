@@ -1,0 +1,139 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "task_id": "QF-SHARED-CAP100-20261009-R2-CUSTODY",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "namespace": "evidence/governance-shared-cap100-r2-20261009",
+  "commit": "9a6eda2cf2aad2c70f55b3529c0beab89f8fd631",
+  "tree": "6e969b9ad6719032fb3a69921bc04684600d1b2a",
+  "total_files": 18,
+  "total_bytes": 107199,
+  "files": [
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/README.md",
+      "size_bytes": 7075,
+      "sha256": "22e120cd873af3da8e02c3fe56f679488cd99a85f7d8d4239851a6d95775f4f6",
+      "blob_sha": "5875c9a648dca047019d3be2864b960f732e69af"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/RECEIVED.json",
+      "size_bytes": 955,
+      "sha256": "d200063082b52c5dd7f5dc46b9d1fd1d47de9c1cb5df41b7f1987cf39f4c1eb1",
+      "blob_sha": "34d68981a9fd985ff7c7c612295473c16121b465"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3059,
+      "sha256": "2451547c0cf9800e6b588cee6c1e5ad388e496b702ccb8744bc13080af7b6420",
+      "blob_sha": "06f699666a3614fe5dde23316d1650dfc149e476"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/RESULT.json",
+      "size_bytes": 1891,
+      "sha256": "17556c750522b4dd9157fe88a67e85c76e9aa5c9ad5942f95cdd942e1af295a1",
+      "blob_sha": "0ed5eb1f094ea20e66d659d733d205898ecfa62f"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/tests-attempt01.stderr.txt",
+      "size_bytes": 3339,
+      "sha256": "e3af9e0e1e84e9c75ed7a7888d13dc48e0fd605e0c22c315c9782f1f94ef572c",
+      "blob_sha": "246722f22f888517486412a6a1b0a214a5b76fc2"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/tests-attempt01.stdout.txt",
+      "size_bytes": 363,
+      "sha256": "66edbc2dcd8544283dac9baf411bc83dfd68f1a2bf1e7095552346d73aec0290",
+      "blob_sha": "285b93e51606f4abb5b941cc28701a311092e52c"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/tests-attempt02.stderr.txt",
+      "size_bytes": 3625,
+      "sha256": "9dac5ca6e1ca16ddb57b43fe12d794e9a247aecea39ebbf654638406098bbb64",
+      "blob_sha": "88df163d2d93e5fec19d1b29aba307e1644afc63"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/tests-attempt02.stdout.txt",
+      "size_bytes": 363,
+      "sha256": "66edbc2dcd8544283dac9baf411bc83dfd68f1a2bf1e7095552346d73aec0290",
+      "blob_sha": "285b93e51606f4abb5b941cc28701a311092e52c"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/tests-attempt03.stderr.txt",
+      "size_bytes": 3625,
+      "sha256": "d847cb640fb7ed3012783010005f026992c5eeb363178432a236fc21d595bb92",
+      "blob_sha": "de68c5f45d4084989ea4c4089b92c2359256ba29"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/evidence/tests-attempt03.stdout.txt",
+      "size_bytes": 347,
+      "sha256": "ab7f56bd7e56f8005bb394c4be8e1ce419a566cf3afce5c97e48ee94853c97ac",
+      "blob_sha": "ef4bd5faba7844aaab909eca2fd70f3bff43ba49"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/runtime/native_governance_shared.py",
+      "size_bytes": 13009,
+      "sha256": "88825b6f4ee10620a2a826c02d8b233ffdb6fca7f9bcca18a8a990b0ed274dcd",
+      "blob_sha": "d96ffabf803fc09950d680a185348512908e68af"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_sha": "902683c30676af95506e5296a21d97a4a256ba87"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 7950,
+      "sha256": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+      "blob_sha": "f92fe6cfd4d7f1b0435c82ead23854f33dcd6321"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/runtime/shared_peak_send.py",
+      "size_bytes": 16850,
+      "sha256": "89802b65ec7b4e68590b152069db9280aa9e515419b4a626eb2b5eca0dc4b13f",
+      "blob_sha": "d88e6360f7edfa984448f8b80ac7a67119b31050"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/runtime/task_authority.py",
+      "size_bytes": 7720,
+      "sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "blob_sha": "31d43154e842d287e269c045a3ca16259cbfe174"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/runtime/task_ledger.py",
+      "size_bytes": 10971,
+      "sha256": "9ce9fee28fe930d45683a989ae9e4f4cf4a0c386695303b5ab62b62e0c612f91",
+      "blob_sha": "76fc8765e5b2098b0d623b97c6980e457a3126dd"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/tests/state_fixture.py",
+      "size_bytes": 4298,
+      "sha256": "24d200717d0ce4d4aef8403ef8272e26a5b1aa880ec473cbe74f64185bca057a",
+      "blob_sha": "ee6133abd80ce10bef6f29bb0416b46a1e51955c"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r2-20261009/tests/test_terminal_r2.py",
+      "size_bytes": 15095,
+      "sha256": "6ebd19a6742bc7e8fa95eb2afe40ce8b9c7d6655cfd89cf926e5f919087731c3",
+      "blob_sha": "b6efba4312f3efffc95297fbe8064934bae4b06c"
+    }
+  ],
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "production_execution": false,
+  "provider_calls_by_cloud": 0,
+  "real_sdk_constructors_by_cloud": 0,
+  "new_cap_created": false,
+  "original_r1_payload": "081442755bf2245a5667e77f76cd035b2861e76a",
+  "original_owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "same_task_state_cap": true,
+  "tests": "26 focused synthetic cases PASS; no native SDK/Provider",
+  "remaining": [
+    "actual onsite source/recovery qualification",
+    "new >2MiB transport counterexample and explicit repair-attempt successor, NOT_SOLVED_BY_R2",
+    "original native Hermes decision/resource/Registry acceptance"
+  ],
+  "resource_acceptance": false,
+  "actual_model_routing": "NOT_EXPOSED"
+}
