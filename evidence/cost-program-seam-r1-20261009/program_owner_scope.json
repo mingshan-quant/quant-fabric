@@ -1,0 +1,7 @@
+{
+  "entrypoints": {
+    "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-program-seam-r1/cost_program_child.py": "8182146b73769a705beff6192520ecfb4f1cee17912ff18fde946219fc57277d"
+  },
+  "import_modules": {},
+  "schema_version": "research_consumer_owner_scope_v1"
+}

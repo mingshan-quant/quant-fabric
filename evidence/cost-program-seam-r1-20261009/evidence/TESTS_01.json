@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-p",
+    "test_program_receiving.py",
+    "-v"
+  ],
+  "cwd": "/workspace/cost-program-seam-r1-20261009/delivery",
+  "exit_code": 0,
+  "seconds": 0.19025156099814922,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "provider_calls": 0,
+  "actual_canonical_positive_recompute": false,
+  "production_write": false,
+  "new_research": false
+}

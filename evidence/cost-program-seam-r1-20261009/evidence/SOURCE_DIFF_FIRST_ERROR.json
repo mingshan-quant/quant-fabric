@@ -1,0 +1,6 @@
+{
+  "shell_chunk": "9acb37",
+  "exit_code": 1,
+  "error": "StopIteration: assumed top-level function; actual _stream_timeouts is a class method. Corrected with ast.walk and exact line dedent.",
+  "provider_calls": 0
+}

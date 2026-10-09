@@ -1,0 +1,154 @@
+{
+  "schema": "qf_cost_program_seam_source_index_v1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "routing": "NOT_EXPOSED",
+  "branch": "codex/source24-loader-offline-20261003",
+  "git_checkout": "NOT_AVAILABLE_IN_SELECTED_WORKSPACE; native GitHub exact-ref read/write retained",
+  "inputs": [
+    {
+      "repository_path": "runtime/hub/research_program_controller.py",
+      "commit": "eaedee951f82b16570fb0254aacc1082088b0925",
+      "size_bytes": 50000,
+      "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "role": "ACTUAL_FIXED_MAPPED_CANDIDATE; NOT_CANONICAL"
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_program_controller.py",
+      "size_bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "role": "CANDIDATE_MINUS_TWO_V2_ADDITIONS_EXACTLY_MATCHES_MAIN_OBSERVED_FULL_SHA; NOT_SSH_READ_BY_CLOUD; NOT_EDITED"
+    },
+    {
+      "commit": "1e06c46568bd9c84fe3fcdb01255f2da8e32f648",
+      "path": "evidence/cost-consumer-live-gap-20261009/HUB_CALLSITE_SNAPSHOT.json",
+      "role": "EARLIER_SAME_TASK_EXACT_ORIGINAL_REUSED"
+    },
+    {
+      "commit": "f2660204efec88c92e4c24b20174510d8e583d05",
+      "metadata_commit": "375acf79e346ef3489077973520110bcf075ab3f",
+      "namespace": "evidence/cost-consumer-activation-r1-20261009",
+      "role": "ORIGINAL_R1_UNCHANGED; VERSIONED_DEPENDENT_ENTRY_R2"
+    }
+  ],
+  "changed_existing_mapped_functions": [
+    "_program_runtime"
+  ],
+  "new_mapped_functions": [
+    "_versioned_cost_requested",
+    "_durable_cost_program_results"
+  ],
+  "canonical24_unmodified": true,
+  "new_namespace_source_count": 40,
+  "unchanged_source_files": 39,
+  "unchanged_shared_math_files": 2,
+  "old_signature_reused_for_new_scope": false,
+  "runtime_files": [
+    {
+      "delivery_file": "research_program_controller.py",
+      "size_bytes": 54504,
+      "sha256": "a6b7d002ea991e9d23a73e94aa40e6fe3c860e88b8782f3f65990af26dc96871"
+    },
+    {
+      "delivery_file": "cost_program_child.py",
+      "size_bytes": 14168,
+      "sha256": "8182146b73769a705beff6192520ecfb4f1cee17912ff18fde946219fc57277d"
+    },
+    {
+      "delivery_file": "cost_program_bridge.py",
+      "size_bytes": 5973,
+      "sha256": "7e75c7f998e9c3a5ff709f6a4c3e3577263464fef959ce0f91735b20d3edbebb"
+    },
+    {
+      "delivery_file": "program_owner_scope.json",
+      "size_bytes": 289,
+      "sha256": "94853eb2d4ea743a63c6a97e6c82ad0b50da8f4d57a946445d6fe34e4dfa0cd8"
+    },
+    {
+      "delivery_file": "cost_entry.py",
+      "size_bytes": 12963,
+      "sha256": "a0dce500769c1de7c137a6b41a89b492332ec72d7185c93cac15f2cd342e0d6c"
+    },
+    {
+      "delivery_file": "cost_binding.json",
+      "size_bytes": 9193,
+      "sha256": "8fb09f40b36a8df583dc6aa01b00bb3f1a7e1cec8ed5572ce48731a9c98d25e4"
+    },
+    {
+      "delivery_file": "owner_scope.json",
+      "size_bytes": 283,
+      "sha256": "1c980bcc8b2a3e1cfdcadc688e4cda1e8c1f2dd1e05c5f013f23976dd634b3f0"
+    },
+    {
+      "delivery_file": "cost_activation.py",
+      "size_bytes": 12880,
+      "sha256": "f286680779b4ccd3deceb3d9224cc1c8f6d6edf01bd9fbb7909b79fe27b96d38"
+    },
+    {
+      "delivery_file": "activation_plan.json",
+      "size_bytes": 9637,
+      "sha256": "69d65b6895c684951ec108d9fc7a1d22c57f606009be30f8d1226aa9b786d57f"
+    },
+    {
+      "delivery_file": "consumer_migration_scope.json",
+      "size_bytes": 7167,
+      "sha256": "1fb97f0a011d27e7526910e0b5a37d30ddf5a6511b12d4e3e1b3c361607a2696"
+    }
+  ],
+  "intermediate_native_results": [
+    {
+      "filename": "TESTS_01.json",
+      "size_bytes": 591,
+      "sha256": "4b9a9ef1f8050a3a86330579ac385f96c724ab49a169327e46a00d8a67cfdcef"
+    },
+    {
+      "filename": "TESTS_01.txt",
+      "size_bytes": 2864,
+      "sha256": "5a27d26bc8ddbd24d6f47318a87143bfd4bd2bf819406269e32cc21e218fd23f"
+    },
+    {
+      "filename": "TESTS_02.json",
+      "size_bytes": 658,
+      "sha256": "577f32cdf66791c42868401e85855412b5aa0e598ad64b31b86d06561dac880b"
+    },
+    {
+      "filename": "TESTS_02.txt",
+      "size_bytes": 10427,
+      "sha256": "ba640f87b422631e2ae2088114c4839479ad3175f0f8df630491c0634fe4e702"
+    },
+    {
+      "filename": "TESTS_03.json",
+      "size_bytes": 643,
+      "sha256": "03b13eabc8279ee43aa7a0db560e9f67d4cea879b23ba8ae8eed2db5d5b120fa"
+    },
+    {
+      "filename": "TESTS_03.txt",
+      "size_bytes": 3918,
+      "sha256": "d0914d9c16bb32f11f5d92803c856037775b60d371be26ee39436ee63d6c4326"
+    },
+    {
+      "filename": "TESTS_04.json",
+      "size_bytes": 720,
+      "sha256": "1a79eee0286370ad83f0085657d7b576f221bdcecf2b1b297e184e04605acf9c"
+    },
+    {
+      "filename": "TESTS_04.txt",
+      "size_bytes": 4109,
+      "sha256": "73a6fbde23d940bb8d6fc841dfe8f8688f5a367400906e04b9c1c7ebd5b3fe6c"
+    },
+    {
+      "filename": "TESTS_05.json",
+      "size_bytes": 778,
+      "sha256": "09abfc2ebd57ceff1bfb0826377554bf7f07500f2cb7d31d06de5bcae49325ab"
+    },
+    {
+      "filename": "TESTS_05.txt",
+      "size_bytes": 4109,
+      "sha256": "1ba496c351a013fe0a3f53c3903911aa2c7d010a62088db2162bd667dcdebce8"
+    }
+  ],
+  "existing_owner_parser_source": {
+    "commit": "e6db045854aa50d136ab0065bfb924ab8728808c",
+    "path": "runtime/hub/research_consumer_bootstrap.py",
+    "observed": "import_modules only main/uvicorn references; new program scope leaves it empty and does not extend that API"
+  }
+}

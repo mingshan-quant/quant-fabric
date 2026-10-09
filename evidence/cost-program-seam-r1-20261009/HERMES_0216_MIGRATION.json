@@ -1,0 +1,92 @@
+{
+  "schema": "qf_hermes_0216_source_migration_observation_v1",
+  "repository": "NousResearch/hermes-agent",
+  "upstream_commit": "818c13be1dc4fd28987e1e881a9408224afd4535",
+  "prior_installed_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "files": [
+    {
+      "path": "run_agent.py",
+      "upstream_sha256": "73efa221f42be96a41a6b8a1ee144caf47041e06f5c7d32b3bbd898d8dc250b2",
+      "prior_installed_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "changed": true,
+      "size_bytes": 87031,
+      "git_blob_sha": "4e615e54f8ca5b8b2f8e12b95875486aa8bbd4b5"
+    },
+    {
+      "path": "agent/agent_init.py",
+      "upstream_sha256": "6e10efdbedc52a9204538a66eeacd320efb6add23a784a45f28fb70e5a5aa8f3",
+      "prior_installed_sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81",
+      "changed": true,
+      "size_bytes": 132011,
+      "git_blob_sha": "35b7b086d2379cd1d678484dd7d9d4695eab73fc"
+    },
+    {
+      "path": "agent/agent_runtime_helpers.py",
+      "upstream_sha256": "ae10b9299f7813ba7b460d75774f213bdbfb0b8907611a3f3fdebf6f01cb3946",
+      "prior_installed_sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6",
+      "changed": true,
+      "size_bytes": 210526,
+      "git_blob_sha": "db35f62ee351cb1baecc796f8dbd18f8eabe143b"
+    },
+    {
+      "path": "agent/client_lifecycle.py",
+      "upstream_sha256": "627df6ea0f63a4950291399c006246c907dc1bee553fc921a5df9c699e6b2f5b",
+      "prior_installed_sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece",
+      "changed": true,
+      "size_bytes": 60578,
+      "git_blob_sha": "4ce4e539d01d88ed04d95bf3bca65780a89eb822"
+    },
+    {
+      "path": "agent/conversation_loop.py",
+      "upstream_sha256": "68bc9e852c962511991ffa74ed65d28732e530434e4fb442f8470265bafa441c",
+      "prior_installed_sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8",
+      "changed": true,
+      "size_bytes": 94514,
+      "git_blob_sha": "77426b92da1a54e85ddac0824ca4b2550a1c3f69"
+    },
+    {
+      "path": "agent/turn_recovery_autorecover.py",
+      "upstream_sha256": "707ccacb86a342d0434e87a128bab6a832d764da7c7e2086f0679e1c29f124d9",
+      "prior_installed_sha256": "24704820e3feec9cfafbba4c9c8aefeb52213d30bbdc49a182e4b79cef12f74c",
+      "changed": true,
+      "size_bytes": 5835,
+      "git_blob_sha": "a38544c591ec65c9a0d4f3315f78ac1d8d71b2d9"
+    },
+    {
+      "path": "agent/chat_completion_helpers.py",
+      "upstream_sha256": "fed555d9314d51552ffff3a4941b0472e63234158e86c758005e7f07086d9b2e",
+      "prior_installed_sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c",
+      "changed": true,
+      "size_bytes": 226346,
+      "git_blob_sha": "c68d7bf6648adfbadf4a76e6d333e04ecff442ce"
+    },
+    {
+      "path": "hermes_cli/timeouts.py",
+      "upstream_sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e",
+      "prior_installed_sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e",
+      "changed": false,
+      "size_bytes": 2037,
+      "git_blob_sha": "71b1880c177b33f9dd4f118fc4f01976f5d88233"
+    }
+  ],
+  "stream_function_source_exact_equal": true,
+  "stream_function_sha256": "d3534dd6170052f26284b0ab6adc041936d7f14b8869981534a086f3f7237d38",
+  "stream_source_lines": [
+    2958,
+    2977
+  ],
+  "real_installed_byte_binding": "NOT_SUPPLIED_FOR_NEW_INSTALLATION",
+  "python314_runtime_execution": "NOT_RUN",
+  "old_r6_pins_modified": false,
+  "provider_calls": 0,
+  "new_sdk_policy_release": "NOT_QUALIFIED_SOURCE_DIFF_ONLY",
+  "transport_bootstrap": {
+    "path": "agent/process_bootstrap.py",
+    "prior_installed_sha256": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40",
+    "upstream_sha256": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40",
+    "changed": false,
+    "size_bytes": 14250,
+    "git_blob_sha": "0e58dc852ca72b84d0eff14e5207b3db1ab22845",
+    "actual_loaded_shared_transport_binding": "NOT_SUPPLIED_OR_EXECUTED"
+  }
+}

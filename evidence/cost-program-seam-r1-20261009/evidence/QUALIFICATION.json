@@ -1,0 +1,52 @@
+{
+  "schema": "qf_cost_program_qualification_v1",
+  "status": "ENGINEERING_TESTED_NOT_INSTALLED_NOT_ACCEPTED",
+  "tests": 24,
+  "final_test_shell_chunk": "784fc3",
+  "exit_code": 0,
+  "positive_receipt_tests": "TEMP_ROOT_SYNTHETIC_CANONICAL_AND_AUTH_CALLBACKS_ONLY",
+  "actual_positive_canonical_cost_result": "NOT_RUN; first actually lawful task remains future",
+  "new_provider_calls": 0,
+  "business_sdk_sessions": 0,
+  "worker_tasks": 0,
+  "new_economic_results": 0,
+  "canonical_root_write": false,
+  "hermes_signatures_created": false,
+  "runtime_actual_routing": "NOT_EXPOSED",
+  "source_snapshot_count": "40+2, one mapped file changed",
+  "old_root_canonical24_fee_and_consumption": "UNCHANGED",
+  "current_sop": {
+    "version": "2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "read": "EARLIER_SAME_TASK; no Drive retry"
+  },
+  "repo_rules_read_this_turn": {
+    "AGENTS.md": "e90ffb804deb2cfddc62e31005734de1607f3df6cc09f2e8176a59d09a58c887",
+    "OPERATING_BOUNDARIES.md": "8af72aacccf66e342f4734f2810538a8b35636ecbdbbcea3a0e44d339f4d7abd",
+    "ref": "b0876479471b6d8ed3f5b33574d3d3f5bc15fca5",
+    "documents_sop_baseline": "2.18 historical relative to actual2.19"
+  },
+  "initial_reads": {
+    "cwd": "/workspace",
+    "git_status": "exit128 not a git repository; no checkout modification attempted",
+    "AGENTS_at_workspace_root": "ENOENT; actual rules consumed from original Git ref",
+    "docs_CURRENT_STATE_at_Git_ref": "native PATH_MISSING; no guessed success"
+  },
+  "first_test_failure_preserved": "TESTS_02 four synthetic-root fixture mismatches, fixed explicitly bound temporary entry/store; not source acceptance failure",
+  "first_diff_error_preserved": "class method extraction StopIteration; corrected ast.walk exact-source dedent",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "remaining": [
+    "Main protected cold/hot call graph and actual interpreter qualification; no Cloud/OS sandbox proof",
+    "Actual Main serialized observer must load the newly accepted mapped controller through the genuine namespace loader; canonical source962cb is kept unchanged",
+    "Main physically materializes 40+2 R4 under the new fixed target using source index. R3 old stage and its receipts are not replaced; existing R3 target-constant installer cannot simply be pointed atR4",
+    "Genuine new namespace acceptance with new readonly/cost entry/activation/program receiving contracts and owner scopes, actual Root/Registry; no legacy-signature reuse",
+    "Original applicable deployment resources, explicit operator fence and qualified new-scope staging before R2 activation; no new grant is generated",
+    "Real provider-source and original package/custody verification for the first legitimately authorized 2026.9 result, independent of empty software qualification",
+    "Hermes0.21.6 exact actual installed/loaded source and Python3.14.7 SDK/HTTPX final-wire qualification; upstream source equality is not installed acceptance"
+  ],
+  "financial": "CNY1.60_HELD; peak2.162688; CNY2.17_NOT_APPROVED; old unknown fees remain UNKNOWN",
+  "source_abi_check_shell_chunk": "40c76b",
+  "program_owner_scope_shape": "entrypoints fixed child; import_modules={} per actual existing bootstrap; bridge file hash bound by separate signed contract"
+}

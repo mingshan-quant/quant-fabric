@@ -1,0 +1,106 @@
+test_actual_original_program_results_function_called_with_canonical_doubles (test_program_receiving.ReceivingTests.test_actual_original_program_results_function_called_with_canonical_doubles) ... ok
+test_actual_return_plus_original_snapshot_not_receipt_complete_alone (test_program_receiving.ReceivingTests.test_actual_return_plus_original_snapshot_not_receipt_complete_alone) ... ok
+test_bounded_report_and_unknown_fields_nonfinite_duplicate (test_program_receiving.ReceivingTests.test_bounded_report_and_unknown_fields_nonfinite_duplicate) ... ok
+test_child_exception_even_with_committed_disk_receipt_never_success (test_program_receiving.ReceivingTests.test_child_exception_even_with_committed_disk_receipt_never_success) ... ok
+test_controller_legacy_functions_exact_and_version_selector_lazy (test_program_receiving.ReceivingTests.test_controller_legacy_functions_exact_and_version_selector_lazy) ... ok
+test_create_fsync_readback_and_recomputed_exact_replay (test_program_receiving.ReceivingTests.test_create_fsync_readback_and_recomputed_exact_replay) ... ok
+test_entire_runtime_closure_scope_pins_are_consistent (test_program_receiving.ReceivingTests.test_entire_runtime_closure_scope_pins_are_consistent) ... ok
+test_fixed_child_arguments_and_first_cancel_survives_cleanup_exception (test_program_receiving.ReceivingTests.test_fixed_child_arguments_and_first_cancel_survives_cleanup_exception) ... ok
+test_full_child_abi_active_ref_signature_context_then_durable_return (test_program_receiving.ReceivingTests.test_full_child_abi_active_ref_signature_context_then_durable_return) ... ERROR
+test_full_child_empty_results_do_not_need_a_future_positive (test_program_receiving.ReceivingTests.test_full_child_empty_results_do_not_need_a_future_positive) ... ERROR
+test_incomplete_intent_never_reconstructed_or_retried (test_program_receiving.ReceivingTests.test_incomplete_intent_never_reconstructed_or_retried) ... ok
+test_late_signature_context_rejection_publishes_no_receipt (test_program_receiving.ReceivingTests.test_late_signature_context_rejection_publishes_no_receipt) ... FAIL
+test_missing_new_runtime_signature_blocks_before_original_cost_and_store (test_program_receiving.ReceivingTests.test_missing_new_runtime_signature_blocks_before_original_cost_and_store) ... FAIL
+test_no_future_result_is_a_valid_empty_original_program_read (test_program_receiving.ReceivingTests.test_no_future_result_is_a_valid_empty_original_program_read) ... ok
+test_original_cost_result_projection_and_authority_refusals (test_program_receiving.ReceivingTests.test_original_cost_result_projection_and_authority_refusals) ... ok
+test_parent_child_task_snapshot_mismatch_rejected (test_program_receiving.ReceivingTests.test_parent_child_task_snapshot_mismatch_rejected) ... ok
+test_post_commit_write_exception_preserves_original_and_unknown (test_program_receiving.ReceivingTests.test_post_commit_write_exception_preserves_original_and_unknown) ... ok
+test_post_return_unknown_and_pointer_change_rejected (test_program_receiving.ReceivingTests.test_post_return_unknown_and_pointer_change_rejected) ... ok
+test_receipt_hardlink_and_symlink_rejected (test_program_receiving.ReceivingTests.test_receipt_hardlink_and_symlink_rejected) ... ok
+test_source_or_pointer_changed_before_commit_refuses (test_program_receiving.ReceivingTests.test_source_or_pointer_changed_before_commit_refuses) ... ok
+test_unknown_dominates_committed_and_no_retry (test_program_receiving.ReceivingTests.test_unknown_dominates_committed_and_no_retry) ... ok
+test_unknown_malformed_fails_closed (test_program_receiving.ReceivingTests.test_unknown_malformed_fails_closed) ... ok
+test_upstream216_timeout_algorithm_extracted_without_sdk_instantiation (test_program_receiving.ReceivingTests.test_upstream216_timeout_algorithm_extracted_without_sdk_instantiation) ... ok
+
+======================================================================
+ERROR: test_full_child_abi_active_ref_signature_context_then_durable_return (test_program_receiving.ReceivingTests.test_full_child_abi_active_ref_signature_context_then_durable_return)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 235, in test_full_child_abi_active_ref_signature_context_then_durable_return
+    result=self.child_pipeline()
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 232, in child_pipeline
+    return c.run(program['program_id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/cost_program_child.py", line 201, in run
+    with entry.authenticated() as context:
+         ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 221, in authenticated
+    manifest={} if missing_manifest else {'cost_program_receiving_contract':c.contract(entry,binding)}
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/cost_program_child.py", line 182, in contract
+    'existing_entry':{'path':str(ENTRY.relative_to(ROOT)),'sha256':ENTRY_SHA},
+                                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 682, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r2/cost_entry.py' is not in the subpath of '/tmp/tmp4mb25wf4'
+
+======================================================================
+ERROR: test_full_child_empty_results_do_not_need_a_future_positive (test_program_receiving.ReceivingTests.test_full_child_empty_results_do_not_need_a_future_positive)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 242, in test_full_child_empty_results_do_not_need_a_future_positive
+    result=self.child_pipeline(empty=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 232, in child_pipeline
+    return c.run(program['program_id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/cost_program_child.py", line 201, in run
+    with entry.authenticated() as context:
+         ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 221, in authenticated
+    manifest={} if missing_manifest else {'cost_program_receiving_contract':c.contract(entry,binding)}
+                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/cost-program-seam-r1-20261009/delivery/cost_program_child.py", line 182, in contract
+    'existing_entry':{'path':str(ENTRY.relative_to(ROOT)),'sha256':ENTRY_SHA},
+                                 ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 682, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r2/cost_entry.py' is not in the subpath of '/tmp/tmpr4em6l6v'
+
+======================================================================
+FAIL: test_late_signature_context_rejection_publishes_no_receipt (test_program_receiving.ReceivingTests.test_late_signature_context_rejection_publishes_no_receipt)
+----------------------------------------------------------------------
+ValueError: '/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r2/cost_entry.py' is not in the subpath of '/tmp/tmp_tcr4r1h'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 250, in test_late_signature_context_rejection_publishes_no_receipt
+    with self.assertRaisesRegex(ValueError,'LATE_SIGNATURE_CALLBACK_DRIFT'):self.child_pipeline(late_failure=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "LATE_SIGNATURE_CALLBACK_DRIFT" does not match "'/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r2/cost_entry.py' is not in the subpath of '/tmp/tmp_tcr4r1h'"
+
+======================================================================
+FAIL: test_missing_new_runtime_signature_blocks_before_original_cost_and_store (test_program_receiving.ReceivingTests.test_missing_new_runtime_signature_blocks_before_original_cost_and_store)
+----------------------------------------------------------------------
+ValueError: '/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r2/cost_entry.py' is not in the subpath of '/tmp/tmppj1pr0uh'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/cost-program-seam-r1-20261009/delivery/tests/test_program_receiving.py", line 246, in test_missing_new_runtime_signature_blocks_before_original_cost_and_store
+    with self.assertRaisesRegex(ValueError,'program_receiving_not_signed'):self.child_pipeline(missing_manifest=True)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "program_receiving_not_signed" does not match "'/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r2/cost_entry.py' is not in the subpath of '/tmp/tmppj1pr0uh'"
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.052s
+
+FAILED (failures=2, errors=2)
