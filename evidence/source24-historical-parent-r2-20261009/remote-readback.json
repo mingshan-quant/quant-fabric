@@ -1,0 +1,139 @@
+{
+  "schema_version": "historical_parent_publication_remote_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+  "payload_tree": "fd19c3fc76ec2d0c60a99ca499c81851d9a2d321",
+  "total_files": 18,
+  "total_bytes": 356499,
+  "files": [
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/ADOPTION_CONTRACT.json",
+      "size_bytes": 2379,
+      "sha256": "1586156bc1cd9292ea7fb6c9b2d97d6d0d890da069be9745381e47e7e7780e8a",
+      "blob_id": "b135feb27b01b3148d2b8027997f584ab0625e8c",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/BASELINE_CONFIRMED.json",
+      "size_bytes": 1177,
+      "sha256": "c6ba5b1994058113e76b14f2c2a2739e1952c2ee211a2b17d64be7ad43cd6603",
+      "blob_id": "377070f4a31deb1a202c9ee1d7f53e774fcb6d84",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/README.md",
+      "size_bytes": 4310,
+      "sha256": "b0885d5bfb2706ef4e469c86ee09daca2bbb6deb81bad4fb6e97953142621092",
+      "blob_id": "0f3c0849b8291ba7d6758ae08aeb07a3e939d490",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3551,
+      "sha256": "4d0e0525f1bfbcc7126814404a6c6d9767ff92e5977297103eda240674da01f0",
+      "blob_id": "965b1f41813ce87b4a139ad6333ff033a59b3948",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/candidate/research_development_publication.py",
+      "size_bytes": 27678,
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+      "blob_id": "4b3c5a3b25f53e2d29ba3c873b00acf1d3b9adc0",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/candidate/research_development_supply.py",
+      "size_bytes": 82455,
+      "sha256": "859f72535cd186f9f03c15e379df952b3c60e1686d7689c02565acb504fcf36f",
+      "blob_id": "722bf79d9c3a8c3812c1189b86be3f56c20fe2c0",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/test-results/RESULT.json",
+      "size_bytes": 719,
+      "sha256": "eb8b808c46bc8df82628e966bed1224efb7a0194a758d1564c0e2901ad8dc0ae",
+      "blob_id": "bfa29a4c30da7709dee79888da23168bfa16f615",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/test-results/tests-attempt01.stderr.txt",
+      "size_bytes": 2311,
+      "sha256": "f0a9c6896b83f4534435643b4b7aeab12841f2c6f56cd0e5cae784d4974dff16",
+      "blob_id": "e2850c8a45195b992d00c4bf1d7dcededbdb3619",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/test-results/tests-attempt02.stderr.txt",
+      "size_bytes": 2311,
+      "sha256": "337a824fc239a12be8f9ad9842f8af4a7f7896b0af1123bea4ca87bbefeea278",
+      "blob_id": "3e9d3eff26724bcc9a2659d6ccc86fb2261ff6b8",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "blob_id": "2d2c40d0cb1a0b53f23a8a3c278f948f1295c44c",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "blob_id": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "blob_id": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_development_publication.py",
+      "size_bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "blob_id": "141b0a0b6218f5d0ca51860ee6ad12f86b88f903",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "blob_id": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "blob_id": "8d906a21a82ede35534844437eaaf4ba89c63ef0",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/deps/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "blob_id": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/synthetic_historical_fixture.py",
+      "size_bytes": 7477,
+      "sha256": "82c3cd82f74e724c631179ae8a3d6110d3ccffe43498bc54c841381d48dc5a77",
+      "blob_id": "20d00b202cf0030f62850b26ec02c84a624e05d7",
+      "remote_bytes_exact": true
+    },
+    {
+      "path": "evidence/source24-historical-parent-r2-20261009/tests/test_publication_parent.py",
+      "size_bytes": 14405,
+      "sha256": "f514e04a945a48a8cd35bf365d8da2b8bb0e8a2db8ddbac2a6440646506d6d19",
+      "blob_id": "d57a7d7686c120c1fd46d3edd606026038f24685",
+      "remote_bytes_exact": true
+    }
+  ],
+  "production_execution": false
+}
