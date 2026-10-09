@@ -1,0 +1,25 @@
+{
+  "source_scope": "R6 scalar acceptance and bounded validation only",
+  "changed_methods": [
+    "narrow_client",
+    "validate"
+  ],
+  "native_runner_only_adjacent_policy_pin_changed": true,
+  "preserved_runtime_sha256": {
+    "approval_contract.py": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+    "outbound_budget_20261005.py": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+    "peak_send_once.py": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+  },
+  "preserved_top_level_policy_functions": [
+    "timeout_profile",
+    "sources",
+    "apply",
+    "validate",
+    "need"
+  ],
+  "adjacent_pins_match": true,
+  "source_modified_by_reviewer": false,
+  "provider_execution": false,
+  "business_sessions": 0,
+  "financial_approval_created": false
+}
