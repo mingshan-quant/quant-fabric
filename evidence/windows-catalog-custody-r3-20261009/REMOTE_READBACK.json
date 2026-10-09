@@ -1,0 +1,130 @@
+{
+  "schema": "qf_windows_catalog_r3_remote_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "95fdd5f6d38b3025997f16524e552430ba8f33d9",
+  "payload_tree": "7b6016351727f62ef6cb5a7b63915edc650d328c",
+  "total_files": 11,
+  "total_size_bytes": 157355,
+  "all_exact": true,
+  "comparison": "Exact UTF8 bytes and Git blob SHA1 at fixed payload commit",
+  "files": [
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/README.md",
+      "size_bytes": 9405,
+      "sha256": "65153fccd6703d13ca7687afd5fffb2682c108f801f3c861729622968d77f6b8",
+      "blob_sha1": "78a3a373e821c9c0f47327e6bcfd7551ae3c42ca",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/READ_RECEIPT.json",
+      "size_bytes": 1998,
+      "sha256": "2747774d4be80b42f525318309da860bc311a280bd14d60b490f5d310415f680",
+      "blob_sha1": "0f20159642f662442402d2a99ee03fdd9e94e28f",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3321,
+      "sha256": "485fbf0aff7edd293ede7358a237e8826a9600493aa976436aebc166cfd8caee",
+      "blob_sha1": "0c172371a04ebceb331c1cc5732814765d0e0150",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 2567,
+      "sha256": "bc626a5befe89ac8402dad0566eb76d1f84ce437833c641ea38a4491ea28173e",
+      "blob_sha1": "b2c84cb083cc5fdcd9ba682c8843aac494ef6337",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/VALIDATION.json",
+      "size_bytes": 4658,
+      "sha256": "909c1158e3ff2d65cc64b58ecff50c657a4473e7c60ab2ac94984b7fc4ca9538",
+      "blob_sha1": "3d36093a0601e56988936cdd7d6c37203add1937",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "blob_sha1": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "blob_sha1": "752fc26355bfac22d248c0084780040fee662a5f",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 28069,
+      "sha256": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076",
+      "blob_sha1": "3796397a66aa759c99e124cd60582490621f577e",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "blob_sha1": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "blob_sha1": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/tests/test_catalog_custody.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "blob_sha1": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "exact_match": true
+    }
+  ],
+  "native_results": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "7b6016351727f62ef6cb5a7b63915edc650d328c"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "95fdd5f6d38b3025997f16524e552430ba8f33d9"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "custody_is_acceptance": false
+}

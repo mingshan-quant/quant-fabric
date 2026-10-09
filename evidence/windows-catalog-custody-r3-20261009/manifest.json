@@ -1,0 +1,163 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/windows-catalog-custody-r3-20261009",
+  "task_id": "qf-fixed-powershell-catalog-custody-r3-20261009",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "95fdd5f6d38b3025997f16524e552430ba8f33d9",
+  "tree": "7b6016351727f62ef6cb5a7b63915edc650d328c",
+  "total_files": 11,
+  "total_size_bytes": 157355,
+  "files": [
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/README.md",
+      "size_bytes": 9405,
+      "sha256": "65153fccd6703d13ca7687afd5fffb2682c108f801f3c861729622968d77f6b8"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/READ_RECEIPT.json",
+      "size_bytes": 1998,
+      "sha256": "2747774d4be80b42f525318309da860bc311a280bd14d60b490f5d310415f680"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3321,
+      "sha256": "485fbf0aff7edd293ede7358a237e8826a9600493aa976436aebc166cfd8caee"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 2567,
+      "sha256": "bc626a5befe89ac8402dad0566eb76d1f84ce437833c641ea38a4491ea28173e"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/VALIDATION.json",
+      "size_bytes": 4658,
+      "sha256": "909c1158e3ff2d65cc64b58ecff50c657a4473e7c60ab2ac94984b7fc4ca9538"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 28069,
+      "sha256": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/tests/test_catalog_custody.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705"
+    }
+  ],
+  "runtime_closure": [
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 28069,
+      "sha256": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8"
+    },
+    {
+      "path": "evidence/windows-catalog-custody-r3-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    }
+  ],
+  "changed_runtime_source": "qf_system_executable_custody.py",
+  "unchanged_dependency_files": 4,
+  "current_main_source_commit": "80e15defb018a5c3acdfa5671bd62eb96d25fabe",
+  "native004": {
+    "capture_size_bytes": 60547,
+    "capture_sha256": "39691f977c6cef5cf471b89903d5a05fa0f68144f2cf72eb7e0206f70edf234a",
+    "report_size_bytes": 5288,
+    "report_sha256": "0d21e3394169302e04b1768a9b4765a51987b04c4ae46fc463124eb7835e952e",
+    "full_actual_read_and_hash_match": true,
+    "verify_long": -2146762496,
+    "verify_hex": "0x800B0100",
+    "close_long": 0,
+    "catalog_evaluated": false,
+    "query_process_started": false,
+    "unchanged_original": true
+  },
+  "guard_scope": {
+    "fixed_executable": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "catalog_member_hash_algorithm": "SHA256",
+    "installed_catalog_candidates": 1,
+    "catalog_parent": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}",
+    "catalog_size_bound": 16777216,
+    "cache_only": true,
+    "offline_microsoft_publisher_rule_unchanged": true,
+    "fallback_on_other_trust_failure": false,
+    "native_member_read_explicitly_reported": true,
+    "held_paths_identity_acl_and_byte_postchecks": true
+  },
+  "validation": {
+    "command": "python -B -m unittest discover -s delivery/tests -p 'test_catalog_custody.py' -v",
+    "cwd": "/workspace/windows-catalog-custody-r3-20261009",
+    "chunk": "8284fa",
+    "exit_code": 0,
+    "tests": 17,
+    "native_api_doubles_only": true,
+    "windows_dll_calls": 0,
+    "powershell_processes": 0,
+    "old003_004_rerun": false,
+    "old_suite_rerun": false
+  },
+  "production_execution": false,
+  "formal_acceptance": false,
+  "provider_calls": 0,
+  "new_worker_tasks": 0,
+  "source_installation": false,
+  "current_sop": {
+    "version": "2.19",
+    "read": "ACTUAL_PRIOR_READ_IN_SAME_TASK",
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "actual_routing": "NOT_EXPOSED",
+  "financial_status": "1.60_HELD_2.17_NOT_APPROVED_NO_PAID",
+  "main_integration": "Integrate ONLY changed custody into Main's new package/task identity; historical bundled v3/003 private helper is compile/test dependency, never dispatch or replay",
+  "remaining_qualification": [
+    "Actual Windows SHA256 installed catalog membership and restricted path",
+    "Actual catalog held identity/ACL/raw SHA256, cached FILE and member trust statuses/CLOSE, permitted signer",
+    "Main next package source/contract fence and applicable zero-model maintenance/Job/no-network qualification",
+    "No inference of tampering if strict catalog/store/publisher/cache is absent; preserve HELD",
+    "Independent technical review and actual native qualification; custody is not acceptance"
+  ],
+  "metadata_files_not_payload": [
+    "manifest.json",
+    "REMOTE_READBACK.json"
+  ]
+}
