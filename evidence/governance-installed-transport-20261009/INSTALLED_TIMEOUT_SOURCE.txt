@@ -1,0 +1,219 @@
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+        self.last_chunk_time["t"] = time.time()
+        self.agent._touch_activity("receiving stream response")
+        with contextlib.suppress(Exception):
+            diag["chunks"] = int(diag.get("chunks", 0)) + 1
+            if diag.get("first_chunk_at") is None:
+                diag["first_chunk_at"] = self.last_chunk_time["t"]
+            # Delta-length estimate: ~3x cheaper than repr() per chunk.
+            diag["bytes"] = int(diag.get("bytes", 0)) + _estimate_chunk_bytes(chunk)
+
+    # ── chat_completions wire ───────────────────────────────────────────
+
+    def _stream_timeouts(self) -> tuple[float, float, float]:
+        """``(write, read, connect/pool)`` socket timeouts. Per-provider
+        ``request_timeout_seconds`` wins over HERMES_API_TIMEOUT (1800s) and
+        HERMES_STREAM_READ_TIMEOUT (120s); connect/pool cover the handshake, not
+        inference: 30s, or capped at 60s when configured."""
+        cfg = get_provider_request_timeout(self.agent.provider, self.agent.model)
+        base = cfg if cfg is not None else env_float("HERMES_API_TIMEOUT", 1800.0)
+        if cfg is not None:
+            return base, cfg, min(base, 60.0)
+        read = env_float("HERMES_STREAM_READ_TIMEOUT", 120.0)
+        stale = self._stream_stale_timeout
+        if read == 120.0 and self.agent.base_url and is_local_endpoint(self.agent.base_url):
+            read = base  # local providers prefill for minutes
+            logger.debug("Local provider detected (%s) — stream read timeout raised to %.0fs", self.agent.base_url, read)
+        elif read == 120.0 and stale is not None and stale != float("inf") and stale > read:
+            # Reasoning models pause mid-stream for minutes; the stale detector
+            # tolerates that, so the raw read timeout must not fire first.
+            read = stale
+            logger.debug("Cloud reasoning stream — read timeout raised to %.0fs to match stale-stream detector", read)
+        return base, read, 30.0
+
+    @staticmethod
+    def _choiceless_chunk(chunk, finish_reason):
+        """Chunk with empty ``choices`` -> ``(usage, finish_reason)``. Raises
+        ProviderStreamError for providers (DeepInfra) that send validation errors
+        as in-stream chunks (choices=None + error_type/error_message), which
+        would otherwise surface as a misleading EmptyStreamError plus retries."""
+        usage = chunk.usage if hasattr(chunk, "usage") and chunk.usage else None  # final usage chunk
+        # Without this check the error is silently dropped and the stream ends empty → EmptyStreamError →
+        # misleading "empty stream" message and pointless retries on the same bad request. (#65631)
+        _err_type = getattr(chunk, "error_type", None)
+        _err_msg = getattr(chunk, "error_message", None)
+        if _err_type or _err_msg:
+            _status = _status_code_from_payload({"code": _err_type, "message": _err_msg}) or _status_code_from_value(_err_type)
+            body = _provider_error_body(
+                {"code": _err_type or "provider_in_stream_error", "message": str(_err_msg or chunk)}, _status)
+            raise ProviderStreamError(status_code=_status, body=body, raw_text=f"{_err_type}: {_err_msg}")
+        # Nous Portal usage frames (choices=[] + lastOne=true, no [DONE]) are a
+        # clean terminal, not a drop; relabelled upstreams send 1 / "true".
+        # See #90848.
+        last_one = getattr(chunk, "lastOne", None)
+        if last_one is None and isinstance(getattr(chunk, "model_extra", None), dict):
+            last_one = chunk.model_extra.get("lastOne")
+        if last_one in (True, 1, "true") and finish_reason is None:
+            finish_reason = "stop"
+        return usage, finish_reason
+
+    def _open_chat_stream(self, stream_kwargs: dict[str, Any]):
+        # Native Gemini rejects OpenAI's usage-streaming extension; so do strict endpoints that
+        # already 4xx'd on it this session (``_stream_options_unsupported``, see #9705).
+        if not is_native_gemini_base_url(self.agent.base_url) and not getattr(self.agent, "_stream_options_unsupported", False):
+            stream_kwargs["stream_options"] = {"include_usage": True}
+        request_client = self._attempt_request_client = self.clients.set_client(
+            self.agent._create_request_openai_client(reason="chat_completion_stream_request", api_kwargs=stream_kwargs))
+        self.last_chunk_time["t"] = time.time()
+26:from hermes_cli.timeouts import get_provider_request_timeout, get_provider_stale_timeout
+86:    worker.join(timeout=2.0)
+891:        self._hb.join(timeout=2.0)
+1212:    return _NonStreamWatchdogs(stale_timeout=stale_timeout, codex=codex, est_tokens=est_tokens,
+1213:        ttfb_enabled=ttfb_enabled, ttfb_timeout=ttfb_timeout, idle_enabled=codex and idle_timeout > 0,
+1214:        idle_timeout=idle_timeout,
+1397:        timeout=agent._resolved_api_call_timeout(), request_overrides=request_overrides,
+1437:        tools=tools_for_api, base_url=agent.base_url, timeout=agent._resolved_api_call_timeout(),
+2608:            t.join(timeout=0.3)
+2866:        cfg = get_provider_request_timeout(self.agent.provider, self.agent.model)
+3721:                monitor.join(timeout=2.0)
+
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+
+def _apply_primary_runtime_fields(agent, rt: Dict[str, Any]) -> None:
+    """Copy the identity/transport fields of a ``_primary_runtime`` snapshot onto ``agent``
+    (shared by transport recovery and turn-start restore; the caller rebuilds the client)."""
+    agent.model = rt["model"]
+    agent.provider = rt["provider"]
+    agent.requested_provider = rt.get("requested_provider", agent.provider)
+    agent.base_url = rt["base_url"]           # setter updates _base_url_lower
+    from hermes_cli.providers import is_actual_route
+    agent.api_mode = "chat_completions" if is_actual_route(agent.provider, agent.base_url) else rt["api_mode"]
+    if hasattr(agent, "_transport_cache"):
+        agent._transport_cache.clear()
+    agent.api_key = rt["api_key"]
+    agent._reasoning_echo_flag = rt.get("reasoning_echo_flag", False)
+    agent.request_overrides = dict(rt.get("request_overrides") or {})
+    agent._client_kwargs = dict(rt["client_kwargs"])
+
+
+def _build_anthropic_client_from_runtime(agent, rt: Dict[str, Any]) -> None:
+    """Rebuild the native Anthropic client from a ``_primary_runtime`` snapshot."""
+    from agent.anthropic_adapter import build_anthropic_client
+    agent._anthropic_api_key = rt["anthropic_api_key"]
+    agent._anthropic_base_url = rt["anthropic_base_url"]
+    agent._anthropic_client = build_anthropic_client(
+        rt["anthropic_api_key"], rt["anthropic_base_url"],
+        timeout=get_provider_request_timeout(agent.provider, agent.model),
+    )
+    agent._is_anthropic_oauth = rt["is_anthropic_oauth"]
+    agent.client = None
+
+
+def _rebuild_primary_client(agent, rt: Dict[str, Any], *, reason: str) -> None:
+    """Rebuild the primary client from a ``_primary_runtime`` snapshot (MoA facade / native Anthropic / OpenAI wire)."""
+    if (agent.provider or "").strip().lower() == "moa":
+        # MoA has empty client_kwargs; rebuild via the shared facade factory so the
+        # reference_callback relay survives recovery.
+grep: /opt/quant-fabric/06_services/hermes/hermes-agent/agent/api_call*.py: No such file or directory
+        # Only fall back to ANTHROPIC_TOKEN for native Anthropic; other anthropic_messages providers
+        # must never receive Anthropic credentials.
+        is_native_anthropic = new_provider == "anthropic"
+        effective_key = api_key or agent.api_key or (
+            resolve_anthropic_token(model=getattr(agent, "model", None)) if is_native_anthropic else ""
+        ) or ""
+        # MiniMax OAuth: per-request callable token provider survives 15-min expiry (rationale in
+        # agent_init.py).
+        if new_provider == "minimax-oauth" and isinstance(effective_key, str) and effective_key:
+            try:
+                from hermes_cli.auth import build_minimax_oauth_token_provider
+                effective_key = build_minimax_oauth_token_provider()
+            except Exception as _mm_exc:  # noqa: BLE001
+                logger.warning(
+                    "MiniMax OAuth: failed to install per-request token provider "
+                    "on switch (%s); using static bearer.", _mm_exc,
+                )
+        agent.api_key = agent._anthropic_api_key = effective_key
+        agent._anthropic_base_url = base_url or getattr(agent, "_anthropic_base_url", None)
+        agent._anthropic_client = build_anthropic_client(
+            effective_key, agent._anthropic_base_url,
+            timeout=get_provider_request_timeout(agent.provider, agent.model),
+        )
+        agent._is_anthropic_oauth = anthropic_route_is_oauth(agent._anthropic_base_url, effective_key, provider=new_provider)
+        agent.client = None
+        agent._client_kwargs = {}
+        return
+    effective_base = base_url or agent.base_url
+    agent._client_kwargs = {"api_key": api_key or agent.api_key, "base_url": effective_base}
+    try:
+        from hermes_cli.config import (
+            apply_custom_provider_tls_to_client_kwargs, get_compatible_custom_providers,
+            load_config_readonly,
+        )
+        # Read live config, not agent._custom_providers, so mid-session ssl_ca_cert / ssl_verify
+        # edits are honored.
+        # Read custom_providers from live config (not the init-time snapshot on ``agent._custom_providers``)
+        # so ssl_ca_cert / ssl_verify edits are honored when switching mid-session, matching the
+        # context-length reload below (#15779).
+        apply_custom_provider_tls_to_client_kwargs(
+            agent._client_kwargs, str(effective_base or ""),
+            get_compatible_custom_providers(load_config_readonly()),
+        )
+    except Exception:
+        logger.debug("custom-provider TLS resolution skipped on switch_model", exc_info=True)
+    timeout = get_provider_request_timeout(agent.provider, agent.model)
+    if timeout is not None:
+        agent._client_kwargs["timeout"] = timeout
+    # Reapply provider headers (OpenRouter HTTP-Referer/X-Title) lost when _client_kwargs was
+    # rebuilt; otherwise attribution shows "Unknown".
+    agent._apply_client_headers_for_base_url(effective_base)
+    agent.client = agent._create_openai_client(dict(agent._client_kwargs), reason="switch_model", shared=True)
+
+
+from __future__ import annotations
+
+
+def _coerce_timeout(raw: object) -> float | None:
+    try:
+        timeout = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return timeout if timeout > 0 else None
+
+
+def _configured_timeout(provider_id: str, model: str | None, model_key: str, provider_key: str) -> float | None:
+    """Per-model ``providers.<id>.models.<model>.<model_key>`` wins over ``providers.<id>.<provider_key>``."""
+    if not provider_id:
+        return None
+    try:
+        from hermes_cli.config import load_config_readonly
+        config = load_config_readonly()
+    except Exception:
+        return None
+    providers = config.get("providers", {}) if isinstance(config, dict) else {}
+    provider_config = providers.get(provider_id, {}) if isinstance(providers, dict) else {}
+    if not isinstance(provider_config, dict):
+        return None
+    model_config = _get_model_config(provider_config, model)
+    if model_config is not None:
+        timeout = _coerce_timeout(model_config.get(model_key))
+        if timeout is not None:
+            return timeout
+    return _coerce_timeout(provider_config.get(provider_key))
+
+
+def get_provider_request_timeout(provider_id: str, model: str | None = None) -> float | None:
+    """Return a configured provider request timeout in seconds, if any."""
+    return _configured_timeout(provider_id, model, "timeout_seconds", "request_timeout_seconds")
+
+
+def get_provider_stale_timeout(provider_id: str, model: str | None = None) -> float | None:
+    """Return a configured non-stream stale timeout in seconds, if any."""
+    return _configured_timeout(provider_id, model, "stale_timeout_seconds", "stale_timeout_seconds")
+
+
+/opt/quant-fabric/06_services/hermes/hermes-agent/agent/stream_diag.py:135:    ``after Xs`` distinguishes "couldn't connect" (0s) from "died mid-stream" (idle-kill / proxy timeout)."""
+

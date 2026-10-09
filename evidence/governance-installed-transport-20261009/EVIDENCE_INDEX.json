@@ -1,0 +1,900 @@
+{
+  "scope": "private review only; synthetic state not production",
+  "files": [
+    {
+      "path": "INSTALLED_DEPENDENCY_FINGERPRINTS.txt",
+      "bytes": 835,
+      "sha256": "fd13e23cdc37d43d3f42b2a38d2fbecfbced20365a72091a4e0e5eebd9cd4d70"
+    },
+    {
+      "path": "INSTALLED_SHARED_TRANSPORT_SOURCE.txt",
+      "bytes": 1950,
+      "sha256": "b3e179a5bb9e6e629e1c668c2f1fdfef9ab41b00ea1bf25f9e9ad7d3e7755555"
+    },
+    {
+      "path": "INSTALLED_TIMEOUT_SOURCE.txt",
+      "bytes": 12748,
+      "sha256": "6bee78390fb7c4b77c5300ffcd442c614603566c09a89b09ccbf0c87bcf27c9c"
+    },
+    {
+      "path": "LAUNCH_FAILURE1.md",
+      "bytes": 689,
+      "sha256": "bb89f703da5749d869f4f3459f0cf11f025ddbe38c6f476477af38781ef88af0"
+    },
+    {
+      "path": "REPORT.md",
+      "bytes": 5667,
+      "sha256": "c14fd5b2e48d62e763359295984c4590418ed53d81fe57206f14de814bdf4099"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 1458,
+      "sha256": "e8b8ed38622764709d34b89a0034717e547fd355a57a7774b93a3deb8a3b8b2c"
+    },
+    {
+      "path": "aiagent_case.py",
+      "bytes": 6831,
+      "sha256": "85223a9d5b3d391f401ca1c37e0e8329c1dbd7d9f78e2a3d952e56daa2b6bfd3"
+    },
+    {
+      "path": "check_captured_timeout.py",
+      "bytes": 1017,
+      "sha256": "0125b1eb87082da7771eeeb1e388404f41c5885d3eb754e6d95989bbd8fd25b9"
+    },
+    {
+      "path": "closure/CONTRACT.md",
+      "bytes": 10310,
+      "sha256": "3f56037891b376f3eeb68da41d10145888492137b08e51b3994799b3d1ed574e"
+    },
+    {
+      "path": "closure/FAILED_COLLECTION.txt",
+      "bytes": 1140,
+      "sha256": "7754e579a3c415eb6bf07e6320066e86abff42a66112dd0fc10e01e1f6aa993a"
+    },
+    {
+      "path": "closure/FAILED_EXPECTATION.txt",
+      "bytes": 4779,
+      "sha256": "487c7c4bba579bdecdebaf698955a830ad73b056d6c1bcec49ef4259cffd768a"
+    },
+    {
+      "path": "closure/SOURCE_INDEX.json",
+      "bytes": 3845,
+      "sha256": "b8df3ba123beb6a7ce904bc712072424ff8c00762638e3e02b2341645b866833"
+    },
+    {
+      "path": "closure/TEST_OUTPUT.txt",
+      "bytes": 3450,
+      "sha256": "eea461de4c5bd2f9a05c190f8605492b1b669db8609048ff88b47b3ff3c011fe"
+    },
+    {
+      "path": "closure/VALIDATION.json",
+      "bytes": 1953,
+      "sha256": "310ef161539f1cc2338ff42a4d8f12683a17999e5c4f7f67a4d34008e148537f"
+    },
+    {
+      "path": "closure/manifest.json",
+      "bytes": 7267,
+      "sha256": "766b2d1fbcdb31adcb6b6c1bcf603085c25c407dde440260ef69f83b92a056ad"
+    },
+    {
+      "path": "closure/runtime/approval_contract.py",
+      "bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    {
+      "path": "closure/runtime/native_governance_once.py",
+      "bytes": 9840,
+      "sha256": "5d77ebfc8cbd547b89c1fd06c4f8c9a6cba47f3a5fc94af77b7b4b618bb73632"
+    },
+    {
+      "path": "closure/runtime/outbound_budget_20261005.py",
+      "bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "closure/runtime/peak_send_once.py",
+      "bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    {
+      "path": "closure/runtime/sdk_once_policy.py",
+      "bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd"
+    },
+    {
+      "path": "closure/tests/fixtures/current-owner.json",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "closure/tests/test_peak_once.py",
+      "bytes": 18126,
+      "sha256": "e3f65cf5b21f3fd273ee984e968e1368d9e0f63994a6043f7697bd5ed21ddd29"
+    },
+    {
+      "path": "closure/tests/test_transport.py",
+      "bytes": 5136,
+      "sha256": "7e249d1e164e6feab019432866cd54bc185d0d0f184886f9ecd4ea2f73620013"
+    },
+    {
+      "path": "finalize_index.py",
+      "bytes": 2400,
+      "sha256": "6d4d0017499f6b8604bdf835e0cc42227673cfb5ef4b0929568ca8421b666fa9"
+    },
+    {
+      "path": "hub-results/LAUNCH_INTENT.json",
+      "bytes": 66,
+      "sha256": "632dc46ce367e93ef1bb5d67f843d390bc08a8c42c2d620f61c2910e2ea44c7e"
+    },
+    {
+      "path": "hub-results/LAUNCH_INTENT_R2.json",
+      "bytes": 66,
+      "sha256": "f5f17d0f7dfcdfba55d0f51068a827bbb42c78c7af821923ffa10433f2e34dfb"
+    },
+    {
+      "path": "hub-results/aiagent-once/bwrap-args.private",
+      "bytes": 542280,
+      "sha256": "23d406a9283a46c3dde88829dad1e78d02432de5b809a38bf96c3cd8896d082f"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/SOUL.md",
+      "bytes": 67,
+      "sha256": "3d1e176b2e999cdd379c2e768875e1bb788c9b78960fbdc45fd39aee93061f57"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/backups/config/config.yaml.good.20261009-014031",
+      "bytes": 208,
+      "sha256": "32693383c53deff39bb9e5b1623909fb209375343ef892a81d49ecb76090e873"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/cache/schema_columns.json",
+      "bytes": 4995,
+      "sha256": "a62a7c412813f1e11ba62dde0203692119c76748388769f8afc48979c3e7189d"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/cache/scratch/.last_prune",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/cache/tool_discovery_cache.json",
+      "bytes": 40692,
+      "sha256": "ff8fc15d57d2e8b2c9508761d405138f61c877a1c90d039aeffcf852bcdd6091"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/config.yaml",
+      "bytes": 208,
+      "sha256": "32693383c53deff39bb9e5b1623909fb209375343ef892a81d49ecb76090e873"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/logs/agent.log",
+      "bytes": 2007,
+      "sha256": "220695dfd5e8bdbb30e530e5b6f484f6d600cab1d75c64a02ce6e46ae8d13ef1"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/logs/errors.log",
+      "bytes": 638,
+      "sha256": "d47f64ea02c35a7b14a65aebbfc91ba0df31e17be9feda1880284e52e02907a2"
+    },
+    {
+      "path": "hub-results/aiagent-once/home/state.db",
+      "bytes": 167936,
+      "sha256": "a0bf5f3335c822661421788f21cc97aa1b79c3046d25ebbf09c371b5334ac9e4"
+    },
+    {
+      "path": "hub-results/aiagent-once/intent.json",
+      "bytes": 98,
+      "sha256": "efe2eef150436ea5908cc699c515998a9e9233a00d701420980c78476951d705"
+    },
+    {
+      "path": "hub-results/aiagent-once/launcher.json",
+      "bytes": 537,
+      "sha256": "82a018ce8fa5dc975e21e7abd296b247e6c87c33528a93f1cf0856feb1def345"
+    },
+    {
+      "path": "hub-results/aiagent-once/result.json",
+      "bytes": 148627,
+      "sha256": "4509e3018937729d2fc4f76278d70a3a2ee75d589c48c9a65f1ca40e12f5fbe4"
+    },
+    {
+      "path": "hub-results/aiagent-once/source-mounts.json",
+      "bytes": 486655,
+      "sha256": "efea0fc665f44c2c02542026d3028dab53325c654ab49dedd37bfcc3dc3ba0d5"
+    },
+    {
+      "path": "hub-results/aiagent-once/state/fixture-final-wire.json",
+      "bytes": 3335,
+      "sha256": "81b5c641ebf29fb7a3b29fd94d7ddfdceef8cd01bcff6888432b32dc12aea6a5"
+    },
+    {
+      "path": "hub-results/aiagent-once/stderr.private",
+      "bytes": 5900,
+      "sha256": "30416f7e391bd63b2402a904ea3e9299bf99ea737eeabb6a0c1436bef9108e1e"
+    },
+    {
+      "path": "hub-results/aiagent-once/stdout.private",
+      "bytes": 372,
+      "sha256": "6d8bb39d12db14a730cafbb667103d12c2e6d8ea1450bbd405ab8818c4913052"
+    },
+    {
+      "path": "hub-results/closure/CONTRACT.md",
+      "bytes": 10310,
+      "sha256": "3f56037891b376f3eeb68da41d10145888492137b08e51b3994799b3d1ed574e"
+    },
+    {
+      "path": "hub-results/closure/FAILED_COLLECTION.txt",
+      "bytes": 1140,
+      "sha256": "7754e579a3c415eb6bf07e6320066e86abff42a66112dd0fc10e01e1f6aa993a"
+    },
+    {
+      "path": "hub-results/closure/FAILED_EXPECTATION.txt",
+      "bytes": 4779,
+      "sha256": "487c7c4bba579bdecdebaf698955a830ad73b056d6c1bcec49ef4259cffd768a"
+    },
+    {
+      "path": "hub-results/closure/SOURCE_INDEX.json",
+      "bytes": 3845,
+      "sha256": "b8df3ba123beb6a7ce904bc712072424ff8c00762638e3e02b2341645b866833"
+    },
+    {
+      "path": "hub-results/closure/TEST_OUTPUT.txt",
+      "bytes": 3450,
+      "sha256": "eea461de4c5bd2f9a05c190f8605492b1b669db8609048ff88b47b3ff3c011fe"
+    },
+    {
+      "path": "hub-results/closure/VALIDATION.json",
+      "bytes": 1953,
+      "sha256": "310ef161539f1cc2338ff42a4d8f12683a17999e5c4f7f67a4d34008e148537f"
+    },
+    {
+      "path": "hub-results/closure/manifest.json",
+      "bytes": 7267,
+      "sha256": "766b2d1fbcdb31adcb6b6c1bcf603085c25c407dde440260ef69f83b92a056ad"
+    },
+    {
+      "path": "hub-results/closure/runtime/approval_contract.py",
+      "bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    {
+      "path": "hub-results/closure/runtime/native_governance_once.py",
+      "bytes": 9840,
+      "sha256": "5d77ebfc8cbd547b89c1fd06c4f8c9a6cba47f3a5fc94af77b7b4b618bb73632"
+    },
+    {
+      "path": "hub-results/closure/runtime/outbound_budget_20261005.py",
+      "bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "hub-results/closure/runtime/peak_send_once.py",
+      "bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    {
+      "path": "hub-results/closure/runtime/sdk_once_policy.py",
+      "bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd"
+    },
+    {
+      "path": "hub-results/closure/tests/fixtures/current-owner.json",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/closure/tests/test_peak_once.py",
+      "bytes": 18126,
+      "sha256": "e3f65cf5b21f3fd273ee984e968e1368d9e0f63994a6043f7697bd5ed21ddd29"
+    },
+    {
+      "path": "hub-results/closure/tests/test_transport.py",
+      "bytes": 5136,
+      "sha256": "7e249d1e164e6feab019432866cd54bc185d0d0f184886f9ecd4ea2f73620013"
+    },
+    {
+      "path": "hub-results/installed-source-identity.json",
+      "bytes": 2292,
+      "sha256": "754801f1136d2926c6b2b7dc3aa569ea9826ca23edfdb35671e05f0c5fb487bc"
+    },
+    {
+      "path": "hub-results/installed_transport_case.py",
+      "bytes": 10354,
+      "sha256": "423c901b401514fe9023d7dc0024fe1564837975d922a6f103c0c506dcd51879"
+    },
+    {
+      "path": "hub-results/launch_installed_review.py",
+      "bytes": 4916,
+      "sha256": "27bb9d70cc07a8c071899d379a6b6d7292c24df4aefadbc2576dcd47469e1bcf"
+    },
+    {
+      "path": "hub-results/launch_installed_review_r2.py",
+      "bytes": 4918,
+      "sha256": "b54a70e9e5be515bc9e1be010c3f7c374a4f1c38c7f7549e896956736220657d"
+    },
+    {
+      "path": "hub-results/launcher-result.json",
+      "bytes": 67532,
+      "sha256": "e5a0e8f765ffa63c2adb94f4465e6dca950169b3584644e07af3f2a34a1d7ad6"
+    },
+    {
+      "path": "hub-results/progress.json",
+      "bytes": 62349,
+      "sha256": "cef8f4111d5f1b2d241ef0d8e69acbd19fa3b70c00f331c9c5970b1e7aa729e3"
+    },
+    {
+      "path": "hub-results/runs/connect-error/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/connect-error/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/connect-error/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/connect-error/result.json",
+      "bytes": 3567,
+      "sha256": "4a3f7edaace834dec1e3ebb7a93ffa2b4d6c17cc81abd403683276747294e406"
+    },
+    {
+      "path": "hub-results/runs/connect-error/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/connect-error/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/connect-error/state/business-session-reservation.json",
+      "bytes": 520,
+      "sha256": "dce617f64d448c71f6e7b9e1ef9c38d76348d00940661627d88a556e9c6b9047"
+    },
+    {
+      "path": "hub-results/runs/connect-error/state/execution-start.json",
+      "bytes": 468,
+      "sha256": "7a39d15b9f3efb81de15ef23d6d09726978bf0a8e30c85bce2227673fe2024a0"
+    },
+    {
+      "path": "hub-results/runs/connect-error/state/execution-wire.raw.json",
+      "bytes": 318,
+      "sha256": "ff3a2686ae3e045133f868cdb2e122e42e1277b34cb709a8c9894018edd90089"
+    },
+    {
+      "path": "hub-results/runs/connect-error/state/physical-send-reservation.json",
+      "bytes": 585,
+      "sha256": "0f8f0f48fa8695aeb735fa64d2b62abf44edda8849d5dc64ddccba88fc291cdd"
+    },
+    {
+      "path": "hub-results/runs/connect-error/state/qualification-r4.json",
+      "bytes": 1671,
+      "sha256": "64bfbe6d4a18e52b8cc6328cef9d072e126038329000679115eabe4bab923b28"
+    },
+    {
+      "path": "hub-results/runs/connect-error/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/connect-error/stdout.txt",
+      "bytes": 90,
+      "sha256": "b8ee8382431548f51b009e8f7a361446a21b7bd205aa770bf7777a8262f9e371"
+    },
+    {
+      "path": "hub-results/runs/current-held/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/current-held/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/current-held/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/current-held/result.json",
+      "bytes": 3444,
+      "sha256": "94c5e6a57b2040e9cf8c9137cc9387e764f78aaefce918491d6d46b285911d2b"
+    },
+    {
+      "path": "hub-results/runs/current-held/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/current-held/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/current-held/state/qualification-r4.json",
+      "bytes": 1667,
+      "sha256": "7e926c831a7915a408acdcf1035a389c797871b841f744c8aea64cd878ee7016"
+    },
+    {
+      "path": "hub-results/runs/current-held/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/current-held/stdout.txt",
+      "bytes": 89,
+      "sha256": "abedcd91662ac6dd7dcd635d2628f7cba6d9d24a3df78012a2ae4d959a0591b3"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/result.json",
+      "bytes": 3464,
+      "sha256": "966b4e3eef79fbacf899d1e5df32f338a1b5a8999bb307da5b42ad4097c30b94"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/state/business-session-reservation.json",
+      "bytes": 520,
+      "sha256": "dce617f64d448c71f6e7b9e1ef9c38d76348d00940661627d88a556e9c6b9047"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/state/execution-start.json",
+      "bytes": 468,
+      "sha256": "9a8bad79f690f00aee28464584e08d9ec6d085f9c26b186ca1ff60a171966a2a"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/state/qualification-r4.json",
+      "bytes": 1695,
+      "sha256": "b531a5e68ec61e991e76b4ef04deebf078677ece95767269ad8a2d242d37142a"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/final-hook-mutation/stdout.txt",
+      "bytes": 96,
+      "sha256": "4ebcc524311465a827fb501af038d5ca2a2556a8fff971edccb58acccdaf76a9"
+    },
+    {
+      "path": "hub-results/runs/http500/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/http500/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/http500/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/http500/result.json",
+      "bytes": 3812,
+      "sha256": "e0986f01ba8f99f841a849b34e13da0652075114daedb08fb553d083aa866a6f"
+    },
+    {
+      "path": "hub-results/runs/http500/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/http500/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/http500/state/business-session-reservation.json",
+      "bytes": 520,
+      "sha256": "dce617f64d448c71f6e7b9e1ef9c38d76348d00940661627d88a556e9c6b9047"
+    },
+    {
+      "path": "hub-results/runs/http500/state/execution-start.json",
+      "bytes": 468,
+      "sha256": "d92f3293fb44974be178f374f5dccffe81b9075663787cc84f2e713d45f33ddf"
+    },
+    {
+      "path": "hub-results/runs/http500/state/execution-wire.raw.json",
+      "bytes": 318,
+      "sha256": "ff3a2686ae3e045133f868cdb2e122e42e1277b34cb709a8c9894018edd90089"
+    },
+    {
+      "path": "hub-results/runs/http500/state/physical-send-reservation.json",
+      "bytes": 585,
+      "sha256": "af9c49e5eb725ff86ff39898fa7d9b7c1b242674c2b011e22f7c55458c89f940"
+    },
+    {
+      "path": "hub-results/runs/http500/state/provider-observation.json",
+      "bytes": 239,
+      "sha256": "bd9c68d3b36e1cb37fcf310dacfc3557c9b894e92ee126596490e641a584f37f"
+    },
+    {
+      "path": "hub-results/runs/http500/state/provider-response.private",
+      "bytes": 32,
+      "sha256": "76f008fde12ca0324cadb29b0d06129aff2c376e1cd646b4a5d9449446818789"
+    },
+    {
+      "path": "hub-results/runs/http500/state/qualification-r4.json",
+      "bytes": 1647,
+      "sha256": "c4a56789eb83b3e0d7f3a6ac5e2e7a68e61b5fb80b062170eeac88fa71b2ddc6"
+    },
+    {
+      "path": "hub-results/runs/http500/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/http500/stdout.txt",
+      "bytes": 84,
+      "sha256": "af4cc2b06a0abe42a6195ff4f0a77fdedc0cd8476d4de93a84ee7e8e0fb8e457"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/result.json",
+      "bytes": 3345,
+      "sha256": "3ada6ae1972f5259a556100ecc29462a991bf704ad5294cc9af0a5b76c064117"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/state/qualification-r4.json",
+      "bytes": 1699,
+      "sha256": "fc716223d2326c0e64075d631de2a793dd1297509a6b63d2255543081ce32157"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/httpx-retry-rejected/stdout.txt",
+      "bytes": 97,
+      "sha256": "7ab368b3b43e4b686033e90e0109d6785b94ea97d906aa1b9382e32de10c145b"
+    },
+    {
+      "path": "hub-results/runs/length/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/length/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/length/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/length/result.json",
+      "bytes": 3781,
+      "sha256": "347027c4bb1ef627778f008b4cd6df1e142720c97bc6fcd2ab1b2bf99a830c87"
+    },
+    {
+      "path": "hub-results/runs/length/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/length/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/length/state/business-session-reservation.json",
+      "bytes": 520,
+      "sha256": "dce617f64d448c71f6e7b9e1ef9c38d76348d00940661627d88a556e9c6b9047"
+    },
+    {
+      "path": "hub-results/runs/length/state/execution-start.json",
+      "bytes": 468,
+      "sha256": "70bb472c7b2b0ab8a2f047fa047c1a42acdf67ad58ae38b8c96d770d187f3ebb"
+    },
+    {
+      "path": "hub-results/runs/length/state/execution-wire.raw.json",
+      "bytes": 318,
+      "sha256": "ff3a2686ae3e045133f868cdb2e122e42e1277b34cb709a8c9894018edd90089"
+    },
+    {
+      "path": "hub-results/runs/length/state/physical-send-reservation.json",
+      "bytes": 585,
+      "sha256": "fe49545209789b3153314d3cbffe7260290a7dcd4d20a7648a3e20bf7d924145"
+    },
+    {
+      "path": "hub-results/runs/length/state/provider-observation.json",
+      "bytes": 240,
+      "sha256": "497ecde9ae1c9fbb56edee047064d565f9ce7856fd4fd06420cfc44bda01b9c4"
+    },
+    {
+      "path": "hub-results/runs/length/state/provider-response.private",
+      "bytes": 219,
+      "sha256": "deb7120884663a3487f78c37fbc520aca377934321e484172d1146d0dcbb11ab"
+    },
+    {
+      "path": "hub-results/runs/length/state/qualification-r4.json",
+      "bytes": 1643,
+      "sha256": "f960820b44e61dc5fdfe31b453e0f8e52c6a024c6770544d01dd6bf0a142d526"
+    },
+    {
+      "path": "hub-results/runs/length/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/length/stdout.txt",
+      "bytes": 83,
+      "sha256": "e576c407c16e367cd6c287c1d0b3fbefaf05f27ab09b3e4c0c689e22596cab24"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/result.json",
+      "bytes": 3310,
+      "sha256": "f6901c1ee36c8c7d2c5a1006f71fda6f7666159ebac754cde8ee7e9f6c96a186"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/state/qualification-r4.json",
+      "bytes": 1691,
+      "sha256": "edbfed65149abf7bb1f8c32aa18442f8ce8807f7c5b0a93d6ca03a13f9041dea"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/sdk-retry-rejected/stdout.txt",
+      "bytes": 95,
+      "sha256": "8d137af928b69faaa0c3627615689c9ca59a809621f2a619c67cc2ffbf987b1f"
+    },
+    {
+      "path": "hub-results/runs/success/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/success/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/success/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/success/result.json",
+      "bytes": 3783,
+      "sha256": "18244ed5bbc77e27de3913f318c4063dfeda1e2a64b9c9389a581d003c3b2d1d"
+    },
+    {
+      "path": "hub-results/runs/success/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/success/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/success/state/business-session-reservation.json",
+      "bytes": 520,
+      "sha256": "dce617f64d448c71f6e7b9e1ef9c38d76348d00940661627d88a556e9c6b9047"
+    },
+    {
+      "path": "hub-results/runs/success/state/execution-start.json",
+      "bytes": 468,
+      "sha256": "e40bab2104884eef3b215c03918e784e499494bf075937af6e21435a90de5d22"
+    },
+    {
+      "path": "hub-results/runs/success/state/execution-wire.raw.json",
+      "bytes": 318,
+      "sha256": "ff3a2686ae3e045133f868cdb2e122e42e1277b34cb709a8c9894018edd90089"
+    },
+    {
+      "path": "hub-results/runs/success/state/physical-send-reservation.json",
+      "bytes": 585,
+      "sha256": "02b17ea466f10f2a64c70e18487d2ed9bdb43ddce94a3f98b74dfd1b0f9c041d"
+    },
+    {
+      "path": "hub-results/runs/success/state/provider-observation.json",
+      "bytes": 239,
+      "sha256": "a954171c13ee9d04f8bff8cf441fe9d6fdbde9e244d88350870c85e91fb94ae5"
+    },
+    {
+      "path": "hub-results/runs/success/state/provider-response.private",
+      "bytes": 217,
+      "sha256": "6c524ba0b0a1a2587154d5a610b2e373a35b35777d485964beca51e535eb9fc1"
+    },
+    {
+      "path": "hub-results/runs/success/state/qualification-r4.json",
+      "bytes": 1647,
+      "sha256": "1637cd0e967ba5149c11d89264c25ae55fd18f61880e886570825a7029c0d33b"
+    },
+    {
+      "path": "hub-results/runs/success/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/success/stdout.txt",
+      "bytes": 84,
+      "sha256": "3693e09b6cd289b98e27e06ea7c41f1dc16fb85cb0432b962ab950d2f84fac11"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/authorization",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/cny_account",
+      "bytes": 62,
+      "sha256": "43cafde5233d0525b08daa9685091f467277c80d08482fd33901eeaefac1fe21"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/resource_binding",
+      "bytes": 18,
+      "sha256": "d4de0f0148d6ac7fc02b10d93a3a93a11c86a238870c02e19f0795e3927f7abb"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/result.json",
+      "bytes": 3802,
+      "sha256": "2a09c449f2cd7c7b881f9920b1eac315ba8b6fa4fc6520845d4c47353d935893"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/runtime",
+      "bytes": 34,
+      "sha256": "58b2c45419194a36788806e73cae52810e8904394b633ad4f0515b1e870e2079"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 70,
+      "sha256": "8db2d970fc56195e29cc80b6c37b245e83ff81f307a412c8041d2c28b357a388"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/business-session-reservation.json",
+      "bytes": 520,
+      "sha256": "dce617f64d448c71f6e7b9e1ef9c38d76348d00940661627d88a556e9c6b9047"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/execution-start.json",
+      "bytes": 468,
+      "sha256": "08cd89a2045e28c4b9d101550499e95eac3fe3289315a3e24be0438b8bbb5f09"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/execution-wire.raw.json",
+      "bytes": 317,
+      "sha256": "d74c9f21cf7d9def84b5c11e5d8c8b45f675a144e966124cb9330eb6dcbe20f6"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/physical-send-reservation.json",
+      "bytes": 585,
+      "sha256": "e65f42129ef1395cef95317798fc96c39d49d783368a7c6bf867accfb353da46"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/provider-observation.json",
+      "bytes": 240,
+      "sha256": "fd008369364ee3f3928e6b38865e852d7a656ae6e67e38c03c992144fb94e7e6"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/provider-response.private",
+      "bytes": 167,
+      "sha256": "58fa17b71da2a1b9aa8086ef1ece6bfadd4ac179f6d59c411d4500d673f769ef"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/state/qualification-r4.json",
+      "bytes": 1671,
+      "sha256": "cfa84d5bbb123d9938a1e272d6059b5c731819344992f1ec077a8baed2959309"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "hub-results/runs/truncated-sse/stdout.txt",
+      "bytes": 90,
+      "sha256": "ab18eaa869a3eb7c3e661b73f22d50a6f1ed878cf2854c72ca60b2736921f473"
+    },
+    {
+      "path": "installed_transport_case.py",
+      "bytes": 10354,
+      "sha256": "423c901b401514fe9023d7dc0024fe1564837975d922a6f103c0c506dcd51879"
+    },
+    {
+      "path": "launch_aiagent_once.py",
+      "bytes": 4276,
+      "sha256": "af9b0eaaea2545ec6840509b585c498ea88526fb8c8d704af1ea397b922cf217"
+    },
+    {
+      "path": "launch_installed_review.py",
+      "bytes": 4916,
+      "sha256": "27bb9d70cc07a8c071899d379a6b6d7292c24df4aefadbc2576dcd47469e1bcf"
+    },
+    {
+      "path": "launch_installed_review_r2.py",
+      "bytes": 4918,
+      "sha256": "b54a70e9e5be515bc9e1be010c3f7c374a4f1c38c7f7549e896956736220657d"
+    }
+  ]
+}

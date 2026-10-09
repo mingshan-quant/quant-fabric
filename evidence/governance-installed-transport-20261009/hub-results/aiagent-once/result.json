@@ -1,0 +1,2377 @@
+{
+  "scope": "ACTUAL_INSTALLED_AIAgent_FIXTURE_CONSTRUCTION_AND_FINAL_WIRE_ONLY",
+  "constructed": true,
+  "wire_reached": true,
+  "wire_profile_passed": true,
+  "policy_applied": true,
+  "provider_calls": 0,
+  "paid_calls": 0,
+  "business_session": false,
+  "real_inspect_request": false,
+  "financial_boolean_doubled": false,
+  "future_approval_pins": [
+    null,
+    null
+  ],
+  "network_errno": 101,
+  "readonly_errno": 30,
+  "net_ns": "net:[4026532232]",
+  "parent_net_ns": "net:[4026531994]",
+  "config_origin": "PRIVATE_SYNTHETIC_NOT_PRODUCTION",
+  "home": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/governance-installed-transport-review/aiagent-once/home",
+  "state": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/governance-installed-transport-review/aiagent-once/state",
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "actual_import": "run_agent",
+  "loaded_config_model": {
+    "default": "deepseek-flash",
+    "provider": "deepseek",
+    "base_url": "https://api.deepseek.com",
+    "context_length": 131072
+  },
+  "initial_policy": {
+    "sdk_retries": 0,
+    "hermes_attempts": 3,
+    "tools_count": 0,
+    "auto_recovery": 5
+  },
+  "wire": {
+    "sha256": "81b5c641ebf29fb7a3b29fd94d7ddfdceef8cd01bcff6888432b32dc12aea6a5",
+    "bytes": 3335,
+    "method": "POST",
+    "scheme": "https",
+    "host": "api.deepseek.com",
+    "path": "/chat/completions",
+    "fields": [
+      "max_tokens",
+      "messages",
+      "model",
+      "reasoning_effort",
+      "stream",
+      "stream_options",
+      "thinking"
+    ],
+    "message_roles": [
+      "system",
+      "user"
+    ],
+    "message_fields": [
+      [
+        "content",
+        "role"
+      ],
+      [
+        "content",
+        "role"
+      ]
+    ],
+    "max_tokens": 8192,
+    "stream": true,
+    "transport_class": "_SharedTransport",
+    "transport_module": "agent.process_bootstrap",
+    "timeout": {
+      "connect": 30.0,
+      "read": 600.0,
+      "write": 1800.0,
+      "pool": 30.0
+    }
+  },
+  "conversation_returned_before_capture": true,
+  "return_type": "dict",
+  "versions": {
+    "python": "3.11.15",
+    "sqlite": "3.53.1",
+    "openai": "2.24.0",
+    "httpx": "0.28.1",
+    "httpcore": "1.0.9",
+    "python-dotenv": "1.2.2"
+  },
+  "loaded_source": {
+    "hermes_cli": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/__init__.py",
+      "sha256": "d05c98cd44e22781497a20cd968af0d9b8962406b909f1889168c624545b229e"
+    },
+    "hermes_cli.stale_modules": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/stale_modules.py",
+      "sha256": "35625a6fe429f1b5555e200aa47e84fe73d01ae2815ff53d3c4fa8e56b575eb2"
+    },
+    "hermes_cli.colors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/colors.py",
+      "sha256": "12d4cd7deaa3832a73b7758609cc9607871a9aa222c5423ca6c0f3e3d4cc2ee6"
+    },
+    "hermes_cli.secret_prompt": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/secret_prompt.py",
+      "sha256": "d523702f8899ee5b42eed38e45883c871bde991a070cd40304f8c82186966356"
+    },
+    "hermes_cli.cli_output": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/cli_output.py",
+      "sha256": "3d5f15198c5c86f44c8c4889aed4e1982e53ba4b4166b382bcc7be17eac111a0"
+    },
+    "utils": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/utils.py",
+      "sha256": "15c10bc1a0499368f76f3092c15c2e4960bc2faa7f23b54bd1d8502190d8ed41"
+    },
+    "hermes_cli.managed_scope": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/managed_scope.py",
+      "sha256": "692289b37fa3ce547b37d8fc20baf12f0e1a8358689ebdc48e51d06250e91037"
+    },
+    "hermes_cli.default_soul": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/default_soul.py",
+      "sha256": "b65192a631f0011fcef245c94d9741e0c716defe605d3edfd0e59f26da211d2d"
+    },
+    "hermes_platform": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/__init__.py",
+      "sha256": "698ba6987eb24da01e63c336607529af9cd38f8694c58f7b96e484b22cbdf5a6"
+    },
+    "hermes_platform.host.facts": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/facts.py",
+      "sha256": "964197c6571e8d0be7fd2da1ccd61bbd5b69e1fdf134680f353f955b2b95ef5e"
+    },
+    "hermes_platform.host": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/__init__.py",
+      "sha256": "af071e6da9cf17505724bea27a75798f4ec6cd296a8e9821b0bab11bcc06e55b"
+    },
+    "hermes_platform.host.runtime": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_platform/host/runtime.py",
+      "sha256": "fd760a3f044d6201aa5b543d0166de11f27e2da6a700839623ebd67ce1037d6a"
+    },
+    "hermes_constants": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants.py",
+      "sha256": "3dd95a77b1a4956280f146e3b065789ca5d82921f69e6e2cae06d49a13f82405"
+    },
+    "hermes_cli.config_read_errors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_read_errors.py",
+      "sha256": "1a623d28712f7f264af2bed8c132f642f7e96a67def3c6380fc1df316d91de7b"
+    },
+    "hermes_cli.config_defaults": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_defaults.py",
+      "sha256": "2af916849856bfa39b4903c660301f968a4cec87410cd7023c89ee7b3f3fdc68"
+    },
+    "hermes_cli.route_identity": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/route_identity.py",
+      "sha256": "54158ef139e58a32ce76a1549d95e2529445e32b6796efa23d44afcc1bd95d6b"
+    },
+    "hermes_cli.config_providers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_providers.py",
+      "sha256": "82ae24f163a134502908ef818e18196691ea7086e75fae97fb262e5c8687e4ca"
+    },
+    "hermes_cli.personality": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/personality.py",
+      "sha256": "52895363403a0f13124bc7a60dd74e66ad60fb58de02f6e4feeb1ef06c11a8ce"
+    },
+    "providers.base": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/base.py",
+      "sha256": "8f24c359b12ed0fd2debd39cbd6dc11873165b0d75dd872447873bac3d288152"
+    },
+    "providers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/providers/__init__.py",
+      "sha256": "a3bb7c8a8ebbd589fa0e2c303380ccc14b8a71efbf8e63976e3ceda5c0cc12da"
+    },
+    "registration_lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/registration_lifecycle.py",
+      "sha256": "98efbd89a8b76534f56c123ddb597c5b8e8f9ca0e840d7493582e2eeb74acb47"
+    },
+    "hermes_cli.middleware": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/middleware.py",
+      "sha256": "31a0c6c5a3135cbfad4667b242e63a87ffbd6ce24b7b7a4a917811c4d4db8938"
+    },
+    "hermes_cli.plugin_capabilities": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugin_capabilities.py",
+      "sha256": "f56a5959fd837b9ee4d9b30af3370350dbe1e075b44bb9a9bb8fe97fb27554a1"
+    },
+    "hermes_cli.relay_plugin_cutover": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/relay_plugin_cutover.py",
+      "sha256": "2e52dd1aab1e2dabe8ccac9e7cc58d15d4813cc1ee494884b1c3b30e7329863a"
+    },
+    "hermes_cli.plugins_manifest": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_manifest.py",
+      "sha256": "634f9accf4ef932240736076bba196f2a61bb7a375bd384f99c77205d7a6f23c"
+    },
+    "hermes_cli.plugins_discovery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_discovery.py",
+      "sha256": "518504306fe937bae73a10f24bcfb040d81b2579cfb6115ef7fccd3c28d77a4b"
+    },
+    "hermes_cli.plugins_state": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_state.py",
+      "sha256": "9ae27aff9d62f39a431e7d4c925f92f641f4c3d4e4ad4e16331218bdfa088da6"
+    },
+    "hermes_cli.plugins_loader": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_loader.py",
+      "sha256": "8f5761948f135faf5f75c112fcd0a819d8c44eb0652dcbc46517563961764ac3"
+    },
+    "hermes_cli.plugins_dispatch": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_dispatch.py",
+      "sha256": "fd1185e23edb80234e3f816a2fbbf990cdab37a3bf5c3d98b38337c7dd50e330"
+    },
+    "hermes_cli.plugins_ledger": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins_ledger.py",
+      "sha256": "692af213f050d8eb0a8fa945c6ba6b3fb2123d26bb81c7111cf5b2153280c492"
+    },
+    "hermes_cli.plugins": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugins.py",
+      "sha256": "51c7fdd506b187c8713e706a7b264614902b28039e79875770e4b120180b423c"
+    },
+    "hermes_cli.config_home": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_home.py",
+      "sha256": "85f5e604e745a7b74688b4ae2c930af96f228e661b8100cefd561f2640618e74"
+    },
+    "hermes_cli.config_backups": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_backups.py",
+      "sha256": "a923aeb156eac44b055ebc2cea458dfd4ee1dbfe7cf0694fd7a55da751b3f1aa"
+    },
+    "plugins.model_providers.actual": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/actual/__init__.py",
+      "sha256": "cc3005f778f0c5f3f0a7e2940371d812f370ce9422fc635a2d5eb19cf98c8528"
+    },
+    "plugins.model_providers.ai_gateway": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/ai-gateway/__init__.py",
+      "sha256": "d59d6bf990b3817b33dc2b5477d61396d18882092ea9964c8321f48da168059e"
+    },
+    "plugins.model_providers.alibaba": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/alibaba/__init__.py",
+      "sha256": "29a2a59d5ebff0d825ecb0dad811c7e7009e52f7f5985ec569649e7089f0e6c6"
+    },
+    "plugins.model_providers.alibaba_coding_plan": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/alibaba-coding-plan/__init__.py",
+      "sha256": "f5ca3b13a08fe93fa58fd80efd54964f307ee07ece96c7f9acb5d31e47b48466"
+    },
+    "plugins.model_providers.anthropic": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/anthropic/__init__.py",
+      "sha256": "5923df831261359801b822e348ace93325f05a46219e006b4eb7b7339dfc7167"
+    },
+    "hermes_cli.urllib_security": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/urllib_security.py",
+      "sha256": "59aeb9fda031bcbe2c80361fc6dafcfc20e745153542f8b9fbe8019096ff3836"
+    },
+    "plugins.model_providers.arcee": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/arcee/__init__.py",
+      "sha256": "42268f1c6ad743fd9a89977c4941a61fe23c5e9973ac07663ed3bd04d7d3636b"
+    },
+    "plugins.model_providers.azure_foundry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/azure-foundry/__init__.py",
+      "sha256": "7463d513a89aebcaaead8888038493e5dbbe4e630b49d5b8970b4eef4fddbdb9"
+    },
+    "plugins.model_providers.bedrock": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/bedrock/__init__.py",
+      "sha256": "e5aff0aeab8c37df5e712d4637b9b222bae7f972bb426560294647f570f90724"
+    },
+    "plugins.model_providers.commandcode": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/commandcode/__init__.py",
+      "sha256": "86ac199fae8744e8aa7bdf1c5d4385aa1a2df9147da31273b5196da185ff2de9"
+    },
+    "plugins.model_providers.copilot": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/copilot/__init__.py",
+      "sha256": "3c7f9d725f880517f34f7a018f821f84e199b17878a11f57578ff82d2b0f8fe8"
+    },
+    "plugins.model_providers.copilot_acp": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/copilot-acp/__init__.py",
+      "sha256": "41dce1b92802eda076fe9d0181dc39d9dbcbf26535b03c5648492e8c828ef4fe"
+    },
+    "plugins.model_providers.custom": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/custom/__init__.py",
+      "sha256": "e0bebb5675726793c87be3ba12d2cce088742106c852f142bcdf74f1d0156d98"
+    },
+    "agent.jiter_preload": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/jiter_preload.py",
+      "sha256": "98e6b8131e74255f21000f55f4d77709e8c34200374819654dbea763cdbf6d1a"
+    },
+    "agent": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/__init__.py",
+      "sha256": "4b8495cff6ef2502e6cf2f42e384670d5da7a9cfe7d155e4b52fe971afc4c362"
+    },
+    "agent.reasoning_effort": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/reasoning_effort.py",
+      "sha256": "742bf0702d77d2a3db7853a1f0d23e8bdf9cb30b78c10135e8b9018517b4bb2d"
+    },
+    "plugins.model_providers.deepinfra": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/deepinfra/__init__.py",
+      "sha256": "7819591882c289cc83ad110d3b71467d3e826ecef38abab6c79a83a39bd74a79"
+    },
+    "plugins.model_providers.deepseek": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/deepseek/__init__.py",
+      "sha256": "81004b1e3c5e01d95063d52433eb669230df892be753d1553d4f817c836baf45"
+    },
+    "plugins.model_providers.fireworks": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/fireworks/__init__.py",
+      "sha256": "a982a8a273faab6c207e871f1e74252929d6cf3dc6ddba73c7d6eadc6d73b80e"
+    },
+    "plugins.model_providers.gemini": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/gemini/__init__.py",
+      "sha256": "2864011f203d6cb6ab2ad0e283aeac970f0cebb51f1a4781eaf01427d0dff03e"
+    },
+    "plugins.model_providers.gmi": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/gmi/__init__.py",
+      "sha256": "8330d5ce3676c013c46c06c3b70f9844584fda16d92b6c9c26f7ea7cdb8a2ac3"
+    },
+    "plugins.model_providers.huggingface": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/huggingface/__init__.py",
+      "sha256": "88a5c2f345a0e3da30b2993f18d11307ac4d293b4d9270f904cc2f9fc7af011d"
+    },
+    "plugins.model_providers.kilocode": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/kilocode/__init__.py",
+      "sha256": "34698a725a22f355189816beff958dcea1f7afb5c837d5f7be6a13e6ec802329"
+    },
+    "plugins.model_providers.kimi_coding": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/kimi-coding/__init__.py",
+      "sha256": "a3bd19dedca5a8f6b8e1f2572ba0030388dfeb39f296edab06b800c9f0645e75"
+    },
+    "plugins.model_providers.meta_ai": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/meta-ai/__init__.py",
+      "sha256": "1b78fcabb23420cea419ce6563191b7cc5cd69a255fca3fbe5885a6b04c37608"
+    },
+    "plugins.model_providers.minimax": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/minimax/__init__.py",
+      "sha256": "760d67345be1441bd97a48eca1f38ece96229a2285cd7ca9039024acd84c9196"
+    },
+    "plugins.model_providers.nebius_token_factory": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/nebius-token-factory/__init__.py",
+      "sha256": "2ac113698c549bf1224527252c50dda966a63f372fa6f98e604ab7cc4a6bfa2d"
+    },
+    "plugins.model_providers.nous": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/nous/__init__.py",
+      "sha256": "e44e93b7b1579b63397589f7c4e7d90efc615813f9cdf0b03633e77a7acc9a82"
+    },
+    "agent.portal_tags": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/portal_tags.py",
+      "sha256": "c2d753dc38a290d69225df9bbb1134f1b83418050e35688faa79cd865ad68f13"
+    },
+    "agent.transports.types": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/types.py",
+      "sha256": "208098a093cf7243e2168681ad3d0ce8eafecdee65e0a6e19839fcdfbf4e3fa4"
+    },
+    "agent.transports": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/__init__.py",
+      "sha256": "962e4191298ca8f290e00bf409a01501c0e6437a3c3af1fc17bcd3bac4a599c3"
+    },
+    "agent.transports.base": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/base.py",
+      "sha256": "f92c823898f7fe1de9aa6043cb0c6521df7103ff4759a0ffa7f2f0298870f5b7"
+    },
+    "agent.transports.codex": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/codex.py",
+      "sha256": "02b5cb1ba5603bb86fee315947a364f17678333e8f24b57bf4876aa1adcc292b"
+    },
+    "plugins.model_providers.novita": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/novita/__init__.py",
+      "sha256": "19e5b6fc302981b45148c05eccca057f51de22a068eae06f7ede64fb22b856c2"
+    },
+    "plugins.model_providers.nvidia": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/nvidia/__init__.py",
+      "sha256": "199ca112b6d5760226b6b481e1495d4df9459fd2863a2ae46291bef637c7aa3d"
+    },
+    "plugins.model_providers.ollama_cloud": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/ollama-cloud/__init__.py",
+      "sha256": "16bc259bd3737d34a706c49a604bbb2737128b94db62b1fe89fc750452e00ab8"
+    },
+    "plugins.model_providers.openai_codex": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/openai-codex/__init__.py",
+      "sha256": "a3d376285da5b39ae93d087fa1410e90e7a719170517ba314a068b81dfeef3e4"
+    },
+    "plugins.model_providers.opencode_zen": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/opencode-zen/__init__.py",
+      "sha256": "6192be103499d90f7b03f0d315610d39a719bd6a4284d6e834bd910af0dbee09"
+    },
+    "plugins.model_providers.openrouter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/openrouter/__init__.py",
+      "sha256": "6c31774782821e179fe9c2637538afa0d0bcd2827dc1a7dc9d68edfb9ba32174"
+    },
+    "plugins.model_providers.qwen_oauth": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/qwen-oauth/__init__.py",
+      "sha256": "edda9ac166d39170f81d25166b9df083c5a87efbe240bed897a58259349775b4"
+    },
+    "plugins.model_providers.router": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/router/__init__.py",
+      "sha256": "2bf0751839aa2a10f1adebf524a86bd62d87d015bf80d63263ca8d6b83aadd4c"
+    },
+    "agent.secret_scope": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_scope.py",
+      "sha256": "601c6fd935b3b1043320521b4381b35a3e98ecc9f5e904861c4ab90eb17df7ca"
+    },
+    "plugins.model_providers.stepfun": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/stepfun/__init__.py",
+      "sha256": "935f440d36dae0bb1f33a3dad73390c765c9ec22bc3528e9cfcca8bb271ef07b"
+    },
+    "plugins.model_providers.upstage": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/upstage/__init__.py",
+      "sha256": "34bc6eca4c810714bf6a5e763e8d2afccffa5602620bd8a2958b67e4fddf8ecd"
+    },
+    "plugins.model_providers.vertex": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/vertex/__init__.py",
+      "sha256": "de49dfe06222a84ac5ed7fb456f34978d9a7edaf8372af4926844914f6a56d96"
+    },
+    "plugins.model_providers.xai": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/xai/__init__.py",
+      "sha256": "2ad610bf1df556a71136d3521cffee976de9183191538b9d0288c63519eace6f"
+    },
+    "plugins.model_providers.xiaomi": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/xiaomi/__init__.py",
+      "sha256": "bfea5d6817480db02a593806cb609e4a125db04904d042158c49ab5a7d2bc245"
+    },
+    "plugins.model_providers.zai": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/model-providers/zai/__init__.py",
+      "sha256": "6b90b7f44b17a51e5eb779eb70eeecab2832f41326c0e445688e89e9e3c64441"
+    },
+    "hermes_cli.config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config.py",
+      "sha256": "398bee1c8ab2f8647b7967f0ae3ca57477ed4dc29e67023f858db4c5656aaace"
+    },
+    "hermes_bootstrap": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_bootstrap.py",
+      "sha256": "7e46edcde82897d5dbd95e7ae8a601b9b1f13009f98d8a07d19116c85d7f4d2a"
+    },
+    "hermes_cli._early_recovery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/_early_recovery.py",
+      "sha256": "f1e62e68dde843d0575fcca24c9c3782f36f492a366d8edd480bc8f09c7f9c14"
+    },
+    "agent.iteration_budget": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/iteration_budget.py",
+      "sha256": "c6ac199bf3d53ae6eb840fa1e72fa191e8c00af535f0621896a98196fe880f72"
+    },
+    "hermes_cli.env_loader": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/env_loader.py",
+      "sha256": "f33feafb58da3bd1e19eb3c97fdfc461c570ed3823fb56dd84f8e95357d2e7b9"
+    },
+    "hermes_cli.timeouts": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/timeouts.py",
+      "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e"
+    },
+    "tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/__init__.py",
+      "sha256": "7bca460f476ac9ace706c8cfd07e98f8aae34d839862f0f68abafc3a8397cf35"
+    },
+    "tools.registry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/registry.py",
+      "sha256": "1dd185b85dee4e578905273668369efc3abd8ce6d55abf8fa3d133393cb9dedc"
+    },
+    "toolsets": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/toolsets.py",
+      "sha256": "48ba8bea0b9bcd5821747f480055a224639fd83565d9b14d6134bbe7d433aa43"
+    },
+    "tools.arg_coercion": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/arg_coercion.py",
+      "sha256": "a5ccb2c8fdac36e8d49dd61421144ca1e07d6d84288e9164a7fc222fcecce106"
+    },
+    "tools.annotate_preview_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/annotate_preview_tool.py",
+      "sha256": "8db74019d61368f6c8ff37bb6f9b1dce0d5b1c4174e691eb7f5e57d683a2d612"
+    },
+    "gateway.restart": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/restart.py",
+      "sha256": "6488830693ced1695d7d4ab0a060c09a475d75d29874efcbb621dcb15002a19b"
+    },
+    "gateway.shutdown_watchdog": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/shutdown_watchdog.py",
+      "sha256": "8fe004186ae5fedd009ab5386802b833a4b5e1fd5e31b64cc742afc514484f10"
+    },
+    "gateway.config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/config.py",
+      "sha256": "257cf4f5a6bc9bbb4ede584bf83e7baa8e738c3163ce5e50cd9d9a5228888d21"
+    },
+    "gateway.whatsapp_identity": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/whatsapp_identity.py",
+      "sha256": "946899e17c8efea30139c142bd8aec320192a9f3e54d98f56d46314e7366faa1"
+    },
+    "gateway.session_identity": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session_identity.py",
+      "sha256": "9ad91ff2ae1bbce835b6a44c0926d0bbf56c15c91a81c5d595c16f561a0d4d7c"
+    },
+    "gateway.session_persistence": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session_persistence.py",
+      "sha256": "ca6776c527b3d61f647b384d9028640b5480ada20b0b8da391772b73ac1fc7b2"
+    },
+    "gateway.session_recovery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session_recovery.py",
+      "sha256": "26c52950e4548d239f38d95d51e41a80107ba57346b07324192817cfe13c4ea7"
+    },
+    "hermes_state_ids": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_ids.py",
+      "sha256": "c2b4531690fedd0f4d37c3f6c44f5478b4e87c1883b102c22a86340f3a4bdeb1"
+    },
+    "gateway.session_lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session_lifecycle.py",
+      "sha256": "f7edd2a2b9ac47e2610f57c5fa262a553e8d1ff86c0baaa11ddb95a3feeb9ff4"
+    },
+    "agent.error_classifier": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/error_classifier.py",
+      "sha256": "ac69dccc9f0b6def5a9efe8ecc2ad3287b64893728c93c2a455b19c3540e4433"
+    },
+    "agent.auxiliary_reasoning_floor": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/auxiliary_reasoning_floor.py",
+      "sha256": "6dd152372713fa95b2687d8c4661e311a19be66ce57c4208ad3f9d1b6f980d54"
+    },
+    "agent.auxiliary_structured_output": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/auxiliary_structured_output.py",
+      "sha256": "78df064498598df0fb71c0d8742793e688df852a72b318a111c9c279d5252282"
+    },
+    "agent.codex_headers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/codex_headers.py",
+      "sha256": "f294215fef55f229704cd3fc596ccb6840af126459f15a7ffd38f2c51ae62f6a"
+    },
+    "agent.stream_single_writer": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/stream_single_writer.py",
+      "sha256": "3a2dcb1da2a70e6822b33210265c5c3ff39ccd15c2feb61fc4de7e43d9cf4062"
+    },
+    "agent.transports.hermes_tools_mcp_server": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/hermes_tools_mcp_server.py",
+      "sha256": "0d57d39d9200349f9f0e3804e8d12a39cda12108775368cc9928c46900cb09c9"
+    },
+    "agent.sdk_transform_bypass": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/sdk_transform_bypass.py",
+      "sha256": "6887046105bd5e666631aa9a0d0a81488392ba8978ede650ae4e31abc36ccbd6"
+    },
+    "agent.stream_diag": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/stream_diag.py",
+      "sha256": "7461cc1b89ccc1bafd7374376507cae435ee583786eaea56c07403e4385ee42f"
+    },
+    "agent.usage_anchor": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/usage_anchor.py",
+      "sha256": "86c43bc33cd3d46006b46183c9786cd52c0b87ea8e5e2c4a08ebd3e931482773"
+    },
+    "agent.codex_runtime": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/codex_runtime.py",
+      "sha256": "c0f8253c5b3a1473b465037d49df7f9709c18b0e91dc8d310eeb6a047d44fb5f"
+    },
+    "agent.credential_pool_admin": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/credential_pool_admin.py",
+      "sha256": "e8618c83ba85501fc4d0613625b5209f93f0dc55bf9642546aee5c7fa990bdfe"
+    },
+    "agent.credential_pool_model_cooldowns": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/credential_pool_model_cooldowns.py",
+      "sha256": "309f0aa56f0e43912c76dc030bbfb64d2d0df82505bd5d5114b87317c14fca9c"
+    },
+    "agent.retry_utils": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/retry_utils.py",
+      "sha256": "c51c7fca5d9ce2bfd4cc5722a0f1a371a645d3839cd56646f372f9070c0f62f0"
+    },
+    "hermes_cli.auth_plugin_providers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_plugin_providers.py",
+      "sha256": "a4e1d1c6f0199ab85b7e0ce6ef6f711c15c0bddd85306aae20588912173beede"
+    },
+    "agent.credential_persistence": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/credential_persistence.py",
+      "sha256": "86826da2caa1152fd5b96c18f465e72130a155fa8ef5dc883c336dc5b5ebe60f"
+    },
+    "hermes_cli.auth_constants": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_constants.py",
+      "sha256": "3d978e76f28a18f8ee8b5d2e1df20031a2486b229b9dfcdd3555d62c7bfc5dc0"
+    },
+    "hermes_cli.auth_zai_kimi": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_zai_kimi.py",
+      "sha256": "44dc1cc95ecfd1884098ae35724abc65503486d4ff205866b24de491ceeffe28"
+    },
+    "hermes_cli.auth_model_picker": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_model_picker.py",
+      "sha256": "cb52c010032e0122aa856e30fd0c74e1f850b5c1045ae4177f47ecaba4b6c562"
+    },
+    "hermes_cli.auth_device_flow": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_device_flow.py",
+      "sha256": "1f099456164fa9ac4673637ede11c7e7ec61a3f06c984e375e39f7a140ab47ad"
+    },
+    "hermes_cli.auth_oauth_grants": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_oauth_grants.py",
+      "sha256": "0bdd9fe77c05cb22c5d64bcfd371a597b42c58a705a032170c71a297cc25f151"
+    },
+    "hermes_cli.auth_codex": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_codex.py",
+      "sha256": "1580e163e4f29eb76303f6cac79fbe0b2dc3b07bca6215101bf78030581d0fca"
+    },
+    "hermes_cli.auth_nous": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_nous.py",
+      "sha256": "32e2f17ac05e70b93ff81d58e9ff5a6e0cd3da4c3e18658d3a2f6063a5145792"
+    },
+    "hermes_cli.auth_minimax": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_minimax.py",
+      "sha256": "13d7df63ec8f50d064c7d64b58eea34ba0515d2d75dad629149a96bcdaec177c"
+    },
+    "hermes_cli.auth_xai": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_xai.py",
+      "sha256": "1f43899dbecb64e68d511338048c2a4e9cce188944a8c6df0334ea0f3ca34833"
+    },
+    "hermes_cli.auth_spotify": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_spotify.py",
+      "sha256": "cf0d3d68fc4d4b70b04cd23448d6ffe995c3849aa79b9cc3d2a89cdf51da488e"
+    },
+    "hermes_cli.auth_openrouter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_openrouter.py",
+      "sha256": "9fdccca80ceda2c73ebb84969fa65b1b69f191e5c48e12b665293a01eea57ab1"
+    },
+    "hermes_cli.auth_qwen": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth_qwen.py",
+      "sha256": "c9f683157db77e4cca07a28c95c7b9211aaa5b562a5768bf21e387c0bd0abcac"
+    },
+    "hermes_cli.auth": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/auth.py",
+      "sha256": "01162deb40359f7fec5cd73896e7c2771227a556dbfb42e9434c9d29ef47ee7c"
+    },
+    "agent.credential_pool_plugin": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/credential_pool_plugin.py",
+      "sha256": "0daa307228ff1a463f8a9afc9130adfc8be4d901b92460c4b8b132bf97e38340"
+    },
+    "agent.credential_pool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/credential_pool.py",
+      "sha256": "398897e95f6addce5826cd63956c7f9c1ef5957c886d67c0fc0a643d03fc556c"
+    },
+    "agent.message_metadata": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/message_metadata.py",
+      "sha256": "77fbe25c86f2ab524fcac61a83548768cffc82c476bb8a6ff83ebdf492a5479d"
+    },
+    "agent.model_metadata": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/model_metadata.py",
+      "sha256": "b93bcdb69c2c182178fcc82eb618df72fe40fce28a900e1e276760858d8c5643"
+    },
+    "agent.auxiliary_health": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/auxiliary_health.py",
+      "sha256": "2aea19b93fce61812e75f07cddf7fd161640cb8279896d46be3ed5a79039a864"
+    },
+    "hermes_time": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_time.py",
+      "sha256": "df02f281fd9ec46f6e763a4692f3e176dd71076de3dabb87886e895a0fe0d175"
+    },
+    "agent.auxiliary_unavailable": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/auxiliary_unavailable.py",
+      "sha256": "d3d0b8ac6d62400402d3f4b207199ea86bd1848edcfae17a7c88e5863f1983c0"
+    },
+    "agent.auxiliary_client": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/auxiliary_client.py",
+      "sha256": "e83807074f3577ac3980f43bfd578ffcc95efb591e38a9427d0e7d33ec7d8e4a"
+    },
+    "agent.file_safety": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/file_safety.py",
+      "sha256": "401fa4fd4a71ae841058ce8b0ab80ae9a1afd03ebf1b5bbff995f311db479fcf"
+    },
+    "agent.redact": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/redact.py",
+      "sha256": "85f6bcf8577697713dbf12992a75ec4f269f90e52523475a8d84a9d287b81c5b"
+    },
+    "agent.context_engine": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/context_engine.py",
+      "sha256": "e7419747060ea64426c8620a93304944593301fced78c543cfa11aed1b9106b3"
+    },
+    "agent.memory_provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/memory_provider.py",
+      "sha256": "a4e44a293013fff831ac136ab77c556541cd18817f53bd662e97090cd80bd5a6"
+    },
+    "agent.session_activity": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/session_activity.py",
+      "sha256": "2b0ca10f27e52760ec02ae45214d00d45e9b81cd53d9e3bba5b8dcef46ebbc28"
+    },
+    "agent.conversation_compression": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/conversation_compression.py",
+      "sha256": "51f6b4a6e24b8304c05f34f4c33cca2a26cc7b087940101ccdddf1bdfda51e66"
+    },
+    "agent.prompt_cache_boundary": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/prompt_cache_boundary.py",
+      "sha256": "40f2d659dd29793115895dac26984ce983a00fedcbebc3d99ac24e1a213bf975"
+    },
+    "hermes_cli._subprocess_compat": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/_subprocess_compat.py",
+      "sha256": "f7b8523add2524094ab0b0ea781c718c8cbcb43a49746dfc8c09c20050974825"
+    },
+    "agent.skill_preprocessing": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/skill_preprocessing.py",
+      "sha256": "e3a984da1a65bbeaf1e0f4a0aec487239c2b05dba939788d43ee64136f5d67cb"
+    },
+    "agent.skill_commands": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/skill_commands.py",
+      "sha256": "7f88baded64f84ab8f08ba7f90a3637b322122b2f3dbb98d67c55a64931a8d80"
+    },
+    "tools.tool_output_limits": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tool_output_limits.py",
+      "sha256": "49d0ce833499adc4312f92c5b79f7a485486b897b2404dd94ac88a3bf56169b5"
+    },
+    "tools.hook_output_spill": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/hook_output_spill.py",
+      "sha256": "3e2ab6e5f088920065c22549f34d072526aa793246096cef8656d8810f6012a0"
+    },
+    "agent.memory_manager": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/memory_manager.py",
+      "sha256": "8066aca920851ef6b16c013e9905821d2db937168520b2c778c661563249c48d"
+    },
+    "agent.message_content": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/message_content.py",
+      "sha256": "65d45e23dba4d05eab9a7c61de3037f26e4effebf39121e85fd6e084b785123b"
+    },
+    "agent.image_token_cost": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/image_token_cost.py",
+      "sha256": "10aa227b21efc459b5a7ddbadf8d99f089418daade277046d7bc5c5627573b03"
+    },
+    "agent.turn_author": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_author.py",
+      "sha256": "0612cb2d4f64ca4ed65f86af85f7e112f02627229e2ae604057b1a089b4c6d93"
+    },
+    "agent.turn_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_context.py",
+      "sha256": "85f857dc3c317366d918516bc8b37a022f1020b34da0c3966a31bd289b2942e1"
+    },
+    "gateway.session_transcript": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session_transcript.py",
+      "sha256": "196d935afc5be57aa6452b96b0d72821f2e8244180b8d81cf952b173b0e6d3ff"
+    },
+    "gateway.session": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session.py",
+      "sha256": "2ea0ebedcd4e6b3b41ce446e2b6ef63f40c72c200fa5e0c106249eb6e599dbd6"
+    },
+    "gateway.dead_targets": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/dead_targets.py",
+      "sha256": "f6944dfbba75236ef79925c7c24c441c8c9307ebd7df31de06ba765f3d0c8e9b"
+    },
+    "gateway.delivery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/delivery.py",
+      "sha256": "2db54dbc829cdf6857381527e68ed6154088173981bed570edc7423c8d48b5eb"
+    },
+    "gateway": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/__init__.py",
+      "sha256": "8920ead12b3b78cc727b2c6257192e954bc790717676484ad66b3238e511b95e"
+    },
+    "gateway.session_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/session_context.py",
+      "sha256": "76cb6383168db1c6fd8f70f963e1436b101a9f810f13724cd812bf57a777dbe2"
+    },
+    "tools.desktop_ui": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/desktop_ui.py",
+      "sha256": "e4aa2d243c8f3efcde2b4d4331b7f3cf44e926b71ca43e560d437c6fc454953d"
+    },
+    "tools.apply_layout_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/apply_layout_tool.py",
+      "sha256": "85e4cb886bbc5e42b6ce0ff4e001ec22f070dc1f92ca7b807ffe87124bb01d88"
+    },
+    "tools.browser_extension_router": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_extension_router.py",
+      "sha256": "af88762e12452973998b4e78030ae81c05fefee54d3e1bd8ed55b8be12f5d2bd"
+    },
+    "tools.browser_cdp_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_cdp_tool.py",
+      "sha256": "00c3c6f0645c4e55de8b9268cf3d2ebee4e37b42d1850f84fa26be2c2d5c989a"
+    },
+    "tools.browser_supervisor_dialogs": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_supervisor_dialogs.py",
+      "sha256": "5885ec92a5acf04df0b8b05197741b00e1aac5112180ae7185a8238cb07cdeb9"
+    },
+    "tools.browser_supervisor_frames": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_supervisor_frames.py",
+      "sha256": "6ab3a769f406eb2d593a7d40d3111989503949648045809a62a3f0e1277aba19"
+    },
+    "tools.browser_supervisor": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_supervisor.py",
+      "sha256": "dda84e20fa1c857ab82c74ea9faadf2bec6a3e85917640dfa29b07623e857dfa"
+    },
+    "tools.browser_dialog_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_dialog_tool.py",
+      "sha256": "a5226c80cff95db135ae4f49ff076efcc6de9261f74faa9738d61793a0873de9"
+    },
+    "tools.url_safety": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/url_safety.py",
+      "sha256": "f4a1ea61c89b4018a731add582eb48ccec11254f43d683cc277081f919c40523"
+    },
+    "tools.website_policy": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/website_policy.py",
+      "sha256": "48eebdaef54c7ac6404468a732722074f59997e8655b15b87bfe57e5b731d166"
+    },
+    "agent.provider_base": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/provider_base.py",
+      "sha256": "4ec13ac532d9417a69a6e2bda807b1197efeddf78c06bb158d8dc0f38003b42d"
+    },
+    "agent.browser_provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/browser_provider.py",
+      "sha256": "854358dcd0b300f445ab0b2f0987e1a76eab4623a7ad2912de206956b87f4bcd"
+    },
+    "agent.provider_registry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/provider_registry.py",
+      "sha256": "e9dd5c7c6586dc5b946baec6d900d3812f5a280e64f7e0caf2a8c5c46edb6e60"
+    },
+    "agent.browser_registry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/browser_registry.py",
+      "sha256": "092b96fc0cb72fb93d397f97113e94fd87ebcc81fef5b4503e75b1fac3e69f9d"
+    },
+    "tools.browser_camofox_state": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_camofox_state.py",
+      "sha256": "2e9efc8dc7072945af5ef28d362f4091628ad7795931359bd9325c6b17d75a7b"
+    },
+    "tools.browser_camofox": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_camofox.py",
+      "sha256": "4c9274ecb079e86ac29028b86cb3c0f3fd6b0ecc82b336bf0021b31b83582803"
+    },
+    "tools.browser_use_cli": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_use_cli.py",
+      "sha256": "5e9d4a7cd46eaab4335f89a033b1424c9d99cec5fb36ee41bb81b420c7971540"
+    },
+    "tools.browser_tool_origin": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_origin.py",
+      "sha256": "91eb2b47d532e852c76e76d39bf66ad38a9727474e24b5a8d3f7b3947316904e"
+    },
+    "agent.proxy_bypass": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/proxy_bypass.py",
+      "sha256": "05504003e1075955de2d8033c45cef1c5d24fbcb5bc7f3e326967f54e8ee5a20"
+    },
+    "tools.browser_tool_cdp": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_cdp.py",
+      "sha256": "b3b65fdd330c90330f8aedd97306559e1573a2d3e14fbcdb052e0b28acde50ff"
+    },
+    "plugins": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/__init__.py",
+      "sha256": "afceb915688f3d01bec6cc3290d83159534c0939edb05775d24a54afb35353dc"
+    },
+    "plugins.browser._common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/browser/_common.py",
+      "sha256": "c75c500a51c9a214ab52a5d9213f15a0425452be4ae8a9662b2969c13e148b5f"
+    },
+    "plugins.browser.browser_use.provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/browser/browser_use/provider.py",
+      "sha256": "436253cbacbb08ca175919444597eefe99e54c46e8dea362135029256a6cb86f"
+    },
+    "plugins.browser.browser_use": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/browser/browser_use/__init__.py",
+      "sha256": "bd035a88738e14b41fde040863aa693a28581d56ac4e99b7448630a22ec99996"
+    },
+    "plugins.browser.browserbase.provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/browser/browserbase/provider.py",
+      "sha256": "555fc2f4b3364a0d60501c6fc1a3da51e1205033ca6e90e3b08bda59c7da75ae"
+    },
+    "plugins.browser.browserbase": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/browser/browserbase/__init__.py",
+      "sha256": "9c9af86f622412c93cf70c794d9fc10908fb1c752abf6f55795b765706e18fd9"
+    },
+    "tools.tool_backend_helpers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tool_backend_helpers.py",
+      "sha256": "111b506c2ef54603fea212027d7a393729dcee9031d789eb85bf6414cfde42ee"
+    },
+    "tools.browser_tool_cloud": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_cloud.py",
+      "sha256": "47986e3a2c7f66e2105da152d0c47a1e8d845507af0e976a3bf06764ba6d4688"
+    },
+    "tools.browser_tool_lightpanda_fallback": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_lightpanda_fallback.py",
+      "sha256": "0918524db9203f2f5cd9b012000d92254191ec7ebc3b4e0571b6f1a4f5e9532a"
+    },
+    "tools.browser_tool_real_profile": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_real_profile.py",
+      "sha256": "78fe7978c0aff0b09b349eca25a00175d824d43b427ac6df25c22b0d50a168a5"
+    },
+    "tools.browser_tool_snapshot": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_snapshot.py",
+      "sha256": "2fc08bbc4953b64864fd3a9d95dede669d547f495c30e1a29df98887492b8302"
+    },
+    "tools.browser_tool_session": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_session.py",
+      "sha256": "3a8ce5cd9d901a0f71a4872d9f85f727499f36e4e8db27f96e3484b8e2288ace"
+    },
+    "tools.browser_tool_lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_lifecycle.py",
+      "sha256": "805c51da5e5a6466099f7d2ba96dce22ddbf142a91ee5dc3d8a4c82dcf185816"
+    },
+    "tools.browser_tool_install": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_install.py",
+      "sha256": "fcea081b285d5695156bbe0ffa56f1d337d6be65601c158bf135a73710576e8e"
+    },
+    "tools.browser_tool_eval_policy": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_eval_policy.py",
+      "sha256": "80d617bf062ff9e0e87fd592e8bbaadc3c6aaef7b96d2fe3ceb49fcfecaf368a"
+    },
+    "tools.browser_tool_vision": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool_vision.py",
+      "sha256": "87dae723f4199da3b5d22043f16f9af8040a350f639fcb9b10b32bb4f481fb7b"
+    },
+    "tools.browser_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_tool.py",
+      "sha256": "7e0f76d8ae26983b726143512fe9d4a2b48f20b74aacdd6fd62cd5613ae89130"
+    },
+    "tools.browser_vault_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/browser_vault_tool.py",
+      "sha256": "583e03ddc805e499387c8b74383289a828b75ba0c900fd4dc06916710d64273d"
+    },
+    "tools.clarify_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/clarify_tool.py",
+      "sha256": "3c55327461b28fa36905f12660122bd131fa84a09a44e481efb230edbf411ab3"
+    },
+    "tools.interrupt": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/interrupt.py",
+      "sha256": "3127f53b4ca1431df828015a3eb06d29ffd43ea9b6a51954d3a45bc69483917b"
+    },
+    "tools.tool_output_truncate": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tool_output_truncate.py",
+      "sha256": "c008f5f4dab87a9607e1d79ee5536207cededd574eb37a47e79c9587d59c3db1"
+    },
+    "tools.environments.base_output": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/base_output.py",
+      "sha256": "2c7fb156a42df8593eb524268faf2004cc87c39bf9b8774995f87744e5abb1fa"
+    },
+    "tools.environments.base_session_env": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/base_session_env.py",
+      "sha256": "d235d3162fa5d0267a39c262f3a98c9c222a5770472b8a5177ee2db2f413e430"
+    },
+    "tools.environments.base_wait": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/base_wait.py",
+      "sha256": "8bfb5a97f1fd92a1c9a6f8e1c801473ef23caa6b767c9da7e3553ea86fc827c9"
+    },
+    "tools.environments.base": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/base.py",
+      "sha256": "06b9fdd81aeeacc081f85e3acfc7834a33912d46eae0303636f42d3b2efb247f"
+    },
+    "tools.environments": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/__init__.py",
+      "sha256": "3713689508ca473c45a92f06823112f8d44b43dc9dd7cf00814775495a144c43"
+    },
+    "tools.environments.local_env_policy": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/local_env_policy.py",
+      "sha256": "5b199345cc539b39977225147fe5a6a93b1212d3a1f9def9183e60d0d0038640"
+    },
+    "tools.environments.local_gitbash_probe": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/local_gitbash_probe.py",
+      "sha256": "4519ff8b9d23df0f1e36f676f5427dd1206707eba309a2efee5e417bd113f031"
+    },
+    "tools.environments.local_pythonpath": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/local_pythonpath.py",
+      "sha256": "5e63afb429e6d505bc824fd097183b269a9afc382bae74bdbf5db0b698ee15a9"
+    },
+    "tools.environments.local": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/local.py",
+      "sha256": "1b9315932b1393a4b2b99317df1ee29f50505cf0a1da365a85da34b662bc6278"
+    },
+    "tools.process_registry_notifications": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/process_registry_notifications.py",
+      "sha256": "bb14378d7f4e0e2b379c812a67795c8c191aa7de1ca7df8a79a23d1e357d1bb5"
+    },
+    "tools.process_registry_checkpoint": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/process_registry_checkpoint.py",
+      "sha256": "77d6e98c34c06a909abb2fad9001065108581c36e8ba844f9c8119c0efa74b51"
+    },
+    "tools.process_registry_results": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/process_registry_results.py",
+      "sha256": "bcf6d5f7d1ac497e3b41d574650bec12183d4ff9e44c8c5b806b8ce96fd7d12d"
+    },
+    "tools.daemon_pool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/daemon_pool.py",
+      "sha256": "ff692f164388c644b037a33bc685be49c233f699a07d17c937687373e4410a5e"
+    },
+    "tools.thread_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/thread_context.py",
+      "sha256": "3d9e921fed5fedf8f6cccbd7e8ef9b12659b4c8f6872fcda27ddf81632ee1d12"
+    },
+    "tools.async_delegation": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/async_delegation.py",
+      "sha256": "6a7b64ae07577ab6ad22753bbe6ef20666d3880242dad86e3bb09dc12dd4d319"
+    },
+    "gateway.status": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/status.py",
+      "sha256": "b7923018b5285d042313cf41421c3aec3260e560c4b5a326544b64f000ca424c"
+    },
+    "hermes_cli.sqlite_util": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/sqlite_util.py",
+      "sha256": "1ffde9d5e896dee3282514c81676d00d7535c833fc6d5ef9c43a42ae3778de79"
+    },
+    "agent.image_eviction_policy": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/image_eviction_policy.py",
+      "sha256": "1bcde1e83fe3222e805a92f8e62ba719ee8df12b5294ea112df4e40fff0e2b82"
+    },
+    "agent.context_compressor_summary": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/context_compressor_summary.py",
+      "sha256": "3eeebd4d584a02147a675bdc8b446f40bef139c018783d942812dcc01407a7fe"
+    },
+    "agent.micro_compaction": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/micro_compaction.py",
+      "sha256": "15245494458b1495db81308498c28900b7eb7a0c148cf3805fffdc814eea6981"
+    },
+    "agent.runtime_cwd": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/runtime_cwd.py",
+      "sha256": "c4b68f59c4ecb0de503e1b88275437080cb89fc80574e603679f333816672a19"
+    },
+    "agent.skill_utils": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/skill_utils.py",
+      "sha256": "be192879ed2df6ef165c26e51293dddab131f24dc52bf85ce98714fea704c6ce"
+    },
+    "tools.threat_patterns": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/threat_patterns.py",
+      "sha256": "a27cb85ce18e93485959537cf054608df76b9e78c36607be5865069f679c7664"
+    },
+    "agent.prompt_builder": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/prompt_builder.py",
+      "sha256": "64bc77a26641754b8c5ca76fc876687d3c9e81aad7816c2e76ce251a41121526"
+    },
+    "tools.todo_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/todo_tool.py",
+      "sha256": "cd86aad0d6545d2085824049085e5e65a9fd51022d2af254a7679a9cb3525c66"
+    },
+    "agent.context_compressor": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/context_compressor.py",
+      "sha256": "e4a740a26111e1766490b655f8ba4105b46ec0f6f682bcaed5ee7e2154fe06c1"
+    },
+    "hermes_state_common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_common.py",
+      "sha256": "e66bdefc2bb58ab1e750a5040245fb95b3176a277773f35c2d2bbb3ef789070c"
+    },
+    "hermes_state_errors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_errors.py",
+      "sha256": "340226604dbf8c73416fe5075bac105c9e4175fa2a30badcd5b3207f7169cd67"
+    },
+    "hermes_state_holders": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_holders.py",
+      "sha256": "4fef9cc809f7d90a6b641a6f22146d64c3d4ea5e17fe49ae8067355c1eb3503b"
+    },
+    "hermes_state_health": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_health.py",
+      "sha256": "71dff34c7e2e29d1800a49b1a5a5e72d95dc0c14188c3ffd23036c67693617a8"
+    },
+    "hermes_state_guard": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_guard.py",
+      "sha256": "4119cd9839a5028d9527c741f263d4011b3851994db5f8cf46d869885c32c626"
+    },
+    "hermes_state_readpool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_readpool.py",
+      "sha256": "191aed84a6bad0102b8b5f829f74a21d32027c7a26f7a9bd91ca86c359e623b6"
+    },
+    "hermes_startup_watchdog": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_startup_watchdog.py",
+      "sha256": "6f8aa7e3425f35589caaeac32ec71393b01c04a0c7b840f1b485b9fb8fc9a983"
+    },
+    "hermes_state_sessions": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_sessions.py",
+      "sha256": "873da411c4bee265fbf40270ecdc314b94cb219204fa85e0a944d413616eb819"
+    },
+    "hermes_state_fts": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_fts.py",
+      "sha256": "e64c445d8662a58ffae83c326f1d3205f25c945594ab40d67017e39cea145a71"
+    },
+    "hermes_cli.timefmt": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/timefmt.py",
+      "sha256": "9b3209f989bdd4d66f16e26ae74f099ad3d32b7e5696e8b850b88cacf63a1495"
+    },
+    "hermes_state_portability": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_portability.py",
+      "sha256": "40f4e911bde9a672839a494d79a33c6e5e48dc4b356da31ace2a7e60e324f551"
+    },
+    "hermes_state_telegram": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_telegram.py",
+      "sha256": "31e916e99a2c40fe3d4d7cc8838f89567f3d9d0c035a07877279df8f56b49a8b"
+    },
+    "hermes_state_profile_repair": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_profile_repair.py",
+      "sha256": "02c5580949ab95fcdd42b69290be76bdaf83c16895fc52f42eb3156506695e75"
+    },
+    "hermes_state_schema": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_schema.py",
+      "sha256": "8712aa97c222cdc2f1ec5ab8d2dadd01756117c43e1597dcfbe43c0645e30ef0"
+    },
+    "hermes_state_lockguard": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_lockguard.py",
+      "sha256": "dbcffa9bdb9c3d235d2165ca8485c8f4a7b09869b219c2b38729942e022bebd6"
+    },
+    "hermes_state_lockowners": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_lockowners.py",
+      "sha256": "2ec2c3476a292b874bf45828d63aa5d631709e644fc948d316c96666e2f501b9"
+    },
+    "hermes_state_dbfile": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_dbfile.py",
+      "sha256": "317c4e5cbc7469259331f19e0a90f9081b729bbf70e97e81e7670ea6e630f7df"
+    },
+    "agent.lazy_forward": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/lazy_forward.py",
+      "sha256": "c5dcd627dd7cb4490128208a1220fb1edeac3d0ccbe4b91d8406ed20d3f3cdf7"
+    },
+    "agent.tool_result_classification": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/tool_result_classification.py",
+      "sha256": "a33dce35c7cd89098dbafd50d23097bf6d1e7dc7a34ecb00b5cbc6ea6dfe68fd"
+    },
+    "agent.tool_dispatch_helpers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/tool_dispatch_helpers.py",
+      "sha256": "21a067da35986a1a0fe8f71d553c66d9a344f25b7fcac7f0a016a7ccbceff7a0"
+    },
+    "agent.vision_message_prep": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/vision_message_prep.py",
+      "sha256": "a14230171df9da583c70ba5ee4d83a6b2adbe9f8d91d44c3bb950027a0f65328"
+    },
+    "agent.message_sanitization": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/message_sanitization.py",
+      "sha256": "72402a381abe8d16b6141993f09ee191009e7056e3ec55b734b8ce0a06fc2fbb"
+    },
+    "hermes_state_messages": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_messages.py",
+      "sha256": "f17ecce68d2d24384297c05b568fb9e1634982f1616a7f2791ba0c9eb1a1a8cc"
+    },
+    "hermes_state_rewind": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_rewind.py",
+      "sha256": "c147473e80de3d615a3a70c31798539338af3cd4d9405a0b9049bfd24830540b"
+    },
+    "hermes_cli.sqlite_runtime": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/sqlite_runtime.py",
+      "sha256": "8ca58b7997fa8afd097d92198c0e6040277f4b03ef87432a76c2358fd881a5cc"
+    },
+    "hermes_state_wal": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_wal.py",
+      "sha256": "da67d22fe73076a27489664481bead92342f62c3fa1d38336229eb89a70cf819"
+    },
+    "hermes_state_repair": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_repair.py",
+      "sha256": "7af22ad9aa7cf3823e768177c4d56d1827b53f7253d0549e0bd7e3195ff0b14e"
+    },
+    "hermes_state_titles": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_titles.py",
+      "sha256": "df8b44c7e8576cf5abb4da3a6dbff102b59fcb5e943ebb79acb9c0bcdfb11804"
+    },
+    "hermes_state_usage": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_usage.py",
+      "sha256": "dfff8f361338bfa3d84e56b410f86ac75735294b20ede742e01cd6a711ad89b0"
+    },
+    "hermes_state_maintenance": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_maintenance.py",
+      "sha256": "fa38baad474f3d535e05bb9317d328fd116a33d8e4d0feb6b137ebb468d9911d"
+    },
+    "hermes_state_gateway": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_gateway.py",
+      "sha256": "8719a569f381a82c6cc4dbc1d8b1164b9eb164e209b6eccb19c7eb6852510c7c"
+    },
+    "hermes_state_compression": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_compression.py",
+      "sha256": "c920bb587aa3e96778e71bad2082831b37f76f73ddc76272e4cc79c1fd7571e8"
+    },
+    "hermes_state_search": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state_search.py",
+      "sha256": "9228e1e297037dae4f7d41d30e09bdd27f0d651c6d2343fcc55a9f16a4ed4d9b"
+    },
+    "hermes_state": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_state.py",
+      "sha256": "134fb1af988fd49407433cf54afa74f2188c93021fc4576bcf2c7174e787c2eb"
+    },
+    "tools.process_registry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/process_registry.py",
+      "sha256": "0fcdb757ea0fffb0c6c44a1e1b22c11741677e05bce9c311859e669aca00c957"
+    },
+    "tools.close_terminal_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/close_terminal_tool.py",
+      "sha256": "22d8ca59a20b219f8f96d775c59092a2d6e1057cb21c278e1bd3b6d51f0763e3"
+    },
+    "tools.code_execution_env": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/code_execution_env.py",
+      "sha256": "36f8af58d4ba654ddbb13d8fa7d9f5ea98d3a79971333a21bf66db4f5cbcb659"
+    },
+    "agent.thread_scoped_output": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/thread_scoped_output.py",
+      "sha256": "600e9688365257c44d89c4f9f9c89b6d7c7aa87c4228b651936542e11af70b52"
+    },
+    "tools.code_execution_rpc": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/code_execution_rpc.py",
+      "sha256": "3a9aeb59434342fb1935410af241f6a3c8d6d55781bcdf2aa01bf9f3d2d24b6d"
+    },
+    "tools.code_execution_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/code_execution_tool.py",
+      "sha256": "b04fc7299e1272f74b872a8aa0749988f5e36f8d2e7dbe28077c23acb97ad516"
+    },
+    "tools.computer_use": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/computer_use/__init__.py",
+      "sha256": "576a131788bbb1c6c66e6e4f5cb2f3493a45399c72a2fdc64ce18ad703192a72"
+    },
+    "tools.computer_use.schema": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/computer_use/schema.py",
+      "sha256": "6d787bbb775dbc515dd48fedf4fa2d8bfa028c22468e7d93fad0af6c7acbbf80"
+    },
+    "tools.computer_use.backend": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/computer_use/backend.py",
+      "sha256": "7d3dc902eede3795cc3d03535565ef4b0d48915583cedea9738c436aa7702434"
+    },
+    "tools.computer_use.tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/computer_use/tool.py",
+      "sha256": "1ac05492aaa3433c42c4c3aaea45080d99f92d5dc5a720193dcf259f33a1cf46"
+    },
+    "tools.computer_use_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/computer_use_tool.py",
+      "sha256": "c403381c6ee19f09297740c1379ad9974e3e432a555d55ff5950e1fce078cc78"
+    },
+    "tools.connectors.gateway.config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/gateway/config.py",
+      "sha256": "127841a91f329ecc6baa453632ae958a67b866dc85be2b0b5ff2d93b5a52b124"
+    },
+    "tools.connectors.turn": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/turn.py",
+      "sha256": "7e1aee61ba9f61d09fef2b74b8cc0b1fe927557b83da9d54bd236d8b2eb0bce7"
+    },
+    "tools.connectors.gateway.errors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/gateway/errors.py",
+      "sha256": "81e5926517c63fa8852b2de50b90f457029d33a223011f1d62da80a246861397"
+    },
+    "tools.connectors.gateway.names": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/gateway/names.py",
+      "sha256": "a544a5cfe42de50b3e5848a52b84ddac85a3e0decab44bc0c8e5956dda36a5e0"
+    },
+    "tools.connectors.gateway": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/gateway/__init__.py",
+      "sha256": "0f9adad637656c2115e5856434ef3f90c6899983364ac7c1b3204bfb05849c01"
+    },
+    "tools.connectors.gateway.merge": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/gateway/merge.py",
+      "sha256": "0b91c55fba7083e6249e1467545fa8e70406bc7fabcc11d6b9c2258098316f39"
+    },
+    "tools.connectors.dispatch": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/dispatch.py",
+      "sha256": "736c8c0a1ea6d6d3e74cdcbb6045a11abf9b69528a1adafa7dd91ea38cbbb7b7"
+    },
+    "tools.connectors.gateway.bridge": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/gateway/bridge.py",
+      "sha256": "6bcf5887e204c6e285218643eac008e2fdb0d4960f3c223c3285c7d3bd5c2c99"
+    },
+    "tools.connectors.catalog_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/catalog_tool.py",
+      "sha256": "bba0e774b35fa263f69c701624bd548d092ed365e153c7614c94c5f2b4f21c97"
+    },
+    "tools.connectors.contract": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/contract.py",
+      "sha256": "057f4e89aab3ff9bc4f3baf76f69bb795d9f19af1d7d6f67f6f46dc54532665f"
+    },
+    "tools.connectors.operation": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/operation.py",
+      "sha256": "4bb7b27ee537c7dfafe648109a2a5fbd571f72f7039a89f56eade72d1289f7af"
+    },
+    "tools.connectors.live": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/live.py",
+      "sha256": "67a948690d31af19b2896f9d9201b7a76a42ed20f8c13dd67408da76b4625be4"
+    },
+    "tools.connectors.run": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/run.py",
+      "sha256": "2024211204d89c24aac6b55778db012a3ed3160d1d17fb56a6b2997876834c5f"
+    },
+    "tools.connectors.targets": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/targets.py",
+      "sha256": "641f430f2e70c287843e3ab8400c7667d5e687fb089579a8f0cefc054d9c5250"
+    },
+    "tools.connectors.managed": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/managed.py",
+      "sha256": "f8ff16eb0e6e4fea15ad8ec91f88fcb8550309e6ac6233e3f5ac9b881656cb78"
+    },
+    "tools.connectors.mcp": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/mcp.py",
+      "sha256": "99a7383394bd65c74c03bb762e8516ec105c4b6bcbfde3def085bf794f97170e"
+    },
+    "tools.connectors.tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/tool.py",
+      "sha256": "9c6f58f97010b88425336298b8d8bee334501d742515c70d7c0139cf89a4689f"
+    },
+    "tools.connectors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/__init__.py",
+      "sha256": "520d42ba3d87bd91255a59070598b60270a6e29829daa826ccd0b2e2e9a3b058"
+    },
+    "cron.constants": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/constants.py",
+      "sha256": "50add58fba846c8d39d9061117541f49fd9f5b1d2bc6c4f49b76773862f8db72"
+    },
+    "cron.env_settings": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/env_settings.py",
+      "sha256": "ac9e78792160cd0541d0979e53259ddfc48cb6c40bf7a23599e783abcd7a2574"
+    },
+    "cron.jobs": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/jobs.py",
+      "sha256": "24cbaf90ccec442ca34cf8ad200f30bed9de6ea74b90b7ae62d6f963aaf38763"
+    },
+    "hermes_cli.fallback_config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/fallback_config.py",
+      "sha256": "d593fee4db54c24233a3482de2b5178d3aba62dfea0f8bf4e4613f3a0e8880a3"
+    },
+    "agent.interrupt_compat": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/interrupt_compat.py",
+      "sha256": "3ce061954cf52505feb69013372bcef37141699761a05dfff334cb3eaa09f25c"
+    },
+    "agent.delegation_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/delegation_context.py",
+      "sha256": "456d2f7815ba5d81c992810f6d8b4305394cc41056ffa79f71974c63ab89d1fc"
+    },
+    "agent.turn_failure_copy": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_failure_copy.py",
+      "sha256": "64311f06bb7022749852f291d60b566592e45955f76b192d84fc227373f6afe3"
+    },
+    "cron.executions": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/executions.py",
+      "sha256": "03a93911ebeed5d3935bf79b758f9cdecdfbaaa26b9adcc9b8f4b7a67fac4584"
+    },
+    "cron.scheduler_tick": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/scheduler_tick.py",
+      "sha256": "a1f908f141d6d3d14abd132d8f247ed76e87fb04b1a62059c129442099e620cd"
+    },
+    "cron.scheduler_preflight": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/scheduler_preflight.py",
+      "sha256": "54bc1867cadc239f6d62f8119a593572fad7273ff5f8021beeb99bb25e73d5b4"
+    },
+    "cron.scheduler_script": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/scheduler_script.py",
+      "sha256": "dfc96fea523334f1cc972be6e84336c3e69e3ebe1307a3a9215b3afe97928f99"
+    },
+    "cron.scheduler_delivery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/scheduler_delivery.py",
+      "sha256": "d6844f6a8d241708d3b64a7a226150807579ed8e067ee1e6cd2746886b54c99f"
+    },
+    "cron.scheduler_prompt": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/scheduler_prompt.py",
+      "sha256": "017c35d3583cdcd13cab1c5192e92729c1c50c4a32f7ad2282d7d094bfb6d05d"
+    },
+    "cron.scheduler": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/scheduler.py",
+      "sha256": "dcf0e6794a220e478584a21f786b8451b915fc7397d38eda357af1363249fa2a"
+    },
+    "cron": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/cron/__init__.py",
+      "sha256": "9755705a023b234e12d38791da415e71979a4183f3bac136f882a453d7e05019"
+    },
+    "tools.cronjob_prompt_scan": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/cronjob_prompt_scan.py",
+      "sha256": "f6f960de7170710955bbde62eca02b674bb8261f4612d858f936aeac9d218df5"
+    },
+    "tools.cronjob_job_args": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/cronjob_job_args.py",
+      "sha256": "b1da844f85c0535eb7b1c7125fac2cb28834047b9250807b36ff46e8307ff8a4"
+    },
+    "tools.cronjob_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/cronjob_tools.py",
+      "sha256": "a83a85385cdd6feff165effcf59bcb3b79bada6f5d936453af6e798c6c93c3bd"
+    },
+    "tools.environments.path_utils": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/path_utils.py",
+      "sha256": "34e79d7234b27d923c27b038e9be9e2346c5a3e4d84f016110c2fafcf5721203"
+    },
+    "tools.environments.remote_common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/remote_common.py",
+      "sha256": "82cdc4c43177876dadd89728fc4cd682ce26b8aa1271b3556ed51806d0915de1"
+    },
+    "tools.environments.singularity": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/singularity.py",
+      "sha256": "561241ba2cc67e8f6ebb2540ae308f09cbceda95519d04a8ffa03ef62f3880ce"
+    },
+    "tools.environments.docker_egress": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/docker_egress.py",
+      "sha256": "41589f278cf2eda8069c0de0f9fb3bba34ea9e50ccfaa2e96c144e5141caba57"
+    },
+    "tools.environments.docker": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/docker.py",
+      "sha256": "01b0925d44ddd1b293f6061c5ae3df8abad5f02174c2bc2f0a387330996fccf7"
+    },
+    "tools.managed_tool_gateway": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/managed_tool_gateway.py",
+      "sha256": "ae6897bfa53ef574b999b8b663a6eebe098329b7e9e9f95de495fd76453d0dab"
+    },
+    "tools.environments.managed_modal": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/managed_modal.py",
+      "sha256": "87d7df57ec6cc7fd29019a1e97f6e719037807423240bc326b55d3eaaf0bfa5d"
+    },
+    "tools.environments.file_sync": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/file_sync.py",
+      "sha256": "8fc07f4f9c375690f350a40063e648202f683760c051d15b82943350e3b28618"
+    },
+    "tools.environments.modal": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/modal.py",
+      "sha256": "9390f344d7c897faca87c5269623518e26435efcbfb92c6ed39d612671e49e84"
+    },
+    "tools.environments.ssh": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/environments/ssh.py",
+      "sha256": "636c9095ce9bef7898f920f4cd507f32c7e88caa84016be05b130d896456a14c"
+    },
+    "tools.terminal_tool_config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool_config.py",
+      "sha256": "cdaf1a74666234f2ea9c941f8397aebdaa5afddf13549643ffa0017b8c6df872"
+    },
+    "tools.terminal_tool_backends": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool_backends.py",
+      "sha256": "d241563d0ce81f65beb9aaf74e10b812488fe4edd97b63198590ba8aad85381a"
+    },
+    "tools.terminal_tool_lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool_lifecycle.py",
+      "sha256": "49e479212d6e1280384da3cece026a2f2bc23eecbf93bbbf04bccc019cf4348b"
+    },
+    "tools.approval_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_context.py",
+      "sha256": "2ffc3f6792670ac4dd4c560284db13908b52102454cb4359a8275d10c7679b11"
+    },
+    "tools.approval_detection": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_detection.py",
+      "sha256": "a06d3e50a447db4120ede60c26694ed31df25d7d82adabd22a99dc78e077c1fb"
+    },
+    "tools.approval_floors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_floors.py",
+      "sha256": "5b9af7c961926461382ff0c0f1193ad5b8dfbf7735a4bf8796855a055ff7c6d4"
+    },
+    "tools.approval_human_wait": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_human_wait.py",
+      "sha256": "36a54842802456364fbe9b68cb3598b21bf295d7b0fd9bdb42b63350864cad6f"
+    },
+    "tools.approval_gateway_wait": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_gateway_wait.py",
+      "sha256": "5b4233b2d0aff4ff70857e29a391978914937bf8ef294e4b1bfb4000997ed056"
+    },
+    "tools.approval_prompt": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_prompt.py",
+      "sha256": "aea5a523459bc3f4ce9da8676915bd6637d41e9ae304c7e964c3113ba69cd8f1"
+    },
+    "tools.approval_smart": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval_smart.py",
+      "sha256": "e1b236bcb7ff8c1b72429a26a1b9724f08bee8901cf89d79dc2e008cb2999e7d"
+    },
+    "tools.approval": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/approval.py",
+      "sha256": "fb8dafe0ed0b18b9c782330724fe17f9ec8503de59cfa166b506c13c7bc685ac"
+    },
+    "tools.shell_heredoc": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/shell_heredoc.py",
+      "sha256": "12f9b8e2218cc4feda13b06d1ffe1fd5cdb3b6c227380a3a02965d13b7de1c8a"
+    },
+    "tools.terminal_tool_guards": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool_guards.py",
+      "sha256": "5ca278451cb9801df13215b2a11c1795b76ce1f3ce379fae87cdeb68552f7dec"
+    },
+    "tools.terminal_tool_background": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool_background.py",
+      "sha256": "2979fdbea9d2e28b57d54c17284f0622ea9ef9f242adbe2ab22d030c4bf2e6bb"
+    },
+    "tools.terminal_tool_result": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool_result.py",
+      "sha256": "c7aa65251dd940a6291e98cacbd993e1b120d5f5d8030b26f5f7f922414fd6e8"
+    },
+    "tools.terminal_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_tool.py",
+      "sha256": "6eb6696b527c5bfc209195206db05331468cca061a30f5edbe00dbf9ba5b263d"
+    },
+    "tools.file_state": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_state.py",
+      "sha256": "c1e379e13aea173b3a23d074793d07614c2c6e944fcd6e72ff87652701e3ad25"
+    },
+    "tools.delegate_tool_registry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_registry.py",
+      "sha256": "ca0cf0fc762538a93c40379bcf7a558846992548815b4f91fe3ad834fdb80854"
+    },
+    "tools.delegate_tool_progress": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_progress.py",
+      "sha256": "8113dc37824ea44d75653929582e86c9eb2fb5404b16946753611b92c208c9ea"
+    },
+    "tools.delegate_tool_results": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_results.py",
+      "sha256": "bbd8517b4e49d7fa55ffed36fdabf898c2a41292619be4777af55060b19440c5"
+    },
+    "tools.delegate_tool_child_run": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_child_run.py",
+      "sha256": "99e009c1ffb52b264e3da946bf1954a657bc2f176bb4118296c416cb4a50be68"
+    },
+    "tools.delegate_tool_config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_config.py",
+      "sha256": "6c8811894e8f6464af2040528023e2a653993980f1534a1bb9c22e167a6fb96e"
+    },
+    "tools.delegate_tool_dispatch": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_dispatch.py",
+      "sha256": "ae8ecc1e067bea08b5e28ec662c7b614805c688b68a3fd4e61e25e0421535d24"
+    },
+    "tools.delegate_tool_tasks": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_tasks.py",
+      "sha256": "d6029b03eee89c8261f3e64becc1c2aa900916eec3ab56bed4fae1811c24e886"
+    },
+    "tools.delegate_tool_toolsets": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool_toolsets.py",
+      "sha256": "e540eb4418467c3483ebad4f34d89f6acf6c29892dfa2d0418958491bb5fdd74"
+    },
+    "tools.delegate_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/delegate_tool.py",
+      "sha256": "0cafc5163762c76da285050e4c8259996c8c3dac1b1a81cd5e262f8cb5156f22"
+    },
+    "tools.discord_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/discord_tool.py",
+      "sha256": "e1e3f41e845d9892e59c7d602d27ccf792b092bf5ce2e3fab44d7462acc7d477"
+    },
+    "tools.drive_preview_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/drive_preview_tool.py",
+      "sha256": "f697ce96236ae4bf4dec3c90048e3272be756953e2635bc36926762df6a7d3c1"
+    },
+    "tools.feishu_lark": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/feishu_lark.py",
+      "sha256": "e4d78d85ab99f301142e6a5f7242d73c5cee2c385e790b20b72eee08bc6eb49c"
+    },
+    "tools.feishu_doc_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/feishu_doc_tool.py",
+      "sha256": "0214fc0ae2d47e202e214097f1edc5b7e42c55ddf642310f0287d4352baf378c"
+    },
+    "tools.feishu_drive_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/feishu_drive_tool.py",
+      "sha256": "dfb6dbf93e7bb27d2a6da1e7b56f1ff06fc2c12ef789286d88f73502a2a4e3f9"
+    },
+    "tools.binary_extensions": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/binary_extensions.py",
+      "sha256": "a2d59139f7bffa274738074f4d11ccd5b299a6ef7ad6542a65738e0760cd38da"
+    },
+    "tools.skill_provenance": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skill_provenance.py",
+      "sha256": "5c492a925cdde61c3257eb5db76568822d26be3d9a2c40d364a9997a3a7cb576"
+    },
+    "tools.file_operations_common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_operations_common.py",
+      "sha256": "dc0a3d7c46376694eaa918a2c9239dbbc0d77234ffe6010582c8c112e835cae8"
+    },
+    "tools.file_operations_lint": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_operations_lint.py",
+      "sha256": "e48df7f59d642ca7668412b128255530c8318be2f6c2de646c0111db3f0786d5"
+    },
+    "agent.search_policy": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/search_policy.py",
+      "sha256": "c96d1d1d2c68da73e10d1a5801e1d3a72f277a7f746c0d155621a15f62ce3a67"
+    },
+    "tools.file_operations_search": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_operations_search.py",
+      "sha256": "7a29f9f1344c30813910d9ff06d8e45b2f8928ecc79dfff21ad40fea52588a9c"
+    },
+    "tools.file_operations": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_operations.py",
+      "sha256": "f0089dae05fd7695aaafbea55e5ce17eb8f4b07e3d8d83a17989a005e682f804"
+    },
+    "tools.file_tools_paths": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_tools_paths.py",
+      "sha256": "d82790c20d643c94b374f962065c26a254307b78ba3a9b86cda200b7afffbf2d"
+    },
+    "tools.file_tools_read_tracking": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_tools_read_tracking.py",
+      "sha256": "76057d71c98dbe27fa8c7e8112fac319b1cfd299072e91c6da019bc92f71552b"
+    },
+    "tools.file_tools_write_guards": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_tools_write_guards.py",
+      "sha256": "d38d2e1b367bbb0c899614556961f1ab5f59c1607e7a142d5f98ecbd4937f9a3"
+    },
+    "tools.file_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/file_tools.py",
+      "sha256": "e1c5dec811b68b59d0926b1d9fa5aab3e89aef4d47a492b22aa03bc162acc095"
+    },
+    "tools.focus_pane_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/focus_pane_tool.py",
+      "sha256": "a5f1363941aaeb3dfc60a77464716452cc33bbe07f4aacf2ee221c26f11d2607"
+    },
+    "tools.homeassistant_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/homeassistant_tool.py",
+      "sha256": "c1d12f6ece9792ddce3c99909b4d867e31aadc616100e0eecd92b6d08c34e990"
+    },
+    "tools.debug_helpers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/debug_helpers.py",
+      "sha256": "63c650faca9745527dd0ca0bd89b599225401cecdd7d8e45901b075353a00f50"
+    },
+    "tools.fal_common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/fal_common.py",
+      "sha256": "715f8e553bc8e7e1eefba2e16a10ed7991876897af35b166d20b86332c84d355"
+    },
+    "tools.image_generation_catalog": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/image_generation_catalog.py",
+      "sha256": "9bb1ac355d41a403436c33c5a2356cb0dbbf97ed77956164e32f4bf781f01797"
+    },
+    "tools.image_generation_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/image_generation_tool.py",
+      "sha256": "8db2a3b739840a1d5aec73812681e6ad64a1855da2c8629907839e270284cf86"
+    },
+    "hermes_cli.goals": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/goals.py",
+      "sha256": "49f45045769db7ee9b9fd87a4c873a5011ac574318a7762572473504ea0d86d6"
+    },
+    "tools.kanban_tools_schemas": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/kanban_tools_schemas.py",
+      "sha256": "c1c0024792535dadd450c69762240d36acd58ac48c7dd16f15f95f1212eb0134"
+    },
+    "tools.kanban_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/kanban_tools.py",
+      "sha256": "3daf29b1a669a1dc4efc0a0503924ceecf52555412a07618af3398021b5b7f24"
+    },
+    "tools.memory_tool_store": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/memory_tool_store.py",
+      "sha256": "2a44cc0ea35066a4320395d63997f26011525c9ffe04183e562e16575837f488"
+    },
+    "tools.memory_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/memory_tool.py",
+      "sha256": "214870bfcc4c67cc502459d16dda9bd4627e58ae521d73ee03e41afc598f6178"
+    },
+    "tools.open_preview_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/open_preview_tool.py",
+      "sha256": "0f609e6878d10449218c08850f8b20ef8359e8d6381a33936ff282ff32be1216"
+    },
+    "tools.preview_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/preview_tool.py",
+      "sha256": "53eee667cfa1e5a16130fdd0c3df62e0f62c73b107e474a47e43a933313a9110"
+    },
+    "tools.project_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/project_tools.py",
+      "sha256": "7df2b89d4909d08a7d8195d0aecfe2dce490b010cbdbe03d99b20852181df9c8"
+    },
+    "tools.react_to_message_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/react_to_message_tool.py",
+      "sha256": "99f7734b7a2d3ffb750933899f273910570468ddc488159a454d6ec726b453f6"
+    },
+    "tools.read_terminal_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/read_terminal_tool.py",
+      "sha256": "4cbbed665442b704a53cd7ed111c0829f6aa28153a40ebfbc1bc9292cba98931"
+    },
+    "tools.read_window_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/read_window_tool.py",
+      "sha256": "848ffdb3411f43957f09baf9b8aa50e6d134295a9da651459d86601f60dd8bfb"
+    },
+    "tools.session_search_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/session_search_tool.py",
+      "sha256": "7fd4104121d1a05e10c0562d4cac615fd0aaed1567dbb827e9edb4d1bc97d2b4"
+    },
+    "tools.skill_manager_guards": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skill_manager_guards.py",
+      "sha256": "3af7a295755c7b5579b28abcbce44ac081e565cf4003a48b657fa5120f9cffad"
+    },
+    "tools.skill_manager_batch": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skill_manager_batch.py",
+      "sha256": "63f55e36d30d6e601811597fec3b26474d8a0e595fc02810a37bf98b3a1a515e"
+    },
+    "tools.skills_guard": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skills_guard.py",
+      "sha256": "ad9d3616c67fa2f0707dd8c6007d652a0cb44ad6ae51eb5d888ed57be2230bd1"
+    },
+    "tools.skill_manager_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skill_manager_tool.py",
+      "sha256": "44b1744d535196b3d34ac06e9610e7b8d171516236d9cf506e278e59546f437f"
+    },
+    "tools.skills_tool_setup": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skills_tool_setup.py",
+      "sha256": "afcbbfba8c5c4dfc796b5ea13a9a2cc4cb215a3c45e3d66521fd657cd3aca73c"
+    },
+    "tools.skills_tool_plugin": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skills_tool_plugin.py",
+      "sha256": "59a4de0cffcf4991027d24fbebc68e35978badc3c0dc929a07cf954e4dc2335a"
+    },
+    "tools.skills_tool_dedup": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skills_tool_dedup.py",
+      "sha256": "205e324ceb338a908616adda7698eeb0c5c89ebbd25a1bbef62d3b6e53124b3a"
+    },
+    "tools.skills_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/skills_tool.py",
+      "sha256": "0d47bda41ed9d1ec84856df3d336a42bb94161e89bd9a8b857e76ec76be9f7b7"
+    },
+    "tools.tip_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tip_tool.py",
+      "sha256": "c2c690425430ea73ec6458ad5116ca1c92952fa8e35bfd30ce918606fc97a8d6"
+    },
+    "tools.tour_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tour_tool.py",
+      "sha256": "bb3280d872423867e21732d4fdb11fc1c176e9aee894d20b67705b515349bf99"
+    },
+    "tools.tts_command_provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_command_provider.py",
+      "sha256": "7874fe774b069d1e5deb225a2e4fd103a525e0ad7464f55e70d5dd2c400ff9f3"
+    },
+    "tools.tts_tool_delivery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_tool_delivery.py",
+      "sha256": "53c3125dfe923fbb48ccae7befac40dbbb166ecf605a7372cb80219e58b1a5d2"
+    },
+    "tools.xai_http": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/xai_http.py",
+      "sha256": "87b444308cf24c74fa6737bdb1281c7a5cff5f2a2dca029eef878f502c2042e5"
+    },
+    "tools.tts_tool_providers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_tool_providers.py",
+      "sha256": "b01b253e4887aa16d063b684d2cb3c7caf2b6655d69e9187c9c52d448ca7c740"
+    },
+    "tools.tts_tool_local": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_tool_local.py",
+      "sha256": "a7f9fc14dc27a2f8b12001223f8aeccd47752f0e46178c3abaec10d72052b9c2"
+    },
+    "tools.tts_tool_plugins": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_tool_plugins.py",
+      "sha256": "e2d0e1b43bd5aa88738457caa41b005969f8a7fe7a56e742bd722632b85b414e"
+    },
+    "tools.tts_tool_openai": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_tool_openai.py",
+      "sha256": "9a2dfa0c5f7564e7ec796636ed0fce69896bbc9a7fbf14c0081267a880206874"
+    },
+    "tools.tts_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tts_tool.py",
+      "sha256": "a9db8dd777d782ebf796d628bfa95d2f7f48c3b2be7fe8ef68479d3f341bffb7"
+    },
+    "agent.provider_media": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/provider_media.py",
+      "sha256": "86407bed43c2dc1a6ba069e4035e15b65ad439c22bfe0624f6f90135550b0f63"
+    },
+    "agent.video_gen_provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/video_gen_provider.py",
+      "sha256": "726a3ae254fa0610ce18ccbcfb0f4d531ad21303c6a3aca4aec477f5f89859e8"
+    },
+    "tools.video_generation_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/video_generation_tool.py",
+      "sha256": "fe4cadc2cdc62990999be02ea047d268bd1ac0617175f198ff9daaf882eefab8"
+    },
+    "tools.vision_tools_history_budget": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/vision_tools_history_budget.py",
+      "sha256": "0647940192bb9650aa06f8549e0c1a77f46cb08ca9580cc57726ea6cf00ebb66"
+    },
+    "tools.vision_tools_image_prep": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/vision_tools_image_prep.py",
+      "sha256": "081f93ea2085d962676ac0b6dded9a17e5fa934f9a7a27dc77a98325bd012ed0"
+    },
+    "tools.vision_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/vision_tools.py",
+      "sha256": "54186c31cd1add92907759014d97304863447f9d57b456edc3f68d1cb9023dc9"
+    },
+    "plugins.web": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/web/__init__.py",
+      "sha256": "011e3b643392241f9e8afe69a2430a12a00dc24ded7ea2482f70faf6870267e7"
+    },
+    "agent.web_search_provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/web_search_provider.py",
+      "sha256": "b17ae17298051aaeb7974905b3929bef90e5f08882749bbd657c7a2947e68859"
+    },
+    "plugins.web._common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/web/_common.py",
+      "sha256": "b24ac181510cc7dc04802c5a3929da0ff84bece701a5707b0248cd0557d6d3c0"
+    },
+    "plugins.web.firecrawl.provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/web/firecrawl/provider.py",
+      "sha256": "cdf1fa930f9a9376b875ddfae6b55d9713fa5b54ed884c00c431322d711e0cb3"
+    },
+    "plugins.web.firecrawl": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/web/firecrawl/__init__.py",
+      "sha256": "e7be413121d328158c031cb2da66c0857ac4022988f91798c19bb0443fb1a161"
+    },
+    "tools.web_tools_rescue": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/web_tools_rescue.py",
+      "sha256": "944ef0d0a8abdfaf5e42c7069d34bda93c9f61408ccc577c61ea5caf18eb8cdc"
+    },
+    "tools.web_tools_truncate": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/web_tools_truncate.py",
+      "sha256": "f3e168e0d10285c687e204d3c61b5b254d6c3673bbd0e629d13276adedf285a8"
+    },
+    "tools.web_tools_extract": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/web_tools_extract.py",
+      "sha256": "802c29f78a6aa5f14daf412012f1392846e6135232bd2aa2310015e7c130da4a"
+    },
+    "tools.web_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/web_tools.py",
+      "sha256": "377d9d0219a5c732cc75dc6676e587afd4c44e8781deab4ae099cda31a151817"
+    },
+    "tools.x_search_tool": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/x_search_tool.py",
+      "sha256": "94294eaee1614e0298ec50615db83cb83e4d329eb9d85127f9342b83a670e679"
+    },
+    "plugins.video_gen.xai": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/plugins/video_gen/xai/__init__.py",
+      "sha256": "0bec428f7e5e0376869506366e9fa02077c0bbaea69bcf9f2e6e851ba19c0f6d"
+    },
+    "tools.xai_video_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/xai_video_tools.py",
+      "sha256": "57f5ef5edd95e397c0c0efd7764e9fe4d2c589aa5f4c87a27703d8712d2e03fe"
+    },
+    "tools.yuanbao_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/yuanbao_tools.py",
+      "sha256": "fff7aa1b20dfbffa375892ff9d64e6a588f4c82374040cd28a2fa6aefa850c07"
+    },
+    "hermes_cli.plugin_compat": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/plugin_compat.py",
+      "sha256": "e95aede39ceb9660351cc715ca9a499254f330f8cbed866278cb2f96606fad30"
+    },
+    "agent.secret_sources.base": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/base.py",
+      "sha256": "3ee74731e6600e87b7e5ce0ae14725c3eda61ebdb9416be5c3653d9c88057ca0"
+    },
+    "agent.secret_sources": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/__init__.py",
+      "sha256": "72780b94f72b0f74dd1d42dd59d7b1b88e8bb05023797cb76585f8ca4fd2c1b1"
+    },
+    "agent.secret_sources.registry": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/registry.py",
+      "sha256": "391c06dd42fd128b88024355bba80475d0076f2717fc56169c66f81d8bb7555c"
+    },
+    "agent.secret_sources._cache": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/_cache.py",
+      "sha256": "45abb88268066dada013c99f866ca6741f0610b116b320db0c7969e3e578326f"
+    },
+    "agent.secret_sources.bitwarden": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/bitwarden.py",
+      "sha256": "5d385bf32cefa94e773848f7ba0dd588e86990d53cc4961634d76d717ed7f005"
+    },
+    "agent.secret_sources.onepassword": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/onepassword.py",
+      "sha256": "b93067a327b6e593c076328201233e76f6dbd18bc766b88a1d403c5d5ce5ec65"
+    },
+    "agent.secret_sources.command": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/secret_sources/command.py",
+      "sha256": "a4de38637364db8d56b1ef5aa1f69a9b8a34c4962b2236bfce9561b708a03a28"
+    },
+    "model_tools": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/model_tools.py",
+      "sha256": "5d5a947d84f31f1ba4ef5267e28154b819e8f957a0b378739696f1ac305e1509"
+    },
+    "agent.client_lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/client_lifecycle.py",
+      "sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece"
+    },
+    "agent.history_commentary": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/history_commentary.py",
+      "sha256": "a89d59a44516c661b938e35685c21747b32053a41e635790319257e49a0747df"
+    },
+    "agent.stream_delivery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/stream_delivery.py",
+      "sha256": "e1d9d72b2f86fe24b650c8cd352ccee0156ed0af8a891136225cbd21501b3aad"
+    },
+    "agent.status_output": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/status_output.py",
+      "sha256": "a1ae5feae340504a9576fbf7ed043df859cec66565b67680e50901f21a9f073c"
+    },
+    "agent.usage_pricing": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/usage_pricing.py",
+      "sha256": "43ee130247c19868d970307b12bb3a509b051481c6b91e3dd461788e88eff6aa"
+    },
+    "agent.api_request_hooks": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/api_request_hooks.py",
+      "sha256": "c7c248e71714afa0047885fa0a1414efbc6f8288cea3ec21470bc9353b4b1a43"
+    },
+    "agent.api_error_summary": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/api_error_summary.py",
+      "sha256": "625c1b3486f19d744d747cd7e2c7fc8cacbabeef46fab197e231ae10339f8aa9"
+    },
+    "agent.interrupt_control": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/interrupt_control.py",
+      "sha256": "a00650b85d32cf968b70823f726c68f5547d5eadabf8d918adb23b167c5465a7"
+    },
+    "agent.turn_explainers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_explainers.py",
+      "sha256": "df61269af0a4fbcba65a137b0b150d373fcc01e5861e483a1028cbbe1d0f567e"
+    },
+    "agent.activity_tracking": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/activity_tracking.py",
+      "sha256": "594ddad17fdb20f45fa6b0276a6dbed2672ba3d94d096a0f24304d881fe74403"
+    },
+    "agent.rate_limit_credits": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/rate_limit_credits.py",
+      "sha256": "66c04f6db44fe62f1f2e861761162da1fad70c6fa978b773f7f7b98d5582c01e"
+    },
+    "agent.trajectory": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/trajectory.py",
+      "sha256": "209d8e5c723f19f425c7daf5fa10ba828a5b84fd17b2f577746f4a720b867c91"
+    },
+    "agent.transcript_repair": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transcript_repair.py",
+      "sha256": "2f66bd8b605bae65394e512c778d71ae6a1a158923101e7644283dca4c3b6d9a"
+    },
+    "agent.session_persistence": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/session_persistence.py",
+      "sha256": "94defb56b339081e200bfbff6907e894596aa371839c5c8848dadecf1cc74e40"
+    },
+    "agent.compression_facade": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/compression_facade.py",
+      "sha256": "304ea3f4a93c25dfa639e7884a209d61a441e12b48b47b17b2b224b1e3fff782"
+    },
+    "agent.turn_facade": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_facade.py",
+      "sha256": "09675cbc96c72d8f01a2a44712da2b508b2fda5d35c1b6f004edc781a588f38c"
+    },
+    "agent.reasoning_params": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/reasoning_params.py",
+      "sha256": "1de9cc71b30803c80974510f9e26620b0989970ac194bb28fb51979ea2af071c"
+    },
+    "agent.codex_responses_adapter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/codex_responses_adapter.py",
+      "sha256": "8923e37047274207d8867f5ae92ad308ebaa5ee27f55fb2df5139a2ad8f3115a"
+    },
+    "agent.tool_guardrails": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/tool_guardrails.py",
+      "sha256": "cbbf453b3fa2c8f6080b262117d40de430c4c469b28beb4630169bb43abcb0f4"
+    },
+    "agent.prompt_cache_scope": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/prompt_cache_scope.py",
+      "sha256": "2fedeae25a7220cc35090d2674174b645b2571a887c1d52d239934fb9e7da439"
+    },
+    "agent.background_review": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/background_review.py",
+      "sha256": "47a8ed4c09f7032c2a731e3fc946ca16e0b9388fee71c85f19908215eeb12f03"
+    },
+    "run_agent": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py",
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33"
+    },
+    "agent.think_scrubber": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/think_scrubber.py",
+      "sha256": "79c8b6e3381667f815ff552d8f73065881e330b815aec940ea385cb4d98ff06a"
+    },
+    "agent.agent_runtime_helpers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/agent_runtime_helpers.py",
+      "sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6"
+    },
+    "agent.process_bootstrap": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/process_bootstrap.py",
+      "sha256": "32c754f552ad6e043267c6284e91677e2fa69d71e404e9c620c09ca51bb2da40"
+    },
+    "agent.subdirectory_hints": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/subdirectory_hints.py",
+      "sha256": "b9d5d85d1339b7f5375c5f2aeb1c94abe0beca6af760cf687c11380fc7217923"
+    },
+    "agent.agent_init": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/agent_init.py",
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81"
+    },
+    "hermes_cli.providers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/providers.py",
+      "sha256": "de0e28ec324d9f7b29843c2609afe14542a97241cff82952b8a8b38fe37b0c86"
+    },
+    "agent.transports.anthropic": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/anthropic.py",
+      "sha256": "26099c12d701b14f0172b1335cd01e5dcec3468485161c8d7e281f31097382bf"
+    },
+    "agent.lmstudio_reasoning": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/lmstudio_reasoning.py",
+      "sha256": "ba9edd8be72f9e24049692fed1b05659528ab3ccc5b538f045013592dccf6637"
+    },
+    "agent.moonshot_schema": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/moonshot_schema.py",
+      "sha256": "9a853376b73b3589abd76edbd18e0e26d450d29a0211959e0ac2d0eeecccba4f"
+    },
+    "agent.transports.chat_completions": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/chat_completions.py",
+      "sha256": "63fb637d702c77f924f599df5624be7ff3813b4b2d8d60583330b9f10614d01a"
+    },
+    "agent.transports.bedrock": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/transports/bedrock.py",
+      "sha256": "04cdd49a24995623f5fcc40b4e867dbcb6e4275a950e72115ab7935ff08c7675"
+    },
+    "hermes_cli.model_normalize": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/model_normalize.py",
+      "sha256": "37cd0d18578108f9f133f5539d3cc0e438420c743e85eb64a932aea8c06f677a"
+    },
+    "agent.models_dev": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/models_dev.py",
+      "sha256": "b59ee0eae86e08eb57260fba231959ad40de1fc9c71f72f4895216c113138062"
+    },
+    "hermes_cli.codex_models": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/codex_models.py",
+      "sha256": "56b5df7f04c85be54adc239c68e95bc9f19bc86285b68a7db7194989887808b4"
+    },
+    "hermes_cli.models_catalog_static": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/models_catalog_static.py",
+      "sha256": "4e216ecf44d79e508319e89084c2f5471b051c1ce439231adc797f620976a923"
+    },
+    "hermes_cli.models_reasoning_caps": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/models_reasoning_caps.py",
+      "sha256": "61ec96e3b7269494de5088b1babe3a831d26c27edf7253122c76b0c423d23834"
+    },
+    "hermes_cli.models_local": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/models_local.py",
+      "sha256": "dfa7adcf788900807f8b0fe505e3aa683fcdc7b5f14d09d04020e4626b807830"
+    },
+    "hermes_cli.models": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/models.py",
+      "sha256": "546d17335f53b938172d186a3c9c3e3cdbcb01865d1c42ce5e17b84ce286a176"
+    },
+    "hermes_cli.anon_sign_in": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/anon_sign_in.py",
+      "sha256": "9cec7e05d161fb525197e7d227518a8c7e2d555d7b2ef93ac8cc626129963ec4"
+    },
+    "hermes_cli.anon_sign_in_cli": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/anon_sign_in_cli.py",
+      "sha256": "6691d2cb6c33945c3db9727893895246a23f980a217caf94b052f0558fbdffd7"
+    },
+    "hermes_cli.anon_auth": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/anon_auth.py",
+      "sha256": "6f820ce7b59d2f812a8f17e65193bee07e634115c5f2731448e2d09d520a4b1f"
+    },
+    "agent.azure_identity_adapter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/azure_identity_adapter.py",
+      "sha256": "abb673b53e47d0c9c43fe8fcf38ddc7052f671f5a2fcb6685837ba844e48bca2"
+    },
+    "hermes_cli.runtime_provider_backends": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/runtime_provider_backends.py",
+      "sha256": "3758f2da4769826dcb40c89d47ea0e66ca4284fc4fdb2970aaeeb3f4cf6fb520"
+    },
+    "hermes_cli.runtime_provider_custom": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/runtime_provider_custom.py",
+      "sha256": "eebf063c777306996f4f0f088f51e46977b8d4dcb519bc7106f17665a28f58c1"
+    },
+    "hermes_cli.runtime_provider": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/runtime_provider.py",
+      "sha256": "8013320d5b8b393f1a21d7b7858b638772b9aaf1fe15718e9c85bc4a1c785d64"
+    },
+    "agent.anthropic_endpoints": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/anthropic_endpoints.py",
+      "sha256": "d1122d23504be73a09ce3e702b475165193f9b4d878fd89f5a5a8709f60a8284"
+    },
+    "agent.prompt_caching": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/prompt_caching.py",
+      "sha256": "e9b3a817cf2e65b9525c27cc59bd573dfd567e94b9b8668862c99dd1e87b3aea"
+    },
+    "agent.credits_tracker": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/credits_tracker.py",
+      "sha256": "b8b700f50cc86ab8ba89bd54e467b503ff239e388dcf2b674e59667c05a90d46"
+    },
+    "hermes_logging": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_logging.py",
+      "sha256": "19deccd2c8a71cf0c9cf94f9cc44021a5fb9e8f4dc29df4da30ea7605b9ab84a"
+    },
+    "hermes_cli.config_effective": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/config_effective.py",
+      "sha256": "b81aa32c5e81964021f958fbb53c528f94873fd738436d393273cd5565b0c5b0"
+    },
+    "tools.lazy_deps": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/lazy_deps.py",
+      "sha256": "9f5261f97e1b1a96b0211eb5e23360a03143972fc52e6db9c1bfeb65cbf8e01d"
+    },
+    "agent.bedrock_adapter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/bedrock_adapter.py",
+      "sha256": "acf8bf780bc47aa4a63f2480d9e8044200fe2e12dc2233cc780610978c7f69f7"
+    },
+    "agent.anthropic_credentials": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/anthropic_credentials.py",
+      "sha256": "f4020f097bdb450786fca34a170d1d1569e2a734cbd412430141c34fe4759545"
+    },
+    "agent.anthropic_message_convert": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/anthropic_message_convert.py",
+      "sha256": "f6ecc8235cdf5f3f6a1b447ad7b621b1f28d86f0297766d58f60e538c79ef495"
+    },
+    "agent.anthropic_adapter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/anthropic_adapter.py",
+      "sha256": "e3b99264769c73e8281e20990151507b6d2b2315f5a1026d25e0207f4e4ba476"
+    },
+    "agent.errors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/errors.py",
+      "sha256": "7a1cec5d0c875f5fb9c668a1b7c3ef61ee82a5ed5bd13b535cbad118bc3daec1"
+    },
+    "agent.ssl_guard": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/ssl_guard.py",
+      "sha256": "afa42c3c1f4be5f63ce4ad3b37b22437174df23d2b6df786f42885bf86d453d6"
+    },
+    "agent.ssl_verify": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/ssl_verify.py",
+      "sha256": "6327d3c0ee0d38765bbfabdf3c9a45eead10e5ef035a8b9ab68f522d0d2c75c2"
+    },
+    "agent.served_model": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/served_model.py",
+      "sha256": "2e20c4630108b1b5b9bd7dd6f266334bd0994d1498d6b7a3dc99d72c1223ebd7"
+    },
+    "hermes_cli.archive_safe": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/archive_safe.py",
+      "sha256": "a59587bca0a200d3b2b4b360aa1736f5d99b457716bdf21b42df8bccc4cd0b54"
+    },
+    "hermes_cli.profiles": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/profiles.py",
+      "sha256": "47d01aff498b302905ce887e4b0a90907f107f32cbcdff380cf1ed5f01e3e23b"
+    },
+    "tools.kanban_toolset_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/kanban_toolset_context.py",
+      "sha256": "73c473524ce149a1421cb0745df02f6518a231bdc1344a3f4f8024aed6e16f72"
+    },
+    "tools.schema_sanitizer": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/schema_sanitizer.py",
+      "sha256": "8f58baf2faf47fe95b47d3372fc8a29ed13854ca0b192980fbb6041981c507cf"
+    },
+    "tools.tool_search_catalog": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tool_search_catalog.py",
+      "sha256": "7ecbeef40ce88a2932fc261b881923a808004876d8425e668c3c829162552722"
+    },
+    "tools.tool_search_validation": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tool_search_validation.py",
+      "sha256": "495d75b44fcaa1f694ac9dc3cae86d5d22d1d964f76c46df022b345fe818dbc0"
+    },
+    "tools.connectors.search": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/connectors/search.py",
+      "sha256": "17dc49dc29f42c8bbde7176741465bf85818a35bdb608b22878057f317a7e089"
+    },
+    "tools.tool_search": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/tool_search.py",
+      "sha256": "1f3598a0cd221e77132bc20636e57bc10dc7fb6c2fc12b93f4427bc9019eac44"
+    },
+    "agent.oneshot_footprint": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/oneshot_footprint.py",
+      "sha256": "9942e90d4dea7fc8f80d456d3e079d618dda06ddedee62a3a3f40820c717ff8a"
+    },
+    "hermes_cli.gitlock": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/gitlock.py",
+      "sha256": "9b23d79c3fca00aed5b0751be7109f75f70cc375598ac417972174e8e49f5591"
+    },
+    "tools.checkpoint_manager": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/checkpoint_manager.py",
+      "sha256": "80ed611ff7f2cd5c5a524687d716e6dbe750f0f74028bb4e14c79c8798d841d8"
+    },
+    "agent.empty_response_guard": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/empty_response_guard.py",
+      "sha256": "4b3e2cd08b598ebe3ea022a39b7e86ff49b6d7409ec805bdcfa816c95db1d812"
+    },
+    "tools.env_probe": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/env_probe.py",
+      "sha256": "14ad6ca5fa4dd82dd8af89c5909e4470db05fc2786166bdeacd30d95aafacdfa"
+    },
+    "agent.context_pin": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/context_pin.py",
+      "sha256": "59163058ee35c5dab1ba2072340fdf557c1975dffdcc4db91333a6760199e9d4"
+    },
+    "agent.native_compaction": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/native_compaction.py",
+      "sha256": "955f6edcdb464e21b8fc0808ba8165ee15917d1e3626479a91479ffaa67da8b2"
+    },
+    "tools.terminal_scope": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/terminal_scope.py",
+      "sha256": "4ba7e1a357b4c6d1b58d506bff7dbc20a66b1b34163ec645dd817f9d3b2e4c35"
+    },
+    "agent.relay_runtime": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/relay_runtime.py",
+      "sha256": "424108be00ea3eefe92512c72055f61b04bfc6dd77e6c6f029c6fa42c61840a3"
+    },
+    "agent.aux_accounting": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/aux_accounting.py",
+      "sha256": "73fe49e1a8bd5f3cfb18e7cbab25e68998a52b2f04249d5dc505e6708aac8d7e"
+    },
+    "agent.fast_mode": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/fast_mode.py",
+      "sha256": "1d9a941d35d4b6c926ab7ef2208fa45e287aa7fd923c555bffc699a9f621053a"
+    },
+    "agent.repetition_guard": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/repetition_guard.py",
+      "sha256": "56072b2437ea6d0c6ab67f893937e87b03026d33324490ec6bf3d072bab3a1af"
+    },
+    "agent.surface_switch": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/surface_switch.py",
+      "sha256": "c4371ae0ef5fd4650c3818d6ab727a4f0ef2bb1f9fb55e933df218b3a26d4aec"
+    },
+    "agent.turn_retry_state": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_retry_state.py",
+      "sha256": "b6f9578d17bee190324cf65ff0e6791529ab7a542f717f1f3a7ecdaadf1b9485"
+    },
+    "agent.turn_api_call": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_api_call.py",
+      "sha256": "a2b2c0232b1d37d5ebfefff2d06ce1bd3b69cfe93ab3a8c9f382d62f2a6deb8b"
+    },
+    "agent.turn_overflow": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_overflow.py",
+      "sha256": "7d4568b45f2459511ef6a88e955c6eeed0290a90ba1b0059b064f81e1ae11ced"
+    },
+    "agent.thinking_timeout_guidance": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/thinking_timeout_guidance.py",
+      "sha256": "db3eab387a24670f1007137f1528523e0d10c21245b767ad1f4487b93d553ac3"
+    },
+    "agent.turn_recovery": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_recovery.py",
+      "sha256": "73a77e59fe583a87814abe26002f9043148bc84fe2f5dec78b1e3482703e2e78"
+    },
+    "agent.turn_api_error": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_api_error.py",
+      "sha256": "695a29b8117678dc91bb9cf8234d9b2644123ff7f4e309b0cd80e0b3a20ca5d0"
+    },
+    "agent.turn_api_request": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_api_request.py",
+      "sha256": "e31386cb83cf551026e4df9b589173b54bc913b36fc1a09942a520e68033b59e"
+    },
+    "agent.turn_empty_response": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_empty_response.py",
+      "sha256": "3e39c35a93b6c31b7ede1b25c47b854d5b26cdc29fa8c963083c4fce767bdcec"
+    },
+    "agent.turn_stop_gates": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_stop_gates.py",
+      "sha256": "9b5de4b8bdebcaf4eedd91db49ed49bcdfa12832d6c207acd591c3d4f9fda3e2"
+    },
+    "agent.turn_final_response": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_final_response.py",
+      "sha256": "dd7bec20542ecd5c895877002f021966ef8e2f41b69bd5e9661db78a231dc8b1"
+    },
+    "agent.turn_finalizer": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_finalizer.py",
+      "sha256": "77ca6c9e92cb7e887fd1d0d950da417e5540a865a6866af9ad0c23b784e7f6bf"
+    },
+    "agent.display": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/display.py",
+      "sha256": "90224907217273ff5c8f95e7da54f304474e09d2a5d7d1164045c5e131a81a85"
+    },
+    "agent.turn_context_compaction": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_context_compaction.py",
+      "sha256": "85bdda1807424700731dcbfdd02cf370919af09780af8172b429f3fd44fa2f04"
+    },
+    "agent.turn_iteration_prep": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_iteration_prep.py",
+      "sha256": "dbf79624a2afe2124c07234a385ff2f94ed801fb833bb918f2233221414eda85"
+    },
+    "agent.turn_loop_errors": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_loop_errors.py",
+      "sha256": "3754543a070a70c2902840ad741ec619aa2f3e6a86883a5c345d7341855bc689"
+    },
+    "agent.turn_preflight": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_preflight.py",
+      "sha256": "2112fbc14e75952761ec84cdb957ed83ae22704ae2a868844d1c6b725a18f08a"
+    },
+    "agent.turn_preflight_gate": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_preflight_gate.py",
+      "sha256": "027d73522e0a5a645d2f0a7b9e9161f5adec3c26d1c23650ea84166d1e3337da"
+    },
+    "agent.turn_request_assembly": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_request_assembly.py",
+      "sha256": "13d696c214a2ed2712b1404b11e9e5239715e80f6415c9de057643c554b9363c"
+    },
+    "agent.turn_truncation": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_truncation.py",
+      "sha256": "c0b1901239395ef4a68bb19f142acb3bfa4c0bcd9480b8a8d142c89f7c751c0d"
+    },
+    "agent.turn_usage": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_usage.py",
+      "sha256": "863c37907c8805e2cae14e620574b24cc4db67aa5f4de0b46e59162ecc891df8"
+    },
+    "agent.turn_response_check": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_response_check.py",
+      "sha256": "8942e65c9f8f77de04163af625e833075e4e3b32d86826a689a15648316b1061"
+    },
+    "agent.provider_projection": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/provider_projection.py",
+      "sha256": "ac936c1413190b7a05376b637057f3d83c0fdff18fb79e0781b0befbba7117fd"
+    },
+    "agent.turn_response_intake": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_response_intake.py",
+      "sha256": "ff175a56283e807849da31e14416237b143c94f55a092e798c18a11479198e7b"
+    },
+    "agent.turn_tool_validation": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_tool_validation.py",
+      "sha256": "9148a4a47790649d63d1b8e91e7c58ccb800489dad3fc160d313bb7abe4f7f65"
+    },
+    "agent.turn_tool_round": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_tool_round.py",
+      "sha256": "45d55ae294290398f48ed2b333f67c50817ea5360f43a4ba2252ad7e758002fc"
+    },
+    "agent.conversation_loop": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/conversation_loop.py",
+      "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8"
+    },
+    "agent.relay_cwd": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/relay_cwd.py",
+      "sha256": "585a58900e42b6bf0b95c94050b7ee564be083ca6052e4d436d7a8787bfbb89a"
+    },
+    "agent.review_idle_queue": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/review_idle_queue.py",
+      "sha256": "eccf9a0909882ca96dc88e75f0161abfe450b75198607f60734e40ababf99b3c"
+    },
+    "agent.subagent_lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/subagent_lifecycle.py",
+      "sha256": "1c3dc15ad5bb91a79cba040ca7bf504e44f8fbf45db1911ed30821ce1730b51c"
+    },
+    "agent.interrupt_scope": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/interrupt_scope.py",
+      "sha256": "12e81677c0c329e6104cc53ef53440c3529812712f0a4e0f890c5f25f33e6cd4"
+    },
+    "agent.turn_facade_lease": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/turn_facade_lease.py",
+      "sha256": "7ce4b49e424f5d67ada0b2e73b89fc1d42423f754c58745b23605c7527deb223"
+    },
+    "hermes_cli.observability": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/observability/__init__.py",
+      "sha256": "ff9ef5f81f6533b011115b69ebcafe65fd3276877fa614b431385115681bb15b"
+    },
+    "hermes_cli.observability.shared_metrics_contract": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/observability/shared_metrics_contract.py",
+      "sha256": "4a7b7efc38118d94d9b3b54a2ce1d845bf85da09a97fcad86c087375f401d746"
+    },
+    "hermes_cli.observability.shared_metrics": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/observability/shared_metrics.py",
+      "sha256": "caa0d6c75a437fa060a9a53ace6959253c59e8ed4f650fb1ed2377e5d5337a96"
+    },
+    "hermes_cli.observability.shared_metrics_subscriber": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/observability/shared_metrics_subscriber.py",
+      "sha256": "8ac21ac4edb4b798f012c66cbfc5baa6b5ed33214500c9179043e34cb30e501a"
+    },
+    "hermes_cli.observability.relay_shared_metrics": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/observability/relay_shared_metrics.py",
+      "sha256": "69d888861c57e6a1fd27d0c0f0809db74e99f30f9e63037968a9f5da2b942506"
+    },
+    "hermes_cli.moa_config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/moa_config.py",
+      "sha256": "33c9d5811ec6171a1d3bfdf825882b5eebe3b89156fb9c4c08ea657e34f9cdf2"
+    },
+    "tools.mcp_tool_common": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/mcp_tool_common.py",
+      "sha256": "accf82818f7893d9041e43d6746050ff5e75e7c702125d9c2a63450a19f3c086"
+    },
+    "tools.mcp_tool_agent": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/mcp_tool_agent.py",
+      "sha256": "9e6567a4e5b70ff504c479759d7ac6ad568885b59324461c9951cda9de1b377d"
+    },
+    "agent.system_prompt": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/system_prompt.py",
+      "sha256": "650ad693a2b8b163886fc4d15a4921ded391f938bda07d1f7f406219b9c0b75f"
+    },
+    "tools.bot_mode_probe": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/bot_mode_probe.py",
+      "sha256": "c1deefe80cb8ff5c2a4091acd23f524fe8ab5e024330b99e89b9988af919d118"
+    },
+    "hermes_cli.profile_distribution": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/profile_distribution.py",
+      "sha256": "73b4fb2a492425820bf6c6db87a8533d1b8f83208db241fad9d9447654c5f11a"
+    },
+    "hermes_constants_scratch": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_constants_scratch.py",
+      "sha256": "9dca8ebcc435e8d90ce65de9396c9dc8b9025e48a1d1881b767797c52efc6dd1"
+    },
+    "agent.coding_context": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/coding_context.py",
+      "sha256": "4a79a092bc6844583f9f83db323b5517d8a1663c8c1884ed6209a3312bb34c4e"
+    },
+    "hermes_cli.lifecycle": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/lifecycle.py",
+      "sha256": "ad910a736525048cac1a15f352307406c67e06d975d37e306a06c807bc7dc892"
+    },
+    "hermes_cli.observability.shared_metrics_send_config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/observability/shared_metrics_send_config.py",
+      "sha256": "7d8b5862a500a10223a6dfa3ef5d9f25e5e29101ba683a2d7e71757eb3d3afe1"
+    },
+    "tools.bot_mode_dm": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/tools/bot_mode_dm.py",
+      "sha256": "053baae91bc5d71f4f3cc925ffab4915d9068c0510091a22a17e8f75617f26ef"
+    },
+    "agent.replay_cleanup": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/replay_cleanup.py",
+      "sha256": "dabd75f006ec16389a0b0f61d41e8eb41aa1052ffa818379ae3f6e89c24f02fe"
+    },
+    "hermes_cli.skin_engine": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/skin_engine.py",
+      "sha256": "394aa020a1083ef5efc2959d26da9c85997ad28158b3299adbf2b775bc72cc5c"
+    },
+    "agent.plugin_stream_hooks": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/plugin_stream_hooks.py",
+      "sha256": "7bd58c52db3f4196f8c1accc0d14f36e7bb60c2bbeffc43286c2f932202bf4e6"
+    },
+    "agent.chat_completion_wait_notice": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/chat_completion_wait_notice.py",
+      "sha256": "b1af4da22fd97fdf02b619b6964cbe113df1effb24ba89b3bea4897c01f78f26"
+    },
+    "agent.chat_completion_stream_monitor": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/chat_completion_stream_monitor.py",
+      "sha256": "8c232eb9e90335ce599b5c8d403c6e369e3fb9e01e78d4a178c517b62da420c5"
+    },
+    "agent.bounded_response": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/bounded_response.py",
+      "sha256": "e76b4d527de86bf98f73d1ebf49e785d7f05b5bde029a624165eb659786ce7a0"
+    },
+    "agent.gemini_schema": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/gemini_schema.py",
+      "sha256": "c3fee3cc27deb1a05fffeb3504c10064c53547d67775e42dcdd56cb32eb1e664"
+    },
+    "agent.gemini_native_adapter": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/gemini_native_adapter.py",
+      "sha256": "68892d401035a5e21f946fc0fdb6b6b994e6ea93da6615a115f7998bd88bfee8"
+    },
+    "agent.reasoning_summaries": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/reasoning_summaries.py",
+      "sha256": "4c64d199dc9849af3fe2478d303d99ce7a6d2100042760cdc182cdccef6f1dc6"
+    },
+    "agent.chat_completion_helpers": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/chat_completion_helpers.py",
+      "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c"
+    },
+    "agent.opencode_affinity": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/opencode_affinity.py",
+      "sha256": "db2b7016b84ea433c1df656712ecf50d270755007cee707639c66d092cf916d3"
+    },
+    "agent.reasoning_timeouts": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/reasoning_timeouts.py",
+      "sha256": "179b597afd80cf16382bbe9d64ea601b36574f92ea495983bdd197ecd55d20eb"
+    },
+    "agent.chat_completion_helpers_relay": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/chat_completion_helpers_relay.py",
+      "sha256": "8190cf5f559a692a9251a66f05da4198d8672c87808d00b377e704e98a11b7e3"
+    },
+    "agent.relay_llm": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/relay_llm.py",
+      "sha256": "1e143e7c4ce1802919dab9d11f75afdc04674ec09b9dcb0369c02f030dd0aa0e"
+    },
+    "agent.fallback_cooldown": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/fallback_cooldown.py",
+      "sha256": "ebcb372b5fd7ec9d5c8970f9521ff2fdcc2adca563b3d4b05b8e1a11c02ea00a"
+    },
+    "gateway.display_config": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/display_config.py",
+      "sha256": "fce65ab1a596b4a03557d8ef48dd1053fee39112dcbedf58738aaa0dfd7977cd"
+    },
+    "gateway.warning_notifications": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/gateway/warning_notifications.py",
+      "sha256": "8e835a2f316c85be623aca2b2b80ca1b2255ded9017869b3e259723275e1ee2c"
+    },
+    "hermes_cli.mem_trim": {
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/hermes_cli/mem_trim.py",
+      "sha256": "b7505aea94022489dae4eaa11bc02e715af0276945b694ff40a913e344c07e4e"
+    }
+  },
+  "pass": true,
+  "completed_utc": "2026-10-09T01:40:35.755585+00:00"
+}

@@ -1,0 +1,47 @@
+{
+  "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+  "venv": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv",
+  "python": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/python",
+  "base_python": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205",
+  "site_packages": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages",
+  "hermes_policy_source_pins": [
+    {
+      "relative": "run_agent.py",
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "expected_sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "matches": true
+    },
+    {
+      "relative": "agent/agent_init.py",
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81",
+      "expected_sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81",
+      "matches": true
+    },
+    {
+      "relative": "agent/agent_runtime_helpers.py",
+      "sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6",
+      "expected_sha256": "b6454ff58e70702a45cd50e67f1ccc542d134c8cf4fa74d65dec9463c3c029f6",
+      "matches": true
+    },
+    {
+      "relative": "agent/client_lifecycle.py",
+      "sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece",
+      "expected_sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece",
+      "matches": true
+    },
+    {
+      "relative": "agent/conversation_loop.py",
+      "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8",
+      "expected_sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8",
+      "matches": true
+    },
+    {
+      "relative": "agent/turn_recovery_autorecover.py",
+      "sha256": "24704820e3feec9cfafbba4c9c8aefeb52213d30bbdc49a182e4b79cef12f74c",
+      "expected_sha256": "24704820e3feec9cfafbba4c9c8aefeb52213d30bbdc49a182e4b79cef12f74c",
+      "matches": true
+    }
+  ],
+  "manifest_sha256": "766b2d1fbcdb31adcb6b6c1bcf603085c25c407dde440260ef69f83b92a056ad",
+  "parent_net_ns": "net:[4026531994]"
+}

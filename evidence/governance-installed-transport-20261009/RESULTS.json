@@ -1,0 +1,38 @@
+{
+  "verdict": "SCOPED_INSTALLED_TRANSPORT_PASS_WITH_NATIVE_TIMEOUT_QUALIFICATION_GAP",
+  "reviewer_thread": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "metadata_commit": "60b6234d837f01493030556a6b1dc3581b5c3898",
+  "fixed_manifest_sha256": "766b2d1fbcdb31adcb6b6c1bcf603085c25c407dde440260ef69f83b92a056ad",
+  "fake_transport_cases": 9,
+  "fake_transport_passed": true,
+  "actual_AIAgent_fixture_construction": true,
+  "actual_final_wire_profile": true,
+  "actual_shared_transport": "_SharedTransport",
+  "full_send_qualification": false,
+  "captured_timeout": {
+    "connect": 30.0,
+    "read": 600.0,
+    "write": 1800.0,
+    "pool": 30.0
+  },
+  "R4_timeout_ceiling": 420,
+  "blocking_findings": [
+    {
+      "id": "R4-NATIVE-STREAM-TIMEOUT",
+      "scope": "fixture proved; production config not read",
+      "expected_rejection": "peak_once:timeout",
+      "recipient": "Main / original Cloud",
+      "required": "Bind final request timeout within original420 seconds using supported config or scoped runner repair; isolated affected recheck"
+    }
+  ],
+  "financial_status": "CURRENT_1_60_HELD_2_17_NOT_APPROVED",
+  "future_approval_pin": null,
+  "future_qualification_pin": null,
+  "real_provider_calls": 0,
+  "real_business_state_used": false,
+  "real_inspect_request": false,
+  "Hermes_signature": false,
+  "Registry_consumption": false,
+  "production_modified": false,
+  "next_receiver": "Main; receipt/consumption not established by this file"
+}

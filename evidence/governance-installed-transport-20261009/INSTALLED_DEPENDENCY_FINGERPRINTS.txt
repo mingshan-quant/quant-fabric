@@ -1,0 +1,4 @@
+d5529cc5855ae6c753abc93140c0cd7be08806c326b0f7a4708036f43d167e6a  /opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/openai/_client.py
+383b1acf9de56a41533ca7fd1a39836f68a396f212b938a9c75f68a71c895347  /opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/openai/_base_client.py
+c43f941baefe58c91e96d00039e1868fe719d91453026d7db1647194563bff8d  /opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/httpx/_client.py
+03379a454c95c0271c4f2c8d25ec437f49f57457f3cf2769748420bf0ecf2e79  /opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/lib/python3.11/site-packages/httpx/_transports/default.py

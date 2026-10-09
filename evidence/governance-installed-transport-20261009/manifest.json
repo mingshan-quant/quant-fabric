@@ -1,0 +1,115 @@
+{
+  "schema": "qf_installed_transport_review_export_v1",
+  "created_at_utc": "2026-10-09T01:48:50.189859+00:00",
+  "cloud_metadata": "60b6234d837f01493030556a6b1dc3581b5c3898",
+  "cloud_namespace": "evidence/governance-send-once-r4-20261009",
+  "dependency_manifest_sha256": "766b2d1fbcdb31adcb6b6c1bcf603085c25c407dde440260ef69f83b92a056ad",
+  "scope": "Installed dependency and synthetic isolated AIAgent evidence; not production business execution",
+  "files": [
+    {
+      "path": "REPORT.md",
+      "bytes": 5667,
+      "sha256": "c14fd5b2e48d62e763359295984c4590418ed53d81fe57206f14de814bdf4099"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 1458,
+      "sha256": "e8b8ed38622764709d34b89a0034717e547fd355a57a7774b93a3deb8a3b8b2c"
+    },
+    {
+      "path": "EVIDENCE_INDEX.json",
+      "bytes": 32103,
+      "sha256": "6feefc62bd6d2824c9b7f50036a614d6a0b324b800b08b2753ada443966e4341"
+    },
+    {
+      "path": "LAUNCH_FAILURE1.md",
+      "bytes": 689,
+      "sha256": "bb89f703da5749d869f4f3459f0cf11f025ddbe38c6f476477af38781ef88af0"
+    },
+    {
+      "path": "INSTALLED_DEPENDENCY_FINGERPRINTS.txt",
+      "bytes": 835,
+      "sha256": "fd13e23cdc37d43d3f42b2a38d2fbecfbced20365a72091a4e0e5eebd9cd4d70"
+    },
+    {
+      "path": "INSTALLED_SHARED_TRANSPORT_SOURCE.txt",
+      "bytes": 1950,
+      "sha256": "b3e179a5bb9e6e629e1c668c2f1fdfef9ab41b00ea1bf25f9e9ad7d3e7755555"
+    },
+    {
+      "path": "INSTALLED_TIMEOUT_SOURCE.txt",
+      "bytes": 12748,
+      "sha256": "6bee78390fb7c4b77c5300ffcd442c614603566c09a89b09ccbf0c87bcf27c9c"
+    },
+    {
+      "path": "installed_transport_case.py",
+      "bytes": 10354,
+      "sha256": "423c901b401514fe9023d7dc0024fe1564837975d922a6f103c0c506dcd51879"
+    },
+    {
+      "path": "launch_installed_review.py",
+      "bytes": 4916,
+      "sha256": "27bb9d70cc07a8c071899d379a6b6d7292c24df4aefadbc2576dcd47469e1bcf"
+    },
+    {
+      "path": "launch_installed_review_r2.py",
+      "bytes": 4918,
+      "sha256": "b54a70e9e5be515bc9e1be010c3f7c374a4f1c38c7f7549e896956736220657d"
+    },
+    {
+      "path": "aiagent_case.py",
+      "bytes": 6831,
+      "sha256": "85223a9d5b3d391f401ca1c37e0e8329c1dbd7d9f78e2a3d952e56daa2b6bfd3"
+    },
+    {
+      "path": "launch_aiagent_once.py",
+      "bytes": 4276,
+      "sha256": "af9b0eaaea2545ec6840509b585c498ea88526fb8c8d704af1ea397b922cf217"
+    },
+    {
+      "path": "check_captured_timeout.py",
+      "bytes": 1017,
+      "sha256": "0125b1eb87082da7771eeeb1e388404f41c5885d3eb754e6d95989bbd8fd25b9"
+    },
+    {
+      "path": "hub-results/launcher-result.json",
+      "bytes": 67532,
+      "sha256": "e5a0e8f765ffa63c2adb94f4465e6dca950169b3584644e07af3f2a34a1d7ad6"
+    },
+    {
+      "path": "hub-results/installed-source-identity.json",
+      "bytes": 2292,
+      "sha256": "754801f1136d2926c6b2b7dc3aa569ea9826ca23edfdb35671e05f0c5fb487bc"
+    },
+    {
+      "path": "hub-results/aiagent-once/intent.json",
+      "bytes": 98,
+      "sha256": "efe2eef150436ea5908cc699c515998a9e9233a00d701420980c78476951d705"
+    },
+    {
+      "path": "hub-results/aiagent-once/result.json",
+      "bytes": 148627,
+      "sha256": "4509e3018937729d2fc4f76278d70a3a2ee75d589c48c9a65f1ca40e12f5fbe4"
+    },
+    {
+      "path": "hub-results/aiagent-once/launcher.json",
+      "bytes": 537,
+      "sha256": "82a018ce8fa5dc975e21e7abd296b247e6c87c33528a93f1cf0856feb1def345"
+    },
+    {
+      "path": "hub-results/aiagent-once/state/fixture-final-wire.json",
+      "bytes": 3335,
+      "sha256": "81b5c641ebf29fb7a3b29fd94d7ddfdceef8cd01bcff6888432b32dc12aea6a5"
+    }
+  ],
+  "excluded": [
+    "synthetic SQLite state",
+    "private process stdout/stderr",
+    "duplicate Cloud closure",
+    "installation source tree"
+  ],
+  "model_calls": 0,
+  "business_session": false,
+  "current_approval_cny": "1.60",
+  "new_approval_granted": false
+}

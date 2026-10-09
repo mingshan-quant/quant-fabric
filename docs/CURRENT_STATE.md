@@ -1,5 +1,11 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 09:48：157知识已消费；治理真实SDK隔离复核发现timeout覆盖
+
+原Dots已实际读回157两份Google01原件、29项清单及004完整报告，并核原Cloudcatalog r3交付；不只是通知ACK。Google正文 `1CEj1_TpoLw3ol1OiLWTVbTOV38STlDnt`、包 `1iO8SslbbvJLsj6krKt0SqP-5rP82rpVy` 已全文/哈希/CRC读回；Hub同源、Obsidian摘要各有收据。原Cloud新catalog候选 `bcc58e8dec33ecfc1d40c90643f27effe0efcf4e` 正在独核/158维护集成，Windows新资格尚未运行，不能把r3合成通过写成005已执行。
+
+治理新资格补证在真实已安装SDK、零网络无秘密隔离HOME中完成：9项fake Provider测试、一次真实AIAgent构造及最终正文形状通过。但stream实际超时30/600/1800/30覆盖了client设置，R4仍会按420秒上限拒绝；生产对应provider/model数值字段只读核为缺失。原Cloud已接限定返修，不加大guard。原1.60批准、付费0、机器grant0、2.17未批准保持。[完整真实反例](../evidence/governance-installed-transport-20261009/README.md)区分安装兼容、业务执行和费用资格；该补证不是治理签署或经济结果。
+
 ## 2026-10-09 09:24：Worker157已运行，004准确拒绝，原Cloud接签名语义返修
 
 此节覆盖本分支08:17检查点的实际变化，不改历史。09:05:19发布157、09:07自然SYSTEM运行；维护004已由原Hub登记并被Worker领取，canonical6551/6553/6554/6555含真实FAILED回传。拒绝点是固定PowerShell的FILE签名校验 `TRUST_E_NOSIGNATURE`，catalog尚未评价，查询未启动，不能认定系统文件损坏或Windows账户状态。原Cloud同任务已接限定返修，不重跑003/004、不关闭防护。完整身份与原件见[157回证](../evidence/worker157-diagnostic-20261009/README.md)。

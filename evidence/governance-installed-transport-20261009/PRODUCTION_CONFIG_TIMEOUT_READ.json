@@ -1,0 +1,14 @@
+{
+  "scope": "Read-only selected non-secret timeout fields, not native SDK execution",
+  "observed_before_utc": "2026-10-09T01:48:50Z",
+  "execution_path": "Mac SSH443 to cloud-hub-01; existing cloud-hub-api Python and YAML parser",
+  "config_path": "/opt/quant-fabric/09_configs/hermes/config.yaml",
+  "config_sha256": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+  "provider_request_timeout_seconds": "MISSING",
+  "model_timeout_seconds": "MISSING",
+  "models_container_type": "dict",
+  "secrets_exported": false,
+  "configuration_modified": false,
+  "paid_calls": 0,
+  "production_final_wire_proven": false
+}
