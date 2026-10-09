@@ -1,0 +1,56 @@
+{
+  "schema": "fixed162_independent_package_qualification_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "reviewer_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+  "manifest_sha256": "d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c",
+  "source_hash": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231",
+  "publisher_sha256": "679a772e2a5375fc3fd1e23d2cd33ad385578e56029313e822ae59697e3a0010",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "completed_utc": "2026-10-09T05:45:31.937745+00:00",
+  "delivery_index_sha256": "92af62567776753fe43b751431d797fd6a1195af2d541ed9745fcb610c7443be",
+  "review_sha256": "8d4c7adadffe2e0dc23a91c39889aa745b9d9cf54598d80577be16ed6eff7036",
+  "input_verification_sha256": "321e9554581f67d707eef3ddb7210459dfd13993300a743aab7decef0632e7bc",
+  "source_results_sha256": "c39956289b06b153f7dba2f8be31ce44545a9712385b6c93c60686a186ff8b3a",
+  "files": 72,
+  "unchanged": 69,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "identity_normalized_AST_equivalence": {
+    "publisher": true,
+    "common": true,
+    "collector": true
+  },
+  "native_qualification": "NOT_RUN",
+  "actual_publication": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "research_or_trading_authorized": false,
+  "invocation009_qualification": false,
+  "invocation009_status": "HELD_PENDING_SEPARATE_CALLER_R2_REVIEW",
+  "review_scope": "Fixed162 package, manifest, R7 source and publisher ONLY; no009 caller qualification",
+  "independence_disclosure": "Not author of CloudR7 or162; prior159 packaging author;161 normalized behavior reused",
+  "constraints": [
+    "Main only live execution",
+    "Nonoptimized Python",
+    "Fresh canonical161 idle and exact preimage guards",
+    "No008 replay or intent clearing",
+    "UNKNOWN requires original transaction reconciliation",
+    "009 requires separate repaired caller qualification"
+  ],
+  "unproven": [
+    "Actual Windows native account lookup and same-handle CatRoot ACL",
+    "Actual catalog/member trust and query/cleanup",
+    "Actual162 activation",
+    "Actual009 execution/private channel",
+    "Hub transport not independently verified"
+  ]
+}

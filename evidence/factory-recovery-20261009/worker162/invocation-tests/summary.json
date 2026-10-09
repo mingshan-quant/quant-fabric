@@ -1,0 +1,13 @@
+{
+  "tests": 21,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "audit_denials": [],
+  "actual_bootstrap_calls": 0,
+  "ssh_calls": 0,
+  "network_calls": 0,
+  "production_writes": 0,
+  "independent_qualification_issued": false,
+  "tested_at_utc": "2026-10-09T05:40:42.832643+00:00"
+}

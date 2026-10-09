@@ -1,0 +1,50 @@
+{
+  "schema": "worker162_actual009_review_import_v1",
+  "file_count": 6,
+  "files": [
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-independent-review/package/native009/ACTUAL009_REVIEW.md",
+      "source_relative_to_run": "worker162-independent-review/package/native009/ACTUAL009_REVIEW.md",
+      "target": "evidence/factory-recovery-20261009/worker162/independent/native009/ACTUAL009_REVIEW.md",
+      "bytes": 5119,
+      "sha256": "3199f0a13d5ed9edbb89ea2651c86a9a55cd30adc016cf4d8789db698942af92"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-independent-review/package/native009/RESULTS.json",
+      "source_relative_to_run": "worker162-independent-review/package/native009/RESULTS.json",
+      "target": "evidence/factory-recovery-20261009/worker162/independent/native009/RESULTS.json",
+      "bytes": 8278,
+      "sha256": "04abbc4cdb9dd1ee836fb5c467447e3f99242d9a0a98ad2c1d2bbec50bcb6b91"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-independent-review/package/native009/FROZEN_INDEX.json",
+      "source_relative_to_run": "worker162-independent-review/package/native009/FROZEN_INDEX.json",
+      "target": "evidence/factory-recovery-20261009/worker162/independent/native009/FROZEN_INDEX.json",
+      "bytes": 969,
+      "sha256": "fef068337072599ad7d0766cf13ef6aa1026a2434c8f7e91d6702f67fe7c6067"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-independent-review/package/native009/RETURN.json",
+      "source_relative_to_run": "worker162-independent-review/package/native009/RETURN.json",
+      "target": "evidence/factory-recovery-20261009/worker162/independent/native009/RETURN.json",
+      "bytes": 397,
+      "sha256": "1bbfbbb7e8153ef9cd5d5c9e59de8a6623f10c6c40e53d7ae986d148e84ab11a"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-independent-review/package/native009/verify_native009.py",
+      "source_relative_to_run": "worker162-independent-review/package/native009/verify_native009.py",
+      "target": "evidence/factory-recovery-20261009/worker162/independent/native009/verify_native009.py",
+      "bytes": 10111,
+      "sha256": "da988119cc9eb9840302ec0b9b8c9e870d3960714ec8dff50bc1039085ad3a59"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-independent-review/package/native009/native-report.raw.json",
+      "source_relative_to_run": "worker162-independent-review/package/native009/native-report.raw.json",
+      "target": "evidence/factory-recovery-20261009/worker162/independent/native009/native-report.raw.json",
+      "bytes": 12219,
+      "sha256": "47872a87c20f78e08540887262b8922bfbf83b96911f89c94ab7de80bb90dcbc"
+    }
+  ],
+  "native_capture_copied_again": false,
+  "qualification": "FAILED_NOT_NATIVE_QUALIFIED"
+}

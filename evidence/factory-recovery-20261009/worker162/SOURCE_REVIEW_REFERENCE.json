@@ -1,0 +1,8 @@
+{
+  "path_relative_to_run": "worker162-independent-review/RESULTS.json",
+  "sha256": "c39956289b06b153f7dba2f8be31ce44545a9712385b6c93c60686a186ff8b3a",
+  "review_sha256": "1de212f7baf885bacffb36e5627a8642ee163bda2fe1ca15cfb9e2fb9a1468e3",
+  "verdict": "LIMITED_GO_EXACT_CATROOT_NATIVE_ACCOUNT_BOUND_ACL_SOURCE",
+  "package_qualification": false,
+  "invocation009_qualification": false
+}

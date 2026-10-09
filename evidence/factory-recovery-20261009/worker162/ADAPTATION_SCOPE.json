@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "source_relative_to_run": "worker161-candidate/maintenance008_common.py",
+      "source_sha256": "b45956ceb3a7ce84885887f699e34f39810350910a76f17786af9b0f81144d7d",
+      "target": "maintenance009_common.py",
+      "target_sha256": "2cba91e67987cdf5e8e8efc4fc20cfc07b968d5d96829a07291da7f380582625",
+      "diff": "diff/maintenance009_common.py.diff",
+      "diff_sha256": "e2da74a98413d44c6d6ac5776dcee77829d6286dee5fef229d32801a4750ebf7"
+    },
+    {
+      "source_relative_to_run": "worker161-candidate/run_maintenance008.py",
+      "source_sha256": "68037486ccb062839954fa9d32701b7cb30571917c55732afa45b77a16ea2cee",
+      "target": "run_maintenance009.py",
+      "target_sha256": "1a67310ad05f889fa44695bb75ccf1f0b1113890c411fc7d6fce9df457bea8cb",
+      "diff": "diff/run_maintenance009.py.diff",
+      "diff_sha256": "90033f84496f6271d9f1d447ee3a6480e997ac135cd14ac170997a466778dbcd"
+    },
+    {
+      "source_relative_to_run": "worker161-candidate/collect_maintenance008_r2.py",
+      "source_sha256": "d560445956ff96e50cd54de899e6c602e060ed11f071d4f66fce3000aab89516",
+      "target": "collect_maintenance009_r2.py",
+      "target_sha256": "bbc0c88366ba97f6a0dfdbaa8a1a6bd3871d895d57b437b0dd7cd3d97bfaf619",
+      "diff": "diff/collect_maintenance009_r2.py.diff",
+      "diff_sha256": "012d0565220911c3b473b950aff00cc6b6c80e95a06acb11ec54e39af0638f21"
+    }
+  ],
+  "new_pool_module_sha256": "ca783d25c8fac0f3434cec2da65ced5dd84172dfe1036f77931cd4002601acc8",
+  "original_gate_sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+  "Main_only_operational_exclusion_not_global_atomic_dedup": true,
+  "old008_failure_preserved": true,
+  "no_recovery_retry_whitelist": true
+}

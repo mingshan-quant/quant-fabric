@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "package_sha256": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+  "manifest_sha256": "d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c",
+  "publisher_sha256": "679a772e2a5375fc3fd1e23d2cd33ad385578e56029313e822ae59697e3a0010",
+  "source_hash": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231",
+  "members": 72,
+  "unchanged": 69,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "manifest_changes": [
+    "current_worker_version",
+    "download_url",
+    "files",
+    "generated_at",
+    "package_hash",
+    "package_size_bytes",
+    "source_hash",
+    "windows_private_maintenance",
+    "worker_version",
+    "zip_sha256"
+  ],
+  "identity_normalized_AST_equivalence": {
+    "publisher": true,
+    "common": true,
+    "collector": true
+  },
+  "private161_only_v9_009": true,
+  "exact_reviewed_R7": true,
+  "pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "input_sha256": "e1cb24449cf6fd007c82dde0078a688845dc8adfc39ccbef7df48e2550d6c548",
+  "native_qualification": false,
+  "source_scope_qualified": true
+}

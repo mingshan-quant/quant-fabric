@@ -1,0 +1,15 @@
+{
+  "baseline": "worker161-candidate",
+  "baseline_package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+  "baseline_manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+  "baseline_source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+  "baseline_publisher_sha256": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+  "publisher_preimages": [
+    "worker161-preimage.zip",
+    "worker161-preimage-manifest.json"
+  ],
+  "procedure": "Original publisher journal/CAS/phase recovery, preserve newer state and all old task outcomes; Main only",
+  "rollback_not_executed": true,
+  "rollback_not_ledger_or_database_revert": true,
+  "local_baseline_files_verified": true
+}

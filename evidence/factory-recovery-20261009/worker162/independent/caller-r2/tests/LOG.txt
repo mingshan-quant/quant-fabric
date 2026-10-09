@@ -1,0 +1,22 @@
+check_collector_compatible (__main__.Checks.check_collector_compatible) ... ok
+check_dryrun_sideeffect_variants (__main__.Checks.check_dryrun_sideeffect_variants) ... ok
+check_exact_original_bootstrap (__main__.Checks.check_exact_original_bootstrap) ... ok
+check_generation_drift (__main__.Checks.check_generation_drift) ... ok
+check_old_attempt_binding_cannot_migrate (__main__.Checks.check_old_attempt_binding_cannot_migrate) ... ok
+check_old_runner_hash_qualification_refused (__main__.Checks.check_old_runner_hash_qualification_refused) ... ok
+check_original_commit_counterexample_closed (__main__.Checks.check_original_commit_counterexample_closed) ... ok
+check_original_scope_owner_boot_cli_and_package_review (__main__.Checks.check_original_scope_owner_boot_cli_and_package_review) ... ok
+check_original_wire_counterexample_closed (__main__.Checks.check_original_wire_counterexample_closed) ... ok
+check_pool_wait_no_intent (__main__.Checks.check_pool_wait_no_intent) ... ok
+check_raw_revalidated_even_if_hash_rewritten (__main__.Checks.check_raw_revalidated_even_if_hash_rewritten) ... ok
+check_result_manifest_evidence_terminal_drift (__main__.Checks.check_result_manifest_evidence_terminal_drift) ... ok
+check_shared_parent_lock_and_correct_runner_directory (__main__.Checks.check_shared_parent_lock_and_correct_runner_directory) ... ok
+check_stderr_drift (__main__.Checks.check_stderr_drift) ... ok
+check_success_once_and_duplicate (__main__.Checks.check_success_once_and_duplicate) ... ok
+check_unknown_preserved (__main__.Checks.check_unknown_preserved) ... ok
+check_wire_recheck_preintent_under_lock (__main__.Checks.check_wire_recheck_preintent_under_lock) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.186s
+
+OK

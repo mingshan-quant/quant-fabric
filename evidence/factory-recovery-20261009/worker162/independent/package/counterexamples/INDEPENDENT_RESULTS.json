@@ -1,0 +1,9 @@
+{
+  "tests": 10,
+  "successful": true,
+  "failures": 0,
+  "errors": 0,
+  "audit_denials": [],
+  "counterexamples_are_expected_observations": true,
+  "native_executed": false
+}

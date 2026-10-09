@@ -1,0 +1,19 @@
+{
+  "new_task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-009",
+  "new_contract": "qf-windows-private-preflight-20261009-v9",
+  "new_input_sha256": "e1cb24449cf6fd007c82dde0078a688845dc8adfc39ccbef7df48e2550d6c548",
+  "reason": "Validate narrowly scoped CryptSvc writer binding on exact held CatRoot; all other custody gates remain",
+  "predecessor_task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008",
+  "predecessor_capture": "../worker161-repo-delivery/dryrun008-recovery-r2/NATIVE008-R2-6681-6685.json",
+  "predecessor_capture_sha256": "a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2",
+  "predecessor_ingest_commit": 6681,
+  "predecessor_capture_max_commit": 6685,
+  "predecessor_terminal": "failed",
+  "predecessor_first_cause": "system_executable_untrusted_write_acl",
+  "tilde_gate_passed": true,
+  "reuse_claim": false,
+  "replay_predecessor": false,
+  "research_grant": false,
+  "new_fees": 0,
+  "qualification_gate": "Main must obtain exact independent package and009 technical qualification before publication/ingestion; original native custody gates precede all queries"
+}

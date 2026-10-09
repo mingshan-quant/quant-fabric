@@ -1,0 +1,61 @@
+{
+  "schema": "fixed009_r2_independent_review_freeze_v1",
+  "files": [
+    {
+      "path": "RESULTS.json",
+      "bytes": 1154,
+      "sha256": "f42f15b7ec6f6521c5e942c383c3329b9ecc8797f99e819587e4026c967ed916"
+    },
+    {
+      "path": "RETURN.md",
+      "bytes": 1528,
+      "sha256": "e32656d4254c9efca0d33e5d9b1596a1e113cbe986f54577f061c6ee665c5f61"
+    },
+    {
+      "path": "REVIEW.md",
+      "bytes": 3627,
+      "sha256": "444be6cc95a30b089d9129635e7af7dfa73dc96a9c6741d71d05ddad1cec4e4d"
+    },
+    {
+      "path": "finalize.py",
+      "bytes": 5445,
+      "sha256": "16f0cc51cab4c7a032899b11b0cdc6408f8b5bd130a3f942281c27cd8133508e"
+    },
+    {
+      "path": "independent_r2.py",
+      "bytes": 8094,
+      "sha256": "64780015b133246e34fad13ae7e0518bf0e044cb9d3d19c4e13ff2d2b60910d9"
+    },
+    {
+      "path": "maintenance-ingestion-162.json",
+      "bytes": 3164,
+      "sha256": "08508283ac2e3185293d845a1c6c654bd30ac701012fb9b0a131324b8631c3fd"
+    },
+    {
+      "path": "prepare.py",
+      "bytes": 363,
+      "sha256": "b7b8887f79346e474e7c4141f65b24c61f513ad1f6afdbfddd751ada7ba13b8b"
+    },
+    {
+      "path": "run_maintenance009.py",
+      "bytes": 9652,
+      "sha256": "22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447"
+    },
+    {
+      "path": "tests/LOG.txt",
+      "bytes": 1778,
+      "sha256": "eb356f8d239edd8cc5c0f79e8238d910dcaf347544c567b6d2044cc2ca2ae8a3"
+    },
+    {
+      "path": "tests/RESULTS.json",
+      "bytes": 354,
+      "sha256": "0d7ed3a08d91ea968686999a043af090836eb571c5656285c9abd2713978d83b"
+    },
+    {
+      "path": "tests/closed_commit_counterexample.json",
+      "bytes": 2046,
+      "sha256": "bba5c14ad0e3b4330288a7afb53560eb22012584024f9b4b8f38aa959a53d5fb"
+    }
+  ],
+  "qualification_sha256": "08508283ac2e3185293d845a1c6c654bd30ac701012fb9b0a131324b8631c3fd"
+}

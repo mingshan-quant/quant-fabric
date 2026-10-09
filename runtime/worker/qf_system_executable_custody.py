@@ -27,6 +27,7 @@ U32, U16, PTR = C.c_uint32, C.c_uint16, C.c_void_p
 CATALOG_ROOT = r"C:\Windows\System32\CatRoot"
 CATALOG_SUBSYSTEM = "f750e6c3-38ee-11d1-85e5-00c04fc295ee"
 NOSIGNATURE = 0x800B0100
+CRYPTSVC_SID = "S-1-5-80-242729624-280608522-2219052887-3187409060-2225943459"
 
 
 def catalog_path(value):
@@ -78,13 +79,19 @@ def need(ok, reason):
         raise CustodyError("system_executable_" + reason)
 
 
-def validate_acl(owner, aces):
+def validate_acl(owner, aces, *, catalog_root_cryptsvc=False):
     need(owner in TRUSTED and isinstance(aces, list) and 0 < len(aces) <= 128, "unsafe_acl")
     for kind, flags, mask, sid in aces:
         need(kind in (0, 1), "unsupported_ace")
         # INHERIT_ONLY does not grant access to this object.
         if kind == 0 and not flags & 8 and mask & WRITE:
-            need(sid in TRUSTED, "untrusted_write_acl")
+            need(sid in TRUSTED or (catalog_root_cryptsvc is True and sid == CRYPTSVC_SID),
+                 "untrusted_write_acl")
+
+
+def _catalog_root_scope(path, directory):
+    return (directory is True and type(path) is str and str(PureWindowsPath(path)) == path
+            and path.casefold() == CATALOG_ROOT.casefold())
 
 
 def _acl_note(native, **fields):
@@ -230,7 +237,34 @@ class Native:
         finally:
             self.free(text)
 
-    def acl(self, handle):
+    def _cryptsvc_account(self, pointer):
+        """One bounded native name check of THIS already-parsed service SID.
+
+        No shell, account mutation, arbitrary SID search, retry or buffer growth.
+        NULL uses the local-system translation interface; this is not a promise
+        of an OS network sandbox or an inspection of the service executable.
+        """
+        lookup = _api(self.advapi, "LookupAccountSidW", C.c_int,
+            [C.c_wchar_p, PTR, C.c_wchar_p, C.POINTER(U32), C.c_wchar_p, C.POINTER(U32), C.POINTER(U32)])
+        name, domain = C.create_unicode_buffer(256), C.create_unicode_buffer(256)
+        n, d, use = U32(256), U32(256), U32()
+        status = lookup(None, pointer, name, C.byref(n), domain, C.byref(d), C.byref(use))
+        bounded = bool(status) and 0 < n.value < 256 and 0 < d.value < 256
+        matched = bounded and name.value.casefold() == "cryptsvc" and domain.value.casefold() == "nt service"
+        _acl_note(self, cryptsvc_account_binding={"api": "LookupAccountSidW", "system_argument": None,
+            "returned_nonzero": bool(status), "last_error_supplementary": C.get_last_error() if hasattr(C, "get_last_error") else None,
+            "name_characters": n.value, "domain_characters": d.value, "sid_name_use": use.value,
+            "buffers_within_bound": bounded, "expected_name_and_domain_matched": bool(matched),
+            "returned_account_strings_exported": False})
+        need(matched, "cryptsvc_account_binding_rejected")
+
+    def acl(self, handle, *, catalog_root_identity=None):
+        scoped = catalog_root_identity is not None
+        if scoped:
+            # The diagnostic dictionary is never an authorization input. Validate
+            # the actual same handle's fixed directory identity independently.
+            need(self.identity(handle, CATALOG_ROOT, True) == catalog_root_identity,
+                 "catalog_root_identity_changed")
         owner, dacl, descriptor = PTR(), PTR(), PTR()
         phase = "GET_SECURITY_INFO"
         _acl_note(self, native_phase=phase, state="READING", policy_checked=False)
@@ -249,6 +283,7 @@ class Native:
             _acl_note(self, acl_size_bytes=size, ace_count=count)
             need(8 <= size <= 65535 and 0 < count <= 128, "unsafe_acl")
             rows, ace_headers = [], []
+            cryptsvc_bound = False
             for i in range(count):
                 ace = PTR()
                 phase = "GET_ACE"
@@ -269,18 +304,26 @@ class Native:
                 parsed_sid = self._sid(ace.value + 8)
                 item.update(sid=_acl_sid_observation(parsed_sid),
                     sid_truncated=type(parsed_sid) is str and len(parsed_sid) > 256)
+                if scoped and kind == 0 and not flags & 8 and mask & WRITE and parsed_sid == CRYPTSVC_SID:
+                    phase = "CRYPTSVC_ACCOUNT_BINDING"
+                    _acl_note(self, native_phase=phase)
+                    self._cryptsvc_account(ace.value + 8)
+                    cryptsvc_bound = True
                 rows.append((kind, flags, mask, parsed_sid)); ace_headers.append(item)
             phase = "OWNER_SID"
             _acl_note(self, native_phase=phase, current_ace_index=None, current_ace=None, sid_conversion=None)
             sid = self._sid(owner)
             phase = "POLICY"
             rejected = next((ace_headers[i] for i, (kind, flags, mask, value) in enumerate(rows)
-                if kind == 0 and not flags & 8 and mask & WRITE and value not in TRUSTED), None)
+                if kind == 0 and not flags & 8 and mask & WRITE and value not in TRUSTED
+                and not (scoped and cryptsvc_bound and value == CRYPTSVC_SID)), None)
             _acl_note(self, native_phase=phase, owner_sid=_acl_sid_observation(sid),
                 owner_sid_truncated=type(sid) is str and len(sid) > 256,
                 owner_trusted=sid in TRUSTED, policy_checked=True,
-                first_rejected_ace=rejected if sid in TRUSTED else None)
-            validate_acl(sid, rows)
+                first_rejected_ace=rejected if sid in TRUSTED else None,
+                acl_policy="FIXED_CATROOT_CRYPTSVC_WRITER_V1" if scoped else "ORIGINAL_FIXED_SYSTEM_WRITERS",
+                cryptsvc_writer_bound=scoped and cryptsvc_bound)
+            validate_acl(sid, rows, catalog_root_cryptsvc=scoped and cryptsvc_bound)
             _acl_note(self, state="ACCEPTED", current_ace=None)
             return sid, rows
         except BaseException as exc:
@@ -558,6 +601,8 @@ class PowerShellCustody:
         except BaseException as exc:
             self._acl_diagnostic_error(exc)
         try:
+            if _catalog_root_scope(path, directory):
+                return self.native.acl(handle, catalog_root_identity=identity)
             return self.native.acl(handle)
         except BaseException as exc:
             try:

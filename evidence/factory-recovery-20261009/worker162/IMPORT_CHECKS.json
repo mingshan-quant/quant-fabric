@@ -1,0 +1,14 @@
+{
+  "tests": 6,
+  "passed": true,
+  "test_command": "python3 -B -m unittest discover -s tests -p test_worker162_delivery_identity.py",
+  "output": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.016s\n\nOK\n",
+  "syntax_files": 20,
+  "secret_pattern_findings": [],
+  "scan_is_heuristic_not_absolute_proof": true,
+  "no_runtime_imports": true,
+  "no_network_or_tasks": true,
+  "original69_copied": false,
+  "zip_copied": false,
+  "finished_utc": "2026-10-09T05:55:47.694155+00:00"
+}

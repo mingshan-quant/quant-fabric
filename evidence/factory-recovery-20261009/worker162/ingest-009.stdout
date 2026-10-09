@@ -1,0 +1,89 @@
+{
+  "manifest": {
+    "event": "safe_task_ingestion",
+    "timestamp": "2026-10-09T05:49:48.984310+00:00",
+    "source": "codex-factory-maintenance-20261009",
+    "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker162-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-009.json",
+    "dry_run": false,
+    "ingested": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-009",
+        "priority": 30,
+        "protected": false,
+        "target_node": "local-01"
+      }
+    ],
+    "skipped": [],
+    "errors": [],
+    "post_write_confirmations": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-009",
+        "canonical_found": true,
+        "canonical_line": 13311,
+        "canonical_status": "pending",
+        "legacy_write": "disabled_cold_audit_only",
+        "ok": true
+      }
+    ],
+    "post_write_confirmation_errors": [],
+    "canonical_transaction": {
+      "command_id": "task_ingestion:b9fa689964d3123533aebf08813da3e8a475d9191c9736db1a8120cf3bb8b6fb",
+      "command_type": "task_ingestion",
+      "commit_seq": 6696,
+      "commit_sha256": "054127490592a326d4c6024436b7e70dc9b588ba626f871003ed55464ea245a8",
+      "idempotent": false,
+      "projection": {
+        "projected": 1,
+        "recovered": 0,
+        "errors": []
+      }
+    },
+    "task_ledger_owner": "v8_canonical_kernel",
+    "task_ledger_projection": "14_ledgers/tasks.jsonl",
+    "legacy_task_ledger": "cold_audit_read_only",
+    "live_forbidden": true,
+    "capacity_admission": {
+      "pressure": "OK",
+      "admission_allowed": true,
+      "blockers": [],
+      "usage_percent": 39.47124200016201,
+      "inode_usage_percent": 7.547824580138088,
+      "sample": {
+        "at": 1791524987.020937,
+        "device": 64771,
+        "total_bytes": 105285210112,
+        "used_bytes": 39777460224,
+        "available_bytes": 60998340608,
+        "inodes": 6532624,
+        "free_inodes": 6039553,
+        "recovery_floor_bytes": 4294967296
+      },
+      "available_bytes": 60998340608,
+      "free_inodes": 6039553,
+      "recovery_floor_bytes": 4294967296,
+      "inode_floor": 653263,
+      "growth": {
+        "status": "CALIBRATED_HOURLY_MEDIAN",
+        "sustained_bytes_per_second": 3133.2491061420533,
+        "forecast_72h_bytes": 812138169,
+        "hour_intervals": 24,
+        "sampled_peak_used_bytes": 41075724288
+      },
+      "requested_bytes": null,
+      "requested_inodes": null,
+      "pending_bytes": 0,
+      "pending_inodes": 0,
+      "after_budget_bytes": 60998340608,
+      "after_budget_inodes": 6039553,
+      "headroom_to_85_bytes": 45881970483,
+      "headroom_to_90_bytes": 50920760524,
+      "work_class": "UNBOUNDED",
+      "maintenance_required": false,
+      "existing_state_and_returns_preserved": true,
+      "automatic_deletion_authorized": false,
+      "budget_authority": "trusted_caller_batch_peak_not_payload_or_atomic_filesystem_quota",
+      "history_read_status": "AVAILABLE"
+    }
+  },
+  "evidence_path": "/opt/quant-fabric/03_evidence/inbox/20261009T054949384551Z_cloud-hub-01_safe_task_ingestion_v7.json"
+}

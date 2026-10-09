@@ -1,0 +1,34 @@
+test_bad_dryrun_cannot_authorize_ingest (__main__.Repair.test_bad_dryrun_cannot_authorize_ingest) ... ok
+test_bad_range_rejected (__main__.Repair.test_bad_range_rejected) ... ok
+test_caller_hash_drift_no_call (__main__.Repair.test_caller_hash_drift_no_call) ... ok
+test_collector_long_raw_and_wrong_row_exclusion (__main__.Repair.test_collector_long_raw_and_wrong_row_exclusion) ... ok
+test_dryrun_failure_intent_cannot_retry (__main__.Repair.test_dryrun_failure_intent_cannot_retry) ... ok
+test_dryrun_transaction_and_confirmation_refused (__main__.Repair.test_dryrun_transaction_and_confirmation_refused) ... ok
+test_evidence_path_escape_rejected (__main__.Repair.test_evidence_path_escape_rejected) ... ok
+test_exact_bootstrap_command (__main__.Repair.test_exact_bootstrap_command) ... ok
+test_fresh_rejections (__main__.Repair.test_fresh_rejections) ... ok
+test_generation_drift_no_call (__main__.Repair.test_generation_drift_no_call) ... ok
+test_hash_short_or_wrong (__main__.Repair.test_hash_short_or_wrong) ... ok
+test_manifest_result_drift_rejected (__main__.Repair.test_manifest_result_drift_rejected) ... ok
+test_matching_rewritten_hash_does_not_hide_transaction (__main__.Repair.test_matching_rewritten_hash_does_not_hide_transaction) ... ok
+test_missing_dryrun_no_call (__main__.Repair.test_missing_dryrun_no_call) ... ok
+test_missing_review_no_call (__main__.Repair.test_missing_review_no_call) ... ok
+test_missing_wire_digest_rejected (__main__.Repair.test_missing_wire_digest_rejected) ... ok
+test_pool_refusals_before_intent (__main__.Repair.test_pool_refusals_before_intent) ... ok
+test_pure_gate_denial_and_source_drift_before_intent (__main__.Repair.test_pure_gate_denial_and_source_drift_before_intent) ... ok
+test_readonly_db_write_denied (__main__.Repair.test_readonly_db_write_denied) ... ok
+test_review_mutations (__main__.Repair.test_review_mutations) ... ok
+test_shared_invocation_lock_busy_no_intent (__main__.Repair.test_shared_invocation_lock_busy_no_intent) ... ok
+test_stderr_tamper_rejected_before_ingest_intent (__main__.Repair.test_stderr_tamper_rejected_before_ingest_intent) ... ok
+test_stdout_tamper_rejected_before_ingest_intent (__main__.Repair.test_stdout_tamper_rejected_before_ingest_intent) ... ok
+test_success_and_duplicate_refusal (__main__.Repair.test_success_and_duplicate_refusal) ... ok
+test_terminal_drift_rejected (__main__.Repair.test_terminal_drift_rejected) ... ok
+test_unconverged_pool_waits_without_intent_then_same_generation_passes (__main__.Repair.test_unconverged_pool_waits_without_intent_then_same_generation_passes) ... ok
+test_unknown_preserved_no_retry (__main__.Repair.test_unknown_preserved_no_retry) ... ok
+test_unknown_readonly_reconcile (__main__.Repair.test_unknown_readonly_reconcile) ... ok
+test_wrong_response_skip_phase_task (__main__.Repair.test_wrong_response_skip_phase_task) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.274s
+
+OK

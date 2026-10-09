@@ -1,0 +1,15 @@
+{
+  "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+  "started_utc": "2026-10-09T05:46:28.815334+00:00",
+  "package_sha256": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+  "manifest_sha256": "d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c",
+  "source_hash": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231",
+  "baseline_generation": "c2142842baee42998a147da0906c84be",
+  "baseline_heartbeat": "2026-10-09T05:45:22.448019+00:00",
+  "review_sha256": "7348616d0a5749b4e40f3da1d27e09049b2fc767a85bf18bc6b7602a39b20b99",
+  "scope": "fixed_zero_model_readonly_private009_exact_catroot_cryptsvc_writer_only_snapshot003_and003_to008_preserved_no_redispatch",
+  "formal_hermes_acceptance": false,
+  "research_default_switched": false,
+  "new_economic_results": 0,
+  "finished_utc": "2026-10-09T05:46:28.900510+00:00"
+}

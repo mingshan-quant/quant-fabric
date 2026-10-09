@@ -1,0 +1,21 @@
+{
+  "scope": "Offline fake-call counterexamples, NOT production reproduction",
+  "sources": [
+    {
+      "path": "../worker162-independent-review/package/independent009.py",
+      "bytes": 3885,
+      "sha256": "f404bfbb8f2c8ab1c3a906f5678cb90110b25d8c6b8f3ffa3de0db763f4dbd28"
+    },
+    {
+      "path": "../worker162-independent-review/package/inputs/invocation-tests/COUNTEREXAMPLE_DRYRUN_COMMIT.json",
+      "bytes": 3109,
+      "sha256": "f3307c754836cacabb87e1752d732963bd50dc046b90e8623bf12bc8c9ef8018"
+    },
+    {
+      "path": "../worker162-independent-review/package/inputs/invocation-tests/COUNTEREXAMPLE_WIRE_DRIFT.json",
+      "bytes": 3417,
+      "sha256": "d82f3fe08d2a1be343dc7d3138a8fb6463979ff86c216920a3b8be2a5532eacd"
+    }
+  ],
+  "source_files_modified": false
+}

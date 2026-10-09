@@ -1,0 +1,72 @@
+{
+  "schema": "qf_worker162_candidate_v1",
+  "phase": "BUILT_NOT_REVIEWED_NOT_PUBLISHED",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+  "manifest_sha256": "d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c",
+  "publisher_sha256": "679a772e2a5375fc3fd1e23d2cd33ad385578e56029313e822ae59697e3a0010",
+  "source_hash": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231",
+  "baseline_package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+  "baseline_manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+  "baseline_publisher_sha256": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+  "cloud_metadata_commit": "82455e415b75dcf80c86e4a3dda5fdbf0f87fea7",
+  "cloud_payload_commit": "9b5e573867a98059056daa336943650c3f998ad0",
+  "cloud_definition_sha256": "fc377dc7063b918baa710d2ea51d08636b1a12418b195638653c893c0bfa2f8f",
+  "source_pins": {
+    "local_worker_client.py": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231",
+    "qf_system_executable_custody.py": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951",
+    "qf_windows_private_maintenance.py": "93363c3fd4ecc03695938a71a709698d5010640a9bf32efcefe67377a35fe8ca",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "files": 72,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "preserved_files": 69,
+  "payload": {
+    "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-009.json",
+    "sha256": "e1cb24449cf6fd007c82dde0078a688845dc8adfc39ccbef7df48e2550d6c548"
+  },
+  "helper_delta": {
+    "added_functions": [
+      "_catalog_root_scope"
+    ],
+    "changed": [
+      "validate_acl",
+      "Native",
+      "PowerShellCustody"
+    ],
+    "methods": {
+      "Native": {
+        "added": [
+          "_cryptsvc_account"
+        ],
+        "changed": [
+          "acl"
+        ]
+      },
+      "PowerShellCustody": {
+        "added": [],
+        "changed": [
+          "_read_acl"
+        ]
+      }
+    },
+    "global_trusted_and_write_mask_unchanged": true,
+    "policy_delta": "Fixed CatRoot held directory CryptSvc effective writer only, bounded native account mapping required; no owner/file/general writer exception"
+  },
+  "cloud_private_helper_not_deployed": true,
+  "actual_private161_sha256": "ad4bc7d845ed06d65d5b7824c901c0e917fa386b985a3b5e9891ac24a846f094",
+  "cloud_historical_private_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+  "predecessor_capture_sha256": "a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2",
+  "source_independent_review": "Ampere in progress per Main; no signed outcome asserted",
+  "publisher_owner": "Main",
+  "native_qualification": false,
+  "publication_executed": false,
+  "task_dispatches": 0,
+  "model_calls": 0,
+  "new_fees": 0,
+  "research_grant": false
+}

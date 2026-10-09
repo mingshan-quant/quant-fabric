@@ -1,0 +1,65 @@
+{
+  "schema": "fixed009_caller_r2_delta_v1",
+  "parent_index_sha256": "92af62567776753fe43b751431d797fd6a1195af2d541ed9745fcb610c7443be",
+  "original69_files_unchanged": true,
+  "runner_sha256": "22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447",
+  "files": [
+    {
+      "path": "COUNTEREXAMPLE_REFERENCES.json",
+      "bytes": 786,
+      "sha256": "bef69c33fef656f57ed8c423ad0f3397c759e30c7b5a4125c90eaffb68e2de5b"
+    },
+    {
+      "path": "GIT_INCREMENT_PLAN.json",
+      "bytes": 2427,
+      "sha256": "b2530ea67771fbeeef3f933389de1b3b9a7982e84b66acde7961d48bbe0c1ec4"
+    },
+    {
+      "path": "RETURN.md",
+      "bytes": 3705,
+      "sha256": "cdc51fe489475990a405646c6ddfbf52f6461ea2921f2ab99dc135ede32536f9"
+    },
+    {
+      "path": "REVIEW_REQUIREMENTS_R2.json",
+      "bytes": 3060,
+      "sha256": "93c8a1b47858732fdd5b961e9de921c46e82aeafe1873feb0413a0f0d487a071"
+    },
+    {
+      "path": "freeze_delta.py",
+      "bytes": 5474,
+      "sha256": "b87a9aab23932f34b2d6a3ba21b0432e29344204fc581374cd90ec5ec15019ce"
+    },
+    {
+      "path": "run_maintenance009.py",
+      "bytes": 9652,
+      "sha256": "22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447"
+    },
+    {
+      "path": "runner.diff",
+      "bytes": 3848,
+      "sha256": "fe35dcd005d9f8ae2e2d26031eff715e177428a97dd49b96fdd8d960802c88ab"
+    },
+    {
+      "path": "test-results/output.txt",
+      "bytes": 2960,
+      "sha256": "3064f03316d281734b8524128d0472b0302d20b9005037c32fb0cbe8e5381056"
+    },
+    {
+      "path": "test-results/results.json",
+      "bytes": 578,
+      "sha256": "78320221b1fae15f89d3e9bf752444fb2846252a1de4d02a1b33725ed568ac13"
+    },
+    {
+      "path": "test_caller_r2.py",
+      "bytes": 6596,
+      "sha256": "efb1ab94f35d3d8f4ca2becd26826fe58a966ba5dd133eee72db72a0de2dd922"
+    }
+  ],
+  "runtime_package_changed": false,
+  "publisher_changed": false,
+  "common_pool_collector_changed": false,
+  "new_tasks": 0,
+  "production_reproduction": false,
+  "independent_qualification": false,
+  "frozen_utc": "2026-10-09T05:47:37.749167+00:00"
+}

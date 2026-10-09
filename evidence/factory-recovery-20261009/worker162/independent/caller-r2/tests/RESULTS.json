@@ -1,0 +1,12 @@
+{
+  "tests": 17,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "audit_denials": [],
+  "actual_dispatches": 0,
+  "network_calls": 0,
+  "production_writes": 0,
+  "runner_sha256": "22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447",
+  "actual_package_review_sha256": "7348616d0a5749b4e40f3da1d27e09049b2fc767a85bf18bc6b7602a39b20b99"
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "fixed009_original_caller_independent_findings_v1",
+  "verdict": "HELD_CALLER_R2_REQUIRED",
+  "delivery_index_sha256": "92af62567776753fe43b751431d797fd6a1195af2d541ed9745fcb610c7443be",
+  "runner_sha256": "1a67310ad05f889fa44695bb75ccf1f0b1113890c411fc7d6fce9df457bea8cb",
+  "reviewer_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "package_review_sha256": "7348616d0a5749b4e40f3da1d27e09049b2fc767a85bf18bc6b7602a39b20b99",
+  "findings": [
+    {
+      "id": "DRYRUN_SIDE_EFFECT_NOT_REJECTED",
+      "priority": "P2",
+      "line": 33,
+      "proof": "inputs/invocation-tests/COUNTEREXAMPLE_DRYRUN_COMMIT.json"
+    },
+    {
+      "id": "DRYRUN_WIRE_DRIFT_NOT_REJECTED",
+      "priority": "P2",
+      "line": 78,
+      "proof": "inputs/invocation-tests/COUNTEREXAMPLE_WIRE_DRIFT.json"
+    }
+  ],
+  "native_executed": false,
+  "reproduction": "python3 -B independent009.py"
+}

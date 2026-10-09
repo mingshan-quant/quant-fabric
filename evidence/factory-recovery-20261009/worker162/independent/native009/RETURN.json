@@ -1,0 +1,8 @@
+{
+  "results_sha256": "04abbc4cdb9dd1ee836fb5c467447e3f99242d9a0a98ad2c1d2bbec50bcb6b91",
+  "review_sha256": "3199f0a13d5ed9edbb89ea2651c86a9a55cd30adc016cf4d8789db698942af92",
+  "report_sha256": "47872a87c20f78e08540887262b8922bfbf83b96911f89c94ab7de80bb90dcbc",
+  "verdict": "FAILED_NATIVE_PREFLIGHT_REMAINS_UNQUALIFIED",
+  "no_redispatch_authorized": true,
+  "reviewer_exec_in_flight": false
+}

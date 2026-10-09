@@ -1,0 +1,35 @@
+# 2026-10-09 13:56 北京时间：162 / 009真实接续
+
+Mission不变。Main为019e40ff-ce83-7791-9a83-5768cfa08586；原Cloud仍保留源码写面，Main现场集成与唯一派发。当前记录路由gpt-6-astra/ultra，Standard速度未暴露；SOP-2.19身份沿原接收记录。此文件不是整批接受、资源grant或盈利结论。
+
+## 额度与原批准
+
+Owner一次CNY1.60治理批准有效，来源SHA256 6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c。现有余额、1会话、至多8物理请求、并发1、无自动重试，截止10月10日08:00 BJT；没有批准研究预算或2.17元。当前新增付费Provider请求0、治理业务会话0、新grant0、新经济结果0。最终请求费用硬限尚未获资格，不先调用后核费。2.146304元只是指定上下文/峰时假设的单请求保守上界，不是实账或最低必需费；Codex/Cloud总成本未知，不混为全系统零费用。
+
+## 本次实际变化
+
+1. 原Cloud R7 payload9b5e573867a98059056daa336943650c3f998ad0、metadata82455e415b75dcf80c86e4a3dda5fdbf0f87fea7，custody652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951。独核仅允许精确CatRoot同句柄/原生命名绑定例外，不扩全局TRUSTED或owner规则。
+2. 162包72成员，69与161相同。ZIP4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421，manifest d0e90e2ee690dd259f1c34484f010af90dacbb7bd6610be58dd67e85af2a9f6c，client67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231。包/publisher独核7348616d0a5749b4e40f3da1d27e09049b2fc767a85bf18bc6b7602a39b20b99。
+3. Hub69文件全内容读回成立。首个运输tar带Mac ._附带项，被解包前安全检查拒绝；COPYFILE_DISABLE=1重建运输后读回，候选字节未改。Main曾提前向审阅者误报匹配，已紧接更正并补实际读回，不隐去该过程错误。
+4. 13:46:28.815334至13:46:28.900510 BJT完成限定发布；13:47:53.919555原链自然运行162，generation2612ad1ab49e41229eed9eb67e877355/PID3808，SYSTEM任务宿主身份、包与源码吻合。161恢复集保留，正式Freqtrade仍2026.8，不把Worker更新当研究版本切换。
+5. 独核发现009原caller遗漏两项008-R2已有保护：dryrun异常事务/写确认拒绝，以及ingest前原始stdout/stderr哈希重核。原69件冻结及HELD保留，caller-r2限定返修；29项Builder测试与17项独立定向检查分列。新资格08508283ac2e3185293d845a1c6c654bd30ac701012fb9b0a131324b8631c3fd，runner22aff8441fb64afb145a9d5cb9118e9119d5c73c47eecbbc7d6e53e0e253b447。新purepool检查在intent前，同代未收敛只读WAIT，不消耗调用意图。
+
+## 唯一009现场结果
+
+任务qf-ft-upgrade-capacity-20261007-windows-private-preflight-009；只读、零模型、无经济重跑，无真钱动作。
+
+- dryrun13:49:35.720208至13:49:37.246760 BJT成功，事务null、写确认空。
+- ingest13:49:45.397629至13:49:49.407607；真实canonical6696于13:49:48.090011入账，commit SHA054127490592a326d4c6024436b7e70dc9b588ba626f871003ed55464ea245a8。
+- 6699于13:49:56.387689唯一claim e74b30d6532847769fc50ef1988d8822；claimed/running两投影不算两次执行。
+- 6700证据、6701于13:50:02.916210 failed结果和对应task终态；未重派008或009，未强制补release。
+- 原capture90024B，SHA79b9a0a7051912f2a0d1f35654022c66cbc8aaacb7afa7658c4624561d85e370；原report12219B，SHA47872a87c20f78e08540887262b8922bfbf83b96911f89c94ab7de80bb90dcbc。实际独核RESULTS SHA04abbc4cdb9dd1ee836fb5c467447e3f99242d9a0a98ad2c1d2bbec50bcb6b91。
+
+内部仍PREFLIGHT_HELD / FIXED_EXECUTABLE_NATIVE_CUSTODY / system_executable_untrusted_write_acl。此次对象为CatRoot固定GUID子目录{F750E6C3-38EE-11D1-85E5-00C04FC295EE}，owner SYSTEM可信，ACE0为原CryptSvc SID、mask2032127/write852310，原生ACL成功后按原规则拒绝。根目录已越过仅为固定控制流推断；没有完整17条观察或根LookupAccountSid输出，不把计数当通过数量。catalog/member签名未完成、查询pid/start均null，私网/WindowsSSH未获资格。清理成功是原报告结果；晚同代空心跳支持调度状态已空，不代OS全树退出实证。
+
+## 真实接收与未完
+
+原Cloud同任务01a0fea2-92db-7268-a6ac-326d6661102f已接R8同根返修，原生turn01a11f37-5bc5-70cf-a9aa-0ec2ecbb092e已inProgress；下一要核整个受控catalog对象链，保留签名/owner/同handle/原生命名/清理限制，不逐路径无据放宽。该接收不等新代码已交付或生产已通过。Main负责下一适用独核和现场；原Hermes/Registry保持治理、费用/分配、成本采用责任。CostR4仍暂存未接受未激活；无新的成本后研究或实盘资格。
+
+Hub13:44:05只读观察：gateway/API/daemon active、NRestarts0；根总量105285210112B、已用39773601792B、可用61002199040B。不是新吞吐测量或净清理成绩。
+
+161/008阶段Google01正文1Zxrp-PjVxMf-52adPhDZ5vW_cxdvvGC4和小包18fcnXiuPk7cTHNsZI46_4KSqHWX971X5全文读回；Dots13:36:26至13:36:52实际采用；Obsidian摘要21271B，SHA77fe26d9cc7eb4cb5c5ce0dd50d7ca5db5f080e8c08aaf9f2e07223178c004c9。它们不覆盖本文件162/009新增，后续发布另留身份，不改旧冻结。受拒02目标保持停止，03不提前晋升。健康Hub/Worker不依赖Mac常在线，未部署的下一返修和付费治理不能声称会自动运行。

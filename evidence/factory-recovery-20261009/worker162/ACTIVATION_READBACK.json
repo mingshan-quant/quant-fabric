@@ -1,0 +1,16 @@
+{
+  "observed_utc": "2026-10-09T05:48:54.408883+00:00",
+  "worker": {
+    "timestamp": "2026-10-09T05:47:53.919555+00:00",
+    "worker_version": "1.1.23.162",
+    "package_hash": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+    "runtime_source_hash": "67524e1cd468a67892de1e6782295c5d3b54c520464669685d70e420d1bc3231",
+    "runtime_instance_id": "2612ad1ab49e41229eed9eb67e877355",
+    "worker_generation": "2612ad1ab49e41229eed9eb67e877355",
+    "runtime_pid": 3808,
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "current_claim_id": "",
+    "canonical_authoritative": true
+  }
+}

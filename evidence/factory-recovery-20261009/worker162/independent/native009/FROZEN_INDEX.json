@@ -1,0 +1,35 @@
+{
+  "schema": "actual009_independent_freeze_v1",
+  "files": [
+    {
+      "path": "ACTUAL009_REVIEW.md",
+      "bytes": 5119,
+      "sha256": "3199f0a13d5ed9edbb89ea2651c86a9a55cd30adc016cf4d8789db698942af92"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 8278,
+      "sha256": "04abbc4cdb9dd1ee836fb5c467447e3f99242d9a0a98ad2c1d2bbec50bcb6b91"
+    },
+    {
+      "path": "RETURN.json",
+      "bytes": 397,
+      "sha256": "1bbfbbb7e8153ef9cd5d5c9e59de8a6623f10c6c40e53d7ae986d148e84ab11a"
+    },
+    {
+      "path": "freeze.py",
+      "bytes": 931,
+      "sha256": "33e0346ba112be948f56866b2b5b737700e9183673da5224831b0f1b90e494b1"
+    },
+    {
+      "path": "native-report.raw.json",
+      "bytes": 12219,
+      "sha256": "47872a87c20f78e08540887262b8922bfbf83b96911f89c94ab7de80bb90dcbc"
+    },
+    {
+      "path": "verify_native009.py",
+      "bytes": 10111,
+      "sha256": "da988119cc9eb9840302ec0b9b8c9e870d3960714ec8dff50bc1039085ad3a59"
+    }
+  ]
+}

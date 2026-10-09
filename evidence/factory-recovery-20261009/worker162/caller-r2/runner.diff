@@ -1,0 +1,58 @@
+--- frozen162/run_maintenance009.py
++++ caller-r2/run_maintenance009.py
+@@ -8,6 +8,7 @@
+ import sys
+ 
+ sys.dont_write_bytecode=True
++sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+ import maintenance009_common as c
+ import pool009
+ 
+@@ -31,6 +32,10 @@
+     c.need(isinstance(ingested,list) and isinstance(skipped,list),'missing_response_rows')
+     c.need(not skipped and len(ingested)==1 and ingested[0].get('task_id')==c.TASK,'skip_or_wrong_task_requires_reconciliation')
+     commit=None
++    if mode=='dryrun':
++        c.need('canonical_transaction' in m and m['canonical_transaction'] is None,
++               'dryrun_transaction_requires_reconciliation')
++        c.need(m.get('post_write_confirmations')==[], 'dryrun_write_confirmation_requires_reconciliation')
+     if mode=='ingest':
+         confirmations=m.get('post_write_confirmations')
+         c.need(isinstance(confirmations,list) and len(confirmations)==1,'missing_confirmation')
+@@ -44,7 +49,7 @@
+     return parsed,commit
+ 
+ def run(mode, review_sha):
+-    c.need(Path(__file__).resolve().parent==c.BASE,'run_only_in_fixed_hub_candidate_directory')
++    c.need(Path(__file__).resolve().parent==c.BASE/'caller-r2','run_only_in_fixed_hub_candidate_directory')
+     c.need(os.environ.get('QF_ROOT') in (None,'',str(c.ROOT)),'QF_ROOT_override_rejected')
+     c.digest(review_sha)
+     review_raw=c.pinned(c.BASE/'review/maintenance-ingestion-162.json',review_sha)
+@@ -53,7 +58,7 @@
+     package_review=json.loads(c.pinned(c.BASE/'review/results.json',package_review_sha))
+     c.validate_review(review,package_review,package_review_sha)
+     for name in ('run_maintenance009.py','maintenance009_common.py','collect_maintenance009_r2.py','pool009.py'):
+-        c.need(review.get('caller_sha256',{}).get(name)==c.sha(c.read(c.BASE/name)), 'caller_review_binding:'+name)
++        c.need(review.get('caller_sha256',{}).get(name)==c.sha(c.read(Path(__file__) if name=='run_maintenance009.py' else c.BASE/name)), 'caller_review_binding:'+name)
+     c.need(review.get('sole_issuer_thread_id')=='019e40ff-ce83-7791-9a83-5768cfa08586', 'Main_exclusive_issuer_required')
+     c.payload_valid(json.loads(c.pinned(c.BASE/c.INPUT,c.INPUT_SHA)))
+     for path,sha in ((c.SCOPE,c.PINS['scope']),(c.OWNER,c.PINS['owner']),(c.BOOT,c.PINS['bootstrap']),(c.CLI,c.PINS['CLI']),
+@@ -82,6 +87,18 @@
+             c.need(prior.get('complete') is True and prior.get('qualified') is True and prior.get('mode')=='dryrun','successful_dryrun_required')
+             c.need(prior.get('bindings')==bindings and prior_intent.get('bindings')==bindings,'dryrun_identity_drift')
+             c.need(prior.get('intent_sha256')==c.sha(prior_intent_raw),'dryrun_intent_identity_mismatch')
++            c.need(prior.get('state')=='RETURNED_CONFIRMED' and prior.get('returncode')==0
++                   and prior.get('canonical_commit') is None and prior.get('task_id')==c.TASK,
++                   'dryrun_terminal_not_confirmed')
++            c.need(prior_intent.get('mode')=='dryrun' and prior_intent.get('task_id')==c.TASK
++                   and prior_intent.get('contract')==c.CONTRACT, 'dryrun_intent_scope_mismatch')
++            # Re-read the original wires under the same invocation lock before any ingest intent.
++            wire=c.pinned(c.BASE/'dryrun-009.stdout', c.digest(prior.get('stdout_sha256')))
++            c.pinned(c.BASE/'dryrun-009.stderr', c.digest(prior.get('stderr_sha256')))
++            parsed, prior_commit=accepted(wire,'dryrun')
++            c.need(prior_commit is None and prior.get('manifest')==parsed['manifest']
++                   and prior.get('evidence_path')==parsed.get('evidence_path'),
++                   'dryrun_wire_result_mismatch')
+             generation=prior_intent['worker']['generation']
+         try:
+             pool=pool009.snapshot(generation)
