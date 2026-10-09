@@ -1,0 +1,94 @@
+{
+  "schema": "qf_historical_parent_observation_source_index_v1",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "rules": {
+    "historical_repo_SOP": "2.16",
+    "actual_read_SOP": "2.19",
+    "actual_SOP_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "baseline_candidate_commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+  "baseline_supply_sha256": "859f72535cd186f9f03c15e379df952b3c60e1686d7689c02565acb504fcf36f",
+  "replacements": [
+    {
+      "path": "candidate/research_development_supply.py",
+      "size_bytes": 83278,
+      "sha256": "534c984cfeb860401c3187ef25305f52ab7fc2c3e338ddaa52e6a13c83089046"
+    }
+  ],
+  "unchanged_external_runtime_dependencies": [
+    {
+      "name": "research_development_publication.py",
+      "commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+      "path": "evidence/source24-historical-parent-r2-20261009/candidate/research_development_publication.py",
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f"
+    },
+    {
+      "name": "research_program_controller.py",
+      "commit": "9d4c328bf56a465baa6b9c9d70e7f8682f675c0c",
+      "path": "evidence/cashflow-parent-live-read-20261009/research_program_controller.installed.py",
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "git_blob": "97dce7e928a4c29acbb322196ecd8f29c9992e52"
+    }
+  ],
+  "test_only_dependencies": [
+    {
+      "path": "tests/deps/development_economic_interpretation.py",
+      "size_bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6"
+    },
+    {
+      "path": "tests/deps/paired_research_contract.py",
+      "size_bytes": 24967,
+      "sha256": "c167d6e6e02c970a4084a917afd66cb3f54ec1602f938d6aef830db1958dac90"
+    },
+    {
+      "path": "tests/deps/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "tests/deps/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "tests/deps/research_program_controller.py",
+      "size_bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    },
+    {
+      "path": "tests/deps/research_program_recovery.py",
+      "size_bytes": 8824,
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4"
+    },
+    {
+      "path": "tests/deps/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "tests/deps/strategy_compatibility.py",
+      "size_bytes": 9523,
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326"
+    },
+    {
+      "path": "tests/synthetic_historical_fixture.py",
+      "size_bytes": 7477,
+      "sha256": "82c3cd82f74e724c631179ae8a3d6110d3ccffe43498bc54c841381d48dc5a77"
+    },
+    {
+      "path": "tests/test_historical_observation.py",
+      "size_bytes": 12932,
+      "sha256": "0db408e3557354bac0dae7cb8e256bfc535f7e1ee6247ae5251b88b657e8e910"
+    }
+  ],
+  "Main_latest_delegate_actual_result_not_fetched": {
+    "reported_exit_code": 0,
+    "seconds": 12.748,
+    "old_parent_trades": 242,
+    "stdout_sha256": "b9b64a64cfbd630b4722709043b998e53ab3bba04ac945ed5f7876821acbf26b",
+    "bwrap_sha256": "1fa5c44d0ffe9ba4886d8132b16c338caf3178f7bce1cacef52e352241f64a98"
+  },
+  "production_execution": false,
+  "actual_routing": "NOT_EXPOSED"
+}

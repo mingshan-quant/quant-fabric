@@ -1,0 +1,37 @@
+{
+  "schema": "qf_historical_observation_test_result_v1",
+  "command": "python -I -B tests/test_historical_observation.py",
+  "cwd": "delivery",
+  "python": "3.12.14",
+  "attempts": [
+    {
+      "id": 1,
+      "exit_code": 1,
+      "errors": 12,
+      "cause": "synthetic fixture missing SQLite parent directory"
+    },
+    {
+      "id": 2,
+      "exit_code": 1,
+      "passed": 11,
+      "errors": 1,
+      "cause": "synthetic fixture missing research_program_review double"
+    },
+    {
+      "id": 3,
+      "exit_code": 0,
+      "passed": 12
+    },
+    {
+      "id": 4,
+      "exit_code": 0,
+      "passed": 14
+    }
+  ],
+  "real_pinned_controller": true,
+  "real_readonly_canonical_SQL_and_claim_body_checks": true,
+  "economic_arithmetic_native_capsule_and_review_doubles": true,
+  "provider_calls": 0,
+  "production_execution": false,
+  "formal_acceptance": false
+}

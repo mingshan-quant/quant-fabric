@@ -1,0 +1,22 @@
+{
+  "schema": "qf_historical_parent_observation_adoption_v1",
+  "replacement": "candidate/research_development_supply.py",
+  "unchanged_publication_commit": "9b537e3e6a246f6c2cd40f5377cdc72affa83996",
+  "unchanged_publication_path": "evidence/source24-historical-parent-r2-20261009/candidate/research_development_publication.py",
+  "unchanged_publication_sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+  "installed_controller_sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+  "readonly_api": "research_program_controller.observed_program_evidence",
+  "scope": "explicit disabled historical parent with terminal canonical history and authenticated selected evidence",
+  "selection": {"status": "HISTORICAL_OBSERVATION_ONLY", "execution_eligible": false},
+  "current_dispatch_expiry_guard_unchanged": true,
+  "original_expiry_or_now_changed": false,
+  "latest_predecessor_CAS_preserved": true,
+  "existing_native_custody_still_required": true,
+  "cashflow_compatibility_payload": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+  "no_explicit_history_selection_behavior_unchanged": true,
+  "future_own_signature_required_to_construct": false,
+  "production_execution": false,
+  "provider_calls": 0,
+  "formal_acceptance": false,
+  "pending": ["independent affected-source review", "Main actual candidate supply loading and readonly parent validation", "applicable genuine loader scope/Root/Registry/source qualification and original resource registration"]
+}

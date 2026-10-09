@@ -1,0 +1,17 @@
+test_another_program_task_in_flight_blocks (__main__.HistoricalObservation.test_another_program_task_in_flight_blocks) ... ok
+test_bad_program_contract_is_not_archived_permission (__main__.HistoricalObservation.test_bad_program_contract_is_not_archived_permission) ... ok
+test_body_hash_and_native_custody_failures_not_ignored (__main__.HistoricalObservation.test_body_hash_and_native_custody_failures_not_ignored) ... ok
+test_canonical_claim_authentication_remains_real (__main__.HistoricalObservation.test_canonical_claim_authentication_remains_real) ... ok
+test_canonical_worker_identity_still_checked (__main__.HistoricalObservation.test_canonical_worker_identity_still_checked) ... ok
+test_current_dispatch_still_rejects_expiry_and_no_fake_now (__main__.HistoricalObservation.test_current_dispatch_still_rejects_expiry_and_no_fake_now) ... ok
+test_expired_historical_evidence_uses_real_readonly_runtime (__main__.HistoricalObservation.test_expired_historical_evidence_uses_real_readonly_runtime) ... ok
+test_late_selected_reference_drift_is_preserved_and_rejected (__main__.HistoricalObservation.test_late_selected_reference_drift_is_preserved_and_rejected) ... ok
+test_nonterminal_latest_claim_blocks_historical_parent (__main__.HistoricalObservation.test_nonterminal_latest_claim_blocks_historical_parent) ... ok
+test_real_installed_controller_source_is_exact (__main__.HistoricalObservation.test_real_installed_controller_source_is_exact) ... ok
+test_registry_must_remain_disabled_history (__main__.HistoricalObservation.test_registry_must_remain_disabled_history) ... ok
+test_unknown_or_missing_latest_status_not_terminal (__main__.HistoricalObservation.test_unknown_or_missing_latest_status_not_terminal) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.142s
+
+OK
