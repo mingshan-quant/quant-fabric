@@ -1,0 +1,100 @@
+{
+  "observed_utc": "2026-10-09T19:59:22.280160+00:00",
+  "cases": [
+    {
+      "mode": "low",
+      "exit_code": 0,
+      "result_sha256": "a80cf4fac65e0d892a79c4c583d14b5c66d59e7ae57eca524747f79781c497bd",
+      "result": {
+        "mode": "low",
+        "profile": "THINKING_LOW_V1",
+        "provider_requests": 0,
+        "business_conversation": false,
+        "production_mounted": false,
+        "pass": true,
+        "net_ns": "net:[4026532232]",
+        "parent_net_ns": "net:[4026531994]",
+        "pass_case": true,
+        "source_policy_verified": true,
+        "wire_sha256": "1359cc7998601270d1e461560566d8b55136559b4396d98c66e298b92c7feab8",
+        "wire_bytes": 266,
+        "thinking": {
+          "type": "enabled"
+        },
+        "reasoning_effort": "low",
+        "max_tokens": 16384,
+        "stream": false,
+        "timeout": {
+          "connect": 420.0,
+          "read": 420.0,
+          "write": 420.0,
+          "pool": 420.0
+        },
+        "sdk_serializations": 1,
+        "synthetic_interceptor_calls": 1,
+        "real_network_send": 0,
+        "actual_reasoning_config": {
+          "effort": "low"
+        },
+        "network_denials": [],
+        "config_unchanged": true,
+        "versions": {
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9"
+        },
+        "observed_utc": "2026-10-09T19:59:08.596982+00:00"
+      }
+    },
+    {
+      "mode": "off",
+      "exit_code": 0,
+      "result_sha256": "6cb9f70a1073e816171fe87e031c4f9309bd0f183c4fb5f95eb5ed3e97a9e5c8",
+      "result": {
+        "mode": "off",
+        "profile": "THINKING_DISABLED_V1",
+        "provider_requests": 0,
+        "business_conversation": false,
+        "production_mounted": false,
+        "pass": true,
+        "net_ns": "net:[4026532232]",
+        "parent_net_ns": "net:[4026531994]",
+        "pass_case": true,
+        "source_policy_verified": true,
+        "wire_sha256": "4126d8b268cc560d33714c96cc3ba8c5cd36ed4f985a0bfd0df294308331cec0",
+        "wire_bytes": 242,
+        "thinking": {
+          "type": "disabled"
+        },
+        "reasoning_effort": null,
+        "max_tokens": 16384,
+        "stream": false,
+        "timeout": {
+          "connect": 420.0,
+          "read": 420.0,
+          "write": 420.0,
+          "pool": 420.0
+        },
+        "sdk_serializations": 1,
+        "synthetic_interceptor_calls": 1,
+        "real_network_send": 0,
+        "actual_reasoning_config": {
+          "enabled": false,
+          "effort": "none"
+        },
+        "network_denials": [],
+        "config_unchanged": true,
+        "versions": {
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9"
+        },
+        "observed_utc": "2026-10-09T19:59:21.843748+00:00"
+      }
+    }
+  ],
+  "pass": true,
+  "Provider_calls": 0,
+  "original_review_executed": false,
+  "financial_grant_created": false
+}

@@ -1,0 +1,63 @@
+{
+  "observed_utc": "2026-10-09T19:58:00.127858+00:00",
+  "cases": [
+    {
+      "mode": "low",
+      "exit_code": 2,
+      "result_sha256": "ed19b47bf3961e210613ccbdf00eda612633dba0a87a7ecf1a33724c818ae3d0",
+      "result": {
+        "mode": "low",
+        "profile": "THINKING_LOW_V1",
+        "provider_requests": 0,
+        "business_conversation": false,
+        "production_mounted": false,
+        "pass": false,
+        "net_ns": "net:[4026532232]",
+        "parent_net_ns": "net:[4026531994]",
+        "failure": {
+          "type": "APIConnectionError",
+          "message": "Connection error."
+        },
+        "network_denials": [],
+        "config_unchanged": true,
+        "versions": {
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9"
+        },
+        "observed_utc": "2026-10-09T19:57:45.251556+00:00"
+      }
+    },
+    {
+      "mode": "off",
+      "exit_code": 2,
+      "result_sha256": "0746e64cd11abfb5c4fd0dd0f2a276a70f1f1716e48339faf9b0a5493d1e8d92",
+      "result": {
+        "mode": "off",
+        "profile": "THINKING_DISABLED_V1",
+        "provider_requests": 0,
+        "business_conversation": false,
+        "production_mounted": false,
+        "pass": false,
+        "net_ns": "net:[4026532232]",
+        "parent_net_ns": "net:[4026531994]",
+        "failure": {
+          "type": "APIConnectionError",
+          "message": "Connection error."
+        },
+        "network_denials": [],
+        "config_unchanged": true,
+        "versions": {
+          "openai": "2.24.0",
+          "httpx": "0.28.1",
+          "httpcore": "1.0.9"
+        },
+        "observed_utc": "2026-10-09T19:57:59.700714+00:00"
+      }
+    }
+  ],
+  "pass": false,
+  "Provider_calls": 0,
+  "original_review_executed": false,
+  "financial_grant_created": false
+}
