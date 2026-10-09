@@ -1,0 +1,49 @@
+{
+  "schema": "cost_review_R5_static_mechanism_delta_independent_review_v1",
+  "metadata_commit": "53b257446cca7cb5f009990891f2962e0361d1e1",
+  "payload_commit_declared_by_fixed_manifest": "1a17a65c638210009321f0966e217255210e93d4",
+  "scope": "Mechanism and affected shared-ledger/native/signer interfaces only; not reviewed-source qualification",
+  "disposition": "STATIC_MECHANISM_PREPARATION_ONLY_FIX_APPLICABLE_CRITERIA_AND_REBIND_SUCCESSOR_PINS_BEFORE_REAL_USE",
+  "tests_run_by_this_reviewer": 0,
+  "author_synthetic_tests_not_relabelled_independent": 15,
+  "findings": [
+    {
+      "id": "REVIEW_ROLE_ROOT_AUTHORITY_IS_NOT_APPLICABLE_BATCH_CRITERIA",
+      "priority": "P2",
+      "file": "runtime/cost_review_scope.py",
+      "lines": [59, 60, 65, 79, 80],
+      "fact": "Criteria/attestation are parsed but applicable scope is not checked; original authority/consumer records are hash-read, not semantically qualified",
+      "original_signer_branch": "frozen_review_criteria_required=true selects original V9-R2 compatibility contract; false is LEGACY_ACCEPTANCE_CONTRACT",
+      "minimum_fix": "Bind and verify this batch's actual criteria/scope/Root/source target and clearly label original consumer mode; no historical-contract rewrite or fabricated freeze"
+    },
+    {
+      "id": "FIXED_R3_SOURCE_SET_IS_NOT_CURRENT_R4_MATERIAL_QUALIFICATION",
+      "priority": "P2_APPLICABILITY",
+      "current_R4_actual_pass_payload_provided_by_Main": "63ae32bf18a75ac43de497c05655c2d810c2b065",
+      "minimum_fix": "Original Cloud freezes successor four-source/material/manifest/criteria pins, and binding/prepared request/decision identities are rebound; old failures preserved"
+    }
+  ],
+  "reviewer_permission": {
+    "is_a_carrier_not_issuer_or_grant": true,
+    "can_use_existing_Owner_Root_Hermes_role_and_original_consumer_facts": true,
+    "must_not_be_Builder_boolean_or_hash_presence_only": true,
+    "future_target_acceptance_required_to_prepare": false,
+    "new_unavailable_platform_issuer_required": false,
+    "production_carrier_generated_here": false
+  },
+  "Root_current_role_validity_from_Main_not_live_rechecked": "V9-R1 30efd540...",
+  "historical_compatibility_criteria_from_Main": {
+    "criteria_id": "v9-r2-compatibility-repair-20260825",
+    "sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956",
+    "scope": "V9-R2 COMPATIBILITY ONLY; not mechanically this batch's general review standard"
+  },
+  "reviewed_R3_R4_sources_qualified": false,
+  "actual_SDK_or_native_test_executed": false,
+  "actual_signer_or_Registry_executed": false,
+  "key_or_secret_read": false,
+  "old_failures_preserved": true,
+  "production_writes": 0,
+  "Provider_calls": 0,
+  "remote_business_calls": 0,
+  "D_R2_review_repeated": false
+}
