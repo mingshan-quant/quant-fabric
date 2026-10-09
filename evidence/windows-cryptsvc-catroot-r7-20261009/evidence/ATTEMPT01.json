@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "tests/test_cryptsvc_scope.py"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 0.27373530698241666,
+  "qualification": "SYNTHETIC_NATIVE_API_BUFFERS_ONLY",
+  "provider_calls": 0,
+  "windows_native_api_calls": 0,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]"
+}

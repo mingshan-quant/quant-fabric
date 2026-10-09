@@ -1,0 +1,101 @@
+{
+  "schema": "qf_fixed_native_counterexample_receipt_v1",
+  "source_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "commit": "494b734ba3631f0dc6608f30ec5bbe26723a5728",
+  "main_branch": "codex/freqtrade-runtime-20261007",
+  "inputs": [
+    {
+      "path": "evidence/factory-recovery-20261009/worker161/recovery-r2/NATIVE008-R2-6681-6685.json",
+      "size_bytes": 89069,
+      "sha256": "a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2",
+      "blob": "23a40b5e131dc584712223a3f1b6f77d5e663b0e"
+    },
+    {
+      "path": "evidence/factory-recovery-20261009/worker161/independent-review/native008/ACTUAL008_REVIEW.md",
+      "size_bytes": 3639,
+      "sha256": "1c49505148510bdf24fbf014973385fd5f9d109d0cdee6b29c536e1ef2b378cd",
+      "blob": "3160c3b6adc10b33bfdb189493a7eb67e5184ab5"
+    }
+  ],
+  "embedded_report": {
+    "size_bytes": 11947,
+    "sha256": "5b55ea4e25571d29fc0c6661b2f9044061a8b874f548ddbf493eb9b335f2c3ca",
+    "verified_against_actual_nested_raw": true
+  },
+  "observed_failure": {
+    "schema": "qf_fixed_held_acl_observation_v1",
+    "diagnostic_only_not_authorization": true,
+    "held_handle_observed": true,
+    "object_path": "C:\\WINDOWS\\system32\\CatRoot",
+    "directory": true,
+    "stage": "CATALOG_FIRST_READ",
+    "identity_basis": "IDENTITY_READ_BEFORE_ACL",
+    "identity": [
+      3264763419,
+      131072,
+      1034224,
+      4096,
+      1,
+      [
+        1422850226,
+        31282750
+      ],
+      16
+    ],
+    "state": "POLICY_REJECTED",
+    "owner_sid": "S-1-5-18",
+    "first_rejected_ace": {
+      "index": 0,
+      "kind": 0,
+      "flags": 0,
+      "length_bytes": 40,
+      "mask_u32": 2032127,
+      "matched_write_bits_u32": 852310,
+      "inherit_only": false,
+      "sid": "S-1-5-80-242729624-280608522-2219052887-3187409060-2225943459",
+      "sid_truncated": false
+    },
+    "object_role": "CATALOG_ANCESTOR",
+    "native_phase": "POLICY",
+    "policy_checked": true,
+    "get_security_info_return_u32": 0,
+    "dacl_present": true,
+    "acl_size_bytes": 420,
+    "ace_count": 15,
+    "current_ace_index": null,
+    "current_ace": null,
+    "sid_conversion": {
+      "called": true,
+      "returned_nonzero": true,
+      "last_error_supplementary": 0
+    },
+    "get_ace_returned_nonzero": true,
+    "get_ace_last_error_supplementary": 0,
+    "owner_sid_truncated": false,
+    "owner_trusted": true,
+    "exception_type": "CustodyError",
+    "failure_reason": "system_executable_untrusted_write_acl"
+  },
+  "sid_computation": {
+    "service_name": "CryptSvc",
+    "operation": "SHA1 uppercase UTF16LE; five little-endian DWORDs",
+    "derived_sid": "S-1-5-80-242729624-280608522-2219052887-3187409060-2225943459",
+    "matches_observed": true,
+    "native_name_mapping_or_service_binary_verified_here": false
+  },
+  "actual_native008_state": "FAILED_POLICY_HELD_QUERY_NOT_STARTED",
+  "source_report_cleanup": "REPORTED_CLOSED_NOT_GLOBAL_OS_PROOF",
+  "no_replay": true,
+  "original_bodies_reexported": false,
+  "production_execution": false,
+  "provider_calls": 0,
+  "model_routing": "NOT_EXPOSED",
+  "current_rules_actually_read": {
+    "version": "SOP2.19",
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  }
+}

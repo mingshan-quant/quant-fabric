@@ -1,0 +1,42 @@
+{
+  "nodes": {
+    "catalog_path": "150c800c7c61bbcfa48eeab3b00a9e55ce91352fc9662cf37724816cd26d51d3",
+    "catalog_path_diagnostic": "2f54746e8ca28221ed897e72d9bb538a625a7f36629f50ad4567202bc0aa397c",
+    "need": "3a2df7a130c3eca4af36f469e3b9b517f301832c5484453324011af800a0c255",
+    "_acl_note": "41e95e11aba6a29dfd074f87192500f92a213d987aed26fe12101cd012f07631",
+    "_acl_sid_observation": "04400c8a109a57de4af231100f23c12bea9d57898b1617c856cc26166706a918",
+    "_acl_policy_reason": "6b68e98f5e5aae78df34781d124b35c44a23e500bdb473b7686f7ed08f4784cb",
+    "_api": "6935d85caaac09035d089fb1fc5df735b87c47088d175f9810e02cd321be485a",
+    "trust_status": "034a92e130b72d95c91113d4969b9dd14c203a4cdaf1f5e812d6b2b3215d4a56",
+    "_trust_call": "1dc07e564101b2392f5738fca63488984c4aaff01d5a5b9135214ff386abfb33",
+    "Native.__init__": "6d69a14b267b25a9dd6dd81c1dfbf95d70f9b16634362819130ee8e35760c604",
+    "Native.acquire": "62f2c4cd52ced131442258504323bfc4b28b873e0aeee62d66c9aa3d3ed6428b",
+    "Native.identity": "fe4daafd5255924f73ca61b6aad8244fb3b07379d8fb54aba9ade35226288547",
+    "Native._sid": "8afb43b9d3313d5a3cf83533f7d676d8e8c0624970df1f5aeb203eccde488dff",
+    "Native.digest": "cb98e5d30e7ced9527b81f6decca47cd8b43b01ca8ba174dd61f096fccdbd960",
+    "Native._signature_diagnostic": "1b86124f2690f6493083053b9356035f7df114053b4981db27e3ed2844bc265c",
+    "Native.signature": "08a827d602b66d61549baf75e7ddd4935556b6a2002a916c5e5a464993da222c",
+    "Native._catalog_signature": "b8b42df05715dbe6f301ea6a29d9398269c605031327da5fecf04fd308337651",
+    "Native._verify_subject": "fda1a330791ef5137cd8558db5ac68593be0c701aced89d80634f8e9bfd54b60",
+    "PowerShellCustody.__init__": "6b8a4bcff4a84d58d5bec7f44b21a990c08482666bcdf08bfa0d0f6581fca6fe",
+    "PowerShellCustody._acl_diagnostic_error": "341e6d0f228022784ae0d3578da64c0234d17f10678db83d272b294be1128324",
+    "PowerShellCustody._check_held": "8bbfd2072faa3faa9bb51a441b4e9fccd966773fee9c7636be9ccee048a68184",
+    "PowerShellCustody._hold_catalog": "56839a34891d8a616c1fc8579e6ef8e09ff076600669e58cb2ca8c2cf80909c3",
+    "PowerShellCustody._close_handle": "ef2a09ddc030a9da05115a666ebac3a16e8ad51aa9c4ffc411d954efb9e6f905",
+    "PowerShellCustody.__enter__": "d9ec7ed50602325cf69b8fe6d2c1f32036e1c70a7bfe65a0203aa0262bfc1e26",
+    "PowerShellCustody.check": "d3fe16af3a4a649cceee834bf0ce0873038a90ab0cfa449bc45120b0f390a0a8",
+    "PowerShellCustody.__exit__": "f3fed02353e97edfcda69e590581e6ea96ffa68d6704de6e5f65f839c6700523"
+  },
+  "trusted": [
+    "S-1-5-18",
+    "S-1-5-32-544",
+    "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"
+  ],
+  "write": 1343029590,
+  "runtime_files": {
+    "qf_harness_maintenance.py": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+    "qf_windows_private_maintenance.py": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+    "qf_worker_lifecycle.py": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+    "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+  }
+}

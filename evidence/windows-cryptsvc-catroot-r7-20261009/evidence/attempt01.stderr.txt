@@ -1,0 +1,19 @@
+test_catalog_member_trust_publisher_and_digest_still_refuse (__main__.CryptSvcScope.test_catalog_member_trust_publisher_and_digest_still_refuse) ... ok
+test_default_acl_still_rejects_cryptsvc_and_other_untrusted_writers (__main__.CryptSvcScope.test_default_acl_still_rejects_cryptsvc_and_other_untrusted_writers) ... ok
+test_deterministic_service_name_mapping_and_existing_control (__main__.CryptSvcScope.test_deterministic_service_name_mapping_and_existing_control) ... ok
+test_diagnostic_context_cannot_authorize_a_different_handle (__main__.CryptSvcScope.test_diagnostic_context_cannot_authorize_a_different_handle) ... ok
+test_exact_directory_scope_no_prefix_normalisation_or_file_exception (__main__.CryptSvcScope.test_exact_directory_scope_no_prefix_normalisation_or_file_exception) ... ok
+test_fixed_root_service_writer_passes_only_synthetic_full_trust_chain (__main__.CryptSvcScope.test_fixed_root_service_writer_passes_only_synthetic_full_trust_chain) ... ok
+test_name_binding_is_rechecked_and_drift_refuses (__main__.CryptSvcScope.test_name_binding_is_rechecked_and_drift_refuses) ... ok
+test_native_name_zero_wrong_name_wrong_domain_or_overflow_refuses (__main__.CryptSvcScope.test_native_name_zero_wrong_name_wrong_domain_or_overflow_refuses) ... ok
+test_other_effective_writer_still_refuses_after_service_name_binding (__main__.CryptSvcScope.test_other_effective_writer_still_refuses_after_service_name_binding) ... ok
+test_primary_native_mapping_cancellation_object_is_preserved (__main__.CryptSvcScope.test_primary_native_mapping_cancellation_object_is_preserved) ... ok
+test_service_is_never_added_as_owner (__main__.CryptSvcScope.test_service_is_never_added_as_owner) ... ok
+test_service_writer_on_exe_catalog_file_subsystem_or_other_ancestor_refuses (__main__.CryptSvcScope.test_service_writer_on_exe_catalog_file_subsystem_or_other_ancestor_refuses) ... ok
+test_unchanged_trust_closure_and_diagnostic_source_pins (__main__.CryptSvcScope.test_unchanged_trust_closure_and_diagnostic_source_pins) ... ok
+test_wrong_held_identity_or_reparse_failure_prevents_lookup (__main__.CryptSvcScope.test_wrong_held_identity_or_reparse_failure_prevents_lookup) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.078s
+
+OK
