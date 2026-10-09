@@ -1,0 +1,137 @@
+{
+  "schema": "qf-exact-github-payload-readback-v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/windows-catalog-diagnostic-r4-20261009",
+  "payload_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+  "payload_tree": "1f8a45bb8056ab1c8124d16d413b40c88ed6d473",
+  "remote_ref_confirmed": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+  "files_matched": 15,
+  "total_size_bytes": 157371,
+  "all_exact_utf8_bytes_and_git_blob_ids": true,
+  "files": [
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/MIGRATION.md",
+      "size_bytes": 2488,
+      "sha256": "e4910e71f2db798ffcfbfb48b12e37ba3aa2f16eb3e17e77dfe92e830b013d6a",
+      "blob_sha": "b59fc97a3dd9f5a8ba01e1d7b2b1f297183cda2c",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3613,
+      "sha256": "9ad1cac315f4ed719d045e0a3bb1333dc064fff766bb6eb5a0e5c7f6fe39ebc0",
+      "blob_sha": "d30eb32d7f0648bf670a444dcc87e5273c5b97e0",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/evidence/TESTS_01.json",
+      "size_bytes": 693,
+      "sha256": "6089a644da0c3f583d047791e39519ad41091cbe73166a58c69aece0dc447eea",
+      "blob_sha": "83371122a9ebaa902d4aaf7e15cbe4d2fefbc99a",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/evidence/TESTS_01.txt",
+      "size_bytes": 3779,
+      "sha256": "19918c23823d8f8779df223ea3649df5a354c6ea2f3a1d517d00196abdf079af",
+      "blob_sha": "58ec5f24a09b364434e4d21b2864a50941320175",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/evidence/TESTS_02.json",
+      "size_bytes": 698,
+      "sha256": "06a96c48f89168cb51c5e69e91f0358da29a1b84d7de81413c5cdc1d25e6adff",
+      "blob_sha": "0b9e24dbe19d6e93fa1985b70a69f64bcfecdcac",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/evidence/TESTS_02.txt",
+      "size_bytes": 1208,
+      "sha256": "eb3755f8caef25922305a83dc8ec4265687d096c61dca338c5b1a43762fb27c0",
+      "blob_sha": "1964f7ca873da177f30cb5640733472be01abb11",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/evidence/VALIDATION.json",
+      "size_bytes": 1165,
+      "sha256": "700498a389fc3fb08b02fbdf7811053bb7b2c79c17393ef06e3b8819ff20a0f6",
+      "blob_sha": "846735acc3a15aed2ec56012a73405118b671c59",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "blob_sha": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/fixtures/catalog_path_r3.py",
+      "size_bytes": 540,
+      "sha256": "c659cef94d1617bffc7c29feafea1e22438d8f2f643bdce289e3e9f475e7908c",
+      "blob_sha": "c117688e161845f4814c04a64d1c9641ce8518be",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "blob_sha": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "blob_sha": "752fc26355bfac22d248c0084780040fee662a5f",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 30661,
+      "sha256": "0c6f48fb5375b8c9e08a14e180d1b1369f0f21df2ce884fc98e298285a838133",
+      "blob_sha": "ba063f66a08eca66ed75449cf0ee3b660cdf0b87",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "blob_sha": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "blob_sha": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/windows-catalog-diagnostic-r4-20261009/tests/test_path_observation.py",
+      "size_bytes": 5189,
+      "sha256": "6bb3bf3554bd5da9841f0d844a3662be1bc2a7e2e32534532dbba7f62ab836ea",
+      "blob_sha": "cd434571b5190a1f39edb1b9a2266cf415c3143b",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    }
+  ],
+  "custody_is_not_acceptance": true,
+  "production_execution": false
+}

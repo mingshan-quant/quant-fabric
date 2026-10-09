@@ -1,0 +1,137 @@
+{
+  "schema": "qf-exact-github-payload-readback-v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/governance-send-once-r6-20261009",
+  "payload_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+  "payload_tree": "1f8a45bb8056ab1c8124d16d413b40c88ed6d473",
+  "remote_ref_confirmed": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+  "files_matched": 15,
+  "total_size_bytes": 70832,
+  "all_exact_utf8_bytes_and_git_blob_ids": true,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r6-20261009/MIGRATION.md",
+      "size_bytes": 2440,
+      "sha256": "2afde0395aa6f5e80b7a67b7d2f8fa07fc0d06ff9ea85bed27847e6d23a68ba1",
+      "blob_sha": "cd758e2934efa313cd4bde5ade82ac6caee8fa22",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3918,
+      "sha256": "fdbc9b2f1185aafbdb456c70c42f4b1b4843ef559f0ac84d3bf5fe3acf242bdc",
+      "blob_sha": "6de3a1794cae6433b08b9052bd5d5ceabbafffb0",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/evidence/TESTS_01.json",
+      "size_bytes": 685,
+      "sha256": "4d3bf58c554725cfb4707a5108fc53b6242115549c4dd2f5f84821a6856f210f",
+      "blob_sha": "363707cd56c6ac31d4599b8fbfbb3e711b5e7602",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/evidence/TESTS_01.txt",
+      "size_bytes": 1255,
+      "sha256": "dd8ab510117b1e486a7263dc4e544b70089a5d29f1d94f40de6b10bde7cdaadb",
+      "blob_sha": "f4b5a630374648fe7ad1bdaff8d0b4cabb2f2433",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/evidence/VALIDATION.json",
+      "size_bytes": 956,
+      "sha256": "ea7b427d9bd55c43acd8fc40c38e83bea2166c847826b3caa1189a1833d43776",
+      "blob_sha": "6f41f2f228d0c4753c726bb0d5fa4f9ac5b27f05",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/fixtures/SOURCE.json",
+      "size_bytes": 681,
+      "sha256": "837296eacea6ed92efaa97e8cb3df527699f8662d4ef16ab6bd83575e96b25e7",
+      "blob_sha": "3ad2d886353df9fdbd327454cf57f479bdf9074a",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/fixtures/hermes_timeouts.py",
+      "size_bytes": 2037,
+      "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e",
+      "blob_sha": "71b1880c177b33f9dd4f118fc4f01976f5d88233",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/fixtures/stream_timeouts.py",
+      "size_bytes": 1324,
+      "sha256": "d3534dd6170052f26284b0ab6adc041936d7f14b8869981534a086f3f7237d38",
+      "blob_sha": "8b212d4405bca92d3214264d9fd5b467cc504a5f",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/fixtures/timeout_helpers_r5.py",
+      "size_bytes": 8173,
+      "sha256": "de47d6831e01c904b99810adb560d4d10e99f18ef18629c62e218e83ee66b54c",
+      "blob_sha": "adfb98b9d24f48e7547f2e62cd2afe068bbe6c03",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "blob_sha": "cb1867a2f8b9670c3cca5e226fbc4e02a0446adc",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/runtime/native_governance_once.py",
+      "size_bytes": 10314,
+      "sha256": "6fd0d5306c82cbbc2027024d7f0e81316188c71c2e2f1a1c82161bbb3a875b82",
+      "blob_sha": "0dc6ed2a870240c58aec336494e65dbb1063ac7c",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_sha": "902683c30676af95506e5296a21d97a4a256ba87",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+      "blob_sha": "0c39b37a6f62627feabaa721c6aed4758f15a8c4",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 7950,
+      "sha256": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+      "blob_sha": "f92fe6cfd4d7f1b0435c82ead23854f33dcd6321",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    },
+    {
+      "path": "evidence/governance-send-once-r6-20261009/tests/test_scalar_timeout.py",
+      "size_bytes": 3364,
+      "sha256": "94adb5601118dbfd18533778ac4b7645fe12755d9f1718d8d9911eeb9dfee15b",
+      "blob_sha": "22b38118fa6a593f276a000c9a78948892ce30a2",
+      "exact_utf8_bytes_matched": true,
+      "original_ref": "a9757137de9a5e7c42a36beabc5666a055f1457e"
+    }
+  ],
+  "custody_is_not_acceptance": true,
+  "production_execution": false
+}
