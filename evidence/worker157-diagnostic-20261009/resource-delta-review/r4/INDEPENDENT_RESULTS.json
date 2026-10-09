@@ -1,0 +1,100 @@
+{
+  "reviewed_utc": "2026-10-09T01:14:43.534715+00:00",
+  "cases": [
+    {
+      "name": "current_160_entry_held_before_sdk_and_reentry_preserves_terminal",
+      "passed": true,
+      "detail": "HELD_PEAK_RESERVATION_EXCEEDS_APPROVED_CAP"
+    },
+    {
+      "name": "fields_environment_and_rich_account_do_not_create_217_approval",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "mutated_owner_original_refused_by_exact_source_pin",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "hypothetical_higher_cap_still_lacks_frozen_send_qualification",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "legacy_or_current_session_fence_inspection-start.json",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "legacy_or_current_session_fence_native-start.json",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "legacy_or_current_session_fence_native-inspection-identity.json",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "legacy_or_current_session_fence_business-session-reservation.json",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "legacy_or_current_session_fence_inspection-native-identity.json",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "legacy_or_current_session_fence_execution-native-identity.json",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "concurrent_session_claim_has_one_winner_and_restart_no_refill",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "partial_reservation_fsync_failure_keeps_fence",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "current_160_final_reserve_refuses_without_physical_ticket",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "post_gate_unit_seam_reservation_once_unknown_restart_no_refill",
+      "passed": true,
+      "detail": "UNIT_GATE_DOUBLE_ONLY; no transport/SDK or authorization demonstrated"
+    },
+    {
+      "name": "old_physical_start_and_outbound_fence_execution_without_reset",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "original_expiry_and_binding_drift_fail_closed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "exit0_or_incomplete_provider_result_not_acceptance_or_refund",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "passed": 17,
+  "failed": 0,
+  "business_sdk_calls": 0,
+  "network_calls": 0,
+  "physical_provider_sends": 0,
+  "current_owner_cap_changed": false,
+  "real_future_qualification_written": false,
+  "httpx_available": false,
+  "transport_suite_rerun": false,
+  "note": "Lifecycle positive seam uses an in-memory gate double only, never a real approval."
+}

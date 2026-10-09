@@ -1,0 +1,21 @@
+{
+  "schema": "qf_onsite_repo_adoption_test_v1",
+  "recorded_at_bjt": "2026-10-09T09:08:56+08:00",
+  "source": "Main exec_command original outputs in original thread",
+  "runtime_source_same_as_published157": true,
+  "python": "Mac python3 -B",
+  "runs": [
+    {"suite": "test_signature_diagnostics.py", "tests": 8, "failures": 0, "errors": 0},
+    {"suite": "test_windows_private_maintenance.py", "tests": 25, "failures": 0, "errors": 0},
+    {"suite": "test_system_executable_custody.py", "tests": 14, "failures": 1, "errors": 0,
+     "failed_case": "test_ordinary_private_file_hardlink_still_refused",
+     "actual_error": "reparse_path_rejected", "expected_error": "hardlink_rejected",
+     "classification": "Mac default temporary directory resolves through alias; earlier protection rejects before hardlink check"},
+    {"suite": "test_system_executable_custody.py", "tests": 14, "failures": 0, "errors": 0,
+     "only_changed_condition": "TMPDIR=/private/tmp", "production_source_changed_for_test": false}
+  ],
+  "scope": "47 unique isolated tests; 14 repeated only to distinguish fixture path from runtime regression",
+  "native_windows_execution": false,
+  "model_calls": 0,
+  "formal_Hermes_acceptance": false
+}

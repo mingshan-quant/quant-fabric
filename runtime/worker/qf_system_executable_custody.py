@@ -7,6 +7,7 @@ Windows adapter requires actual onsite qualification; doubles are not that proof
 import ctypes as C
 from contextlib import ExitStack
 import hashlib
+import json
 import os
 from pathlib import PureWindowsPath
 import struct
@@ -68,6 +69,24 @@ def _api(lib, name, result, args):
     function = getattr(lib, name)
     function.restype, function.argtypes = result, args
     return function
+
+
+def trust_status(value):
+    """WinVerifyTrust returns a LONG, not an HRESULT; only zero succeeds."""
+    bits = int(value) & 0xffffffff
+    symbols = {0: "ERROR_SUCCESS", 0x800B0100: "TRUST_E_NOSIGNATURE",
+        0x800B0109: "CERT_E_UNTRUSTEDROOT", 0x80092013: "CRYPT_E_REVOCATION_OFFLINE"}
+    return {"long_signed": C.c_int32(bits).value, "hex_u32": f"0x{bits:08X}",
+        "symbol_hint": symbols.get(bits), "accepted": bits == 0}
+
+
+def _trust_call(verify, action, data):
+    # Supplementary thread-local last error is never the trust decision.
+    if hasattr(C, "set_last_error"):
+        C.set_last_error(0)
+    value = verify(None, action, C.byref(data))
+    last = C.get_last_error() if hasattr(C, "get_last_error") else None
+    return dict(trust_status(value), last_error_supplementary=last)
 
 
 class Native:
@@ -153,6 +172,19 @@ class Native:
         return digest.hexdigest(), total
 
     def signature(self, handle):
+        self.signature_evidence = diagnostic = {
+            "schema": "qf_offline_signature_diagnostic_v1", "fixed_path": PATH,
+            "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
+            "policy": {"ui": 2, "revoke": 1, "choice": 1, "flags": 0x3080,
+                "network_revocation": False, "catalog_evaluated": False},
+            "abi": {"pointer_bytes": C.sizeof(PTR), "long_bytes": C.sizeof(C.c_int32),
+                "wchar_bytes": C.sizeof(C.c_wchar), "trust_file_bytes": C.sizeof(TrustFile),
+                "trust_data_bytes": C.sizeof(TrustData),
+                "trust_file_offsets": {n: getattr(TrustFile, n).offset for n, _ in TrustFile._fields_},
+                "trust_data_offsets": {n: getattr(TrustData, n).offset for n, _ in TrustData._fields_}},
+            "verify": None, "close": None, "state_present_after_verify": None,
+            "signer_error_u32": None, "publisher_allowed": None,
+            "verify_exception_type": None, "close_exception_type": None}
         verify = _api(self.trust, "WinVerifyTrust", C.c_int32, [PTR, PTR, C.POINTER(TrustData)])
         provider = _api(self.trust, "WTHelperProvDataFromStateData", PTR, [PTR])
         signer = _api(self.trust, "WTHelperGetProvSignerFromChain", C.POINTER(ProviderSigner), [PTR, U32, C.c_int, U32])
@@ -162,19 +194,39 @@ class Native:
         data = TrustData()
         data.size, data.ui, data.revoke, data.choice = C.sizeof(data), 2, 1, 1
         data.file, data.action, data.flags = C.cast(C.pointer(file), PTR), 1, 0x1000 | 0x2000 | 0x80
+        primary = None
         try:
-            need(verify(None, action, C.byref(data)) == 0, "offline_signature_rejected")
+            try:
+                diagnostic["verify"] = _trust_call(verify, action, data)
+            except BaseException as exc:
+                diagnostic["verify_exception_type"] = type(exc).__name__
+                raise
+            finally:
+                diagnostic["state_present_after_verify"] = bool(data.state)
+            need(diagnostic["verify"]["accepted"], "offline_signature_rejected")
             p = provider(data.state)
             need(p, "signer_unavailable")
             s = signer(p, 0, False, 0)
+            if s:
+                diagnostic["signer_error_u32"] = int(s.contents.error)
             need(s and s.contents.error == 0 and 1 <= s.contents.count <= 32 and s.contents.chain, "signer_unavailable")
             text = C.create_unicode_buffer(256)
             length = name(s.contents.chain.contents.cert, 4, 0, None, text, 256)
-            need(1 < length <= 256 and text.value in ("Microsoft Windows", "Microsoft Corporation"), "publisher_rejected")
+            diagnostic["publisher_allowed"] = bool(1 < length <= 256 and text.value in ("Microsoft Windows", "Microsoft Corporation"))
+            need(diagnostic["publisher_allowed"], "publisher_rejected")
             return text.value
+        except BaseException as exc:
+            primary = exc
+            raise
         finally:
             data.action = 2
-            need(verify(None, action, C.byref(data)) == 0, "signature_cleanup_failed")
+            try:
+                diagnostic["close"] = _trust_call(verify, action, data)
+                need(diagnostic["close"]["accepted"], "signature_cleanup_failed")
+            except BaseException as exc:
+                diagnostic["close_exception_type"] = type(exc).__name__
+                if primary is None:
+                    raise
 
 
 class PowerShellCustody:
@@ -182,12 +234,18 @@ class PowerShellCustody:
         need(str(path) == PATH, "fixed_path_required")
         self.deadline, self.stack, self.records = deadline, ExitStack(), []
         self.cleanup_errors = []
+        self.evidence = {"identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+            "fixed_path_only": True, "fixed_path": PATH, "sha256": None,
+            "content_read": False, "content_read_attempted": False,
+            "signature": "NOT_VERIFIED", "signature_diagnostic": None,
+            "held_file_identity": None, "acl_sha256": None,
+            "handles_closed": None, "cleanup_errors": self.cleanup_errors}
 
     def _close_handle(self, handle):
         try:
             if not self.native.close(handle):
                 self.cleanup_errors.append("handle_close_failed")
-        except Exception:
+        except BaseException:
             self.cleanup_errors.append("handle_close_unknown")
 
     def __enter__(self):
@@ -204,19 +262,29 @@ class PowerShellCustody:
                 acl = None if p == PureWindowsPath(PureWindowsPath(PATH).anchor) else self.native.acl(handle)
                 self.records.append((handle, path, directory, identity, acl))
             handle = self.records[-1][0]
+            self.evidence["held_file_identity"] = self.records[-1][3]
+            self.evidence["acl_sha256"] = hashlib.sha256(json.dumps(
+                self.records[-1][4], separators=(",", ":"), allow_nan=False).encode()).hexdigest()
             publisher = self.native.signature(handle)
+            self.evidence["content_read_attempted"] = True
             self.sha256, size = self.native.digest(handle, self.deadline)
+            self.evidence["content_read"] = True
             need(size == self.records[-1][3][3], "read_size_mismatch")
             self.check()
-            self.evidence = {"identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
+            self.evidence.update({"identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
                 "sha256": self.sha256, "bytes": size, "link_count": self.records[-1][3][4],
+                "content_read": True,
                 "publisher": publisher, "signature": "CACHED_AUTHENTICODE_VALID",
                 "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
                 "acl_policy": "TRUSTED_SYSTEM_WRITERS_ONLY", "fixed_path_only": True,
-                "handles_closed": None, "cleanup_errors": self.cleanup_errors}
+                "handles_closed": None, "cleanup_errors": self.cleanup_errors})
+            self.evidence["signature_diagnostic"] = getattr(self.native, "signature_evidence", None)
             return self
-        except BaseException:
+        except BaseException as exc:
+            self.evidence["signature_diagnostic"] = getattr(getattr(self, "native", None), "signature_evidence", None)
             self.stack.close()
+            self.evidence["handles_closed"] = not self.cleanup_errors
+            exc.system_executable_diagnostics = self.evidence
             raise
 
     def check(self):

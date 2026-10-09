@@ -1,0 +1,99 @@
+{
+  "schema": "independent_fixed004_collector_r2_delta_review_v1",
+  "verdict": "QUALIFIED_FIXED004_READONLY_COLLECTOR_R2",
+  "qualified_at_utc": "2026-10-09T01:15:58.684737+00:00",
+  "reviewer_thread_id": "01a11dcf-f121-79f2-8166-215268873800",
+  "source_or_build_author": false,
+  "collector_source_sha256": "f94a78c54758ea2201e074c3ea20ed201f79a01f570eaf356b645d2df35c197d",
+  "collector_source_bytes": 8818,
+  "collector_index_sha256": "58009f289c932841b72317769fe185b3bd90524cc3661165164918a07045b141",
+  "common_sha256": "074b9dd33399ba6589f6e137ed9468b8c45391f340b70359cc7778a208d78a3c",
+  "runner_sha256": "52d437bb86c88366c0732aadd39b8ef68a2ff8dc07d5010af0d5aa2ff819ec12",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004",
+  "contract": "qf-windows-private-preflight-20261009-v4",
+  "blocking_findings": [],
+  "closed_r1_finding": "P2 read before count/remaining-byte limit; qualified only in exact R2, original R1 remains unqualified",
+  "original_r1_sha256": "56f2569ab7b9abda432622ec17285416326b2b1977c74dd33301fdb773406d9f",
+  "verification": {
+    "schema": "independent_collector_r2_delta_fixture_v1",
+    "started_utc": "2026-10-09T01:14:26.563991+00:00",
+    "completed_utc": "2026-10-09T01:14:26.679162+00:00",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "all_selected_assertions_pass": true,
+    "counters": {
+      "17_unique_256KiB_reports": {
+        "r1_reads": 17,
+        "r1_bytes": 4456448,
+        "r2_reads": 16,
+        "r2_bytes": 4194304,
+        "last_error": "small_report_budget_exceeded"
+      }
+    },
+    "input_hashes_unchanged": true,
+    "audit": {
+      "outside_write_attempts": [],
+      "forbidden_runtime_attempts": []
+    },
+    "package_review_sha256_unchanged": "4647d053795c36fcc3739d531e0e7457fee049eaa13b6f6b22fe8bb154c1b7c5",
+    "input_runner_review_sha256_unchanged": "12ee9e45fac3ec6490558c766da70fcd061bf9859f3ea7dbeedaf2dd448d9146",
+    "actual_collection_or_ingestion_or_ssh_or_network": false,
+    "package_or_runner_retest": false,
+    "Windows_native_qualification": "NOT_RUN"
+  },
+  "scope": "Fixed004 readonly collector R1-to-R2 pre-read count and remaining-byte bound delta, preserved original read-only reconciliation and raw LONG evidence",
+  "limits": {
+    "report_content_reads_max": 16,
+    "report_content_bytes_max": 4194304,
+    "per_report_bytes_max": 2097152,
+    "caps_increased": false,
+    "negative_items_may_be_reported_without_content_read": true
+  },
+  "package_review_sha256": "4647d053795c36fcc3739d531e0e7457fee049eaa13b6f6b22fe8bb154c1b7c5",
+  "input_runner_review_sha256": "12ee9e45fac3ec6490558c766da70fcd061bf9859f3ea7dbeedaf2dd448d9146",
+  "earlier_verdict_original_bytes_modified": false,
+  "retest_whole_worker_or_runner": false,
+  "actual_collection_executed": false,
+  "native_windows_qualification": "NOT_RUN",
+  "private_channel_qualified": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "research_or_trading_authorized": false,
+  "model_calls": 0,
+  "task_dispatches": 0,
+  "production_writes": 0,
+  "conditions": [
+    "Main verify exact source/index/common and original004 ingest intent bindings before onsite use; use R2 filename, preserve old R1.",
+    "Unknown invocation is read-only reconciliation only, never a retry or new task.",
+    "Existing same-range capture is preserved, not relabeled as a new R2 observation.",
+    "Native004 task terminal and internal preflight/Windows qualifications require actual original receipts; no future completion or economic claim."
+  ],
+  "evidence": {
+    "COLLECTOR_R2_REVIEW.md": {
+      "bytes": 3665,
+      "sha256": "467d76753ea60c4552ddd936854510b17d03115241944d1cf35d5b8c9c4c0a96"
+    },
+    "review_collector_r2.py": {
+      "bytes": 5257,
+      "sha256": "c5eccfe86e5fe999bdd0db23cf6ab7a5c169f00bd78c760791ed128a157bad22"
+    },
+    "collector-r2-test-summary.json": {
+      "bytes": 946,
+      "sha256": "e2b35d6807cd50cb120189d425495c788e9f9a563f45a89b3235f168cd1dbcf5"
+    },
+    "collector-r2-input-manifest.json": {
+      "bytes": 4314,
+      "sha256": "05a886d5ba36819f8a887f9b7bb3158231340395d01fded5f1d06c0bf737b937"
+    },
+    "collector-r2-input-postcheck.json": {
+      "bytes": 2764,
+      "sha256": "35f9f9f903159f3d58f57cf20bd29f21fb016246dab1a3ed25549c7e95891580"
+    },
+    "collector-r2-unit-output.txt": {
+      "bytes": 1519,
+      "sha256": "bed3d025ddeb81ad824def77d97b8d274eadd5e96be724aaa352de62a89b41e0"
+    }
+  }
+}

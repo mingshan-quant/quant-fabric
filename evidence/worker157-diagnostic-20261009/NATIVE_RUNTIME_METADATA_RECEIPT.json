@@ -1,0 +1,18 @@
+{
+  "scope": "Read-only runtime metadata, no AIAgent initialized",
+  "recorded_at_bjt": "2026-10-09T09:01:45+08:00",
+  "observation_window_bjt": ["2026-10-09T08:57:44+08:00", "2026-10-09T09:01:45+08:00"],
+  "observed_at_exact": null,
+  "clock_precision": "bounded by actual clock reads; remote metadata command did not emit a timestamp",
+  "machine": "cloud-hub-01",
+  "entry": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+  "resolved_interpreter": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+  "python": "3.11.15",
+  "sqlite": "3.53.1",
+  "distributions": {"openai": "2.24.0", "httpx": "0.28.1", "python-dotenv": "1.2.2"},
+  "command_mode": "python -I -B; sys + importlib.metadata + sqlite3 only",
+  "native_session_created": false,
+  "model_api_calls": 0,
+  "paid_governance_qualification": false,
+  "production_switch": false
+}

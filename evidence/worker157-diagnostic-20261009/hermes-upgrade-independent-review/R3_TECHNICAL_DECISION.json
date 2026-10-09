@@ -1,0 +1,23 @@
+{
+  "schema": "qf_scoped_independent_technical_review_v1",
+  "revision": "R3",
+  "fixed_manifest_sha256": "b45d73ba94c8ba3e1a31d29dee13d359e7ebc00d42dfb7bef657ec7c8c641d0d",
+  "verdict": "SCOPED_TECHNICAL_GO",
+  "scope": [
+    "REVIEW_R2 N1 completed restore later generation",
+    "REVIEW_R2 N2 empty restore initialization recovery",
+    "direct internal directory alias identity delta"
+  ],
+  "tests": 14,
+  "failures": 0,
+  "errors": 0,
+  "source_drift": false,
+  "production_approved": false,
+  "actual_service_recovery_verified": false,
+  "representative_native_migration_verified": false,
+  "implementation_participation": false,
+  "review": "REVIEW_R3.md",
+  "results": "R3_INDEPENDENT_RESULTS.json",
+  "next_responsible": "Main existing maintenance and integration responsibility",
+  "direct_subagent_send_performed": false
+}

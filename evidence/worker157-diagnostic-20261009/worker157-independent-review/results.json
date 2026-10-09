@@ -1,0 +1,118 @@
+{
+  "schema": "worker157_limited_independent_review_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "package_sha256": "a3090a23edf50207a1c7e39822386c9b14ffd2a6fe0f413f97964370a797f58e",
+  "manifest_sha256": "f6d13a818e2501ed1310ebc7df32b61cafa12e85374c9c194edf329394c1b977",
+  "publisher_sha256": "828b57501b3d6ef7abefebe31315a053e5fa03f247ed81c446c2db683e9ffc9a",
+  "source_hash": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "reviewer": {
+    "thread_id": "01a11dcf-f121-79f2-8166-215268873800",
+    "role": "independent fixed157 source/package/publisher delta reviewer",
+    "source_or_build_author": false
+  },
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "source_pins": {
+    "local_worker_client.py": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42",
+    "qf_system_executable_custody.py": "1c552c292501da0de22b442829e04fdf8e6a17974ed5caea4ee27bb468d372cc",
+    "qf_windows_private_maintenance.py": "fb11d9b4f3b351f0ae91229e7971e2c85039175d9d487f10a1f2fc4dfe2e0721",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "completed_utc": "2026-10-09T01:03:10.489120+00:00",
+  "scope": "Exact157 fixed private004/v4 read-only diagnostic candidate; snapshot003 preserved and not redispatched; cooperative publisher locks/hash preimage/manifest-last",
+  "scope_is_native_candidate_technical_only_not_native_test_pass": true,
+  "verification": {
+    "package_members": 72,
+    "preserved156_members": 69,
+    "changed_members": 3,
+    "added_members": 0,
+    "started_utc": "2026-10-09T01:01:04.637937+00:00",
+    "finished_utc": "2026-10-09T01:01:05.316467+00:00",
+    "unit_tests": 47,
+    "typed_dispatch_cases": 11,
+    "runtime_negative_cases": 7,
+    "publisher_isolated_cases": 27,
+    "all_selected_assertions_pass": true,
+    "input_hashes_unchanged": true,
+    "audit": {
+      "outside_write_attempts": [],
+      "forbidden_runtime_attempts": []
+    },
+    "native_Windows_qualification": "NOT_RUN",
+    "real_publisher_executed": false,
+    "ingestion_executed": false,
+    "model_calls": 0,
+    "task_dispatches": 0,
+    "reviewer_thread_id": "01a11dcf-f121-79f2-8166-215268873800",
+    "pins": {
+      "package_sha256": "a3090a23edf50207a1c7e39822386c9b14ffd2a6fe0f413f97964370a797f58e",
+      "manifest_sha256": "f6d13a818e2501ed1310ebc7df32b61cafa12e85374c9c194edf329394c1b977",
+      "publisher_sha256": "828b57501b3d6ef7abefebe31315a053e5fa03f247ed81c446c2db683e9ffc9a",
+      "source_hash": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42"
+    }
+  },
+  "formal_Hermes_acceptance": false,
+  "Hermes_signed": false,
+  "Registry_signed_or_consumed": false,
+  "source_edits": false,
+  "production_execution": false,
+  "published": false,
+  "native_Windows_qualification": "NOT_RUN",
+  "private_channel_qualified": false,
+  "new_economic_results": 0,
+  "new_model_calls": 0,
+  "maintenance004_technical_intake_attestation_is_separate": true,
+  "runner_collector_acceptance_is_separate_followup_not_package_blocker": true,
+  "limits": [
+    "Main must recheck original remote preimage/fresh idle156/source/generation/locks at actual publication; reviewer did not SSH.",
+    "Cooperative two-lock hash comparison only, not atomic CAS against noncooperating actors or power-loss durability.",
+    "Named receipt or final manifest receipt failure needs exact original transaction reconciliation; no blind retries.",
+    "Windows native cached signature/ACL/SYSTEM/Job and actual004 claim/result remain NOT_RUN.",
+    "No model, resource grant, research acceptance, trading authorization or economic result."
+  ],
+  "evidence": {
+    "run_review.py": {
+      "sha256": "7643259713ad8cc980988250b5df648ce1cd46eb2c60a0c38b834398ab215709",
+      "bytes": 21512
+    },
+    "test-summary.json": {
+      "sha256": "0bb5398d848e871300c8b60bb65e2fb57f1a6ce06066b53f1aab6b779f412974",
+      "bytes": 984
+    },
+    "input-manifest.json": {
+      "sha256": "5b5f11df22013847916c987d3611586e7b1357d4328ee1ae445af999574c8f26",
+      "bytes": 11654
+    },
+    "input-postcheck.json": {
+      "sha256": "81f05aade4fa845605071de726b8f12e4aaef804f9b77728b63cdaba36c973cf",
+      "bytes": 7604
+    },
+    "package-comparison.json": {
+      "sha256": "e8dc86ae58342a4fc8f1148911ef3452852c9c7e3497249b48546f2b06e8a298",
+      "bytes": 655
+    },
+    "unit-output.txt": {
+      "sha256": "5153e67eb7a6d5a3d5b29950ca95ba68fce75bf67039231717c881c6fc00bf19",
+      "bytes": 8262
+    },
+    "unit-summary.json": {
+      "sha256": "23ec98b8c7278fdd819ddd09c41f213ecbf6cd2a74f97186244b91af2d38ef37",
+      "bytes": 48
+    },
+    "typed-cases.json": {
+      "sha256": "2b521b3e1d26c36dd04490a8ac9fc8ec10df0fb64bd88bf485dc8f7183066deb",
+      "bytes": 1720
+    },
+    "publisher-cases.json": {
+      "sha256": "4d5042a12d5c41387fdf96e4b180ea56964c8606d465decbf229da14709bc3e9",
+      "bytes": 212813
+    },
+    "REVIEW.md": {
+      "sha256": "3ac0a821a6170e05ca3b3ba00a63ff6cfafec1c9c3398a6cafd296d94296a91f",
+      "bytes": 5895
+    }
+  }
+}

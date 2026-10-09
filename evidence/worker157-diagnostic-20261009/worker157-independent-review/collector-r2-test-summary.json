@@ -1,0 +1,28 @@
+{
+  "schema": "independent_collector_r2_delta_fixture_v1",
+  "started_utc": "2026-10-09T01:14:26.563991+00:00",
+  "completed_utc": "2026-10-09T01:14:26.679162+00:00",
+  "tests": 13,
+  "failures": 0,
+  "errors": 0,
+  "all_selected_assertions_pass": true,
+  "counters": {
+    "17_unique_256KiB_reports": {
+      "r1_reads": 17,
+      "r1_bytes": 4456448,
+      "r2_reads": 16,
+      "r2_bytes": 4194304,
+      "last_error": "small_report_budget_exceeded"
+    }
+  },
+  "input_hashes_unchanged": true,
+  "audit": {
+    "outside_write_attempts": [],
+    "forbidden_runtime_attempts": []
+  },
+  "package_review_sha256_unchanged": "4647d053795c36fcc3739d531e0e7457fee049eaa13b6f6b22fe8bb154c1b7c5",
+  "input_runner_review_sha256_unchanged": "12ee9e45fac3ec6490558c766da70fcd061bf9859f3ea7dbeedaf2dd448d9146",
+  "actual_collection_or_ingestion_or_ssh_or_network": false,
+  "package_or_runner_retest": false,
+  "Windows_native_qualification": "NOT_RUN"
+}

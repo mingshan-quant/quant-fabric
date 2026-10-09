@@ -27,8 +27,8 @@ import qf_harness_maintenance as guarded
 from qf_process_scope import ProcessScope
 import qf_system_executable_custody as system_executable
 
-CONTRACT = "qf-windows-private-preflight-20261009-v3"
-TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003"
+CONTRACT = "qf-windows-private-preflight-20261009-v4"
+TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004"
 WORK = Path(r"C:\quant-fabric\workers\local-01\work")
 POWERSHELL = Path(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe")
 TS_EXE = r"C:\Program Files\Tailscale\tailscale.exe"
@@ -365,6 +365,9 @@ def _execute_query(deadline, evidence):
             evidence["system_executable_custody"] = executable.evidence
             return _execute_query_held(deadline, evidence, executable)
     except Exception as exc:
+        diagnostic = getattr(exc, "system_executable_diagnostics", None)
+        if isinstance(diagnostic, dict):
+            evidence["system_executable_custody"] = diagnostic
         record = evidence.setdefault("query_run", {"executable": str(POWERSHELL),
             "pid": None, "started_at_utc": None, "validation": {
                 "query_process_started": False, "content_validation_complete": False}})

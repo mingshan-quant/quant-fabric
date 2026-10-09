@@ -1,0 +1,97 @@
+{
+  "schema": "independent_maintenance_ingestion157_technical_qualification_v1",
+  "verdict": "QUALIFIED_EXACT157_SINGLE_READONLY004_INPUT_VIA_ORIGINAL_BOOTSTRAP",
+  "qualified_at_utc": "2026-10-09T01:12:34.677011+00:00",
+  "reviewer_thread_id": "01a11dcf-f121-79f2-8166-215268873800",
+  "signature_kind": "Limited input/runner technical attestation bound by actual file SHA256; no Hermes/Registry signature",
+  "entry": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+  "root": "/opt/quant-fabric",
+  "pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "approved_input_sha256": {
+    "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004.json": "eb57e425144f73e3e89728a2940e1cf63e3586859c0a989bc3ef3593f3ef61e2"
+  },
+  "inputs": [
+    {
+      "name": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004.json",
+      "bytes": 472,
+      "sha256": "eb57e425144f73e3e89728a2940e1cf63e3586859c0a989bc3ef3593f3ef61e2",
+      "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004",
+      "contract": "qf-windows-private-preflight-20261009-v4",
+      "payload": {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004",
+        "task_type": "worker_system_observability",
+        "target_node": "local-01",
+        "priority": 30,
+        "require_worker_version": "1.1.23.157",
+        "params": {
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v4",
+          "read_only": true,
+          "no_model_call": true,
+          "research_only": true,
+          "trading_forbidden": true,
+          "live_forbidden": true,
+          "deploy_forbidden": true
+        }
+      }
+    }
+  ],
+  "worker_package_sha256": "a3090a23edf50207a1c7e39822386c9b14ffd2a6fe0f413f97964370a797f58e",
+  "worker_manifest_sha256": "f6d13a818e2501ed1310ebc7df32b61cafa12e85374c9c194edf329394c1b977",
+  "worker_source_sha256": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42",
+  "package_review_sha256": "4647d053795c36fcc3739d531e0e7457fee049eaa13b6f6b22fe8bb154c1b7c5",
+  "blocking_findings": [],
+  "blocking_findings_scope": "Exact004 input and fixed runner only; collector R1 defect is separate and remains blocked",
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "research_or_trading_authorized": false,
+  "current_authority_basis": {
+    "direct_owner_request": "Exact004 read-only diagnostic intake and independent runner scope this turn; not research",
+    "adopted_mandate_sha256": "7cca8de1784a13ca52836a9672c6e7810083c5c7afc7352e395192450750eeb6",
+    "old156_003_qualification_reused_as004_authority": false
+  },
+  "owner_source_pin_only": true,
+  "owner_schema_payload_allowlist": false,
+  "original_gates_static_verified": true,
+  "local_pinned_original_dedup_capacity_loop_fixture_cases": 8,
+  "exact_input_negative_cases": 13,
+  "current_remote_verified": [],
+  "current_remote_status": "Not checked by this reviewer; Main original live gates must verify and may refuse",
+  "runner_scope_qualified": true,
+  "runner_sha256": "52d437bb86c88366c0732aadd39b8ef68a2ff8dc07d5010af0d5aa2ff819ec12",
+  "common_sha256": "074b9dd33399ba6589f6e137ed9468b8c45391f340b70359cc7778a208d78a3c",
+  "runner_scope": "Fixed Hub original bootstrap single dryrun and single same-identity ingest; intent persistence and no retry on unknown",
+  "collector_r1_qualified": false,
+  "collector_r1_sha256": "56f2569ab7b9abda432622ec17285416326b2b1977c74dd33301fdb773406d9f",
+  "collector_blocker": "P2 pre-read report-count and remaining-byte guards absent; separate from exact input/runner eligibility",
+  "collector_r2_qualification": "NOT_REVIEWED_PENDING_FIXED_ADDENDUM",
+  "conditions": [
+    "Main copy exact original attestation bytes by SHA into worker157/review/maintenance-ingestion-157.json; no text rewriting or synthesized pass.",
+    "Main rechecks original bootstrap/owner/scope/CLI pins and real canonical/fresh idle157 package/source/generation; all original gates may refuse.",
+    "Use only this exact004 input; snapshot003 not included and old003 terminal/fee/UNKNOWN records preserved.",
+    "No direct CLI, alternate owner, protect-hot, grant, model, research or signature-protection bypass.",
+    "Dryrun and ingest only through unchanged fixed runner; existing intent, skipped or unknown outcome forbids retry/redispatch.",
+    "Collector R1 is not accepted for results. Main uses only separately qualified fixed collector R2 when available; do not delay lawful diagnostic intake because collector is pending.",
+    "Input/runner technical qualification does not prove actual ingestion/claim/result, Windows signature/channel qualification or formal research acceptance."
+  ],
+  "bootstrap_executed": false,
+  "dryrun_executed": false,
+  "ingestion_executed": false,
+  "ledger_write": false,
+  "production_write": false,
+  "model_calls": 0,
+  "external_message_or_notification": false,
+  "evidence": {
+    "report": "MAINTENANCE004.md",
+    "summary": "004-test-summary.json",
+    "negative": "004-negative-cases.json",
+    "inputs": "004-input-manifest.json",
+    "postcheck": "004-input-postcheck.json",
+    "collector_reproducer": "004-budget-reproducer.json"
+  }
+}

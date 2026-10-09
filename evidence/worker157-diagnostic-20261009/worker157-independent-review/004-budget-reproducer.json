@@ -1,0 +1,11 @@
+{
+  "case": "17_unique_256KiB_reports",
+  "declared_max_report_reads": 16,
+  "declared_total_read_budget_bytes": 4194304,
+  "actual_read_calls": 17,
+  "actual_bytes_returned_by_reader": 4456448,
+  "report_items": 17,
+  "last_readback": "UNAVAILABLE_OR_MISMATCH",
+  "last_error": "small_report_budget_exceeded",
+  "fixture_only": true
+}

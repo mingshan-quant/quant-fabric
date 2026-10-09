@@ -1,0 +1,41 @@
+{
+  "schema": "qf_worker157_candidate_v1",
+  "phase": "BUILT_NOT_REVIEWED_NOT_PUBLISHED",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "a3090a23edf50207a1c7e39822386c9b14ffd2a6fe0f413f97964370a797f58e",
+  "manifest_sha256": "f6d13a818e2501ed1310ebc7df32b61cafa12e85374c9c194edf329394c1b977",
+  "publisher_sha256": "828b57501b3d6ef7abefebe31315a053e5fa03f247ed81c446c2db683e9ffc9a",
+  "source_hash": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42",
+  "baseline_package_sha256": "4449d99773bf3053fca0c52e5dcad30cf05a0561f8894244090b305def52b41d",
+  "baseline_manifest_sha256": "dad7cd0551df43dd7409fe8c597000362d4b1ef9d54a825786ff61fcf4b019bb",
+  "baseline_publisher_sha256": "609ad4052ec71493c258249d0f175d83a074e10e0d905363886c1f69dc1f32de",
+  "cloud_metadata_commit": "aa8503434c285cd9eddc09ecf7cec4f324af9daa",
+  "cloud_payload_commit": "94774aa73f5d640bf8eb246d9e78ea206644cb93",
+  "cloud_manifest_sha256": "6bf2de23a6f83261cc6b40f9bc1df6257597f22b603dd5de844a2e695bab2891",
+  "source_pins": {
+    "local_worker_client.py": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42",
+    "qf_system_executable_custody.py": "1c552c292501da0de22b442829e04fdf8e6a17974ed5caea4ee27bb468d372cc",
+    "qf_windows_private_maintenance.py": "fb11d9b4f3b351f0ae91229e7971e2c85039175d9d487f10a1f2fc4dfe2e0721",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "files": 72,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "added": [],
+  "preserved_files": 69,
+  "payload": {
+    "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-004.json",
+    "sha256": "eb57e425144f73e3e89728a2940e1cf63e3586859c0a989bc3ef3593f3ef61e2"
+  },
+  "snapshot003_preserved_no_new_payload": true,
+  "old003_failure_preserved": true,
+  "model_calls": 0,
+  "economic_results": 0,
+  "formal_acceptance": false,
+  "native_qualification": "NOT_RUN",
+  "production_modified": false,
+  "publication_executed": false
+}

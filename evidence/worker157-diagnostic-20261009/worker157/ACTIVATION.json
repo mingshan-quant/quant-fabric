@@ -1,0 +1,22 @@
+{
+  "observed_utc": "2026-10-09T01:07:18.883851+00:00",
+  "observed_bjt": "2026-10-09T09:07:18.883851+08:00",
+  "source": "Hub 14_ledgers/latest_node_state.json workers.local-01, existing SSH443 read",
+  "worker": {
+    "timestamp": "2026-10-09T01:07:09.731443+00:00",
+    "worker_version": "1.1.23.157",
+    "runtime_source_hash": "29420fa931ba3ce470771567e26ec030019efc4ec15668f101681276f102da42",
+    "package_hash": "a3090a23edf50207a1c7e39822386c9b14ffd2a6fe0f413f97964370a797f58e",
+    "runtime_instance_id": "9cda48e8d3254ee9b1c4f593d64ae362",
+    "current_task": "",
+    "current_claim_id": "",
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 13360
+  },
+  "main_manual_worker_restart": false,
+  "publication": "publication.json",
+  "publisher_review_sha256": "4647d053795c36fcc3739d531e0e7457fee049eaa13b6f6b22fe8bb154c1b7c5",
+  "private004_dispatched_at_this_observation": false,
+  "research_runtime_switch": false,
+  "economic_results": 0
+}

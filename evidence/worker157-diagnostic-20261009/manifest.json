@@ -1,0 +1,170 @@
+{
+  "schema": "qf_maintenance_increment_v1",
+  "created_at_utc": "2026-10-09T01:20:57.176814+00:00",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "prior_git_commit": "b62d1d86cdd63b70e4ffef3ad41fed0c588a14af",
+  "scope": "Worker157 publication/native004 failure diagnosis and applicable independent receipts",
+  "files": [
+    {
+      "path": "worker157/build.json",
+      "bytes": 2115,
+      "sha256": "288a304bef64cc20b083ca53c0419ea241cacb452bf65b6b400236bea5467f19"
+    },
+    {
+      "path": "worker157/publication.json",
+      "bytes": 837,
+      "sha256": "497957810d0dcd4ffa390e119f0d2ac4900fa65571b8fd238d3ac32d37b2e3fa"
+    },
+    {
+      "path": "worker157/ACTIVATION.json",
+      "bytes": 973,
+      "sha256": "0a8dda5f5ce6c0733c87e96bc7ac2cfb3e634e992af3f88d90b2f19d7a3b39b0"
+    },
+    {
+      "path": "worker157/REPO_TEST_RECEIPT.json",
+      "bytes": 1222,
+      "sha256": "15924a535a0d74fcdb00fdfa209f2d872e92d36c8fef28efdb5be1bb3be06806"
+    },
+    {
+      "path": "worker157/ingest-004.intent.json",
+      "bytes": 1772,
+      "sha256": "0bb4c4d4fac9a03996307e652c3c7956d0e666e20b5825bc8854b83e944e64a2"
+    },
+    {
+      "path": "worker157/ingest-004.result.json",
+      "bytes": 4883,
+      "sha256": "4bd9830c3572ccb38a64f1d449a03bab1b332fa0ed9c1896439247078d14cc3d"
+    },
+    {
+      "path": "worker157/dryrun-004.result.json",
+      "bytes": 4118,
+      "sha256": "c4317b5f626a9f491d816c1005962b4e95be4118901ace1be9b729edc9aba93e"
+    },
+    {
+      "path": "worker157/NATIVE004-6551-6555.json",
+      "bytes": 60547,
+      "sha256": "39691f977c6cef5cf471b89903d5a05fa0f68144f2cf72eb7e0206f70edf234a"
+    },
+    {
+      "path": "worker157/maintenance004_common.py",
+      "bytes": 6902,
+      "sha256": "074b9dd33399ba6589f6e137ed9468b8c45391f340b70359cc7778a208d78a3c"
+    },
+    {
+      "path": "worker157/run_maintenance004.py",
+      "bytes": 7485,
+      "sha256": "52d437bb86c88366c0732aadd39b8ef68a2ff8dc07d5010af0d5aa2ff819ec12"
+    },
+    {
+      "path": "worker157/collect_maintenance004_r2.py",
+      "bytes": 8818,
+      "sha256": "f94a78c54758ea2201e074c3ea20ed201f79a01f570eaf356b645d2df35c197d"
+    },
+    {
+      "path": "worker157/test_collector_r2.py",
+      "bytes": 10168,
+      "sha256": "32e8a23b78ef77fb29a6fe89f7848da250cb58ee361ad7c30e1772dda98a636e"
+    },
+    {
+      "path": "worker157/COLLECTOR_R2_RETURN.md",
+      "bytes": 3222,
+      "sha256": "7584e9a09594b868238bf556a0dbde380a7e7738d6d686fe8896d68a2793fbb9"
+    },
+    {
+      "path": "worker157-independent-review/results.json",
+      "bytes": 5236,
+      "sha256": "4647d053795c36fcc3739d531e0e7457fee049eaa13b6f6b22fe8bb154c1b7c5"
+    },
+    {
+      "path": "worker157-independent-review/REVIEW.md",
+      "bytes": 5895,
+      "sha256": "3ac0a821a6170e05ca3b3ba00a63ff6cfafec1c9c3398a6cafd296d94296a91f"
+    },
+    {
+      "path": "worker157-independent-review/maintenance-ingestion-004.json",
+      "bytes": 5498,
+      "sha256": "12ee9e45fac3ec6490558c766da70fcd061bf9859f3ea7dbeedaf2dd448d9146"
+    },
+    {
+      "path": "worker157-independent-review/invocation004-review.json",
+      "bytes": 1718,
+      "sha256": "e4860c286dd250d66542bb3f3997bfe1171bc9176a0ac0057bce3eadd6c06841"
+    },
+    {
+      "path": "worker157-independent-review/collector-r2-review.json",
+      "bytes": 4484,
+      "sha256": "82a68d05520cb247d283e81d542ed5c59563f38d51ea4b6a1635f837498d3b99"
+    },
+    {
+      "path": "worker157-independent-review/004-budget-reproducer.json",
+      "bytes": 336,
+      "sha256": "231f1b15b79d73513d080225b3a97aba48cc4f76b3f1601a53bb3ca5da03a332"
+    },
+    {
+      "path": "worker157-independent-review/collector-r2-test-summary.json",
+      "bytes": 946,
+      "sha256": "e2b35d6807cd50cb120189d425495c788e9f9a563f45a89b3235f168cd1dbcf5"
+    },
+    {
+      "path": "resource-delta-review/r4/REPORT.md",
+      "bytes": 6482,
+      "sha256": "344e1a4e59556521f13c41e7df903b1b51bf90539075254876e41da9a594c7c4"
+    },
+    {
+      "path": "resource-delta-review/r4/INDEPENDENT_RESULTS.json",
+      "bytes": 2776,
+      "sha256": "0c5e8ebc79b67a7e8b8620f626a20e2ba63025d1971fdf59c6cdb42e852737b7"
+    },
+    {
+      "path": "NATIVE_RUNTIME_METADATA_RECEIPT.json",
+      "bytes": 909,
+      "sha256": "97bc7b8fcb93896cf44319ddb2e73aec4e070740900996b0dfd0542610dcb491"
+    },
+    {
+      "path": "hermes-upgrade-independent-review/R3_TECHNICAL_DECISION.json",
+      "bytes": 835,
+      "sha256": "dd760124bcae5a227524f93e93538924993596b61767853d9d4cd40cb16d73ec"
+    },
+    {
+      "path": "hermes-upgrade-independent-review/RETAINED_DATA_REVIEW.md",
+      "bytes": 4472,
+      "sha256": "74ca3a774614c95e904c3f80a4c2c37142f4c9a99a676fbfefaf022861ab4a1b"
+    },
+    {
+      "path": "hermes-upgrade-candidate/evidence/representative/terminal-result.json",
+      "bytes": 11678,
+      "sha256": "f44f5d40b9ff5220818ed4f422835896c3eb7a6ad2810eab9ee0c5df9d3553af"
+    },
+    {
+      "path": "hermes-upgrade-candidate/evidence/representative/append-restore-result.json",
+      "bytes": 1734,
+      "sha256": "393db6990e4c63296aa1f8e8ea09b2c7db9ea6030da2dd4ed761882b1435fed8"
+    },
+    {
+      "path": "hermes-upgrade-candidate/evidence/switch-preparation/r23-expanded-reclaimed.json",
+      "bytes": 4485,
+      "sha256": "96667a0ef54788afa4fca36d6f49d325a21dd678d3f4c50aa1c116de5bef734e"
+    },
+    {
+      "path": "hermes-upgrade-candidate/ACCEPTANCE_PROVENANCE_CORRECTION.md",
+      "bytes": 978,
+      "sha256": "30ca2b6e9f6e16ae31812824e92b9b9206075404fe711a89ee4371d9d37ab216"
+    }
+  ],
+  "native004": {
+    "commit_range": [
+      6551,
+      6555
+    ],
+    "first_cause": "TRUST_E_NOSIGNATURE",
+    "query_started": false,
+    "private_channel_qualified": false
+  },
+  "paid_governance_requests": 0,
+  "new_economic_results": 0,
+  "owner_cap_cny": "1.60",
+  "higher_cap_approved": false,
+  "Hermes_production_version": "0.21.5",
+  "research_runtime_switch": false,
+  "not_formal_Hermes_acceptance": true
+}

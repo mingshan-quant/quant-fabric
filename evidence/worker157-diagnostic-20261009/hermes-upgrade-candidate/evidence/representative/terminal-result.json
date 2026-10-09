@@ -1,0 +1,402 @@
+{
+  "started_epoch": 1791506347.9714818,
+  "scope": "existing R23 retained fixture only",
+  "decoded_again": false,
+  "copied_database": false,
+  "explicit_migration_invoked": false,
+  "live_db_opened": false,
+  "checks": {
+    "relation_sessions": {
+      "scope": "SELECT count(*) FROM \"sessions\" AS child WHERE child.\"parent_session_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"sessions\" AS parent WHERE parent.\"id\"=child.\"parent_session_id\")",
+      "budget_seconds": 10.0,
+      "passed": true,
+      "completed": true,
+      "result_rows": 1,
+      "seconds": 0.00328142597572878,
+      "vm_steps_at_least": 0,
+      "io": {
+        "rchar": 16494,
+        "wchar": 0,
+        "syscr": 6,
+        "syscw": 0,
+        "read_bytes": 57344,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "progress_samples": []
+    },
+    "relation_messages": {
+      "scope": "SELECT count(*) FROM \"messages\" AS child WHERE child.\"session_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"sessions\" AS parent WHERE parent.\"id\"=child.\"session_id\")",
+      "budget_seconds": 10.0,
+      "passed": true,
+      "completed": true,
+      "result_rows": 1,
+      "seconds": 0.15583298398996703,
+      "vm_steps_at_least": 1030000,
+      "io": {
+        "rchar": 4006000,
+        "wchar": 0,
+        "syscr": 980,
+        "syscw": 0,
+        "read_bytes": 4341760,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "progress_samples": []
+    },
+    "relation_session_model_usage": {
+      "scope": "SELECT count(*) FROM \"session_model_usage\" AS child WHERE child.\"session_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"sessions\" AS parent WHERE parent.\"id\"=child.\"session_id\")",
+      "budget_seconds": 10.0,
+      "passed": true,
+      "completed": true,
+      "result_rows": 1,
+      "seconds": 0.005385120020946488,
+      "vm_steps_at_least": 10000,
+      "io": {
+        "rchar": 69749,
+        "wchar": 0,
+        "syscr": 19,
+        "syscw": 0,
+        "read_bytes": 135168,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "progress_samples": []
+    },
+    "relation_hosted_room_events": {
+      "scope": "SELECT count(*) FROM \"hosted_room_events\" AS child WHERE child.\"room_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"hosted_rooms\" AS parent WHERE parent.\"room_id\"=child.\"room_id\")",
+      "budget_seconds": 10.0,
+      "passed": true,
+      "completed": true,
+      "result_rows": 1,
+      "seconds": 0.0008260070171672851,
+      "vm_steps_at_least": 0,
+      "io": {
+        "rchar": 4213,
+        "wchar": 0,
+        "syscr": 3,
+        "syscw": 0,
+        "read_bytes": 4096,
+        "write_bytes": 0,
+        "cancelled_write_bytes": 0
+      },
+      "progress_samples": []
+    },
+    "native_all_foreign_keys": {
+      "scope": "PRAGMA foreign_key_check",
+      "budget_seconds": 120.0,
+      "passed": true,
+      "completed": true,
+      "result_rows": 0,
+      "seconds": 14.234122134017525,
+      "vm_steps_at_least": 480000,
+      "io": {
+        "rchar": 175266034,
+        "wchar": 10747,
+        "syscr": 43263,
+        "syscw": 30,
+        "read_bytes": 400093184,
+        "write_bytes": 8192,
+        "cancelled_write_bytes": 0
+      },
+      "progress_samples": [
+        {
+          "seconds": 5.155186774994945,
+          "vm_steps_at_least": 210000,
+          "io": {
+            "rchar": 78766305,
+            "wchar": 1730,
+            "syscr": 19399,
+            "syscw": 10,
+            "read_bytes": 213581824,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 10.812391971005127,
+          "vm_steps_at_least": 430000,
+          "io": {
+            "rchar": 155621007,
+            "wchar": 6582,
+            "syscr": 38348,
+            "syscw": 22,
+            "read_bytes": 375427072,
+            "write_bytes": 4096,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        }
+      ]
+    },
+    "native_whole_integrity": {
+      "scope": "PRAGMA integrity_check(1)",
+      "budget_seconds": 180.0,
+      "passed": true,
+      "completed": true,
+      "result_rows": 1,
+      "seconds": 123.59433265498956,
+      "vm_steps_at_least": 13590000,
+      "io": {
+        "rchar": 3860566222,
+        "wchar": 105986,
+        "syscr": 946693,
+        "syscw": 261,
+        "read_bytes": 1398530048,
+        "write_bytes": 122880,
+        "cancelled_write_bytes": 0
+      },
+      "progress_samples": [
+        {
+          "seconds": 8.262518358998932,
+          "vm_steps_at_least": 30000,
+          "io": {
+            "rchar": 155869899,
+            "wchar": 2941,
+            "syscr": 38340,
+            "syscw": 17,
+            "read_bytes": 210124800,
+            "write_bytes": 0,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 19.642322692991,
+          "vm_steps_at_least": 50000,
+          "io": {
+            "rchar": 435027435,
+            "wchar": 10967,
+            "syscr": 106863,
+            "syscw": 40,
+            "read_bytes": 346210304,
+            "write_bytes": 8192,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 41.69857073199819,
+          "vm_steps_at_least": 60000,
+          "io": {
+            "rchar": 663012244,
+            "wchar": 22802,
+            "syscr": 163260,
+            "syscw": 85,
+            "read_bytes": 528961536,
+            "write_bytes": 16384,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 56.33171895399573,
+          "vm_steps_at_least": 70000,
+          "io": {
+            "rchar": 780984440,
+            "wchar": 32045,
+            "syscr": 192548,
+            "syscw": 115,
+            "read_bytes": 645885952,
+            "write_bytes": 24576,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 61.92679401798523,
+          "vm_steps_at_least": 80000,
+          "io": {
+            "rchar": 825570864,
+            "wchar": 38175,
+            "syscr": 203619,
+            "syscw": 127,
+            "read_bytes": 689315840,
+            "write_bytes": 32768,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 67.69515744398814,
+          "vm_steps_at_least": 90000,
+          "io": {
+            "rchar": 866644173,
+            "wchar": 44478,
+            "syscr": 213849,
+            "syscw": 140,
+            "read_bytes": 735354880,
+            "write_bytes": 40960,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 72.94804956699954,
+          "vm_steps_at_least": 110000,
+          "io": {
+            "rchar": 948658637,
+            "wchar": 50435,
+            "syscr": 234041,
+            "syscw": 151,
+            "read_bytes": 820854784,
+            "write_bytes": 49152,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 80.1354841440043,
+          "vm_steps_at_least": 150000,
+          "io": {
+            "rchar": 1112640250,
+            "wchar": 57258,
+            "syscr": 274328,
+            "syscw": 167,
+            "read_bytes": 988643328,
+            "write_bytes": 57344,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 87.03696613200009,
+          "vm_steps_at_least": 170000,
+          "io": {
+            "rchar": 1194683019,
+            "wchar": 63735,
+            "syscr": 294577,
+            "syscw": 181,
+            "read_bytes": 1064927232,
+            "write_bytes": 65536,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 92.92866490301094,
+          "vm_steps_at_least": 190000,
+          "io": {
+            "rchar": 1276716342,
+            "wchar": 70041,
+            "syscr": 314807,
+            "syscw": 194,
+            "read_bytes": 1138012160,
+            "write_bytes": 73728,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 99.79933883700869,
+          "vm_steps_at_least": 610000,
+          "io": {
+            "rchar": 1390066075,
+            "wchar": 76693,
+            "syscr": 342716,
+            "syscw": 209,
+            "read_bytes": 1218039808,
+            "write_bytes": 81920,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 104.8013571340125,
+          "vm_steps_at_least": 4420000,
+          "io": {
+            "rchar": 1729387242,
+            "wchar": 82653,
+            "syscr": 425739,
+            "syscw": 220,
+            "read_bytes": 1260589056,
+            "write_bytes": 90112,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 109.80239483100013,
+          "vm_steps_at_least": 8380000,
+          "io": {
+            "rchar": 1999567907,
+            "wchar": 88614,
+            "syscr": 491879,
+            "syscw": 231,
+            "read_bytes": 1357664256,
+            "write_bytes": 98304,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 114.88102619399433,
+          "vm_steps_at_least": 11680000,
+          "io": {
+            "rchar": 2227109232,
+            "wchar": 94576,
+            "syscr": 547612,
+            "syscw": 242,
+            "read_bytes": 1381814272,
+            "write_bytes": 106496,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        },
+        {
+          "seconds": 119.88782269498915,
+          "vm_steps_at_least": 13260000,
+          "io": {
+            "rchar": 3399102054,
+            "wchar": 100540,
+            "syscr": 833912,
+            "syscw": 253,
+            "read_bytes": 1398448128,
+            "write_bytes": 114688,
+            "cancelled_write_bytes": 0
+          },
+          "rss_max_kib": 89496
+        }
+      ]
+    }
+  },
+  "passed": false,
+  "sqlite": "3.53.1",
+  "prior_migration_outcome": "prior probe reached post-native-open validation; schema31 observed; prior timings not durably emitted",
+  "qualification_rule": "all native FK and whole-database integrity checks plus original-column rows, native append and old-native recovery required",
+  "schema_version": 31,
+  "declared_foreign_key_count": 4,
+  "original_column_rows": {
+    "sessions": {
+      "rows": 1423,
+      "sha256": "21ddf10b47db03640938a77f59975d4d3d24b0bc8a73f7a7e4fc1be1b70eb451"
+    },
+    "messages": {
+      "rows": 93995,
+      "sha256": "207a8a2f88186df0d8a9010bed7218b9a605d37110698fc971aa4479afb5a1f3"
+    }
+  },
+  "row_verification_seconds": 16.03909119099262,
+  "all_original_rows_preserved": true,
+  "candidate_native_reopen_returned": true,
+  "sampled_metrics": {
+    "allocated_peak_bytes": 2707587072,
+    "rss_peak_combined_kib": 114616,
+    "samples": 307
+  },
+  "seconds": 155.49113735600258,
+  "io": {
+    "rchar": 4811736312,
+    "wchar": 305826,
+    "syscr": 1187401,
+    "syscw": 391,
+    "read_bytes": 1842728960,
+    "write_bytes": 335872,
+    "cancelled_write_bytes": 4096
+  },
+  "rss_max_kib": 123084,
+  "child_rss_max_kib": 114452,
+  "allocated_after_bytes": 2707664896,
+  "network_calls": 0
+}

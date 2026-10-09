@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "full_checks_repeated": false,
+  "decoded_again": false,
+  "database_copied": false,
+  "prior_exit_reason": "SystemExit from native lazy PM selection: no committed dependency environment for fixture HOME",
+  "prior_terminal_sha256": "f44f5d40b9ff5220818ed4f422835896c3eb7a6ad2810eab9ee0c5df9d3553af",
+  "steps": [
+    {
+      "native_reopen_append_readback": true,
+      "seconds": 1.9467823060113005
+    },
+    {
+      "restore_sha256": "8480806267c1e9a7b4979fdccb1a1c1ac5c899d07464d9bc8eb403b35ec66c74",
+      "mode": "zero-copy generation rename; descendant retained"
+    }
+  ],
+  "fixture_PM_binding": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/representative-r23/working/installs/f6f3f8b09786d752 -> /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/installs/f6f3f8b09786d752",
+  "prior_partial_session_exists": true,
+  "old_native_recovery": {
+    "old_native_read": true,
+    "append_absent": true,
+    "original_rows": {
+      "sessions": {
+        "rows": 1423,
+        "sha256": "21ddf10b47db03640938a77f59975d4d3d24b0bc8a73f7a7e4fc1be1b70eb451"
+      },
+      "messages": {
+        "rows": 93995,
+        "sha256": "207a8a2f88186df0d8a9010bed7218b9a605d37110698fc971aa4479afb5a1f3"
+      }
+    },
+    "schema": 30
+  },
+  "seconds": 35.71093607202056,
+  "io": "rchar: 3964135054\nwchar: 533418250\nsyscr: 643718\nsyscw: 183169\nread_bytes: 1406889984\nwrite_bytes: 218959872\ncancelled_write_bytes: 266240\n",
+  "maxrss_kib": 74416,
+  "child_maxrss_kib": 74416,
+  "allocated_after_bytes": 2707603456
+}

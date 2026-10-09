@@ -1,0 +1,66 @@
+{
+  "main_acceptance": "User accepted full terminal and append-restore originals; no production approval",
+  "before": {
+    "utc": "2026-10-09T00:57:13.825613+00:00",
+    "allocated_by_path": {
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/launcher-borrow-home": 65536,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final": 1897316352,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/revisions": 237568,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/runs": 2641920,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/google-source": 77824,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/representative-r23": 2707607552,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate": 4608266240
+    },
+    "df": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/vda3      105285210112 39537373184 61238427648  40% /",
+    "df_used_bytes": 39536975872,
+    "df_available_bytes": 61238824960
+  },
+  "removed": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/representative-r23/descendant-preserved-terminal",
+      "allocated": 1355345920,
+      "db_metadata": {
+        "inode": 3031946,
+        "device": 64771,
+        "bytes": 1355268096,
+        "mtime_ns": 1791506785142589962
+      }
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/representative-r23/restored-old-generation-terminal",
+      "allocated": 1352171520,
+      "db_metadata": {
+        "inode": 3031937,
+        "device": 64771,
+        "bytes": 1352105984,
+        "mtime_ns": 1791506805969365648
+      }
+    }
+  ],
+  "original_gzip": {
+    "inode": 1467340,
+    "device": 64771,
+    "bytes": 354573306,
+    "mtime_ns": 1790468948033245121
+  },
+  "original_receipts_retained": true,
+  "after": {
+    "utc": "2026-10-09T00:57:19.058501+00:00",
+    "allocated_by_path": {
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/launcher-borrow-home": 65536,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final": 1897316352,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/revisions": 237568,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/runs": 2641920,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/native-r3-fixture": 376832,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/google-source": 77824,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/representative-r23": 90112,
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate": 1901133824
+    },
+    "df": "Filesystem        1B-blocks        Used   Available Use% Mounted on\n/dev/vda3      105285210112 36829859840 63945940992  37% /",
+    "df_used_bytes": 36829859840,
+    "df_available_bytes": 63945940992
+  },
+  "own_net_reclaimed_bytes": 2707132416,
+  "df_used_reduction_bytes": 2707116032,
+  "service_unchanged": "MainPID=6384\nNRestarts=0\nActiveState=active\nSubState=running"
+}
