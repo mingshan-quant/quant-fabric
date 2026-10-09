@@ -1,0 +1,58 @@
+{
+  "schema": "qf_source24_first_transport_qualification_definition_v1",
+  "status": "UNSIGNED_REVIEW_DEFINITION_NOT_RUNTIME_ACCEPTANCE",
+  "source_scope": {
+    "research_development_supply.py": {
+      "path": "candidate/research_development_supply.py",
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "size_bytes": 85268
+    },
+    "research_material_projection.py": {
+      "path": "candidate/research_material_projection.py",
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "size_bytes": 62670
+    },
+    "research_supply_migration.py": {
+      "path": "candidate/research_supply_migration.py",
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "size_bytes": 56059
+    }
+  },
+  "builders": {
+    "historical_parent_epoch": "research_supply_migration.historical_parent_source_epoch_definition(previous_ref, previous_wrapper, parent_source_pins)",
+    "first_transport": "research_supply_migration.first_transport_scope_definition(policy_ref, policy, base_ref, base_wrapper, replacement_descriptors, candidate_pins, projection_ref, initial_ref, worker_qualification_ref)"
+  },
+  "inputs": {
+    "previous_ref": "actual immutable path/sha256 to the accepted v4 wrapper; never rewrite it",
+    "parent_source_pins": "exactly prior R4 supply55c22 and publicationf573; all other Source24 pins unchanged",
+    "base_wrapper": "new separately qualified two-source parent epoch wrapper; its previous_transport points to original v4",
+    "candidate_pins": "exactly three candidate names/hashes from SOURCE_INDEX",
+    "policy_ref": "actual NOT-ISSUED preparation becomes a real new policy only through Main original governance",
+    "replacement_descriptors": "same original execution semantics; exact pinned Source24 subsets may remain CURRENT20",
+    "projection_ref": "actual frozen complete source projection containing every row/physical provenance/hash",
+    "initial_ref": "actual initial-material descriptor; no request001 rewrite",
+    "worker_qualification_ref": "hash-bound metadata from actual current manifest and exact normalized identity/profile; no guessed manifest fields"
+  },
+  "phases": [
+    {
+      "phase": "construct/review",
+      "requires_future_self_receipt": false,
+      "permitted": "pure immutable scope definitions and offline tests"
+    },
+    {
+      "phase": "accept",
+      "requires": "distinct real applicable original signer/Registry acceptance for parent epoch and v5; current Root/authority; no reuse of old scope signature"
+    },
+    {
+      "phase": "runtime",
+      "requires": "separate SOURCE24_FIRST_INITIAL_TRANSPORT_RUNTIME_V1 acceptance and held deployment/no-dispatch proof bound to exact four launchers and all current Source24 pins"
+    }
+  ],
+  "scope24_preserved": true,
+  "current20_not_renamed_scope24": true,
+  "migration_acceptance_is_runtime_acceptance": false,
+  "old_request_bytes_or_economics_modified": false,
+  "synthetic_receipts_in_tests_only": true,
+  "economic_authorization_granted": false,
+  "production_execution": false
+}

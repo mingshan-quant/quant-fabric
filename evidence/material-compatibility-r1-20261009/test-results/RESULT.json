@@ -1,0 +1,15 @@
+{
+  "command": [
+    "python",
+    "-I",
+    "-B",
+    "tests/test_material_compatibility.py"
+  ],
+  "exit_code": 0,
+  "tests": 21,
+  "seconds": 0.6360443979501724,
+  "Provider_calls": 0,
+  "production_writes": 0,
+  "synthetic_receipt_branches_only": true,
+  "old_suites_rerun": false
+}

@@ -1,0 +1,27 @@
+{
+  "Provider_calls": 0,
+  "full_request_evidence": null,
+  "grant_issued": false,
+  "new_economic_results": 0,
+  "observed_utc": "2026-10-09T12:52:43.630725+00:00",
+  "old_profile_matches_frozen_worker163_guard": true,
+  "policy_enabled": false,
+  "preflight_failures": [
+    {
+      "boundary": "actual_initial_worker_gate",
+      "reason": "material_projection:initial_worker"
+    },
+    {
+      "boundary": "complete_request_transport_only",
+      "reason": "material_projection:prompt_resource_or_utf16_bound:utf8=31216/27000:argv_utf16=34353/30000"
+    }
+  ],
+  "production_changed": false,
+  "real_worker_identity": {
+    "manifest_identity_hash": "0838e3182e0a6b3b65c3d477307b0253bcc2b95498e573cfba1d72f13849c08b",
+    "package_hash": "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81",
+    "source_hash": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+    "version": "1.1.23.163"
+  },
+  "state": "PREPARATION_PREFLIGHT_NOT_REGISTERED_OR_AUTHENTICATED_REQUEST"
+}

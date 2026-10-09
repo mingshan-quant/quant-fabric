@@ -1,0 +1,63 @@
+{
+  "schema": "qf_source24_first_transport_source_index_v1",
+  "source_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "candidate": {
+    "research_development_supply.py": {
+      "path": "candidate/research_development_supply.py",
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "size_bytes": 85268
+    },
+    "research_material_projection.py": {
+      "path": "candidate/research_material_projection.py",
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "size_bytes": 62670
+    },
+    "research_supply_migration.py": {
+      "path": "candidate/research_supply_migration.py",
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "size_bytes": 56059
+    }
+  },
+  "baselines": {
+    "research_material_projection.py": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+    "research_supply_migration.py": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+    "historical_parent_supply_r4": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+    "historical_publication_r2": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f"
+  },
+  "original_counterexample": {
+    "commit": "7f3a31bb2473a2470e11ac78729cc15edfb4d998",
+    "namespace": "evidence/material-request-preflight-20261009",
+    "manifest_sha256": "c807623327e9c1e3f4630c2561a9090fc44c6579617b76b68d5b305dfb19a1b2"
+  },
+  "source24": {
+    "count": 24,
+    "first_transport_changed_names": [
+      "research_development_supply.py",
+      "research_material_projection.py",
+      "research_supply_migration.py"
+    ],
+    "parent_epoch_changed_names": [
+      "research_development_publication.py",
+      "research_development_supply.py"
+    ],
+    "epoch_order": [
+      "unchanged accepted v4",
+      "separately accepted historical-parent source epoch",
+      "separately accepted first-initial-transport v5",
+      "independently accepted held runtime interface"
+    ]
+  },
+  "untested": [
+    "Real signed new epoch/v5/runtime receipts",
+    "Current Root/Registry authority and installation CAS",
+    "Fresh actual policy/context/profile and current launcher hashes",
+    "Real Hub no-dispatch full interface replay"
+  ],
+  "runtime": {
+    "python": "3.12.14",
+    "provider_calls": 0,
+    "production_writes": 0,
+    "routing": "NOT_EXPOSED"
+  },
+  "production_replay": "NOT_RUN_NO_ACCEPTED_V4_SCOPE"
+}
