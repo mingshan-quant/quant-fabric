@@ -1,0 +1,257 @@
+{
+  "purpose": "Local unsigned evidence integrity index, not approval or Registry",
+  "source_unchanged": true,
+  "raw_output_hashes_verified": true,
+  "files": [
+    {
+      "path": "HANDOFF_MAIN.json",
+      "size_bytes": 2486,
+      "sha256": "29b1e8d8e28d8677cb167dddee2cb4e73d15de9def4b146fa3fb20c15706f467"
+    },
+    {
+      "path": "REVIEW.txt",
+      "size_bytes": 8461,
+      "sha256": "916159b3f9164be6b6ebe9e37869db46f1745266026dd9cb4ded1ba85dac3308"
+    },
+    {
+      "path": "config-exclusion-reproduction.json",
+      "size_bytes": 8155,
+      "sha256": "4b410ab7c75468358daaa12465c8626b1ca890d063e42c5b95a9dbba39e7a3b6"
+    },
+    {
+      "path": "execution-receipts.json",
+      "size_bytes": 4722,
+      "sha256": "f80acbb0c689e2f89d8a522bd81546a17d08951a5ccbcfcb7cee75c23bad3a84"
+    },
+    {
+      "path": "followup-receipts.json",
+      "size_bytes": 1631,
+      "sha256": "f7b29f98b4e8995b8b97ea147e832b4caaee3e3bdc3f998bd3a091716cce2e17"
+    },
+    {
+      "path": "independent_tests.py",
+      "size_bytes": 7169,
+      "sha256": "bd467f65da3bb53cc64d0932c031035dedbe5793ce41fa95bc1226a00463a92e"
+    },
+    {
+      "path": "input-verification.json",
+      "size_bytes": 4677,
+      "sha256": "dc7b65ecaca1aea06e38cfe494965583e531b3108a55e9a09d08e5a8e0852ccd"
+    },
+    {
+      "path": "pins-and-dependencies.json",
+      "size_bytes": 5487,
+      "sha256": "736e6b2ae4a0639f9e1083f623117316112a3af0add8440110bbdf21b9bbbd25"
+    },
+    {
+      "path": "python-3.13.3/canonical-config-raw-collection.json",
+      "size_bytes": 40016,
+      "sha256": "ab103995b0654efe2f9a61ee85b401c0e672618bf6b383f558d9ed8d09f11db7"
+    },
+    {
+      "path": "python-3.13.3/canonical-config-synthetic-input.yml",
+      "size_bytes": 117,
+      "sha256": "43501b59d2423c550af7ce553827a212e13f76c2d092e6a93ee621781c7a32df"
+    },
+    {
+      "path": "python-3.13.3/indentless-config-raw-collection.json",
+      "size_bytes": 40129,
+      "sha256": "79b9f3fc27dc607e165e83b67bb25af87d15130e91925e5621590a4e9474177f"
+    },
+    {
+      "path": "python-3.13.3/indentless-config-synthetic-input.yml",
+      "size_bytes": 97,
+      "sha256": "c73167356d0545aca84e0195635a62b93f8dfeead5e1a0cbc45a989720f06f23"
+    },
+    {
+      "path": "python-3.13.3/independent-8.stderr.txt",
+      "size_bytes": 88758,
+      "sha256": "7496129023cc077005d30dceb30558bfefd6f4e705b21a708fc1e6e2ef231b7d"
+    },
+    {
+      "path": "python-3.13.3/independent-8.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.13.3/main-return-0.json",
+      "size_bytes": 27404,
+      "sha256": "5e8dcfee30f7bbb3c823aea319979cb50872b7148c0d3f765c9282010174be6d"
+    },
+    {
+      "path": "python-3.13.3/main-return-2.json",
+      "size_bytes": 169,
+      "sha256": "ef1ab580b0e460f2f9199a60651acc9acbe06424f763a8e2a10600c768ee514c"
+    },
+    {
+      "path": "python-3.13.3/main-return-corrected.stderr.txt",
+      "size_bytes": 209,
+      "sha256": "415434e2082999f9e966947a3baec652c7e8b71fc53085727e5557c432d620ef"
+    },
+    {
+      "path": "python-3.13.3/main-return-corrected.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.13.3/original-16.stderr.txt",
+      "size_bytes": 1751,
+      "sha256": "a668240675c33db77027ef6070f67e86b70c1dc3e48dd8ebef3c1b80616d4d4d"
+    },
+    {
+      "path": "python-3.13.3/original-16.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.13.3/platform-gate.stderr.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.13.3/platform-gate.stdout.txt",
+      "size_bytes": 82,
+      "sha256": "0555741fd3ff97c6f84333cd4bcd1f05405eacd3f22edf6952b3567146266869"
+    },
+    {
+      "path": "python-3.13.3/quoted-config-raw-collection.json",
+      "size_bytes": 40073,
+      "sha256": "b76f2655cadebce0b6344c4ed8b7abe14c5a95ccc3f18a34050c5618025c46b5"
+    },
+    {
+      "path": "python-3.13.3/quoted-config-synthetic-input.yml",
+      "size_bytes": 119,
+      "sha256": "7d857a9326c3c054730d91a6d74b049c5e657a17b7fd34e791424501cf96e304"
+    },
+    {
+      "path": "python-3.13.3/spaced-config-raw-collection.json",
+      "size_bytes": 40073,
+      "sha256": "3f82441c9d885af752e89a1e598752175468f90911aae54054d795a34b2dcffe"
+    },
+    {
+      "path": "python-3.13.3/spaced-config-synthetic-input.yml",
+      "size_bytes": 118,
+      "sha256": "e3f0e53f375fffc829380f3ddb957c476688ccbcaac8bffbf1a10733115ba3d3"
+    },
+    {
+      "path": "python-3.9.6/canonical-config-raw-collection.json",
+      "size_bytes": 40016,
+      "sha256": "5b68b64d1af0015718b05f41fa345e2d13ebee910b36cdddb341b8a1dfa4f738"
+    },
+    {
+      "path": "python-3.9.6/canonical-config-synthetic-input.yml",
+      "size_bytes": 117,
+      "sha256": "43501b59d2423c550af7ce553827a212e13f76c2d092e6a93ee621781c7a32df"
+    },
+    {
+      "path": "python-3.9.6/indentless-config-raw-collection.json",
+      "size_bytes": 40129,
+      "sha256": "ba34da174578e360e561a02b0bfe47cd84ed8c1beb537a827864fc8c836a49ad"
+    },
+    {
+      "path": "python-3.9.6/indentless-config-synthetic-input.yml",
+      "size_bytes": 97,
+      "sha256": "c73167356d0545aca84e0195635a62b93f8dfeead5e1a0cbc45a989720f06f23"
+    },
+    {
+      "path": "python-3.9.6/independent-8.stderr.txt",
+      "size_bytes": 87043,
+      "sha256": "c447f1aa1e6943cb3e5d76f72a157e543d1ce66f019dc75463c560332204a9b2"
+    },
+    {
+      "path": "python-3.9.6/independent-8.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.9.6/main-return-0.json",
+      "size_bytes": 27404,
+      "sha256": "38fd94fdf72d19492fba895acbacf841a5c9bca3aed35c7167c7c7d854561148"
+    },
+    {
+      "path": "python-3.9.6/main-return-2.json",
+      "size_bytes": 169,
+      "sha256": "ef1ab580b0e460f2f9199a60651acc9acbe06424f763a8e2a10600c768ee514c"
+    },
+    {
+      "path": "python-3.9.6/main-return-corrected.stderr.txt",
+      "size_bytes": 168,
+      "sha256": "0657733f55910af3ab35c3e3114f24e57e8244be1223aa358a2e0064b4ad723c"
+    },
+    {
+      "path": "python-3.9.6/main-return-corrected.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.9.6/original-16.stderr.txt",
+      "size_bytes": 1117,
+      "sha256": "6afbe3089a4a0318d1a420a244712a08d617f2374dd831f06a4004a6a78473a6"
+    },
+    {
+      "path": "python-3.9.6/original-16.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.9.6/platform-gate.stderr.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "python-3.9.6/platform-gate.stdout.txt",
+      "size_bytes": 82,
+      "sha256": "0555741fd3ff97c6f84333cd4bcd1f05405eacd3f22edf6952b3567146266869"
+    },
+    {
+      "path": "python-3.9.6/quoted-config-raw-collection.json",
+      "size_bytes": 40073,
+      "sha256": "e62500601f1e7cead2c11fefae95ab5423c6e8baabf3bd4643a40362049130e3"
+    },
+    {
+      "path": "python-3.9.6/quoted-config-synthetic-input.yml",
+      "size_bytes": 119,
+      "sha256": "7d857a9326c3c054730d91a6d74b049c5e657a17b7fd34e791424501cf96e304"
+    },
+    {
+      "path": "python-3.9.6/spaced-config-raw-collection.json",
+      "size_bytes": 40073,
+      "sha256": "36c8492ccc917f317777a9a0cfe59e79d9efb68469350c25f280e61c8d16a655"
+    },
+    {
+      "path": "python-3.9.6/spaced-config-synthetic-input.yml",
+      "size_bytes": 118,
+      "sha256": "e3f0e53f375fffc829380f3ddb957c476688ccbcaac8bffbf1a10733115ba3d3"
+    },
+    {
+      "path": "run_review.py",
+      "size_bytes": 8162,
+      "sha256": "4e6def9eb976840274a92e4f5353f27f7f61b7856a169bc2a7cd550798d2e6b0"
+    },
+    {
+      "path": "source-preservation.json",
+      "size_bytes": 137,
+      "sha256": "6f2560df03150f93fc94e2c24d2634c9360697271ce7ee6e72ba43b6be5bd336"
+    },
+    {
+      "path": "sourcehash-after.json",
+      "size_bytes": 2817,
+      "sha256": "a96dbe702dfa9a69a1e338d802546b472f2277ab42e62a45c3cb08cf56e5e303"
+    },
+    {
+      "path": "sourcehash-before.json",
+      "size_bytes": 2817,
+      "sha256": "a96dbe702dfa9a69a1e338d802546b472f2277ab42e62a45c3cb08cf56e5e303"
+    },
+    {
+      "path": "sourcehash-final.json",
+      "size_bytes": 2817,
+      "sha256": "a96dbe702dfa9a69a1e338d802546b472f2277ab42e62a45c3cb08cf56e5e303"
+    },
+    {
+      "path": "verify_followup.py",
+      "size_bytes": 2899,
+      "sha256": "ac9f251e5d52f3b9d2cb632d357fccb51842eb4e1aebae118966cad3da7a6037"
+    }
+  ]
+}

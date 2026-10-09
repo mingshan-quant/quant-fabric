@@ -1,0 +1,7 @@
+- id: owner
+  config :
+    nested:
+      - id: SYNTHETIC_PRIVATE_VALUE
+        name: secret
+- id: next
+  name: public

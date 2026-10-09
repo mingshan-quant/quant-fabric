@@ -1,0 +1,6 @@
+- id: owner
+  config:
+  - id: SYNTHETIC_PRIVATE_VALUE
+    name: secret
+- id: next
+  name: public

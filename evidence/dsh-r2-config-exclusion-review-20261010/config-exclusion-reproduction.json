@@ -1,0 +1,304 @@
+[
+  {
+    "python": "3.13.3",
+    "case": "canonical-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "43501b59d2423c550af7ce553827a212e13f76c2d092e6a93ee621781c7a32df",
+      "size_bytes": 117,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {
+              "config": "PRESENT_VALUES_OMITTED"
+            }
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": false,
+    "output_bytes_compact": 25577,
+    "files_read": 42,
+    "read_bytes": 577860
+  },
+  {
+    "python": "3.13.3",
+    "case": "indentless-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "c73167356d0545aca84e0195635a62b93f8dfeead5e1a0cbc45a989720f06f23",
+      "size_bytes": 97,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {
+              "config": "PRESENT_VALUES_OMITTED"
+            }
+          },
+          {
+            "id": "SYNTHETIC_PRIVATE_VALUE",
+            "name": "secret",
+            "fields": {}
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": true,
+    "output_bytes_compact": 25636,
+    "files_read": 42,
+    "read_bytes": 577840
+  },
+  {
+    "python": "3.13.3",
+    "case": "quoted-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "7d857a9326c3c054730d91a6d74b049c5e657a17b7fd34e791424501cf96e304",
+      "size_bytes": 119,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {}
+          },
+          {
+            "id": "SYNTHETIC_PRIVATE_VALUE",
+            "name": "secret",
+            "fields": {}
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": true,
+    "output_bytes_compact": 25605,
+    "files_read": 42,
+    "read_bytes": 577862
+  },
+  {
+    "python": "3.13.3",
+    "case": "spaced-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "e3f0e53f375fffc829380f3ddb957c476688ccbcaac8bffbf1a10733115ba3d3",
+      "size_bytes": 118,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {}
+          },
+          {
+            "id": "SYNTHETIC_PRIVATE_VALUE",
+            "name": "secret",
+            "fields": {}
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": true,
+    "output_bytes_compact": 25605,
+    "files_read": 42,
+    "read_bytes": 577861
+  },
+  {
+    "python": "3.9.6",
+    "case": "canonical-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "43501b59d2423c550af7ce553827a212e13f76c2d092e6a93ee621781c7a32df",
+      "size_bytes": 117,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {
+              "config": "PRESENT_VALUES_OMITTED"
+            }
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": false,
+    "output_bytes_compact": 25577,
+    "files_read": 42,
+    "read_bytes": 577860
+  },
+  {
+    "python": "3.9.6",
+    "case": "indentless-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "c73167356d0545aca84e0195635a62b93f8dfeead5e1a0cbc45a989720f06f23",
+      "size_bytes": 97,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {
+              "config": "PRESENT_VALUES_OMITTED"
+            }
+          },
+          {
+            "id": "SYNTHETIC_PRIVATE_VALUE",
+            "name": "secret",
+            "fields": {}
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": true,
+    "output_bytes_compact": 25636,
+    "files_read": 42,
+    "read_bytes": 577840
+  },
+  {
+    "python": "3.9.6",
+    "case": "quoted-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "7d857a9326c3c054730d91a6d74b049c5e657a17b7fd34e791424501cf96e304",
+      "size_bytes": 119,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {}
+          },
+          {
+            "id": "SYNTHETIC_PRIVATE_VALUE",
+            "name": "secret",
+            "fields": {}
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": true,
+    "output_bytes_compact": 25605,
+    "files_read": 42,
+    "read_bytes": 577862
+  },
+  {
+    "python": "3.9.6",
+    "case": "spaced-config",
+    "status": "STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED",
+    "config_values_output": false,
+    "profile_patch": {
+      "sha256": "e3f0e53f375fffc829380f3ddb957c476688ccbcaac8bffbf1a10733115ba3d3",
+      "size_bytes": 118,
+      "shape": {
+        "basis": "STATIC_LEXICAL_NOT_COMPOSED",
+        "entries": [
+          {
+            "id": "owner",
+            "name": null,
+            "fields": {}
+          },
+          {
+            "id": "SYNTHETIC_PRIVATE_VALUE",
+            "name": "secret",
+            "fields": {}
+          },
+          {
+            "id": "next",
+            "name": "public",
+            "fields": {}
+          }
+        ],
+        "unevaluated_flag_expressions": 0,
+        "unsupported_shapes": false,
+        "config_values_output": false,
+        "effective_entries_qualified": false
+      }
+    },
+    "synthetic_value_leaked": true,
+    "output_bytes_compact": 25605,
+    "files_read": 42,
+    "read_bytes": 577861
+  }
+]

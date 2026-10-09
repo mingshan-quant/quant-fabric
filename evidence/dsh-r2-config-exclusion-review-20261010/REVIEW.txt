@@ -1,0 +1,145 @@
+INDEPENDENT REVIEW: ORIGINAL CLOUD STATIC DSH R2
+Date: 2026-10-10 (Asia/Shanghai)
+Verdict: HOLD_ORIGINAL_R2_NEXT_STATIC_COLLECTION_CONFIG_OUTPUT_LEAK
+
+FINDING
+
+[P1] Config data can escape the lexical exclusion into public entries.
+Source: ../cloud-dsh-rc2-selected-r2/runtime/worker/qf_dsh_rc2_profile_snapshot.py
+Relevant lines: 97-107 (exclusion and unconditional entry recognition), 127-128
+(false safety declaration), 214 (selected-profile caller), 240-242 (serialization).
+
+The exclusion recognizes only a literal, unquoted "config:" key. A quoted
+"config" key or whitespace before its colon leaves the exclusion inactive.
+The later "- id:" branch then treats nested config records as public entries
+at any indentation. The exclusion also ends at equal indentation, admitting
+an indentless sequence used as a config value. These are one root-cause family,
+not three separate findings.
+
+Minimal synthetic config-map reproduction:
+
+  - id: owner
+    "config":
+      nested:
+        - id: SYNTHETIC_PRIVATE_VALUE
+          name: secret
+  - id: next
+    name: public
+
+Actual unmodified collect() result on both tested interpreters:
+  status: STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED
+  first_failure: null
+  profile_patch.shape.entries includes id=SYNTHETIC_PRIVATE_VALUE, name=secret
+  config_values_output: false (both top-level and patch shape)
+  unsupported_shapes: false
+
+The same result occurs for "config :" and the indentless sequence variant.
+Canonical "config:" with deeper indentation is excluded correctly. All values
+are synthetic; no actual credentials or environment files were accessed.
+The leaked results are only 25605-25636 compact JSON bytes, well below the
+131072-byte output cap, so that cap cannot prevent this disclosure. Main's rc0
+serialization branch was separately verified with a stubbed collection result;
+these collection successes would use that rc0 branch, not the rc2 failure path.
+
+Impact: Reading an allowed selected HOME/profile patch can disclose private
+config records through stdout while asserting that config values were omitted.
+No Node, model, network call, or runtime profile qualification is needed to hit
+this bug. The raw static collector is therefore not approved for the next
+real static collection in its current form. This does not claim the real D
+profile contains these variants or that any real secret has already leaked.
+
+Main -> original Cloud remediation request:
+Make the public projection conservative across quoted/spaced config keys and
+indentless values. Unsupported or ambiguous subtrees must not produce entries;
+omitting their contents / reporting an opaque structural observation is valid.
+Keep collection distinct from runtime qualification. Do not repair this by
+loading Harness, invoking Node, evaluating YAML tags/expressions, exporting
+config, weakening original guard/pins, or demanding future wire receipts.
+Add regression coverage for the three synthetic inputs preserved here.
+This reviewer has not edited any author file or implemented the repair.
+
+INPUT IDENTITY AND SOURCE PRESERVATION
+
+Metadata (user-provided): c5763dd5fd55b504fa24c0104162522d2d565d12
+Payload: 8add176005f509811d7acdf68ef482417d77b8e2
+Manifest SHA256: d5645ec48628a91804d5c23c76edf7691e2b7578645c6e66d62e4ebc544152c9
+All 17 payload files, 756971 bytes: size, SHA256 and Git blob ID match.
+19 local files including manifest.json and remote-readback.json are identical
+before testing, after testing, and after the targeted harness correction.
+Remote commits were not fetched or revalidated; local supplied bytes were checked.
+Collector SHA256: 4e82eaa631ebfe1d16b4a99fb21b014acfe62c9f617cf8de933f25925a7de86d
+Guard SHA256: e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e
+Pins SHA256: 3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7
+
+CHECKS COMPLETED
+
+1. Fixed source identities: relay and source-plan hashes are enforced; 5 exact
+   relay excerpt hashes match the supplied index. CLI/app-boot/API/project pins
+   match the supplied public source bytes and guard/pins. Launcher, delegate and
+   HOME constants are enforced with no production argument overrides. Synthetic
+   full relay + npm-shim grammar and launcher/delegate mismatch checks pass.
+   No current real Windows launcher/HOME/native identity is claimed here.
+2. Bounded reads: reviewed regular-file, single-link, ancestor reparse checks,
+   same-FD pre/post checks, final hash/stat drift and missing candidate rechecks.
+   Independently exercised 512KiB/file, 2MiB aggregate, 64 successful reads,
+   relative-path refusal and Windows UNC/device/ADS/traversal refusal. Original
+   link, late-drift and inserted-candidate tests pass. Runtime reads are checked
+   again at final(), so the 2MiB accounting is per pass, not all physical I/O.
+   Relay bootstrap is separate from Reads and relies on trusted adjacent source
+   custody plus its fixed hash; native concurrent custody is not qualified here.
+3. JSON and package paths: duplicate keys and NaN/Infinity reject; malformed
+   package paths and bundle patch traversal reject. Installation-first resolution
+   stays within the stated roots; global fallback is explicitly not observed.
+4. Output: paths are hashed, ordinary error text is normalized, no source bodies
+   or .env contents are projected. Config exclusion fails as described above.
+5. Return codes: static observation success -> 0; HELD -> 2; oversized output is
+   rejected before stdout. Actual macOS script invocation returns sanitized
+   pre-collection HELD/2 with empty stderr, as expected for WINDOWS_ONLY.
+6. Dependencies: runtime imports are stdlib-only plus the pinned adjacent parser
+   and source plan; production also needs the original adjacent guard and pins.
+   Migration module/fixtures are needed by the supplied tests, not by the static
+   collector entrypoint. No third-party Python package or Node dependency is
+   required to execute this static Python path. str.removeprefix implies Python
+   >=3.9. Python 3.9.6 and 3.13.3 were executed locally with -I -B, without install.
+   Author's Python 3.12.14 receipt was read, not independently rerun here. Actual
+   Windows Worker interpreter/ACL execution was not performed or inferred from
+   a binary filename. That missing future observation is not this HOLD reason.
+
+TEST RESULTS
+
+Per interpreter (Python 3.13.3 and Python 3.9.6):
+  Original supplied suite: 16/16 PASS, rc0.
+  Independent checks, combined final result: 5 PASS, 3 FAIL (same P1 family).
+  First independent run: 4 PASS, 3 FAIL, 1 review-harness ERROR.
+  Targeted correction: test_07 only, PASS on both interpreters.
+  Platform gate: rc2, expected, not a defect or qualification failure.
+
+The initial test_07 incorrectly patched process-global os.name on macOS, causing
+pathlib to select WindowsPath. Only the review harness was changed to mock the
+collector's os namespace. First outputs remain intact; followup-receipts.json
+records the correction. No original tests or old 010/163 failures were rerun
+during the correction. Raw stderr/stdout and full synthetic collection JSON are
+preserved in python-3.13.3/ and python-3.9.6/.
+
+SCOPE AND NON-FINDINGS
+
+STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED is an intended collection success.
+Missing API roots, API drift observations, UNKNOWN semver, NOT_RUNTIME_EVALUATED,
+profile_qualified=false and wire_qualified=false are not by themselves defects
+or reasons to require future on-site receipts before a corrected static collection.
+The two original pure overlay tests were run only as part of the requested
+16-test suite; this review does not qualify owner migration or future boot.
+Main retains Worker binding/output projection; Faraday retains boundedrunner;
+Huygens retains read-only USN head. Those implementations were not edited or
+reviewed here. No Node/DSH CLI/plugins/network/model/Hub/package/fee/Registry/
+signature work was invoked. No remote execution or private receipt was read.
+Old 010/163 failures were not rerun. No all-repository audit was performed.
+
+EVIDENCE
+
+input-verification.json; sourcehash-before.json; sourcehash-after.json;
+sourcehash-final.json; source-preservation.json; pins-and-dependencies.json;
+execution-receipts.json; followup-receipts.json;
+config-exclusion-reproduction.json; python-*/ raw logs and synthetic inputs.
+HANDOFF_MAIN.json is a local handoff for Main to forward to the original Cloud.
+No cross-thread message or remote delivery is claimed (no plugins/network used).

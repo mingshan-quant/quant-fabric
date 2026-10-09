@@ -1,0 +1,41 @@
+{
+  "schema": "qf_cloud_dsh_r2_independent_review_handoff_v1",
+  "recipient": "Main",
+  "forward_to": "original Cloud task 01a0fea2-92db-7268-a6ac-326d6661102f",
+  "delivery": "LOCAL_ARTIFACT_READY_NOT_CROSS_THREAD_SENT",
+  "scope": "original Cloud static Python --collect-selected-headless only",
+  "metadata_commit": "c5763dd5fd55b504fa24c0104162522d2d565d12",
+  "payload_commit": "8add176005f509811d7acdf68ef482417d77b8e2",
+  "manifest_sha256": "d5645ec48628a91804d5c23c76edf7691e2b7578645c6e66d62e4ebc544152c9",
+  "verdict": "HOLD_ORIGINAL_R2_NEXT_STATIC_COLLECTION_CONFIG_OUTPUT_LEAK",
+  "next_static_collection_approved": false,
+  "blockers": [
+    {
+      "id": "R2-STATIC-01",
+      "priority": "P1",
+      "file": "runtime/worker/qf_dsh_rc2_profile_snapshot.py",
+      "line_start": 97,
+      "line_end": 107,
+      "title": "Config subtree values can become public entries",
+      "cases": ["quoted-config", "spaced-config", "indentless-config"],
+      "observed": "Synthetic private id is output while config_values_output=false, unsupported_shapes=false, first_failure=null, and status is STATIC_PUBLIC_PROFILE_OBSERVED_NOT_QUALIFIED.",
+      "evidence": "config-exclusion-reproduction.json",
+      "fix_owner": "original Cloud",
+      "requested_fix": "Conservative lexical exclusion of config subtrees including quoted/spaced keys and indentless values; unsupported structures must not disclose entries; add preserved synthetic regressions without invoking Node/YAML expressions or weakening original guard/pins."
+    }
+  ],
+  "original_tests": {"3.13.3": "16/16 PASS", "3.9.6": "16/16 PASS"},
+  "independent_checks_combined": {"per_interpreter": "5 PASS, 3 FAIL", "unique_checks": 8, "finding_families": 1},
+  "review_harness_first_attempt_error": "test_07 global os.name mock caused WindowsPath on macOS; corrected review-only mock and reran only this test on both versions; original logs preserved",
+  "static_not_qualified_is_expected_success": true,
+  "future_native_or_paid_receipts_required_before_static_collection": false,
+  "author_sources_unchanged": true,
+  "guard_and_pins_unchanged": true,
+  "windows_native_run": "NOT_RUN_NOT_A_BLOCKER_BY_ITSELF",
+  "runtime_profile_or_paid_wire_qualification": "OUT_OF_SCOPE",
+  "worker_binding_output_projection": "MAIN_OWNED_NOT_REVIEWED",
+  "boundedrunner": "FARADAY_OWNED_NOT_REVIEWED",
+  "readonly_usn_head": "HUYGENS_OWNED_NOT_REVIEWED",
+  "node_cli_plugin_network_model_calls": 0,
+  "old_010_163_replayed": false
+}
