@@ -20,8 +20,8 @@ from urllib.parse import unquote
 import qf_harness_maintenance as guarded
 import qf_worker_lifecycle as custody
 
-CONTRACT = "qf-factory-maintenance-snapshot-20261008-v2"
-TASK_ID = "qf-factory-integration-20261008-b-snapshot-002"
+CONTRACT = "qf-factory-maintenance-snapshot-20261009-v3"
+TASK_ID = "qf-factory-integration-20261008-b-snapshot-003"
 WORK = guarded.WORK
 ROOTS = (Path(r"D:\quant-fabric\_maintenance\20261008"),
          Path(r"D:\quant-fabric\_handoff\harness-onboarding-20261008"))
@@ -49,7 +49,8 @@ SCOPE = {"contract": CONTRACT, "task_id": TASK_ID, "node_id": "local-01",
          "max_entries": MAX_ENTRIES, "max_file_bytes": MAX_FILE,
          "max_content_bytes": MAX_CONTENT, "max_seconds": MAX_SECONDS,
          "extensions": [".md", ".json", ".txt"], "sources": list(SOURCES),
-         "validation_revision": "r4-nativereturn", "strict_json": True,
+         "validation_revision": "r5-metadata-before-body-custody", "strict_json": True,
+         "rejected_entry_metadata": "NOFOLLOW_LSTAT_SAFE_PARENT_REDACTED_NAME_V1",
          "system_token_basis": "DIRECT_CURRENT_PROCESS_TOKEN",
          "encoded_content_policy": "EXACT_PUBLIC_PROFILE_OPAQUE_VETO_ONLY",
          "path_validation": "WINDOWS_SYNTAX_SECRET_NAMES_AND_UNKNOWN_OPAQUE_NAME_HOLD",
@@ -383,10 +384,32 @@ def _directory(path):
 
 
 def _metadata(path):
-    custody._plain(path)
+    # Validate the containing path before observing the final entry. lstat does
+    # not open/follow its body; final-entry custody is still enforced by _entry.
+    custody._plain(path.parent)
     info = path.lstat()
     return info, {"bytes": info.st_size, "mtime_ns": info.st_mtime_ns,
-                  "device": info.st_dev, "file_id": info.st_ino, "links": info.st_nlink}
+                  "device": info.st_dev, "file_id": info.st_ino, "links": info.st_nlink,
+                  "kind": "SYMLINK" if stat.S_ISLNK(info.st_mode) else
+                      "DIRECTORY" if stat.S_ISDIR(info.st_mode) else
+                      "FILE" if stat.S_ISREG(info.st_mode) else "OTHER",
+                  "symbolic_link": stat.S_ISLNK(info.st_mode),
+                  "reparse_point": bool(getattr(info, "st_file_attributes", 0) & 0x400),
+                  "file_attributes": getattr(info, "st_file_attributes", None),
+                  "metadata_basis": "LSTAT_NO_BODY_NOT_PHYSICAL_CUSTODY_ACCEPTANCE"}
+
+
+def _diagnostic_name(record, path, root, name):
+    # Revealing a rejected entry's name is independent of opening its body.
+    # A failed name scan never replaces the original physical-custody refusal.
+    try:
+        custody._need(not _SECRET_NAME.search(name), "credential_like_content_redacted")
+        guarded._windows_path(str(path))
+        _scan_plain(name)
+        _scan_encoded(name)
+        record.update(path=str(path.relative_to(root)), name_validation="SAFE_NAME_OBSERVED")
+    except custody.CustodyError as exc:
+        record.update(name_validation="REDACTED", name_hold_reason=_reason(exc))
 
 
 def _gap(evidence, root_id, code, record_id=None):
@@ -403,6 +426,8 @@ def _collect(evidence, gate):
         evidence["roots"].append(record)
         try:
             guarded._windows_path(str(root))
+            _, metadata = _metadata(root)
+            record.update(metadata)
             key = _directory(root)
             record["state"] = "PRESENT"
             queue.append((root_id, root, root, 0, key))
@@ -472,11 +497,14 @@ def _entry(evidence, root_id, root, directory, name, depth, record_id, queue, ga
     evidence["discoveries"].append(record)
     try:
         custody._need(isinstance(name, str) and name not in ("", ".", "..") and
-                      not any(c in name for c in "/\\"), "unsafe_windows_path")
+                      len(name) <= 255 and not any(c in name for c in "/\\"), "unsafe_windows_path")
         path = directory / name
+        guarded._windows_path(str(path))
         info, metadata = _metadata(path)
         record.update(metadata)
-        record["kind"] = "DIRECTORY" if stat.S_ISDIR(info.st_mode) else "FILE" if stat.S_ISREG(info.st_mode) else "OTHER"
+        _diagnostic_name(record, path, root, name)
+        # Original reparse/hardlink protection still precedes all body reads.
+        custody._plain(path)
         key = _directory(path) if stat.S_ISDIR(info.st_mode) else None
         if key is not None:
             custody._need(key == custody._key(info), "directory_changed")

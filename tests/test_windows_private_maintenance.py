@@ -2,11 +2,13 @@
 import base64
 import copy
 import ctypes
+from contextlib import contextmanager
 import io
 import json
 import os
 from pathlib import Path, PureWindowsPath
 import struct
+import stat
 import sys
 import tempfile
 import time
@@ -44,6 +46,30 @@ def job_proof(known=True):
             "containment_established": True, "close_succeeded": True}
 
 
+@contextmanager
+def executable_boundary(*, enter_error=None, check_error=None):
+    """Inject custody, not its policy: native ACL/signature tests live separately."""
+    fixed = maintenance.POWERSHELL
+    assert str(fixed) == maintenance.system_executable.PATH
+    held = mock.MagicMock()
+    held.evidence = {"test_double": True, "identity_basis": "SIMULATED_HELD_HANDLE"}
+    held.sha256 = "a" * 64
+    held.__enter__.return_value = held
+    held.__enter__.side_effect = enter_error
+    held.__exit__.return_value = False
+    held.check.side_effect = check_error
+    original_lstat = Path.lstat
+    info = os.stat_result((stat.S_IFREG | 0o555, 123, 1, 2, 0, 0, 100, 0, 0, 0))
+    def lstat(path, *args, **kwargs):
+        return info if path == fixed else original_lstat(path, *args, **kwargs)
+    def acquire(path, deadline):
+        assert path == fixed and isinstance(deadline, (int, float))
+        return held
+    with mock.patch.object(maintenance.system_executable, "PowerShellCustody", side_effect=acquire), \
+         mock.patch.object(Path, "lstat", autospec=True, side_effect=lstat):
+        yield held
+
+
 class PreflightTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -79,6 +105,7 @@ class PreflightTests(unittest.TestCase):
             mock.patch.object(guarded, "__file__", str(self.package / "qf_harness_maintenance.py")),
             mock.patch.object(harness, "__file__", str(self.package / "deepseek_harness_canary.py")),
             mock.patch.object(scope_module, "__file__", str(self.package / "qf_process_scope.py")),
+            mock.patch.object(maintenance.system_executable, "__file__", str(self.package / "qf_system_executable_custody.py")),
             mock.patch.object(guarded, "_windows_path", side_effect=self.native),
             mock.patch.object(harness, "_is_system_process", return_value=True),
             mock.patch.object(maintenance, "_execute_query", self.query),
@@ -293,68 +320,66 @@ class PublicKeyTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
-    def test_hardlink_failure_has_exact_metadata_and_never_starts_query(self):
+    def test_unsigned_system_executable_never_starts_query(self):
         evidence = {}
-        with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory).resolve() / "powershell.exe"
-            binary.write_bytes(b"fixed binary fixture")
-            os.link(binary, binary.with_name("same-object.exe"))
-            before = binary.lstat()
-            with mock.patch.object(maintenance, "POWERSHELL", binary), \
-                 mock.patch.object(maintenance, "ProcessScope") as scope, \
-                 mock.patch.object(custody, "_read", side_effect=AssertionError("no content read")):
-                with self.assertRaisesRegex(custody.CustodyError, "hardlink_rejected"):
-                    maintenance._execute_query(time.monotonic() + 90, evidence)
+        with executable_boundary(enter_error=custody.CustodyError("system_executable_offline_signature_rejected")), \
+             mock.patch.object(maintenance, "ProcessScope") as scope:
+            with self.assertRaisesRegex(custody.CustodyError, "system_executable_offline_signature_rejected"):
+                maintenance._execute_query(time.monotonic() + 90, evidence)
             scope.assert_not_called()
-        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_PHYSICAL_CUSTODY")
+        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_NATIVE_CUSTODY")
         record = evidence["query_run"]
-        self.assertEqual(record["first_cause"], "hardlink_rejected")
+        self.assertEqual(record["first_cause"], "system_executable_offline_signature_rejected")
         self.assertIsNone(record["pid"])
         self.assertIsNone(record["started_at_utc"])
-        self.assertEqual(record["validation"]["link_count"], 2)
-        self.assertEqual(record["validation"]["file_id"], before.st_ino)
-        self.assertFalse(record["validation"]["content_read"])
-        self.assertFalse(record["validation"]["content_read_attempted"])
         self.assertFalse(record["validation"]["query_process_started"])
-        self.assertFalse(record["validation"]["hardlink_exception"])
+        self.assertFalse(record["validation"]["content_validation_complete"])
+
+    def test_private_hardlink_still_metadata_only_without_body_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory).resolve() / "authorized_keys"
+            path.write_bytes(b"PRIVATE_HARDLINK_FIXTURE")
+            os.link(path, path.with_name("alias"))
+            with mock.patch.object(maintenance, "KEY_FILES", (("public", path, True),)), \
+                 mock.patch.object(guarded, "_windows_path"), \
+                 mock.patch.object(custody, "_read", side_effect=AssertionError("hardlink body read")) as read:
+                result = maintenance._key_metadata(time.monotonic() + 10)
+            read.assert_not_called()
+        self.assertEqual(result[0]["state"], "QUERY_UNAVAILABLE")
+        self.assertNotIn("public_ed25519", result[0])
+        self.assertNotIn("PRIVATE_HARDLINK_FIXTURE", json.dumps(result))
 
     def test_missing_executable_preserves_stage_without_install_inference(self):
         evidence = {}
-        with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory).resolve() / "missing.exe"
-            with mock.patch.object(maintenance, "POWERSHELL", binary), \
-                 mock.patch.object(maintenance, "ProcessScope") as scope:
-                with self.assertRaises(FileNotFoundError):
-                    maintenance._execute_query(time.monotonic() + 90, evidence)
+        with executable_boundary(enter_error=FileNotFoundError()), \
+             mock.patch.object(maintenance, "ProcessScope") as scope:
+            with self.assertRaises(FileNotFoundError):
+                maintenance._execute_query(time.monotonic() + 90, evidence)
             scope.assert_not_called()
-        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_METADATA")
+        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_NATIVE_CUSTODY")
         self.assertEqual(evidence["query_run"]["first_cause"], "REQUIRED_FILE_MISSING")
         self.assertNotIn("snapshot", evidence)
 
-    def test_postread_custody_failure_keeps_content_read_unknown(self):
+    def test_held_identity_drift_before_query_does_not_claim_validated_content(self):
         evidence = {}
-        with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory).resolve() / "powershell.exe"
-            binary.write_bytes(b"fixed binary fixture")
-            def postread_hold(*args):
-                self.assertEqual(binary.read_bytes(), b"fixed binary fixture")
-                raise custody.CustodyError("hardlink_rejected")
-            with mock.patch.object(maintenance, "POWERSHELL", binary), \
-                 mock.patch.object(maintenance, "ProcessScope") as scope, \
-                 mock.patch.object(custody, "_read", side_effect=postread_hold):
-                with self.assertRaisesRegex(custody.CustodyError, "hardlink_rejected"):
-                    maintenance._execute_query(time.monotonic() + 90, evidence)
+        with executable_boundary(check_error=custody.CustodyError("system_executable_identity_changed")) as held, \
+             mock.patch.object(maintenance, "ProcessScope") as scope:
+            with self.assertRaisesRegex(custody.CustodyError, "system_executable_identity_changed"):
+                maintenance._execute_query(time.monotonic() + 90, evidence)
             scope.assert_not_called()
+            held.__exit__.assert_called_once()
         validation = evidence["query_run"]["validation"]
-        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_IDENTITY_READ")
-        self.assertTrue(validation["content_read_attempted"])
-        self.assertIsNone(validation["content_read"])
+        self.assertEqual(evidence["failure_stage"], "FIXED_EXECUTABLE_PHYSICAL_CUSTODY")
+        self.assertFalse(validation["content_read_attempted"])
+        self.assertFalse(validation["content_read"])
         self.assertFalse(validation["content_validation_complete"])
         self.assertIsNone(evidence["query_run"]["pid"])
 
-    def query(self, code=0, known=True, close_error=False, raw=None):
+    def query(self, code=0, known=True, close_error=False, raw=None, check_effect=None):
         class BadClose(io.BytesIO):
             def close(self):
+                if self.closed:
+                    return
                 super().close()
                 raise OSError("PRIVATE_CLOSE_FIXTURE")
         stdout = (BadClose if close_error else io.BytesIO)(raw if raw is not None else custody._encoded(snapshot()))
@@ -363,16 +388,16 @@ class RunnerTests(unittest.TestCase):
         scope = SimpleNamespace(platform="windows_job", containment_established=True,
             launch=mock.Mock(return_value=proc), finish=mock.Mock(return_value=job_proof(known)))
         evidence = {}
-        with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory).resolve()
-            binary = base / "powershell.exe"
-            binary.write_bytes(b"fixed binary fixture")
-            with mock.patch.object(maintenance, "POWERSHELL", binary), \
-                 mock.patch.object(maintenance, "ProcessScope", return_value=scope):
-                try:
-                    result = maintenance._execute_query(time.monotonic() + 90, evidence)
-                except custody.CustodyError:
-                    result = None
+        with executable_boundary(check_error=check_effect) as held, \
+             mock.patch.object(maintenance, "ProcessScope", return_value=scope):
+            try:
+                result = maintenance._execute_query(time.monotonic() + 90, evidence)
+            except custody.CustodyError:
+                result = None
+            # Successful Job cleanup must recheck held identity before parsing stdout.
+            reaches_parse = code == 0 and known and not close_error and (raw is None or len(raw) <= maintenance.MAX_OUTPUT)
+            self.assertEqual(held.check.call_count, 3 if reaches_parse else 2)
+            held.__exit__.assert_called_once()
         self.assertNotIn("PRIVATE_STDERR_FIXTURE", json.dumps(evidence))
         self.assertNotIn("PRIVATE_CLOSE_FIXTURE", json.dumps(evidence))
         return result, evidence, scope
@@ -382,6 +407,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result, snapshot())
         self.assertEqual(evidence["query_run"]["pid"], 777)
         args = scope.launch.call_args.args[0]
+        self.assertEqual(args[0], maintenance.system_executable.PATH)
+        self.assertTrue(evidence["query_run"]["validation"]["hardlink_exception"])
         self.assertIn("-NoProfile", args)
         self.assertEqual(base64.b64decode(args[-1]).decode("utf-16le"), maintenance.QUERY_SCRIPT)
         self.assertFalse(scope.launch.call_args.kwargs["shell"])
@@ -398,6 +425,13 @@ class RunnerTests(unittest.TestCase):
         scope.finish.assert_called_once()
         self.assertEqual(self.query(known=False)[1]["query_run"]["first_cause"], "whole_job_exit_unknown")
         self.assertEqual(self.query(close_error=True)[1]["query_run"]["first_cause"], "pipe_cleanup_unknown")
+
+    def test_postjob_identity_drift_rejects_even_valid_output_and_finishes_job(self):
+        result, evidence, scope = self.query(check_effect=[None, None,
+            custody.CustodyError("system_executable_identity_changed")])
+        self.assertIsNone(result)
+        self.assertEqual(evidence["query_run"]["first_cause"], "system_executable_identity_changed")
+        scope.finish.assert_called_once()
 
     def test_output_limit_and_secret_unapproved_fields_are_not_observations(self):
         result, evidence, _ = self.query(raw=b"x" * (maintenance.MAX_OUTPUT + 1))
@@ -425,15 +459,12 @@ class RunnerTests(unittest.TestCase):
             launch=mock.Mock(return_value=proc), finish=mock.Mock(return_value=job_proof(False)))
         tick = iter(range(0, 1000, 20))
         evidence = {}
-        with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory).resolve() / "powershell.exe"
-            binary.write_bytes(b"fixed binary fixture")
-            with mock.patch.object(maintenance, "POWERSHELL", binary), \
-                 mock.patch.object(maintenance, "ProcessScope", return_value=scope), \
-                 mock.patch.object(maintenance.time, "monotonic", side_effect=lambda: next(tick)), \
-                 mock.patch.object(maintenance.time, "sleep"):
-                with self.assertRaisesRegex(custody.CustodyError, "query_timeout"):
-                    maintenance._execute_query(1000, evidence)
+        with executable_boundary(), \
+             mock.patch.object(maintenance, "ProcessScope", return_value=scope), \
+             mock.patch.object(maintenance.time, "monotonic", side_effect=lambda: next(tick)), \
+             mock.patch.object(maintenance.time, "sleep"):
+            with self.assertRaisesRegex(custody.CustodyError, "query_timeout"):
+                maintenance._execute_query(1000, evidence)
         self.assertEqual(evidence["query_run"]["first_cause"], "query_timeout")
         self.assertFalse(evidence["query_run"]["whole_job"]["tree_exit_confirmed"])
         scope.finish.assert_called_once()

@@ -1,0 +1,6 @@
+test_fixed003_v3_rejects_completed001_002_and_old_scope_before_read (test_factory_maintenance_snapshot.SnapshotTests.test_fixed003_v3_rejects_completed001_002_and_old_scope_before_read) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+OK

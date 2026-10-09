@@ -11,7 +11,7 @@
 ## 先从这里接棒
 
 1. 阅读 [AGENTS.md](AGENTS.md) 和 [操作边界](docs/OPERATING_BOUNDARIES.md)。
-2. 核对 [SOP-2.16共享权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view) 与 [工程执行快照](docs/sop/OPERATING_PROFILE_SOP-2.16.md) 的内容身份。Drive仍为共享权威。
+2. 核对 [SOP-2.19共享权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view) 与 [工程执行快照](docs/sop/OPERATING_PROFILE_SOP-2.19.md) 的内容身份。Drive仍为共享权威；发布与各端采用、实际运行效果分别验证。
 3. 阅读 [当前状态与精确接棒](docs/CURRENT_STATE.md)，核更晚原件、部署与在途，不将静态文件当实时事实。
 4. 从任务指定commit取得候选。`main`入口修订不代表未合并PR代码已经存在或生产接受。
 

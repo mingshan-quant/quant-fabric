@@ -1,0 +1,14 @@
+{
+  "observed_at_utc": "2026-10-08T23:53:27.597976+00:00",
+  "endpoint": "https://api.deepseek.com/user/balance",
+  "method": "GET",
+  "status_code": 200,
+  "model_calls": 0,
+  "credentials_logged": false,
+  "source_sha256": "2160fdb0d847ec3443b6c7c22163081afe8b450fa8797235d575d61347110261",
+  "is_available": true,
+  "currencies": [
+    "CNY"
+  ],
+  "existing_cny_balance_covers_1_60": true
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "worker156_limited_independent_review_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "package_sha256": "4449d99773bf3053fca0c52e5dcad30cf05a0561f8894244090b305def52b41d",
+  "manifest_sha256": "dad7cd0551df43dd7409fe8c597000362d4b1ef9d54a825786ff61fcf4b019bb",
+  "source_hash": "0583194a4f9d07d695f60a2f6676d97e71601dcb5f027ef6800655dfe5391731",
+  "publisher_sha256": "609ad4052ec71493c258249d0f175d83a074e10e0d905363886c1f69dc1f32de",
+  "source_pins": {
+    "local_worker_client.py": "0583194a4f9d07d695f60a2f6676d97e71601dcb5f027ef6800655dfe5391731",
+    "qf_windows_private_maintenance.py": "74492785630ec2a1bb0f5b3e6390716131e0feec9fae12d9f9c6d46becbd9c82",
+    "qf_system_executable_custody.py": "da3fd6961c41ecc2661e0a2d1671ffc46fb53008062692411b97c35735edeb09",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "reviewer": {
+    "thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+    "role": "independent fixed Worker156 source/package/publication reviewer",
+    "source_or_build_author": false
+  },
+  "completed_utc": "2026-10-08T23:55:07.095163+00:00",
+  "scope": "Exact156 fixed snapshot003/private-preflight003/v3; isolated technical qualification only",
+  "formal_Hermes_acceptance": false,
+  "Hermes_signed": false,
+  "Registry_signed_or_consumed": false,
+  "source_edits": false,
+  "production_execution": false,
+  "published": false,
+  "native_Windows_qualification": "NOT_RUN",
+  "new_economic_results": 0,
+  "new_model_calls": 0,
+  "verification": {
+    "package_members": 72,
+    "preserved155_members": 68,
+    "changed_members": 3,
+    "added_members": 1,
+    "source_tests": 23,
+    "reviewer_extra_and_read_scope_tests": 11,
+    "typed_tests": 10,
+    "publication_tests": 26,
+    "all_selected_assertions_pass": true,
+    "inputs_unchanged_at_close": true,
+    "audit": {
+      "outside_write_attempts": [],
+      "forbidden_runtime_attempts": []
+    }
+  },
+  "limits": [
+    "Native Windows/SYSTEM/cache/ACL must qualify separately",
+    "Named-link or final-manifest receipt failure requires exact original transaction reconciliation",
+    "Existing cooperative-lock scope; no whole-host or power-loss guarantee",
+    "Cached signature does not prove fresh online revocation",
+    "No grant, production acceptance or research activation"
+  ],
+  "evidence": {
+    "report": "REVIEW.md",
+    "inputs": "input-manifest.json",
+    "postcheck": "input-postcheck.json",
+    "package": "package-comparison.json",
+    "typed": "typed-cases.json",
+    "publication": "publisher-cases.json",
+    "source_tests": "unit-output.txt",
+    "extra_tests": "independent-extra-output.txt"
+  }
+}

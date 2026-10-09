@@ -98,16 +98,20 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(tuple(snapshot.SCOPE["roots"]), tuple(str(p) for p in NATIVE_ROOTS))
         self.assertIn("qf_factory_maintenance_snapshot.py", snapshot.SOURCES)
 
-    def test_r4_fixed002_v2_rejects_completed001_and_old_scope_before_read(self):
-        self.assertEqual(snapshot.TASK_ID, "qf-factory-integration-20261008-b-snapshot-002")
-        self.assertEqual(snapshot.CONTRACT, "qf-factory-maintenance-snapshot-20261008-v2")
-        self.assertEqual(snapshot.SCOPE["validation_revision"], "r4-nativereturn")
+    def test_fixed003_v3_rejects_completed001_002_and_old_scope_before_read(self):
+        self.assertEqual(snapshot.TASK_ID, "qf-factory-integration-20261008-b-snapshot-003")
+        self.assertEqual(snapshot.CONTRACT, "qf-factory-maintenance-snapshot-20261009-v3")
+        self.assertEqual(snapshot.SCOPE["validation_revision"], "r5-metadata-before-body-custody")
         self.assertEqual(snapshot.PAGE_SIZE, 64)
         with mock.patch.object(custody, "_read", side_effect=AssertionError("old task must not read")):
-            self.assertEqual(self.run_task("qf-factory-integration-20261008-b-snapshot-001")["failure_reason"],
-                             "fixed_task_required")
-            self.params["maintenance_contract"] = "qf-factory-maintenance-snapshot-20261008-v1"
-            self.assertEqual(self.run_task()["failure_reason"], "fixed_params_required")
+            for suffix in ("001", "002"):
+                with self.subTest(old_task=suffix):
+                    self.assertEqual(self.run_task("qf-factory-integration-20261008-b-snapshot-" + suffix)["failure_reason"],
+                                     "fixed_task_required")
+            for revision in ("v1", "v2"):
+                with self.subTest(old_contract=revision):
+                    self.params["maintenance_contract"] = "qf-factory-maintenance-snapshot-20261008-" + revision
+                    self.assertEqual(self.run_task()["failure_reason"], "fixed_params_required")
 
     def test_unknown_long_task_filenames_remain_metadata_held_not_missing(self):
         names = ("qf-ft-upgrade-capacity-20261007-harness-recon-001.json",

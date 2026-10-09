@@ -1,6 +1,6 @@
 # 代理工作边界
 
-先读[现行SOP-2.17快照](docs/sop/OPERATING_PROFILE_SOP-2.17.md)、[共享权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[当前接棒](docs/CURRENT_STATE.md)与[操作边界](docs/OPERATING_BOUNDARIES.md)，核更晚现场和在途。快照仅为已读回的工程副本；Drive更晚事实优先，2.16副本保留历史。
+先读[现行SOP-2.19快照](docs/sop/OPERATING_PROFILE_SOP-2.19.md)、[共享权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[当前接棒](docs/CURRENT_STATE.md)与[操作边界](docs/OPERATING_BOUNDARIES.md)，核更晚现场和在途。快照对应2026-10-09 07:47北京时间发布并全文读回的52,295B，SHA256 `dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9`；Drive更晚有效正文优先，旧快照保留历史。首次采用须保存实际读取身份，不从版本号推全员采用、机器grant或实施效果。
 
 ## 当前与历史授权
 
@@ -37,4 +37,4 @@
 
 业务时间Asia/Shanghai，原UTC/偏移保留；日报06:00封口、06:05投递。来源01、有效决定02、验证并采用后经验03按原职责维护；此前受拒02不重试、不代写。Google读回与Obsidian覆盖分证，摘要不是全库备份。
 
-有意义改动使用PR，精确身份、适用测试和未完项可读回。本轮docs-only入口修订不合并未接受生产代码、不重装健康0.21.5、不自签Mission完成。
+有意义改动使用PR，精确身份、适用测试和未完项可读回。首次docs-only入口修订属于历史交付；当前同范围实施按最新有效委托、适用独验及恢复条件处理，不合并未接受生产代码、不重复安装已验范围、不自签Mission完成。

@@ -1,0 +1,12 @@
+{
+  "source_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "source_copy": "Hub sources/OWNER_LIMITED_GOVERNANCE_APPROVAL.json",
+  "hub_sha256_readback_equal": true,
+  "native_command": "hermes kanban comment t_6d3eba11 --author Mac-Codex-owner-source-receiver",
+  "native_response": "Comment added to t_6d3eba11",
+  "comment_readback": "VERIFIED_2026-10-09T07:57_BJT_NATIVE_KANBAN_SHOW",
+  "claim": "NOT_CHANGED",
+  "hard_fee_guard": "PENDING_QUALIFICATION",
+  "paid_model_calls": 0,
+  "new_research_grant": false
+}

@@ -1,0 +1,92 @@
+{
+  "schema": "qf_small_increment_manifest_v1",
+  "created_utc": "2026-10-09T00:17:15.485014+00:00",
+  "scope": "Worker156 actual maintenance, SOP publication and limited approval receipt; not economic or formal governance acceptance",
+  "files": [
+    {
+      "path": "RECEIVED.json",
+      "bytes": 1334,
+      "sha256": "5c2a722c98e3aba0805624c7f0495d8d03a879e81eec84c528353dc37ba44e6d"
+    },
+    {
+      "path": "MODEL_ACTUAL.json",
+      "bytes": 156,
+      "sha256": "c31bdf5d890232cc17bb3300edca8e0939cd94f246ac48426482779eb9c207e7"
+    },
+    {
+      "path": "OWNER_LIMITED_GOVERNANCE_APPROVAL.json",
+      "bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "OWNER_APPROVAL_RECEPTION.json",
+      "bytes": 548,
+      "sha256": "e063375947d7e0e6934ba600ec01843cfcb7c7f127d7d63b6c171126ab91eca8"
+    },
+    {
+      "path": "ACCOUNT_CURRENCY_READBACK.json",
+      "bytes": 395,
+      "sha256": "0968c64605acbea127d42b340005895c78a76aaa2466a2a6fec9a88a2270b43a"
+    },
+    {
+      "path": "SOP_2.19_PUBLICATION_RECEIPT.json",
+      "bytes": 996,
+      "sha256": "eed787b60cb7783fb73f8693090eaf935d4591eaa84aa8edd70ce6da8082c2cc"
+    },
+    {
+      "path": "NAVIGATION_PUBLICATION_RECEIPT.json",
+      "bytes": 455,
+      "sha256": "cb2de45fb08f4d61e29e05e77cbb661ab1fdb644231c2c47e5d7b0c48952f039"
+    },
+    {
+      "path": "worker156/build.json",
+      "bytes": 1479,
+      "sha256": "d88fc73da181e852f10d10a77bf982c12f6100610726d2bf9ef22c712eba9ae5"
+    },
+    {
+      "path": "worker156/PUBLICATION_LOCAL_READBACK.json",
+      "bytes": 789,
+      "sha256": "3ac42ed693d5d0e183b1fb424248613c8b58a6dfd62c1c93e9aa12a7cfaf3c24"
+    },
+    {
+      "path": "worker156/ACTIVATION_READBACK.json",
+      "bytes": 3530,
+      "sha256": "3cd8e3a3a64e2588d454712bf9df87f811b5517ad9276002738e9449c2ec7404"
+    },
+    {
+      "path": "worker156/review/results.json",
+      "bytes": 2853,
+      "sha256": "4d4a55cad6a4bb6b90abfcb414a59c52b0766528b495dcf7e2c685e2207ceebb"
+    },
+    {
+      "path": "worker156/review/REVIEW.md",
+      "bytes": 6468,
+      "sha256": "00a4d0550a26cb7a284f0c00a1739425935ca74b87004521eb8467f12c654034"
+    },
+    {
+      "path": "worker156/review/maintenance-ingestion-156.json",
+      "bytes": 7388,
+      "sha256": "c80f136269471705c50ec321d429589971a8f99b1971f70d35086c70d257e42c"
+    },
+    {
+      "path": "worker156/dryrun-003.json",
+      "bytes": 8208,
+      "sha256": "2e4dc6ab80ca83ac00ff31f9fa2e166c0ac006c71d3e873ee67446ed2296a3ae"
+    },
+    {
+      "path": "worker156/ingest-003.json",
+      "bytes": 9859,
+      "sha256": "c493190bd17391f58233b5711df4af1e5ea29bd96422abbcd6f43cafd7a2c27f"
+    },
+    {
+      "path": "NATIVE003_SOURCE_INDEX.json",
+      "bytes": 12514,
+      "sha256": "24ca52e3e7906125c26f85a3d81f238b2d1f5a54d7e1b5573d6dfe398a947fe1"
+    }
+  ],
+  "excluded": {
+    "zip": "Existing Hub versioned Worker package; large reproducible artifact remains external",
+    "NATIVE003.json": "Full source kept on Hub/Mac; repeated SOP text indexed, not duplicated here",
+    "production_database_credentials_logs": "Not read/exported by this curation"
+  }
+}

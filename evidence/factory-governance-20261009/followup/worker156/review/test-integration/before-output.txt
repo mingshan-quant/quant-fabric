@@ -1,0 +1,171 @@
+test_actual_scope_does_not_infer_login_channel_or_user_privilege (test_windows_private_maintenance.PreflightTests.test_actual_scope_does_not_infer_login_channel_or_user_privilege) ... FAIL
+test_missing_claim_stale_generation_and_claim_drift_held (test_windows_private_maintenance.PreflightTests.test_missing_claim_stale_generation_and_claim_drift_held) ... FAIL
+test_own_source_manifest_exact_scope_and_pointer_binding (test_windows_private_maintenance.PreflightTests.test_own_source_manifest_exact_scope_and_pointer_binding) ... ok
+test_package_drift_and_reparse_are_not_query_permission (test_windows_private_maintenance.PreflightTests.test_package_drift_and_reparse_are_not_query_permission) ... FAIL
+test_system_identity_is_token_not_environment_or_actor (test_windows_private_maintenance.PreflightTests.test_system_identity_is_token_not_environment_or_actor) ... FAIL
+test_unknown_contract_task_extra_params_or_nonliteral_guards_held_before_query (test_windows_private_maintenance.PreflightTests.test_unknown_contract_task_extra_params_or_nonliteral_guards_held_before_query) ... ok
+test_unreadable_or_absent_nested_executable_keeps_scope_incomplete (test_windows_private_maintenance.PreflightTests.test_unreadable_or_absent_nested_executable_keeps_scope_incomplete) ... FAIL
+test_auth_urls_users_cookies_keys_peers_and_arbitrary_fields_never_export (test_windows_private_maintenance.ProjectionTests.test_auth_urls_users_cookies_keys_peers_and_arbitrary_fields_never_export) ... ok
+test_embedded_script_fixed_queries_no_mutations_no_private_properties (test_windows_private_maintenance.ProjectionTests.test_embedded_script_fixed_queries_no_mutations_no_private_properties) ... ok
+test_observed_user_and_membership_cannot_omit_real_sid_or_boolean (test_windows_private_maintenance.ProjectionTests.test_observed_user_and_membership_cannot_omit_real_sid_or_boolean) ... ok
+test_other_adapters_ports_executable_paths_and_malformed_json_held (test_windows_private_maintenance.ProjectionTests.test_other_adapters_ports_executable_paths_and_malformed_json_held) ... ok
+test_safe_current_node_fields_and_local_22_only (test_windows_private_maintenance.ProjectionTests.test_safe_current_node_fields_and_local_22_only) ... ok
+test_private_file_is_never_opened_and_only_canonical_public_key_exported (test_windows_private_maintenance.PublicKeyTests.test_private_file_is_never_opened_and_only_canonical_public_key_exported) ... ok
+test_reparse_private_like_public_and_malformed_key_are_metadata_gaps (test_windows_private_maintenance.PublicKeyTests.test_reparse_private_like_public_and_malformed_key_are_metadata_gaps) ... ok
+test_WTS_uses_real_native_fields_and_local_domain_not_directory_or_environment (test_windows_private_maintenance.RunnerTests.test_WTS_uses_real_native_fields_and_local_domain_not_directory_or_environment) ... ok
+test_exact_job_signature_no_shell_no_profile_and_projection (test_windows_private_maintenance.RunnerTests.test_exact_job_signature_no_shell_no_profile_and_projection) ... FAIL
+test_hardlink_failure_has_exact_metadata_and_never_starts_query (test_windows_private_maintenance.RunnerTests.test_hardlink_failure_has_exact_metadata_and_never_starts_query) ... FAIL
+test_missing_executable_preserves_stage_without_install_inference (test_windows_private_maintenance.RunnerTests.test_missing_executable_preserves_stage_without_install_inference) ... ERROR
+test_output_limit_and_secret_unapproved_fields_are_not_observations (test_windows_private_maintenance.RunnerTests.test_output_limit_and_secret_unapproved_fields_are_not_observations) ... FAIL
+test_postread_custody_failure_keeps_content_read_unknown (test_windows_private_maintenance.RunnerTests.test_postread_custody_failure_keeps_content_read_unknown) ... FAIL
+test_query_timeout_retains_firstcause_and_finishes_owned_job_once (test_windows_private_maintenance.RunnerTests.test_query_timeout_retains_firstcause_and_finishes_owned_job_once) ... FAIL
+test_total_deadline_and_query_unavailable_sessions_are_not_login (test_windows_private_maintenance.RunnerTests.test_total_deadline_and_query_unavailable_sessions_are_not_login) ... ok
+test_unknown_owned_tree_and_close_failure_cannot_pass_or_lose_firstcause (test_windows_private_maintenance.RunnerTests.test_unknown_owned_tree_and_close_failure_cannot_pass_or_lose_firstcause) ... FAIL
+
+======================================================================
+ERROR: test_missing_executable_preserves_stage_without_install_inference (test_windows_private_maintenance.RunnerTests.test_missing_executable_preserves_stage_without_install_inference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 328, in test_missing_executable_preserves_stage_without_install_inference
+    maintenance._execute_query(time.monotonic() + 90, evidence)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_windows_private_maintenance.py", line 364, in _execute_query
+    with system_executable.PowerShellCustody(POWERSHELL, deadline) as executable:
+         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_system_executable_custody.py", line 182, in __init__
+    need(str(path) == PATH, "fixed_path_required")
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/worker/qf_system_executable_custody.py", line 28, in need
+    raise CustodyError("system_executable_" + reason)
+qf_worker_lifecycle.CustodyError: system_executable_fixed_path_required
+
+======================================================================
+FAIL: test_actual_scope_does_not_infer_login_channel_or_user_privilege (test_windows_private_maintenance.PreflightTests.test_actual_scope_does_not_infer_login_channel_or_user_privilege)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 112, in test_actual_scope_does_not_infer_login_channel_or_user_privilege
+    self.assertTrue(result["status_ok"], result)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'contract': 'qf-windows-private-preflight-20261009-v3', 'status_ok': False, 'phase': 'PREFLIGHT_HELD', 'read_only': True, 'no_model_call': True, 'research_only': True, 'trading_forbidden': True, 'max_seconds': 90, 'legacy_fallthrough_allowed': False, 'state_mutations_requested': False, 'own_files_written': False, 'private_key_content_read': False, 'tailscale_state_or_authkey_files_read': False, 'tailscale_login_invoked': False, 'windows_tailscale_login_qualified': False, 'private_channel_qualified': False, 'channel_state': 'NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION', 'install_invoked': False, 'service_firewall_or_driver_change': False, 'result_accepted': False, 'root_scope': 'OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY', 'network_sandbox': 'NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY', 'failure_stage': 'PACKAGE_AND_SYSTEM_TOKEN', 'first_cause': 'source_mismatch'}
+
+======================================================================
+FAIL: test_missing_claim_stale_generation_and_claim_drift_held (test_windows_private_maintenance.PreflightTests.test_missing_claim_stale_generation_and_claim_drift_held)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 171, in test_missing_claim_stale_generation_and_claim_drift_held
+    self.assertEqual(self.run_task()["first_cause"], "claim_changed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'source_mismatch' != 'claim_changed'
+- source_mismatch
++ claim_changed
+
+
+======================================================================
+FAIL: test_package_drift_and_reparse_are_not_query_permission (test_windows_private_maintenance.PreflightTests.test_package_drift_and_reparse_are_not_query_permission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 199, in test_package_drift_and_reparse_are_not_query_permission
+    self.assertEqual(self.run_task()["first_cause"], "package_changed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'source_mismatch' != 'package_changed'
+- source_mismatch
++ package_changed
+
+
+======================================================================
+FAIL: test_system_identity_is_token_not_environment_or_actor (test_windows_private_maintenance.PreflightTests.test_system_identity_is_token_not_environment_or_actor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 154, in test_system_identity_is_token_not_environment_or_actor
+    self.assertEqual(self.run_task()["first_cause"], "system_token_required")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'source_mismatch' != 'system_token_required'
+- source_mismatch
++ system_token_required
+
+
+======================================================================
+FAIL: test_unreadable_or_absent_nested_executable_keeps_scope_incomplete (test_windows_private_maintenance.PreflightTests.test_unreadable_or_absent_nested_executable_keeps_scope_incomplete)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 148, in test_unreadable_or_absent_nested_executable_keeps_scope_incomplete
+    self.assertTrue(result["status_ok"], result)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'contract': 'qf-windows-private-preflight-20261009-v3', 'status_ok': False, 'phase': 'PREFLIGHT_HELD', 'read_only': True, 'no_model_call': True, 'research_only': True, 'trading_forbidden': True, 'max_seconds': 90, 'legacy_fallthrough_allowed': False, 'state_mutations_requested': False, 'own_files_written': False, 'private_key_content_read': False, 'tailscale_state_or_authkey_files_read': False, 'tailscale_login_invoked': False, 'windows_tailscale_login_qualified': False, 'private_channel_qualified': False, 'channel_state': 'NOT_TESTED_NO_LOGIN_OR_EXTERNAL_CONNECTION', 'install_invoked': False, 'service_firewall_or_driver_change': False, 'result_accepted': False, 'root_scope': 'OWNER_ZERO_MODEL_MAINTENANCE_PREFLIGHT_NOT_MONEY', 'network_sandbox': 'NOT_CLAIMED_JOB_IS_PROCESS_CONTAINMENT_ONLY', 'failure_stage': 'PACKAGE_AND_SYSTEM_TOKEN', 'first_cause': 'source_mismatch'}
+
+======================================================================
+FAIL: test_exact_job_signature_no_shell_no_profile_and_projection (test_windows_private_maintenance.RunnerTests.test_exact_job_signature_no_shell_no_profile_and_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 382, in test_exact_job_signature_no_shell_no_profile_and_projection
+    self.assertEqual(result, snapshot())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != {'schema': 'qf_windows_private_preflight_[1052 chars] []}}
+
+======================================================================
+FAIL: test_hardlink_failure_has_exact_metadata_and_never_starts_query (test_windows_private_maintenance.RunnerTests.test_hardlink_failure_has_exact_metadata_and_never_starts_query)
+----------------------------------------------------------------------
+qf_worker_lifecycle.CustodyError: system_executable_fixed_path_required
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 306, in test_hardlink_failure_has_exact_metadata_and_never_starts_query
+    with self.assertRaisesRegex(custody.CustodyError, "hardlink_rejected"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "hardlink_rejected" does not match "system_executable_fixed_path_required"
+
+======================================================================
+FAIL: test_output_limit_and_secret_unapproved_fields_are_not_observations (test_windows_private_maintenance.RunnerTests.test_output_limit_and_secret_unapproved_fields_are_not_observations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 405, in test_output_limit_and_secret_unapproved_fields_are_not_observations
+    self.assertEqual(evidence["query_run"]["first_cause"], "output_limit")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'system_executable_fixed_path_required' != 'output_limit'
+- system_executable_fixed_path_required
++ output_limit
+
+
+======================================================================
+FAIL: test_postread_custody_failure_keeps_content_read_unknown (test_windows_private_maintenance.RunnerTests.test_postread_custody_failure_keeps_content_read_unknown)
+----------------------------------------------------------------------
+qf_worker_lifecycle.CustodyError: system_executable_fixed_path_required
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 345, in test_postread_custody_failure_keeps_content_read_unknown
+    with self.assertRaisesRegex(custody.CustodyError, "hardlink_rejected"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "hardlink_rejected" does not match "system_executable_fixed_path_required"
+
+======================================================================
+FAIL: test_query_timeout_retains_firstcause_and_finishes_owned_job_once (test_windows_private_maintenance.RunnerTests.test_query_timeout_retains_firstcause_and_finishes_owned_job_once)
+----------------------------------------------------------------------
+qf_worker_lifecycle.CustodyError: system_executable_fixed_path_required
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 435, in test_query_timeout_retains_firstcause_and_finishes_owned_job_once
+    with self.assertRaisesRegex(custody.CustodyError, "query_timeout"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "query_timeout" does not match "system_executable_fixed_path_required"
+
+======================================================================
+FAIL: test_unknown_owned_tree_and_close_failure_cannot_pass_or_lose_firstcause (test_windows_private_maintenance.RunnerTests.test_unknown_owned_tree_and_close_failure_cannot_pass_or_lose_firstcause)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/tests/test_windows_private_maintenance.py", line 396, in test_unknown_owned_tree_and_close_failure_cannot_pass_or_lose_firstcause
+    self.assertEqual(evidence["query_run"]["first_cause"], "query_failed")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'system_executable_fixed_path_required' != 'query_failed'
+- system_executable_fixed_path_required
++ query_failed
+
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.036s
+
+FAILED (failures=11, errors=1)

@@ -1,0 +1,12 @@
+{
+  "fixed_file_id": "1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB",
+  "preimage_drive_id": "1lE3jnoNJ66RoAmgI7_lrmAJD3MbBrxeK",
+  "preimage_full_readback_equal": true,
+  "fresh_prewrite_content_equal": true,
+  "published_utc": "2026-10-08T23:56:38.512Z",
+  "published_bjt": "2026-10-09T07:56:38.512+08:00",
+  "bytes": 2218,
+  "full_after_readback_equal": true,
+  "scope": "navigation_only_no_resource_or_production_decision",
+  "denied_02_target_modified": false
+}

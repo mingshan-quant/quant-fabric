@@ -1,5 +1,23 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 08:17：Worker156实际运行并回传003，治理费用硬限仍待资格
+
+这是PR9工程分支的有时点接棒，不代表main合并或整批接受。07:47固定Drive SOP已发布2.19并全文读回，52,295B/SHA256 `dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9`；2.18前像保存在原01对象`1fP0R8D_o4tciYRqAYUtJEcuxU9dSbjpD`。本分支快照同字节，规则发布不代实施效果。
+
+| 地址 | 对象与事实时间（北京时间） | 实际状态/接收者 | 下一条件 |
+| --- | --- | --- | --- |
+| G2.3 | Worker156，07:56发布、07:59自然SYSTEM运行、08:09回传 | snapshot003完成；private003在固定PowerShell离线签名校验被拒，未启动查询；原件已入canonical 6512/6515 | 原Cloud已接真实失败；不关闭防护，不以工程失败推断私网状态，不重跑旧002 |
+| O1.2 | t_6d3eba11，07:53原Kanban评论与08:15读回 | Owner新批准一次CNY1.60治理、1会话≤8物理请求、并发1/0自动重试，到10月10日08:00；实际CNY余额覆盖已核；仍blocked/unassigned，无生效机器grant、零新模型调用 | 原Cloud接最小出站守卫兼容，Main验证实际费用硬限后办理；不扩研究预算/交易、不重跑旧失败 |
+| G1 | 成本namespace R3 / Freqtrade | R3仍STAGED_NOT_ACCEPTED；Hub限定2026.9已用，Windows正式研究2026.8、D盘2026.9候选 | Hermes适用接收/资源、成本接受及研究准入；本轮新经济结果0 |
+| G2.3 | Hermes 0.21.5/f97608f；0.21.6/818c13b候选 | 现役保持；新恢复driver独立反例发现写入代际/部分中断等阻断，已交原实现者返修 | 代表性保留数据验证与driver复核分别收口；未合格不切换 |
+| O1.1/O1.3 | Dots两原任务07:34更新、07:51采用SOP2.19；08:18实际消费156回传并读取Cloud | ID/频率/启用不变，未run_now；已接原Cloud费用及签名诊断后继，未来自然周期尚未证 | 原Git事件/两小时兜底接有身份的新成果；无实际运行不称自动施工 |
+
+具体身份：Worker156实际包`4449d99773bf3053fca0c52e5dcad30cf05a0561f8894244090b305def52b41d`、manifest`dad7cd0551df43dd7409fe8c597000362d4b1ef9d54a825786ff61fcf4b019bb`、generation `444330c1f95040ffa3cb2ab6e2c24c9c`；Cloud来源`088890245294b39d8276784c193e30161a8a428e`及`5a1f1ebcb4586da5e17c43108511ad8df5633acc`。snapshot确实读取3件73,826B、18条元数据；hardlink正文拒读和缺件状态保留，不称全覆盖。两维护结果都不是经济研究。原01、Hub、本机和Obsidian覆盖须分别看本轮收据，不能拿SOP读回代整批归档。
+
+08:21增量：原Cloud已保存send-once-r2（payload47af50f/metadata599f636）；有条件字节BPE算法不等于实际费用硬界，尚缺固定tokenizer/template/API渲染绑定。HF403原动作保持停止，没有换路线取受拒内容。治理付费仍0，原1.60批准不重复索取。[本批可读回证](../evidence/factory-governance-20261009/README.md)区分源件、独核、采用、真实接收和未完项。
+
+以下检查点保留为各自时点历史，不覆盖本节或更晚真实原件。
+
 ## 2026-10-04 00:45：新16件托管收到，预准入合同反例已交原Cloud
 
 原R2/HELD正式范围不重做。新准备/owner-route同内容短路径包16件66124B已由原Hub接收，GitHub反馈567d5a31、identity a69d9dcc；这次由Mac触发，不是原Hermes已领取，也不是runtime接受。Source24源码闭包PASS后，真实migration.resolve仍因policy引用多bytes字段而exit1；旧adapter两常量修订不够。失败原件已保全，原Cloud同task/turn01a10298已实际接窄兼容返修，不争写生产、不修改冻结scope或放002。

@@ -25,9 +25,10 @@ import time
 import qf_worker_lifecycle as custody
 import qf_harness_maintenance as guarded
 from qf_process_scope import ProcessScope
+import qf_system_executable_custody as system_executable
 
-CONTRACT = "qf-windows-private-preflight-20261008-v2"
-TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-002"
+CONTRACT = "qf-windows-private-preflight-20261009-v3"
+TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003"
 WORK = Path(r"C:\quant-fabric\workers\local-01\work")
 POWERSHELL = Path(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe")
 TS_EXE = r"C:\Program Files\Tailscale\tailscale.exe"
@@ -43,7 +44,8 @@ SERVICE_PATHS = {
     "sshd": (r"C:\Windows\System32\OpenSSH\sshd.exe", r"C:\Program Files\OpenSSH\sshd.exe"),
 }
 SOURCES = ("local_worker_client.py", "qf_windows_private_maintenance.py", "qf_worker_lifecycle.py",
-           "qf_harness_maintenance.py", "qf_process_scope.py", "deepseek_harness_canary.py")
+           "qf_harness_maintenance.py", "qf_process_scope.py", "deepseek_harness_canary.py",
+           "qf_system_executable_custody.py")
 MAX_SECONDS = 90
 MAX_OUTPUT = 65536
 _PARAMS = {"maintenance_contract", "read_only", "no_model_call", "research_only", "trading_forbidden"}
@@ -170,6 +172,7 @@ if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 65536) { throw 'finite_output_
 SCRIPT_SHA256 = custody._sha(QUERY_SCRIPT.encode())
 SCOPE = {"contract": CONTRACT, "stage": "READ_ONLY_PREFLIGHT", "task_id": TASK_ID, "node_id": "local-01",
     "worker_token_sid": "S-1-5-18", "powershell": str(POWERSHELL), "script_sha256": SCRIPT_SHA256,
+    "system_executable_custody": "FIXED_PATH_HELD_HANDLE_ACL_OFFLINE_MICROSOFT_SIGNATURE_V1",
     "tailscale_executable": TS_EXE, "target_local_user": "v1784", "max_seconds": MAX_SECONDS,
     "queries": ["Tailscale_sshd_services_and_fixed_executable_metadata", "OpenSSH.Server_capability",
         "Tailscale_version_status_current_node_projection", "v1784_local_user_and_direct_administrator_membership",
@@ -192,7 +195,8 @@ def _left(deadline):
 
 
 def _reason(exc):
-    if isinstance(exc, custody.CustodyError) and str(exc) in _CODES:
+    if isinstance(exc, custody.CustodyError) and (str(exc) in _CODES or
+        re.fullmatch(r"system_executable_[a-z_]{1,64}", str(exc))):
         return str(exc)
     if isinstance(exc, FileNotFoundError):
         return "REQUIRED_FILE_MISSING"
@@ -247,7 +251,7 @@ def _authenticate(worker, deadline):
     _need(set(pins) == set(SOURCES) and pins["local_worker_client.py"]["sha256"] == manifest["source_hash"], "source_unbound")
     harness = importlib.import_module("deepseek_harness_canary")
     scope_module = importlib.import_module("qf_process_scope")
-    _need(all(Path(module.__file__).parent == package for module in (custody, guarded, harness, scope_module)), "source_mismatch")
+    _need(all(Path(module.__file__).parent == package for module in (custody, guarded, harness, scope_module, system_executable)), "source_mismatch")
     _need(harness._is_system_process() is True, "system_token_required")
     return {"package": package, "pins": pins, "pointer_raw": pointer_raw, "manifest_raw": manifest_raw,
             "manifest_identity": identity}
@@ -355,6 +359,20 @@ def _snapshot(raw):
 
 
 def _execute_query(deadline, evidence):
+    evidence["failure_stage"] = "FIXED_EXECUTABLE_NATIVE_CUSTODY"
+    try:
+        with system_executable.PowerShellCustody(POWERSHELL, deadline) as executable:
+            evidence["system_executable_custody"] = executable.evidence
+            return _execute_query_held(deadline, evidence, executable)
+    except Exception as exc:
+        record = evidence.setdefault("query_run", {"executable": str(POWERSHELL),
+            "pid": None, "started_at_utc": None, "validation": {
+                "query_process_started": False, "content_validation_complete": False}})
+        record["first_cause"] = record.get("first_cause") or _reason(exc)
+        raise
+
+
+def _execute_query_held(deadline, evidence, executable):
     record = {"executable": str(POWERSHELL), "script_sha256": SCRIPT_SHA256,
         "started_at_utc": None, "pid": None, "window": "CREATE_NO_WINDOW",
         "shell": False, "first_cause": None, "cleanup_errors": [], "whole_job": None,
@@ -374,13 +392,14 @@ def _execute_query(deadline, evidence):
             reparse_point=bool(getattr(info, "st_file_attributes", 0) & 0x400))
         validation["substep"] = "FIXED_EXECUTABLE_PHYSICAL_CUSTODY"
         evidence["failure_stage"] = "FIXED_EXECUTABLE_PHYSICAL_CUSTODY"
-        custody._plain(POWERSHELL)
+        executable.check()
+        validation.update(executable.evidence)
+        validation["hardlink_exception"] = info.st_nlink > 1
         validation["substep"] = "FIXED_EXECUTABLE_IDENTITY_READ"
         evidence["failure_stage"] = "FIXED_EXECUTABLE_IDENTITY_READ"
         validation.update(content_read_attempted=True, content_read=None)
-        before = custody._read(POWERSHELL, 128 * 1024 * 1024)
         validation.update(content_read=True, content_validation_complete=True)
-        evidence["powershell_sha256"] = custody._sha(before)
+        evidence["powershell_sha256"] = executable.sha256
     except Exception as exc:
         record["first_cause"] = _reason(exc)
         validation["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
@@ -409,6 +428,7 @@ def _execute_query(deadline, evidence):
         _left(deadline)
         scope = ProcessScope()
         _need(scope.platform == "windows_job", "windows_job_required")
+        executable.check()
         record["started_at_utc"] = datetime.now(timezone.utc).isoformat()
         proc = scope.launch(argv, cwd=str(WORK), env=env, shell=False, close_fds=True,
             creationflags=0x08000000, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -467,7 +487,7 @@ def _execute_query(deadline, evidence):
             stderr_bytes=counts["stderr"], raw_stdout_returned=False, raw_stderr_returned=False)
     _need(record["first_cause"] is None, record["first_cause"] or "query_failed")
     _left(deadline)
-    _need(custody._sha(custody._read(POWERSHELL, 128 * 1024 * 1024)) == evidence["powershell_sha256"], "package_changed")
+    executable.check()
     return _snapshot(bytes(buffers["stdout"]))
 
 
@@ -623,3 +643,4 @@ def run_preflight(task_id, params, *, worker):
     except Exception as exc:
         evidence.update(phase="PREFLIGHT_HELD", first_cause=_reason(exc))
     return evidence
+

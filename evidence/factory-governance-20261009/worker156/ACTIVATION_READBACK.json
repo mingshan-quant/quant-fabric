@@ -1,0 +1,91 @@
+{
+  "observed_utc": "2026-10-08T23:59:44.553965+00:00",
+  "changes": false,
+  "node_source": {
+    "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "bytes": 16378,
+    "sha256": "d703457686d77027a6c21894b4392b555132eaff077731700e5785e2dd638830"
+  },
+  "node_source_keys": [
+    "event",
+    "generated_at",
+    "updated_at",
+    "source",
+    "active_worker_nodes",
+    "retired_worker_nodes_excluded",
+    "workers"
+  ],
+  "local-01": {
+    "node_id": "local-01",
+    "last_seen": "2026-10-08T23:59:10.518203+00:00",
+    "timestamp": "2026-10-08T23:59:11.353680+00:00",
+    "last_heartbeat": null,
+    "worker_version": "1.1.23.156",
+    "runtime_source_hash": "0583194a4f9d07d695f60a2f6676d97e71601dcb5f027ef6800655dfe5391731",
+    "package_hash": "4449d99773bf3053fca0c52e5dcad30cf05a0561f8894244090b305def52b41d",
+    "manifest_identity_hash": "c6bdd276c034e8cd45e88236aafd5abb780f026fbecf311dd96ac1161d269e6e",
+    "runtime_pid": 5648,
+    "startup_owner": "task_scheduler_worker_host",
+    "cpu_percent": 2.4,
+    "memory_used_gb": 6.7,
+    "disk_free_gb": 55.8,
+    "status": "light",
+    "current_task": "",
+    "current_claim_id": "",
+    "worker_generation": "444330c1f95040ffa3cb2ab6e2c24c9c",
+    "runtime_instance_id": "444330c1f95040ffa3cb2ab6e2c24c9c"
+  },
+  "renewal_source": {
+    "path": "/opt/quant-fabric/04_reports/knowledge_publication_20260916/r79_token_renewal_evidence.json",
+    "bytes": 3958,
+    "sha256": "60edc136222276caaa6774671c80890a0e986eae95ae71bc063eb8ec3e455396"
+  },
+  "renewal_reported_at": "2026-10-09 05:51:23+08:00",
+  "renewal_consumer": {
+    "ok": true,
+    "from": "AUTH_SUSPENDED_CREDENTIAL_UNCHANGED",
+    "to": "VERIFIED",
+    "suspended_at_bj": "2026-10-09 05:35:18",
+    "suspended_gen": "[707330, 1791493525815991323, 792]",
+    "observed_at_bj": "2026-10-09 05:45:26",
+    "attempts": 2996,
+    "credential_generation_new": [
+      707330,
+      1791495615344743000,
+      784
+    ],
+    "documents": [
+      {
+        "key": "latest_handoff",
+        "file_id": "1XtFlLIr4elEgUe5KXTqlqqZ64qwYvBNg",
+        "outcome": "DEDUP_NOOP",
+        "revision": 1175,
+        "sha256": "7ce8bf3183d9b630717337c474b5da0ffb95b8752ffc63f83f34708847f15790",
+        "readback_verified": true,
+        "write_attempts": 0
+      }
+    ],
+    "failures": 0,
+    "recovery_notice_confirmed": true,
+    "recovery_notice_delivery_proof": "state.db messages rowid 108761 (role=assistant) @ 2026-10-09 05:45:40",
+    "auth_episode": {
+      "id_prefix": "cc547d736d66ff68...",
+      "closed": true,
+      "sequence": 1
+    },
+    "suspension_notice_delivery_proof": "state.db messages rowid 108606 @ 2026-10-09 05:35:24"
+  },
+  "renewal_is_original_report_not_new_test": true,
+  "filesystem": {
+    "mount": "/",
+    "total": 105285210112,
+    "used": 38337802240,
+    "available": 62437998592,
+    "reserved_free": 4509409280,
+    "free_inodes": 6026954
+  },
+  "services": {
+    "returncode": 0,
+    "stdout": "MainPID=6384\nResult=success\nId=hermes-gateway-cloud-hub.service\nActiveState=active\nActiveEnterTimestamp=Wed 2026-10-07 14:52:00 CST\n\nMainPID=6959\nResult=success\nId=quant-fabric-self-operating-daemon.service\nActiveState=active\nActiveEnterTimestamp=Wed 2026-10-07 14:53:53 CST\n\nMainPID=82228\nResult=success\nId=cloud-hub-api.service\nActiveState=active\nActiveEnterTimestamp=Thu 2026-10-08 04:26:50 CST\n\nMainPID=982\nResult=success\nId=cloud-hub-worker-transport-mux.service\nActiveState=active\nActiveEnterTimestamp=Wed 2026-10-07 14:31:54 CST\n"
+  }
+}

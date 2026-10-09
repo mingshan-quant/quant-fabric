@@ -1,0 +1,9 @@
+{
+  "test": "test_factory_maintenance_snapshot.SnapshotTests.test_fixed003_v3_rejects_completed001_002_and_old_scope_before_read",
+  "source_sha256": "ccd63657eab9d9193402c5ec9e3e03299bc8687380c705b8f164094b6327fa6b",
+  "tests": 1,
+  "failures": 0,
+  "errors": 0,
+  "success": true,
+  "scope": "Changed identity assertion only; no native qualification"
+}

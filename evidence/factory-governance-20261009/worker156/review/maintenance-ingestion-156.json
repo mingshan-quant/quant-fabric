@@ -1,0 +1,164 @@
+{
+  "schema": "independent_maintenance_ingestion156_technical_qualification_v1",
+  "verdict": "QUALIFIED_EXACT156_TWO_READONLY003_INPUTS_VIA_ORIGINAL_BOOTSTRAP",
+  "qualified_at_utc": "2026-10-09T00:02:37.978944+00:00",
+  "reviewer_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "signature_kind": "limited technical attestation identified by file SHA256",
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "current_authority_basis": {
+    "direct_user_request": "This turn requests exact003 technical admission under current Owner maintenance delegation; no new funding or research authorization.",
+    "adopted_mandate_sha256": "7cca8de1784a13ca52836a9672c6e7810083c5c7afc7352e395192450750eeb6",
+    "applicable_lines": [
+      30,
+      31
+    ],
+    "original_generated_not_sent_header_preserved": true,
+    "received_scope": "fixed zero-model readonly maintenance only"
+  },
+  "entry": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+  "root": "/opt/quant-fabric",
+  "pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+  },
+  "current_remote_verified": [
+    "CLI",
+    "bootstrap",
+    "owner"
+  ],
+  "scope_verification": "Pinned local execution preimage and supplied current scope; original bootstrap must enforce exact scope SHA at actual invocation. Not separately re-hashed remotely in this bounded three-file check.",
+  "approved_input_sha256": {
+    "qf-factory-integration-20261008-b-snapshot-003.json": "b65853b094543996efd939e1dcc42f322e3cb722a6d432c7bcdbb136f80fec80",
+    "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003.json": "67af97febb6a17970489d4ae0e884ea978b16a02fdf4d511979d52ac8027555d"
+  },
+  "inputs": [
+    {
+      "name": "qf-factory-integration-20261008-b-snapshot-003.json",
+      "task_id": "qf-factory-integration-20261008-b-snapshot-003",
+      "sha256": "b65853b094543996efd939e1dcc42f322e3cb722a6d432c7bcdbb136f80fec80",
+      "bytes": 460,
+      "contract": "qf-factory-maintenance-snapshot-20261009-v3",
+      "payload": {
+        "task_id": "qf-factory-integration-20261008-b-snapshot-003",
+        "task_type": "worker_system_observability",
+        "target_node": "local-01",
+        "priority": 30,
+        "require_worker_version": "1.1.23.156",
+        "params": {
+          "maintenance_contract": "qf-factory-maintenance-snapshot-20261009-v3",
+          "read_only": true,
+          "no_model_call": true,
+          "research_only": true,
+          "trading_forbidden": true,
+          "live_forbidden": true,
+          "deploy_forbidden": true
+        }
+      }
+    },
+    {
+      "name": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003.json",
+      "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003",
+      "sha256": "67af97febb6a17970489d4ae0e884ea978b16a02fdf4d511979d52ac8027555d",
+      "bytes": 472,
+      "contract": "qf-windows-private-preflight-20261009-v3",
+      "payload": {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003",
+        "task_type": "worker_system_observability",
+        "target_node": "local-01",
+        "priority": 30,
+        "require_worker_version": "1.1.23.156",
+        "params": {
+          "maintenance_contract": "qf-windows-private-preflight-20261009-v3",
+          "read_only": true,
+          "no_model_call": true,
+          "research_only": true,
+          "trading_forbidden": true,
+          "live_forbidden": true,
+          "deploy_forbidden": true
+        }
+      }
+    }
+  ],
+  "worker_package_sha256": "4449d99773bf3053fca0c52e5dcad30cf05a0561f8894244090b305def52b41d",
+  "worker_source_sha256": "0583194a4f9d07d695f60a2f6676d97e71601dcb5f027ef6800655dfe5391731",
+  "worker_manifest_sha256": "dad7cd0551df43dd7409fe8c597000362d4b1ef9d54a825786ff61fcf4b019bb",
+  "package_review_sha256": "4d4a55cad6a4bb6b90abfcb414a59c52b0766528b495dcf7e2c685e2207ceebb",
+  "old140_qualification_sha256": "80d98548347cb374b24e9841ff84e32820d3a70aed29367a224b438830d81860",
+  "old140_qualification_reused_as003_authority": false,
+  "owner_schema_payload_allowlist": false,
+  "owner_source_pin_only": true,
+  "local_checkout_bootstrap_difference": {
+    "candidate_sha256": "83e98da61bfce4d7e84e4134831c128c97f41354bd8d823ead81deedc5be87bc",
+    "onsite_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "treatment": "Use hash-matched preserved onsite source; do not substitute moving checkout candidate or alter it."
+  },
+  "runtime_payload_enforcement": "Original Worker fixed typed contract and original live ingestion gates; this file binds exact payload bytes but does not install a new runtime whitelist.",
+  "original_gates_static_verified": true,
+  "negative_controls": [
+    {
+      "case": "extra_argv",
+      "rejected": true,
+      "reason": "fixed_contract_or_params_mismatch"
+    },
+    {
+      "case": "paid_model",
+      "rejected": true,
+      "reason": "fixed_contract_or_params_mismatch"
+    },
+    {
+      "case": "false_readonly",
+      "rejected": true,
+      "reason": "literal_true_guards_required"
+    },
+    {
+      "case": "old_task",
+      "rejected": true,
+      "reason": "fixed_route_mismatch"
+    },
+    {
+      "case": "old_contract",
+      "rejected": true,
+      "reason": "fixed_contract_or_params_mismatch"
+    },
+    {
+      "case": "wrong_worker",
+      "rejected": true,
+      "reason": "version_or_priority_mismatch"
+    },
+    {
+      "case": "wrong_target",
+      "rejected": true,
+      "reason": "fixed_route_mismatch"
+    }
+  ],
+  "blocking_findings": [],
+  "conditions": [
+    "Use original pinned bootstrap and owner/scope, QF_ROOT unset or original root only.",
+    "Main rechecks both exact payload hashes immediately before dry-run and ingest.",
+    "Original activation/version/generation/dispatch/admission/capacity/task-ID dedup gates may refuse or defer; honor them.",
+    "Do not bypass by direct CLI, protect-hot, alternate owner, research flag or old request replay.",
+    "Pending native activation is not156 running proof; source qualification does not waive it.",
+    "No future003 result/receipt is a prerequisite for this technical qualification; actual gates remain prerequisites to execution."
+  ],
+  "bootstrap_executed": false,
+  "dryrun_executed": false,
+  "ingestion_executed": false,
+  "ledger_write": false,
+  "owner_or_old_review_modified": false,
+  "model_calls": 0,
+  "network_activity": "One existing SSH443 read-only sha256sum session for three fixed files only",
+  "external_message_or_notification": false,
+  "research_or_trading_authorized": false,
+  "safe_task_ingestion_v7_py": "Not invoked; v7 is historical tool/evidence label, not current script filename.",
+  "evidence": {
+    "ssh": "maintenance-ingestion-156-ssh.json",
+    "ssh_sha256": "287fe692160e5bc4fcb55035c9f34e2b92ed93222e18bb9e502a9a050e474d92",
+    "verifier": "verify_ingestion156.py",
+    "verifier_sha256": "7f8a3a284d94c6a51120b7575f0933c68e37bde04225b16eb1e1069452a9ffe4"
+  },
+  "next_receiver": "Main original bootstrap dry-run then original-gates ingestion; this reviewer did not dispatch or claim."
+}

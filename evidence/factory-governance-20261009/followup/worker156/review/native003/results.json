@@ -1,0 +1,219 @@
+{
+  "schema": "independent_native003_consumption_review_v1",
+  "reviewer_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "reviewed_utc": "2026-10-09T00:18:56.835944+00:00",
+  "verdict": "TRANSPORT_AND_FENCE_VERIFIED_SNAPSHOT_PARTIAL_PRIVATE_HELD",
+  "source": {
+    "path_relative_to_review": "../NATIVE003.json",
+    "bytes": 141821,
+    "sha256": "98e8aaa320b1b0ea206f7900c4de2e2c300262787ea43a72b4a05b2582f0b7b4",
+    "observed_utc": "2026-10-09T00:12:07.629356+00:00",
+    "commit_range": [
+      6506,
+      6515
+    ]
+  },
+  "worker": {
+    "worker_version": "1.1.23.156",
+    "package_hash": "4449d99773bf3053fca0c52e5dcad30cf05a0561f8894244090b305def52b41d",
+    "runtime_source_hash": "0583194a4f9d07d695f60a2f6676d97e71601dcb5f027ef6800655dfe5391731",
+    "worker_generation": "444330c1f95040ffa3cb2ab6e2c24c9c",
+    "current_task": "",
+    "current_claim_id": "",
+    "last_seen": "2026-10-09T00:12:03.183768+00:00",
+    "last_heartbeat": null,
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 5648
+  },
+  "tasks": [
+    {
+      "task_id": "qf-factory-integration-20261008-b-snapshot-003",
+      "qualified_input_sha256": "b65853b094543996efd939e1dcc42f322e3cb722a6d432c7bcdbb136f80fec80",
+      "input_fields_match": true,
+      "commits": [
+        6506,
+        6510,
+        6510,
+        6511,
+        6512,
+        6512
+      ],
+      "one_claim_one_result_in_observed_window": true,
+      "result_id": "result:56c6a7eb22e5f668edd13be0d47b1c7ece841828c388bf24903b3053d760d529",
+      "result_status": "success",
+      "task_terminal": "completed",
+      "result_fence_status": "lease_fence_match",
+      "result_utc": "2026-10-09T00:09:22.799548+00:00",
+      "details_sha256": "dec1792ebf5412cc5c91599d34c581c95b873c672ed47711af18dcb11ef0c052",
+      "details_hash_recomputed": true,
+      "inner_phase": "SNAPSHOT_OBSERVED_NOT_ACCEPTANCE",
+      "inner_status_ok": true,
+      "inner_result_accepted": false,
+      "evidence_id": "evidence:608052ded9b45d9db94bf3d89fee90b96d4b7d3df337b1d0c56f992886b66e41",
+      "evidence_sha256_declared_by_hub": "02224a71b719acc69bea1bf72fffaf75c94459bfd87b08c36b74e83e3a2fa3b9",
+      "evidence_bytes": 93407,
+      "raw_evidence_redownloaded": false,
+      "rows": [
+        {
+          "outbox_id": "6506:0",
+          "commit_seq": 6506,
+          "payload_sha256": "e560c1bb3e81b2f2684ef5f21fd138638eb4ccc88db1037ebc03c4b80bc58eac",
+          "projection_sha256": "45ed05782ff2ded18b4a1638036a13060c2d85ba1453da454f27c966f6d1f8c4",
+          "hash_verified": true,
+          "hash_scope_note": "recomputed without kernel metadata"
+        },
+        {
+          "outbox_id": "6510:0",
+          "commit_seq": 6510,
+          "payload_sha256": "4be583cd41eff3d020604206b39d63b2a8eb63444173bf4cf764ef7722bbdc33",
+          "projection_sha256": "99bb7b2582e3ddcc3014ece5df0b1938799d9cf7b7882fddc2c74929b512bfa2",
+          "hash_verified": false,
+          "hash_scope_note": "Unverified reconstruction: updated projection can carry previous overwritten kernel metadata; preserve declared digest and raw projection identity, do not claim a match."
+        },
+        {
+          "outbox_id": "6510:1",
+          "commit_seq": 6510,
+          "payload_sha256": "6f09e17b025f680e4a67f301b5e13e7f19332eee9f760d5279d68b7edf9a9738",
+          "projection_sha256": "41b6c9432ef25c7f73bfb600a550d807de7e3a1c10abad96b9ee97ba9f8d9919",
+          "hash_verified": false,
+          "hash_scope_note": "Unverified reconstruction: updated projection can carry previous overwritten kernel metadata; preserve declared digest and raw projection identity, do not claim a match."
+        },
+        {
+          "outbox_id": "6511:0",
+          "commit_seq": 6511,
+          "payload_sha256": "aa67eec8a95faddf59632bc43a1ac0fd4f1e7c3c3bd8a06e324d071faa4e9a78",
+          "projection_sha256": "96010dbf9103e2b631fab63227b4cdf44ee9810509fcf4d0a705d1d96177a7ce",
+          "hash_verified": true,
+          "hash_scope_note": "recomputed without kernel metadata"
+        },
+        {
+          "outbox_id": "6512:0",
+          "commit_seq": 6512,
+          "payload_sha256": "dc2f898daaae56bd2d6b732bcfcb8feb7e074370651d425df75d53367242da39",
+          "projection_sha256": "185369c9905b8356e263786c4afe2016c7d55bf367e6239cfe3515726379e2e1",
+          "hash_verified": true,
+          "hash_scope_note": "recomputed without kernel metadata"
+        },
+        {
+          "outbox_id": "6512:1",
+          "commit_seq": 6512,
+          "payload_sha256": "253cd3cfc3372e0636c7622fc6178f8f8b0b27d8277c8da02edc1357e0a2fb10",
+          "projection_sha256": "78a3ca3b03421997a236f3a827591284ff8cce9fe51374e077d55901cd4f9495",
+          "hash_verified": false,
+          "hash_scope_note": "Unverified reconstruction: updated projection can carry previous overwritten kernel metadata; preserve declared digest and raw projection identity, do not claim a match."
+        }
+      ]
+    },
+    {
+      "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-003",
+      "qualified_input_sha256": "67af97febb6a17970489d4ae0e884ea978b16a02fdf4d511979d52ac8027555d",
+      "input_fields_match": true,
+      "commits": [
+        6508,
+        6513,
+        6513,
+        6514,
+        6515,
+        6515
+      ],
+      "one_claim_one_result_in_observed_window": true,
+      "result_id": "result:5ecb71f7089cb808db6e14244dec3572e9bb8d70055cf04bce2cee7e79b8e2bc",
+      "result_status": "failed",
+      "task_terminal": "failed",
+      "result_fence_status": "lease_fence_match",
+      "result_utc": "2026-10-09T00:09:37.234583+00:00",
+      "details_sha256": "6e77912be400d2542c8b1e1a706ed12ab3b0a06bed03f1e2d76384f7415d4118",
+      "details_hash_recomputed": true,
+      "inner_phase": "PREFLIGHT_HELD",
+      "inner_status_ok": false,
+      "inner_result_accepted": false,
+      "evidence_id": "evidence:eeb0719c261748b44bc419533dbf22efc6b6359735f0ea0ad38c38c8e48c763a",
+      "evidence_sha256_declared_by_hub": "5e7d1056473f6400d440ae3a2d817e1875215409d964e65cc9d164d991275e02",
+      "evidence_bytes": 2927,
+      "raw_evidence_redownloaded": false,
+      "rows": [
+        {
+          "outbox_id": "6508:0",
+          "commit_seq": 6508,
+          "payload_sha256": "6ad228ea13bb62f70bde6011ffabbead90df97db0b2306680c2b470e7313162e",
+          "projection_sha256": "482200f9d41c103ba51922d224c4da8e6f53d1b9b979d418cdbd89449565c81e",
+          "hash_verified": true,
+          "hash_scope_note": "recomputed without kernel metadata"
+        },
+        {
+          "outbox_id": "6513:0",
+          "commit_seq": 6513,
+          "payload_sha256": "3a340bb0390a762fd88e8ff269259f2f9c270221c09703b3eb7e671a66f0e4db",
+          "projection_sha256": "769b89630fd67d5431e8fbcb2058f3284149f3f27c3d376dbfb7b5b7ca599b3b",
+          "hash_verified": false,
+          "hash_scope_note": "Unverified reconstruction: updated projection can carry previous overwritten kernel metadata; preserve declared digest and raw projection identity, do not claim a match."
+        },
+        {
+          "outbox_id": "6513:1",
+          "commit_seq": 6513,
+          "payload_sha256": "095ef9acdc7a761d586791c5cc426435ab5d449aabb43f06825cb1088fb62233",
+          "projection_sha256": "a43aa2ca2ac873c001971fb73009e0443f71062b2494b9f1e4c158ecb77f9d5c",
+          "hash_verified": false,
+          "hash_scope_note": "Unverified reconstruction: updated projection can carry previous overwritten kernel metadata; preserve declared digest and raw projection identity, do not claim a match."
+        },
+        {
+          "outbox_id": "6514:0",
+          "commit_seq": 6514,
+          "payload_sha256": "20bf33f5ccbb9f079210784556a6cc98c2968417664345dbdf22e71d53ea94e4",
+          "projection_sha256": "f530dc4e9b5339922de437d08cef4c7ad6e4d527abe4754fa03c1f7e9c50f194",
+          "hash_verified": true,
+          "hash_scope_note": "recomputed without kernel metadata"
+        },
+        {
+          "outbox_id": "6515:0",
+          "commit_seq": 6515,
+          "payload_sha256": "fd21c0afb8ee7cb90f0550cb0f67988ff6135f3b1f013e8f0ece02cdf4d42749",
+          "projection_sha256": "9a1dbc837662ba51c2a1ac08d04e90b660d08269e32895360ce47099028c3fce",
+          "hash_verified": true,
+          "hash_scope_note": "recomputed without kernel metadata"
+        },
+        {
+          "outbox_id": "6515:1",
+          "commit_seq": 6515,
+          "payload_sha256": "cf38c6be1ba49701b21bf189eaa6ed1731ddba52d4173746860c852346141df1",
+          "projection_sha256": "8a1ca8c1b35dba7c6dd05faf5a6eead29f3f40b0d6794aeace073321f3b9c3f9",
+          "hash_verified": false,
+          "hash_scope_note": "Unverified reconstruction: updated projection can carry previous overwritten kernel metadata; preserve declared digest and raw projection identity, do not claim a match."
+        }
+      ]
+    }
+  ],
+  "snapshot": {
+    "metadata_records": 18,
+    "originals_returned": 3,
+    "content_bytes_read": 73826,
+    "scope_complete": false,
+    "hardlink_readme_status": "METADATA_ONLY_LINKS_2_BODY_NOT_OPENED"
+  },
+  "private": {
+    "first_cause": "system_executable_offline_signature_rejected",
+    "failure_stage": "FIXED_EXECUTABLE_NATIVE_CUSTODY",
+    "query_started": false,
+    "hresult_available": false,
+    "root_cause": "NOT_PROVEN_BEYOND_SIGNATURE_CHECK_REJECTION"
+  },
+  "limits": [
+    "No current software/path inventory from private query.",
+    "Embedded recon is historical, not a fresh Harness/Freqtrade installation assertion.",
+    "No D free-space, physical-disk mapping, sustained throughput or economic qualification.",
+    "Only the fixed 6506..6515 window proves one claim/result per task; no global exactly-once claim.",
+    "Hub transport acceptance is not Hermes independent signature, Registry acceptance or Dots consumption."
+  ],
+  "reader_incidents": {
+    "legacy_rowhash_assertion": "READER_ASSUMPTION_FAILURE_NOT_TASK_FAILURE; reported by Main; raw AssertionError not present in this reviewer stderr",
+    "digest_semantics": "Declared pre-metadata outbox digest and serialized projection digest are distinct. Overwritten prior _v8 metadata is not reconstructible by removing all _v8 keys.",
+    "own_capture": "Main collector changed after inspection; exclusive create of existing NATIVE003 failed with FileExistsError. No overwrite or ledger write; stderr and command retained. Do not rerun capture.py."
+  },
+  "next_receiver": "Main coordinator; narrow custody diagnostic counterexample for original Cloud. No message sent by reviewer.",
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "new_tasks": 0,
+  "paid_calls": 0,
+  "economic_results_added": 0,
+  "candidate_modified": false
+}

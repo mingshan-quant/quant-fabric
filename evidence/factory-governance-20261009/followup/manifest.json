@@ -1,0 +1,66 @@
+{
+  "schema": "qf_incremental_followup_v1",
+  "created_at_utc": "2026-10-09T00:27:37.037808+00:00",
+  "files": [
+    {
+      "path": "worker156/review/native003/REPORT.md",
+      "bytes": 3175,
+      "sha256": "58bd0e9a09b4fb282037399b0f15efcd424f9d67619b14d19c52257f0c28d401"
+    },
+    {
+      "path": "worker156/review/native003/results.json",
+      "bytes": 10656,
+      "sha256": "0c8c670f8f8e999a3f951af21c1608356f0f970c067eca4812eabe93993ba635"
+    },
+    {
+      "path": "worker156/review/test-integration/REPORT.md",
+      "bytes": 2965,
+      "sha256": "84fd25f94870b5190d436b2440f219e2f222788867a3b44625ca72c092e554e0"
+    },
+    {
+      "path": "worker156/review/test-integration/after-result.json",
+      "bytes": 3878,
+      "sha256": "cd105fd6e67537ef15c0528dcb15c3fc4f6511b9559047e72e4afb98f213480d"
+    },
+    {
+      "path": "worker156/review/test-integration/combined-result.json",
+      "bytes": 3960,
+      "sha256": "e2cd483d234879c4b8e131d38436ec252dc4dea9e4e7d701484a666aef6d7c7e"
+    },
+    {
+      "path": "worker156/review/test-integration/before-result.json",
+      "bytes": 3880,
+      "sha256": "36edd3d7d8de81d6b59c9e889c7c1b35517f27004f67d51308362111867deb75"
+    },
+    {
+      "path": "worker156/review/test-integration/before-output.txt",
+      "bytes": 18266,
+      "sha256": "19c9583c3f5eb9bbe6913dc569359016082f4587120e5885b9bc8b17d52ec496"
+    },
+    {
+      "path": "worker156/final-contract-output.txt",
+      "bytes": 290,
+      "sha256": "74391d4e94f927be88715c6f3b921ededc4a875f0e1682edcc499a1bee619a34"
+    },
+    {
+      "path": "worker156/final-contract-result.json",
+      "bytes": 355,
+      "sha256": "99f2c14b044be151369f1b952b3e242a4d6aea0725abdb444aa23e7f8230766d"
+    },
+    {
+      "path": "dots-binding/WORKER156_INCREMENT_RETURN.md",
+      "bytes": 4833,
+      "sha256": "706ed49558c12267334e3117c48055981f653bb9a60217b40ee6b8fc9e5e6ea3"
+    }
+  ],
+  "previous_manifest_sha256": "e90f59b5214df97c47369c72b7767b3518c46e4f4fe56888302c23b6385d429c",
+  "scope": "Independent native003 review, test fixture integration and actual Dots receipt",
+  "paid_model_calls": 0,
+  "new_economic_results": 0,
+  "not_claimed": [
+    "Hermes formal signature",
+    "Windows private native qualification",
+    "new research grant",
+    "future natural operation"
+  ]
+}
