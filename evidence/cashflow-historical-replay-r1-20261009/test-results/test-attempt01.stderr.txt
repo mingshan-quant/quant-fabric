@@ -1,0 +1,20 @@
+test_actual_custody_exact_report_guard_preserved_and_passes (__main__.Tests.test_actual_custody_exact_report_guard_preserved_and_passes) ... ok
+test_arbitrary_historical_canonical_hash_rejected (__main__.Tests.test_arbitrary_historical_canonical_hash_rejected) ... ok
+test_current_identity_and_no_summary_behavior_preserved (__main__.Tests.test_current_identity_and_no_summary_behavior_preserved) ... ok
+test_custody_claim_source_and_receipt_guards_not_bypassed (__main__.Tests.test_custody_claim_source_and_receipt_guards_not_bypassed) ... ok
+test_custody_original_report_tamper_still_rejected (__main__.Tests.test_custody_original_report_tamper_still_rejected) ... ok
+test_decimal_context_and_all_source_inputs_preserved (__main__.Tests.test_decimal_context_and_all_source_inputs_preserved) ... ok
+test_explicit_old_projection_verifies_both_hashes_and_no_mutation (__main__.Tests.test_explicit_old_projection_verifies_both_hashes_and_no_mutation) ... ok
+test_fee_totals_or_rows_mutation_self_hashed_rejected (__main__.Tests.test_fee_totals_or_rows_mutation_self_hashed_rejected) ... ok
+test_input_contract_source_count_and_boolean_alias_mutations_rejected (__main__.Tests.test_input_contract_source_count_and_boolean_alias_mutations_rejected) ... ok
+test_invalid_incomplete_or_current_math_changed_not_projected (__main__.Tests.test_invalid_incomplete_or_current_math_changed_not_projected) ... ok
+test_missing_trade_not_fabricated_from_report (__main__.Tests.test_missing_trade_not_fabricated_from_report) ... ok
+test_previous_contract_rejects_same_synthetic_old_report (__main__.Tests.test_previous_contract_rejects_same_synthetic_old_report) ... ok
+test_real_contract_and_capsule_reproduce_original_identity (__main__.Tests.test_real_contract_and_capsule_reproduce_original_identity) ... ok
+test_unknown_version_and_schema_even_self_hashed_rejected (__main__.Tests.test_unknown_version_and_schema_even_self_hashed_rejected) ... ok
+test_wrong_fee_in_actual_capsule_cannot_be_hidden_by_old_report (__main__.Tests.test_wrong_fee_in_actual_capsule_cannot_be_hidden_by_old_report) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.149s
+
+OK

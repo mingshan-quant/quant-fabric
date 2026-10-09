@@ -1,0 +1,113 @@
+{
+  "provenance": "EXPLICIT_SYNTHETIC_OFFLINE_DATA_NOT_MARKET_OR_WORKER_EVIDENCE",
+  "embedded_strategy_utf8": "class SyntheticOnly:\n    pass\n",
+  "params": {
+    "require_trade_cashflows": true,
+    "cashflow_evidence_contract": {
+      "schema": "cashflow_evidence_v1",
+      "evidence_class": "development",
+      "freqtrade_version": "2026.8",
+      "amount_semantics": "freqtrade_base_currency",
+      "position_model": "single_entry_single_exit",
+      "market_type": "futures",
+      "stake_currency": "USDT",
+      "max_trades": 10000,
+      "fee_rate_per_leg": "0.001",
+      "slippage": {
+        "open_rate": "0.0005",
+        "close_rate": "0.0005"
+      },
+      "preregistered_stress": {
+        "registration_id": "SYNTHETIC_NOT_ACCEPTED",
+        "open_slippage_rate": "0.001",
+        "close_slippage_rate": "0.001",
+        "additional_fee_rate": "0.0002",
+        "adverse_funding_rate_once": "0.0001"
+      }
+    },
+    "pairs": [
+      "BTC/USDT:USDT"
+    ],
+    "market_type": "futures",
+    "stake_amount": "100",
+    "max_open_trades": 4,
+    "fee": "0.001",
+    "initial_balance": 1000,
+    "timeframe": "1h",
+    "timerange": "20000101-20000103",
+    "strategy_artifact_sha256": "4e7bbda310a538316f02d830f2555d11652c5de7cd99d3c8e38506c130dbb7cc"
+  },
+  "export": {
+    "strategy": {
+      "SyntheticOnly": {
+        "strategy_name": "SyntheticOnly",
+        "pairlist": [
+          "BTC/USDT:USDT"
+        ],
+        "trading_mode": "futures",
+        "stake_currency": "USDT",
+        "stake_amount": 100,
+        "max_open_trades_setting": 4,
+        "max_open_trades": 1,
+        "starting_balance": 1000,
+        "dry_run_wallet": 1000,
+        "timeframe": "1h",
+        "timeframe_detail": "",
+        "timerange": "20000101-20000103",
+        "backtest_start_ts": 946684800000,
+        "backtest_end_ts": 946857600000,
+        "backtest_run_start_ts": 946684900,
+        "backtest_run_end_ts": 946684901,
+        "trades": [
+          {
+            "pair": "BTC/USDT:USDT",
+            "is_open": false,
+            "is_short": false,
+            "amount": "1",
+            "open_rate": "100",
+            "close_rate": "110",
+            "stake_amount": "100",
+            "leverage": "1",
+            "fee_open": "0.001",
+            "fee_close": "0.001",
+            "funding_fees": "0",
+            "profit_abs": "9.79",
+            "open_timestamp": 946688400000,
+            "close_timestamp": 946692000000,
+            "orders": [
+              {
+                "ft_is_entry": true,
+                "ft_order_side": "buy",
+                "amount": "1",
+                "safe_price": "100",
+                "order_filled_timestamp": 946688400000
+              },
+              {
+                "ft_is_entry": false,
+                "ft_order_side": "sell",
+                "amount": "1",
+                "safe_price": "110",
+                "order_filled_timestamp": 946692000000
+              }
+            ]
+          }
+        ],
+        "total_trades": 1,
+        "profit_total_abs": "9.79",
+        "profit_total": "0.00979",
+        "profit_total_pct": "0.979"
+      }
+    }
+  },
+  "metadata": {
+    "SyntheticOnly": {
+      "run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "backtest_start_time": 946684900,
+      "timeframe": "1h",
+      "timeframe_detail": null,
+      "backtest_start_ts": 946684800,
+      "backtest_end_ts": 946857600
+    }
+  },
+  "runtime_version": "2026.8"
+}
