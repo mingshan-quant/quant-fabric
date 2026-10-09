@@ -1,0 +1,13 @@
+{
+  "command": [
+    "python",
+    "-I",
+    "-B",
+    "tests/test_claim_projection_r4.py"
+  ],
+  "exit_code": 0,
+  "seconds": 0.26537755702156574,
+  "old_suite_rerun": false,
+  "Provider_calls": 0,
+  "production_writes": 0
+}

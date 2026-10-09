@@ -1,0 +1,14 @@
+{
+  "schema": "qf_historical_claim_projection_delta_v1",
+  "original_r3_payload": "1349412ea7014e5c055d9078f6b7dd88e0ebc4c1",
+  "original_r3_metadata": "cb10103ef146134d47bb58cefff515f2ba40941c",
+  "actual_counterexample_commit": "d6445eb665ae849f1b5edff30f028ece51edef3a",
+  "actual_counterexample_namespace": "evidence/parent-r3-canonical-projection-20261009",
+  "rules_actual": "SOP2.19",
+  "routing": "NOT_EXPOSED",
+  "production_execution": false,
+  "replacement_files": [
+    "candidate/research_development_supply.py"
+  ],
+  "unchanged_publication": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f"
+}

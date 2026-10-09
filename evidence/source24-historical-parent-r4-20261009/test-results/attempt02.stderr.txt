@@ -1,0 +1,13 @@
+test_real_controller_same_commit_claimed_running (__main__.ClaimProjection.test_real_controller_same_commit_claimed_running) ... ok
+test_same_commit_params_conflict_rejects (__main__.ClaimProjection.test_same_commit_params_conflict_rejects) ... ok
+test_running_only_at_declared_claim_commit_rejects (__main__.ClaimProjection.test_running_only_at_declared_claim_commit_rejects) ... ok
+test_duplicate_claimed_not_accepted (__main__.ClaimProjection.test_duplicate_claimed_not_accepted) ... ok
+test_bad_order_unknown_or_third_projection (__main__.PureProjection.test_bad_order_unknown_or_third_projection) ... ok
+test_commits_not_merged_and_evidence_after_claim_remains_required (__main__.PureProjection.test_commits_not_merged_and_evidence_after_claim_remains_required) ... ok
+test_identity_commit_lease_generation_and_actor_conflicts (__main__.PureProjection.test_identity_commit_lease_generation_and_actor_conflicts) ... ok
+test_one_claim_or_exact_two_projections (__main__.PureProjection.test_one_claim_or_exact_two_projections) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.049s
+
+OK
