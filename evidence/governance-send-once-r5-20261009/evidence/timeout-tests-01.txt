@@ -1,0 +1,17 @@
+test_client_or_rebuild_drift_fails (test_timeout_binding.TimeoutTests.test_client_or_rebuild_drift_fails) ... ok
+test_config_drift_after_binding_fails (test_timeout_binding.TimeoutTests.test_config_drift_after_binding_fails) ... ok
+test_environment_drift_fails_for_each_supported_key (test_timeout_binding.TimeoutTests.test_environment_drift_fails_for_each_supported_key) ... ok
+test_final_wire_timeout_predicate_remains_fail_closed (test_timeout_binding.TimeoutTests.test_final_wire_timeout_predicate_remains_fail_closed) ... ok
+test_full_adjacent_closure_pins_and_current_version (test_timeout_binding.TimeoutTests.test_full_adjacent_closure_pins_and_current_version) ... ok
+test_invalid_or_masked_config_fails_before_environment_mutation (test_timeout_binding.TimeoutTests.test_invalid_or_masked_config_fails_before_environment_mutation) ... ok
+test_malformed_selected_config_fails (test_timeout_binding.TimeoutTests.test_malformed_selected_config_fails) ... ok
+test_missing_config_stream_is_bound_without_stale_expansion (test_timeout_binding.TimeoutTests.test_missing_config_stream_is_bound_without_stale_expansion) ... ok
+test_nonstream_and_rebuilt_client_actual_httpx_extensions (test_timeout_binding.TimeoutTests.test_nonstream_and_rebuilt_client_actual_httpx_extensions) ... ok
+test_original_failure_reproduced_despite_client_420 (test_timeout_binding.TimeoutTests.test_original_failure_reproduced_despite_client_420) ... ok
+test_provider_and_model_precedence_preserve_lower_limits (test_timeout_binding.TimeoutTests.test_provider_and_model_precedence_preserve_lower_limits) ... ok
+test_same_process_reconstruction_keeps_supported_timeout (test_timeout_binding.TimeoutTests.test_same_process_reconstruction_keeps_supported_timeout) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.025s
+
+OK

@@ -1,0 +1,52 @@
+{
+  "status": "RECEIVED_AND_HASHED",
+  "repository": "aba415319ming/quant-fabric",
+  "commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+  "files": [
+    {
+      "path": "evidence/governance-installed-transport-20261009/REPORT.md",
+      "size_bytes": 5667,
+      "sha256": "c14fd5b2e48d62e763359295984c4590418ed53d81fe57206f14de814bdf4099"
+    },
+    {
+      "path": "evidence/governance-installed-transport-20261009/RESULTS.json",
+      "size_bytes": 1458,
+      "sha256": "e8b8ed38622764709d34b89a0034717e547fd355a57a7774b93a3deb8a3b8b2c"
+    },
+    {
+      "path": "evidence/governance-installed-transport-20261009/PRODUCTION_CONFIG_TIMEOUT_READ.json",
+      "size_bytes": 635,
+      "sha256": "9852abb8ee367b93580f2286b526774bdd9568bac41b06cf24c56ae51c172ef9"
+    },
+    {
+      "path": "evidence/governance-installed-transport-20261009/INSTALLED_TIMEOUT_SOURCE.txt",
+      "size_bytes": 12748,
+      "sha256": "6bee78390fb7c4b77c5300ffcd442c614603566c09a89b09ccbf0c87bcf27c9c"
+    },
+    {
+      "path": "evidence/governance-installed-transport-20261009/installed-source-identity.json",
+      "size_bytes": 2292,
+      "sha256": "754801f1136d2926c6b2b7dc3aa569ea9826ca23edfdb35671e05f0c5fb487bc"
+    },
+    {
+      "path": "evidence/governance-installed-transport-20261009/aiagent-result.json",
+      "size_bytes": 148627,
+      "sha256": "4509e3018937729d2fc4f76278d70a3a2ee75d589c48c9a65f1ca40e12f5fbe4"
+    },
+    {
+      "path": "evidence/governance-installed-transport-20261009/manifest.json",
+      "size_bytes": 3845,
+      "sha256": "6a5028247c2a0f2638917cf3d01cc5b5a23cf373d35741b01f260b502b1199bd"
+    }
+  ],
+  "loaded_source_count": 571,
+  "loaded_source_full_text_not_reexported": true,
+  "provider_calls_by_cloud": 0,
+  "sdk_business_sessions_by_cloud": 0,
+  "routing_actual": "NOT_EXPOSED",
+  "sop_current": {
+    "version": "2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295
+  }
+}

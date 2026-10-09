@@ -1,0 +1,44 @@
+{
+  "schema": "governance-send-once-timeout-source-index/1",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "supported_hermes": {
+    "version": "0.21.5",
+    "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f"
+  },
+  "future_0_21_6": "NOT_QUALIFIED_REQUIRES_SEPARATE_SOURCE_IDENTITY",
+  "r4_payload_commit": "b13aed0f9bc4b38a21b229eb68c4cce038a456eb",
+  "runtime_closure": [
+    {
+      "path": "runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "changed_from_r4": false
+    },
+    {
+      "path": "runtime/native_governance_once.py",
+      "size_bytes": 10314,
+      "sha256": "1973fb362742007d0686e4660041887b03ba8c51b47a0e52cc40d730a6dfd644",
+      "changed_from_r4": true
+    },
+    {
+      "path": "runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "changed_from_r4": false
+    },
+    {
+      "path": "runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+      "changed_from_r4": false
+    },
+    {
+      "path": "runtime/sdk_once_policy.py",
+      "size_bytes": 7644,
+      "sha256": "2086612da1c7ebf1ecf40aa8c3c81a3aa99539908aac02651f0dbcf829f9148b",
+      "changed_from_r4": true
+    }
+  ],
+  "state_directory_unchanged": true,
+  "future_approval_and_send_qualification_pins": null
+}

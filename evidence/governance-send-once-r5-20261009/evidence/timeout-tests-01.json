@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "delivery/tests",
+    "-p",
+    "test_timeout_binding.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 0.20884775801096112,
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "provider_calls": 0,
+  "sdk_business_sessions": 0
+}
