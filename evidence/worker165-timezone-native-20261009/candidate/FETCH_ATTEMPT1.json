@@ -1,0 +1,7 @@
+{
+  "status": "LOCAL_PRE_NETWORK_IMPORT_FAILURE",
+  "exception_class": "ModuleNotFoundError",
+  "dependency": "certifi",
+  "public_download_started": false,
+  "correction": "Use default verified system SSL context when optional certifi is absent; TLS verification remains enabled"
+}

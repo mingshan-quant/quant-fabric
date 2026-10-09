@@ -1,0 +1,36 @@
+{
+  "author_SQL_tests": 6,
+  "independent_tests": 3,
+  "tests_run": 9,
+  "success": true,
+  "failures": 0,
+  "errors": 0,
+  "cases": [
+    {
+      "case": "bad_JSON_or_JSON_function_unavailable",
+      "intent_files": 0,
+      "entry_calls": 0
+    },
+    {
+      "case": "canonical_mapping_exact_ID",
+      "values": 12,
+      "escaped_value_matches": true,
+      "NUL_and_zero_width_suffix_do_not_match": true
+    },
+    {
+      "case": "same_measured_SQL_and_parameters",
+      "status_projected_permutations": 10,
+      "task_type_conflict_and_future_commit_not_excluded": true
+    }
+  ],
+  "blocked_attempts": [],
+  "sqlite_version": "3.53.4",
+  "Provider_calls": 0,
+  "network_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "actual_CLI_invocations": 0,
+  "fixture_only": true,
+  "Hub_performance_source": "Main fixed receipt; no new remote query",
+  "full_caller_and_binding_tests_rerun": false
+}

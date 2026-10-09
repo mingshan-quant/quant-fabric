@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-10 00:26：Worker165已采用，查重修复实际生效，D诊断仍失败
+
+原更新链已将165包7206d08b投产，SYSTEM实际generation ecc31737，原治理/认证/租约canary有回传。原只读D任务001经修复后的Hub准入登记6844、唯一claim6846、失败6847；ValueError的code/stage被旧捕获丢失，未形成D采样。不得将版本采用、SQL修复或工程失败当经济结果；旧164/165失败均保留，不重派001/维护010。
+
+SQL R3按原tasks身份域精确匹配，原5秒保护不变，现场样本0.08194秒；已获限定独核并经真实dryrun/ingest采用。完整120-bar材料及parent R4的Hub有效通过继续复用。现场DSH metadata为官方0.2.0-rc.2，与已审0.1.5-rc.1入口不符，原Cloud仍负责profile兼容及R6完整发布；原生新消息超时UNKNOWN，不假称已领取。Dots新消息thread not found不代删除或消费证明。
+
+新增经济结果0，工蜂正式Freqtrade2026.8/D2026.9候选，D业务日净增长UNKNOWN，原100元共享帽及旧费用不重置。Main/Huygens接D异常定位；原Hermes条件分配仍未登记，自动研究后继未成立。详细证据与实际后继见[Worker165原生回证](../evidence/worker165-timezone-native-20261009/README.md)。以下保留历史时点，不作为当前新结论。
+
 ## 2026-10-09 22:42：首次完整材料已通过Hub实装隔离，生产资格仍分别办理
 
 Cloud提交对象280eab26be77f56643cddcb0f228916dac9e7437的28文件512597B已实际接收；Hub真实0.21.5/venv、零网络/源码只读中21项通过。sequence1完整120行材料和grammar/观察保留且可无损还原，提示26567/27000B、Windows保守29656/30000 UTF16；不把本机模拟当Windows实际执行。parent R4此前实读242笔历史父已通过，原claim投影误拒不再是当前活动根因。没有新经济结果、研究登记或FT正式切换。

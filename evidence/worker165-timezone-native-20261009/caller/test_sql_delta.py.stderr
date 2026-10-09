@@ -1,0 +1,11 @@
+test_14MiB_other_ledger_never_enters_json_parser_no_new_index (__main__.SqlDeltaTests.test_14MiB_other_ledger_never_enters_json_parser_no_new_index) ... ok
+test_complete_scan_past_collisions_and_unprojected_task (__main__.SqlDeltaTests.test_complete_scan_past_collisions_and_unprojected_task) ... ok
+test_exact_path_top_level_case_and_json_escape (__main__.SqlDeltaTests.test_exact_path_top_level_case_and_json_escape) ... ok
+test_interrupted_scan_still_no_intent_or_entry (__main__.SqlDeltaTests.test_interrupted_scan_still_no_intent_or_entry) ... ok
+test_malformed_authoritative_record_fails_closed (__main__.SqlDeltaTests.test_malformed_authoritative_record_fails_closed) ... ok
+test_result_evidence_orphan_reference_is_not_task_creation (__main__.SqlDeltaTests.test_result_evidence_orphan_reference_is_not_task_creation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.055s
+
+OK

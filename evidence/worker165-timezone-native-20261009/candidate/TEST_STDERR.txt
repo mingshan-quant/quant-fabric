@@ -1,0 +1,15 @@
+test_corrupt_wheel_rejected (__main__.TestTimezone.test_corrupt_wheel_rejected) ... ok
+test_hardlink_rejected (__main__.TestTimezone.test_hardlink_rejected) ... ok
+test_manifest_closure_and_license (__main__.TestTimezone.test_manifest_closure_and_license) ... ok
+test_missing_wheel_no_utc_fallback (__main__.TestTimezone.test_missing_wheel_no_utc_fallback) ... ok
+test_new165_import_history_and06_boundary (__main__.TestTimezone.test_new165_import_history_and06_boundary) ... ok
+test_normal_zoneinfo_preserved (__main__.TestTimezone.test_normal_zoneinfo_preserved) ... ok
+test_old164_reproduces_no_tzdata_failure (__main__.TestTimezone.test_old164_reproduces_no_tzdata_failure) ... ok
+test_original_v2_hash_pin_still_enforced (__main__.TestTimezone.test_original_v2_hash_pin_still_enforced) ... ok
+test_package_minimality_and_fixed_policy (__main__.TestTimezone.test_package_minimality_and_fixed_policy) ... ok
+test_symlink_rejected (__main__.TestTimezone.test_symlink_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.302s
+
+OK

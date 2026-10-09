@@ -1,0 +1,30 @@
+{
+  "status": "FIXED165_DEPENDENCY_CANDIDATE_NOT_PUBLISHED",
+  "version_proposal_not_reserved": "1.1.23.165",
+  "package_sha256": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+  "package_bytes": 1749595,
+  "manifest_sha256": "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba",
+  "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+  "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+  "base164_zip_sha256": "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf",
+  "base164_manifest_sha256": "c1eb16d9d20c0a688bd447ee855af848b94e65ad0ccc2267ba2a6f591ea93386",
+  "changed_members": [
+    "local_worker_client.py",
+    "qf_d_readonly_bootstrap.py",
+    "qf_d_storage/consumer.py",
+    "qf_d_storage/storage_v2.py"
+  ],
+  "added_members": [
+    "qf_d_storage/THIRD_PARTY_TZDATA.txt",
+    "qf_d_storage/shanghai_zone.py",
+    "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl"
+  ],
+  "unchanged_members": 81,
+  "member_count": 88,
+  "readonly_closure_bytes": 1146214,
+  "original_task": "qf-worker164-D-readonly-20261009-001",
+  "original_task_preserved_failed": true,
+  "SDK_Provider_Windows_calls": 0,
+  "published_or_installed": false,
+  "scope_policy_descriptor_unchanged": true
+}

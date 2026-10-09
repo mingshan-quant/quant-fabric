@@ -1,0 +1,25 @@
+{
+  "scope": "native result technical review; not research acceptance",
+  "files": [
+    {
+      "path": "actual-review/MANIFEST.json",
+      "bytes": 411,
+      "sha256": "7e4e1163c9babfda42aae5bc6d8bc8c2b472bc92e009403192b83987bfe7dda0"
+    },
+    {
+      "path": "actual-review/RESULT.json",
+      "bytes": 7148,
+      "sha256": "e61efa4498536fb62fcb9ed548c5e96af2fed259e1cb86c205f0622ebbaa3eb6"
+    },
+    {
+      "path": "actual-review/RETURN_TO_MAIN.md",
+      "bytes": 5084,
+      "sha256": "061822d1df49f6a9c5414389430026883ebc1469bb5d6d892c815373b7cdc2b8"
+    },
+    {
+      "path": "native/WORKER165_FINAL_IDLE.json",
+      "bytes": 235505,
+      "sha256": "43d5fe67b9640f6575fc701633de99ddc8a06ad87370ff0e545fa2e7d3500057"
+    }
+  ]
+}

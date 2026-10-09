@@ -1,0 +1,72 @@
+--- qualified164
++++ candidate165
+@@ -1,4 +1,4 @@
+-"""Publish fixed164 native D readonly bootstrap only, via the original two locks."""
++"""Publish fixed165 native D readonly bootstrap only, via the original two locks."""
+ import argparse
+ from datetime import datetime, timezone
+ import fcntl
+@@ -13,18 +13,18 @@
+ BASE = Path(__file__).resolve().parent
+ PACKAGES = Path("/opt/quant-fabric/11_packages")
+ STATE = Path("/opt/quant-fabric/14_ledgers/latest_node_state.json")
+-# Preserve the actual original163 lock even when this candidate is staged deeper.
++# Preserve the actual original164 lock even when this candidate is staged deeper.
+ PUBLICATION_LOCK = Path("/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/"
+                         "g1g2-ascent-20260926/factory-governance-sop219-20261009/worker-publication.lock")
+ CONTROL_LOCK = Path("/run/lock/quant-fabric-canonical-control-cycle.lock")
+-NEW_ZIP = "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf"
+-NEW_MANIFEST = "c1eb16d9d20c0a688bd447ee855af848b94e65ad0ccc2267ba2a6f591ea93386"
+-NEW_SOURCE = "a52fde6a4b9782a113c3ef805082e8c3685723d36fcd502c3f71ea1d37b78421"
+-NEW_MANIFEST_IDENTITY = "e240da6bbddbf90c041ae221a167f3686dbbb438a21e5f1a5c744b12abb50f80"
+-BINDING_DELTA_MANIFEST = "9f8c39e8c18a2fc0d61c279f82311e7333f9f6ca86c5d569dffd917d6002cfc8"
+-OLD_ZIP = "23c5b321d6deed904378d80adafb44eee7fbea498fdf0bb32c674436fd163d81"
+-OLD_MANIFEST = "ea986d9f0dd62ce99a3b1f405cd176bd90c29ff27709a31aa27fef5afe262f7c"
+-OLD_SOURCE = "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6"
++NEW_ZIP = "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3"
++NEW_MANIFEST = "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
++NEW_SOURCE = "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6"
++NEW_MANIFEST_IDENTITY = "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd"
++BINDING_DELTA_MANIFEST = "415d60851c0005b3e6b9eb909c061366e668cbd0b78d4f4f6e291f6a668ebd2a"
++OLD_ZIP = "d32a4487648af9373c429aca13af6189e584693da3cc279a73834e9d37f900cf"
++OLD_MANIFEST = "c1eb16d9d20c0a688bd447ee855af848b94e65ad0ccc2267ba2a6f591ea93386"
++OLD_SOURCE = "a52fde6a4b9782a113c3ef805082e8c3685723d36fcd502c3f71ea1d37b78421"
+ SCOPE = "native_D_readonly_bootstrap_only"
+ FINAL = "PUBLISHED_PENDING_NATIVE_ACTIVATION"
+ PHASES = {"PREPARED", "NAMED_LINK_INTENT", "NAMED_STAGED", "ZIP_SWAP_INTENT",
+@@ -70,11 +70,11 @@
+     state = json.loads(plain(STATE).read_bytes())["workers"]["local-01"]
+     stamp = datetime.fromisoformat(state["timestamp"].replace("Z", "+00:00"))
+     age = (datetime.now(timezone.utc) - stamp).total_seconds()
+-    need(0 <= age < 120 and state["worker_version"] == "1.1.23.163"
++    need(0 <= age < 120 and state["worker_version"] == "1.1.23.164"
+          and not state.get("current_task") and not state.get("current_claim_id"),
+-         "worker_not_fresh_idle163")
++         "worker_not_fresh_idle164")
+     need(state["runtime_source_hash"] == OLD_SOURCE and state.get("package_hash") == OLD_ZIP
+-         and state["startup_owner"] == "task_scheduler_worker_host", "worker163_identity_mismatch")
++         and state["startup_owner"] == "task_scheduler_worker_host", "worker164_identity_mismatch")
+     generation = state.get("runtime_instance_id")
+     need(isinstance(generation, str) and generation, "generation_missing")
+     need(not state.get("worker_generation") or state["worker_generation"] == generation,
+@@ -137,14 +137,14 @@
+         receipt = BASE / "publication.json"
+         current_zip = plain(PACKAGES / "local-worker-client_windows_v1.zip")
+         current_manifest = plain(PACKAGES / "local-worker-client_windows_v1_manifest.json")
+-        new_zip = plain(BASE / "local-worker-client_windows_v1.1.23.164.zip")
+-        new_manifest = plain(BASE / "local-worker-client_windows_v1.1.23.164_manifest.json")
++        new_zip = plain(BASE / "local-worker-client_windows_v1.1.23.165.zip")
++        new_manifest = plain(BASE / "local-worker-client_windows_v1.1.23.165_manifest.json")
+         need(sha(new_zip) == NEW_ZIP and sha(new_manifest) == NEW_MANIFEST, "fixed_candidate_drift")
+         named = PACKAGES / new_zip.name
+-        named_stage = PACKAGES / (new_zip.name + ".qf164-r1-next")
+-        staged_zip = PACKAGES / "local-worker-client_windows_v1.zip.qf164-r1-next"
+-        staged_manifest = PACKAGES / "local-worker-client_windows_v1_manifest.json.qf164-r1-next"
+-        pre_zip, pre_manifest = BASE / "worker163-preimage.zip", BASE / "worker163-preimage-manifest.json"
++        named_stage = PACKAGES / (new_zip.name + ".qf165-r1-next")
++        staged_zip = PACKAGES / "local-worker-client_windows_v1.zip.qf165-r1-next"
++        staged_manifest = PACKAGES / "local-worker-client_windows_v1_manifest.json.qf165-r1-next"
++        pre_zip, pre_manifest = BASE / "worker164-preimage.zip", BASE / "worker164-preimage-manifest.json"
+         immutable = {**binding, "package_sha256": NEW_ZIP, "manifest_sha256": NEW_MANIFEST,
+             "source_hash": NEW_SOURCE, "manifest_identity_hash": NEW_MANIFEST_IDENTITY,
+             "preimage_package_sha256": OLD_ZIP, "preimage_manifest_sha256": OLD_MANIFEST,

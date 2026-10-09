@@ -1,0 +1,24 @@
+{
+  "original_entry_pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "common_sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb",
+  "original_profile_sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+  "original_collector_sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+  "original_dispatch_gate_sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+  "frozen_seed_sha256": "2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230",
+  "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "no_new_grant": true,
+  "fixed_generation": "ecc31737e15047e3b30515d6ea3a8657",
+  "readiness": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
+  "generation_binding_source": {
+    "original_path": "WORKER165_ACTUAL_20261009T155129Z.json",
+    "bytes": 59470,
+    "sha256": "4e1d956a0667355c7beaab33526d897cb3dee2d691383bcb8dea6862f0351f0f",
+    "local_copy": "ACTIVATION_ORIGINAL.json",
+    "activation_commit": 6825
+  }
+}

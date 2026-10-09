@@ -1,0 +1,32 @@
+{
+  "returncode": 0,
+  "remote_script_sha256": "9a1fa27e5afdc6477c149a06b507050e8adb2cfbdb9a42706fff43f084ada1e4",
+  "stdout": "{\"observed_utc\": \"2026-10-09T16:11:52.964785+00:00\", \"query\": \"SELECT payload_json FROM outbox WHERE ledger_path = ? AND json_extract(payload_json, '$.task_id') = ?\", \"ledger_path\": \"/opt/quant-fabric/14_ledgers/tasks.jsonl\", \"task_id\": \"qf-worker165-D-readonly-20261009-001\", \"elapsed_seconds\": 0.08194014098262414, \"rows\": 0, \"matched_payload_bytes_read\": 0, \"rows_are_matches_not_scan_count\": true, \"matches\": [], \"query_plan\": [[2, 0, 216, \"SCAN outbox\"]], \"canonical_ceiling\": 6843, \"no_LIMIT\": true, \"deadline_seconds\": 5, \"read_only\": true, \"new_task_or_intent\": false, \"Provider_calls\": 0, \"query_qualification_only\": true}\n",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\n** The server may need to be upgraded. See https://openssh.com/pq.html\n",
+  "observation": {
+    "observed_utc": "2026-10-09T16:11:52.964785+00:00",
+    "query": "SELECT payload_json FROM outbox WHERE ledger_path = ? AND json_extract(payload_json, '$.task_id') = ?",
+    "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+    "task_id": "qf-worker165-D-readonly-20261009-001",
+    "elapsed_seconds": 0.08194014098262414,
+    "rows": 0,
+    "matched_payload_bytes_read": 0,
+    "rows_are_matches_not_scan_count": true,
+    "matches": [],
+    "query_plan": [
+      [
+        2,
+        0,
+        216,
+        "SCAN outbox"
+      ]
+    ],
+    "canonical_ceiling": 6843,
+    "no_LIMIT": true,
+    "deadline_seconds": 5,
+    "read_only": true,
+    "new_task_or_intent": false,
+    "Provider_calls": 0,
+    "query_qualification_only": true
+  }
+}

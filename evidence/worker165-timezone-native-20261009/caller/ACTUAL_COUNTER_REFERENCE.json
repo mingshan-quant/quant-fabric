@@ -1,0 +1,11 @@
+{
+  "source": "Main direct onsite report in this task, 2026-10-10 BJT",
+  "old_bound_manifest_sha256": "e9ba92f619e5c931c7a1e313579caff1080482f99b8493f34f73a6a8b5901b9a",
+  "old_d_once_sha256": "1c7d61c66655a2a822348f485d89a6b6100232a367b922cea7f47fee50de2270",
+  "failure": "sqlite3.OperationalError interrupted in existing_task before intent/entry",
+  "Main_confirmed_no_attempt_artifacts": true,
+  "Main_reported_directory": "8 files plus invocation.lock; no dryrun/ingest intent/result/stdout/stderr",
+  "author_remote_verification": false,
+  "automatic_retry_authorized": false,
+  "repair_scope": "only local caller SQL and schema-accurate isolated tests"
+}

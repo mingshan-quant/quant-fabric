@@ -1,0 +1,24 @@
+--- frozen-R2/d_once.py
++++ R3/d_once.py
+@@ -152,14 +152,13 @@
+ 
+ 
+ def existing_task(db):
+-    # Match the original CLI's tasks-ledger identity domain, including committed
+-    # rows not yet projected. Filter metadata before reading large other payloads.
+-    rows = db.execute('SELECT payload_json FROM outbox WHERE ledger_path = ?',
+-                      (str(ROOT/'14_ledgers/tasks.jsonl'),))
+-    for row in rows:
+-        if json.loads(row['payload_json']).get('task_id') == TASK:
+-            return True
+-    return False
++    # Use Main's measured query: canonical tasks path, exact SQLite task ID.
++    # Only matching payloads return; no status/projected filter or LIMIT.
++    rows = db.execute(
++        'SELECT payload_json FROM outbox WHERE ledger_path = ? '
++        "AND json_extract(payload_json, '$.task_id') = ?",
++        (str(ROOT/'14_ledgers/tasks.jsonl'), TASK))
++    return rows.fetchone() is not None
+ 
+ 
+ def invoke(common, response, mode, review_sha):

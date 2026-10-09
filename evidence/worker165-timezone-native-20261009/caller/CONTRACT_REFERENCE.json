@@ -1,0 +1,28 @@
+{
+  "original_CLI_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+  "functions": [
+    {
+      "name": "latest_status_by_id",
+      "line": 241,
+      "end_line": 246
+    },
+    {
+      "name": "_ingest_tasks_locked",
+      "line": 1300,
+      "end_line": 1366
+    }
+  ],
+  "task_authority": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+  "original_cli_reads": "latest_status_by_id: iter_jsonl(TASKS), top-level task_id",
+  "original_cli_writes": "_ingest_tasks_locked: v8_submit_command projections [(TASKS, record)]",
+  "R2_reads": "committed outbox rows at exact canonical tasks path, independent of projected_at",
+  "result_or_evidence_only_is_task_allocation": false,
+  "old_all_outbox_reference_conflict_was_builder_extra_restriction": true,
+  "authorizes_task_ledger_mutation": false,
+  "real_schema_source": "Main direct onsite schema report in this task, 2026-10-10 BJT",
+  "real_schema_task_or_ledger_index": false,
+  "query_plan_expected": "SCAN outbox; metadata path comparison before payload Column",
+  "original_common_deadline_seconds": 5,
+  "deadline_extended_or_reset": false,
+  "production_database_opened_here": false
+}

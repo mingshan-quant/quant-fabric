@@ -1,0 +1,34 @@
+{
+  "observed_utc": "2026-10-09 16:05:10 UTC",
+  "source": "Mac exec session66724; Hub original d_once.py dryrun; session3301 readback",
+  "task_id": "qf-worker165-D-readonly-20261009-001",
+  "mode": "dryrun",
+  "deployed_caller_sha256": "1c7d61c66655a2a822348f485d89a6b6100232a367b922cea7f47fee50de2270",
+  "review_sha256": "c504153e61a402fb288026370d45ece5cf0806557d451223417f4ad5b14ceaeb",
+  "terminal": "sqlite3.OperationalError: interrupted",
+  "failing_sql": "SELECT payload_json FROM outbox WHERE payload_json LIKE ?",
+  "failure_phase": "existing_task before intent and original CLI subprocess",
+  "original_db_guard_seconds": 5,
+  "actual_directory_entries": [
+    "REVIEW.json",
+    "INPUT.json",
+    "invocation.lock",
+    "d_once.py",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+    "collect.py",
+    "DEPENDENCIES.json",
+    "original_profile_once.py"
+  ],
+  "dryrun_intent_present": false,
+  "ingest_intent_present": false,
+  "task_dispatched": false,
+  "provider_calls": 0,
+  "no_retry_authorized_by_this_record": true,
+  "actual_outbox_indexes": [
+    "PRIMARY KEY outbox_id",
+    "UNIQUE(commit_seq,ordinal)",
+    "outbox_pending_idx(projected_at,commit_seq,ordinal)"
+  ],
+  "original_ingester_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+  "original_duplicate_guard": "admission_guard -> latest_status_by_id() -> exact tid in latest => skipped task_id_seen"
+}

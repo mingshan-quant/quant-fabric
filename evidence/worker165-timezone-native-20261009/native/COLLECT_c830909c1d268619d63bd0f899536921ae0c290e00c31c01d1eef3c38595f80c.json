@@ -1,0 +1,401 @@
+{
+  "schema": "qf_worker165_D_once_readonly_collect_v1",
+  "task_id": "qf-worker165-D-readonly-20261009-001",
+  "observed_utc": "2026-10-09T16:21:35.938803+00:00",
+  "intent_sha256": "f9298e06f662cca547ca911bf14dae8490aef6f735ad24334d88117889b10105",
+  "canonical_floor": 6844,
+  "canonical_ceiling": 6847,
+  "rows": [
+    {
+      "outbox_id": "6844:0",
+      "commit_seq": 6844,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "b8b22dace42db8e301b665c9f8a6f0559254faf3eb3315053a720652172b5834",
+      "payload_json": "{\"_v8_command_id\":\"task_ingestion:25415d250f3629f50166ed8963345823b618877966cd6b10bb78835d77980b6b\",\"_v8_commit_seq\":6844,\"_v8_commit_sha256\":\"05598bdfdc20b788a4fc69e9b3a2dc29520c99cc81a06cac3fcae22122bcc8ff\",\"_v8_payload_sha256\":\"b8b22dace42db8e301b665c9f8a6f0559254faf3eb3315053a720652172b5834\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"created_at\":\"2026-10-09T16:20:43.783746+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-worker165-D-readonly-20261009\",\"live_forbidden\":true,\"params\":{\"D_readonly_bundle_ref\":{\"descriptor\":{\"member\":\"D_readonly_binding.local-01.json\",\"sha256\":\"211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589\"},\"manifest_identity_hash\":\"ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd\",\"package_hash\":\"7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3\",\"policy\":{\"member\":\"d_drive_storage_policy.readonly.json\",\"sha256\":\"ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c\"},\"schema\":\"original_Worker_D_readonly_package_binding_v1\",\"source_hash\":\"a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6\",\"worker_version\":\"1.1.23.165\"},\"D_storage_readonly\":\"worker_D_local_facts_r2\",\"deploy_forbidden\":true,\"live_forbidden\":true,\"no_model_call\":true,\"read_only\":true,\"research_only\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.165\",\"status\":\"pending\",\"target_node\":\"local-01\",\"task_id\":\"qf-worker165-D-readonly-20261009-001\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T16:20:43.783742+00:00\"}",
+      "projected_at": "2026-10-09T16:21:08.961555+00:00",
+      "payload": {
+        "_v8_command_id": "task_ingestion:25415d250f3629f50166ed8963345823b618877966cd6b10bb78835d77980b6b",
+        "_v8_commit_seq": 6844,
+        "_v8_commit_sha256": "05598bdfdc20b788a4fc69e9b3a2dc29520c99cc81a06cac3fcae22122bcc8ff",
+        "_v8_payload_sha256": "b8b22dace42db8e301b665c9f8a6f0559254faf3eb3315053a720652172b5834",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "created_at": "2026-10-09T16:20:43.783746+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-worker165-D-readonly-20261009",
+        "live_forbidden": true,
+        "params": {
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+            "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+            "worker_version": "1.1.23.165"
+          },
+          "D_storage_readonly": "worker_D_local_facts_r2",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.165",
+        "status": "pending",
+        "target_node": "local-01",
+        "task_id": "qf-worker165-D-readonly-20261009-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T16:20:43.783742+00:00"
+      },
+      "projection_sha256": "ec7d8672397087d319cacb1706b590caac6f428402377902af08948f5fdbcb79",
+      "declared_payload_sha256": "b8b22dace42db8e301b665c9f8a6f0559254faf3eb3315053a720652172b5834",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6846:0",
+      "commit_seq": 6846,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "e9301efe584b1ed5c27177d81f2b7174ce3341fd7b43cf062745d6a2a232d207",
+      "payload_json": "{\"_v8_command_id\":\"task_claim:qf-worker165-D-readonly-20261009-001:b3a9ec50219443b4b05bf2cec910253f\",\"_v8_commit_seq\":6846,\"_v8_commit_sha256\":\"9efb670c5f5c82e3c0fe37c1404dfe1113c8d21a5e459d87e2eff398172f6f33\",\"_v8_payload_sha256\":\"e9301efe584b1ed5c27177d81f2b7174ce3341fd7b43cf062745d6a2a232d207\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"b3a9ec50219443b4b05bf2cec910253f\",\"claimed_at\":\"2026-10-09T16:21:27.323402+00:00\",\"claimed_by\":\"local-01\",\"created_at\":\"2026-10-09T16:20:43.783746+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-worker165-D-readonly-20261009\",\"lease_expires_at\":\"2026-10-09T16:36:27.323459+00:00\",\"lease_fencing_required\":true,\"lease_seconds\":900,\"lease_token_sha256\":\"b7954f4432d852adf122eb569f1f39d3e81590058a0685fde6a86efd5b4ac991\",\"live_forbidden\":true,\"params\":{\"D_readonly_bundle_ref\":{\"descriptor\":{\"member\":\"D_readonly_binding.local-01.json\",\"sha256\":\"211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589\"},\"manifest_identity_hash\":\"ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd\",\"package_hash\":\"7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3\",\"policy\":{\"member\":\"d_drive_storage_policy.readonly.json\",\"sha256\":\"ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c\"},\"schema\":\"original_Worker_D_readonly_package_binding_v1\",\"source_hash\":\"a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6\",\"worker_version\":\"1.1.23.165\"},\"D_storage_readonly\":\"worker_D_local_facts_r2\",\"deploy_forbidden\":true,\"live_forbidden\":true,\"no_model_call\":true,\"read_only\":true,\"research_only\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.165\",\"stale_checked_at\":\"2026-10-09T16:21:27.323402+00:00\",\"status\":\"claimed\",\"target_node\":\"local-01\",\"task_id\":\"qf-worker165-D-readonly-20261009-001\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T16:21:27.323402+00:00\",\"worker_generation\":\"ecc31737e15047e3b30515d6ea3a8657\"}",
+      "projected_at": "2026-10-09T16:21:28.007587+00:00",
+      "payload": {
+        "_v8_command_id": "task_claim:qf-worker165-D-readonly-20261009-001:b3a9ec50219443b4b05bf2cec910253f",
+        "_v8_commit_seq": 6846,
+        "_v8_commit_sha256": "9efb670c5f5c82e3c0fe37c1404dfe1113c8d21a5e459d87e2eff398172f6f33",
+        "_v8_payload_sha256": "e9301efe584b1ed5c27177d81f2b7174ce3341fd7b43cf062745d6a2a232d207",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "b3a9ec50219443b4b05bf2cec910253f",
+        "claimed_at": "2026-10-09T16:21:27.323402+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-09T16:20:43.783746+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-worker165-D-readonly-20261009",
+        "lease_expires_at": "2026-10-09T16:36:27.323459+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "b7954f4432d852adf122eb569f1f39d3e81590058a0685fde6a86efd5b4ac991",
+        "live_forbidden": true,
+        "params": {
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+            "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+            "worker_version": "1.1.23.165"
+          },
+          "D_storage_readonly": "worker_D_local_facts_r2",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.165",
+        "stale_checked_at": "2026-10-09T16:21:27.323402+00:00",
+        "status": "claimed",
+        "target_node": "local-01",
+        "task_id": "qf-worker165-D-readonly-20261009-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T16:21:27.323402+00:00",
+        "worker_generation": "ecc31737e15047e3b30515d6ea3a8657"
+      },
+      "projection_sha256": "8482a1fc82f300184823e63e50a5a7c6dfccd3fe90a985698288780284d5ee01",
+      "declared_payload_sha256": "e9301efe584b1ed5c27177d81f2b7174ce3341fd7b43cf062745d6a2a232d207",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6846:1",
+      "commit_seq": 6846,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "8e4ea4a7c4147cbbf9ae90f201b19ac6eaf815bcc0cc6da1a27b923e63fca7c3",
+      "payload_json": "{\"_v8_command_id\":\"task_claim:qf-worker165-D-readonly-20261009-001:b3a9ec50219443b4b05bf2cec910253f\",\"_v8_commit_seq\":6846,\"_v8_commit_sha256\":\"9efb670c5f5c82e3c0fe37c1404dfe1113c8d21a5e459d87e2eff398172f6f33\",\"_v8_payload_sha256\":\"8e4ea4a7c4147cbbf9ae90f201b19ac6eaf815bcc0cc6da1a27b923e63fca7c3\",\"_v8_projection_ordinal\":1,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"b3a9ec50219443b4b05bf2cec910253f\",\"claimed_at\":\"2026-10-09T16:21:27.323402+00:00\",\"claimed_by\":\"local-01\",\"created_at\":\"2026-10-09T16:20:43.783746+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-worker165-D-readonly-20261009\",\"lease_expires_at\":\"2026-10-09T16:36:27.323459+00:00\",\"lease_fencing_required\":true,\"lease_seconds\":900,\"lease_token_sha256\":\"b7954f4432d852adf122eb569f1f39d3e81590058a0685fde6a86efd5b4ac991\",\"live_forbidden\":true,\"params\":{\"D_readonly_bundle_ref\":{\"descriptor\":{\"member\":\"D_readonly_binding.local-01.json\",\"sha256\":\"211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589\"},\"manifest_identity_hash\":\"ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd\",\"package_hash\":\"7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3\",\"policy\":{\"member\":\"d_drive_storage_policy.readonly.json\",\"sha256\":\"ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c\"},\"schema\":\"original_Worker_D_readonly_package_binding_v1\",\"source_hash\":\"a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6\",\"worker_version\":\"1.1.23.165\"},\"D_storage_readonly\":\"worker_D_local_facts_r2\",\"deploy_forbidden\":true,\"live_forbidden\":true,\"no_model_call\":true,\"read_only\":true,\"research_only\":true},\"priority\":30,\"require_worker_version\":\"1.1.23.165\",\"running_at\":\"2026-10-09T16:21:27.323402+00:00\",\"running_by\":\"local-01\",\"stale_checked_at\":\"2026-10-09T16:21:27.323402+00:00\",\"status\":\"running\",\"target_node\":\"local-01\",\"task_id\":\"qf-worker165-D-readonly-20261009-001\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T16:21:27.323402+00:00\",\"worker_generation\":\"ecc31737e15047e3b30515d6ea3a8657\"}",
+      "projected_at": "2026-10-09T16:21:28.044768+00:00",
+      "payload": {
+        "_v8_command_id": "task_claim:qf-worker165-D-readonly-20261009-001:b3a9ec50219443b4b05bf2cec910253f",
+        "_v8_commit_seq": 6846,
+        "_v8_commit_sha256": "9efb670c5f5c82e3c0fe37c1404dfe1113c8d21a5e459d87e2eff398172f6f33",
+        "_v8_payload_sha256": "8e4ea4a7c4147cbbf9ae90f201b19ac6eaf815bcc0cc6da1a27b923e63fca7c3",
+        "_v8_projection_ordinal": 1,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "b3a9ec50219443b4b05bf2cec910253f",
+        "claimed_at": "2026-10-09T16:21:27.323402+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-09T16:20:43.783746+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-worker165-D-readonly-20261009",
+        "lease_expires_at": "2026-10-09T16:36:27.323459+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "b7954f4432d852adf122eb569f1f39d3e81590058a0685fde6a86efd5b4ac991",
+        "live_forbidden": true,
+        "params": {
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+            "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+            "worker_version": "1.1.23.165"
+          },
+          "D_storage_readonly": "worker_D_local_facts_r2",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.165",
+        "running_at": "2026-10-09T16:21:27.323402+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-09T16:21:27.323402+00:00",
+        "status": "running",
+        "target_node": "local-01",
+        "task_id": "qf-worker165-D-readonly-20261009-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T16:21:27.323402+00:00",
+        "worker_generation": "ecc31737e15047e3b30515d6ea3a8657"
+      },
+      "projection_sha256": "318ef3af8a823a26e8f378a992ca36c5b31af18f5da76f76200a7ab1a6786fc0",
+      "declared_payload_sha256": "8e4ea4a7c4147cbbf9ae90f201b19ac6eaf815bcc0cc6da1a27b923e63fca7c3",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6847:0",
+      "commit_seq": 6847,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "payload_sha256": "a87dbca6fe60a883878ee0d92ef90729854737d3820e31e592fef3312a96aa9a",
+      "payload_json": "{\"_v8_command_id\":\"task_result:local-01:qf-worker165-D-readonly-20261009-001:failed:209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada\",\"_v8_commit_seq\":6847,\"_v8_commit_sha256\":\"1e7be9ff41453b07b9bb7aae8066d7c03d1ac425cd1bfee4b78d20fa7b76f9d2\",\"_v8_payload_sha256\":\"a87dbca6fe60a883878ee0d92ef90729854737d3820e31e592fef3312a96aa9a\",\"_v8_projection_ordinal\":0,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"details\":{\"admission_issued\":false,\"can_continue_without_human\":false,\"engine_started\":false,\"error_text_exported\":false,\"exception_class\":\"ValueError\",\"failure_reason\":\"\",\"five_dimension_score\":{\"efficiency\":3,\"evidence_quality\":3,\"evolution_gain\":3,\"profit_relevance\":2,\"stability\":3},\"lesson_learned\":\"Task produced auditable evidence/result for cloud-hub-01 governance.\",\"needs_codex\":false,\"needs_master_resource\":false,\"next_action\":\"retry_or_escalate_by_rule\",\"resource_request\":\"none unless official public data source remains unreachable after retries\",\"self_improvement\":\"Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required.\"},\"details_hash\":\"209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada\",\"event\":\"task_result\",\"node_id\":\"local-01\",\"producer_attestation\":{\"artifact_binding\":{\"artifact_id\":\"result-envelope:result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b\",\"artifact_sha256\":\"e157d2e512e327d487386da4ea76a2681ab0cbd4dbe683d96af473173a492d07\",\"bound\":true,\"expected_registration\":{\"artifact_id\":\"\",\"artifact_sha256\":\"\"},\"hub_computed\":true,\"producer_claim\":{\"artifact_id\":\"\",\"artifact_sha256\":\"\"},\"source\":\"hub_computed_result_envelope\"},\"attestation_hash\":\"59de69cea3137ec3d0dc2dbddaf0e60d4523be9a0b12ef73bbca462391c900d9\",\"attestation_status\":\"VERIFIED\",\"authenticated_scope\":\"node_bound\",\"conflicts\":[],\"lineage\":{\"claim_id\":\"b3a9ec50219443b4b05bf2cec910253f\",\"result_id\":\"result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b\",\"task_id\":\"qf-worker165-D-readonly-20261009-001\"},\"model\":{\"id\":\"\",\"source\":\"missing\",\"strength\":\"UNKNOWN\"},\"node_id\":\"local-01\",\"producer_role\":\"worker_responder\",\"provider\":{\"id\":\"\",\"source\":\"missing\",\"strength\":\"UNKNOWN\"},\"runtime_identity\":{\"manifest_identity_hash\":\"ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd\",\"package_hash\":\"7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3\",\"runtime_instance_id\":\"ecc31737e15047e3b30515d6ea3a8657\",\"runtime_source_hash\":\"a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6\",\"source_hash\":\"a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6\",\"startup_owner\":\"task_scheduler_worker_host\",\"worker_generation\":\"ecc31737e15047e3b30515d6ea3a8657\",\"worker_version\":\"1.1.23.165\"},\"runtime_identity_claim\":{},\"runtime_identity_match\":true,\"schema_version\":\"v10_ed1_producer_attestation_v1\",\"verification_basis\":[\"authenticated_request_context\",\"authenticated_node_bound_request\",\"hub_authoritative_latest_node_state\",\"hub_computed_result_envelope\",\"append_only_result_projection\"]},\"producer_attestation_status\":\"VERIFIED\",\"result_id\":\"result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b\",\"status\":\"failed\",\"summary\":\"D_readonly_bootstrap_held\",\"task_id\":\"qf-worker165-D-readonly-20261009-001\",\"timestamp\":\"2026-10-09T16:21:31.569985+00:00\"}",
+      "projected_at": "2026-10-09T16:21:32.198839+00:00",
+      "payload": {
+        "_v8_command_id": "task_result:local-01:qf-worker165-D-readonly-20261009-001:failed:209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada",
+        "_v8_commit_seq": 6847,
+        "_v8_commit_sha256": "1e7be9ff41453b07b9bb7aae8066d7c03d1ac425cd1bfee4b78d20fa7b76f9d2",
+        "_v8_payload_sha256": "a87dbca6fe60a883878ee0d92ef90729854737d3820e31e592fef3312a96aa9a",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "details": {
+          "admission_issued": false,
+          "can_continue_without_human": false,
+          "engine_started": false,
+          "error_text_exported": false,
+          "exception_class": "ValueError",
+          "failure_reason": "",
+          "five_dimension_score": {
+            "efficiency": 3,
+            "evidence_quality": 3,
+            "evolution_gain": 3,
+            "profit_relevance": 2,
+            "stability": 3
+          },
+          "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+          "needs_codex": false,
+          "needs_master_resource": false,
+          "next_action": "retry_or_escalate_by_rule",
+          "resource_request": "none unless official public data source remains unreachable after retries",
+          "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking主控 unless resource/authorization is required."
+        },
+        "details_hash": "209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada",
+        "event": "task_result",
+        "node_id": "local-01",
+        "producer_attestation": {
+          "artifact_binding": {
+            "artifact_id": "result-envelope:result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b",
+            "artifact_sha256": "e157d2e512e327d487386da4ea76a2681ab0cbd4dbe683d96af473173a492d07",
+            "bound": true,
+            "expected_registration": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "hub_computed": true,
+            "producer_claim": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "source": "hub_computed_result_envelope"
+          },
+          "attestation_hash": "59de69cea3137ec3d0dc2dbddaf0e60d4523be9a0b12ef73bbca462391c900d9",
+          "attestation_status": "VERIFIED",
+          "authenticated_scope": "node_bound",
+          "conflicts": [],
+          "lineage": {
+            "claim_id": "b3a9ec50219443b4b05bf2cec910253f",
+            "result_id": "result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b",
+            "task_id": "qf-worker165-D-readonly-20261009-001"
+          },
+          "model": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "node_id": "local-01",
+          "producer_role": "worker_responder",
+          "provider": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "runtime_identity": {
+            "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+            "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+            "runtime_instance_id": "ecc31737e15047e3b30515d6ea3a8657",
+            "runtime_source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+            "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+            "startup_owner": "task_scheduler_worker_host",
+            "worker_generation": "ecc31737e15047e3b30515d6ea3a8657",
+            "worker_version": "1.1.23.165"
+          },
+          "runtime_identity_claim": {},
+          "runtime_identity_match": true,
+          "schema_version": "v10_ed1_producer_attestation_v1",
+          "verification_basis": [
+            "authenticated_request_context",
+            "authenticated_node_bound_request",
+            "hub_authoritative_latest_node_state",
+            "hub_computed_result_envelope",
+            "append_only_result_projection"
+          ]
+        },
+        "producer_attestation_status": "VERIFIED",
+        "result_id": "result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b",
+        "status": "failed",
+        "summary": "D_readonly_bootstrap_held",
+        "task_id": "qf-worker165-D-readonly-20261009-001",
+        "timestamp": "2026-10-09T16:21:31.569985+00:00"
+      },
+      "projection_sha256": "5628448779ad88eca7352660eca46d00924020b363fbd43459832155f361478a",
+      "declared_payload_sha256": "a87dbca6fe60a883878ee0d92ef90729854737d3820e31e592fef3312a96aa9a",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    },
+    {
+      "outbox_id": "6847:1",
+      "commit_seq": 6847,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_sha256": "991e3e0e86c28f9b762e6e8c9032346ed895cfd55863dc6e44ffd458e4baaba8",
+      "payload_json": "{\"_v8_command_id\":\"task_result:local-01:qf-worker165-D-readonly-20261009-001:failed:209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada\",\"_v8_commit_seq\":6847,\"_v8_commit_sha256\":\"1e7be9ff41453b07b9bb7aae8066d7c03d1ac425cd1bfee4b78d20fa7b76f9d2\",\"_v8_payload_sha256\":\"991e3e0e86c28f9b762e6e8c9032346ed895cfd55863dc6e44ffd458e4baaba8\",\"_v8_projection_ordinal\":1,\"_v8_writer_epoch\":\"6caf7b13e79d4c53a3ee04c5df332461\",\"claim_id\":\"b3a9ec50219443b4b05bf2cec910253f\",\"claimed_at\":\"2026-10-09T16:21:27.323402+00:00\",\"claimed_by\":\"local-01\",\"completed_at\":\"2026-10-09T16:21:31.570129+00:00\",\"completed_by\":\"local-01\",\"created_at\":\"2026-10-09T16:20:43.783746+00:00\",\"deploy_forbidden\":true,\"event\":\"task_lifecycle\",\"has_evidence\":false,\"ingested_by\":\"safe_task_ingestion_v7\",\"ingestion_source\":\"codex-worker165-D-readonly-20261009\",\"lease_expires_at\":\"2026-10-09T16:36:27.323459+00:00\",\"lease_fencing_required\":true,\"lease_seconds\":900,\"lease_token_sha256\":\"b7954f4432d852adf122eb569f1f39d3e81590058a0685fde6a86efd5b4ac991\",\"live_forbidden\":true,\"params\":{\"D_readonly_bundle_ref\":{\"descriptor\":{\"member\":\"D_readonly_binding.local-01.json\",\"sha256\":\"211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589\"},\"manifest_identity_hash\":\"ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd\",\"package_hash\":\"7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3\",\"policy\":{\"member\":\"d_drive_storage_policy.readonly.json\",\"sha256\":\"ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c\"},\"schema\":\"original_Worker_D_readonly_package_binding_v1\",\"source_hash\":\"a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6\",\"worker_version\":\"1.1.23.165\"},\"D_storage_readonly\":\"worker_D_local_facts_r2\",\"deploy_forbidden\":true,\"live_forbidden\":true,\"no_model_call\":true,\"read_only\":true,\"research_only\":true},\"priority\":30,\"producer_attestation_hash\":\"59de69cea3137ec3d0dc2dbddaf0e60d4523be9a0b12ef73bbca462391c900d9\",\"producer_attestation_status\":\"VERIFIED\",\"require_worker_version\":\"1.1.23.165\",\"result_details_hash\":\"209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada\",\"result_fence_status\":\"lease_fence_match\",\"result_id\":\"result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b\",\"result_status\":\"failed\",\"result_summary\":\"D_readonly_bootstrap_held\",\"running_at\":\"2026-10-09T16:21:27.323402+00:00\",\"running_by\":\"local-01\",\"stale_checked_at\":\"2026-10-09T16:21:27.323402+00:00\",\"status\":\"failed\",\"target_node\":\"local-01\",\"task_id\":\"qf-worker165-D-readonly-20261009-001\",\"task_risk_class\":\"OBSERVABILITY_READ_ONLY\",\"task_type\":\"worker_system_observability\",\"timestamp\":\"2026-10-09T16:21:31.570124+00:00\",\"worker_generation\":\"ecc31737e15047e3b30515d6ea3a8657\"}",
+      "projected_at": "2026-10-09T16:21:32.228323+00:00",
+      "payload": {
+        "_v8_command_id": "task_result:local-01:qf-worker165-D-readonly-20261009-001:failed:209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada",
+        "_v8_commit_seq": 6847,
+        "_v8_commit_sha256": "1e7be9ff41453b07b9bb7aae8066d7c03d1ac425cd1bfee4b78d20fa7b76f9d2",
+        "_v8_payload_sha256": "991e3e0e86c28f9b762e6e8c9032346ed895cfd55863dc6e44ffd458e4baaba8",
+        "_v8_projection_ordinal": 1,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "b3a9ec50219443b4b05bf2cec910253f",
+        "claimed_at": "2026-10-09T16:21:27.323402+00:00",
+        "claimed_by": "local-01",
+        "completed_at": "2026-10-09T16:21:31.570129+00:00",
+        "completed_by": "local-01",
+        "created_at": "2026-10-09T16:20:43.783746+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "has_evidence": false,
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-worker165-D-readonly-20261009",
+        "lease_expires_at": "2026-10-09T16:36:27.323459+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "b7954f4432d852adf122eb569f1f39d3e81590058a0685fde6a86efd5b4ac991",
+        "live_forbidden": true,
+        "params": {
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+            "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+            "worker_version": "1.1.23.165"
+          },
+          "D_storage_readonly": "worker_D_local_facts_r2",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true,
+          "research_only": true
+        },
+        "priority": 30,
+        "producer_attestation_hash": "59de69cea3137ec3d0dc2dbddaf0e60d4523be9a0b12ef73bbca462391c900d9",
+        "producer_attestation_status": "VERIFIED",
+        "require_worker_version": "1.1.23.165",
+        "result_details_hash": "209dc6d7b0695738abffd71a2edb5d54cf0e3c3f1560513513da76371c7c0ada",
+        "result_fence_status": "lease_fence_match",
+        "result_id": "result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b",
+        "result_status": "failed",
+        "result_summary": "D_readonly_bootstrap_held",
+        "running_at": "2026-10-09T16:21:27.323402+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-09T16:21:27.323402+00:00",
+        "status": "failed",
+        "target_node": "local-01",
+        "task_id": "qf-worker165-D-readonly-20261009-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-09T16:21:31.570124+00:00",
+        "worker_generation": "ecc31737e15047e3b30515d6ea3a8657"
+      },
+      "projection_sha256": "db7de180bac6d6e1160a3df62aeed3e634f31de57036c6a1d49af8b10842454a",
+      "declared_payload_sha256": "991e3e0e86c28f9b762e6e8c9032346ed895cfd55863dc6e44ffd458e4baaba8",
+      "declared_digest_reconstruction": "NOT_ATTEMPTED_OVERWRITTEN_V8_METADATA_NOT_REVERSIBLE"
+    }
+  ],
+  "reports": [],
+  "ingestions": [
+    {
+      "commit_seq": 6844,
+      "command_id": "task_ingestion:25415d250f3629f50166ed8963345823b618877966cd6b10bb78835d77980b6b",
+      "commit_sha256": "05598bdfdc20b788a4fc69e9b3a2dc29520c99cc81a06cac3fcae22122bcc8ff"
+    }
+  ],
+  "reconciliation": "EXACT_INGEST_FOUND",
+  "read_only": true,
+  "new_tasks": 0,
+  "Provider_calls": 0,
+  "no_redispatch_authorized": true,
+  "diagnostic_success_is_not_2GB_window_qualification": true
+}

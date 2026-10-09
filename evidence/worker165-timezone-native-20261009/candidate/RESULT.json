@@ -1,0 +1,19 @@
+{
+  "status": "BUILDER_PASS_FIXED165_TZDATA_DELTA_PENDING_FARADAY",
+  "tests": 10,
+  "test_exit_code": 0,
+  "Windows_native_tested": false,
+  "isolated_no_system_TZPATH_no_site_tested": true,
+  "original164_failure_reproduced": true,
+  "candidate_import_and06_window_passed": true,
+  "original_failed001_preserved": true,
+  "Provider_calls": 0,
+  "SDK_calls": 0,
+  "production_writes": 0,
+  "installed_published_dispatched": false,
+  "public_dependency_downloads": 2,
+  "budget_algorithm_changed": false,
+  "fixed_offset_or_UTC_substitution": false,
+  "business_acceptance": false,
+  "review_scope": "Only actual ZoneInfoNotFoundError dependency delta"
+}

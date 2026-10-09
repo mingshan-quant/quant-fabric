@@ -1,0 +1,72 @@
+{
+  "schema": "fixed_worker165_publisher_independent_review_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_NATIVE_D_READONLY_BOOTSTRAP",
+  "scope": "native_D_readonly_bootstrap_only",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "package_sha256": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+  "manifest_sha256": "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba",
+  "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+  "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+  "binding_delta_manifest_sha256": "415d60851c0005b3e6b9eb909c061366e668cbd0b78d4f4f6e291f6a668ebd2a",
+  "publisher_sha256": "aa8082709a4d87582ff1a1bf3bdba4c87d425efe047c7fe9886ce076d930e9d2",
+  "bootstrap_review_sha256": "50ebe26aaa13b7771284caceb709726e705a73abacb6adb925b5b08e915153b5",
+  "native_qualification_only": true,
+  "source_scope_qualified": true,
+  "publisher_scope_qualified": true,
+  "formal_research_activation_authorized": false,
+  "model_execution_authorized": false,
+  "freqtrade_switch_authorized": false,
+  "blocking_findings": [],
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "Provider_authorized": false,
+  "research_grant": false,
+  "original_D001_retry_authorized": false,
+  "new_diagnostic_task_issued": false,
+  "publisher_tests": {
+    "original_methods_actually_run": 17,
+    "original_crash_points": 12,
+    "independent_methods_actually_run": 3,
+    "total_methods": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "evidence": "TEST_RESULTS.json"
+  },
+  "separate_source_review": {
+    "origin": "worker165-tzdata-independent-review/RESULT.json",
+    "verdict": "LIMITED_GO_FIXED165_TIMEZONE_DEPENDENCY_DELTA",
+    "actual_original_tests": 10,
+    "actual_independent_tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "source_receipt_reused_byte_for_byte": true
+  },
+  "publisher_delta": {
+    "original_qualified_publisher_sha256": "95a5eba63ad31c85601a46f977be4a27f145175b0b0cad84d5f146feaf561f46",
+    "exact_mechanical_mapping_verified": true,
+    "mapping_scope": "Version-specific labels, names and staging suffixes; eight new/old fixed pins; old preimage is164.",
+    "original_shared_locks_and_control_flow_unchanged": true,
+    "new_receipt_for_fixed165_not_copy_of_164_qualification": true
+  },
+  "remaining_runtime_conditions": [
+    "Main transfers the actual two review files unchanged with exact165 package/manifest/publisher and candidate manifest.",
+    "Main alone invokes the original publisher, which must observe the exact canonical164 preimages, fresh idle164 identity/startup owner/generation, original two locks and unoccupied named165.",
+    "On interruption, only the same original transaction may resume; partial copies, changed generation, occupation and foreign/reversed pairs remain held. No blind retry, rollback or evidence overwrite.",
+    "Completed publication is PUBLISHED_PENDING_NATIVE_ACTIVATION only; Windows self-update/ACK and a distinct future authorized readonly diagnostic remain separate. FailedD001 stays failed and is not redispatched."
+  ],
+  "limits": {
+    "production_accessed": false,
+    "production_modified": false,
+    "candidate_modified": false,
+    "network_calls": 0,
+    "Provider_calls": 0,
+    "actual_publication": "NOT_RUN",
+    "Windows_execution": "NOT_TESTED",
+    "native_D_sampling": "NOT_RUN",
+    "stage_worker165_py_reviewed": false,
+    "full_D_business_window_proven": false,
+    "future_Windows_or_D_window_required_for_this_code_review": false
+  }
+}

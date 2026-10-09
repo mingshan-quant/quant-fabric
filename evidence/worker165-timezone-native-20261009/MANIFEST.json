@@ -1,0 +1,216 @@
+{
+  "scope": "fixed165 small delta, source and publisher technical reviews only",
+  "files": [
+    {
+      "path": "candidate-MANIFEST.json",
+      "bytes": 4728,
+      "sha256": "415d60851c0005b3e6b9eb909c061366e668cbd0b78d4f4f6e291f6a668ebd2a"
+    },
+    {
+      "path": "candidate/AFFECTED_DELTA.patch",
+      "bytes": 1940,
+      "sha256": "b7a6c7e0a4462d574d919bbcc2982f70cde8cde33de94d3300b63d5fc69b7136"
+    },
+    {
+      "path": "candidate/BUILD_RESULT.json",
+      "bytes": 1305,
+      "sha256": "0d1848e12d3e972cee3dc4bdc972e82143c33068afc3231a33e1c00e2ee9ee76"
+    },
+    {
+      "path": "candidate/DEPENDENCY_SOURCE.json",
+      "bytes": 1082,
+      "sha256": "f98b8013d95ced6d90db069a86b87b31d5595e60bf84dce6817379962f17c587"
+    },
+    {
+      "path": "candidate/DIAGNOSTIC_PINS.NOT_ISSUED.json",
+      "bytes": 1160,
+      "sha256": "2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230"
+    },
+    {
+      "path": "candidate/FETCH_ATTEMPT1.json",
+      "bytes": 283,
+      "sha256": "5eb962ea785e43bf0b7bc2543e67a5ad052cf5737402dbc081aac9139e19bc3e"
+    },
+    {
+      "path": "candidate/RESULT.json",
+      "bytes": 655,
+      "sha256": "f3dc63e438f2212d33d17e5a372a7f9b4c212cfc7a9e97b65d2169cb39e0525a"
+    },
+    {
+      "path": "candidate/RETURN_TO_MAIN.md",
+      "bytes": 6274,
+      "sha256": "76bfcdf4e9edfa2cb79caf7cc20e520c52e4bedebc7b28e9942b7ba85a6786ba"
+    },
+    {
+      "path": "candidate/TEST_STDERR.txt",
+      "bytes": 1085,
+      "sha256": "ca248a58fb4f6244c8944d3c2dd3f5aa16b6dca210906dbf156c532d13216b29"
+    },
+    {
+      "path": "candidate/TEST_STDOUT.json",
+      "bytes": 2238,
+      "sha256": "bc0b3a2dd327849c711a4a6e2ea2a81528e44ac49f3fb891cba5cfa355f5c1fe"
+    },
+    {
+      "path": "candidate/THIRD_PARTY_TZDATA.txt",
+      "bytes": 958,
+      "sha256": "8f5a1c932ecacc58b2f9c521a5d10939f0e0b40e864eb172f4cfb6dc8e52682e"
+    },
+    {
+      "path": "candidate/build_candidate.py",
+      "bytes": 7700,
+      "sha256": "1516510606cd0d012f15c55e6e1c7cde5677a91d4723defd609daa51a7e50520"
+    },
+    {
+      "path": "candidate/fetch_dependency.py",
+      "bytes": 3539,
+      "sha256": "3a8d13587d55af893ba8961f77b39c6c69925d4df18855bcb55870bb6f6fc48f"
+    },
+    {
+      "path": "candidate/freeze.py",
+      "bytes": 2200,
+      "sha256": "c88c90b6a3fd96f6f5a275e6c5a785eba2a69ed34eba2e8e97d26a66c55f8493"
+    },
+    {
+      "path": "candidate/prepared/local-worker-client_windows_v1.1.23.165_manifest.json",
+      "bytes": 103392,
+      "sha256": "07c1e600e7123c8b8e6d9a1d8b2689df361d865cedac5fdfa3111bb798287fba"
+    },
+    {
+      "path": "candidate/probe_no_tzpath.py",
+      "bytes": 2910,
+      "sha256": "94ef6e05c3697c4c51e972cd3560d306d50d2f9c05a7364bf2eb9aab4ebc3307"
+    },
+    {
+      "path": "candidate/runtime/qf_d_readonly_bootstrap.py",
+      "bytes": 17676,
+      "sha256": "30fa1cbccd057d0a3dfb656da0ecd1a4a193f753c79c07a4430a4b936da6ae4f"
+    },
+    {
+      "path": "candidate/runtime/qf_d_storage/THIRD_PARTY_TZDATA.txt",
+      "bytes": 958,
+      "sha256": "8f5a1c932ecacc58b2f9c521a5d10939f0e0b40e864eb172f4cfb6dc8e52682e"
+    },
+    {
+      "path": "candidate/runtime/qf_d_storage/consumer.py",
+      "bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9"
+    },
+    {
+      "path": "candidate/runtime/qf_d_storage/shanghai_zone.py",
+      "bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866"
+    },
+    {
+      "path": "candidate/runtime/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789"
+    },
+    {
+      "path": "candidate/sources/pypi-tzdata-2026.4.json",
+      "bytes": 3613,
+      "sha256": "7150f382a49194486ba23c0af18a9eada655a2c16f7444bb98f1ff815160ac8a"
+    },
+    {
+      "path": "candidate/sources/tzdata-2026.4.dist-info__licenses__LICENSE",
+      "bytes": 625,
+      "sha256": "df58f69ea88683035d720b5375bcef0cf5aeaa98a1d098d572e0992c378deb46"
+    },
+    {
+      "path": "candidate/sources/tzdata-2026.4.dist-info__licenses__licenses__LICENSE_APACHE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "candidate/test_candidate.py",
+      "bytes": 4982,
+      "sha256": "950d69bf6b3562e96f505f34b8cb448d2311fb760fc04e0e87b2f82b2ff7fe82"
+    },
+    {
+      "path": "publisher/publish_worker165.py",
+      "bytes": 12837,
+      "sha256": "aa8082709a4d87582ff1a1bf3bdba4c87d425efe047c7fe9886ce076d930e9d2"
+    },
+    {
+      "path": "publisher/PUBLISHER_DELTA.patch",
+      "bytes": 5186,
+      "sha256": "0ab56fb0867c82e62d089d3aba84f826a1611aa0400ea436c7fd022558b6193d"
+    },
+    {
+      "path": "publisher/test_publisher165.py",
+      "bytes": 23478,
+      "sha256": "0d193ee66f407efacbfd210fa84762e8140272597cb2473534fb241af53182d6"
+    },
+    {
+      "path": "review/publisher-results.json",
+      "bytes": 3619,
+      "sha256": "5be16e8cee090e11a454ab24a820117f23fe81c680eb59bb1d3886f3c13e3d69"
+    },
+    {
+      "path": "review/source-results.json",
+      "bytes": 3897,
+      "sha256": "50ebe26aaa13b7771284caceb709726e705a73abacb6adb925b5b08e915153b5"
+    },
+    {
+      "path": "review/PUBLISHER_TEST_RESULTS.json",
+      "bytes": 6088,
+      "sha256": "285b5cdffddde4a06d2c658e165cf26f57ed5dba58dc5c4313c56c161c4a2a72"
+    },
+    {
+      "path": "review/PUBLISHER_TEST_OUTPUT.txt",
+      "bytes": 3326,
+      "sha256": "013a84d8484ba30b4d212d012180ceb28a1850c60364d25def3d1c9859394335"
+    },
+    {
+      "path": "review/SOURCE_TEST_RESULTS.json",
+      "bytes": 3532,
+      "sha256": "196d1ab4d0856aa0e93346335435e9d99e0b464d9c0c314877728e5ea872a56e"
+    },
+    {
+      "path": "review/DSH_PUBLIC_METADATA_MATCH.json",
+      "bytes": 4391,
+      "sha256": "a9076751d8580f8e493d1c9c34a2548a1b6105d46aeb1aba1d5292e71430550c"
+    },
+    {
+      "path": "HUB_STAGING.json",
+      "bytes": 1702,
+      "sha256": "ca9d07bddb8b84ae047c026a8dbd7fa90c505d5499cdb52e4053f6674aca774a"
+    },
+    {
+      "path": "CLOUD_MESSAGE_RECONCILIATION.json",
+      "bytes": 1044,
+      "sha256": "3190dee1f9529269ecd45a6ebf7ee9a288df04cd8247fecbd5f4861f2637a765"
+    }
+  ],
+  "excluded_from_Git": [
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.165.zip",
+      "bytes": 1749595,
+      "sha256": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+      "reason": "fixed package retained on Hub; official dependency URL or exact version delta retained here"
+    },
+    {
+      "path": "runtime/local_worker_client.py",
+      "bytes": 682180,
+      "sha256": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+      "reason": "fixed package retained on Hub; official dependency URL or exact version delta retained here"
+    },
+    {
+      "path": "runtime/qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl",
+      "bytes": 347494,
+      "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+      "reason": "fixed package retained on Hub; official dependency URL or exact version delta retained here"
+    },
+    {
+      "path": "sources/tzdata-2026.4-py2.py3-none-any.whl",
+      "bytes": 347494,
+      "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+      "reason": "fixed package retained on Hub; official dependency URL or exact version delta retained here"
+    }
+  ],
+  "package_on_Hub": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1.1.23.165.zip",
+  "package_sha256": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+  "base164_Git": "6910dd6d668f83cc6b9c90ea7f378d71147c616d",
+  "rebuild_requires_fixed164_package_and_official_pinned_wheel": true,
+  "native_result": "separate immutable receipt, not implied by this index"
+}

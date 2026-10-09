@@ -1,0 +1,47 @@
+[
+  {
+    "name": "SQL_R3_DEPLOYMENT.json",
+    "bytes": 1745,
+    "sha256": "46eeef400d60dac38c70b92dbfa750fdce23ded2403006d2bcc65d3c3cb8e07d"
+  },
+  {
+    "name": "dryrun.intent.json",
+    "bytes": 3961,
+    "sha256": "d862543db3d6e6d0268b32508feb62b2e37f43f193613e1a51eb94f7a38af909"
+  },
+  {
+    "name": "dryrun.result.json",
+    "bytes": 552,
+    "sha256": "aac3bf68ba5046a5cc2a647533af9e830c0276697847ba53ee330e657e22fcca"
+  },
+  {
+    "name": "dryrun.stdout",
+    "bytes": 2332,
+    "sha256": "707e1cd675db9544b4fdfbc84e8d4d017392b85f53a82288d7b86f051cb471c8"
+  },
+  {
+    "name": "dryrun.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "ingest.intent.json",
+    "bytes": 3961,
+    "sha256": "f9298e06f662cca547ca911bf14dae8490aef6f735ad24334d88117889b10105"
+  },
+  {
+    "name": "ingest.result.json",
+    "bytes": 552,
+    "sha256": "7c1ca73d08f202b24d5587e4d43b7de7e25f603e9724ba0b25c916de4b4f1bd3"
+  },
+  {
+    "name": "ingest.stdout",
+    "bytes": 3075,
+    "sha256": "e0c011c9f5170cf234142da3cba8dceda205290fd1768e44928c192721a8cdfd"
+  },
+  {
+    "name": "ingest.stderr",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

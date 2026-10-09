@@ -1,0 +1,25 @@
+test_both_original_locks_block_without_publication (fixed_author_tests.PublisherDelta.test_both_original_locks_block_without_publication) ... ok
+test_completed_replay_requires_named_and_preimage_no_auto_repair (fixed_author_tests.PublisherDelta.test_completed_replay_requires_named_and_preimage_no_auto_repair) ... ok
+test_each_durable_mutation_failure_resumes_same_transaction (fixed_author_tests.PublisherDelta.test_each_durable_mutation_failure_resumes_same_transaction) ... ok
+test_exact_preimage_candidate_and_delta_manifest_guards (fixed_author_tests.PublisherDelta.test_exact_preimage_candidate_and_delta_manifest_guards) ... ok
+test_existing165_name_even_matching_bytes_is_not_taken_over (fixed_author_tests.PublisherDelta.test_existing165_name_even_matching_bytes_is_not_taken_over) ... ok
+test_finished_manifest_swap_receipt_recovery_needs_no_fake_idle164 (fixed_author_tests.PublisherDelta.test_finished_manifest_swap_receipt_recovery_needs_no_fake_idle164) ... ok
+test_full_copy_interruption_before_return_can_resume (fixed_author_tests.PublisherDelta.test_full_copy_interruption_before_return_can_resume) ... ok
+test_mid_zip_swap_busy_is_held_until_original_generation_is_fresh (fixed_author_tests.PublisherDelta.test_mid_zip_swap_busy_is_held_until_original_generation_is_fresh) ... ok
+test_missing_review_is_a_prewrite_gate_not_a_builder_receipt (fixed_author_tests.PublisherDelta.test_missing_review_is_a_prewrite_gate_not_a_builder_receipt) ... ok
+test_named_no_replace_race_preserves_foreign_file (fixed_author_tests.PublisherDelta.test_named_no_replace_race_preserves_foreign_file) ... ok
+test_normal_publication_then_idempotent_readback_after_activation (fixed_author_tests.PublisherDelta.test_normal_publication_then_idempotent_readback_after_activation) ... ok
+test_original_state_freshness_idle_identity_and_generation (fixed_author_tests.PublisherDelta.test_original_state_freshness_idle_identity_and_generation) ... ok
+test_partial_copy_retained_and_held_not_silently_replaced (fixed_author_tests.PublisherDelta.test_partial_copy_retained_and_held_not_silently_replaced) ... ok
+test_resume_binds_same_review_and_original_preimages (fixed_author_tests.PublisherDelta.test_resume_binds_same_review_and_original_preimages) ... ok
+test_review_pin_scope_and_independent_source_reference_guards (fixed_author_tests.PublisherDelta.test_review_pin_scope_and_independent_source_reference_guards) ... ok
+test_source_default_routes_are_original_not_local_new_sibling_lock (fixed_author_tests.PublisherDelta.test_source_default_routes_are_original_not_local_new_sibling_lock) ... ok
+test_state_or_canonical_drift_during_stage_is_not_overwritten (fixed_author_tests.PublisherDelta.test_state_or_canonical_drift_during_stage_is_not_overwritten) ... ok
+test_new_generation_cannot_finish_partial_transaction (__main__.main.<locals>.Independent.test_new_generation_cannot_finish_partial_transaction) ... ok
+test_exact_new_bytes_do_not_replace_durable_completion_intent (__main__.main.<locals>.Independent.test_exact_new_bytes_do_not_replace_durable_completion_intent) ... ok
+test_reversed_pair_is_not_repaired_or_overwritten (__main__.main.<locals>.Independent.test_reversed_pair_is_not_repaired_or_overwritten) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.584s
+
+OK

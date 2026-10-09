@@ -1,0 +1,50 @@
+{
+  "schema": "worker165_actual_generation_binding_v1",
+  "task_id": "qf-worker165-D-readonly-20261009-001",
+  "status": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
+  "actual165_generation": "ecc31737e15047e3b30515d6ea3a8657",
+  "source": {
+    "original_path": "WORKER165_ACTUAL_20261009T155129Z.json",
+    "bytes": 59470,
+    "sha256": "4e1d956a0667355c7beaab33526d897cb3dee2d691383bcb8dea6862f0351f0f",
+    "local_copy": "ACTIVATION_ORIGINAL.json",
+    "activation_commit": 6825
+  },
+  "observation": {
+    "observed_utc": "2026-10-09T15:51:28.322514+00:00",
+    "worker": {
+      "timestamp": "2026-10-09T15:50:59.399060+00:00",
+      "last_seen": "2026-10-09T15:50:58.266384+00:00",
+      "worker_version": "1.1.23.165",
+      "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+      "source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+      "runtime_source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+      "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+      "runtime_instance_id": "ecc31737e15047e3b30515d6ea3a8657",
+      "worker_generation": "ecc31737e15047e3b30515d6ea3a8657",
+      "runtime_pid": 7752,
+      "process_started_at": "2026-10-09T15:50:50.450880+00:00",
+      "activation_nonce": "7264cdb950fa4cb8867eb2c0ba76717f",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": "",
+      "package_identity_status": "release_manifest_proof",
+      "canonical_authoritative": true,
+      "identity_conflict": false
+    },
+    "activation_commit": 6825,
+    "activation_task_id": "worker-self-update-local-01-001-144",
+    "activation_state": "ACTIVE_VERIFIED",
+    "supervisor_principal_reported": "SYSTEM"
+  },
+  "prebinding_manifest_sha256": "06cb4b3758563b66f302ed015bcc761bd8ea3632b655ffd5b03a6aaedba169bb",
+  "runtime_change": "GENERATION_CONSTANT_ONLY",
+  "snapshot_is_not_current_idle_or_dispatch_permission": true,
+  "production_canary_not_interrupted": true,
+  "retry_of_old_task": false,
+  "Provider_calls_authorized": 0,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "resource_grant": false,
+  "diagnostic_success_is_not_2GB_window_qualification": true
+}

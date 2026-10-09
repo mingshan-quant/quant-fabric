@@ -1,0 +1,146 @@
+{
+  "schema": "worker165_caller_R2_canonical_task_precheck_v1",
+  "files": [
+    {
+      "path": "ACTIVATION_ORIGINAL.json",
+      "bytes": 59470,
+      "sha256": "4e1d956a0667355c7beaab33526d897cb3dee2d691383bcb8dea6862f0351f0f"
+    },
+    {
+      "path": "ACTUAL_COUNTER_REFERENCE.json",
+      "bytes": 663,
+      "sha256": "ba2993428dde07abb82ee5607e463d6ae6c33c4c4c05a5fa5e41647a4890ad65"
+    },
+    {
+      "path": "BINDING.json",
+      "bytes": 2293,
+      "sha256": "1566125503213a1dd3a0b9f03f0786a26d9a6a939f2a764d44553eec64b7ca5a"
+    },
+    {
+      "path": "CONTRACT_REFERENCE.json",
+      "bytes": 1167,
+      "sha256": "1f5b335962fd77b7fea2deca7ea7e46533256e2f3a15b4c9ddf473e1a604f214"
+    },
+    {
+      "path": "D165_DRYRUN_PRE_INTENT_FAILURE.json",
+      "bytes": 1405,
+      "sha256": "7cb66886afdf0a626adcb7c283b7b8b4ac25506aaf39b10efa7fd460eed122ab"
+    },
+    {
+      "path": "DEPENDENCIES.json",
+      "bytes": 1358,
+      "sha256": "160cde24a5da12f9e74faa71036e02e61f4778d992021199a039fcf5c5fe5362"
+    },
+    {
+      "path": "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1160,
+      "sha256": "2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230"
+    },
+    {
+      "path": "INPUT.json",
+      "bytes": 1156,
+      "sha256": "e13bad876cff0796f5b31b43de386faa7ffc5a1e0de21c57ad22915171bdbb2d"
+    },
+    {
+      "path": "REPAIR_LINEAGE.json",
+      "bytes": 1590,
+      "sha256": "3f6959d2eabf01d9fa6d452721492e4f7b2446dd398dbf1ba938dc8c17bfd2cd"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 1164,
+      "sha256": "4c44ea51f9f4cd55eba0245353ab664dd9407293365f6abd4c02872ab7ea1456"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 6221,
+      "sha256": "b851b0e1c3b49baf5e05cc79aca6e956ce7f2d00405d5e4aa5440de2cd42bab1"
+    },
+    {
+      "path": "SQL_DELTA.patch",
+      "bytes": 729,
+      "sha256": "ec284d4f16c9f8651acd9819752a06900edde32057c04b0130849b189613eeac"
+    },
+    {
+      "path": "build_binding.py",
+      "bytes": 9630,
+      "sha256": "b5b54097aff3e200e182f7b54066e17bd66cda3cbfc015066c6d62f2822dd0a5"
+    },
+    {
+      "path": "collect.py",
+      "bytes": 3783,
+      "sha256": "6f110cf4ab4e95c7a0947ddf741ba4f41b56dd79db523c81f8ce5bcfb4826f7c"
+    },
+    {
+      "path": "d_once.py",
+      "bytes": 13776,
+      "sha256": "341b2610fc403fc69fbaf4cee68deb2590d37d1888ecec0fc41467dac6843dff"
+    },
+    {
+      "path": "freeze.py",
+      "bytes": 3065,
+      "sha256": "3b304e358112c4fe92fac13de12eba7bd7a2b1281a048e99f6aa235f0ae975f4"
+    },
+    {
+      "path": "measure_query.py",
+      "bytes": 2522,
+      "sha256": "affe58e1206836aee5814517f56a13c832074cf2e0f7b357d3760ace30daf9b4"
+    },
+    {
+      "path": "original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "preimage/MANIFEST.json",
+      "bytes": 5309,
+      "sha256": "e9ba92f619e5c931c7a1e313579caff1080482f99b8493f34f73a6a8b5901b9a"
+    },
+    {
+      "path": "preimage/d_once.py",
+      "bytes": 13638,
+      "sha256": "1c7d61c66655a2a822348f485d89a6b6100232a367b922cea7f47fee50de2270"
+    },
+    {
+      "path": "prepare_r2.py",
+      "bytes": 6485,
+      "sha256": "092f1e80986dd69333de9b6bb8431e4e905f4d73132506e4c7bfbcd5c77d01be"
+    },
+    {
+      "path": "sources/safe_task_ingestion.py",
+      "bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    {
+      "path": "test_once.py",
+      "bytes": 13192,
+      "sha256": "2bdf2fca4306dcc755eca5ab717db1047e3ae30f504bdc62f6c491987246f005"
+    },
+    {
+      "path": "test_once.py.stderr",
+      "bytes": 1501,
+      "sha256": "39cc1a9631ccf028ffe4319dfaaa0c9147ab7528de35a1ef0dd63e9d3b8b2f46"
+    },
+    {
+      "path": "test_once.py.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "test_sql_delta.py",
+      "bytes": 8530,
+      "sha256": "5662b7c544874cdeaad56662b3780be2ebde5cef380dd89b2dfaa6109b2fcb6b"
+    },
+    {
+      "path": "test_sql_delta.py.stderr",
+      "bytes": 930,
+      "sha256": "6a7259cf9e15af3adb4cbdaed8938b83400a4da324055242a7aa5cb03b2329b1"
+    },
+    {
+      "path": "test_sql_delta.py.stdout",
+      "bytes": 1475,
+      "sha256": "a86aed04a958c318bc5d8680a4438fc376fb1b324bafbf5a6ba5fb193701e378"
+    }
+  ],
+  "total_bytes": 239237
+}

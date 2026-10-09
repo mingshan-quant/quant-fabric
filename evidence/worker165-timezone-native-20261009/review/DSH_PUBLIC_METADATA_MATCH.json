@@ -1,0 +1,81 @@
+{
+  "schema": "profile163_public_package_match_independent_review_v1",
+  "verdict": "INDEPENDENT_LOCAL_INTEGRITY_AND_NATIVE_METADATA_MATCH_PASS",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "recorded_and_locally_rechecked_at_utc": "2026-10-09T15:39:41.849509+00:00",
+  "recording_note": "Prior independent result was delivered in this thread only. This is the first create-only persisted review receipt, after a bounded local byte recheck; it is not backdated.",
+  "sources": {
+    "author_result": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/profile163-public-package-match/RESULT.json",
+      "bytes": 5751,
+      "sha256": "b8b20d4de14966a899c6132bb40e37cc835e939ac2be1d0b0bd23f263154601b"
+    },
+    "metadata": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/profile163-public-package-match/0.2.0-rc.2.metadata.json",
+      "bytes": 7910,
+      "sha256": "1510cc60fea3ecfd2aca2e4762e10a17ab2353b784a8cdef813b7a412e1c091e"
+    },
+    "archive": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/profile163-public-package-match/0.2.0-rc.2.tgz",
+      "bytes": 24265,
+      "sha256": "bd27847c445cd68a565ac1f91c06bbbcc7639ef93071f678bb59c5ebaff38859"
+    },
+    "package_member_saved": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/profile163-public-package-match/0.2.0-rc.2.package.json",
+      "bytes": 7333,
+      "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+    },
+    "native_collection": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/profile163-once/COLLECT_20261009T150311Z.json",
+      "bytes": 93902,
+      "sha256": "68f37b7a2b9290298f9625d5a1a50af158041148ada743ba6545e31ab9a45d84"
+    }
+  },
+  "checks": {
+    "archive_sha512_sri": "sha512-EAJ3gPNcVt/uv8X19PMm9NkVhWgT7xXNMk0UKCVm+IQ5rpSQOcsMUa0HWlnYYVybKMsccjcRB21vVVsaXQ6IdA==",
+    "matches_saved_npm_metadata_integrity": true,
+    "archive_sha1_matches_saved_metadata": true,
+    "expanded_tar_bytes": 89600,
+    "tar_members": 20,
+    "package_member": "package/package.json",
+    "unique_regular_member": true,
+    "member_equals_saved_bytes": true,
+    "member_bytes": 7333,
+    "member_sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac",
+    "fields": {
+      "name": "@deepseek-ai/dsh",
+      "version": "0.2.0-rc.2",
+      "bin": {
+        "dsh": "lib/bin.js"
+      }
+    },
+    "native_report_match": {
+      "task_id": "qf-material-profile163-readonly-20261009-001",
+      "report_sha256": "f1bf6e51fa2305a0b37fd0de5a4239c773bafebaac50fbf79ab21f53711e80c7",
+      "report_bytes": 13728,
+      "readback": "MATCHED",
+      "observed_package_sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac",
+      "observed_package_bytes": 7333
+    }
+  },
+  "blocking_findings": [],
+  "qualification_boundary": [
+    "Exact identity of package.json observed by the cited profile163 report, not a new live Windows observation.",
+    "Version is 0.2.0-rc.2, not 0.1.5-rc.1; no metadata rewriting or predicate relaxation.",
+    "Local archive integrity against saved npm metadata is not npm publisher-signature verification.",
+    "Native lib/bin.js byte equality, complete installation, transitive dependencies and profile compatibility remain unproven."
+  ],
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "Cloud_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "package_execution": false,
+  "package_installation": false,
+  "Worker_tests_or_calls": 0,
+  "source_modified": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "D164_failure_or_fixed165_review_included": false
+}

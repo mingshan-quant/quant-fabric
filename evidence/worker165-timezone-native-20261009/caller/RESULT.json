@@ -1,0 +1,38 @@
+{
+  "status": "LOCAL_SQL_DELTA_WITH_MAIN_MEASUREMENT_PENDING_INDEPENDENT_REVIEW",
+  "author_tests": "PASS",
+  "tests": 20,
+  "test_counts": {
+    "test_once.py": 14,
+    "test_sql_delta.py": 6
+  },
+  "caller_sha256": "8b1069e06ab9eed2a5d6b1f23327c101a366b93d8852acfada7745c8fb16d42c",
+  "R2_manifest_sha256": "acb363f48138bed25e5e2c2b4af6e222160e083c5da5b9ff9f2a97d7076f85ea",
+  "R2_actual_query_receipt_sha256": "7013e7cacb86bed3f1b7c424442819eb145fc115a70737b5a968980dae369679",
+  "exact_query_actual_receipt_sha256": "5369844a30434ec5e13556f1a6f728d8bda6cde45c2f9408052fc5906b8cab73",
+  "runtime_delta": "Main measured exact ledger AND json_extract SQL; only matching payload return",
+  "SQL_LIMIT": false,
+  "new_index": false,
+  "database_guard_seconds": 5,
+  "deadline_extended_or_reset": false,
+  "production_measurement_source": "Main one actual read-only run",
+  "one_observed_elapsed_seconds": 0.08194,
+  "cold_read_or_permanent_latency_claim": false,
+  "R2_preserved": true,
+  "unchanged_material": [
+    "collect.py",
+    "INPUT.json",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+    "DEPENDENCIES.json",
+    "original_profile_once.py",
+    "REPAIR_LINEAGE.json"
+  ],
+  "SSH_calls": 0,
+  "Hub_CLI_calls": 0,
+  "SDK_calls": 0,
+  "Provider_calls": 0,
+  "production_writes": 0,
+  "dryrun_executed": false,
+  "ingest_executed": false,
+  "independent_acceptance": false
+}

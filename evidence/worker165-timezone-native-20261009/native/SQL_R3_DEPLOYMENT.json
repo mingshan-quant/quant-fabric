@@ -1,0 +1,27 @@
+{
+  "observed_utc": "2026-10-09T16:20:07.044138+00:00",
+  "base": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker165-d-once",
+  "before": {
+    "d_once.py": "1c7d61c66655a2a822348f485d89a6b6100232a367b922cea7f47fee50de2270",
+    "collect.py": "6f110cf4ab4e95c7a0947ddf741ba4f41b56dd79db523c81f8ce5bcfb4826f7c",
+    "INPUT.json": "e13bad876cff0796f5b31b43de386faa7ffc5a1e0de21c57ad22915171bdbb2d",
+    "DEPENDENCIES.json": "160cde24a5da12f9e74faa71036e02e61f4778d992021199a039fcf5c5fe5362",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json": "2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230",
+    "original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "REVIEW.json": "c504153e61a402fb288026370d45ece5cf0806557d451223417f4ad5b14ceaeb"
+  },
+  "after": {
+    "d_once.py": "8b1069e06ab9eed2a5d6b1f23327c101a366b93d8852acfada7745c8fb16d42c",
+    "collect.py": "6f110cf4ab4e95c7a0947ddf741ba4f41b56dd79db523c81f8ce5bcfb4826f7c",
+    "INPUT.json": "e13bad876cff0796f5b31b43de386faa7ffc5a1e0de21c57ad22915171bdbb2d",
+    "DEPENDENCIES.json": "160cde24a5da12f9e74faa71036e02e61f4778d992021199a039fcf5c5fe5362",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json": "2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230",
+    "original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "REVIEW.json": "0dfbe4e7ff77e73f24cd1e313188d04d2abd75f58bf071a0a95880cff5f6b9d6"
+  },
+  "preimage": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker165-d-once/preimage-before-reviewed-SQL-r3",
+  "original_lock_preserved": true,
+  "no_attempt_artifacts": true,
+  "new_tasks": 0,
+  "Provider_calls": 0
+}

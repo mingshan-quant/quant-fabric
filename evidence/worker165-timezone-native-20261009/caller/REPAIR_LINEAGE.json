@@ -1,0 +1,32 @@
+{
+  "schema": "qf_worker165_D_readonly_repair_lineage_v1",
+  "old_task_id": "qf-worker164-D-readonly-20261009-001",
+  "old_terminal": "failed",
+  "old_pending_commit": 6814,
+  "old_claim_commit": 6816,
+  "old_terminal_commit": 6817,
+  "old_claim_id": "20f30df2200a41e5b0714ce55ff2bf5c",
+  "old_capture": "budget100-continuation/worker164-d-once/NATIVE_COLLECT_47673a0e.json",
+  "old_capture_sha256": "47673a0e9f07295f46a430143a186b97e8d1b925df3ceb70a36a48c0077c2047",
+  "observed_failure": "ZoneInfoNotFoundError",
+  "old_D_evidence": false,
+  "new_task_id": "qf-worker165-D-readonly-20261009-001",
+  "relationship": "distinct_once_validation_of165_dependency_repair",
+  "retry_of_old_task": false,
+  "old_task_and_failure_unchanged": true,
+  "fixed164_caller_manifest_sha256": "be8c7a6efab01b28d730ddca5e0999f0d26052ad986bcf2dca6b5f07dfb5b413",
+  "fixed165_source_manifest_sha256": "415d60851c0005b3e6b9eb909c061366e668cbd0b78d4f4f6e291f6a668ebd2a",
+  "actual165_generation": "ecc31737e15047e3b30515d6ea3a8657",
+  "status": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
+  "Provider_calls_authorized": 0,
+  "new_research_tasks_authorized": 0,
+  "diagnostic_success_is_not_2GB_window_qualification": true,
+  "generation_binding_source": {
+    "original_path": "WORKER165_ACTUAL_20261009T155129Z.json",
+    "bytes": 59470,
+    "sha256": "4e1d956a0667355c7beaab33526d897cb3dee2d691383bcb8dea6862f0351f0f",
+    "local_copy": "ACTIVATION_ORIGINAL.json",
+    "activation_commit": 6825
+  },
+  "prebinding_manifest_sha256": "06cb4b3758563b66f302ed015bcc761bd8ea3632b655ffd5b03a6aaedba169bb"
+}

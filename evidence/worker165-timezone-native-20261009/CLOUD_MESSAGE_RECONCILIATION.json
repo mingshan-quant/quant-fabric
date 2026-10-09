@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-10-09 15:46:35 UTC",
+  "scope": "read-only reconciliation after native send timeout; not a new message",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"timedOut\":false,\"wake\":null,\"polls\":[{\"schemaVersion\":1,\"cursor\":\"db2663c0-92bb-4ed4-9040-09f6fb9762aa:1\",\"revision\":1,\"changed\":false,\"thread\":{\"id\":\"01a0fea2-92db-7268-a6ac-326d6661102f\",\"hostId\":\"durable\",\"status\":{\"type\":\"idle\"}},\"latestTurn\":{\"id\":\"01a1209d-1d16-7357-8a0a-9715f588fb04\",\"status\":\"completed\",\"error\":null,\"startedAt\":1791548530,\"completedAt\":1791555447,\"durationMs\":6917200},\"latestAssistantMessageId\":\"msg_03be2a61011d224a016ac8f767c5b887d0ad04cfae4cbcca2c\",\"latestAssistantMessage\":null,\"latestToolMarkerId\":\"exec-ad71b241-03f8-41d1-bd52-b3d0311f2cd0\",\"latestToolMarker\":null}]}"
+      }
+    ],
+    "isError": false
+  },
+  "conclusion": "No new turn observed; exact request delivery remains UNKNOWN. Cloud is idle, not background engineering."
+}

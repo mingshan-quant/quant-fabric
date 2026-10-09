@@ -1,0 +1,54 @@
+--- 164/local_worker_client.py
++++ 165/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.164"
++VERSION = "1.1.23.165"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+--- 164/qf_d_readonly_bootstrap.py
++++ 165/qf_d_readonly_bootstrap.py
+@@ -72,7 +72,8 @@
+     "qf_worker_lifecycle.py",
+     "qf_d_process_observation.py", "qf_d_storage/__init__.py",
+     "qf_d_storage/consumer.py", "qf_d_storage/storage_v2.py",
+-    "qf_d_storage/sampler.py", "qf_d_storage/checkpoint.py")
++    "qf_d_storage/sampler.py", "qf_d_storage/checkpoint.py",
++    "qf_d_storage/shanghai_zone.py", "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl")
+ 
+ 
+ def digest(raw):
+--- 164/qf_d_storage/consumer.py
++++ 165/qf_d_storage/consumer.py
+@@ -7,7 +7,7 @@
+ 
+ from . import storage_v2 as v2
+ 
+-V2_SHA256 = "93e621fad27c8bda942201d839c621f31bb72548acabb5c07561ffbce1965c80"
++V2_SHA256 = "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789"
+ _v2_path = Path(v2.__file__)
+ if (_v2_path != Path(__file__).with_name("storage_v2.py") or
+         hashlib.sha256(_v2_path.read_bytes()).hexdigest() != V2_SHA256):
+--- 164/qf_d_storage/storage_v2.py
++++ 165/qf_d_storage/storage_v2.py
+@@ -8,7 +8,7 @@
+ from datetime import datetime, timedelta
+ from pathlib import PureWindowsPath
+ import re
+-from zoneinfo import ZoneInfo
++from .shanghai_zone import load_shanghai
+ 
+ 
+ SCHEMA = "qf_research_storage_budget_v2"
+@@ -16,7 +16,7 @@
+ MAX_BYTES = 2**63 - 1
+ MAX_INPUTS = 256
+ MAX_PROJECT_ROOTS = 16
+-SHANGHAI = ZoneInfo("Asia/Shanghai")
++SHANGHAI = load_shanghai()
+ PERSISTENT_SCOPE = "project_controlled_roots_excluding_temp"
+ COUNTER_BASES = {
+     "generated_bytes": "measured_generated_bytes",

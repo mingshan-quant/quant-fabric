@@ -1,0 +1,185 @@
+{
+  "schema": "worker165_actual_R3_adoption_and_failed_D_receipt_verification_v1",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "verified_at_utc": "2026-10-09T16:26:05.315450+00:00",
+  "verdict": "R3_SQL_ADOPTION_VERIFIED_D_DIAGNOSTIC_FAILED",
+  "source_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker165-D-actual",
+  "sources": {
+    "ATTEMPT_READBACK.json": {
+      "bytes": 1265,
+      "sha256": "1e4d57aa74aba98402f936fda09b8eba0b64d5379e0a94fe5c31f14cb50a4f23"
+    },
+    "COLLECT_c830909c1d268619d63bd0f899536921ae0c290e00c31c01d1eef3c38595f80c.json": {
+      "bytes": 32637,
+      "sha256": "c830909c1d268619d63bd0f899536921ae0c290e00c31c01d1eef3c38595f80c"
+    },
+    "SQL_R3_DEPLOYMENT.json": {
+      "bytes": 1745,
+      "sha256": "46eeef400d60dac38c70b92dbfa750fdce23ded2403006d2bcc65d3c3cb8e07d"
+    },
+    "dryrun.intent.json": {
+      "bytes": 3961,
+      "sha256": "d862543db3d6e6d0268b32508feb62b2e37f43f193613e1a51eb94f7a38af909"
+    },
+    "dryrun.result.json": {
+      "bytes": 552,
+      "sha256": "aac3bf68ba5046a5cc2a647533af9e830c0276697847ba53ee330e657e22fcca"
+    },
+    "dryrun.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dryrun.stdout": {
+      "bytes": 2332,
+      "sha256": "707e1cd675db9544b4fdfbc84e8d4d017392b85f53a82288d7b86f051cb471c8"
+    },
+    "ingest.intent.json": {
+      "bytes": 3961,
+      "sha256": "f9298e06f662cca547ca911bf14dae8490aef6f735ad24334d88117889b10105"
+    },
+    "ingest.result.json": {
+      "bytes": 552,
+      "sha256": "7c1ca73d08f202b24d5587e4d43b7de7e25f603e9724ba0b25c916de4b4f1bd3"
+    },
+    "ingest.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ingest.stdout": {
+      "bytes": 3075,
+      "sha256": "e0c011c9f5170cf234142da3cba8dceda205290fd1768e44928c192721a8cdfd"
+    }
+  },
+  "task_id": "qf-worker165-D-readonly-20261009-001",
+  "checks_passed": [
+    "fixed_collection_bytes_and_hash",
+    "readback:SQL_R3_DEPLOYMENT.json",
+    "readback:dryrun.intent.json",
+    "readback:dryrun.result.json",
+    "readback:dryrun.stdout",
+    "readback:dryrun.stderr",
+    "readback:ingest.intent.json",
+    "readback:ingest.result.json",
+    "readback:ingest.stdout",
+    "readback:ingest.stderr",
+    "genuine_R3_review_hash",
+    "prior_bound_review_hash",
+    "deployment_after_matches_genuine_review",
+    "deployment_before_matches_prior_review",
+    "only_caller_and_review_changed",
+    "input_hash_matches_review",
+    "dryrun:hash_chain",
+    "dryrun:same_task_review",
+    "dryrun:confirmed_entry",
+    "dryrun:intent_worker_identity",
+    "dryrun:gate_identity",
+    "dryrun:time_and_floor",
+    "ingest:hash_chain",
+    "ingest:same_task_review",
+    "ingest:confirmed_entry",
+    "ingest:intent_worker_identity",
+    "ingest:gate_identity",
+    "ingest:time_and_floor",
+    "dryrun_no_canonical_transaction",
+    "one_ingestion_commit_6844",
+    "collector_intent_binding",
+    "one_ingestion_in_captured_window",
+    "exact_five_outbox_rows",
+    "6844:0:raw_projection_hash",
+    "6844:0:metadata_and_task",
+    "6844:0:exact_input_retained",
+    "6846:0:raw_projection_hash",
+    "6846:0:metadata_and_task",
+    "6846:0:exact_input_retained",
+    "6846:1:raw_projection_hash",
+    "6846:1:metadata_and_task",
+    "6846:1:exact_input_retained",
+    "6847:0:raw_projection_hash",
+    "6847:0:metadata_and_task",
+    "6847:1:raw_projection_hash",
+    "6847:1:metadata_and_task",
+    "6847:1:exact_input_retained",
+    "pending_matches_original_ingestion",
+    "one_claim_two_lifecycle_rows",
+    "attestation_runtime_identity",
+    "result_claim_fence_and_hash_binding",
+    "failed_terminal_not_D_success",
+    "failure_detail_boundary"
+  ],
+  "timeline_BJT": [
+    {
+      "mode": "dryrun",
+      "finished_BJT": "2026-10-10T00:20:28.272936+08:00",
+      "commit_seq": null,
+      "state": "RETURNED_CONFIRMED"
+    },
+    {
+      "mode": "ingest",
+      "finished_BJT": "2026-10-10T00:21:10.029422+08:00",
+      "commit_seq": 6844,
+      "state": "RETURNED_CONFIRMED"
+    }
+  ],
+  "collection_observed_BJT": "2026-10-10T00:21:35.938803+08:00",
+  "canonical_scope": {
+    "floor": 6844,
+    "ceiling": 6847,
+    "ingestion_commit": 6844,
+    "claim_commit": 6846,
+    "claim_id": "b3a9ec50219443b4b05bf2cec910253f",
+    "claim_ids_in_captured_window": 1,
+    "claim_lifecycle_rows": 2,
+    "result_commit": 6847,
+    "result_id": "result:9b900277e551dfbe361e69a9d4aa62c80e62361cd56eb836960795eded97c50b",
+    "result_fence_status": "lease_fence_match",
+    "whole_history_audit": false
+  },
+  "verified_identity": {
+    "worker_version": "1.1.23.165",
+    "package_hash": "7206d08bea15a437d69c97069ee31919df81654e12d57a56d3b4f7c64b7b95a3",
+    "runtime_source_hash": "a4536f966de93e9e562e62c71caeb5cf7eee732cfc788f001e0c2edee33da0b6",
+    "manifest_identity_hash": "ddb000d7c00161c1c4e864ac24865b55fc7fd7f488379b49f5f4abe2ad85a2fd",
+    "runtime_instance_id": "ecc31737e15047e3b30515d6ea3a8657"
+  },
+  "sql_repair": {
+    "adopted_caller_sha256": "8b1069e06ab9eed2a5d6b1f23327c101a366b93d8852acfada7745c8fb16d42c",
+    "genuine_review_sha256": "0dfbe4e7ff77e73f24cd1e313188d04d2abd75f58bf071a0a95880cff5f6b9d6",
+    "five_other_material_hashes_unchanged": true,
+    "actual_dryrun_and_ingest_past_prior_SQL_failure": true,
+    "this_execution_SQL_duration": "NOT_SEPARATELY_RECORDED",
+    "future_performance_guarantee": false
+  },
+  "failed_D_result": {
+    "status": "failed",
+    "summary": "D_readonly_bootstrap_held",
+    "exception_class": "ValueError",
+    "engine_started": false,
+    "admission_issued": false,
+    "error_text_exported": false,
+    "failure_reason": "",
+    "error_code": "NOT_RECORDED",
+    "stage": "NOT_RECORDED",
+    "root_cause": "UNKNOWN",
+    "reports": 0,
+    "has_evidence": false,
+    "D_sampling_success": false,
+    "D_baseline_allocated_growth_or_2GB_window_proven": false
+  },
+  "limits": [
+    "Raw projection digests verified; historical pre-projection payload digest reconstruction remains unattempted/non-reversible, not passed.",
+    "Captured Hub producer attestation identity verified for internal consistency; no live Windows or signing verification performed.",
+    "Original lock preservation/no-attempts/preimage path are reported by deployment receipt; remote inode and backup bytes not independently reread.",
+    "CLI capacity_admission describes Hub filesystem admission, not Windows D budget or sampled usage.",
+    "One ingestion/claim in this bounded receipt, not an all-history uniqueness proof.",
+    "Generic next_action text is not authority to retry. No166 release or task001 redispatch authorized."
+  ],
+  "new_qualification_or_grant": false,
+  "fixture_tests_run": 0,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "native_Worker_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "original_artifacts_modified": false,
+  "current_live_idle": "NOT_CHECKED"
+}

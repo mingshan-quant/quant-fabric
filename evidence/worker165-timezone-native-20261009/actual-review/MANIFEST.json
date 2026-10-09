@@ -1,0 +1,16 @@
+{
+  "schema": "independent_original_receipt_verification_manifest_v1",
+  "files": [
+    {
+      "path": "RESULT.json",
+      "bytes": 7148,
+      "sha256": "e61efa4498536fb62fcb9ed548c5e96af2fed259e1cb86c205f0622ebbaa3eb6"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 5084,
+      "sha256": "061822d1df49f6a9c5414389430026883ebc1469bb5d6d892c815373b7cdc2b8"
+    }
+  ],
+  "total_bytes": 12232
+}

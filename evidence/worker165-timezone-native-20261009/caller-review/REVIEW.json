@@ -1,0 +1,91 @@
+{
+  "schema": "worker165_D_once_R3_exact_SQL_independent_review_v1",
+  "verdict": "QUALIFIED_EXACT_WORKER165_D_READONLY_ONCE",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "reviewed_at_utc": "2026-10-09T16:18:41.568478+00:00",
+  "task_id": "qf-worker165-D-readonly-20261009-001",
+  "blocking_findings": [],
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "files": {
+    "d_once.py": "8b1069e06ab9eed2a5d6b1f23327c101a366b93d8852acfada7745c8fb16d42c",
+    "collect.py": "6f110cf4ab4e95c7a0947ddf741ba4f41b56dd79db523c81f8ce5bcfb4826f7c",
+    "INPUT.json": "e13bad876cff0796f5b31b43de386faa7ffc5a1e0de21c57ad22915171bdbb2d",
+    "DEPENDENCIES.json": "160cde24a5da12f9e74faa71036e02e61f4778d992021199a039fcf5c5fe5362",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json": "2f849bdbc99ade041e99891540bf4150a9d562a779b5709f84f26e81a9705230",
+    "original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+  },
+  "candidate_manifest_sha256": "a7271220bde73075819b734b708d3ee7ce1a8bfcd668dd0d4e059a756c4ba4a3",
+  "fixed_generation": "ecc31737e15047e3b30515d6ea3a8657",
+  "activation_source": {
+    "original_path": "WORKER165_ACTUAL_20261009T155129Z.json",
+    "local_bound_copy": "ACTIVATION_ORIGINAL.json",
+    "sha256": "4e1d956a0667355c7beaab33526d897cb3dee2d691383bcb8dea6862f0351f0f",
+    "bytes": 59470,
+    "activation_commit": 6825,
+    "activation_task_id": "worker-self-update-local-01-001-144",
+    "activation_state": "ACTIVE_VERIFIED",
+    "runtime_pid": 7752,
+    "process_started_at": "2026-10-09T15:50:50.450880+00:00",
+    "four_identity_and_process_match": true,
+    "supervisor_principal_reported": "SYSTEM",
+    "historical_snapshot_not_current_idle_permission": true
+  },
+  "prior_review_reused": {
+    "path": "worker165-d-once-bound-independent-review/REVIEW.json",
+    "sha256": "c504153e61a402fb288026370d45ece5cf0806557d451223417f4ad5b14ceaeb",
+    "prior_prebinding_tests": 20,
+    "prior_binding_tests": 5,
+    "rerun_this_delta": false
+  },
+  "verified_runtime_delta": "existing_task_only; five_other_runtime_files_unchanged",
+  "delta_tests": {
+    "author_SQL_tests": 6,
+    "independent_tests": 3,
+    "total": 9,
+    "failures": 0,
+    "errors": 0,
+    "path": "TEST_RESULTS.json",
+    "sha256": "565bc1d204c9945261cf3250debb4130442ebf54ef31b5118490620c9257495a"
+  },
+  "actual_Hub_query_evidence": {
+    "path": "D165_EXACT_TASK_DOMAIN_ACTUAL.json",
+    "sha256": "5369844a30434ec5e13556f1a6f728d8bda6cde45c2f9408052fc5906b8cab73",
+    "observed_by": "Main; local original receipt verified, no reviewer SSH",
+    "elapsed_seconds": 0.08194014098262414,
+    "canonical_ceiling": 6843,
+    "matched_rows": 0,
+    "matched_payload_bytes": 0,
+    "plan": "SCAN outbox",
+    "watchdog_seconds": 5,
+    "cold_read_or_future_performance_proof": false
+  },
+  "R2_near_timeout_retained_not_closed": {
+    "path": "D165_TASK_DOMAIN_ACTUAL.json",
+    "sha256": "7013e7cacb86bed3f1b7c424442819eb145fc115a70737b5a968980dae369679"
+  },
+  "original_pre_intent_failure_preserved": {
+    "path": "D165_DRYRUN_PRE_INTENT_FAILURE.json",
+    "sha256": "7cb66886afdf0a626adcb7c283b7b8b4ac25506aaf39b10efa7fd460eed122ab"
+  },
+  "execution_conditions": [
+    "Main stages the six exact R3 runtime files plus this genuine receipt at the original worker165-d-once Hub BASE; preserve invocation.lock and prior artifacts.",
+    "Confirm no new intent/output/task has appeared; actual fresh165 generation, idle/durable and original CLI gates remain mandatory and unchanged.",
+    "New same-review confirmed dryrun precedes separately authorized unique ingest. Existing intent/output or UNKNOWN forbids automatic replay.",
+    "No timeout extension, new DB index, task/BASE rename, original164D001 retry, model/research/FT/heavy-write or full2GB-window permission."
+  ],
+  "actual_dryrun": "NOT_RUN_BY_REVIEWER",
+  "actual_ingest": "NOT_RUN_BY_REVIEWER",
+  "current_live_idle": "NOT_CHECKED_BY_REVIEWER",
+  "Windows_D_execution": "NOT_TESTED_BY_THIS_DELTA",
+  "candidate_modified": false,
+  "production_accessed": false,
+  "production_modified": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "native_Worker_calls": 0,
+  "whole_Worker_source_publisher_or_machine_reaudit": false
+}

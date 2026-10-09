@@ -1,0 +1,19 @@
+test_both_response_phases (__main__.Tests.test_both_response_phases) ... ok
+test_busy_before_intent_no_call (__main__.Tests.test_busy_before_intent_no_call) ... ok
+test_busy_stale_future_generation_conflict (__main__.Tests.test_busy_stale_future_generation_conflict) ... ok
+test_exact_seed_and_input (__main__.Tests.test_exact_seed_and_input) ... ok
+test_existing_task_after_many_substring_rows (__main__.Tests.test_existing_task_after_many_substring_rows) ... ok
+test_fresh_four_identity_and_generation (__main__.Tests.test_fresh_four_identity_and_generation) ... ok
+test_ingest_missing_confirmation (__main__.Tests.test_ingest_missing_confirmation) ... ok
+test_ingest_without_dryrun_refused (__main__.Tests.test_ingest_without_dryrun_refused) ... ok
+test_original_hash_bound_evidence_reader (__main__.Tests.test_original_hash_bound_evidence_reader) ... ok
+test_plain_intent_occupancy_and_symlink_refused (__main__.Tests.test_plain_intent_occupancy_and_symlink_refused) ... ok
+test_response_refusals (__main__.Tests.test_response_refusals) ... ok
+test_timeout_keeps_intent_and_prevents_retry (__main__.Tests.test_timeout_keeps_intent_and_prevents_retry) ... ok
+test_unknown_collect_no_rows_never_means_retry (__main__.Tests.test_unknown_collect_no_rows_never_means_retry) ... ok
+test_unknown_collect_requires_explicit_reconcile (__main__.Tests.test_unknown_collect_requires_explicit_reconcile) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.033s
+
+OK

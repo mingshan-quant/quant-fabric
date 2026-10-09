@@ -1,0 +1,20 @@
+{
+  "query": "SELECT payload_json FROM outbox WHERE ledger_path = ? AND json_extract(payload_json, '$.task_id') = ?",
+  "parameters": [
+    "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+    "qf-worker165-D-readonly-20261009-001"
+  ],
+  "no_LIMIT": true,
+  "returns": "payload_json for exact matching row only",
+  "deadline_seconds": 5,
+  "resets_or_extends_deadline": false,
+  "committed_but_unprojected_included": true,
+  "new_index": false,
+  "R2_actual_receipt_sha256": "7013e7cacb86bed3f1b7c424442819eb145fc115a70737b5a968980dae369679",
+  "exact_query_actual_receipt_sha256": "5369844a30434ec5e13556f1a6f728d8bda6cde45c2f9408052fc5906b8cab73",
+  "production_measurement_source": "Main one actual same5s read-only run",
+  "one_observed_elapsed_seconds": 0.08194014098262414,
+  "matching_rows": 0,
+  "cold_read_or_permanent_latency_claim": false,
+  "scan_count_is_zero": false
+}
