@@ -1,0 +1,177 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/governance-send-once-r4-20261009",
+  "task_id": "qf-governance-send-once-r4-custody-20261009",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "b13aed0f9bc4b38a21b229eb68c4cce038a456eb",
+  "tree": "07f9e4bf51098f5c6e27f8aa0d42a7c13eebb1cc",
+  "total_files": 14,
+  "total_size_bytes": 90954,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r4-20261009/CONTRACT.md",
+      "size_bytes": 10310,
+      "sha256": "3f56037891b376f3eeb68da41d10145888492137b08e51b3994799b3d1ed574e"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/FAILED_COLLECTION.txt",
+      "size_bytes": 1140,
+      "sha256": "7754e579a3c415eb6bf07e6320066e86abff42a66112dd0fc10e01e1f6aa993a"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/FAILED_EXPECTATION.txt",
+      "size_bytes": 4779,
+      "sha256": "487c7c4bba579bdecdebaf698955a830ad73b056d6c1bcec49ef4259cffd768a"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3845,
+      "sha256": "b8df3ba123beb6a7ce904bc712072424ff8c00762638e3e02b2341645b866833"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 3450,
+      "sha256": "eea461de4c5bd2f9a05c190f8605492b1b669db8609048ff88b47b3ff3c011fe"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/VALIDATION.json",
+      "size_bytes": 1953,
+      "sha256": "310ef161539f1cc2338ff42a4d8f12683a17999e5c4f7f67a4d34008e148537f"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/native_governance_once.py",
+      "size_bytes": 9840,
+      "sha256": "5d77ebfc8cbd547b89c1fd06c4f8c9a6cba47f3a5fc94af77b7b4b618bb73632"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/tests/fixtures/current-owner.json",
+      "size_bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/tests/test_peak_once.py",
+      "size_bytes": 18126,
+      "sha256": "e3f65cf5b21f3fd273ee984e968e1368d9e0f63994a6043f7697bd5ed21ddd29"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/tests/test_transport.py",
+      "size_bytes": 5136,
+      "sha256": "7e249d1e164e6feab019432866cd54bc185d0d0f184886f9ecd4ea2f73620013"
+    }
+  ],
+  "production_execution": false,
+  "formal_acceptance": false,
+  "provider_calls": 0,
+  "runtime_closure": [
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/native_governance_once.py",
+      "size_bytes": 9840,
+      "sha256": "5d77ebfc8cbd547b89c1fd06c4f8c9a6cba47f3a5fc94af77b7b4b618bb73632"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd"
+    }
+  ],
+  "current_owner": {
+    "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+    "cap_micro_cny": 1600000,
+    "expire_utc": "2026-10-10T00:00:00Z",
+    "status": "HELD_PEAK_RESERVATION_EXCEEDS_APPROVED_CAP",
+    "consumption_identity_unchanged": true
+  },
+  "peak_reservation": {
+    "input_tokens_max": 1048576,
+    "output_tokens_max": 8192,
+    "input_cny_per_million": 2,
+    "output_cny_per_million": 8,
+    "micro_cny": 2162688,
+    "source": "Main's established official peak/context snapshot; actual route applicability requires independent qualification",
+    "tokenizer_dependency": false,
+    "discount_dependency": false,
+    "server_cancel_dependency": false
+  },
+  "activation": {
+    "future_owner_approval": "NOT_RECEIVED",
+    "amended_owner_sha256": null,
+    "reviewed_send_qualification_sha256": null,
+    "dispatch": "IMPOSSIBLE_WITH_CURRENT_FROZEN_PINS"
+  },
+  "same_runtime_state": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/offpeak-owner-0745",
+  "session_policy": "Single durable business-session identity for inspect/execute; real inspect consumes session; no second SDK initialization or automatic resume/refill",
+  "receiver_task_id": "t_6d3eba11",
+  "validation": {
+    "command": "python -B -m unittest discover -s delivery/tests -p 'test_*.py' -v",
+    "cwd": "/workspace/governance-send-once-r4-20261009",
+    "shell_chunk": "40c9f6",
+    "exit_code": 0,
+    "tests_passed": 22,
+    "real_httpx": "0.28.1",
+    "transport": "ISOLATED_FAKE_ONLY",
+    "installed_sdk": "NOT_RUN",
+    "runtime_sdk_tests": "INTERFACE_DOUBLES_ONLY",
+    "failed_attempts_preserved": [
+      "FAILED_COLLECTION.txt",
+      "FAILED_EXPECTATION.txt"
+    ],
+    "old_suite_rerun": false
+  },
+  "rules_baseline": {
+    "current_sop": "2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "read": "EARLIER_IN_SAME_TASK"
+  },
+  "actual_cloud_routing": "NOT_EXPOSED",
+  "remaining_dependencies": [
+    "Real new approval if cap is to cover CNY2.162688; current1.60 must remain HELD",
+    "Real CNY amount covering actual approved cap, current route/model/peak-price applicability",
+    "Main actual installed SDK/private config/Root/resource qualification; metadata is not SDK proof",
+    "Applicable original governance registration and t_6d3eba11 decision consumer; no candidate self-signing",
+    "Reviewed successor binding actual amendment/send-qualification hashes only after actual originals exist"
+  ],
+  "metadata_members_excluded_from_payload": [
+    "manifest.json",
+    "REMOTE_READBACK.json"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "qf_engineering_remote_readback_r4_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "b13aed0f9bc4b38a21b229eb68c4cce038a456eb",
+  "payload_tree": "07f9e4bf51098f5c6e27f8aa0d42a7c13eebb1cc",
+  "payload_files": 14,
+  "payload_size_bytes": 90954,
+  "read_mode": "github_fetch_file at exact payload commit, UTF8 byte equality and Git blob SHA1",
+  "verified_at_utc": "2026-10-09T01:08:00Z",
+  "all_payload_exact": true,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r4-20261009/CONTRACT.md",
+      "size_bytes": 10310,
+      "sha256": "3f56037891b376f3eeb68da41d10145888492137b08e51b3994799b3d1ed574e",
+      "blob_sha1": "efa2fe5ea65d18b0c1b15175078a75edbfd0ecf3",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/FAILED_COLLECTION.txt",
+      "size_bytes": 1140,
+      "sha256": "7754e579a3c415eb6bf07e6320066e86abff42a66112dd0fc10e01e1f6aa993a",
+      "blob_sha1": "74cf5428b25de04bbdcb353d34a6e8a355782104",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/FAILED_EXPECTATION.txt",
+      "size_bytes": 4779,
+      "sha256": "487c7c4bba579bdecdebaf698955a830ad73b056d6c1bcec49ef4259cffd768a",
+      "blob_sha1": "eab5f37848a4de6408e6b1cc1df7c71226c9c01b",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3845,
+      "sha256": "b8df3ba123beb6a7ce904bc712072424ff8c00762638e3e02b2341645b866833",
+      "blob_sha1": "696fdfaa4ca7a2720d5e125fc68fa047515e9042",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/TEST_OUTPUT.txt",
+      "size_bytes": 3450,
+      "sha256": "eea461de4c5bd2f9a05c190f8605492b1b669db8609048ff88b47b3ff3c011fe",
+      "blob_sha1": "df31963238764fe6820e053e297e7c7e8ae6a6e6",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/VALIDATION.json",
+      "size_bytes": 1953,
+      "sha256": "310ef161539f1cc2338ff42a4d8f12683a17999e5c4f7f67a4d34008e148537f",
+      "blob_sha1": "73b5c4be92ff09f9b271de063057c4b0e172157a",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "blob_sha1": "cb1867a2f8b9670c3cca5e226fbc4e02a0446adc",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/native_governance_once.py",
+      "size_bytes": 9840,
+      "sha256": "5d77ebfc8cbd547b89c1fd06c4f8c9a6cba47f3a5fc94af77b7b4b618bb73632",
+      "blob_sha1": "e1e1f18dc10301cc091f6e211b24f5abb881a80b",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_sha1": "902683c30676af95506e5296a21d97a4a256ba87",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+      "blob_sha1": "0c39b37a6f62627feabaa721c6aed4758f15a8c4",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "blob_sha1": "a40872d6c2e20d54bf6639b2921dc4a5832c077c",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/tests/fixtures/current-owner.json",
+      "size_bytes": 1247,
+      "sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+      "blob_sha1": "328e92e85ff2e7de658d683f2cc8088b31cb7f83",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/tests/test_peak_once.py",
+      "size_bytes": 18126,
+      "sha256": "e3f65cf5b21f3fd273ee984e968e1368d9e0f63994a6043f7697bd5ed21ddd29",
+      "blob_sha1": "1cab0310fe6e7df3c3ed32b458b56867e48bde71",
+      "exact_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/tests/test_transport.py",
+      "size_bytes": 5136,
+      "sha256": "7e249d1e164e6feab019432866cd54bc185d0d0f184886f9ecd4ea2f73620013",
+      "blob_sha1": "8e62ee7502096ecd17040580f1245b80fb3e0d49",
+      "exact_match": true
+    }
+  ],
+  "native_results": {
+    "create_tree": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "07f9e4bf51098f5c6e27f8aa0d42a7c13eebb1cc"
+      },
+      "isError": false
+    },
+    "create_commit": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "sha": "b13aed0f9bc4b38a21b229eb68c4cce038a456eb"
+      },
+      "isError": false
+    },
+    "update_ref": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Action completed."
+        }
+      ],
+      "structuredContent": {
+        "success": true
+      },
+      "isError": false
+    }
+  },
+  "custody_is_formal_acceptance": false,
+  "provider_calls": 0,
+  "metadata_commit": "Published subsequently; it is not the payload source identity"
+}
