@@ -1,0 +1,65 @@
+{
+  "schema": "qf_cashflow_historical_loader_binding_v1",
+  "compatibility_contract": "cashflow_v1_1.0.1_identity_replay_under_1.0.2_v1",
+  "status": "ENGINEERING_MAPPING_NOT_INSTALLATION_OR_ACCEPTANCE",
+  "replacements": [
+    {
+      "module": "qf_native_execution_contract",
+      "observed_installed_path": "/opt/quant-fabric/10_scripts/qf_native_execution_contract.py",
+      "required_before_sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "candidate_commit": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+      "candidate_path": "evidence/cashflow-historical-replay-r1-20261009/runtime/qf_native_execution_contract.py",
+      "candidate_sha256": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac",
+      "size_bytes": 12377
+    },
+    {
+      "module": "qf_research_cashflow",
+      "observed_installed_path": "/opt/quant-fabric/10_scripts/qf_research_cashflow.py",
+      "required_before_sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "candidate_commit": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+      "candidate_path": "evidence/cashflow-historical-replay-r1-20261009/runtime/qf_research_cashflow.py",
+      "candidate_sha256": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6",
+      "size_bytes": 31834
+    }
+  ],
+  "unchanged_external_source": {
+    "path": "/opt/quant-fabric/10_scripts/qf_native_execution_artifact.py",
+    "sha256": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4"
+  },
+  "call_chain": [
+    "native_execution_result_custody.recompute_received",
+    "qf_native_execution_artifact.recompute_native_execution",
+    "qf_native_execution_contract.check_execution",
+    "qf_research_cashflow.replay_historical_cashflow_report"
+  ],
+  "guard_contract": {
+    "only_pair": [
+      "1.0.2",
+      "1.0.1"
+    ],
+    "both_hashes_self_consistent": true,
+    "both_reports_valid_complete": true,
+    "entire_canonical_report_equal_after_exact_version_projection": true,
+    "native_custody_full_report_equality_unchanged": true,
+    "unknown_versions_rejected": true,
+    "current_default_1_0_2_path_unchanged": true,
+    "no_monetary_or_analytics_coercion_added": true
+  },
+  "not_runtime_dependencies": [
+    "tests/original_cashflow_1_0_2.py",
+    "tests/original_native_contract.py",
+    "tests/native_execution_result_custody.py",
+    "tests/qf_native_execution_artifact.py",
+    "tests/synthetic_export.json"
+  ],
+  "remaining_Main_bindings": [
+    "Actual genuine loader/source scope binds these two new source pins; do not reuse old acceptance for changed sources.",
+    "Actual installed custody source identity: isolated cached test custody is not a fresh onsite identity claim.",
+    "Independent readonly real program_runtime/capsule validation in actual Hub venv, preserving no-symlink boundary.",
+    "Applicable independent source qualification, Root/Registry consumption and resource registration at their existing stages."
+  ],
+  "future_own_signature_required_to_construct": false,
+  "old_report_modified": false,
+  "old_source_or_fee_modified": false,
+  "production_execution": false
+}

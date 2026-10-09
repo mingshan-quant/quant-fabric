@@ -1,0 +1,27 @@
+{
+  "schema": "qf_engineering_metadata_addendum_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "scope": "cashflow_historical_replay_live_binding_only",
+  "namespace": "evidence/cashflow-historical-live-binding-20261009",
+  "parent_commit": "f2751acb83134e7e5f1d075059412c9ef4f8f369",
+  "runtime_payload_commit": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+  "runtime_manifest_sha256": "b17de74a05d830f483dd2450c6de821bc271baa5abc7900a7c1cc9a1fbd59fa2",
+  "total_files": 2,
+  "files": [
+    {
+      "path": "evidence/cashflow-historical-live-binding-20261009/LOADER_BINDING.json",
+      "size_bytes": 3150,
+      "sha256": "7bff1ea12b0500a381a1e7cf48d48316a79b218951457d415b97e222b8dde0c2"
+    },
+    {
+      "path": "evidence/cashflow-historical-live-binding-20261009/RECEIVED_AND_CONFIRMED.json",
+      "size_bytes": 3522,
+      "sha256": "aa7ae9942091720141342c47d2b2a6ace8d5dd82fb2d7f6d663b135a1c7ba1bb"
+    }
+  ],
+  "source_changes": 0,
+  "production_execution": false,
+  "formal_acceptance": false
+}

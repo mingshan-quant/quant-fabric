@@ -1,0 +1,74 @@
+{
+  "schema": "qf_cashflow_historical_live_binding_receipt_v1",
+  "status": "COUNTEREXAMPLE_CONFIRMED_EXISTING_CANDIDATE_APPLICABLE_NOT_LIVE_ACCEPTED",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "2150114238139f7ca4e7bffbd9657b1ee0aba057",
+  "original_metadata_commit": "f2751acb83134e7e5f1d075059412c9ef4f8f369",
+  "original_manifest_sha256": "b17de74a05d830f483dd2450c6de821bc271baa5abc7900a7c1cc9a1fbd59fa2",
+  "actual_git_read_sources": [
+    {
+      "commit": "e48e8c4de27ca2f0ccd06f42123252fa4950b370",
+      "path": "evidence/fee-recovery-adoption-20261009/ACTUAL_PARENT_READER.json",
+      "size_bytes": 609,
+      "sha256": "2476b077446256dc9d95caef9814295f6d7284d1f3e36cdfc769d5cd87c9d50c",
+      "git_blob": "5d05377e215c31c8fdfbb1094fb372d99d66384a"
+    },
+    {
+      "commit": "e48e8c4de27ca2f0ccd06f42123252fa4950b370",
+      "path": "evidence/fee-recovery-adoption-20261009/ACTUAL_PARENT_REPORT_DELTA.json",
+      "size_bytes": 1213,
+      "sha256": "97b46444129f3153ac9c8c9f85503bbd86373a03f865b4dbd8c3f92763ef65fc",
+      "git_blob": "9493485b528d1a7c3c239d4d5ebbac6272ff3d8f"
+    },
+    {
+      "commit": "e48e8c4de27ca2f0ccd06f42123252fa4950b370",
+      "path": "evidence/fee-recovery-adoption-20261009/CASHFLOW_EXACT_DIFFERENCES.json",
+      "size_bytes": 4233,
+      "sha256": "505cd2f2195d9576ac7a084b27c6fe42e1ec0c58d84bba9ae0054d7c34c69fdb",
+      "git_blob": "171c629c08e3448e9c3479c58bf345a74e7fb318"
+    }
+  ],
+  "checks": {
+    "cashflow_identity_only_difference": true,
+    "native_report_derived_binding_difference_only": true,
+    "reported_self_hash_matches_as_observed": true,
+    "current_valid_complete_as_observed": true,
+    "all_observed_totals_equal": true,
+    "two_actual_baseline_sources_match": true,
+    "artifact_baseline_matches": true,
+    "actual_max_trades_1000_preserved": true,
+    "frozen_two_candidate_bytes_match": true
+  },
+  "latest_Main_delegation_not_independently_fetched": {
+    "old_release_root": "/opt/quant-fabric/11_packages/staged_corrected_release_v120",
+    "release_manifest_sha256": "1893aef9222c1f379e1a64c2097ec49f3dc1ad340ab2e01f19baf153399a51ae",
+    "release_zip_sha256": "925f5554a916baef48d45529a187b44de1633a2b120c73c97815526e4886f90b",
+    "old_cashflow_source_sha256": "9b33a43e351e6c1674eb9da58e8cf50de32d496cd8d0ad47d1a3d2e17251bd6e",
+    "reported_real_replay": {
+      "trades": 242,
+      "flows": 1210,
+      "whole_cashflow_equal": true,
+      "whole_native_report_equal": true,
+      "conformant": true
+    },
+    "implementation_difference": "1.0.2 _export_number analytics accepts 1e-100; monetary _number remains rejecting. Not a general version-label equivalence."
+  },
+  "verification_scope": "Exact fixed Git diagnostic originals plus frozen byte checks. Full private actual cashflow/exports and old release engine were not fetched or executed by Cloud.",
+  "previous_tests_reused": {
+    "command": "python -I -B delivery/tests/test_historical_replay.py",
+    "passed": 15,
+    "rerun_this_receipt": false,
+    "python": "3.12.14",
+    "synthetic": true
+  },
+  "production_execution": false,
+  "provider_calls": 0,
+  "economic_results": 0,
+  "formal_acceptance": false,
+  "actual_routing": "NOT_EXPOSED",
+  "requested_routing": "gpt-6.1-sol/high",
+  "fee_R4": "UNCHANGED; Main reports journal17->18 idempotent recovery with retained risk4.390912 and old UNKNOWN."
+}
