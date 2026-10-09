@@ -1,0 +1,30 @@
+{
+  "schema": "qf_cost_reception_delta_readonly_v1",
+  "observed_utc": "2026-10-09T02:02:08.318768+00:00",
+  "observed_bjt": "2026-10-09T10:02:08+08:00",
+  "verdict": "READONLY_GAP_CHECK_COMPLETE_NOT_ACTIVATION_QUALIFICATION",
+  "manifest_sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be",
+  "fixed_members": 49,
+  "total_bytes": 1084424,
+  "all_fixed_members_match": true,
+  "namespace_pointer_present": false,
+  "all_listed_cas_match": true,
+  "findings": [
+    "ZERO_PAID_TECHNICAL_VERIFICATION_NOT_BLOCKED_BY_1_60",
+    "FORMAL_HERMES_NAMESPACE_ACCEPTANCE_NOT_BOUND",
+    "R3_FIXED_READONLY_ENTRY_IS_HISTORY_NOT_COST_RECOMPUTATION_OR_WORKER_ACTIVATION",
+    "CANONICAL_CONTROLLER_HAS_NO_NEW_COST_CALL",
+    "WINDOWS_005_NOT_A_COST_RUNTIME_CALL_DEPENDENCY",
+    "NEW_ECONOMIC_ALLOCATION_SEPARATE"
+  ],
+  "candidate_modified": false,
+  "production_modified": false,
+  "new_tests_executed": 0,
+  "model_calls": 0,
+  "paid_calls": 0,
+  "worker_dispatch": 0,
+  "hermes_signature_created": false,
+  "registry_consumed": false,
+  "recipient": "Main; original Cloud retains source ownership; original Hermes retains governance",
+  "recipient_readback": false
+}

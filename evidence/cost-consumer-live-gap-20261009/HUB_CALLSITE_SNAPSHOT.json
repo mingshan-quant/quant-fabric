@@ -1,0 +1,25 @@
+{
+  "utc": "2026-10-09T02:03:10.196261+00:00",
+  "base_acceptance_reference": {
+    "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r2/review-v2/actor-receipt.json",
+    "sha256": "9bc4a1e55962da69952699a23f7d375f540fb64484c77d565be82aed9bdf800a"
+  },
+  "sources": [
+    {
+      "path": "/opt/quant-fabric/10_scripts/research_program_controller.py",
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "bytes": 49239,
+      "cost_calls": []
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/native_cost_result_custody.py",
+      "exists": false
+    },
+    {
+      "path": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "bytes": 67443,
+      "cost_calls": []
+    }
+  ]
+}

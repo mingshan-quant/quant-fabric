@@ -1,0 +1,374 @@
+{
+  "utc": "2026-10-09T02:02:08.318768+00:00",
+  "kind": "read_only_source_and_pointer_snapshot",
+  "members": [
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/active_root_contract.py",
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/canonical_delivery_registry.py",
+      "bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/deterministic_hypothesis_dsl.py",
+      "bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/fresh_behavior_identity.py",
+      "bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/native_cost_result_custody.py",
+      "bytes": 18603,
+      "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/native_execution_result_custody.py",
+      "bytes": 7152,
+      "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_freqtrade_candidate_health.py",
+      "bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_freqtrade_candidate_observation.py",
+      "bytes": 22088,
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_freqtrade_core_maintenance.py",
+      "bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_freqtrade_cost_consumer.py",
+      "bytes": 42088,
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_freqtrade_runtime_binding.py",
+      "bytes": 17830,
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_freqtrade_staged_upgrade.py",
+      "bytes": 55603,
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_native_execution_artifact.py",
+      "bytes": 14386,
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_native_execution_contract.py",
+      "bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_consumer_bootstrap.py",
+      "bytes": 6371,
+      "sha256": "8b459ff865a72b6a84be3ef84ee6ab4d825c351ee859a1f646434a96d61fd5a3",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_finite_allocation.py",
+      "bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_governance.py",
+      "bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_material_reopen.py",
+      "bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_materializer.py",
+      "bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_operational_allocation.py",
+      "bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_publication.py",
+      "bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_successor07.py",
+      "bytes": 13131,
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_supply.py",
+      "bytes": 68335,
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_material_contract.py",
+      "bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_material_projection.py",
+      "bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_program_controller.py",
+      "bytes": 50100,
+      "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_proposal_abstention.py",
+      "bytes": 19898,
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_proposal_interface.py",
+      "bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_proposal_layout_derivation.py",
+      "bytes": 3073,
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_proposal_layout_resume.py",
+      "bytes": 7808,
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_proposal_rejection.py",
+      "bytes": 13411,
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_supply_migration.py",
+      "bytes": 65258,
+      "sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_supply_versions.py",
+      "bytes": 10827,
+      "sha256": "5fc33ee322dd2020b53537718121cfea6bc1be5e565a46f6015bc88f17987caf",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/artifact_rebind_template.py",
+      "bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/development_economic_interpretation.py",
+      "bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/research_program_recovery.py",
+      "bytes": 8824,
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/strategy_compatibility.py",
+      "bytes": 9523,
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/freqtrade-cost-v2/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source/freqtrade-cost-v2/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/readonly_entry.py",
+      "bytes": 8732,
+      "sha256": "1405e2d5b69f2b183b1ba7e021038ab2de5450912d95a47133a4b2560a723506",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/readonly_binding.json",
+      "bytes": 8523,
+      "sha256": "799910101bb14b7db251e0fabb2bbb44ec607a83c9cd2316adf4b73e8f786d46",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source-control/owner_scope.json",
+      "bytes": 289,
+      "sha256": "9bbd61d724d7f1f63074b544ea4d82fcf0ac8a1cd51170178b0264f3b0bef0c6",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source-control/consumer_migration_scope.json",
+      "bytes": 7167,
+      "sha256": "9023476ed1b47db2f3582a8451147c50036418c9c7f847260ebac5d0c4fda496",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/source-control/consumer_version.json",
+      "bytes": 3382,
+      "sha256": "71775595e4887d37281b73ae68fc53025f95add7cb4de91fab6e2eb64ab326f5",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/lock-contract.json",
+      "bytes": 557,
+      "sha256": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/namespace_installer.py",
+      "bytes": 14204,
+      "sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+      "matches": true
+    }
+  ],
+  "pointer": {
+    "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+    "bytes": 10351,
+    "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+    "keys": [
+      "consumer_migration",
+      "enabled",
+      "initial_material",
+      "initial_transport_admission_enabled",
+      "material_reopen_admission_enabled",
+      "path",
+      "sha256"
+    ],
+    "selected": {
+      "enabled": true,
+      "path": "11_packages/research_supply/economic-loop-c01-finite-governed-successor-12/policy.json",
+      "sha256": "cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c",
+      "consumer_migration": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+        "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9"
+      },
+      "consumer_source_namespace": null,
+      "runtime_acceptance": null
+    }
+  },
+  "cas": [
+    {
+      "path": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "bytes": 3236,
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d",
+      "label": "active_root",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/accepted/consumer_migration.json",
+      "bytes": 10410,
+      "sha256": "f65722a48ae71b72d3877adb2e7a15c2262ea57532f2ebbf2f176985af000cb9",
+      "label": "base_migration",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/namespace_installer.py",
+      "bytes": 14204,
+      "sha256": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+      "label": "installer",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-source-namespace-r3/lock-contract.json",
+      "bytes": 557,
+      "sha256": "2c0b432cd89ee0ec7939d611d7ae5f7e25a4815beb60b1aaafda6e49ca550eb1",
+      "label": "lock_contract",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+      "bytes": 2648,
+      "sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+      "label": "original_owner_scope",
+      "matches": true
+    },
+    {
+      "path": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "bytes": 10351,
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "label": "pointer",
+      "matches": true
+    }
+  ],
+  "canonical_source_pins": {
+    "research_supply_migration.py": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+    "research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "canonical_delivery_registry.py": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+  }
+}
