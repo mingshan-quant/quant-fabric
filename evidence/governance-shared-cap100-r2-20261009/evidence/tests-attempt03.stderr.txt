@@ -1,0 +1,31 @@
+test_cli_start_record_failure_closes_only_before_native_entry (__main__.Tests.test_cli_start_record_failure_closes_only_before_native_entry) ... ok
+test_close_quarantine_replay_still_cannot_send (__main__.Tests.test_close_quarantine_replay_still_cannot_send) ... ok
+test_complete_cannot_be_created_without_terminal_evidence (__main__.Tests.test_complete_cannot_be_created_without_terminal_evidence) ... ok
+test_complete_json_length_closes_runtime_not_charge_or_stage (__main__.Tests.test_complete_json_length_closes_runtime_not_charge_or_stage) ... ok
+test_complete_sse_length_done_is_terminal_not_success (__main__.Tests.test_complete_sse_length_done_is_terminal_not_success) ... ok
+test_content_filter_is_terminal_not_success (__main__.Tests.test_content_filter_is_terminal_not_success) ... ok
+test_explicit_http_rejection_terminal_and_gateway_timeout_unknown (__main__.Tests.test_explicit_http_rejection_terminal_and_gateway_timeout_unknown) ... ok
+test_guard_install_failure_now_collected_without_constructor (__main__.Tests.test_guard_install_failure_now_collected_without_constructor) ... ok
+test_http_stream_exception_keeps_partial_original_and_primary (__main__.Tests.test_http_stream_exception_keeps_partial_original_and_primary) ... ok
+test_native_close_failure_not_assumed_closed_even_stop (__main__.Tests.test_native_close_failure_not_assumed_closed_even_stop) ... ok
+test_native_constructor_partial_failure_not_assumed_closed (__main__.Tests.test_native_constructor_partial_failure_not_assumed_closed) ... ok
+test_native_explicit_error_closes_runtime_and_preserves_primary (__main__.Tests.test_native_explicit_error_closes_runtime_and_preserves_primary) ... ok
+test_native_length_records_held_but_closes_runtime (__main__.Tests.test_native_length_records_held_but_closes_runtime) ... ok
+test_native_stop_complete_and_cost_unknown_unchanged (__main__.Tests.test_native_stop_complete_and_cost_unknown_unchanged) ... ok
+test_native_timeout_quarantines_unknown_does_not_fake_stop (__main__.Tests.test_native_timeout_quarantines_unknown_does_not_fake_stop) ... ok
+test_partial_journal_never_quarantined_as_safe (__main__.Tests.test_partial_journal_never_quarantined_as_safe) ... ok
+test_provider_capture_original_drift_rejected (__main__.Tests.test_provider_capture_original_drift_rejected) ... ok
+test_quarantined_unknown_allows_only_independent_nonprovider_stage (__main__.Tests.test_quarantined_unknown_allows_only_independent_nonprovider_stage) ... ok
+test_raw_stop_without_eof_or_sse_done_never_terminal (__main__.Tests.test_raw_stop_without_eof_or_sse_done_never_terminal) ... ok
+test_sdk_completed_alone_or_unsupported_reason_not_success (__main__.Tests.test_sdk_completed_alone_or_unsupported_reason_not_success) ... ok
+test_source_pin_failure_now_collected_without_constructor (__main__.Tests.test_source_pin_failure_now_collected_without_constructor) ... ok
+test_sse_done_consumer_break_before_http_eof_is_still_terminal (__main__.Tests.test_sse_done_consumer_break_before_http_eof_is_still_terminal) ... ok
+test_sse_unterminated_done_or_wrong_status_not_terminal (__main__.Tests.test_sse_unterminated_done_or_wrong_status_not_terminal) ... ok
+test_stop_still_requires_sdk_complete (__main__.Tests.test_stop_still_requires_sdk_complete) ... ok
+test_unknown_close_quarantines_preserves_risk_and_stage (__main__.Tests.test_unknown_close_quarantines_preserves_risk_and_stage) ... ok
+test_unknown_local_close_not_confirmed_remains_busy (__main__.Tests.test_unknown_local_close_not_confirmed_remains_busy) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.355s
+
+OK

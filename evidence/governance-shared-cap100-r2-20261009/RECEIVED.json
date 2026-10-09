@@ -1,0 +1,20 @@
+{
+  "schema": "qf_shared_cap100_r2_receiving_v1",
+  "status": "RECEIVED_NARROW_TERMINAL_LIVENESS_REPAIR",
+  "utc": "2026-10-09T09:47:42.103393+00:00",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "source_parent_commit": "ce2595566c47cac3353be9bd45e3284b1ce6e845",
+  "source_payload_commit": "081442755bf2245a5667e77f76cd035b2861e76a",
+  "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "same_complete_task_and_state": true,
+  "new_budget_created": false,
+  "paid_calls": 0,
+  "real_sdk_constructors": 0,
+  "model_routing_actual": "NOT_EXPOSED",
+  "main_reported_independent_cases": [
+    "complete JSON/SSE length/content_filter remained busy in R1",
+    "guard.install failure outside try leaves zero-PHYSICAL SESSION busy",
+    "stop releases local runtime but retains worst cost"
+  ],
+  "scope": "runtime terminal, unchanged stage consumption and expense risk; startup failure collection"
+}

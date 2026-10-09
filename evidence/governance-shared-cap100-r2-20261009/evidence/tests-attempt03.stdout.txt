@@ -1,0 +1,1 @@
+{"status": "HELD_STARTUP_BEFORE_SDK_NO_SEND", "exception_type": "ValueError", "provider_requests_reserved": 0, "actual_charge_micro_cny": null, "automatic_retry": false, "grant_effective": false, "acceptance_signed": false, "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009", "startup_before_sdk_closed_no_send": true}
