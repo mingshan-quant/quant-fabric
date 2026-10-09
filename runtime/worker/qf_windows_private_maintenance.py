@@ -27,8 +27,8 @@ import qf_harness_maintenance as guarded
 from qf_process_scope import ProcessScope
 import qf_system_executable_custody as system_executable
 
-CONTRACT = "qf-windows-private-preflight-20261009-v5"
-TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-005"
+CONTRACT = "qf-windows-private-preflight-20261009-v6"
+TASK_ID = "qf-ft-upgrade-capacity-20261007-windows-private-preflight-006"
 WORK = Path(r"C:\quant-fabric\workers\local-01\work")
 POWERSHELL = Path(r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe")
 TS_EXE = r"C:\Program Files\Tailscale\tailscale.exe"

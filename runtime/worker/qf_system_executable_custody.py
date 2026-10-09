@@ -41,6 +41,37 @@ def catalog_path(value):
     return value
 
 
+def catalog_path_diagnostic(value):
+    """Bounded observation of THIS local CatalogInfo result, before refusal.
+
+    This neither authorizes a path nor reads a catalog/secret/environment value.
+    Original catalog_path remains the only gate, unchanged. No normalization or
+    synthetic counterexample can establish why a real Windows path was refused.
+    """
+    string=isinstance(value,str)
+    length=len(value) if string else None
+    inspectable=string and length<=4096
+    parent=CATALOG_ROOT+'\\{'+CATALOG_SUBSYSTEM+'}'
+    parsed=PureWindowsPath(value) if inspectable else None
+    predicates={
+        'is_string':string,
+        'length_lt_260':length<260 if string else False,
+        'no_nul':'\x00' not in value if inspectable else None,
+        'canonical_spelling_unchanged':str(parsed)==value if parsed is not None else None,
+        'parent_is_exact_installed_subsystem':str(parsed.parent).casefold()==parent.casefold() if parsed is not None else None,
+        'filename_matches_original_cat_rule':bool(re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]{0,123}\.cat',parsed.name,re.I)) if parsed is not None else None,
+        'filename_has_no_dot_dot':'..' not in parsed.name if parsed is not None else None}
+    encoded=value.encode('utf-16le',errors='surrogatepass') if inspectable else None
+    return {'schema':'qf_catalog_info_path_observation_v1','source':'CryptCATCatalogInfoFromContext.CatalogInfo.path',
+        'captured_before_validation':True,'raw_path':value[:1024] if string else None,
+        'raw_path_type':type(value).__name__,'characters':length,
+        'utf16_code_units':len(encoded)//2 if encoded is not None else None,
+        'raw_path_truncated':bool(string and length>1024),'capture_character_limit':1024,
+        'representation_sha256_utf16le':hashlib.sha256(encoded).hexdigest() if encoded is not None else None,
+        'predicates':predicates,'first_failed_predicate':next((k for k,v in predicates.items() if v is not True),None),
+        'diagnostic_only_not_authorization':True,'path_or_catalog_body_opened_by_observer':False}
+
+
 def need(ok, reason):
     if not ok:
         raise CustodyError("system_executable_" + reason)
@@ -253,6 +284,7 @@ class Native:
             "member_hash_after": None, "member_tag": None,
             "installed_store_enumeration_only": True, "candidate_limit": 1,
             "catalog_path": None, "catalog_identity": None, "catalog_acl_sha256": None,
+            "catalog_path_observation": None,
             "catalog_raw_sha256": None, "catalog_raw_size_bytes": None,
             "catalog_file_trust": None, "catalog_member_trust": None,
             "api_calls": [], "api_exception": None, "cleanup_errors": [],
@@ -311,7 +343,15 @@ class Native:
             need(selected, "catalog_not_found_sha256")
             info = CatalogInfo(); info.size = C.sizeof(info)
             need(call("info", selected, C.byref(info), 0), "catalog_path_unavailable")
-            path = catalog_path(info.path)
+            try:
+                returned_path=info.path
+                catalog['catalog_path_observation']=catalog_path_diagnostic(returned_path)
+            except BaseException as exc:
+                catalog['catalog_path_observation']={'schema':'qf_catalog_info_path_observation_v1',
+                    'state':'NATIVE_PATH_UNOBSERVABLE','exception_type':type(exc).__name__,
+                    'diagnostic_only_not_authorization':True}
+                raise
+            path = catalog_path(returned_path)
             catalog["catalog_path"] = path
             record = bound._hold_catalog(path)
             cat_handle, _, _, identity, acl = record
