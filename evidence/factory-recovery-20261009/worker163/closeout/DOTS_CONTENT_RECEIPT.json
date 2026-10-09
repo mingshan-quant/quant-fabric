@@ -1,0 +1,47 @@
+{
+  "status": "MD_CONTENT_ADOPTED_NEW163_ZIP403_STOP_INCOMPLETE",
+  "content_consumption_complete": false,
+  "logical_original_dot": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "observed_browser_tab": "1897314053",
+  "canonical_product_url": "https://chatgpt.com/dots/home",
+  "identity_basis": "same original Mission history and previous161/162 content receipt; product canonicalization, no rebinding or new actor",
+  "single_message_sent": true,
+  "holder_actual_read_BJT": "2026-10-09 15:01:59-15:02:12",
+  "holder_reported_tools": "Google Drive fetch and in-memory byte verification",
+  "MD": {
+    "ID": "1m3AC0yqEenlGlX4DEbFY9UZtOoB4bkiT",
+    "bytes": 7277,
+    "sha256": "2f41d5dc372b17fad68965eebfb3777d7e07408c97b7c5e0e7e159271d38d5f6",
+    "full_hash_matched": true,
+    "content_adopted": true
+  },
+  "ZIP": {
+    "ID": "19zgXNNHpskVhq_pAdLiwrLcw4rQZ2wXo",
+    "metadata_bytes": 34381,
+    "raw_download": "HTTP403",
+    "action": "STOP_NO_RETRY_NO_ALTERNATE_CHANNEL",
+    "full_raw_bytes_obtained": false,
+    "SHA_CRC_19members_18manifest_files_verified_by_Dots": false,
+    "small_source_files_directly_read_from_ZIP": false
+  },
+  "parent01_both_verified": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "holder_content_adoption": [
+    "010 single claim success and owned query tree exit limited scope",
+    "cache-only catalog/member fallback; embedded FILE NOSIGNATURE retained",
+    "root/GUID control-flow inference and listener missing source retained",
+    "private/Tailscale login qualifications false; not Hermes/Registry acceptance",
+    "two exact governance rows blocked; 1.60 valid but HELD; costR4 inactive"
+  ],
+  "Cloud_fee_execution": "COMPLETED_HELD_NO_NEW_VERIFIABLE_INPUT_OR_FEE_BOUND_BOUNDED_CHECK_ENDED",
+  "Cloud_fee_turn": "01a11f6c-d0d0-70e1-a40a-999e403d9747",
+  "holder_native_turn_read_BJT": "2026-10-09 15:01:03",
+  "holder_manifest_read_BJT": "2026-10-09 15:01:09",
+  "holder_native_status": "completed/error=null; original Cloud read010 and account metadata; no new bound; unchanged source/noSDK/noProvider/noSession",
+  "independent_supported_native_read": "CLOUD_FEE_COMPLETED_POSTFREEZE.json",
+  "next_consumers": "Main applicable bridging/integration; Hermes/Registry formal resource and consumer responsibilities; fee line only genuinely new valid proof, no automatic loop",
+  "Hub_Obsidian": "transferred receipts only, not direct holder host reads",
+  "old162_ZIP403": "STOP_PRESERVED_NO_RETRY_NO_REWRAP",
+  "frozen_packet_changed": false,
+  "evidence": ["DOTS_SEND.json", "DOTS_CONTENT_AX.txt", "DOTS_CONTENT_SCREENSHOT.png"],
+  "evidence_scope": "visible original holder substantive reply, not internal tool log audit; own Google/Hub hash evidence is separate"
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "worker163_postfreeze_closeout_v1",
+  "runtime_commit": "db462f1cb49361e9c8179753373c83e995a71a48",
+  "files": [
+    {
+      "source": "FINAL_RETURN_20261009T1507_BJT.md",
+      "path": "FINAL_RETURN_20261009T1507_BJT.md",
+      "bytes": 4508,
+      "sha256": "2469328173faa142668e73d530a63bfc731e5fa571a965f9c996e3eaeee231bc"
+    },
+    {
+      "source": "governance-wire-proof-reception-r8/independent/RECEIPT.md",
+      "path": "fee-independent/RECEIPT.md",
+      "bytes": 2472,
+      "sha256": "74415f9938074d33e4a655989c145677cf3630f51f4f27f815cef14ab66429f4"
+    },
+    {
+      "source": "governance-wire-proof-reception-r8/independent/RECEIPT.json",
+      "path": "fee-independent/RECEIPT.json",
+      "bytes": 2848,
+      "sha256": "288ea67cbf4f4b051f8928c87945923ec9ccf8e6e15d0b0d85726489544e1a35"
+    },
+    {
+      "source": "governance-wire-proof-reception-r8/CUSTODY.json",
+      "path": "CLOUD_FEE_CUSTODY.json",
+      "bytes": 2623,
+      "sha256": "2208fe521538fc22ba33ca449151cc7233cca0beec44ea3772a42220eaadc8a0"
+    },
+    {
+      "source": "CLOUD_FEE_AFTER_NATIVE010_COMPLETED.json",
+      "path": "CLOUD_FEE_COMPLETED.json",
+      "bytes": 2259,
+      "sha256": "3f34d5c4043d90886077418a9c5ae131757e0315ccaeec26fd80e383cdc1ea4f"
+    },
+    {
+      "source": "worker163-010-publication-20261009/PUBLICATION_RECEIPT.json",
+      "path": "PUBLICATION_RECEIPT.json",
+      "bytes": 6660,
+      "sha256": "2506f788cc67cb6c7eed7d1e67933f99b37159444ef830aceaca802146c98e54"
+    },
+    {
+      "source": "worker163-010-publication-20261009/DOTS_CONTENT_RECEIPT.json",
+      "path": "DOTS_CONTENT_RECEIPT.json",
+      "bytes": 2709,
+      "sha256": "4288f7c1b9572023ee2eac9168843a419e7fa843769f8ea3baf6cb36ecf1b087"
+    },
+    {
+      "source": "worker163-repo-delivery/MAIN_FINAL_STAGE.json",
+      "path": "MAIN_FINAL_STAGE.json",
+      "bytes": 18410,
+      "sha256": "69d63509bf0b3e2a9c8b3efe2264c1b0d0d3d7e265750d4e0111010b76d4a8c3"
+    }
+  ],
+  "old_frozen_modified": false,
+  "source_payload_not_duplicated": true,
+  "formal_financial_go": false,
+  "global_mission_complete": false
+}

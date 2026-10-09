@@ -1,0 +1,47 @@
+{
+  "timedOut": false,
+  "wake": {
+    "reason": "turnCompleted",
+    "turnId": "01a11f6c-d0d0-70e1-a40a-999e403d9747",
+    "threadId": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "hostId": "durable"
+  },
+  "polls": [
+    {
+      "schemaVersion": 1,
+      "cursor": "372421f0-e5d9-43a5-91e1-182ef65b159a:40",
+      "revision": 40,
+      "changed": true,
+      "thread": {
+        "id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+        "hostId": "durable",
+        "status": {
+          "type": "idle"
+        }
+      },
+      "latestTurn": {
+        "id": "01a11f6c-d0d0-70e1-a40a-999e403d9747",
+        "status": "completed",
+        "error": null,
+        "startedAt": 1791528587,
+        "completedAt": 1791529244,
+        "durationMs": 656734
+      },
+      "latestAssistantMessageId": "msg_03be2a61011d224a016ac8910d207087d0809e699b803210cf",
+      "latestAssistantMessage": {
+        "id": "msg_03be2a61011d224a016ac8910d207087d0809e699b803210cf",
+        "turnId": "01a11f6c-d0d0-70e1-a40a-999e403d9747",
+        "phase": "final_answer",
+        "text": "已实际读取 db462f1cb49361e9c8179753373c83e995a71a48 的010回证及账户元数据。R8限定现场成功已登记，未重跑。 本次费用查核结论：HELD_NO_NEW_VERIFIABLE_INPUT_OR_FEE_BOUND。未获得完整最终wire输入上界或Provider金额硬限的可信保证；R6/R7源码保持原字节。 Payload：7fe439312ef70480ff5895c62cfa3f99ef149eac Metadata：d0e0fbcacabe8f61f83ed8bc2e15d3e9a19d1bad 固定清单，SHA256：89451ca64cf8ff0360fd2cf5dbc2f58822adef53c4f8e5faf1e9469935adae94 8/8文件远端正文/blob匹配，原生Git终态SUCCESS，后续Shell检查PASS。未重跑旧测试、初始化SDK、调用Provider或写生产。 最小缺件仍是认证的完整wire输入上界，或本账户实际生效的Provider硬金额保证。1.60批准及原期限保持，费用HELD；本次查核已结束，无自动循环。"
+      },
+      "latestToolMarkerId": "exec-04681673-0c21-44b5-88e6-64b2508e1154",
+      "latestToolMarker": {
+        "id": "exec-04681673-0c21-44b5-88e6-64b2508e1154",
+        "turnId": "01a11f6c-d0d0-70e1-a40a-999e403d9747",
+        "type": "commandExecution",
+        "name": "commandExecution",
+        "status": "completed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "cloud_fee_r8_readonly_reception_v1",
+  "utc": "2026-10-09T07:04:08.601825+00:00",
+  "payload": "7fe439312ef70480ff5895c62cfa3f99ef149eac",
+  "metadata": "d0e0fbcacabe8f61f83ed8bc2e15d3e9a19d1bad",
+  "manifest_sha256": "89451ca64cf8ff0360fd2cf5dbc2f58822adef53c4f8e5faf1e9469935adae94",
+  "files": [
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/FINDINGS.md",
+      "bytes": 6710,
+      "sha256": "431e134bf1967e90252e4f40f532d1a4c89b0e1933254702e1c7dc4f579f8172",
+      "git_blob": "8dd97810a6a9cb6b45d2b94e5f8b8a8c200cb999"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/RECEIVED.json",
+      "bytes": 2369,
+      "sha256": "5a7ce209e2d35f1d2fb6cb28b4771592a5ce48cc378083e91426abeb17fe50ec",
+      "git_blob": "505d4efa15828ed0a31ad39e986ed4ba97a22dc2"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/RESULT.json",
+      "bytes": 4450,
+      "sha256": "f9e089cb90dacb9861cc71a790d31220c8c04e6a6d6717921c6c1e9d6eb9daf2",
+      "git_blob": "defb0e623886b807c60097efffde2c4f552fcc7a"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/SOURCE_INDEX.json",
+      "bytes": 3691,
+      "sha256": "8aab4278b95300599d67bb7d437be2d134514d7b27b1876cd1056523c8563f9c",
+      "git_blob": "3076398816b2e82fa741a55d1f5da1a4cfac4d17"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/WEB_OBSERVATIONS.json",
+      "bytes": 2885,
+      "sha256": "a89220054e53e6e68a2c7b8c3514aa6324be7257218c04a3bf7bdf42ca17762e",
+      "git_blob": "960a14fed31c386fbcf07a75bc1a85456ef79bee"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/evidence/SHELL_VERIFICATION.json",
+      "bytes": 651,
+      "sha256": "0b1be022b8268a44f5b1709e04ffa821811e5071115abc882a5287262b6fc4b3",
+      "git_blob": "f74b5c4a923131acb83d94d95ce1f33038b77576"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/delivery-definition.json",
+      "bytes": 4761,
+      "sha256": "89451ca64cf8ff0360fd2cf5dbc2f58822adef53c4f8e5faf1e9469935adae94",
+      "git_blob": "ca846bb7f8faadbaad3c56d25b7af5923b3aa00d"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/REMOTE_READBACK.json",
+      "bytes": 3089,
+      "sha256": "60ee2758b4db0615dd15fdbedd7360a2d1ae1fd5ccfdb55a0101ba1babd6e9dc",
+      "git_blob": "c6a315cdb803f44d050269b1dbe144ec08055cfa"
+    }
+  ],
+  "count": 8,
+  "bytes": 28606,
+  "financial_qualification": false,
+  "paid_calls": 0,
+  "source_writes": 0,
+  "scope": "new closed negative proof packet custody, not finance acceptance"
+}

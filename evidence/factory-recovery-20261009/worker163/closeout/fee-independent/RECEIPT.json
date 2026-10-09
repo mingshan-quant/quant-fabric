@@ -1,0 +1,60 @@
+{
+  "schema": "qf_wire_proof_r8_independent_reception_v1",
+  "decision": "LIMITED_NEGATIVE_PROOF_PACKET_RECEIVED_EXECUTION_HELD",
+  "payload": "7fe439312ef70480ff5895c62cfa3f99ef149eac",
+  "metadata": "d0e0fbcacabe8f61f83ed8bc2e15d3e9a19d1bad",
+  "manifest_sha256": "89451ca64cf8ff0360fd2cf5dbc2f58822adef53c4f8e5faf1e9469935adae94",
+  "custody_files": 8,
+  "custody_bytes": 28606,
+  "payload_files": 6,
+  "payload_bytes": 20756,
+  "metadata_files": 2,
+  "verification": {
+    "size_sha256_git_blob_all_match": true,
+    "local_fixed_commit_bytes_all_match": true,
+    "payload_tree_matches": true,
+    "local_account_projection_and_receipt_match": true,
+    "prior_delta_report_match": true,
+    "original_owner_source_hash_match": true,
+    "commits_only_add_evidence_and_metadata": true,
+    "negative_conclusion_proportionate": true,
+    "blocking_contradiction_found": false
+  },
+  "owner": {
+    "cny": "1.60",
+    "source_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+    "expires_bjt": "2026-10-10T08:00:00+08:00",
+    "session_max": 1,
+    "physical_requests_max": 8,
+    "selected_profile_max": 1,
+    "retries": 0,
+    "amended": false,
+    "financial_state": "HELD_UNCHANGED",
+    "old_unknown_and_consumption": "PRESERVED"
+  },
+  "side_effect_evidence": {
+    "runtime_code_changes": "NONE_IN_TWO_REVIEWED_COMMITS",
+    "cloud_zero_inference_claim": "CONSISTENT_WITH_FIXED_EXECUTION_SUMMARY_NOT_INDEPENDENT_FULL_TRACE_OR_BILLING_AUDIT",
+    "cloud_public_web_reads": "DECLARED_NOT_ZERO_NETWORK",
+    "reviewer_network_requests": 0,
+    "reviewer_ssh": 0,
+    "reviewer_models": 0,
+    "reviewer_sdk": 0,
+    "reviewer_candidate_execution": 0
+  },
+  "limits": [
+    "不存在新完整输入上界或已验证Provider硬金额保证，是本次材料的有限负结论，不是全平台能力不存在证明。",
+    "SOURCE_INDEX/WEB_OBSERVATIONS分清成功网页、搜索摘要和超时；FINDINGS的token-usage描述按搜索摘要接收，不提升为完整网页原件。",
+    "RECEIVED保留接收中历史并明确RESULT为最终；6+2与8件口径一致，无终态矛盾。",
+    "未重审native010、R6/R7套件、账单或账号配置。",
+    "本独核首次命令因shell换行转义发生SyntaxError，执行体未启动；修正调用格式后只读身份检查退出0，无候选变更。"
+  ],
+  "financial_go": false,
+  "formal_hermes_acceptance": false,
+  "next_receiver": "Main",
+  "main_can_close_this_bounded_supplement": true,
+  "dots_next_state": "CONDITIONAL_WAIT_PENDING_MAIN_HANDOFF",
+  "dots_actual_receipt_verified": false,
+  "wake_condition": "新的合法完整final-wire输入证明，或本账户/请求适用且包含在途结算的Provider硬金额保证；之后再作相称资格核验。",
+  "no_new_proof_action": "NO_RETRY_NO_POLL_NO_REPEATED_OWNER_APPROVAL"
+}
