@@ -1,0 +1,117 @@
+{
+  "schema": "qf_current_governance_conditional_byte_bound_readback_v2",
+  "commit": "47af50f0b5eb7eb75a9defcecf2fcc22f21b033b",
+  "tree": "ebafdee98ebabb200ccf5adef43cae050643e55e",
+  "member_count": 13,
+  "total_size_bytes": 213331,
+  "all_exact": true,
+  "native_ref_success": true,
+  "files": [
+    {
+      "path": "evidence/governance-send-once-r2-20261009/CONTRACT.md",
+      "size_bytes": 8786,
+      "sha256": "56402b8b6136aa379333a0b783498e4cd4af63d50d13c2560638e3d45f9388a3",
+      "git_blob": "60c173eefadb0445569f863241c46f8c85525a03",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/NATIVE_TEST_RESULTS.json",
+      "size_bytes": 2066,
+      "sha256": "9f1ca2b1628d5d8bd64bb7879800d9ec58ad63acb909dcd5d920c6ed97dcd2b8",
+      "git_blob": "e78425fb635b8a42bd858da58576065632b162f3",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3581,
+      "sha256": "c0930ebe85920a767c735c27032630df0e749e10ec85000296cde07120a2627b",
+      "git_blob": "28cf33b7ff30cc3744c1cac11a801b378b5b7af5",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/VALIDATION.json",
+      "size_bytes": 3597,
+      "sha256": "a11ff399f652a9700cc215ff4bce9790ddb7485cc725a1fd0d4fcd6ea1e6d3bc",
+      "git_blob": "58af084473f7462501c5c55009a6bbbff0d75a39",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/runtime/byte_bpe_bound.py",
+      "size_bytes": 5796,
+      "sha256": "496fb324c2b53dc487946f83854ae88e22f99d26b5c77cb882c9ff13f987d314",
+      "git_blob": "b6ce7c8cec7a3a1b9fb125585a9c4640923455ba",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/runtime/native_governance_once.py",
+      "size_bytes": 5763,
+      "sha256": "5284524e703e4cf3531d481f6c314edd38257838848e88133cb1404666b43b30",
+      "git_blob": "7c7027d27856a2c77cd647eb6eacc4797cf41cac",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/runtime/offpeak_send_once.py",
+      "size_bytes": 13196,
+      "sha256": "b59330f1b40283b9cdf0be5c9b17ec290e8e952d22c3fb4c088934d30f031038",
+      "git_blob": "c83b9e5ee2d0f01361f81101c16e311f6afa0b32",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "git_blob": "902683c30676af95506e5296a21d97a4a256ba87",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "git_blob": "a40872d6c2e20d54bf6639b2921dc4a5832c077c",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/tests/originals/agent/client_lifecycle.py",
+      "size_bytes": 58730,
+      "sha256": "0eb16cba17558274183ac3c47c67583baa1cd495842f96d20c671446725e0ece",
+      "git_blob": "93f6f11df575dbfec92249960ccbaada0f35ec18",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/tests/originals/agent/conversation_loop.py",
+      "size_bytes": 90181,
+      "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8",
+      "git_blob": "fb79d6242f3ca527aee4a76deeb8844b9c58abe9",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/tests/test_bounded_policy.py",
+      "size_bytes": 8329,
+      "sha256": "43012c19882f54559279c30b3573502d325a9834c176e9191d76af678ce9b062",
+      "git_blob": "7e4617143ad539c71988506c7880d81d2bf1d224",
+      "exact_content": true,
+      "blob_match": true
+    },
+    {
+      "path": "evidence/governance-send-once-r2-20261009/tests/test_final_wire.py",
+      "size_bytes": 3249,
+      "sha256": "6b99d525bad2d062816167575a84c5b3184b12e769ad219749df2d512e1ce3be",
+      "git_blob": "8fa294d77e67fe95b50e1a737fd15d300aa960d6",
+      "exact_content": true,
+      "blob_match": true
+    }
+  ],
+  "production_execution": false,
+  "provider_calls": 0
+}
