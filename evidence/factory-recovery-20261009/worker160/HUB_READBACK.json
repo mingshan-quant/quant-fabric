@@ -1,0 +1,438 @@
+{
+  "schema": "worker160_hub_fixed_candidate_readback_v1",
+  "observed_utc": "2026-10-09T04:03:15.876742+00:00",
+  "observed_bjt": "2026-10-09T12:03:15.876742+08:00",
+  "destination": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker160-candidate",
+  "host": "cloud-hub-01",
+  "transport_python": "3.6.8 (default, Feb 10 2026, 10:25:17) \n[GCC 10.2.1 20200825 (Alibaba 10.2.1-3.8 2.32)]",
+  "ssh_port": 443,
+  "index_sha256": "192f6080ada4884004d0e315516c9f7e3416456c8cd4c6760f855c652c20614c",
+  "phase": "STAGED_ONLY_NOT_PUBLISHED_NOT_INGESTED",
+  "files": [
+    {
+      "path": "ADAPTATION_SCOPE.json",
+      "bytes": 1791,
+      "sha256": "ccb6740cbd9533f39efd3496aa8fdd25e079cf6327de69054346cf248514bf1c",
+      "matched": true
+    },
+    {
+      "path": "BUILD_RETURN.md",
+      "bytes": 5630,
+      "sha256": "e0e1e100642a907bb8a7ee1fde08ffe3af0693fe9ef2c89f619dd179db4e3137",
+      "matched": true
+    },
+    {
+      "path": "ROLLBACK.md",
+      "bytes": 2047,
+      "sha256": "c1edddc4bbe1aded1cd9c5f074c2374e60b66049d637a333bff5f583f199e88d",
+      "matched": true
+    },
+    {
+      "path": "build.json",
+      "bytes": 2455,
+      "sha256": "71068241244425fb24b53c310ce36c5b5b387d66a07c71baaf8661c39ddda0da",
+      "matched": true
+    },
+    {
+      "path": "build_worker160.py",
+      "bytes": 11933,
+      "sha256": "4d60d254ea4946b9b6d6f09cdaadbca635d2adf262e2b0c0953a6224b1776cd3",
+      "matched": true
+    },
+    {
+      "path": "cloud/MIGRATION.md",
+      "bytes": 3733,
+      "sha256": "73b0844e5792d0f19390c600955366f5d6bdfd4826f78f65c491cea5bbc92741",
+      "matched": true
+    },
+    {
+      "path": "cloud/SOURCE_INDEX.json",
+      "bytes": 2996,
+      "sha256": "136ec3b9e8bd7c03689ef6ccb47f2ebfbf22f79fdff7ecfb503e9d22c20fa09b",
+      "matched": true
+    },
+    {
+      "path": "cloud/evidence/QUALIFICATION.json",
+      "bytes": 2568,
+      "sha256": "d723eea2db3235adfe93013249dded9cb7ca906f759022018e4704c9e4766a7d",
+      "matched": true
+    },
+    {
+      "path": "cloud/evidence/TESTS_02.txt",
+      "bytes": 1208,
+      "sha256": "1140f366d8f1dd86918ee03f6a67f57e18360df22189a9718e775417592fdbb1",
+      "matched": true
+    },
+    {
+      "path": "cloud/fixtures/catalog_helpers_r3.py",
+      "bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "matched": true
+    },
+    {
+      "path": "cloud/fixtures/catalog_path_r3.py",
+      "bytes": 540,
+      "sha256": "c659cef94d1617bffc7c29feafea1e22438d8f2f643bdce289e3e9f475e7908c",
+      "matched": true
+    },
+    {
+      "path": "cloud/fixtures/native006_path.json",
+      "bytes": 1425,
+      "sha256": "8f397570535e0b6f04f26b4b1e3a8adfa5deed4627ef6e44f98593dca7cc637d",
+      "matched": true
+    },
+    {
+      "path": "cloud/fixtures/unchanged_pins.json",
+      "bytes": 1653,
+      "sha256": "9feb84367e3b6bf01d1607c0e7160b2cedbce435e282b70cd5030c9bdd9969b4",
+      "matched": true
+    },
+    {
+      "path": "cloud/manifest.json",
+      "bytes": 5286,
+      "sha256": "782c257410e94e719e2433095acb8a4d9335950d2210169011c7a983ce2824aa",
+      "matched": true
+    },
+    {
+      "path": "cloud/runtime/worker/qf_harness_maintenance.py",
+      "bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "matched": true
+    },
+    {
+      "path": "cloud/runtime/worker/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "matched": true
+    },
+    {
+      "path": "cloud/runtime/worker/qf_system_executable_custody.py",
+      "bytes": 30712,
+      "sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+      "matched": true
+    },
+    {
+      "path": "cloud/runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "matched": true
+    },
+    {
+      "path": "cloud/runtime/worker/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "matched": true
+    },
+    {
+      "path": "cloud/tests/test_catalog_names.py",
+      "bytes": 7223,
+      "sha256": "41a6f04684b09ccd0a91632a0de179a9e6bb2a95083b309f38328bc06b587f76",
+      "matched": true
+    },
+    {
+      "path": "collect_maintenance007_r2.py",
+      "bytes": 8818,
+      "sha256": "bf233ee5e16dfc0076da9d559a399cf3acdcbf6ab44e821deca7d6a114c3e7d1",
+      "matched": true
+    },
+    {
+      "path": "collector-r2-tests/output.txt",
+      "bytes": 1523,
+      "sha256": "817c9c05837098653f1055531aa3220bf62e1ffa404609a5ce04b148177d919f",
+      "matched": true
+    },
+    {
+      "path": "collector-r2-tests/summary.json",
+      "bytes": 556,
+      "sha256": "0b2f5a7e81affd871a61c3e233502d5144a603eb1265a4b91e70fd347f5413fa",
+      "matched": true
+    },
+    {
+      "path": "diff/local_worker_client.py.diff",
+      "bytes": 995,
+      "sha256": "1a593320ea23caedee3f7da2fdc38f9dbc50f9f1d2a7f611f4fe95ac225cb870",
+      "matched": true
+    },
+    {
+      "path": "diff/publisher.diff",
+      "bytes": 5785,
+      "sha256": "3557c9fc6063f6cb091b056a504077ea82f82e92c44a117521681887ca0f3823",
+      "matched": true
+    },
+    {
+      "path": "diff/qf_system_executable_custody.py.diff",
+      "bytes": 2886,
+      "sha256": "4b5e937613ffadc572245dbe83233c31fb0cae7f1dcfbe8b7a4798fa05c2a2c0",
+      "matched": true
+    },
+    {
+      "path": "diff/qf_windows_private_maintenance.py.diff",
+      "bytes": 655,
+      "sha256": "2612b0fdd9418f2c597b0021d98ad632a45f73e783fae3872181f9817918f628",
+      "matched": true
+    },
+    {
+      "path": "invocation-tests/output.txt",
+      "bytes": 1371,
+      "sha256": "c8ade570438d2881043917c978c5e54410e6776eb95f1f96d8b8f2fefce52b9f",
+      "matched": true
+    },
+    {
+      "path": "invocation-tests/summary.json",
+      "bytes": 288,
+      "sha256": "3a05504cfa89e002bf6b95cb3d57223f82fa16229929008a02b13c733fb212b1",
+      "matched": true
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.160.zip",
+      "bytes": 1460514,
+      "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+      "matched": true
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.160_manifest.json",
+      "bytes": 99496,
+      "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+      "matched": true
+    },
+    {
+      "path": "maintenance007_common.py",
+      "bytes": 6911,
+      "sha256": "0d267f93be59c9e2f9e3516d55fc9850377e298e1bb4c7268ae3084c7092eb56",
+      "matched": true
+    },
+    {
+      "path": "publish_worker160.py",
+      "bytes": 7770,
+      "sha256": "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8",
+      "matched": true
+    },
+    {
+      "path": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007.json",
+      "bytes": 472,
+      "sha256": "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e",
+      "matched": true
+    },
+    {
+      "path": "run_maintenance007.py",
+      "bytes": 7484,
+      "sha256": "85a71d45e30eee545b8eb3ace7e55cf802daca626f1338eae0195dd4d20523bd",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/deepseek_harness_canary.py",
+      "bytes": 120105,
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/local_worker_client.py",
+      "bytes": 674105,
+      "sha256": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+      "bytes": 33541,
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/qf_harness_maintenance.py",
+      "bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/qf_system_executable_custody.py",
+      "bytes": 30712,
+      "sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37778,
+      "sha256": "5cb8c70a5f651a69f56027ffaec30a015fecc7744426339ccae191a9d0d867a9",
+      "matched": true
+    },
+    {
+      "path": "runtime/worker/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "matched": true
+    },
+    {
+      "path": "test_collector007_r2.py",
+      "bytes": 9724,
+      "sha256": "cd512b4eef86d79c26837317052084fb3593d495e2981c3db11366d099b0b242",
+      "matched": true
+    },
+    {
+      "path": "test_maintenance007.py",
+      "bytes": 14374,
+      "sha256": "1dda58dba1eac68942368f69c3815097cc20243b6e022eb4e0d8f027cb0f8ced",
+      "matched": true
+    },
+    {
+      "path": "test_worker160.py",
+      "bytes": 11311,
+      "sha256": "f874933df5d9902b69327251b0af942f729494f38de757723a3464b58885bd69",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/first-attempt/unit-output.txt",
+      "bytes": 2274,
+      "sha256": "53ffb365a1471c6aaf0af92e8e57c0c4d0751c5cc382c138e6ac790d667444ac",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/first-attempt/unit-summary.json",
+      "bytes": 200,
+      "sha256": "51699599269addc52412a5870f9b00ec33ac58c2628c6c81231778847ad4fe70",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/publisher-cases.json",
+      "bytes": 56505,
+      "sha256": "3819d061eb37388bfb66330ead06367845cc5b007990d1a614c774b32f62cfd9",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/reused160-simulate.py",
+      "bytes": 10135,
+      "sha256": "7ca5c0e8889682776b2b0cfacc64fc3a4f76b040c3fc6d4f1070d00e462724e6",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/simulator-provenance.json",
+      "bytes": 511,
+      "sha256": "2e3cc3c78f5076f9e110a1544556d5a2d4426141fecca032e3b6296caa2ecac0",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/test-summary.json",
+      "bytes": 1179,
+      "sha256": "25b1bba33799a4b30a6d5d3fdadd7b9f85534e98b9359b43537a0be7ce2bf596",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/typed-and-identity-cases.json",
+      "bytes": 1529,
+      "sha256": "83e34c0fbb8dc28d4a4b75930304c52891bf030a6b85052db21002269176b976",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/unit-output.txt",
+      "bytes": 1288,
+      "sha256": "c2fe3f157c0e02b04019e71f6d04f08b9a4eba53f3cd138bf33299c4635f0af7",
+      "matched": true
+    },
+    {
+      "path": "tests-evidence/unit-summary.json",
+      "bytes": 200,
+      "sha256": "5a6e5efc6ccad7da8e806ff6b08e6476fcbc0d9abb2ea963b350cf114711814d",
+      "matched": true
+    },
+    {
+      "path": "verify_and_freeze.py",
+      "bytes": 6545,
+      "sha256": "8352f734f461e658cdd181c9207f43639a56b7a20bc991a32219031bca542914",
+      "matched": true
+    },
+    {
+      "path": "DELIVERY_INDEX.json",
+      "bytes": 12562,
+      "sha256": "192f6080ada4884004d0e315516c9f7e3416456c8cd4c6760f855c652c20614c",
+      "matched": true
+    },
+    {
+      "path": "READBACK.json",
+      "bytes": 351,
+      "sha256": "b65fe6955a0e50bc68932189fa72fb31b7eafead5232664e2a037ad6198a2111",
+      "matched": true
+    }
+  ],
+  "file_count": 58,
+  "total_bytes": 2871781,
+  "created_files": [
+    "ADAPTATION_SCOPE.json",
+    "BUILD_RETURN.md",
+    "ROLLBACK.md",
+    "build.json",
+    "build_worker160.py",
+    "cloud/MIGRATION.md",
+    "cloud/SOURCE_INDEX.json",
+    "cloud/evidence/QUALIFICATION.json",
+    "cloud/evidence/TESTS_02.txt",
+    "cloud/fixtures/catalog_helpers_r3.py",
+    "cloud/fixtures/catalog_path_r3.py",
+    "cloud/fixtures/native006_path.json",
+    "cloud/fixtures/unchanged_pins.json",
+    "cloud/manifest.json",
+    "cloud/runtime/worker/qf_harness_maintenance.py",
+    "cloud/runtime/worker/qf_process_scope.py",
+    "cloud/runtime/worker/qf_system_executable_custody.py",
+    "cloud/runtime/worker/qf_windows_private_maintenance.py",
+    "cloud/runtime/worker/qf_worker_lifecycle.py",
+    "cloud/tests/test_catalog_names.py",
+    "collect_maintenance007_r2.py",
+    "collector-r2-tests/output.txt",
+    "collector-r2-tests/summary.json",
+    "diff/local_worker_client.py.diff",
+    "diff/publisher.diff",
+    "diff/qf_system_executable_custody.py.diff",
+    "diff/qf_windows_private_maintenance.py.diff",
+    "invocation-tests/output.txt",
+    "invocation-tests/summary.json",
+    "local-worker-client_windows_v1.1.23.160.zip",
+    "local-worker-client_windows_v1.1.23.160_manifest.json",
+    "maintenance007_common.py",
+    "publish_worker160.py",
+    "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007.json",
+    "run_maintenance007.py",
+    "runtime/worker/deepseek_harness_canary.py",
+    "runtime/worker/local_worker_client.py",
+    "runtime/worker/qf_factory_maintenance_snapshot.py",
+    "runtime/worker/qf_harness_maintenance.py",
+    "runtime/worker/qf_process_scope.py",
+    "runtime/worker/qf_system_executable_custody.py",
+    "runtime/worker/qf_windows_private_maintenance.py",
+    "runtime/worker/qf_worker_lifecycle.py",
+    "test_collector007_r2.py",
+    "test_maintenance007.py",
+    "test_worker160.py",
+    "tests-evidence/first-attempt/unit-output.txt",
+    "tests-evidence/first-attempt/unit-summary.json",
+    "tests-evidence/publisher-cases.json",
+    "tests-evidence/reused160-simulate.py",
+    "tests-evidence/simulator-provenance.json",
+    "tests-evidence/test-summary.json",
+    "tests-evidence/typed-and-identity-cases.json",
+    "tests-evidence/unit-output.txt",
+    "tests-evidence/unit-summary.json",
+    "verify_and_freeze.py",
+    "DELIVERY_INDEX.json",
+    "READBACK.json"
+  ],
+  "all_sha256_matched": true,
+  "source_index_included": true,
+  "candidate_imported_or_executed": false,
+  "publisher_executed": false,
+  "canonical_packages_written": false,
+  "tasks_dispatched": 0,
+  "windows_probe": false,
+  "new_economic_results": 0,
+  "prior_transport_preflight_failure": {
+    "error": "AttributeError: PosixPath has no attribute is_relative_to",
+    "before_destination_creation": true,
+    "resolution": "transport-only path containment compatibility; frozen bytes unchanged"
+  },
+  "reviewer": "Ampere per Main receipt; not asserted signed",
+  "sole_publisher": "Main"
+}

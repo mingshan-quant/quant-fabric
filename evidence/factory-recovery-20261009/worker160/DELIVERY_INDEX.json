@@ -1,0 +1,350 @@
+{
+  "schema": "worker160_local_candidate_closure_v1",
+  "phase": "BUILT_TESTED_LOCALLY_STAGED_PENDING_AMPERE_REVIEW_NOT_PUBLISHED",
+  "package": {
+    "schema": "qf_worker160_candidate_v1",
+    "phase": "BUILT_NOT_REVIEWED_NOT_PUBLISHED",
+    "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+    "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+    "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+    "publisher_sha256": "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8",
+    "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+    "baseline_package_sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+    "baseline_manifest_sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+    "baseline_publisher_sha256": "874f4c7bfcc8ba75387b46f081018674740121af71b554b4ba96b3ee4bf6c5f7",
+    "cloud_metadata_commit": "c754c40278d745746d187065006fed63aa3219d0",
+    "cloud_payload_commit": "e60ec8376c6e672c338030555149103325f96bce",
+    "cloud_manifest_sha256": "782c257410e94e719e2433095acb8a4d9335950d2210169011c7a983ce2824aa",
+    "source_pins": {
+      "local_worker_client.py": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+      "qf_system_executable_custody.py": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+      "qf_windows_private_maintenance.py": "5cb8c70a5f651a69f56027ffaec30a015fecc7744426339ccae191a9d0d867a9",
+      "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+    },
+    "files": 72,
+    "changed": [
+      "local_worker_client.py",
+      "qf_system_executable_custody.py",
+      "qf_windows_private_maintenance.py"
+    ],
+    "added": [],
+    "preserved_files": 69,
+    "payload": {
+      "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007.json",
+      "sha256": "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e"
+    },
+    "helper_delta": {
+      "changed_ast_nodes": [
+        "catalog_path",
+        "catalog_path_diagnostic",
+        "Native"
+      ],
+      "native_only_diagnostic_schema_delta": true,
+      "catalog_gate_only_tilde_alphabet_delta": true,
+      "other_nodes_and_constants_unchanged": true
+    },
+    "old003_to006_preserved_no_redispatch": true,
+    "snapshot003_preserved": true,
+    "native_qualification": "NOT_RUN",
+    "formal_acceptance": false,
+    "model_calls": 0,
+    "economic_results": 0,
+    "production_modified": false,
+    "publication_executed": false,
+    "independent_reviewer": "Ampere",
+    "publisher_owner": "Main"
+  },
+  "publisher_logic_unchanged_after_identity_normalization": true,
+  "caller_and_collector_identity_only_delta_from159": true,
+  "file_count": 56,
+  "files": [
+    {
+      "path": "ADAPTATION_SCOPE.json",
+      "bytes": 1791,
+      "sha256": "ccb6740cbd9533f39efd3496aa8fdd25e079cf6327de69054346cf248514bf1c"
+    },
+    {
+      "path": "BUILD_RETURN.md",
+      "bytes": 5630,
+      "sha256": "e0e1e100642a907bb8a7ee1fde08ffe3af0693fe9ef2c89f619dd179db4e3137"
+    },
+    {
+      "path": "ROLLBACK.md",
+      "bytes": 2047,
+      "sha256": "c1edddc4bbe1aded1cd9c5f074c2374e60b66049d637a333bff5f583f199e88d"
+    },
+    {
+      "path": "build.json",
+      "bytes": 2455,
+      "sha256": "71068241244425fb24b53c310ce36c5b5b387d66a07c71baaf8661c39ddda0da"
+    },
+    {
+      "path": "build_worker160.py",
+      "bytes": 11933,
+      "sha256": "4d60d254ea4946b9b6d6f09cdaadbca635d2adf262e2b0c0953a6224b1776cd3"
+    },
+    {
+      "path": "cloud/MIGRATION.md",
+      "bytes": 3733,
+      "sha256": "73b0844e5792d0f19390c600955366f5d6bdfd4826f78f65c491cea5bbc92741"
+    },
+    {
+      "path": "cloud/SOURCE_INDEX.json",
+      "bytes": 2996,
+      "sha256": "136ec3b9e8bd7c03689ef6ccb47f2ebfbf22f79fdff7ecfb503e9d22c20fa09b"
+    },
+    {
+      "path": "cloud/evidence/QUALIFICATION.json",
+      "bytes": 2568,
+      "sha256": "d723eea2db3235adfe93013249dded9cb7ca906f759022018e4704c9e4766a7d"
+    },
+    {
+      "path": "cloud/evidence/TESTS_02.txt",
+      "bytes": 1208,
+      "sha256": "1140f366d8f1dd86918ee03f6a67f57e18360df22189a9718e775417592fdbb1"
+    },
+    {
+      "path": "cloud/fixtures/catalog_helpers_r3.py",
+      "bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705"
+    },
+    {
+      "path": "cloud/fixtures/catalog_path_r3.py",
+      "bytes": 540,
+      "sha256": "c659cef94d1617bffc7c29feafea1e22438d8f2f643bdce289e3e9f475e7908c"
+    },
+    {
+      "path": "cloud/fixtures/native006_path.json",
+      "bytes": 1425,
+      "sha256": "8f397570535e0b6f04f26b4b1e3a8adfa5deed4627ef6e44f98593dca7cc637d"
+    },
+    {
+      "path": "cloud/fixtures/unchanged_pins.json",
+      "bytes": 1653,
+      "sha256": "9feb84367e3b6bf01d1607c0e7160b2cedbce435e282b70cd5030c9bdd9969b4"
+    },
+    {
+      "path": "cloud/manifest.json",
+      "bytes": 5286,
+      "sha256": "782c257410e94e719e2433095acb8a4d9335950d2210169011c7a983ce2824aa"
+    },
+    {
+      "path": "cloud/runtime/worker/qf_harness_maintenance.py",
+      "bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9"
+    },
+    {
+      "path": "cloud/runtime/worker/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "cloud/runtime/worker/qf_system_executable_custody.py",
+      "bytes": 30712,
+      "sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd"
+    },
+    {
+      "path": "cloud/runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8"
+    },
+    {
+      "path": "cloud/runtime/worker/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    {
+      "path": "cloud/tests/test_catalog_names.py",
+      "bytes": 7223,
+      "sha256": "41a6f04684b09ccd0a91632a0de179a9e6bb2a95083b309f38328bc06b587f76"
+    },
+    {
+      "path": "collect_maintenance007_r2.py",
+      "bytes": 8818,
+      "sha256": "bf233ee5e16dfc0076da9d559a399cf3acdcbf6ab44e821deca7d6a114c3e7d1"
+    },
+    {
+      "path": "collector-r2-tests/output.txt",
+      "bytes": 1523,
+      "sha256": "817c9c05837098653f1055531aa3220bf62e1ffa404609a5ce04b148177d919f"
+    },
+    {
+      "path": "collector-r2-tests/summary.json",
+      "bytes": 556,
+      "sha256": "0b2f5a7e81affd871a61c3e233502d5144a603eb1265a4b91e70fd347f5413fa"
+    },
+    {
+      "path": "diff/local_worker_client.py.diff",
+      "bytes": 995,
+      "sha256": "1a593320ea23caedee3f7da2fdc38f9dbc50f9f1d2a7f611f4fe95ac225cb870"
+    },
+    {
+      "path": "diff/publisher.diff",
+      "bytes": 5785,
+      "sha256": "3557c9fc6063f6cb091b056a504077ea82f82e92c44a117521681887ca0f3823"
+    },
+    {
+      "path": "diff/qf_system_executable_custody.py.diff",
+      "bytes": 2886,
+      "sha256": "4b5e937613ffadc572245dbe83233c31fb0cae7f1dcfbe8b7a4798fa05c2a2c0"
+    },
+    {
+      "path": "diff/qf_windows_private_maintenance.py.diff",
+      "bytes": 655,
+      "sha256": "2612b0fdd9418f2c597b0021d98ad632a45f73e783fae3872181f9817918f628"
+    },
+    {
+      "path": "invocation-tests/output.txt",
+      "bytes": 1371,
+      "sha256": "c8ade570438d2881043917c978c5e54410e6776eb95f1f96d8b8f2fefce52b9f"
+    },
+    {
+      "path": "invocation-tests/summary.json",
+      "bytes": 288,
+      "sha256": "3a05504cfa89e002bf6b95cb3d57223f82fa16229929008a02b13c733fb212b1"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.160.zip",
+      "bytes": 1460514,
+      "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.160_manifest.json",
+      "bytes": 99496,
+      "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b"
+    },
+    {
+      "path": "maintenance007_common.py",
+      "bytes": 6911,
+      "sha256": "0d267f93be59c9e2f9e3516d55fc9850377e298e1bb4c7268ae3084c7092eb56"
+    },
+    {
+      "path": "publish_worker160.py",
+      "bytes": 7770,
+      "sha256": "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8"
+    },
+    {
+      "path": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007.json",
+      "bytes": 472,
+      "sha256": "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e"
+    },
+    {
+      "path": "run_maintenance007.py",
+      "bytes": 7484,
+      "sha256": "85a71d45e30eee545b8eb3ace7e55cf802daca626f1338eae0195dd4d20523bd"
+    },
+    {
+      "path": "runtime/worker/deepseek_harness_canary.py",
+      "bytes": 120105,
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5"
+    },
+    {
+      "path": "runtime/worker/local_worker_client.py",
+      "bytes": 674105,
+      "sha256": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180"
+    },
+    {
+      "path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+      "bytes": 33541,
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+    },
+    {
+      "path": "runtime/worker/qf_harness_maintenance.py",
+      "bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9"
+    },
+    {
+      "path": "runtime/worker/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "runtime/worker/qf_system_executable_custody.py",
+      "bytes": 30712,
+      "sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd"
+    },
+    {
+      "path": "runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37778,
+      "sha256": "5cb8c70a5f651a69f56027ffaec30a015fecc7744426339ccae191a9d0d867a9"
+    },
+    {
+      "path": "runtime/worker/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    {
+      "path": "test_collector007_r2.py",
+      "bytes": 9724,
+      "sha256": "cd512b4eef86d79c26837317052084fb3593d495e2981c3db11366d099b0b242"
+    },
+    {
+      "path": "test_maintenance007.py",
+      "bytes": 14374,
+      "sha256": "1dda58dba1eac68942368f69c3815097cc20243b6e022eb4e0d8f027cb0f8ced"
+    },
+    {
+      "path": "test_worker160.py",
+      "bytes": 11311,
+      "sha256": "f874933df5d9902b69327251b0af942f729494f38de757723a3464b58885bd69"
+    },
+    {
+      "path": "tests-evidence/first-attempt/unit-output.txt",
+      "bytes": 2274,
+      "sha256": "53ffb365a1471c6aaf0af92e8e57c0c4d0751c5cc382c138e6ac790d667444ac"
+    },
+    {
+      "path": "tests-evidence/first-attempt/unit-summary.json",
+      "bytes": 200,
+      "sha256": "51699599269addc52412a5870f9b00ec33ac58c2628c6c81231778847ad4fe70"
+    },
+    {
+      "path": "tests-evidence/publisher-cases.json",
+      "bytes": 56505,
+      "sha256": "3819d061eb37388bfb66330ead06367845cc5b007990d1a614c774b32f62cfd9"
+    },
+    {
+      "path": "tests-evidence/reused160-simulate.py",
+      "bytes": 10135,
+      "sha256": "7ca5c0e8889682776b2b0cfacc64fc3a4f76b040c3fc6d4f1070d00e462724e6"
+    },
+    {
+      "path": "tests-evidence/simulator-provenance.json",
+      "bytes": 511,
+      "sha256": "2e3cc3c78f5076f9e110a1544556d5a2d4426141fecca032e3b6296caa2ecac0"
+    },
+    {
+      "path": "tests-evidence/test-summary.json",
+      "bytes": 1179,
+      "sha256": "25b1bba33799a4b30a6d5d3fdadd7b9f85534e98b9359b43537a0be7ce2bf596"
+    },
+    {
+      "path": "tests-evidence/typed-and-identity-cases.json",
+      "bytes": 1529,
+      "sha256": "83e34c0fbb8dc28d4a4b75930304c52891bf030a6b85052db21002269176b976"
+    },
+    {
+      "path": "tests-evidence/unit-output.txt",
+      "bytes": 1288,
+      "sha256": "c2fe3f157c0e02b04019e71f6d04f08b9a4eba53f3cd138bf33299c4635f0af7"
+    },
+    {
+      "path": "tests-evidence/unit-summary.json",
+      "bytes": 200,
+      "sha256": "5a6e5efc6ccad7da8e806ff6b08e6476fcbc0d9abb2ea963b350cf114711814d"
+    },
+    {
+      "path": "verify_and_freeze.py",
+      "bytes": 6545,
+      "sha256": "8352f734f461e658cdd181c9207f43639a56b7a20bc991a32219031bca542914"
+    }
+  ],
+  "real_dispatches": 0,
+  "independent_signature": false,
+  "native_qualification": false,
+  "hub_staging_performed_by_this_builder": false,
+  "next_receivers": [
+    "Ampere independent review",
+    "Main sole publisher after applicable qualification"
+  ]
+}

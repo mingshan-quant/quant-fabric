@@ -1,0 +1,1292 @@
+[
+  {
+    "case": "control",
+    "origin": "R2_delta",
+    "output": {
+      "error": null,
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": {
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "started_utc": "2026-10-09T03:56:03.792845+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.790315+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0,
+        "finished_utc": "2026-10-09T03:56:03.802334+00:00"
+      },
+      "first_hashes": {
+        "zip": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "named": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872"
+      },
+      "final_receipt": {
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "started_utc": "2026-10-09T03:56:03.792845+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.790315+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0,
+        "finished_utc": "2026-10-09T03:56:03.802334+00:00"
+      },
+      "operations": [
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/publication.json"
+        },
+        {
+          "operation": "link",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1.1.23.160.zip"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/publication.json"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1.zip"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1_manifest.json"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/publication.json"
+        }
+      ],
+      "copies": [
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/worker159-preimage.zip"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/worker159-preimage-manifest.json"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1.zip.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/local-worker-client_windows_v1.1.23.160_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1_manifest.json.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-3jpq1e92/packages/local-worker-client_windows_v1.1.23.160.zip.qf160-r1-next"
+        }
+      ],
+      "injections": [],
+      "checkpoints": [
+        {
+          "attempted_phase": "PREPARED"
+        },
+        {
+          "attempted_phase": "NAMED_STAGED"
+        },
+        {
+          "attempted_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION"
+        }
+      ],
+      "lock_attempts": [
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.790315+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "384bd9adb4b45ab506cd9043eeaef1e458ecebb64b6a40633b49a0269b62f8b6",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/worker159-preimage-manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/worker159-preimage.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "candidate/publication.json": {
+          "sha256": "a2dac5e88b1673822f063c1da78bc1bb5c9f48d0306c1c155b8b4abfcd6db462",
+          "bytes": 850,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "{\"phase\": \"PUBLISHED_PENDING_NATIVE_ACTIVATION\", \"started_utc\": \"2026-10-09T03:56:03.792845+00:00\", \"package_sha256\": \"29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872\", \"manifest_sha256\": \"2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b\", \"source_hash\": \"8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180\", \"baseline_generation\": \"synthetic-generation-A\", \"baseline_heartbeat\": \"2026-10-09T03:56:03.790315+00:00\", \"review_sha256\": \"a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7\", \"scope\": \"fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch\", \"formal_hermes_acceptance\": false, \"research_default_switched\": false, \"new_economic_results\": 0, \"finished_utc\": \"2026-10-09T03:56:03.802334+00:00\"}\n",
+      "zip_is160": true,
+      "manifest_is160": true
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "initial_busy",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "AssertionError",
+        "message": "worker_not_fresh_idle159"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": null,
+      "first_hashes": {
+        "zip": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": null,
+      "operations": [],
+      "copies": [],
+      "injections": [],
+      "checkpoints": [],
+      "lock_attempts": [
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.810650+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": "synthetic-task",
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "3b84b6db33f92ba5307950b8225ba1f2f857142380d90c3a84c0f913a2594681",
+          "bytes": 329,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "missing_generation",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "AssertionError",
+        "message": "generation_missing"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": null,
+      "first_hashes": {
+        "zip": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": null,
+      "operations": [],
+      "copies": [],
+      "injections": [],
+      "checkpoints": [],
+      "lock_attempts": [
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.818532+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": ""
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "bc45ce7623d51dace7d7da67d3821d526cc02c2cfdafafc08bd0033c224f52c3",
+          "bytes": 295,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "package_lock_busy",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "BlockingIOError",
+        "message": "[Errno 35] Resource temporarily unavailable"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": null,
+      "first_hashes": {
+        "zip": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": null,
+      "operations": [],
+      "copies": [],
+      "injections": [],
+      "checkpoints": [],
+      "lock_attempts": [
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.826555+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "f8d1230dfa778f2b8bfb86c2257ea2d7f6e365f24f7d554afc3846fe23eec355",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "cycle_lock_busy",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "BlockingIOError",
+        "message": "[Errno 35] Resource temporarily unavailable"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": null,
+      "first_hashes": {
+        "zip": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": null,
+      "operations": [],
+      "copies": [],
+      "injections": [],
+      "checkpoints": [],
+      "lock_attempts": [
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.833046+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "45259d1f8fe1752b79dc3e9c4513b1d25f5b145b8cfce9a73acfe5b33d4e83ac",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "canonical_drift_during_stage",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "AssertionError",
+        "message": "canonical_preimage_drift"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": {
+        "phase": "PREPARED",
+        "started_utc": "2026-10-09T03:56:03.843464+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.841008+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0
+      },
+      "first_hashes": {
+        "zip": "bf23eccbd28f0573d29be40338ace921949a416cfd7747f3c17590eedacb1688",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": {
+        "phase": "PREPARED",
+        "started_utc": "2026-10-09T03:56:03.843464+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.841008+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0
+      },
+      "operations": [
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/candidate/publication.json"
+        }
+      ],
+      "copies": [
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/packages/local-worker-client_windows_v1.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/candidate/worker159-preimage.zip"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/packages/local-worker-client_windows_v1_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/candidate/worker159-preimage-manifest.json"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/packages/local-worker-client_windows_v1.zip.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/candidate/local-worker-client_windows_v1.1.23.160_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/packages/local-worker-client_windows_v1_manifest.json.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-tvexy5fj/packages/local-worker-client_windows_v1.1.23.160.zip.qf160-r1-next"
+        }
+      ],
+      "injections": [
+        "canonical_drift_before_poststage_pin_check"
+      ],
+      "checkpoints": [
+        {
+          "attempted_phase": "PREPARED"
+        }
+      ],
+      "lock_attempts": [
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.841008+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "1524500c1f0964bf99fb860c329e8b3c519f0571c23f650a6c6413bf084bdca8",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/worker159-preimage-manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/worker159-preimage.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "candidate/publication.json": {
+          "sha256": "56a6b647f57dd3f3c60b8d2293e22a086e9b87836d584b91ca79191bfc651ed3",
+          "bytes": 769,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "bf23eccbd28f0573d29be40338ace921949a416cfd7747f3c17590eedacb1688",
+          "bytes": 29,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.1.23.160.zip.qf160-r1-next": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip.qf160-r1-next": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json.qf160-r1-next": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "candidate_stage_drift",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "AssertionError",
+        "message": "staged_bytes_drift"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": {
+        "phase": "PREPARED",
+        "started_utc": "2026-10-09T03:56:03.859307+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.856991+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0
+      },
+      "first_hashes": {
+        "zip": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": {
+        "phase": "PREPARED",
+        "started_utc": "2026-10-09T03:56:03.859307+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.856991+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0
+      },
+      "operations": [
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/candidate/publication.json"
+        }
+      ],
+      "copies": [
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/packages/local-worker-client_windows_v1.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/candidate/worker159-preimage.zip"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/packages/local-worker-client_windows_v1_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/candidate/worker159-preimage-manifest.json"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-ayjpxx8h/packages/local-worker-client_windows_v1.zip.qf160-r1-next"
+        }
+      ],
+      "injections": [],
+      "checkpoints": [
+        {
+          "attempted_phase": "PREPARED"
+        }
+      ],
+      "lock_attempts": [
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.856991+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "b5516e2c9ab513b36828e910dc5314446583771ba86e36bc9491c743a05ae2c4",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/worker159-preimage-manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/worker159-preimage.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "candidate/publication.json": {
+          "sha256": "af2cd87b0fe005d7c2aa184f0736704141ee06ebf642281a8f53f83cad09be4d",
+          "bytes": 769,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip.qf160-r1-next": {
+          "sha256": "ed4d31feaea8b6542354ddb1383d3cba63b704b53690b393b2f19110254fe3f0",
+          "bytes": 1460536,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "failure_mid_publication",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "OSError",
+        "message": "SYNTHETIC_MANIFEST_REPLACE_FAILURE"
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": {
+        "phase": "NAMED_STAGED",
+        "started_utc": "2026-10-09T03:56:03.874001+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.871493+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0
+      },
+      "first_hashes": {
+        "zip": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872"
+      },
+      "final_receipt": {
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "started_utc": "2026-10-09T03:56:03.874001+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.871493+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0,
+        "finished_utc": "2026-10-09T03:56:03.893440+00:00"
+      },
+      "operations": [
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/publication.json"
+        },
+        {
+          "operation": "link",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1.1.23.160.zip"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/publication.json"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1.zip"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1_manifest.json"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/publication.json"
+        }
+      ],
+      "copies": [
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/worker159-preimage.zip"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/worker159-preimage-manifest.json"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1.zip.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/local-worker-client_windows_v1.1.23.160_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1_manifest.json.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1.1.23.160.zip.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-6h3fk2rz/packages/local-worker-client_windows_v1.zip.qf160-r1-next"
+        }
+      ],
+      "injections": [],
+      "checkpoints": [
+        {
+          "attempted_phase": "PREPARED"
+        },
+        {
+          "attempted_phase": "NAMED_STAGED"
+        },
+        {
+          "attempted_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION"
+        }
+      ],
+      "lock_attempts": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.871493+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "1fd6e90f306bd8b781dd711d83021c3b0fc4f9258af9de52e54a5c60f9c9cbaf",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/worker159-preimage-manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/worker159-preimage.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "candidate/publication.json": {
+          "sha256": "b477d5527bdaed1267147d99f652eff915ea924644f9bd239dcfb58b0301cd1c",
+          "bytes": 850,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip.qf160-r1-next": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "{\"phase\": \"PUBLISHED_PENDING_NATIVE_ACTIVATION\", \"started_utc\": \"2026-10-09T03:56:03.874001+00:00\", \"package_sha256\": \"29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872\", \"manifest_sha256\": \"2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b\", \"source_hash\": \"8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180\", \"baseline_generation\": \"synthetic-generation-A\", \"baseline_heartbeat\": \"2026-10-09T03:56:03.871493+00:00\", \"review_sha256\": \"a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7\", \"scope\": \"fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch\", \"formal_hermes_acceptance\": false, \"research_default_switched\": false, \"new_economic_results\": 0, \"finished_utc\": \"2026-10-09T03:56:03.893440+00:00\"}\n",
+      "zip_is160": true,
+      "manifest_is160": true
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "unqualified_review",
+    "origin": "R2_delta",
+    "output": {
+      "error": {
+        "type": "AssertionError",
+        "message": ""
+      },
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": null,
+      "first_receipt": null,
+      "first_hashes": {
+        "zip": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+        "manifest": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+        "named": null
+      },
+      "final_receipt": null,
+      "operations": [],
+      "copies": [],
+      "injections": [],
+      "checkpoints": [],
+      "lock_attempts": [],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.901225+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "ledger.json": {
+          "sha256": "9419326166db6f4d974627c60c0feecccb60432cdd61c8d17c1d9650a47711b9",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "229be58ef2f64309a75a745f07540e58e59ff0b691178b3a99507544f274a970",
+          "bytes": 544,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "",
+      "zip_is160": false,
+      "manifest_is160": false
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  },
+  {
+    "case": "published_named_valid",
+    "origin": "R2_delta",
+    "output": {
+      "error": null,
+      "rerun_error": null,
+      "replay_error": null,
+      "replay_printed": "{\"phase\": \"PUBLISHED_PENDING_NATIVE_ACTIVATION\", \"started_utc\": \"2026-10-09T03:56:03.909409+00:00\", \"package_sha256\": \"29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872\", \"manifest_sha256\": \"2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b\", \"source_hash\": \"8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180\", \"baseline_generation\": \"synthetic-generation-A\", \"baseline_heartbeat\": \"2026-10-09T03:56:03.907102+00:00\", \"review_sha256\": \"a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7\", \"scope\": \"fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch\", \"formal_hermes_acceptance\": false, \"research_default_switched\": false, \"new_economic_results\": 0, \"finished_utc\": \"2026-10-09T03:56:03.922427+00:00\"}\n",
+      "first_receipt": {
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "started_utc": "2026-10-09T03:56:03.909409+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.907102+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0,
+        "finished_utc": "2026-10-09T03:56:03.922427+00:00"
+      },
+      "first_hashes": {
+        "zip": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "named": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872"
+      },
+      "final_receipt": {
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "started_utc": "2026-10-09T03:56:03.909409+00:00",
+        "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+        "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+        "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+        "baseline_generation": "synthetic-generation-A",
+        "baseline_heartbeat": "2026-10-09T03:56:03.907102+00:00",
+        "review_sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+        "scope": "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "new_economic_results": 0,
+        "finished_utc": "2026-10-09T03:56:03.922427+00:00"
+      },
+      "operations": [
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/publication.json"
+        },
+        {
+          "operation": "link",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1.1.23.160.zip"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/publication.json"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1.zip"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1_manifest.json"
+        },
+        {
+          "operation": "replace",
+          "destination": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/publication.json"
+        }
+      ],
+      "copies": [
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/worker159-preimage.zip"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/worker159-preimage-manifest.json"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1.zip.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/local-worker-client_windows_v1.1.23.160_manifest.json",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1_manifest.json.qf160-r1-next"
+        },
+        {
+          "source": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/candidate/local-worker-client_windows_v1.1.23.160.zip",
+          "target": "$CANDIDATE/tests-evidence/scratch/r2-template-vscejpzq/packages/local-worker-client_windows_v1.1.23.160.zip.qf160-r1-next"
+        }
+      ],
+      "injections": [],
+      "checkpoints": [
+        {
+          "attempted_phase": "PREPARED"
+        },
+        {
+          "attempted_phase": "NAMED_STAGED"
+        },
+        {
+          "attempted_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION"
+        }
+      ],
+      "lock_attempts": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "latest_state": {
+        "timestamp": "2026-10-09T03:56:03.907102+00:00",
+        "worker_version": "1.1.23.159",
+        "current_task": null,
+        "runtime_source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+        "startup_owner": "task_scheduler_worker_host",
+        "runtime_instance_id": "synthetic-generation-A"
+      },
+      "artifacts": {
+        "worker-publication.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "cycle.lock": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0,
+          "links": 1
+        },
+        "ledger.json": {
+          "sha256": "35dbda06af7f57c55a6d111fbe3f092b80e71ee9c7d6518e399f970cc4343725",
+          "bytes": 317,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/worker159-preimage-manifest.json": {
+          "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+          "bytes": 99496,
+          "links": 1
+        },
+        "candidate/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/worker159-preimage.zip": {
+          "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+          "bytes": 1460491,
+          "links": 1
+        },
+        "candidate/publication.json": {
+          "sha256": "79cd2de50d92242b3e69e8394c0e978068cd303e64a6f41e8da3f21965ebdd33",
+          "bytes": 850,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1_manifest.json": {
+          "sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+          "bytes": 99496,
+          "links": 1
+        },
+        "packages/local-worker-client_windows_v1.1.23.160.zip": {
+          "sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+          "bytes": 1460514,
+          "links": 1
+        },
+        "candidate/review/results.json": {
+          "sha256": "a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7",
+          "bytes": 543,
+          "links": 1
+        }
+      },
+      "retained_recovery_fixture": null,
+      "stdout": "{\"phase\": \"PUBLISHED_PENDING_NATIVE_ACTIVATION\", \"started_utc\": \"2026-10-09T03:56:03.909409+00:00\", \"package_sha256\": \"29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872\", \"manifest_sha256\": \"2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b\", \"source_hash\": \"8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180\", \"baseline_generation\": \"synthetic-generation-A\", \"baseline_heartbeat\": \"2026-10-09T03:56:03.907102+00:00\", \"review_sha256\": \"a198f4c41f46dd73e19d8160e14030920b41ff44733ef092a15d5d5e9b091ad7\", \"scope\": \"fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch\", \"formal_hermes_acceptance\": false, \"research_default_switched\": false, \"new_economic_results\": 0, \"finished_utc\": \"2026-10-09T03:56:03.922427+00:00\"}\n",
+      "zip_is160": true,
+      "manifest_is160": true
+    },
+    "review_gate": "SYNTHETIC_POSITIVE_CONTROL_NOT_ACTUAL_SOURCE_QUALIFICATION"
+  }
+]

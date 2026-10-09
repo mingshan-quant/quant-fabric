@@ -1,0 +1,117 @@
+{
+  "schema": "fixed007_invocation_result_v1",
+  "mode": "ingest",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+  "bindings": {
+    "review_sha256": "9985ad8976e3981213805cb6a066ab9e5a7b403a175466946722801c1711ec1c",
+    "package_review_sha256": "0bd6abcf6759c2bf7e35e8191d9e08257e45b2e9757138a29d3495566bb956bb",
+    "input_sha256": "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e",
+    "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+    "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+    "source_sha256": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+    "pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "runner_sha256": "85a71d45e30eee545b8eb3ace7e55cf802daca626f1338eae0195dd4d20523bd",
+    "common_sha256": "0d267f93be59c9e2f9e3516d55fc9850377e298e1bb4c7268ae3084c7092eb56"
+  },
+  "intent_sha256": "2ca22671caa2cda5cc7ca6a025b83723cfc9dcd40a3c07f80ac6fe5b7e92a1a1",
+  "complete": true,
+  "qualified": true,
+  "canonical_commit": 6644,
+  "state": "RETURNED_CONFIRMED",
+  "returncode": 0,
+  "stdout_sha256": "395ef30bf7d99b95f177a3ab9e4ac3a606ecd458329989429ed0a6cc7be1ed53",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "manifest": {
+    "event": "safe_task_ingestion",
+    "timestamp": "2026-10-09T04:08:34.527551+00:00",
+    "source": "codex-factory-maintenance-20261009",
+    "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker160-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-007.json",
+    "dry_run": false,
+    "ingested": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+        "priority": 30,
+        "protected": false,
+        "target_node": "local-01"
+      }
+    ],
+    "skipped": [],
+    "errors": [],
+    "post_write_confirmations": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+        "canonical_found": true,
+        "canonical_line": 13268,
+        "canonical_status": "pending",
+        "legacy_write": "disabled_cold_audit_only",
+        "ok": true
+      }
+    ],
+    "post_write_confirmation_errors": [],
+    "canonical_transaction": {
+      "command_id": "task_ingestion:b855ebba2dccae8124d3c6aabac6c2b7e6e53ab54becead9ce3ad4ab2e25a5fb",
+      "command_type": "task_ingestion",
+      "commit_seq": 6644,
+      "commit_sha256": "584294f8a9cb10c9bc7a1794ffc4cb8b6e6814e79299ba4d5f558b0f62f21b44",
+      "idempotent": false,
+      "projection": {
+        "projected": 1,
+        "recovered": 0,
+        "errors": []
+      }
+    },
+    "task_ledger_owner": "v8_canonical_kernel",
+    "task_ledger_projection": "14_ledgers/tasks.jsonl",
+    "legacy_task_ledger": "cold_audit_read_only",
+    "live_forbidden": true,
+    "capacity_admission": {
+      "pressure": "OK",
+      "admission_allowed": true,
+      "blockers": [],
+      "usage_percent": 39.43417405359985,
+      "inode_usage_percent": 7.541869851992094,
+      "sample": {
+        "at": 1791518913.4481776,
+        "device": 64771,
+        "total_bytes": 105285210112,
+        "used_bytes": 39740104704,
+        "available_bytes": 61035696128,
+        "inodes": 6532624,
+        "free_inodes": 6039942,
+        "recovery_floor_bytes": 4294967296
+      },
+      "available_bytes": 61035696128,
+      "free_inodes": 6039942,
+      "recovery_floor_bytes": 4294967296,
+      "inode_floor": 653263,
+      "growth": {
+        "status": "CALIBRATED_HOURLY_MEDIAN",
+        "sustained_bytes_per_second": 2664.258133844978,
+        "forecast_72h_bytes": 690575709,
+        "hour_intervals": 23,
+        "sampled_peak_used_bytes": 41075724288
+      },
+      "requested_bytes": null,
+      "requested_inodes": null,
+      "pending_bytes": 0,
+      "pending_inodes": 0,
+      "after_budget_bytes": 61035696128,
+      "after_budget_inodes": 6039942,
+      "headroom_to_85_bytes": 45919326003,
+      "headroom_to_90_bytes": 50958116044,
+      "work_class": "UNBOUNDED",
+      "maintenance_required": false,
+      "existing_state_and_returns_preserved": true,
+      "automatic_deletion_authorized": false,
+      "budget_authority": "trusted_caller_batch_peak_not_payload_or_atomic_filesystem_quota",
+      "history_read_status": "AVAILABLE"
+    }
+  },
+  "evidence_path": "/opt/quant-fabric/03_evidence/inbox/20261009T040834919036Z_cloud-hub-01_safe_task_ingestion_v7.json",
+  "finished_utc": "2026-10-09T04:08:34.992714+00:00"
+}

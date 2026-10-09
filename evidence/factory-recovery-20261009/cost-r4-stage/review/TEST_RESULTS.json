@@ -1,0 +1,75 @@
+{
+  "tests": 9,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "fixed_inputs": {
+    "prepare.py": "94c2c54c512499936b15df2815f9e4a7bc49c76d262b08d73e25bc8e87ee706c",
+    "stage.py": "c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c",
+    "MATERIALIZATION.json": "5e9690eb820239ccd62869d9550542ddb900340228340fcf6d7ab2a8dd35f3e9",
+    "original_r3_installer.py": "7e3e69924f894192c46ee4946a872580c23026a3b1f6dda771d26fc89c9b73d1",
+    "custody51.tar.gz": "e6f38962acff4f8a814fae288081ba3bd810d205519cd5f90edf323a3b940f25",
+    "run_native.py": "a8a7251fc0b3ec40e91a96b61ed9bc8dab6638e8d70fd75aa0d9b84f1c944372"
+  },
+  "counterexamples": {
+    "fast_exit_counterexample": {
+      "schema": "qf_fixed_native_stage_execution/1",
+      "started_utc": "2026-10-09T03:58:12.439922+00:00",
+      "unit": "qf-cost-r4-custody-20261009",
+      "helper_sha256": "c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c",
+      "argv": [
+        "/usr/bin/systemd-run",
+        "--system",
+        "--pipe",
+        "--wait",
+        "--collect",
+        "--quiet",
+        "--no-ask-password",
+        "--unit=qf-cost-r4-custody-20261009",
+        "--service-type=simple",
+        "--property=ProtectSystem=strict",
+        "--property=ReadOnlyPaths=/opt/quant-fabric",
+        "--property=ReadWritePaths=/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007 /Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-r4-stage/review/fixture-9zxz5u1c",
+        "--property=PrivateNetwork=yes",
+        "--property=NoNewPrivileges=yes",
+        "--property=CapabilityBoundingSet=",
+        "--property=InaccessiblePaths=/root/.ssh",
+        "--property=KillMode=control-group",
+        "--property=Restart=no",
+        "--property=RuntimeMaxSec=45s",
+        "--property=TimeoutStopSec=1s",
+        "--property=MemoryMax=256M",
+        "--property=UMask=0077",
+        "--setenv=PYTHONDONTWRITEBYTECODE=1",
+        "--setenv=QF_NATIVE_STAGE_UNIT=qf-cost-r4-custody-20261009",
+        "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+        "-B",
+        "-c",
+        "import hashlib;from pathlib import Path;p=Path('/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-r4-stage/review/fixture-9zxz5u1c/stage.py');b=p.read_bytes();assert hashlib.sha256(b).hexdigest()=='c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c';g={\"__name__\":\"__main__\",\"__file__\":str(p)};exec(compile(b,str(p),\"exec\"),g)",
+        "stage"
+      ],
+      "cleanup_errors": [
+        "postcheck:KeyError"
+      ],
+      "native_client_returncode": 0,
+      "stop": {
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "client_reaped_returncode": 0,
+      "after": {
+        "returncode": 0,
+        "stdout": "LoadState=not-found\nActiveState=inactive\nMainPID=0\nControlGroup=\n",
+        "stderr": ""
+      },
+      "finished_utc": "2026-10-09T03:58:12.440575+00:00",
+      "native_stage_record_present": true,
+      "evidence_success": false
+    }
+  },
+  "actual_network_calls": 0,
+  "actual_production_writes": 0,
+  "native_linux_noreplace_tested": false,
+  "native_systemd_tested": false
+}

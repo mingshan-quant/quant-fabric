@@ -1,0 +1,96 @@
+{
+  "schema": "qf_mechanical_delivery_addendum_v1",
+  "observed_utc": "2026-10-09T04:18:08.889870+00:00",
+  "previous_index": "evidence/factory-recovery-20261009/SOURCE_INDEX_WORKER160_COST_R4_R7.json",
+  "previous_index_sha256": "2d8d35dda916553400dc3abffb1a92f4ffbc86eecc67ce9f5bbcf4b1629c6cb6",
+  "files": [
+    {
+      "source": "worker160-independent-review/native007/CLOUD_HANDOFF.md",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/CLOUD_HANDOFF.md",
+      "bytes": 2939,
+      "sha256": "58a992a97463e3957fc14378841a76b61912441045f2c3ea89343cb6d5ddef99",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/RESULTS.json",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/RESULTS.json",
+      "bytes": 3599,
+      "sha256": "bb226fe11423fcc2ceb39bf76081b1d9b711d10beb7e4f3c2b7a036a38b01317",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/REVIEW.md",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/REVIEW.md",
+      "bytes": 4732,
+      "sha256": "bd690aa549b9225e55ef7ac8ae86d3c9473edd2991c18da7b02ff447a613bf12",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/SOURCE_MAP.json",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/SOURCE_MAP.json",
+      "bytes": 731,
+      "sha256": "f6072f03c52a1f4ee32c52bb8ed7a2edae1158e4369bb0d8a05ac08f0b975b4f",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/native-report.raw.json",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/native-report.raw.json",
+      "bytes": 8593,
+      "sha256": "6a83d9de04f69e4dceab03b2332642b0e698a35a5ab64b477c0af31444ba0fb7",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/review_native007.py",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/review_native007.py",
+      "bytes": 13549,
+      "sha256": "74cc5ed933b21886d1449a8ac547e9c59b71960671a4311881d7924e1e408196",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/terminal-release.raw.json",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/terminal-release.raw.json",
+      "bytes": 1544,
+      "sha256": "96cd23f5f7fe36076c86689d952cf3b82a50d0faf7ad5f265e2f3e9729f08447",
+      "copy_exact": true
+    },
+    {
+      "source": "worker160-independent-review/native007/EVIDENCE_INDEX.json",
+      "destination": "evidence/factory-recovery-20261009/worker160/independent-review/native007/EVIDENCE_INDEX.json",
+      "bytes": 1387,
+      "sha256": "0a7fb7538e79f7cb79da95036a07d3a4e99a1568b98a909cc8bb35f3c95243d3",
+      "copy_exact": true
+    },
+    {
+      "source": "HEALTH_20261009T1215.json",
+      "destination": "evidence/factory-recovery-20261009/HEALTH_20261009T1215.json",
+      "bytes": 1018,
+      "sha256": "50c3159dedf3c94ec12838801959d502df3561c70109077e32768908f2806b7b",
+      "copy_exact": true
+    }
+  ],
+  "file_count": 9,
+  "total_bytes": 38092,
+  "native_capture_alias": {
+    "source_review_relative_path": "NATIVE007-6644-6656.json",
+    "original_review_index": "evidence/factory-recovery-20261009/worker160/independent-review/native007/EVIDENCE_INDEX.json",
+    "single_repo_copy": "evidence/factory-recovery-20261009/worker160/NATIVE007-6644-6656.json",
+    "sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0",
+    "duplicate_not_copied": true,
+    "original_index_bytes_preserved": true
+  },
+  "already_copied": [
+    "worker160/publication.json",
+    "worker160/ingest-007.intent.json",
+    "worker160/ingest-007.result.json",
+    "worker160/dryrun-007.result.json",
+    "worker160/MAIN_INGEST_PROCESS.json"
+  ],
+  "secret_scan_findings": [],
+  "syntax_compile_files": [
+    "evidence/factory-recovery-20261009/worker160/independent-review/native007/review_native007.py"
+  ],
+  "runtime_imports": 0,
+  "tests_repeated": 0,
+  "no_checkout_commit_push": true,
+  "protected_main_docs_and_harness_unchanged_by_this_transfer": true
+}

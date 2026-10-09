@@ -1,0 +1,22 @@
+{
+  "tests": 13,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "cases": {
+    "17_unique_256KiB_reports": {
+      "reads": 16,
+      "bytes": 4194304,
+      "last_error": "small_report_budget_exceeded",
+      "old_4456448B_defect_reference": "worker157/collector-r2-tests/summary.json"
+    }
+  },
+  "forbidden_attempts": [],
+  "ssh_calls": 0,
+  "production_reads": 0,
+  "production_writes": 0,
+  "new_tasks": 0,
+  "model_calls": 0,
+  "qualification": "BUILDER_TEST_ONLY_PENDING_AMPERE_REVIEW",
+  "tested_at_utc": "2026-10-09T03:56:14.226525+00:00"
+}

@@ -1,0 +1,8 @@
+{
+  "index_sha256": "192f6080ada4884004d0e315516c9f7e3416456c8cd4c6760f855c652c20614c",
+  "files_read_back": 56,
+  "all_content_matched": true,
+  "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+  "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+  "builder_test_only": true
+}

@@ -1,0 +1,20 @@
+test_bad_range_rejected (__main__.Tests.test_bad_range_rejected) ... ok
+test_collector_long_raw_and_wrong_row_exclusion (__main__.Tests.test_collector_long_raw_and_wrong_row_exclusion) ... ok
+test_evidence_path_escape_rejected (__main__.Tests.test_evidence_path_escape_rejected) ... ok
+test_exact_bootstrap_command (__main__.Tests.test_exact_bootstrap_command) ... ok
+test_fresh_rejections (__main__.Tests.test_fresh_rejections) ... ok
+test_generation_drift_no_call (__main__.Tests.test_generation_drift_no_call) ... ok
+test_hash_short_or_wrong (__main__.Tests.test_hash_short_or_wrong) ... ok
+test_missing_dryrun_no_call (__main__.Tests.test_missing_dryrun_no_call) ... ok
+test_missing_review_no_call (__main__.Tests.test_missing_review_no_call) ... ok
+test_readonly_db_write_denied (__main__.Tests.test_readonly_db_write_denied) ... ok
+test_review_mutations (__main__.Tests.test_review_mutations) ... ok
+test_success_and_duplicate_refusal (__main__.Tests.test_success_and_duplicate_refusal) ... ok
+test_unknown_preserved_no_retry (__main__.Tests.test_unknown_preserved_no_retry) ... ok
+test_unknown_readonly_reconcile (__main__.Tests.test_unknown_readonly_reconcile) ... ok
+test_wrong_response_skip_phase_task (__main__.Tests.test_wrong_response_skip_phase_task) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.070s
+
+OK

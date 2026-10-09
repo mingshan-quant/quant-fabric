@@ -1,0 +1,43 @@
+{
+  "decision": "HELD_WRAPPER_RECEIPT_SCHEMA_MISMATCH",
+  "stage_sha256": "c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c",
+  "materialization_sha256": "5e9690eb820239ccd62869d9550542ddb900340228340fcf6d7ab2a8dd35f3e9",
+  "wrapper_sha256": "a8a7251fc0b3ec40e91a96b61ed9bc8dab6638e8d70fd75aa0d9b84f1c944372",
+  "archive_sha256": "e6f38962acff4f8a814fae288081ba3bd810d205519cd5f90edf323a3b940f25",
+  "production_activation_allowed": false,
+  "native_stage_authorized_by_this_review": false,
+  "fixed_custody_closure": {
+    "members": 51,
+    "bytes": 1114742,
+    "groups": [
+      43,
+      5,
+      3
+    ],
+    "verified": true
+  },
+  "blocking_findings": [
+    {
+      "id": "R4-STAGE-F1",
+      "file": "run_native.py",
+      "line": 94,
+      "producer_file": "stage.py",
+      "producer_line": 148,
+      "description": "Fast successful child termination before running observation uses old actual_process_profile.systemctl; new receipt has actual_profile string. Reproduced postcheck:KeyError, native rc0 but wrapper exit1.",
+      "reproduction": "review/checks.py::Checks.test_09_fast_exit_wrapper_schema_counterexample",
+      "minimal_recheck": [
+        "New receipt fast-finish cleanup path",
+        "Malformed/missing profile fail-closed",
+        "Ordinary observed-running cleanup path"
+      ]
+    }
+  ],
+  "isolated_checks": 9,
+  "all_checks_passed_including_expected_counterexample": true,
+  "native_linux_or_systemd_qualification": false,
+  "source_edits": 0,
+  "network_calls": 0,
+  "model_calls": 0,
+  "production_writes": 0,
+  "receiver": "Main owns repair and native execution; fixed correction required before review GO."
+}

@@ -1,0 +1,8 @@
+test_fast_success_new_profile (__main__.Recheck.test_fast_success_new_profile) ... ok
+test_missing_malformed_profile_fail_closed (__main__.Recheck.test_missing_malformed_profile_fail_closed) ... ok
+test_observed_running_path_unchanged (__main__.Recheck.test_observed_running_path_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.014s
+
+OK

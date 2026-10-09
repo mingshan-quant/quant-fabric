@@ -1,0 +1,122 @@
+{
+  "decision": "LIMITED_NATIVE_R4_CUSTODY_VERIFIED_NOT_ACCEPTED",
+  "observed_execution_bjt": [
+    "2026-10-09T12:02:05.437468+08:00",
+    "2026-10-09T12:02:06.365322+08:00"
+  ],
+  "readback_utc": "2026-10-09T04:03:51.212889+00:00",
+  "one_readonly_ssh_capture": true,
+  "members": 51,
+  "bytes": 1114742,
+  "group_counts": {
+    "cost-source-namespace-r4": 43,
+    "cost-consumer-entry-r2": 5,
+    "cost-program-seam-r1": 3
+  },
+  "native_pid": 268807,
+  "invocation_id": "e534aae1312745239f8a6504e11fd50c",
+  "interpreter": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+  "identity_controls_unchanged": {
+    "00_root_seed/current_root_package.json": {
+      "bytes": 3236,
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d"
+    },
+    "09_configs/research_programs_v1.json": {
+      "bytes": 10351,
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774"
+    },
+    "10_scripts/research_program_controller.py": {
+      "bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    }
+  },
+  "journal_and_inventory_verified": true,
+  "native_client_rc": 0,
+  "reaped_rc": 0,
+  "stop_rc": 5,
+  "stop_semantics": "Transient unit already collected; original rc5 retained. Independently observed inactive/not-found MainPID0 and absent kernel cgroup.",
+  "cleanup_verified": true,
+  "os_scope": {
+    "recorded_systemd_profile_verified": true,
+    "effective_caps_and_separate_netns": "Fixed stage asserted /proc CapEff==0, NoNewPrivs==1, netns!=preimage and cgroup/MainPID binding before writes; successful fixed driver provides evidence. New netns inode and raw /proc status not separately persisted.",
+    "memory": "256M requested in argv; actual effective MemoryMax not present in recorded profile, not independently verified.",
+    "hostile_root_sandbox_claimed": false
+  },
+  "source_qualification_sha256": "c989278edae9e35e466017d0bedd01acc9d20d06aca9bae1a974f79fb24b7a7b",
+  "hub_readback_sha256": "2cb8b2d0e6eb77651967a8ca58adc80e0b48fe81618e43421b72b23d1724c6b1",
+  "original_capture_hashes": {
+    "NATIVE_STAGE.json": "f6b5c54e7dbf5d75024fafdcf78aa44571f8b778366d8ea9de4c045f0577cedd",
+    "NATIVE_STAGE_EXECUTION.json": "86c914e84feab51a9af6b7a2e644cc4608d912c4604d5142e7682a1ee16ab304",
+    "PREIMAGE.json": "d6b301d3ae2e8fbd3c577db2c55f4923467600628e3eeeb3689c5a296adfd2a9",
+    "MAIN_EXECUTION_INTENT.json": "55418d26f691c01293facd1047187834fcb7fc3a5ce3a2a895bff1a38da00ef6",
+    "FIXTURE.json": "de122ae735e7973db6758532ffbc3ccc6fa764b8bfc1d672b21ea7dffe01979f",
+    "NATIVE_STAGE_STDOUT.txt": "a0e215716c0287ee003dcfb9174ddbe35502dd7261e98abccd6521ffafcdab4f",
+    "NATIVE_STAGE_STDERR.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "GROUP_cost-source-namespace-r4.json": "528e96e5ceca4e15c95c576f9eff1b5e4cc5843f1d169f1f08fc18a4caea21ba",
+    "GROUP_cost-consumer-entry-r2.json": "f1e1dc5f2ffdee53aa945e4aaec21e63c14ddfb7ecb7d0f6c28b1d2ea083f033",
+    "GROUP_cost-program-seam-r1.json": "ea4644f5e6108c457ea4882d7e173c3451e3552e8fccbfacb87aaf67bb8be1d7"
+  },
+  "local_copy_status": {
+    "NATIVE_STAGE.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "f6b5c54e7dbf5d75024fafdcf78aa44571f8b778366d8ea9de4c045f0577cedd"
+    },
+    "NATIVE_STAGE_EXECUTION.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "86c914e84feab51a9af6b7a2e644cc4608d912c4604d5142e7682a1ee16ab304"
+    },
+    "PREIMAGE.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "d6b301d3ae2e8fbd3c577db2c55f4923467600628e3eeeb3689c5a296adfd2a9"
+    },
+    "MAIN_EXECUTION_INTENT.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "55418d26f691c01293facd1047187834fcb7fc3a5ce3a2a895bff1a38da00ef6"
+    },
+    "FIXTURE.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "de122ae735e7973db6758532ffbc3ccc6fa764b8bfc1d672b21ea7dffe01979f"
+    },
+    "NATIVE_STAGE_STDOUT.txt": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "a0e215716c0287ee003dcfb9174ddbe35502dd7261e98abccd6521ffafcdab4f"
+    },
+    "NATIVE_STAGE_STDERR.txt": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "GROUP_cost-source-namespace-r4.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "528e96e5ceca4e15c95c576f9eff1b5e4cc5843f1d169f1f08fc18a4caea21ba"
+    },
+    "GROUP_cost-consumer-entry-r2.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "f1e1dc5f2ffdee53aa945e4aaec21e63c14ddfb7ecb7d0f6c28b1d2ea083f033"
+    },
+    "GROUP_cost-program-seam-r1.json": {
+      "present": true,
+      "matches_hub": true,
+      "hub_sha256": "ea4644f5e6108c457ea4882d7e173c3451e3552e8fccbfacb87aaf67bb8be1d7"
+    }
+  },
+  "production_activation_allowed": false,
+  "formal_acceptance": false,
+  "new_grant": false,
+  "economic_results_added": 0,
+  "new_fixture_or_cost_tests": 0,
+  "new_candidate_execution": 0,
+  "remaining": [
+    "Real authorized acceptance/Registry and applicable resource gates unchanged.",
+    "Main retains activation/deployment and first lawful actual program result qualification.",
+    "Current stage is inactive custody only; no downstream Dots/Hermes consumption asserted."
+  ]
+}

@@ -1,5 +1,17 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 12:15：成本R4真实托管、160原生失败已定位、1.60费用资格仍HELD
+
+本节为当前活动结论，下文保留各自历史时点。Owner1.60元批准源6633f38e不变，登记/读回已完成；付费请求、治理业务session、新grant、新经济结果仍均0。原Cloud R7固定7a99e6ec/42f2a962已完成11件44712B，Main与Heisenberg读回，8组独立检查通过。联合上下文最大2.146304元比原保守2.162688更紧，仍非1.60内真实请求证明；单次输入<=767232/output<=8192只是数学充分条件，未取得实际final-wire的适用token/模板绑定。原R6 guard不改、低峰时钟不放行、旧UNKNOWN与未批2.17保留。无新费用，不能借此声明Hermes已领取治理。
+
+成本R4于12:02:05.437468至12:02:06.365322完成真实Linux隔离托管：43+5+3共51文件1114742B，三个固定命名空间STAGED_NOT_ACCEPTED_INACTIVE。源/程序/入口依赖齐备；systemd独立网络空间、生产只读、仅固定托管输出可写、无caps、NoNewPrivs及真实PID/cgroup有证；12:03:51非作者独核51hash同内容、无候选进程残留。Root/研究活动指针/原canonical controller未变，未激活或登记资源，不能称正式成本消费者已采用。恢复只处理本次create-only命名空间，不覆盖live数据。
+
+Worker160于12:04:10由原publisher发布，12:06:54.875自然运行，generation b18e66113bb14a09adcadf66b4b993f8、source 8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180。唯一007于12:08:33登记6644，12:11:33领取6652，同claim014e1353a8f542a5927fe197d11fda13；12:11:35证据6653，12:11:39 failed终态6654，12:11:48原消费者终态释放6655，6656不是第二次执行。原~文件名拒绝已消除，native后续在system_executable_untrusted_write_acl失败；catalog实际ACL明细尚缺，不能推断系统损坏或直接扩trusted集合。query未启动、Tailscale/SSH/Windows登录未获证明、模型调用0。原件NATIVE007-6644-6656.json SHA16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0。独立原生复核在途，不重派007。
+
+Hermes0.21.5/f97608f恢复及11:30维护退出复用，0.21.6未采用，不再开启切换窗。Windows正式Freqtrade2026.8/D2026.9候选；Hub限定2026.9稳定范围不变。研究资格/有效资源/成本正式接受仍是主线未完，不以维护结果代经济结果。
+
+Google01旧合并包截止11:40:34已全文读回，Dots实际11:46:40至11:47:22读取正文/ZIP及16成员；这不是仅ACK。正文1jgSQb5fFuFgLKiWuBjlYhO6S9qWxG0mS、包1kNoxm94YhlAJIAJ-z4h6i-kkJFcEXj02，Hub与Obsidian摘要独立留证。上述12:02以后原件尚不在该冻结包内，后续单份增量发布并分别读回，不改旧包或受拒02。Main唯一现场集成、Cloud原源码写面、Dots持久协调；未实际领取不得写已移交，Mac退出不等于未部署工程会后台完成。
+
 ## 2026-10-09 11:38：R6实装兼容复核收口，费用资格仍HELD
 
 原Cloud R6在实际旧0.21.5/Python3.11.15/OpenAI2.24/HTTPX0.28.1上完成11次零网络独立隔离进程，149.15秒通过；原R5 provider/model scalar超时误拒已在构造范围消除，混盖冲突/漂移仍拒。没有运行付费会话或Provider。1.60原批准对保守2.162688预留正确拒绝；该上界不是实账、也不证明唯一办法是加预算。真实请求费用硬限未成立前不调用，更高额度未获批准。小型独核与Hub原始结果索引见[r6实装回证](../evidence/factory-recovery-20261009/r6-installed-review/REVIEW.md)。

@@ -1,0 +1,57 @@
+{
+  "activation": false,
+  "automatic_retry": false,
+  "inventory": {
+    "cost_program_bridge.py": {
+      "sha256": "7e75c7f998e9c3a5ff709f6a4c3e3577263464fef959ce0f91735b20d3edbebb",
+      "size_bytes": 5973,
+      "state": [
+        64771,
+        2762605,
+        5973,
+        1791518526253264427,
+        1791518526253264427,
+        33152,
+        0,
+        0
+      ]
+    },
+    "cost_program_child.py": {
+      "sha256": "8182146b73769a705beff6192520ecfb4f1cee17912ff18fde946219fc57277d",
+      "size_bytes": 14168,
+      "state": [
+        64771,
+        2762606,
+        14168,
+        1791518526256264538,
+        1791518526256264538,
+        33152,
+        0,
+        0
+      ]
+    },
+    "program_owner_scope.json": {
+      "sha256": "94853eb2d4ea743a63c6a97e6c82ad0b50da8f4d57a946445d6fe34e4dfa0cd8",
+      "size_bytes": 289,
+      "state": [
+        64771,
+        2762607,
+        289,
+        1791518526258264613,
+        1791518526258264613,
+        33152,
+        0,
+        0
+      ]
+    }
+  },
+  "journal": ".cost-ns-journal-lbcofw53",
+  "pins": {
+    "cost_program_bridge.py": "7e75c7f998e9c3a5ff709f6a4c3e3577263464fef959ce0f91735b20d3edbebb",
+    "cost_program_child.py": "8182146b73769a705beff6192520ecfb4f1cee17912ff18fde946219fc57277d",
+    "program_owner_scope.json": "94853eb2d4ea743a63c6a97e6c82ad0b50da8f4d57a946445d6fe34e4dfa0cd8"
+  },
+  "schema": "qf_namespace_stage_receipt_v1",
+  "state": "STAGED_NOT_ACCEPTED",
+  "target": "cost-program-seam-r1"
+}

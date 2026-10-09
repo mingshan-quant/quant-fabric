@@ -1,0 +1,43 @@
+{
+  "decision": "LIMITED_FIXED_R4_STAGE_GO",
+  "stage_sha256": "c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c",
+  "materialization_sha256": "5e9690eb820239ccd62869d9550542ddb900340228340fcf6d7ab2a8dd35f3e9",
+  "wrapper_sha256": "8dc2b6211dece87ec8f3c7319e268ab3fc700f5eace6531f4c061529b3fb481d",
+  "archive_sha256": "e6f38962acff4f8a814fae288081ba3bd810d205519cd5f90edf323a3b940f25",
+  "production_activation_allowed": false,
+  "native_stage_authorized_by_this_review": false,
+  "fixed_custody_closure": {
+    "members": 51,
+    "bytes": 1114742,
+    "groups": [
+      43,
+      5,
+      3
+    ],
+    "verified": true
+  },
+  "blocking_findings": [],
+  "closed_findings": ["R4-STAGE-F1"],
+  "qualification": "Fixed source/adapter/wrapper GO for Main's separately authorized bounded create-only custody; not actual native OS isolation or runtime acceptance.",
+  "r2_recheck": {
+    "tests": 3,
+    "fixture_cases": 8,
+    "passed": true,
+    "evidence": "r2/TEST_RESULTS.json",
+    "sha256": "27c0d70a5784f3971a6e8d613dbe69dbd7f9def44c4c0f23da66cf06e6419de3"
+  },
+  "held_preimage": {
+    "path": "held-r1/RESULTS.json",
+    "sha256": "d034a362fa1943b7643511c1c0ddc39aea6adf41880c6523efe484cc29e39e23",
+    "preservation_manifest": "held-r1/PRESERVATION.json",
+    "preservation_sha256": "d632b757bc8a08fa8cd9c96e9fb7ac38a9cc12660426f8eb0d4bf26d182a1a6d"
+  },
+  "isolated_checks": 9,
+  "all_checks_passed_including_expected_counterexample": true,
+  "native_linux_or_systemd_qualification": false,
+  "source_edits": 0,
+  "network_calls": 0,
+  "model_calls": 0,
+  "production_writes": 0,
+  "receiver": "Main retains native execution, actual protected profile/parent/readback/cleanup verification and partial-state reconciliation; no activation, signature or grant authorized."
+}

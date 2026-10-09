@@ -1,0 +1,29 @@
+{
+  "cost-consumer-entry-r2": {
+    "created": 5,
+    "duplicate_rejected": true,
+    "retired": {
+      "activation": false,
+      "journal": ".cost-ns-journal-rubqk9cd",
+      "state": "RETIRED_CUSTODY_ONLY"
+    }
+  },
+  "cost-program-seam-r1": {
+    "created": 3,
+    "duplicate_rejected": true,
+    "retired": {
+      "activation": false,
+      "journal": ".cost-ns-journal-ntgdicwh",
+      "state": "RETIRED_CUSTODY_ONLY"
+    }
+  },
+  "cost-source-namespace-r4": {
+    "created": 43,
+    "duplicate_rejected": true,
+    "retired": {
+      "activation": false,
+      "journal": ".cost-ns-journal-11sbt4is",
+      "state": "RETIRED_CUSTODY_ONLY"
+    }
+  }
+}

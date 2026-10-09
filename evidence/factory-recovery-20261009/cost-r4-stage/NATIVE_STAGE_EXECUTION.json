@@ -1,0 +1,63 @@
+{
+  "schema": "qf_fixed_native_stage_execution/1",
+  "started_utc": "2026-10-09T04:02:05.437468+00:00",
+  "unit": "qf-cost-r4-custody-20261009",
+  "helper_sha256": "c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c",
+  "argv": [
+    "/usr/bin/systemd-run",
+    "--system",
+    "--pipe",
+    "--wait",
+    "--collect",
+    "--quiet",
+    "--no-ask-password",
+    "--unit=qf-cost-r4-custody-20261009",
+    "--service-type=simple",
+    "--property=ProtectSystem=strict",
+    "--property=ReadOnlyPaths=/opt/quant-fabric",
+    "--property=ReadWritePaths=/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007 /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-r4-stage",
+    "--property=PrivateNetwork=yes",
+    "--property=NoNewPrivileges=yes",
+    "--property=CapabilityBoundingSet=",
+    "--property=InaccessiblePaths=/root/.ssh",
+    "--property=KillMode=control-group",
+    "--property=Restart=no",
+    "--property=RuntimeMaxSec=45s",
+    "--property=TimeoutStopSec=1s",
+    "--property=MemoryMax=256M",
+    "--property=UMask=0077",
+    "--setenv=PYTHONDONTWRITEBYTECODE=1",
+    "--setenv=QF_NATIVE_STAGE_UNIT=qf-cost-r4-custody-20261009",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "-c",
+    "import hashlib;from pathlib import Path;p=Path('/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-r4-stage/stage.py');b=p.read_bytes();assert hashlib.sha256(b).hexdigest()=='c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c';g={\"__name__\":\"__main__\",\"__file__\":str(p)};exec(compile(b,str(p),\"exec\"),g)",
+    "stage"
+  ],
+  "cleanup_errors": [],
+  "running_observation": {
+    "returncode": 0,
+    "stdout": "MainPID=268807\nControlGroup=/system.slice/qf-cost-r4-custody-20261009.service\nActiveState=active\nInvocationID=e534aae1312745239f8a6504e11fd50c\n",
+    "stderr": ""
+  },
+  "owned_cgroup": "/system.slice/qf-cost-r4-custody-20261009.service",
+  "native_client_returncode": 0,
+  "stop": {
+    "returncode": 5,
+    "stdout": "",
+    "stderr": "Failed to stop qf-cost-r4-custody-20261009.service: Unit qf-cost-r4-custody-20261009.service not loaded.\n"
+  },
+  "client_reaped_returncode": 0,
+  "after": {
+    "returncode": 0,
+    "stdout": "MainPID=0\nResult=success\nExecMainCode=0\nExecMainStatus=0\nControlGroup=\nLoadState=not-found\nActiveState=inactive\n",
+    "stderr": ""
+  },
+  "actual_cgroup_directory": "/sys/fs/cgroup/systemd/system.slice/qf-cost-r4-custody-20261009.service",
+  "actual_cgroup_exists_after": false,
+  "actual_cgroup_processes_after": null,
+  "cleanup_verified": true,
+  "finished_utc": "2026-10-09T04:02:06.365322+00:00",
+  "native_stage_record_present": true,
+  "evidence_success": true
+}

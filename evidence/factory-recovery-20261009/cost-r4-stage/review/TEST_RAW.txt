@@ -1,0 +1,14 @@
+test_01_exact_closure_and_inline_scope (__main__.Checks.test_01_exact_closure_and_inline_scope) ... ok
+test_02_independent_module_bindings (__main__.Checks.test_02_independent_module_bindings) ... ok
+test_03_each_group_stage_duplicate_retire (__main__.Checks.test_03_each_group_stage_duplicate_retire) ... ok
+test_04_shared_lock_excludes_other_group (__main__.Checks.test_04_shared_lock_excludes_other_group) ... ok
+test_05_partial_success_kept (__main__.Checks.test_05_partial_success_kept) ... ok
+test_06_commit_then_interrupt_unknown_dominates (__main__.Checks.test_06_commit_then_interrupt_unknown_dominates) ... ok
+test_07_cross_journal_and_escape_rejected (__main__.Checks.test_07_cross_journal_and_escape_rejected) ... ok
+test_08_wrapper_exact_three_differences (__main__.Checks.test_08_wrapper_exact_three_differences) ... ok
+test_09_fast_exit_wrapper_schema_counterexample (__main__.Checks.test_09_fast_exit_wrapper_schema_counterexample) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.217s
+
+OK

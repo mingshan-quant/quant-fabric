@@ -1,0 +1,46 @@
+{
+  "schema": "native007-independent-review-evidence-v1",
+  "capture_sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0",
+  "files": [
+    {
+      "path": "CLOUD_HANDOFF.md",
+      "bytes": 2939,
+      "sha256": "58a992a97463e3957fc14378841a76b61912441045f2c3ea89343cb6d5ddef99"
+    },
+    {
+      "path": "NATIVE007-6644-6656.json",
+      "bytes": 88998,
+      "sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 3599,
+      "sha256": "bb226fe11423fcc2ceb39bf76081b1d9b711d10beb7e4f3c2b7a036a38b01317"
+    },
+    {
+      "path": "REVIEW.md",
+      "bytes": 4732,
+      "sha256": "bd690aa549b9225e55ef7ac8ae86d3c9473edd2991c18da7b02ff447a613bf12"
+    },
+    {
+      "path": "SOURCE_MAP.json",
+      "bytes": 731,
+      "sha256": "f6072f03c52a1f4ee32c52bb8ed7a2edae1158e4369bb0d8a05ac08f0b975b4f"
+    },
+    {
+      "path": "native-report.raw.json",
+      "bytes": 8593,
+      "sha256": "6a83d9de04f69e4dceab03b2332642b0e698a35a5ab64b477c0af31444ba0fb7"
+    },
+    {
+      "path": "review_native007.py",
+      "bytes": 13549,
+      "sha256": "74cc5ed933b21886d1449a8ac547e9c59b71960671a4311881d7924e1e408196"
+    },
+    {
+      "path": "terminal-release.raw.json",
+      "bytes": 1544,
+      "sha256": "96cd23f5f7fe36076c86689d952cf3b82a50d0faf7ad5f265e2f3e9729f08447"
+    }
+  ]
+}

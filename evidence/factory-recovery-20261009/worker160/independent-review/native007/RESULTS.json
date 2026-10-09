@@ -1,0 +1,107 @@
+{
+  "verdict": "ACTUAL007_TILDE_FIX_EFFECTIVE_ACL_HELD_NO_NATIVE_QUALIFICATION",
+  "capture_sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0",
+  "capture_bytes": 88998,
+  "window": [
+    6644,
+    6656
+  ],
+  "claim_count_in_window": 1,
+  "claim_id": "014e1353a8f542a5927fe197d11fda13",
+  "generation": "b18e66113bb14a09adcadf66b4b993f8",
+  "ingest_commit": 6644,
+  "claim_commit": 6652,
+  "native_evidence_commit": 6653,
+  "result_commit": 6654,
+  "release_evidence_commit": 6655,
+  "release_task_commit": 6656,
+  "task_statuses": [
+    "pending",
+    "claimed",
+    "running",
+    "failed",
+    "failed"
+  ],
+  "result_count": 1,
+  "outer_terminal": "failed",
+  "lease_fence": "lease_fence_match",
+  "claim_to_result_seconds": 5.772871,
+  "inner_phase": "PREFLIGHT_HELD",
+  "first_cause": "system_executable_untrusted_write_acl",
+  "failure_stage": "FIXED_EXECUTABLE_NATIVE_CUSTODY",
+  "tilde_name_acceptance_native_observed": true,
+  "same_path_and_member_hash_as006": true,
+  "bound_call_site_inference": "_catalog_signature -> _hold_catalog did not return; validate_acl rejected an interpreted allow/write ACE for a nontrusted SID",
+  "exact_failing_object_sid_mask_ace_index": "UNKNOWN_NOT_CAPTURED",
+  "possible_call_sites": [
+    "new catalog ancestor/file Native.acl",
+    "_hold_catalog final _check_held revalidation including prior executable ancestors/file"
+  ],
+  "catalog_file_and_member_trust": "NOT_REACHED",
+  "query_process_started": false,
+  "cleanup_reported": {
+    "handles_closed": true,
+    "catalog_context_released": true,
+    "admin_released": true,
+    "cleanup_errors": []
+  },
+  "terminal_release": {
+    "canonical_record_verified": true,
+    "id": "4eb9e3b2fa31",
+    "reason_basis": "existing failed result and evidence, not timeout",
+    "task_still_failed": true,
+    "worker_reset_not_requested_by_record": true,
+    "latest_sample_still_contains007": true,
+    "windows_local_task_clear_or_process_exit": "NOT_PROVEN_BY_THIS_CAPTURE"
+  },
+  "source_sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+  "source_map": {
+    "validate_acl": {
+      "start_line": 81,
+      "end_line": 87
+    },
+    "acl": {
+      "start_line": 201,
+      "end_line": 222
+    },
+    "_catalog_signature": {
+      "start_line": 279,
+      "end_line": 408
+    },
+    "_check_held": {
+      "start_line": 468,
+      "end_line": 473
+    },
+    "_hold_catalog": {
+      "start_line": 475,
+      "end_line": 492
+    }
+  },
+  "collector_called_by_reviewer": false,
+  "redispatches": 0,
+  "provider_calls": 0,
+  "production_writes": 0,
+  "trust_gate_changes": 0,
+  "financial_or_Hermes_signature": false,
+  "original006_unchanged": true,
+  "claims_scope_limit": "Only captured6644-6656; not an all-history uniqueness claim",
+  "declared_payload_digest_reconstruction": "NOT_ATTEMPTED; projection bytes independently hash-verified",
+  "next_cloud": "Bounded pre-refusal ACL object/phase/owner/ACE diagnostic without changing acceptance; exact runtime/fixture parity, then independent review. No guessed SID allowlist or007 replay.",
+  "original_assets": [
+    {
+      "path": "NATIVE007-6644-6656.json",
+      "bytes": 88998,
+      "sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0"
+    },
+    {
+      "path": "native-report.raw.json",
+      "bytes": 8593,
+      "sha256": "6a83d9de04f69e4dceab03b2332642b0e698a35a5ab64b477c0af31444ba0fb7"
+    },
+    {
+      "path": "terminal-release.raw.json",
+      "bytes": 1544,
+      "sha256": "96cd23f5f7fe36076c86689d952cf3b82a50d0faf7ad5f265e2f3e9729f08447"
+    }
+  ]
+}

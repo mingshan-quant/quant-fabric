@@ -1,0 +1,1 @@
+{"state": "STAGED_NOT_ACCEPTED_INACTIVE", "members": 51, "groups": ["cost-source-namespace-r4", "cost-consumer-entry-r2", "cost-program-seam-r1"]}

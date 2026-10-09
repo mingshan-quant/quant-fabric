@@ -1,0 +1,59 @@
+{
+  "schema": "qf_catalog_source_index_v1",
+  "runtime_closure": [
+    {
+      "name": "qf_harness_maintenance.py",
+      "new_path": "runtime/worker/qf_harness_maintenance.py",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862,
+      "original_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+      "original_path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_harness_maintenance.py",
+      "original_sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_process_scope.py",
+      "new_path": "runtime/worker/qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097,
+      "original_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+      "original_path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_process_scope.py",
+      "original_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_system_executable_custody.py",
+      "new_path": "runtime/worker/qf_system_executable_custody.py",
+      "sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+      "size_bytes": 30712,
+      "original_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+      "original_path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_system_executable_custody.py",
+      "original_sha256": "0c6f48fb5375b8c9e08a14e180d1b1369f0f21df2ce884fc98e298285a838133",
+      "byte_changed": true
+    },
+    {
+      "name": "qf_windows_private_maintenance.py",
+      "new_path": "runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "size_bytes": 37778,
+      "original_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+      "original_path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "original_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_worker_lifecycle.py",
+      "new_path": "runtime/worker/qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "original_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+      "original_path": "evidence/windows-catalog-diagnostic-r4-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "original_sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "byte_changed": false
+    }
+  ],
+  "native_source_commit": "ca216bea4496c592f612d3e500f90cdbb1038841",
+  "native_original_capture_sha256": "8b59222f558b0ece08e8e15bd6613d7eba040ae062e2cd4e2698ead3de4f472f",
+  "native_body_exported": false,
+  "production_execution": false
+}

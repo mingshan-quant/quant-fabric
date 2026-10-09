@@ -1,0 +1,24 @@
+{
+  "nodes": {
+    "need": "3a2df7a130c3eca4af36f469e3b9b517f301832c5484453324011af800a0c255",
+    "validate_acl": "073511dc2972db052d98ba017df6969d48c8f1fc5cfc85647e0c2455907b62ce",
+    "FileInfo": "6432f8053956da8a7adb0e9458d7df6ed153120d04abc71f59c943a871c1bc7b",
+    "TrustFile": "b4174a38570001aa9b259f084878e579ecef522d001dd0c4195026aeb8527762",
+    "TrustData": "2079ee204c52045a94ae08e16406cc7f4274bd1218f1dec62a8660248c7d83b5",
+    "TrustCatalog": "d7fdfaea536ff635be00dde2f4a479b4382f10c1acc84bdefe57514c2da508fc",
+    "CatalogInfo": "a2d6fc27f4adf8744b2bb789983b7b8f5665a0ae2707446a0784bb2c392c79dd",
+    "ProviderCert": "53bb2b95b1af6adb2c9f7de345cc8f5a4de9f6b15bf795a8f55ee094c3ef3600",
+    "ProviderSigner": "24aaf110af2b0b49fb6ad17ab12ae60e7b9df91af49c4732b63fa52b910123c2",
+    "_api": "6935d85caaac09035d089fb1fc5df735b87c47088d175f9810e02cd321be485a",
+    "trust_status": "034a92e130b72d95c91113d4969b9dd14c203a4cdaf1f5e812d6b2b3215d4a56",
+    "_trust_call": "1dc07e564101b2392f5738fca63488984c4aaff01d5a5b9135214ff386abfb33",
+    "Native": "4ccd1c872c0042e39ab368203408186a94708c5311e1092b18aec83d10382ab2",
+    "PowerShellCustody": "408517f6f85453bc4c1bcbf94fcbfb0eec559422beffcdab1fa3a5e5d489e37d"
+  },
+  "runtime_files": {
+    "qf_harness_maintenance.py": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+    "qf_windows_private_maintenance.py": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+    "qf_worker_lifecycle.py": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+    "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+  }
+}

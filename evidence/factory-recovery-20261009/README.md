@@ -1,4 +1,14 @@
-# 2026-10-09 11:30 工程实际采用与恢复
+# 2026-10-09 工程实际采用与恢复
+
+## 12:15 当前增量
+
+- Worker160实际采用，唯一007已通过原API领取并回传。原catalog文件名反例消除后，真实检查停在catalog custody的`system_executable_untrusted_write_acl`；没有启动维护查询，未证明Windows私网/登录。原claim、失败和终态释放保留在`worker160/NATIVE007-6644-6656.json`，不重派007或扩宽权限当作修复。
+- 成本43+5+3共51件已在Hub真实隔离托管、逐件独立读回。准确状态是`STAGED_NOT_ACCEPTED_INACTIVE`，不是正式采用。现场适配/恢复、原依赖和原生执行见`cost-r4-stage/`；原Root、研究指针及controller不变，生产数据没有被旧快照覆盖。
+- R7费用证明独核见`r7-fee-review/REVIEW.md`。Owner1.60元批准有效但尚未消费；联合上下文上界2.146304不是实际费用，也仍不足以通过1.60硬帽。完整final-wire输入的适用上界证明仍缺；原R6拒绝器没有被修改。零新付费、零新grant、零新经济结果。
+- 原Hermes0.21.5恢复和维护退出复用。0.21.6未晋级；不能把下文恢复通过写成升级通过。Windows正式Freqtrade仍2026.8，2026.9候选与Hub限定2026.9分列。
+- 本增量的Git保存与独立技术审阅不代表Hermes签署或Registry整体接受；Google/Obsidian/Dots分别以对应发布收据为准。下文11:30状态是历史，不能作为160未发布或007未派发的当前结论。
+
+## 11:30 原始恢复检查点
 
 本原件属于原Mission/PR9工程分支，不是main合并、Hermes业务签署、Registry整批接受或经济晋级。
 

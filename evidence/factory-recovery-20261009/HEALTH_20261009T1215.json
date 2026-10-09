@@ -1,0 +1,27 @@
+{
+  "utc": "2026-10-09T04:15:48.773705+00:00",
+  "boot_id": "71259fa8-1ce1-4f3d-9610-c5b7ce23bee5",
+  "read_only": true,
+  "services": {
+    "hermes-gateway-cloud-hub.service": "MainPID=264235\nNRestarts=0\nActiveState=active\nSubState=running\n",
+    "cloud-hub-api.service": "MainPID=82228\nNRestarts=0\nActiveState=active\nSubState=running\n",
+    "quant-fabric-self-operating-daemon.service": "MainPID=6959\nNRestarts=0\nActiveState=active\nSubState=running\n"
+  },
+  "worker": {
+    "timestamp": "2026-10-09T04:15:19.952111+00:00",
+    "worker_version": "1.1.23.160",
+    "runtime_source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+    "runtime_instance_id": "b18e66113bb14a09adcadf66b4b993f8",
+    "current_task": "",
+    "current_claim_id": "",
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 7832
+  },
+  "filesystem": {
+    "unit": "B",
+    "total": 105285210112,
+    "used": 39741837312,
+    "available": 61033963520,
+    "reserved_free": 4509409280
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "utc": "2026-10-09T04:02:05.270129+00:00",
+  "purpose": "EXISTING_MISSION_ZERO_FEE_INACTIVE_FIXED_CUSTODY",
+  "integration_owner": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "pins": {
+    "stage.py": "c369c5e7489b7512a4d30ca84460ba04a17926cefebfed409eef9f051495407c",
+    "run_native.py": "8dc2b6211dece87ec8f3c7319e268ab3fc700f5eace6531f4c061529b3fb481d",
+    "MATERIALIZATION.json": "5e9690eb820239ccd62869d9550542ddb900340228340fcf6d7ab2a8dd35f3e9",
+    "review/RESULTS.json": "c989278edae9e35e466017d0bedd01acc9d20d06aca9bae1a974f79fb24b7a7b",
+    "custody51.tar.gz": "e6f38962acff4f8a814fae288081ba3bd810d205519cd5f90edf323a3b940f25"
+  },
+  "production_activation": false,
+  "new_grant": false,
+  "paid_call": false
+}

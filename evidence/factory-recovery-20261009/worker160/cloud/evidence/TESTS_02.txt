@@ -1,0 +1,13 @@
+test_cleanup_preserves_primary_after_name_pass (__main__.CatalogNames.test_cleanup_preserves_primary_after_name_pass) ... ok
+test_exact_native006_path_and_diagnostic (__main__.CatalogNames.test_exact_native006_path_and_diagnostic) ... ok
+test_invalid_tilde_path_refused_before_body_or_catalog_trust (__main__.CatalogNames.test_invalid_tilde_path_refused_before_body_or_catalog_trust) ... ok
+test_only_bounded_single_component_under_exact_store (__main__.CatalogNames.test_only_bounded_single_component_under_exact_store) ... ok
+test_original_rule_reproduces_native_refusal (__main__.CatalogNames.test_original_rule_reproduces_native_refusal) ... ok
+test_other_source_functions_and_four_runtime_dependencies_unchanged (__main__.CatalogNames.test_other_source_functions_and_four_runtime_dependencies_unchanged) ... ok
+test_real_native_chain_with_synthetic_native006_name (__main__.CatalogNames.test_real_native_chain_with_synthetic_native006_name) ... ok
+test_tilde_never_substitutes_for_trust_publisher_acl_or_member (__main__.CatalogNames.test_tilde_never_substitutes_for_trust_publisher_acl_or_member) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.030s
+
+OK

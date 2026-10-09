@@ -1,0 +1,94 @@
+{
+  "success": true,
+  "delivery_index_sha256": "192f6080ada4884004d0e315516c9f7e3416456c8cd4c6760f855c652c20614c",
+  "indexed_files": 56,
+  "package": {
+    "schema": "qf_worker160_candidate_v1",
+    "phase": "BUILT_NOT_REVIEWED_NOT_PUBLISHED",
+    "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+    "package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+    "manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+    "publisher_sha256": "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8",
+    "source_hash": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+    "baseline_package_sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+    "baseline_manifest_sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+    "baseline_publisher_sha256": "874f4c7bfcc8ba75387b46f081018674740121af71b554b4ba96b3ee4bf6c5f7",
+    "cloud_metadata_commit": "c754c40278d745746d187065006fed63aa3219d0",
+    "cloud_payload_commit": "e60ec8376c6e672c338030555149103325f96bce",
+    "cloud_manifest_sha256": "782c257410e94e719e2433095acb8a4d9335950d2210169011c7a983ce2824aa",
+    "source_pins": {
+      "local_worker_client.py": "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180",
+      "qf_system_executable_custody.py": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+      "qf_windows_private_maintenance.py": "5cb8c70a5f651a69f56027ffaec30a015fecc7744426339ccae191a9d0d867a9",
+      "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+    },
+    "files": 72,
+    "changed": [
+      "local_worker_client.py",
+      "qf_system_executable_custody.py",
+      "qf_windows_private_maintenance.py"
+    ],
+    "added": [],
+    "preserved_files": 69,
+    "payload": {
+      "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007.json",
+      "sha256": "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e"
+    },
+    "helper_delta": {
+      "changed_ast_nodes": [
+        "catalog_path",
+        "catalog_path_diagnostic",
+        "Native"
+      ],
+      "native_only_diagnostic_schema_delta": true,
+      "catalog_gate_only_tilde_alphabet_delta": true,
+      "other_nodes_and_constants_unchanged": true
+    },
+    "old003_to006_preserved_no_redispatch": true,
+    "snapshot003_preserved": true,
+    "native_qualification": "NOT_RUN",
+    "formal_acceptance": false,
+    "model_calls": 0,
+    "economic_results": 0,
+    "production_modified": false,
+    "publication_executed": false,
+    "independent_reviewer": "Ampere",
+    "publisher_owner": "Main"
+  },
+  "zip_members": 72,
+  "unchanged_members": 69,
+  "changed_members": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "manifest_changed_fields": [
+    "current_worker_version",
+    "download_url",
+    "files",
+    "generated_at",
+    "package_hash",
+    "package_size_bytes",
+    "source_hash",
+    "windows_private_maintenance",
+    "worker_version",
+    "zip_sha256"
+  ],
+  "identity_normalized_ast_equivalence": {
+    "publisher": true,
+    "common": true,
+    "runner": true,
+    "collector": true
+  },
+  "four_pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "unique_input_sha256": "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e",
+  "raw_manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+  "canonical_manifest_sha256": "df2215b11b8e65d0ce489582d2231d308c62806e0b8e87a4f464e25d3860d118",
+  "source_frozen_index_sha256": "fc3a400bb47d2f268aaaea9763f5d2c3468e5036c14aa065bd324dbd1713d369",
+  "native_execution": false
+}

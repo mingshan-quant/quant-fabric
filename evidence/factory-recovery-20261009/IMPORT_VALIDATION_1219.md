@@ -1,0 +1,9 @@
+# 本次入仓验证范围
+
+机械复制116件1637678B的来源清单及SHA见SOURCE_INDEX_WORKER160_COST_R4_R7和ADDENDUM；其后Main另加入阶段回证与独核较晚健康补证。没有复制ZIP、恢复DB或凭据。两件既有未跟踪Harness候选未纳入，原PR9的base及Draft状态不改。
+
+29件Python语法检查由机械集成者完成，不代重复自测或原生资格。Main核三件现役runtime的差异仅为160/v7身份、已独核catalog名称与诊断兼容；已有发布、独核与原生失败证明各自范围，不把它们合计成经济结果。
+
+Main实际运行git diff --cached --check：全清单exit2，原因来自有身份绑定的原件中CRLF、diff空上下文行及原审阅文件末尾空行。保留原字节及SHA，未为清格式篡改原件。限定新编辑的runtime三件、CURRENT_STATE、README和阶段回证检查exit0。此前机械集成者的diff --check只覆盖当时已跟踪差异，不能推广为后来全部新增原件都通过。
+
+秘密模式扫描无未处理命中是有限静态扫描，不是数学证明。原生报告中的本机路径、系统SID和原任务身份属于本项目私有工程原件；token正文、私钥、账户密码、live数据库均未纳入。入仓不是Hermes正式签署、main合并、成本生产接受或Windows私网成功。

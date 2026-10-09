@@ -1,0 +1,18 @@
+test_17_unique_256KiB_never_read_seventeenth (__main__.Tests.test_17_unique_256KiB_never_read_seventeenth) ... ok
+test_count_cap_without_byte_exhaustion (__main__.Tests.test_count_cap_without_byte_exhaustion) ... ok
+test_declared_invalid_and_over_per_file_cap (__main__.Tests.test_declared_invalid_and_over_per_file_cap) ... ok
+test_declared_size_lie_rejected_without_read (__main__.Tests.test_declared_size_lie_rejected_without_read) ... ok
+test_duplicate_and_long_preserved (__main__.Tests.test_duplicate_and_long_preserved) ... ok
+test_growth_between_lstat_and_open_does_not_read (__main__.Tests.test_growth_between_lstat_and_open_does_not_read) ... ok
+test_growth_during_read_stays_bounded_and_rejected (__main__.Tests.test_growth_during_read_stays_bounded_and_rejected) ... ok
+test_hash_failures_still_charge_budget (__main__.Tests.test_hash_failures_still_charge_budget) ... ok
+test_parse_failures_still_charge_budget (__main__.Tests.test_parse_failures_still_charge_budget) ... ok
+test_path_guards_still_reject (__main__.Tests.test_path_guards_still_reject) ... ok
+test_remaining_bytes_less_than_next_report (__main__.Tests.test_remaining_bytes_less_than_next_report) ... ok
+test_reused_r2_functions_equivalent_except_identity (__main__.Tests.test_reused_r2_functions_equivalent_except_identity) ... ok
+test_zero_remaining_does_not_probe_next_byte (__main__.Tests.test_zero_remaining_does_not_probe_next_byte) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.077s
+
+OK

@@ -1,0 +1,16 @@
+{
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+  "task_type": "worker_system_observability",
+  "target_node": "local-01",
+  "priority": 30,
+  "require_worker_version": "1.1.23.160",
+  "params": {
+    "maintenance_contract": "qf-windows-private-preflight-20261009-v7",
+    "read_only": true,
+    "no_model_call": true,
+    "research_only": true,
+    "trading_forbidden": true,
+    "live_forbidden": true,
+    "deploy_forbidden": true
+  }
+}

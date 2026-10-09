@@ -1,0 +1,62 @@
+[
+  {
+    "contract": null,
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": "",
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": false,
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": 0,
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": [],
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": {},
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": "qf-windows-private-preflight-20261009-v3",
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": "qf-windows-private-preflight-20261009-v6",
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": "qf-windows-private-preflight-20261008-v2",
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": "qf-factory-maintenance-snapshot-20261008-v2",
+    "result": "unknown_maintenance_contract"
+  },
+  {
+    "contract": "qf-windows-private-preflight-20261009-v7",
+    "result": "exact_dispatch_only_no_native"
+  },
+  {
+    "contract": "qf-factory-maintenance-snapshot-20261009-v3",
+    "result": "exact_dispatch_only_no_native"
+  },
+  {
+    "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-006",
+    "result": "fixed_task_required"
+  },
+  {
+    "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+    "result": "fixed_params_required"
+  },
+  {
+    "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+    "result": "literal_true_guards_required"
+  }
+]

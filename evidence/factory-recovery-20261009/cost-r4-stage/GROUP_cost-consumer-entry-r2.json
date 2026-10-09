@@ -1,0 +1,87 @@
+{
+  "activation": false,
+  "automatic_retry": false,
+  "inventory": {
+    "activation_plan.json": {
+      "sha256": "69d65b6895c684951ec108d9fc7a1d22c57f606009be30f8d1226aa9b786d57f",
+      "size_bytes": 9637,
+      "state": [
+        64771,
+        2762594,
+        9637,
+        1791518526210262823,
+        1791518526210262823,
+        33152,
+        0,
+        0
+      ]
+    },
+    "cost_activation.py": {
+      "sha256": "f286680779b4ccd3deceb3d9224cc1c8f6d6edf01bd9fbb7909b79fe27b96d38",
+      "size_bytes": 12880,
+      "state": [
+        64771,
+        2762595,
+        12880,
+        1791518526213262934,
+        1791518526213262934,
+        33152,
+        0,
+        0
+      ]
+    },
+    "cost_binding.json": {
+      "sha256": "8fb09f40b36a8df583dc6aa01b00bb3f1a7e1cec8ed5572ce48731a9c98d25e4",
+      "size_bytes": 9193,
+      "state": [
+        64771,
+        2762596,
+        9193,
+        1791518526215263009,
+        1791518526215263009,
+        33152,
+        0,
+        0
+      ]
+    },
+    "cost_entry.py": {
+      "sha256": "a0dce500769c1de7c137a6b41a89b492332ec72d7185c93cac15f2cd342e0d6c",
+      "size_bytes": 12963,
+      "state": [
+        64771,
+        2762597,
+        12963,
+        1791518526217263084,
+        1791518526217263084,
+        33152,
+        0,
+        0
+      ]
+    },
+    "owner_scope.json": {
+      "sha256": "1c980bcc8b2a3e1cfdcadc688e4cda1e8c1f2dd1e05c5f013f23976dd634b3f0",
+      "size_bytes": 283,
+      "state": [
+        64771,
+        2762598,
+        283,
+        1791518526220263195,
+        1791518526220263195,
+        33152,
+        0,
+        0
+      ]
+    }
+  },
+  "journal": ".cost-ns-journal-t5s6ng0p",
+  "pins": {
+    "activation_plan.json": "69d65b6895c684951ec108d9fc7a1d22c57f606009be30f8d1226aa9b786d57f",
+    "cost_activation.py": "f286680779b4ccd3deceb3d9224cc1c8f6d6edf01bd9fbb7909b79fe27b96d38",
+    "cost_binding.json": "8fb09f40b36a8df583dc6aa01b00bb3f1a7e1cec8ed5572ce48731a9c98d25e4",
+    "cost_entry.py": "a0dce500769c1de7c137a6b41a89b492332ec72d7185c93cac15f2cd342e0d6c",
+    "owner_scope.json": "1c980bcc8b2a3e1cfdcadc688e4cda1e8c1f2dd1e05c5f013f23976dd634b3f0"
+  },
+  "schema": "qf_namespace_stage_receipt_v1",
+  "state": "STAGED_NOT_ACCEPTED",
+  "target": "cost-consumer-entry-r2"
+}

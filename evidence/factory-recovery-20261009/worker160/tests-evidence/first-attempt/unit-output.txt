@@ -1,0 +1,25 @@
+test_cleanup_preserves_primary_after_name_pass (test_catalog_names.CatalogNames.test_cleanup_preserves_primary_after_name_pass) ... ok
+test_exact_native006_path_and_diagnostic (test_catalog_names.CatalogNames.test_exact_native006_path_and_diagnostic) ... ok
+test_invalid_tilde_path_refused_before_body_or_catalog_trust (test_catalog_names.CatalogNames.test_invalid_tilde_path_refused_before_body_or_catalog_trust) ... ok
+test_only_bounded_single_component_under_exact_store (test_catalog_names.CatalogNames.test_only_bounded_single_component_under_exact_store) ... ok
+test_original_rule_reproduces_native_refusal (test_catalog_names.CatalogNames.test_original_rule_reproduces_native_refusal) ... ok
+test_other_source_functions_and_four_runtime_dependencies_unchanged (test_catalog_names.CatalogNames.test_other_source_functions_and_four_runtime_dependencies_unchanged) ... FAIL
+test_real_native_chain_with_synthetic_native006_name (test_catalog_names.CatalogNames.test_real_native_chain_with_synthetic_native006_name) ... ok
+test_tilde_never_substitutes_for_trust_publisher_acl_or_member (test_catalog_names.CatalogNames.test_tilde_never_substitutes_for_trust_publisher_acl_or_member) ... ok
+
+======================================================================
+FAIL: test_other_source_functions_and_four_runtime_dependencies_unchanged (test_catalog_names.CatalogNames.test_other_source_functions_and_four_runtime_dependencies_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "$CANDIDATE/cloud/tests/test_catalog_names.py", line 124, in test_other_source_functions_and_four_runtime_dependencies_unchanged
+    for name, digest in pins['nodes'].items(): self.assertEqual(nodes[name], digest, name)
+                                               ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '20877e06a1e4f734a440c280078c6da8f4bb7cc6aa7be57088242a80b084736c' != '3a2df7a130c3eca4af36f469e3b9b517f301832c5484453324011af800a0c255'
+- 20877e06a1e4f734a440c280078c6da8f4bb7cc6aa7be57088242a80b084736c
++ 3a2df7a130c3eca4af36f469e3b9b517f301832c5484453324011af800a0c255
+ : need
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.015s
+
+FAILED (failures=1)

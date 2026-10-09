@@ -1,0 +1,26 @@
+{
+  "source_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker160-candidate/runtime/worker/qf_system_executable_custody.py",
+  "sha256": "fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd",
+  "functions": {
+    "validate_acl": {
+      "start_line": 81,
+      "end_line": 87
+    },
+    "acl": {
+      "start_line": 201,
+      "end_line": 222
+    },
+    "_catalog_signature": {
+      "start_line": 279,
+      "end_line": 408
+    },
+    "_check_held": {
+      "start_line": 468,
+      "end_line": 473
+    },
+    "_hold_catalog": {
+      "start_line": 475,
+      "end_line": 492
+    }
+  }
+}

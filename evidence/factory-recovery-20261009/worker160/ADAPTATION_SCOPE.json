@@ -1,0 +1,41 @@
+{
+  "files": [
+    {
+      "source": "../worker159-candidate/test_worker159.py",
+      "target": "test_worker160.py",
+      "scope": "identity-only adaptation; package tests select new Cloud catalog test"
+    },
+    {
+      "source": "../worker159-candidate/maintenance006_common.py",
+      "target": "maintenance007_common.py",
+      "scope": "identity-only adaptation; package tests select new Cloud catalog test"
+    },
+    {
+      "source": "../worker159-candidate/run_maintenance006.py",
+      "target": "run_maintenance007.py",
+      "scope": "identity-only adaptation; package tests select new Cloud catalog test"
+    },
+    {
+      "source": "../worker159-candidate/collect_maintenance006_r2.py",
+      "target": "collect_maintenance007_r2.py",
+      "scope": "identity-only adaptation; package tests select new Cloud catalog test"
+    },
+    {
+      "source": "../worker159-candidate/test_maintenance006.py",
+      "target": "test_maintenance007.py",
+      "scope": "identity-only adaptation; package tests select new Cloud catalog test"
+    },
+    {
+      "source": "../worker159-candidate/test_collector006_r2.py",
+      "target": "test_collector007_r2.py",
+      "scope": "identity-only adaptation; package tests select new Cloud catalog test"
+    }
+  ],
+  "test_only_addenda": [
+    "Cloud fixed source and tests are unchanged; on Python 3.13 the isolated test harness selects ast.dump(show_empty=True) to reproduce the pinned Python 3.12 AST form. The first failure is preserved.",
+    "Collector test qualification label now names Ampere; no collector logic changed.",
+    "Common BUILDER identity is this actual builder thread, not the prior159 builder. Bootstrap/owner/scope/CLI hashes are unchanged."
+  ],
+  "production_execution": false,
+  "qualification_issued": false
+}

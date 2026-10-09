@@ -1,0 +1,31 @@
+{
+  "source_commit": "ca216bea4496c592f612d3e500f90cdbb1038841",
+  "source_path": "evidence/factory-recovery-20261009/worker159-independent-review/NATIVE006/NATIVE006-6622-6626.json",
+  "source_sha256": "8b59222f558b0ece08e8e15bd6613d7eba040ae062e2cd4e2698ead3de4f472f",
+  "original_observation": {
+    "schema": "qf_catalog_info_path_observation_v1",
+    "source": "CryptCATCatalogInfoFromContext.CatalogInfo.path",
+    "captured_before_validation": true,
+    "raw_path": "C:\\WINDOWS\\system32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\Microsoft-Windows-Client-Features-Package~31bf3856ad364e35~amd64~~10.0.26100.9457.cat",
+    "raw_path_type": "str",
+    "characters": 152,
+    "utf16_code_units": 152,
+    "raw_path_truncated": false,
+    "capture_character_limit": 1024,
+    "representation_sha256_utf16le": "173f5cda81bbf645e0b330e76cd654b1ed7bb43f367f44fad18435b80fc6ce54",
+    "predicates": {
+      "is_string": true,
+      "length_lt_260": true,
+      "no_nul": true,
+      "canonical_spelling_unchanged": true,
+      "parent_is_exact_installed_subsystem": true,
+      "filename_matches_original_cat_rule": false,
+      "filename_has_no_dot_dot": true
+    },
+    "first_failed_predicate": "filename_matches_original_cat_rule",
+    "diagnostic_only_not_authorization": true,
+    "path_or_catalog_body_opened_by_observer": false
+  },
+  "query_process_started": false,
+  "catalog_member_trust_reached": false
+}

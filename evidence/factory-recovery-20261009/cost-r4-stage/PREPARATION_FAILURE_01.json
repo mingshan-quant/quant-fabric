@@ -1,0 +1,8 @@
+{
+  "phase": "local_fixed_source_materialization",
+  "error": "KeyError: commit",
+  "cause": "Changed controller row uses delivery_member with prior provenance, not old original_source.commit",
+  "artifacts_published": false,
+  "candidate_source_modified": false,
+  "correction": "Read exact controller from fixed PAYLOAD/delivery_member and verify the original row hash"
+}

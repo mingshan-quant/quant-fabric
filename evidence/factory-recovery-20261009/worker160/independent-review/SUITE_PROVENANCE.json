@@ -1,0 +1,14 @@
+{
+  "source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker159-independent-review/independent006_cases.py",
+  "source_sha256": "0bf4564656c3859cd6996b70b393bd5b289575b6133aafb4498bb5a541b56ccb",
+  "adapted_sha256": "af822a981b22bfce6bae4f9598f83b7212c2dea35e8b496b778f966c873e501e",
+  "mapping": {
+    "159": "160",
+    "158": "159",
+    "006": "007",
+    "005": "006",
+    "-v6": "-v7",
+    "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80"
+  },
+  "scope": "Nine independent invocation, collector and publisher boundary cases; native/bootstrap execution stays mocked"
+}
