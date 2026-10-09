@@ -1,0 +1,60 @@
+{
+  "schema": "qf_wire_input_proof_bounded_check_received_v1",
+  "status": "RECEIVED_CHECK_IN_PROGRESS",
+  "utc": "2026-10-09T06:52:27.298476+00:00",
+  "repository": "aba415319ming/quant-fabric",
+  "input_commit": "db462f1cb49361e9c8179753373c83e995a71a48",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "files": [
+    {
+      "file": "ACCOUNT_MODELS_1359_RECEIPT.json",
+      "size_bytes": 2370,
+      "sha256": "b63510392c63194f636d843df963561721bb33a6f930341b4be31039074bd751",
+      "git_blob": "51407c866c7ebc9511b0754f7e11e4534779963e",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "ACCOUNT_MODELS_READBACK_1359.json",
+      "size_bytes": 1813,
+      "sha256": "7dec3827b2a0baa1fecf9ad049149e2aa71795a72c8fee1922e66598a68d1fb1",
+      "git_blob": "f16921c223475290ad2b0e43d8e3d82e054638d8",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "ACTUAL010_REVIEW.md",
+      "size_bytes": 6196,
+      "sha256": "1592e27dac0ef0df29d6642a78533e4f8928614abd832bd3126b2a9e43e6626c",
+      "git_blob": "c918cd6d0e69fa8c5621fa4b8ef209fad2e34238",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "PRE_METADATA_REVIEW.md",
+      "size_bytes": 5188,
+      "sha256": "ba96e11000e34764771bf614319bb78eacba73dca949626ac8eafad95ed12204",
+      "git_blob": "c3aca210110aadf581bc425fe40674beb1fd5618",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "STAGE_RETURN_WORKER163_NATIVE010.md",
+      "size_bytes": 5428,
+      "sha256": "aa89360d02708670bb7a67463a7b3c6bc36b04a1776f388583180a54e23bb489",
+      "git_blob": "55b00cb0b1546091a78405ffd01808237c4b94b8",
+      "native_git_blob_equal": true
+    }
+  ],
+  "native010_verdict_received": "LIMITED_GO_ACTUAL010_NATIVE_CUSTODY_AND_READONLY_PREFLIGHT_OBSERVED",
+  "catalog_rework": false,
+  "new_provider_calls": 0,
+  "business_sessions": 0,
+  "new_account_metadata_http_requests": 0,
+  "windows_dispatches": 0,
+  "model_routing_actual": "NOT_EXPOSED",
+  "owner_source_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "approval_expires_bjt": "2026-10-10T08:00:00+08:00",
+  "approval_cny": "1.60",
+  "approval_2_17": false,
+  "implementation_route": "NOT_ESTABLISHED_PENDING_BOUNDED_PUBLIC_DOC_CHECK",
+  "R6_R7_dispatch_and_arithmetic_unchanged": true,
+  "checkpoint_only": true,
+  "authoritative_final_result": "RESULT.json"
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "qf_governance_wire_proof_check_sources_r8",
+  "namespace": "evidence/governance-wire-proof-check-r8-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "parent_input_commit": "db462f1cb49361e9c8179753373c83e995a71a48",
+  "parent_input_files": [
+    {
+      "file": "ACCOUNT_MODELS_1359_RECEIPT.json",
+      "size_bytes": 2370,
+      "sha256": "b63510392c63194f636d843df963561721bb33a6f930341b4be31039074bd751",
+      "git_blob": "51407c866c7ebc9511b0754f7e11e4534779963e",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "ACCOUNT_MODELS_READBACK_1359.json",
+      "size_bytes": 1813,
+      "sha256": "7dec3827b2a0baa1fecf9ad049149e2aa71795a72c8fee1922e66598a68d1fb1",
+      "git_blob": "f16921c223475290ad2b0e43d8e3d82e054638d8",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "ACTUAL010_REVIEW.md",
+      "size_bytes": 6196,
+      "sha256": "1592e27dac0ef0df29d6642a78533e4f8928614abd832bd3126b2a9e43e6626c",
+      "git_blob": "c918cd6d0e69fa8c5621fa4b8ef209fad2e34238",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "PRE_METADATA_REVIEW.md",
+      "size_bytes": 5188,
+      "sha256": "ba96e11000e34764771bf614319bb78eacba73dca949626ac8eafad95ed12204",
+      "git_blob": "c3aca210110aadf581bc425fe40674beb1fd5618",
+      "native_git_blob_equal": true
+    },
+    {
+      "file": "STAGE_RETURN_WORKER163_NATIVE010.md",
+      "size_bytes": 5428,
+      "sha256": "aa89360d02708670bb7a67463a7b3c6bc36b04a1776f388583180a54e23bb489",
+      "git_blob": "55b00cb0b1546091a78405ffd01808237c4b94b8",
+      "native_git_blob_equal": true
+    }
+  ],
+  "source_paths": {
+    "STAGE_RETURN_WORKER163_NATIVE010.md": "evidence/factory-recovery-20261009/worker163/STAGE_RETURN_WORKER163_NATIVE010.md",
+    "ACTUAL010_REVIEW.md": "evidence/factory-recovery-20261009/worker163/independent/package/native010/ACTUAL010_REVIEW.md",
+    "account_metadata_directory": "evidence/factory-recovery-20261009/fee-account-metadata"
+  },
+  "existing_R6_commit": "a9757137de9a5e7c42a36beabc5666a055f1457e",
+  "existing_R6_namespace": "evidence/governance-send-once-r6-20261009",
+  "existing_R6_local_remote_byte_equal": true,
+  "existing_pins": {
+    "R6_guard": {
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    "R6_authority": {
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    "R7_analysis": {
+      "size_bytes": 6127,
+      "sha256": "00d9d15d37fe93b8c1a4df74e99095c27b9a95b3b97eb3e090087f7b5eb828b1"
+    },
+    "rules": {
+      "size_bytes": 52295,
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+    }
+  },
+  "prior_R7_result": "fixed R7 joint capacity and sufficient thresholds reused; no math or test rerun",
+  "prior_conditional_proof_path": "evidence/governance-send-once-r2-20261009/runtime/byte_bpe_bound.py",
+  "prior_proof_applicability": "NOT_AUTHENTICATED_CURRENT_MODEL_AND_COMPLETE_API_TEMPLATE",
+  "runtime_closure": [],
+  "runtime_files_changed": [],
+  "new_guard_or_ledger": false,
+  "raw_parent_bodies_reexported": false,
+  "rules_actual_read": "SOP2.19",
+  "rules_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+  "historical_repo_instructions": "AGENTS points toSOP2.16; retained historical source; current direct scope and previously actually readSOP2.19 govern",
+  "verdict": "HELD_NO_NEW_VERIFIABLE_INPUT_OR_FEE_BOUND",
+  "provider_send_permitted": false,
+  "production_execution": false,
+  "not_repeated_owner_approval_request": true,
+  "next_receiver": "Main for bounded independent technical review"
+}

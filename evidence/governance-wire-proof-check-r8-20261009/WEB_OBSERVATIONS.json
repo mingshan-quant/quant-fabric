@@ -1,0 +1,80 @@
+{
+  "schema": "qf_bounded_public_doc_observations_v1",
+  "checked_bjt_date": "2026-10-09",
+  "collector": "web tool; no direct Provider API",
+  "raw_page_hash": "NOT_CAPTURED_AS_ORIGINAL_HTTP_BYTES",
+  "successfully_read": [
+    {
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+      "finding": "Flash current version and peak2/8 CNY per million cache-miss input/output; no money cap guarantee used"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/zh-cn/guides/responses_api/",
+      "finding": "truncation/context_management unsupported; unsupported parameters ignored; no route switch"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/guides/anthropic_api/",
+      "finding": "thinking budget_tokens ignored; aliases map to existing model; no route switch"
+    }
+  ],
+  "official_search_text_received": [
+    {
+      "url": "https://api-docs.deepseek.com/quick_start/token_usage/",
+      "finding": "model-specific actualusage; character ratios approximate; no currentV4.1 complete pipeline certificate"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/api/list-models/",
+      "finding": "joint context metadata; not an account setting or writable input cap"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+      "finding": "only snippets received, full text unavailable; not used as fresh absence proof"
+    }
+  ],
+  "public_page_failures": [
+    {
+      "url": "https://api-docs.deepseek.com/zh-cn/api/create-chat-completion",
+      "error": "400 Timeout fetching"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/zh-cn/api/list-models/",
+      "error": "400 Timeout fetching"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/zh-cn/quick_start/token_usage",
+      "error": "400 Timeout fetching"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/zh-cn/guides/anthropic_api",
+      "error": "400 Timeout fetching; English official page separately readable"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+      "error": "400 Timeout fetching"
+    },
+    {
+      "url": "https://api-docs.deepseek.com/quick_start/rate_limit/",
+      "error": "400 Timeout fetching"
+    }
+  ],
+  "find_attempts_unusable": [
+    "max_tokens",
+    "max_input_tokens",
+    "count_tokens",
+    "context_window"
+  ],
+  "find_on_incomplete_page_is_not_absence_proof": true,
+  "bounded_official_search_topics": [
+    "count_tokens endpoint",
+    "tokenizer/input limits",
+    "budget/balance limits"
+  ],
+  "unsupported_or_private_API_probed": false,
+  "tokenizer_or_demo_downloads": 0,
+  "HF403_resource_access_attempts": 0,
+  "alternate_route_or_actor_for_denied_resource": false,
+  "private_wire_exported": false,
+  "complete_request_input_proof_obtained": false,
+  "provider_money_guarantee_obtained": false,
+  "investigation_closed_no_retry": true
+}
