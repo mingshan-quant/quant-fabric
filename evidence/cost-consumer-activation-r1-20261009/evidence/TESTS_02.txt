@@ -1,0 +1,24 @@
+test_history_only_manifest_is_rejected_before_actor_import (test_cost_entry.EntryParserTests.test_history_only_manifest_is_rejected_before_actor_import) ... ok
+test_new_contract_parser_preflight_with_no_future_resource_fabricated (test_cost_entry.EntryParserTests.test_new_contract_parser_preflight_with_no_future_resource_fabricated) ... ok
+test_signature_callback_pointer_drift_rejected (test_cost_entry.EntryParserTests.test_signature_callback_pointer_drift_rejected) ... ok
+test_unknown_created_during_consume_blocks_return (test_cost_entry.EntryParserTests.test_unknown_created_during_consume_blocks_return) ... ok
+test_actual_native_recompute_called_and_fail_closed_without_original_result (test_cost_entry.EntryTests.test_actual_native_recompute_called_and_fail_closed_without_original_result) ... ok
+test_actual_return_abi_and_allocation_flags_not_history_substitute (test_cost_entry.EntryTests.test_actual_return_abi_and_allocation_flags_not_history_substitute) ... ok
+test_bad_selectors_and_fabricated_or_promoted_returns_rejected (test_cost_entry.EntryTests.test_bad_selectors_and_fabricated_or_promoted_returns_rejected) ... ok
+test_full_rendered_bindings_and_original_r3_source_unchanged (test_cost_entry.EntryTests.test_full_rendered_bindings_and_original_r3_source_unchanged) ... ok
+test_after_committed_write_exception_cannot_promote (test_cost_entry.TransactionTests.test_after_committed_write_exception_cannot_promote) ... ok
+test_after_preflight_writer_is_held_before_journal (test_cost_entry.TransactionTests.test_after_preflight_writer_is_held_before_journal) ... ok
+test_after_rollback_exchange_exception_preserves_both_images_unknown (test_cost_entry.TransactionTests.test_after_rollback_exchange_exception_preserves_both_images_unknown) ... ok
+test_busy_original_lock_and_symlink_pointer_refused (test_cost_entry.TransactionTests.test_busy_original_lock_and_symlink_pointer_refused) ... ok
+test_exact_native_exchange_then_async_exception_is_unknown (test_cost_entry.TransactionTests.test_exact_native_exchange_then_async_exception_is_unknown) ... ok
+test_new_writer_blocks_rollback_without_overwrite (test_cost_entry.TransactionTests.test_new_writer_blocks_rollback_without_overwrite) ... ok
+test_normal_activate_inspect_and_explicit_rollback_exact_original (test_cost_entry.TransactionTests.test_normal_activate_inspect_and_explicit_rollback_exact_original) ... ok
+test_pre_exchange_refusal_is_held_without_publication (test_cost_entry.TransactionTests.test_pre_exchange_refusal_is_held_without_publication) ... ok
+test_signed_preflight_refusal_never_publishes (test_cost_entry.TransactionTests.test_signed_preflight_refusal_never_publishes) ... ok
+test_unknown_dominates_rollback_receipt_and_parse_errors_fail_held (test_cost_entry.TransactionTests.test_unknown_dominates_rollback_receipt_and_parse_errors_fail_held) ... ok
+test_writer_in_native_boundary_is_preserved_as_displaced_unknown (test_cost_entry.TransactionTests.test_writer_in_native_boundary_is_preserved_as_displaced_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.059s
+
+OK

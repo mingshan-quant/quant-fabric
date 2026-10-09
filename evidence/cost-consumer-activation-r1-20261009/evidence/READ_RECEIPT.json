@@ -1,0 +1,36 @@
+{
+  "status": "RECEIVED_AND_HASHED",
+  "commit": "1e06c46568bd9c84fe3fcdb01255f2da8e32f648",
+  "files": [
+    {
+      "path": "evidence/cost-consumer-live-gap-20261009/HUB_CALLSITE_SNAPSHOT.json",
+      "size_bytes": 974,
+      "sha256": "23029e3644bd20875a8096438bf99f16a82de8ece7ef724593cb7a8f16abf75e"
+    },
+    {
+      "path": "evidence/cost-consumer-live-gap-20261009/HUB_READONLY_SNAPSHOT.json",
+      "size_bytes": 17566,
+      "sha256": "e22bb715f6129f1408e75b154b08c32d59df4ca5302cf60125ae6988797e30e7"
+    },
+    {
+      "path": "evidence/cost-consumer-live-gap-20261009/RESULTS.json",
+      "size_bytes": 1183,
+      "sha256": "b5ce82419b81bfd74558215f336d37d434c7d3d2e8528b3e87e535fb126236be"
+    },
+    {
+      "path": "evidence/cost-consumer-live-gap-20261009/RETURN_TO_MAIN.md",
+      "size_bytes": 9358,
+      "sha256": "9f08c5a24913350b2bcb2261a7b8b38d80b0ea3300c56c9644cbeeffdd3a7d4c"
+    }
+  ],
+  "main_report_sha_matched": true,
+  "current_sop": {
+    "version": "2.19",
+    "size_bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "read": "EARLIER_SAME_TASK"
+  },
+  "historical_checkout_rules": "SOP2.16",
+  "actual_routing": "NOT_EXPOSED",
+  "provider_calls": 0
+}

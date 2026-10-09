@@ -1,0 +1,54 @@
+{
+  "schema": "qf_cost_entry_source_index_v1",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime_addon": [
+    {
+      "file": "cost_entry.py",
+      "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r1/cost_entry.py",
+      "size_bytes": 12963,
+      "sha256": "cde1eb7d038adb5403613559625e2e8323f603cedb393df08ab2806255c5525d"
+    },
+    {
+      "file": "cost_binding.json",
+      "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r1/cost_binding.json",
+      "size_bytes": 9193,
+      "sha256": "57e51d32782da575f91dc8df07f6d9a3c3a0cfb0305aac9ccae14143f2d57aa0"
+    },
+    {
+      "file": "owner_scope.json",
+      "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r1/owner_scope.json",
+      "size_bytes": 283,
+      "sha256": "b30fb0e26c189d83402a62d2973c7d6562defaba15923948cc7f199a35e08ac5"
+    },
+    {
+      "file": "activation_plan.json",
+      "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r1/activation_plan.json",
+      "size_bytes": 9637,
+      "sha256": "c1bb57286e605d5cca275dde262cbe7e43655d0699ef6b92314580ec709da809"
+    },
+    {
+      "file": "cost_activation.py",
+      "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r1/cost_activation.py",
+      "size_bytes": 12880,
+      "sha256": "749c3773f5ca1c5e9951876f153516d3e3a69098c1d51b8847cc9391adfadeb7"
+    },
+    {
+      "file": "ACCEPTANCE_SCOPE.json",
+      "target": "/opt/quant-fabric/04_reports/freqtrade-upgrade-capacity-20261007/cost-consumer-entry-r1/ACCEPTANCE_SCOPE.json",
+      "size_bytes": 12346,
+      "sha256": "2a22205a945f1170fc3dfa56370acdc2c0b38cc2d68e3395a2f444e96c44f50f"
+    }
+  ],
+  "original_namespace": {
+    "payload": "bc9a3082d3035cc34027ab89472f67afbeaa0928",
+    "metadata": "fe52f1264d4b8005ea01457b4471393281d621d3",
+    "manifest_sha256": "deff66b87edb907773428eb971d6ecad75061cd1bfa397a84399066fa89c50be",
+    "physical_source_count": 42,
+    "unchanged": true,
+    "loader_sha256": "92e730c5e987ed7067de3154c818f4ba92419ce7738b5c90e34dd1083965fa00",
+    "native_cost_sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+    "cost_provider_sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d"
+  },
+  "test_fixture_role": "Exact old native-cost body for isolated parser/ABI counterexamples only; no real acceptance/provider/engine",
+  "original_live_inputs_commit": "1e06c46568bd9c84fe3fcdb01255f2da8e32f648"
+}

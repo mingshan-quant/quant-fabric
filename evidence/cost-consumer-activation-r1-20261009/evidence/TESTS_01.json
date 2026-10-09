@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "-m",
+    "unittest",
+    "test_cost_entry",
+    "-v"
+  ],
+  "cwd": "/workspace/cost-consumer-activation-r1-20261009/delivery",
+  "exit_code": 1,
+  "seconds": 0.19085773796541616,
+  "provider_calls": 0,
+  "production_writes": 0,
+  "real_acceptance_used": false
+}
