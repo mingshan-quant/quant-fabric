@@ -1,0 +1,120 @@
+{
+  "status": "PASS_ACTUAL_FIRST_GOVERNANCE_BINDINGS_ONLY",
+  "current_one_governance_call_qualified": true,
+  "qualified_at_utc": "2026-10-09T09:57:14.306622+00:00",
+  "account_fresh_until_utc": "2026-10-09T10:07:14.009089+00:00",
+  "budget_ceiling_micro_cny": 85880000,
+  "reserved_risk_before_execution_micro_cny": 0,
+  "next_request_upper_micro_cny": 2162688,
+  "remaining_after_one_reserved_request_micro_cny": 83717312,
+  "binding_files": [
+    {
+      "file": "HERMES_GOVERNANCE_REQUEST.md",
+      "bytes": 44018,
+      "sha256": "a351ec55dd77908f6e153164c7847e43e3b44ec94a2bbb19378f213ee9093249",
+      "matched": true
+    },
+    {
+      "file": "cost-channel-coverage.json",
+      "bytes": 1657,
+      "sha256": "8dfecf04d8350a2c05bd814ff9d4a8bb04eb09b9421cbf46bef1976bab2ec402",
+      "matched": true
+    },
+    {
+      "file": "current-governance-resource-binding.json",
+      "bytes": 1693,
+      "sha256": "c5f18e2c19b74e6e2854216f07ffab437073c5c350aa5b1db3545c2abf03d87b",
+      "matched": true
+    },
+    {
+      "file": "current-runtime-qualification.json",
+      "bytes": 1704,
+      "sha256": "63b752cbb56f5e3e2ecf94ef0f8cecc0b8209e5362a7cad9ea61aa0b14d8a3fd",
+      "matched": true
+    },
+    {
+      "file": "fee-independent-review.json",
+      "bytes": 9062,
+      "sha256": "6e80208476b320cdce87f454550b729e3b3695ff45e77cb2d0c6c47b70002538",
+      "matched": true
+    },
+    {
+      "file": "fee-runtime-manifest.json",
+      "bytes": 6041,
+      "sha256": "02636219feb0c6ae76c35ce877963403370a87dff09d59de07ac76d500ab298f",
+      "matched": true
+    },
+    {
+      "file": "historical-cost-preservation.json",
+      "bytes": 820,
+      "sha256": "e92e277661e76645b2efa8c4ebec7870d629ecacbc98aff6195d05c44b1c30d6",
+      "matched": true
+    },
+    {
+      "file": "host-preflight.json",
+      "bytes": 2278,
+      "sha256": "bd0a074a9a1f9cd49e6577d490ed832064357f79d734688b2eb53aa9b9f07b85",
+      "matched": true
+    },
+    {
+      "file": "native-source-comment.json",
+      "bytes": 540,
+      "sha256": "7a019d842f630e75e42b9113e32dc6db9fef7965850c6684f9e3137c1974f7bd",
+      "matched": true
+    },
+    {
+      "file": "qualification-cap100.json",
+      "bytes": 925,
+      "sha256": "26e61f8ab21a4162be59613f529750d55313df3318181946b70b887be837b0eb",
+      "matched": true
+    },
+    {
+      "file": "r6-qualified-scope.md",
+      "bytes": 5836,
+      "sha256": "f61bff4c074120d8025a995db836c471537f0a6be2f8d884d1218edf2bea510c",
+      "matched": true
+    },
+    {
+      "file": "task-budget-registration.json",
+      "bytes": 1408,
+      "sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "matched": true
+    }
+  ],
+  "all_local_refs_matched": true,
+  "delegated_ref_provenance": [
+    {
+      "file": "account-preinvoke001.private.json",
+      "basis": "Main actual account summary and successful fixed-state native registration/preflight; raw private account not copied to reviewer"
+    },
+    {
+      "file": "OWNER_SOURCE.md",
+      "basis": "Local authority bytes plus prior Main Hub source readback"
+    }
+  ],
+  "journal_chain_checked": true,
+  "journal_current_kinds": [
+    "OPEN",
+    "BALANCE"
+  ],
+  "host_eight_pins_and_R6_dependency_versions_match": true,
+  "Hub_readbacks": "Main-supplied actual readback artifacts compared with exact local bytes; no reviewer SSH/SDK call",
+  "native_register_and_preflight": "Successful original CLI, zero SDK/egress, per direct Main report and OPEN/BALANCE original journal readback",
+  "future_grant_claim_signature_required": false,
+  "false_claim_or_Hermes_signature_found": false,
+  "independent_review_result_bytes_match": true,
+  "R2_follow_on_fixes_not_a_first_call_precondition": true,
+  "old_Oct5_UNKNOWN_preserved_not_zeroed": true,
+  "subscriptions_and_tokens_total_cost": "NOT_EXPOSED_NOT_WHOLE_SYSTEM_ZERO",
+  "scope": "First current governance only; one SDK/physical request, no automatic retry, no other paid channel before shared journal",
+  "execution_conditions": [
+    "fresh balance again at actual boundary",
+    "same exact registration/request/runtime/qualification refs",
+    "unused governance stage/no concurrent original run",
+    "native guard checks and durable SESSION/PHYSICAL reserve before send",
+    "no topup, no retry, no stage reset or UNKNOWN refund",
+    "same bounded unit; local timeout/kill not Provider cancellation"
+  ],
+  "Provider_or_SDK_called_by_reviewer": false,
+  "formal_Hermes_Registry_or_economic_acceptance": false
+}

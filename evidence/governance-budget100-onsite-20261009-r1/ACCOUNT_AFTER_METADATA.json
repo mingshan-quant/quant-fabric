@@ -1,0 +1,1 @@
+{"account_ref": {"file": "account-afterattempt1.private.json", "sha256": "de226c933506e8c183c7b2c302f2840f6f2746fb0b9dc17403f0404cb058deb8"}, "automatic_retry": false, "available_micro_cny": 85800000, "http_status": 200, "inference_calls": 0, "method": "GET", "observed_utc": "2026-10-09T10:01:52.250167+00:00", "schema": "qf_actual_account_balance_metadata_v1"}

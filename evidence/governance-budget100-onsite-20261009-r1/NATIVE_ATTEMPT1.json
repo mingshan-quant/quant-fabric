@@ -1,0 +1,158 @@
+{
+  "schema": "qf_native_governance_attempt1_nonsecret_receipt_v1",
+  "observed_utc": "2026-10-09T10:01:47.132014+00:00",
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/execution-start.json",
+      "bytes": 477,
+      "sha256": "e6d98546d84c18e0d541f6966c0f624935903a9fce88e316aa026e16d5282309"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/execution-native-identity.json",
+      "bytes": 758,
+      "sha256": "0b21d538efe4c5186ff0a67a259776e157ed298edd46eedc2945516c4de62ea7"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/physical-send-reservation.json",
+      "bytes": 519,
+      "sha256": "fc99799af009805674f470bab3724587e996793425f76b78d95e2087a4430fcc"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/provider-observation.json",
+      "bytes": 244,
+      "sha256": "d16965ccdc32c543792a33c3905f4331ac8df5408a7b52862ea4f54bbdc93bdb"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/execution-terminal-cap100.json",
+      "bytes": 550,
+      "sha256": "7b9bf16a124264e432e29b0d97d1fbeb4a53f71c34b7476315d5bfbe07d78eea"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/native-launch-exit.json",
+      "bytes": 583,
+      "sha256": "a63fb6dcf61d39085349861ae52ebdf718f2b87dbb31fc1735a033b8da979006"
+    }
+  ],
+  "records": {
+    "execution-start.json": {
+      "automatic_retry": false,
+      "created_utc": "2026-10-09T09:58:22.788914+00:00",
+      "maximum_physical_requests": 1,
+      "native_sessions": 1,
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+      "receiver_task_id": "t_6d3eba11",
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "request_sha256": "a351ec55dd77908f6e153164c7847e43e3b44ec94a2bbb19378f213ee9093249",
+      "schema": "governance_execution_start_cap100_v1"
+    },
+    "execution-native-identity.json": {
+      "auto_recovery": 0,
+      "economic_dispatch": false,
+      "fallbacks": 0,
+      "hermes_total_attempts": 1,
+      "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+      "receiver_task_id": "t_6d3eba11",
+      "request_sha256": "a351ec55dd77908f6e153164c7847e43e3b44ec94a2bbb19378f213ee9093249",
+      "schema": "governance_native_identity_v4",
+      "sdk_retries": 0,
+      "session_id": "20261009_175827_ba1b66",
+      "supported_hermes_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "supported_hermes_version": "0.21.5",
+      "timeout_binding": {
+        "effective_config_bound_seconds": 420,
+        "production_config_modified": false,
+        "scope": "THIS_RUNNER_PROCESS_ONLY",
+        "server_cancellation_or_cost_proof": false,
+        "socket_timeout_ceiling_seconds": 420
+      },
+      "tools": 0
+    },
+    "physical-send-reservation.json": {
+      "actual_charge_micro_cny": null,
+      "automatic_retry": false,
+      "body_sha256": "75a0d5112665bf0a5881674e1ce361239d9a5aef8d49885afe3c50be38150b99",
+      "charge_status": "UNKNOWN_RESERVED_UPPER_NOT_REFUNDED",
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+      "receiver_task_id": "t_6d3eba11",
+      "refund": false,
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "reserved_micro_cny": 2162688,
+      "schema": "governance_physical_send_cap100_v1",
+      "sequence": 1
+    },
+    "provider-observation.json": {
+      "actual_charge_micro_cny": null,
+      "charge_status": "UNKNOWN",
+      "complete_provider_stop": false,
+      "raw_bytes": 2096991,
+      "raw_sha256": "2e32667700e94dd7a2d163eb7ca5b75116bd0b21ec524cc82745a908a1302b12",
+      "schema": "governance_provider_terminal_v4"
+    },
+    "execution-terminal-cap100.json": {
+      "acceptance_signed": false,
+      "actual_charge_micro_cny": null,
+      "automatic_retry": false,
+      "charge_status": "UNKNOWN_NOT_REFUNDABLE",
+      "concurrency_state": "HELD_OR_UNKNOWN_NO_RELEASE_NO_RETRY",
+      "grant_effective": false,
+      "ledger_terminal_exception_type": "ValueError",
+      "local_guard_send_slots_used": 1,
+      "native_result_bytes": 46262,
+      "native_result_sha256": "aefbad59b9dd48ad6e564edcf82f2d8904dd4c09892b89162012260620ada6c8",
+      "provider_requests_reserved": 1,
+      "response_capture_error_type": null,
+      "status": "HELD_INCOMPLETE_OR_UNOBSERVED_PROVIDER_RESULT"
+    },
+    "native-launch-exit.json": {
+      "automatic_retry": false,
+      "finished_utc": "2026-10-09T09:58:56.912268+00:00",
+      "grant_created_by_launcher": false,
+      "local_timeout": false,
+      "outputs": [
+        {
+          "bytes": 550,
+          "file": "native-launch.stdout.private",
+          "sha256": "701cc9081b562f3e06273cdb949013dfbc9ab2fa56d9302513232803fadd877e"
+        },
+        {
+          "bytes": 0,
+          "file": "native-launch.stderr.private",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "pid": 302835,
+      "provider_cancellation_proven": false,
+      "returncode": 2,
+      "schema": "qf_native_once_launch_exit_v1",
+      "started_utc": "2026-10-09T09:58:22.683482+00:00"
+    }
+  },
+  "sdk": {
+    "completed": false,
+    "failed": true,
+    "error": "peak_once:response_bound",
+    "api_calls": 1,
+    "failure_reason": "unknown",
+    "billing_unverified": false,
+    "turn_id": "20261009_175827_ba1b66:t_6d3eba11:91aea28d",
+    "native_result_sha256": "aefbad59b9dd48ad6e564edcf82f2d8904dd4c09892b89162012260620ada6c8"
+  },
+  "stream": {
+    "captured_bytes": 2096991,
+    "events": 6681,
+    "sha256": "2e32667700e94dd7a2d163eb7ca5b75116bd0b21ec524cc82745a908a1302b12",
+    "finish_reasons": [],
+    "usage_records": [],
+    "original_body_external_export": false
+  },
+  "interpretation": {
+    "governance_decision_valid": false,
+    "research_dispatched": false,
+    "fault": "Local SSE raw-capture bound, not proven Provider outage",
+    "provider_stopped": "UNKNOWN",
+    "actual_charge": "UNKNOWN",
+    "retained_worst_risk_micro_cny": 2162688,
+    "automatic_retry": false,
+    "next_receiver": "Original Cloud same-task shared-cap runner repair; Main onsite integration"
+  }
+}

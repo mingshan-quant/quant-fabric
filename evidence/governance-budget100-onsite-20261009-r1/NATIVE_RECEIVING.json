@@ -1,0 +1,12 @@
+{
+  "schema": "qf_native_failure_original_receiver_readback_v1",
+  "observed_utc": "2026-10-09T10:02:51.141999+00:00",
+  "task_id": "t_6d3eba11",
+  "comment_id": 3,
+  "created": true,
+  "body_sha256": "b81b2d48ab0e95563b65dadc69e6c822a9d42fdec72df1802ad4656ecdb1607e",
+  "native_receipt_sha256": "61f2ead9f8189368826a5917f856c32aae7ead13be85d9e0dde505518cddb2dd",
+  "task_unchanged": true,
+  "new_provider_calls": 0,
+  "grant_effective": false
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "qf_owner_source_native_comment_receipt_v1",
+  "utc": "2026-10-09T09:08:48.283779+00:00",
+  "task_id": "t_6d3eba11",
+  "comment_id": 2,
+  "created": true,
+  "body_sha256": "09368640a735d1d0fc866a68f845375565cc451b1f6baa88cdd7914705f8f839",
+  "source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "native_sha256": "b51a4ea1d2fe614f9c69c79e8c9a5345e711b2f1171916840a4ada5edb106edf",
+  "task_unchanged": true,
+  "machine_grant_effective": false,
+  "claim_created": false,
+  "provider_calls": 0
+}

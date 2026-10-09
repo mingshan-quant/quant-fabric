@@ -1,0 +1,1 @@
+{"account_ref": {"file": "account-preinvoke001.private.json", "sha256": "b5ad32182e4cbf16104adee3a6f19eee13ff5f69b6c65ca56b899960972b6e89"}, "automatic_retry": false, "available_micro_cny": 85880000, "http_status": 200, "inference_calls": 0, "method": "GET", "observed_utc": "2026-10-09T09:52:14.009089+00:00", "schema": "qf_actual_account_balance_metadata_v1"}
