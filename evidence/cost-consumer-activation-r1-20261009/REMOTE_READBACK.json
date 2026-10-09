@@ -1,0 +1,128 @@
+{
+  "schema": "quant-fabric/remote-readback/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "f2660204efec88c92e4c24b20174510d8e583d05",
+  "payload_tree": "6373e38e714819bc66b3f75860dc47ad4b71f410",
+  "files_matched": 16,
+  "total_bytes": 114422,
+  "files": [
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/ACCEPTANCE_SCOPE.json",
+      "size_bytes": 12346,
+      "sha256": "2a22205a945f1170fc3dfa56370acdc2c0b38cc2d68e3395a2f444e96c44f50f",
+      "blob_sha": "e563d4d0be523f568a3c50afc042512831b4a440",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/MIGRATION.md",
+      "size_bytes": 8216,
+      "sha256": "4cbeb2df6932967d917e5263bbee1db91d563bac3d21a11802e9d97cbf66cfc4",
+      "blob_sha": "ac7bb93cea7a6dbe58d84d1877af2ce9662820aa",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 2627,
+      "sha256": "35d3d881f98e93c9463381693f7ca3ceac4620ee986cccc1f20b2ac9dd58fb34",
+      "blob_sha": "6af2afbcdf05b94e3eaf3f939232dd0f368f0ad6",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/activation_plan.json",
+      "size_bytes": 9637,
+      "sha256": "c1bb57286e605d5cca275dde262cbe7e43655d0699ef6b92314580ec709da809",
+      "blob_sha": "8cf588e4097e18fd88b0d7cd965c6d9d0d8a61de",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/cost_activation.py",
+      "size_bytes": 12880,
+      "sha256": "749c3773f5ca1c5e9951876f153516d3e3a69098c1d51b8847cc9391adfadeb7",
+      "blob_sha": "6eb8448259ef17e9b79e6a4ce2cdcf392a97376a",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/cost_binding.json",
+      "size_bytes": 9193,
+      "sha256": "57e51d32782da575f91dc8df07f6d9a3c3a0cfb0305aac9ccae14143f2d57aa0",
+      "blob_sha": "7f3b6261c87be34006c626a72f1eea4aaee7d8a1",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/cost_entry.py",
+      "size_bytes": 12963,
+      "sha256": "cde1eb7d038adb5403613559625e2e8323f603cedb393df08ab2806255c5525d",
+      "blob_sha": "eca10fa5e8e98f2141995762b054ef4acfae6ead",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/evidence/READ_RECEIPT.json",
+      "size_bytes": 1237,
+      "sha256": "28035e9be96dd124026b083f4c7676830869b44da337179261abf821d22a0e4d",
+      "blob_sha": "367855701bf19ac51e29274851129a79f4e02126",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/evidence/TESTS_01.json",
+      "size_bytes": 374,
+      "sha256": "7d3ec04b4f9344867fec24b87f7bb413d655b42bab14674c8e86c356e5de98b6",
+      "blob_sha": "78ad304fcd9438e0f0c8509d3343f0f1d14b73a8",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/evidence/TESTS_01.txt",
+      "size_bytes": 3771,
+      "sha256": "80d3e64cf65a5fa0f20ec9b34d376fc83536737cda81f67182fb2830a5bbad4a",
+      "blob_sha": "4ea7f7c2cb5e10394d61c6458b93c7726f933d6b",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/evidence/TESTS_02.json",
+      "size_bytes": 486,
+      "sha256": "17baca9a41077cb262ff841505d2ff30e354ad9d5cc7900516a31c2edfe80726",
+      "blob_sha": "56c22e5d1fa6d31dd8953782c49566f21c836fd8",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/evidence/TESTS_02.txt",
+      "size_bytes": 3121,
+      "sha256": "1d559b59dbdd5bcabede7bdb003cb3f820990e54475e6300b2721965857454a6",
+      "blob_sha": "bb70a7dac5e1714f0f1f59695fcacf52b5c67c46",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/evidence/VALIDATION.json",
+      "size_bytes": 751,
+      "sha256": "400e51df54b8194f0f847123cd3a87a2bc807dd9c501c518009893b46ed8e42d",
+      "blob_sha": "b623107b3212398b9b3f67ce7e7c41b47dc026c8",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/fixtures/native_cost_result_custody.py",
+      "size_bytes": 18603,
+      "sha256": "54b2791c6881e991fb4fb8a347f4878a58ee7ce5fed205e7c1d323567ede16e1",
+      "blob_sha": "f0f6fb9aba823055653d2c8c3fea1bbfbbee109c",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/owner_scope.json",
+      "size_bytes": 283,
+      "sha256": "b30fb0e26c189d83402a62d2973c7d6562defaba15923948cc7f199a35e08ac5",
+      "blob_sha": "70826ec0ba4e99b488fc1e518a46c0b63ca39b20",
+      "exact_bytes_match": true
+    },
+    {
+      "path": "evidence/cost-consumer-activation-r1-20261009/test_cost_entry.py",
+      "size_bytes": 17934,
+      "sha256": "7c10ac68029ab8c58b2fd0c5b50654979d347c48033b89fa4b98ab8cfbe0ae53",
+      "blob_sha": "2e920813e5c5d56e9d9bf2483fb29395bc097a82",
+      "exact_bytes_match": true
+    }
+  ],
+  "production_execution": false,
+  "formal_acceptance": false,
+  "provider_calls": 0,
+  "metadata_commit": "Recorded by subsequent actual native commit/ref"
+}
