@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-10-09T18:09:38.209Z",
+  "metadata_commit": "9f79a9e22f6e33feba475bc24f0e384b19b5ecd9",
+  "payload_commit": "2fceff8458b19cd182184661fbf07b785c27993e",
+  "manifest_sha256": "bbaf8ddf34a760b6732d56385bd4472364a5022af1208d5d0c58449c6a22c062",
+  "members": 14,
+  "bytes": 404982,
+  "identity_verified": true,
+  "production_adoption": false,
+  "Provider_calls": 0,
+  "Windows_calls": 0
+}

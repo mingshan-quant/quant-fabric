@@ -1,0 +1,87 @@
+{
+  "schema": "qf_selected_native_evidence_index_v1",
+  "files": [
+    {
+      "path": "NATIVE_RECEIPT.json",
+      "bytes": 3149,
+      "sha256": "898dc61a83d1833816282bdfac181f6b98fc72323a0aee9dd457d71a60662a81"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1474,
+      "sha256": "5dc0de7b70c4560821e203e76e2b32c73143d8f9897f03cfd49391f12b0da617"
+    },
+    {
+      "path": "public-package/qf_d_temp_init.py",
+      "bytes": 25737,
+      "sha256": "65bbb307159082703a85e53f208462b16a3a687ee65878d505b1d50a66b8e942"
+    },
+    {
+      "path": "public-package/qf_d_temp_native.py",
+      "bytes": 10250,
+      "sha256": "ff564d8be801845644fefc2e5b5429453b8ca5db23f9b09c639b67c910586771"
+    },
+    {
+      "path": "public-package/qf_research_profile_guard.mjs",
+      "bytes": 16893,
+      "sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e"
+    },
+    {
+      "path": "public-package/qf_research_profile_pins.json",
+      "bytes": 8552,
+      "sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7"
+    },
+    {
+      "path": "publication.json",
+      "bytes": 1436,
+      "sha256": "79d73adf369a85b727ffcdf7e98e33426033c6a24c0017b0a90c8f434ee063b5"
+    },
+    {
+      "path": "related/COST_R6_INSTALLED_TEST.json",
+      "bytes": 913,
+      "sha256": "9bb01b179187eca3f222cbbbc46f0c8865464066169a422bed024507318075fd"
+    },
+    {
+      "path": "related/DSH_RC2_CLOUD_RECEPTION.json",
+      "bytes": 409,
+      "sha256": "7124d2d8838b4b349eeb274b1e7a5860e2566d432d41dd2cc524facff14d744a"
+    },
+    {
+      "path": "release-manifest.json",
+      "bytes": 104408,
+      "sha256": "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec"
+    },
+    {
+      "path": "review/canary-source-r2-tests.json",
+      "bytes": 584,
+      "sha256": "56b54f2827def6e9c23f494457ad3d5a6426697b2245a484df520d479922ed54"
+    },
+    {
+      "path": "review/canary-source-r2.json",
+      "bytes": 5850,
+      "sha256": "2f05e3191f9d92e2e6660a62bfd4cf4f0f203a676659eb6993e8cc41f33e76bd"
+    },
+    {
+      "path": "review/package-publisher-tests.json",
+      "bytes": 6000,
+      "sha256": "7e59e6f1b55684bba2293f79101b9a731bb01a62dc4a542fdf8fc54c25c5fda4"
+    },
+    {
+      "path": "review/package-publisher.json",
+      "bytes": 5767,
+      "sha256": "f133d99e0f2eaeabc8184703a34d4f959d1ee7d0526b97c07b28479ab85cfa9e"
+    },
+    {
+      "path": "source/CONSISTENCY_R2.patch",
+      "bytes": 969,
+      "sha256": "3df786d9af9dde787d3c1d4743d2a0b9da9ba702ae3cfed151da8befb0f697b8"
+    },
+    {
+      "path": "source/WORKER_FROM166.patch",
+      "bytes": 2542,
+      "sha256": "3ce5f8f24ff45f8615d19edc1d2f2081da9344c8ad4cd8ea373d29322b0da390"
+    }
+  ],
+  "raw_private_outbox_exported": false,
+  "package_binary_exported": false
+}

@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "tests": 5,
+  "selected_author_methods": 4,
+  "independent_additional_methods": 1,
+  "exact_original_independent_negative_reused": true,
+  "author_matrix_cases": 160,
+  "author_additional_journal_cases": 7,
+  "independent_end_to_end_cases": 12,
+  "failures": 0,
+  "errors": 0,
+  "blocked_side_effect_attempts": [],
+  "initialization_35_plus_6_rerun": false,
+  "prior_canary_full7_rerun": false,
+  "original_finalizer_submit_tests_rerun": false,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "production_accessed": false,
+  "actual_Windows_execution": false
+}

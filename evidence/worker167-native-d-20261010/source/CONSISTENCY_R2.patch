@@ -1,0 +1,16 @@
+--- canary-r1/qf_d_temp_init.py
++++ canary-r2/qf_d_temp_init.py
+@@ -251,8 +251,11 @@
+          and code in CODES | {"CREATED", "ALREADY_DIRECTORY", "UNEXPECTED_FAILURE_REDACTED"}
+          and stage in {"ACTIVATION", "INTENT", "D_DIRECTORY_HANDLES"}, "RECEIPT_ENUM")
+     ready = value.get("directory_ready")
+-    need(type(ready) is bool and (not ready or (status == "COMPLETED" and code in {"CREATED", "ALREADY_DIRECTORY"})),
+-         "RECEIPT_READINESS")
++    need(type(ready) is bool and (
++        (status == "COMPLETED" and code in {"CREATED", "ALREADY_DIRECTORY"}
++         and ready and stage == "D_DIRECTORY_HANDLES")
++        or (status == "HELD" and code in CODES | {"UNEXPECTED_FAILURE_REDACTED"}
++            and not ready)), "RECEIPT_READINESS")
+     safe = {"startup_status": status, "startup_code": code, "startup_stage": stage,
+             "startup_directory_ready": ready, "directories": [], "cleanup": []}
+     for field in ("worker_generation",):

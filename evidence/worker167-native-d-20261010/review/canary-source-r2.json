@@ -1,0 +1,144 @@
+{
+  "schema": "worker_D_temp_canary_predicate_r2_independent_review_v1",
+  "verdict": "LIMITED_GO_FIXED_D_TEMP_CANARY_SOURCE_R2",
+  "source_scope_qualified": true,
+  "eligible_for_package_source_binding": true,
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "reviewed_at_utc": "2026-10-09T17:53:57.334160+00:00",
+  "candidate_manifest_sha256": "5dd8c7ae922504c9db8cfe8630cd66507e951a3e1ae7be3f3083aacb6deb29b0",
+  "candidate_files": 18,
+  "candidate_bytes": 1456033,
+  "scope": "PREDICATE_ONLY_P2_AND_EQUIVALENT_STATES_WITH_PINNED_PRIOR_SCOPE_REUSE",
+  "blocking_findings": [],
+  "closed_findings": [
+    {
+      "id": "P2-CANARY-RECEIPT-STATE-PAIR",
+      "original_review_sha256": "eb48bd270b03c4734976c7ffa89ab19eef6a05ce2ff4eed8ef48e7ca74f51f9a",
+      "source_path": "runtime/qf_d_temp_init.py",
+      "line": 254,
+      "original_negative_method_AST_identical": true,
+      "before": {
+        "status": "COMPLETED",
+        "code": "D_ROOT_OPEN_FAILED",
+        "startup_directory_ready_then": false
+      },
+      "after": {
+        "status": "UNKNOWN",
+        "code": "RECEIPT_READINESS",
+        "startup_directory_ready_then": "OMITTED"
+      },
+      "valid_completed_and_held_preserved": true,
+      "evidence": "P2_R2_OBSERVATIONS.json",
+      "sha256": "ab859c3d6ed816ac49d89498372dfc843594e4ce93ca4bf533ce59191b7ea2fe"
+    }
+  ],
+  "source_pins": {
+    "runtime/qf_d_temp_init.py": "65bbb307159082703a85e53f208462b16a3a687ee65878d505b1d50a66b8e942",
+    "runtime/local_worker_client.py": "12e7e7e4648213dc160bf713620e5a6e8c7cc815d0254d0e678f859aa8b5338a",
+    "runtime/qf_d_temp_native.py": "ff564d8be801845644fefc2e5b5429453b8ca5db23f9b09c639b67c910586771",
+    "runtime/qf_worker_lifecycle.py": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+    "runtime/d_drive_storage_policy.readonly.json": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+    "LIFECYCLE_INPUT.NOT_DEPLOYED.json": "a1116cee3c829c979f843610ea417b53ae66962c8fa6a46351f729047a171a14"
+  },
+  "review_reuse": [
+    {
+      "path": "../worker-D-temp-init-independent-review/RESULT.json",
+      "sha256": "db74b634ae0bd63b7f61ee11550c8fed99d0071f3c66e734a58647b5a56309d7",
+      "scope": "R1_INITIALIZATION_NATIVE_HOOK_35_PLUS_6",
+      "rerun": false
+    },
+    {
+      "path": "../worker-D-temp-canary-independent-review/RESULT.json",
+      "sha256": "eb48bd270b03c4734976c7ffa89ab19eef6a05ce2ff4eed8ef48e7ca74f51f9a",
+      "scope": "UNCHANGED_CLAIM_CLOSURE_JOURNAL_WHITELIST_FINALIZER_SUBMIT_WIRE_GOVERNANCE_BOUNDARIES",
+      "rerun": false,
+      "old_HOLD_preserved": true,
+      "P2_superseded_only_for_this_fixed_r2": true
+    }
+  ],
+  "verified_delta": {
+    "only_function_changed": "_safe_startup_record",
+    "completed_requires": {
+      "codes": [
+        "CREATED",
+        "ALREADY_DIRECTORY"
+      ],
+      "directory_ready": true,
+      "stage": "D_DIRECTORY_HANDLES"
+    },
+    "held_requires": {
+      "codes": "ORIGINAL_Codes_OR_UNEXPECTED_FAILURE_REDACTED",
+      "directory_ready": false,
+      "stage": "ORIGINAL_ALLOWED_STAGE"
+    },
+    "integer_booleans_rejected": true,
+    "contradictions_static_UNKNOWN": true,
+    "initialization_prefix_native_Worker_policy_lifecycle_unchanged": true,
+    "no_new_task_params_caller_or_issuer": true,
+    "no_journal_mutation_or_retry": true,
+    "source_delta_checks": {
+      "sha256": "745cebca29a6f56ea397cca862d88054b1ba2939560bda4ce8c27d358df61294",
+      "bytes": 700
+    }
+  },
+  "tests": {
+    "status": "PASS",
+    "selected_author_methods": 4,
+    "additional_independent_methods": 1,
+    "total_methods": 5,
+    "failures": 0,
+    "errors": 0,
+    "author_matrix_combinations": 160,
+    "author_journal_negatives": 7,
+    "independent_end_to_end_variants": 12,
+    "max_observed_projection_bytes": 1290,
+    "original_negative_executed": true,
+    "author_positive_and_finalizer_methods_not_rerun": true,
+    "R1_35_plus_6_not_rerun": true,
+    "full_previous_canary7_not_rerun": true,
+    "evidence": {
+      "TEST_RESULTS.json": {
+        "sha256": "56b54f2827def6e9c23f494457ad3d5a6426697b2245a484df520d479922ed54",
+        "bytes": 584
+      },
+      "TEST_OUTPUT.txt": {
+        "sha256": "fc2458cd41af35e1d7df66cfb47d28dbc72f417b79b92dc15cfd8c6e3bd8cb1d",
+        "bytes": 789
+      },
+      "P2_R2_OBSERVATIONS.json": {
+        "sha256": "ab859c3d6ed816ac49d89498372dfc843594e4ce93ca4bf533ce59191b7ea2fe",
+        "bytes": 4615
+      },
+      "test_predicate_delta.py": {
+        "sha256": "4b3abe02f795997b65205e0e51799a6e7f00c0f05dfbc01eb875fd2db2b0151b",
+        "bytes": 5832
+      },
+      "SOURCE_DELTA_CHECKS.json": {
+        "sha256": "745cebca29a6f56ea397cca862d88054b1ba2939560bda4ce8c27d358df61294",
+        "bytes": 700
+      }
+    }
+  },
+  "conditions": [
+    "This technical source review may bind the exact r2 source into a new package. No package was built or inspected by this review.",
+    "Future real version/package/manifest pins and publisher binding remain separate mechanical delta; held old built package is not a publication target.",
+    "Actual Windows execution and native initialization receipts remain unverified. Historical startup success does not assert current D readiness or 2GB qualification.",
+    "Main retains execution authority; no new task, redispatch of old166D001, C fallback or grant follows from this review."
+  ],
+  "candidate_unchanged": true,
+  "prior_reviews_and_failures_unchanged": true,
+  "production_accessed": false,
+  "production_writes": 0,
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "QQ_calls": 0,
+  "new_tasks": 0,
+  "new_packages": 0,
+  "actual_Windows_qualified": false,
+  "publication_scope_qualified": false,
+  "Provider_authorized": false,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false
+}

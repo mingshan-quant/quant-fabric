@@ -1,0 +1,70 @@
+{
+  "schema": "qf_worker167_native_selected_receipt_v1",
+  "observed_utc": "2026-10-09T18:09:59.366225+00:00",
+  "raw_private_origin": {
+    "file": "WORKER167_ACTUAL_20261009T180959Z.private.json",
+    "sha256": "196dab3b38f3712f0d5ee82e00e2ac9e44288cc9f8591f28b68b52ad8935e548",
+    "not_exported": true
+  },
+  "worker": {
+    "worker_version": "1.1.23.167",
+    "package_hash": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+    "runtime_source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+    "manifest_identity_hash": "2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96",
+    "worker_generation": "99fd948a049b48cebb61a52ed9ddf344",
+    "runtime_pid": 14488,
+    "process_started_at": "2026-10-09T18:07:04.672742+00:00",
+    "startup_owner": "task_scheduler_worker_host",
+    "canonical_authoritative": true,
+    "identity_conflict": false
+  },
+  "original_update_task": "worker-self-update-local-01-001-146",
+  "original_update_claim": "c5795a4a6fdd46f9999301bd670ea2a2",
+  "update_created_seq": 6881,
+  "update_claim_seq": 6882,
+  "pending_activation_seq": 6884,
+  "active_verified_seq": 6886,
+  "governance_task": "durable-autonomy-2c19b111ebac1323-2c91be5503baabba-governance-local-01",
+  "governance_claim": "553d38457ffe4c3d9badf55de8c66ba7",
+  "governance_result_seq": 6891,
+  "governance_original_payload_sha256": "2e6e12c52401e428b15ec06d98daed8959fa174773e85878dbc3ca347c55857d",
+  "D_temp_initialization": {
+    "actual_release": {
+      "manifest_identity_hash": "2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96",
+      "package_hash": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+      "source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+      "worker_generation": "99fd948a049b48cebb61a52ed9ddf344"
+    },
+    "business_day_qualified": false,
+    "code": "CREATED",
+    "current_D_ready": "NOT_ASSERTED",
+    "initialization_attempted_by_reader": false,
+    "journal_files": {
+      "intent": {
+        "bytes": 1194,
+        "present": true,
+        "sha256": "a21a671e8a78808f4aa8649384de419654f630c8c7572ab1f5172c5b29f1b217"
+      },
+      "result": {
+        "bytes": 2143,
+        "present": true,
+        "sha256": "84d98418ffb52004a0ce0947a8d89a46fe72a06f34eb841830a23063336081b7"
+      }
+    },
+    "observation": "HISTORICAL_STARTUP_RESULT",
+    "original_claim_id_sha256": "c6ef95b6bce893839c778c5075c520c6276d523db1254d84e7059caae327aa48",
+    "original_generation_sha256": "f48fe43609f24db001eff0dd18fd73058aace1aef38d3ce4182cdb004dc93a2e",
+    "original_handoff_sha256": "3ed498abb8483f6536cf1f3e01a45146ac598e35dde973fdefdfc0a540bafeef",
+    "read_only": true,
+    "retry_attempted_by_reader": false,
+    "schema": "fixed_D_temp_canary_projection_v1",
+    "startup_directory_ready_then": true,
+    "startup_stage": "D_DIRECTORY_HANDLES",
+    "startup_worker_generation": "99fd948a049b48cebb61a52ed9ddf344",
+    "status": "COMPLETED"
+  },
+  "research_profile_ready": false,
+  "new_economic_results": 0,
+  "D_business_day_2GB_qualified": false,
+  "Freqtrade_formal_switch": false
+}

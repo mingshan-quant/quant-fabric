@@ -1,0 +1,47 @@
+--- fixed166/local_worker_client.py
++++ candidate167/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.166"
++VERSION = "1.1.23.167"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -12890,6 +12890,15 @@
+             "next_action": "install scheduled task if persistent background startup is desired" if status_ok else "repair package scripts before relying on background startup",
+             "no_trading_started": True,
+         }
++        try:
++            from qf_d_temp_init import project_canary_receipt
++            evidence["D_temp_initialization"] = project_canary_receipt(self, task_id, params)
++        except Exception:
++            evidence["D_temp_initialization"] = {
++                "status": "UNKNOWN", "code": "RECEIPT_PROJECTION_UNAVAILABLE",
++                "read_only": True, "initialization_attempted_by_reader": False,
++                "retry_attempted_by_reader": False,
++            }
+         return self._finalize_light_evidence(task_id, "worker_startup_governance_check", evidence)
+ 
+     def _execute_worker_system_observability(self, task_id, params):
+@@ -13190,6 +13199,19 @@
+             self.logger.info("Healthy worker instance already owns the node lock; duplicate startup exits without replacement.")
+             return
+         restored = self._restore_durable_task_state()
++        # Explicit manifest maintenance, never an observability task side effect.
++        try:
++            from qf_d_temp_init import run_startup as initialize_fixed_D_temp
++            self._D_temp_lifecycle_receipt = initialize_fixed_D_temp(self)
++        except Exception:
++            self._D_temp_lifecycle_receipt = {
++                "status": "HELD", "code": "D_TEMP_LIFECYCLE_UNAVAILABLE",
++                "directory_ready": False, "research_admission": False,
++                "automatic_retry": False,
++            }
++        self.logger.info("D temp lifecycle status=%s code=%s",
++                         self._D_temp_lifecycle_receipt.get("status"),
++                         self._D_temp_lifecycle_receipt.get("code"))
+         if self.config.get("research_d_io_binding_ref") or self.config.get("research_d_io_required"):
+             from qf_research_d_live import install_from_node_config
+             install_from_node_config(self)

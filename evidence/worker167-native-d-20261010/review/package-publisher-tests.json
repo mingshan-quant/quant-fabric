@@ -1,0 +1,179 @@
+{
+  "status": "PASS",
+  "tests": 12,
+  "reused166_fixture_methods_selected": 8,
+  "publisher_extra_methods": 2,
+  "package_and_AST_methods": 2,
+  "failures": 0,
+  "errors": 0,
+  "interrupted_mutation_boundaries": 12,
+  "blocked_side_effect_attempts": [],
+  "network_calls": 0,
+  "Provider_calls": 0,
+  "production_accessed": false,
+  "actual_publication": false,
+  "Windows_execution": "NOT_TESTED",
+  "original_initialization_canary_r2_suites_rerun": false,
+  "case_records": [
+    {
+      "case": "publish_then_replay_after_native_state_change",
+      "pass": true,
+      "preimage165_retained": true,
+      "completed_replay_writes": 0
+    },
+    {
+      "case": "prepared_receipt_before",
+      "first_phase": null,
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "link_intent_receipt_before",
+      "first_phase": "PREPARED",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "link_after",
+      "first_phase": "NAMED_LINK_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "named_receipt_before",
+      "first_phase": "NAMED_LINK_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "zip_intent_receipt_before",
+      "first_phase": "NAMED_STAGED",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "zip_before",
+      "first_phase": "ZIP_SWAP_INTENT",
+      "first_pair": [
+        "14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "zip_after",
+      "first_phase": "ZIP_SWAP_INTENT",
+      "first_pair": [
+        "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "manifest_intent_receipt_before",
+      "first_phase": "ZIP_SWAP_INTENT",
+      "first_pair": [
+        "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "manifest_before",
+      "first_phase": "MANIFEST_SWAP_INTENT",
+      "first_pair": [
+        "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+        "b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "manifest_after",
+      "first_phase": "MANIFEST_SWAP_INTENT",
+      "first_pair": [
+        "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+        "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "final_receipt_before",
+      "first_phase": "MANIFEST_SWAP_INTENT",
+      "first_pair": [
+        "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+        "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    },
+    {
+      "case": "final_receipt_after",
+      "first_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "first_pair": [
+        "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+        "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec"
+      ],
+      "same_transaction_resumed": true,
+      "final_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+      "idempotent": true
+    }
+  ],
+  "observations": [
+    {
+      "case": "package",
+      "members": 90,
+      "unchanged_from166": 87,
+      "changed": [
+        "local_worker_client.py"
+      ],
+      "added": [
+        "qf_d_temp_init.py",
+        "qf_d_temp_native.py"
+      ],
+      "version_only_vs_reviewed_canary": true,
+      "manifest_init_scope_exact": true,
+      "original_canary_and_RO_path_preserved": true
+    },
+    {
+      "case": "publisher_AST",
+      "outside_review_binding": "EXPECTED_STRING_CONSTANTS_ONLY",
+      "double_locks_CAS_preimages_recovery_logic_unchanged": true
+    }
+  ]
+}
