@@ -1,0 +1,27 @@
+test_account_lower_bound_or_low_numeric_balance_cannot_cover_future (test_peak_once.PeakOnce.test_account_lower_bound_or_low_numeric_balance_cannot_cover_future) ... ok
+test_auxiliary_tools_fallback_output_and_changed_wire_rejected (test_peak_once.PeakOnce.test_auxiliary_tools_fallback_output_and_changed_wire_rejected) ... ok
+test_complete_inspection_original_and_repeat_exclusive (test_peak_once.PeakOnce.test_complete_inspection_original_and_repeat_exclusive) ... ok
+test_current_entry_actual_closure_held_no_sdk_and_no_secret_return (test_peak_once.PeakOnce.test_current_entry_actual_closure_held_no_sdk_and_no_secret_return) ... ok
+test_current_original_cap_not_builder_number_or_expired_approval (test_peak_once.PeakOnce.test_current_original_cap_not_builder_number_or_expired_approval) ... ok
+test_exact_peak_boundary_and_no_discount_tokenizer_cancel_assumption (test_peak_once.PeakOnce.test_exact_peak_boundary_and_no_discount_tokenizer_cancel_assumption) ... ok
+test_exit0_length_incomplete_does_not_become_complete_governance (test_peak_once.PeakOnce.test_exit0_length_incomplete_does_not_become_complete_governance) ... ok
+test_expiry_or_funding_scope_extension_rejected (test_peak_once.PeakOnce.test_expiry_or_funding_scope_extension_rejected) ... ok
+test_higher_cap_without_independent_review_stays_held (test_peak_once.PeakOnce.test_higher_cap_without_independent_review_stays_held) ... ok
+test_installed_sdk_abi_inspect_double_private_logs_no_public_content (test_peak_once.PeakOnce.test_installed_sdk_abi_inspect_double_private_logs_no_public_content) ... ok
+test_native_exception_terminal_keeps_unknown_charge_and_no_second_spawn (test_peak_once.PeakOnce.test_native_exception_terminal_keeps_unknown_charge_and_no_second_spawn) ... ok
+test_partial_response_and_secondary_capture_exception_preserve_first (test_peak_once.PeakOnce.test_partial_response_and_secondary_capture_exception_preserve_first) ... ok
+test_restart_and_reserve_exception_cannot_refill (test_peak_once.PeakOnce.test_restart_and_reserve_exception_cannot_refill) ... ok
+test_same_execution_session_final_wire_profile_no_fixture_equality_claim (test_peak_once.PeakOnce.test_same_execution_session_final_wire_profile_no_fixture_equality_claim) ... ok
+test_sdk_policy_drift_checked_before_reservation (test_peak_once.PeakOnce.test_sdk_policy_drift_checked_before_reservation) ... ok
+test_startup_failure_and_partial_fsync_do_not_get_second_session (test_peak_once.PeakOnce.test_startup_failure_and_partial_fsync_do_not_get_second_session) ... ok
+test_unpinned_amendment_cannot_authorize_any_amount (test_peak_once.PeakOnce.test_unpinned_amendment_cannot_authorize_any_amount) ... ok
+test_actual_httpx_complete_response_and_second_send_refused (test_transport.Transport.test_actual_httpx_complete_response_and_second_send_refused) ... ok
+test_actual_httpx_current_cap_stops_before_transport (test_transport.Transport.test_actual_httpx_current_cap_stops_before_transport) ... ok
+test_actual_httpx_inspect_preserves_complete_final_wire (test_transport.Transport.test_actual_httpx_inspect_preserves_complete_final_wire) ... ok
+test_actual_httpx_retry_transport_refused (test_transport.Transport.test_actual_httpx_retry_transport_refused) ... ok
+test_actual_httpx_send_exception_remains_spent (test_transport.Transport.test_actual_httpx_send_exception_remains_spent) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 1.019s
+
+OK

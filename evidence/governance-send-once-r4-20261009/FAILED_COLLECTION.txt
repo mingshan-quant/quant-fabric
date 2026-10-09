@@ -1,0 +1,22 @@
+test_peak_once (unittest.loader._FailedTest.test_peak_once) ... ERROR
+
+======================================================================
+ERROR: test_peak_once (unittest.loader._FailedTest.test_peak_once)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_peak_once
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/loader.py", line 396, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/loader.py", line 339, in _get_module_from_name
+    __import__(name)
+  File "/workspace/governance-send-once-r4-20261009/delivery/tests/test_peak_once.py", line 150
+    with patch.object(g.os,'fsync',side_effect=OSError('SYNTHETIC')),
+                                                                     ^
+SyntaxError: invalid syntax
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

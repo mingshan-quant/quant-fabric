@@ -1,0 +1,86 @@
+{
+  "schema": "qf_governance_peak_r4_source_index",
+  "original_cloud_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "runtime_closure": [
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/approval_contract.py",
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "original_path": null,
+      "original_commit": null,
+      "original_sha256": null,
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/native_governance_once.py",
+      "size_bytes": 9840,
+      "sha256": "5d77ebfc8cbd547b89c1fd06c4f8c9a6cba47f3a5fc94af77b7b4b618bb73632",
+      "original_path": "evidence/governance-send-once-r3-20261009/runtime/native_governance_once.py",
+      "original_commit": "3180ea0271d2e0da09874e68abf709e17547bc2a",
+      "original_sha256": "a236c02ffd6a9bf86ac05bcb7b515767eb725b90e1cd643343bc2b2cc8b2c02c",
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "original_path": "evidence/governance-send-once-r3-20261009/runtime/outbound_budget_20261005.py",
+      "original_commit": "3180ea0271d2e0da09874e68abf709e17547bc2a",
+      "original_sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "byte_changed": false
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/peak_send_once.py",
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+      "original_path": null,
+      "original_commit": null,
+      "original_sha256": null,
+      "byte_changed": true
+    },
+    {
+      "path": "evidence/governance-send-once-r4-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 3393,
+      "sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "original_path": "evidence/governance-send-once-r3-20261009/runtime/sdk_once_policy.py",
+      "original_commit": "3180ea0271d2e0da09874e68abf709e17547bc2a",
+      "original_sha256": "0957ce60e1b9d14bd3e2b03750f92e7f85c96f41d689e7156de6279dc9b182bd",
+      "byte_changed": false
+    }
+  ],
+  "send_activation": {
+    "AMENDED_OWNER_SHA256": null,
+    "REVIEWED_SEND_QUALIFICATION_SHA256": null
+  },
+  "reserved_micro_cny": 2162688,
+  "current_owner_cap_micro_cny": 1600000,
+  "current_owner_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "same_consumption_identity_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "same_runtime_state": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/offpeak-owner-0745",
+  "main_original_commit": "b62d1d86cdd63b70e4ffef3ad41fed0c588a14af",
+  "source_owner_path": "evidence/factory-governance-20261009/OWNER_LIMITED_GOVERNANCE_APPROVAL.json",
+  "sdk_installation_git": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "main_environment_observation": {
+    "source": "current delegation, metadata only; no actual native SDK init",
+    "python_entry": "/opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python",
+    "python_version": "3.11.15",
+    "sqlite": "3.53.1",
+    "openai": "2.24.0",
+    "httpx": "0.28.1",
+    "python_dotenv": "1.2.2"
+  },
+  "pricing_basis": {
+    "source": "previously fixed official peak/context snapshot supplied by Main",
+    "input_peak_cny_per_million": 2,
+    "output_peak_cny_per_million": 8,
+    "input_max": 1048576,
+    "output_max": 8192
+  },
+  "tokenizer_dependency": false,
+  "discount_dependency": false,
+  "server_cancel_dependency": false,
+  "paid_provider_calls": 0,
+  "installed_sdk": "NOT_RUN",
+  "routing": "NOT_EXPOSED",
+  "production_execution": false
+}
