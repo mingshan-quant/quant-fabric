@@ -1,0 +1,61 @@
+{
+  "schema": "qf_fee_recovery_adoption_evidence_v1",
+  "created_utc": "2026-10-09T12:15:14.909050+00:00",
+  "repository_id": 1400728485,
+  "scope": "Zero-provider R4 installed qualification and original ledger recovery; current historical cashflow compatibility counterexample",
+  "Cloud_payload": "00827d557ef57cf37ad2f826065d4d1e164dc808",
+  "Cloud_metadata": "f524e1908ec37463abfc32c47a163a9220cbc5a4",
+  "Cloud_manifest_sha256": "c84d3a6d29968c70f0690a2111ba6fe76cfe2293fa645090dc386c5402718599",
+  "files": [
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/ACTUAL_PARENT_READER.json",
+      "bytes": 609,
+      "sha256": "2476b077446256dc9d95caef9814295f6d7284d1f3e36cdfc769d5cd87c9d50c"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/ACTUAL_PARENT_REPORT_DELTA.json",
+      "bytes": 1213,
+      "sha256": "97b46444129f3153ac9c8c9f85503bbd86373a03f865b4dbd8c3f92763ef65fc"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/CASHFLOW_EXACT_DIFFERENCES.json",
+      "bytes": 4233,
+      "sha256": "505cd2f2195d9576ac7a084b27c6fe42e1ec0c58d84bba9ae0054d7c34c69fdb"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/HUB_R4_ISOLATED_RESULT.json",
+      "bytes": 832,
+      "sha256": "4edd746ff3641f666a96f30d21e573d16de0ba959d3f761b742c9afeafddef0c"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/HUB_R4_ISOLATION_AND_REAL_DECODE.json",
+      "bytes": 805,
+      "sha256": "d567eb91358ffc188a9eec58d225bac4c1cfac549892e09d3107ae3a97f33923"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/HUB_R4_TEST_STDERR.txt",
+      "bytes": 129,
+      "sha256": "6a2059954f65d97d5ee7e212811d127d2142a1a865075fbdd026e0fe6716e989"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/ORIGINAL_JOURNAL_RECOVERY.json",
+      "bytes": 2353,
+      "sha256": "756c73697a3c05aa843702b8234139bb64daf62096a9cc065da91983af364e03"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/reconcile_r4_original.py",
+      "bytes": 5072,
+      "sha256": "12174d76e99171291b2651d364f36dc71c8fb0d502b7df50d57dc7cc588e926f"
+    },
+    {
+      "path": "evidence/fee-recovery-adoption-20261009/verify_fee_r4_installed.py",
+      "bytes": 6470,
+      "sha256": "1f3a1dc131b3cf0008a58c4643109b67f1916879e06853634cbd4ec34705222c"
+    }
+  ],
+  "Provider_new_calls": 0,
+  "research_grant_registered": false,
+  "new_economic_results": 0,
+  "private_wire_or_reasoning_exported": false,
+  "formal_acceptance_signature": false
+}

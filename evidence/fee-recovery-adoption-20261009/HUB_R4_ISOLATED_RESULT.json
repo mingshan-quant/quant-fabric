@@ -1,0 +1,16 @@
+{
+  "schema": "qf_fee_r4_installed_isolated_test_v1",
+  "started_utc": "2026-10-09T12:08:21.161384+00:00",
+  "finished_utc": "2026-10-09T12:08:31.676569+00:00",
+  "seconds": 10.515189162979368,
+  "exit_code": 0,
+  "interpreter": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/python",
+  "manifest_sha256": "c84d3a6d29968c70f0690a2111ba6fe76cfe2293fa645090dc386c5402718599",
+  "R6_mount_definition_sha256": "80f8baa45509dd711dc25a69076b4e90bc99e55e2e0532e2f765c62e26f1735b",
+  "parent_network_namespace": "net:[4026531994]",
+  "production_write": false,
+  "provider_calls": 0,
+  "economic_execution": false,
+  "stdout_sha256": "d567eb91358ffc188a9eec58d225bac4c1cfac549892e09d3107ae3a97f33923",
+  "stderr_sha256": "6a2059954f65d97d5ee7e212811d127d2142a1a865075fbdd026e0fe6716e989"
+}

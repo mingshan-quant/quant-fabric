@@ -1,0 +1,59 @@
+{
+  "Provider_calls": 0,
+  "after": {
+    "actual_charge_micro_cny": null,
+    "busy_stages": [],
+    "ceiling_micro_cny": 85800000,
+    "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "consumed_stages": [
+      "governance",
+      "governance-repair-02"
+    ],
+    "grant_effective": false,
+    "remaining_micro_cny": 81409088,
+    "reserved_or_committed_risk_micro_cny": 4390912,
+    "schema": "qf_shared_task_budget_status_v1",
+    "unknown_not_refunded": true,
+    "unknown_provider_stages": [
+      "governance"
+    ]
+  },
+  "before": {
+    "actual_charge_micro_cny": null,
+    "busy_stages": [],
+    "ceiling_micro_cny": 85800000,
+    "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "consumed_stages": [
+      "governance",
+      "governance-repair-02"
+    ],
+    "grant_effective": false,
+    "remaining_micro_cny": 81409088,
+    "reserved_or_committed_risk_micro_cny": 4390912,
+    "schema": "qf_shared_task_budget_status_v1",
+    "unknown_not_refunded": true,
+    "unknown_provider_stages": [
+      "governance",
+      "governance-repair-02"
+    ]
+  },
+  "final_row_count": 18,
+  "first_replayed": false,
+  "formal_research_acceptance": false,
+  "journal_head_sha256": "5cd70d8a963b61307a067fbebd7a59d7021c599175c87a0fd6922e56d2084b7b",
+  "manifest_sha256": "c84d3a6d29968c70f0690a2111ba6fe76cfe2293fa645090dc386c5402718599",
+  "new_resource_grant": false,
+  "observed_utc": "2026-10-09T12:10:11.504489+00:00",
+  "old_response_files_unchanged": {
+    "execution-native-result.private.json": "602f9c1983bc745ea2fb2f68db488388ccec1c33101065650b7e98d2fa10bb29",
+    "execution-terminal-cap100.json": "6fcf6fda5a022a68e2fe47d19f42647b6867372f78046b96f9e77c93711d8862",
+    "physical-send-reservation.json": "4be51beeafc89054ac7c1f97aa8b73c7c86a6994986048600c48e604f7416fd3",
+    "provider-observation.json": "e313f337f4296d364cddc53f4c373ae7bd4a5673e442483febe7a2625101d4d3",
+    "provider-response.private": "32c1005d0548bcd5d1899219870e3d2c98319f3233ec5a72fd15e9c2f108801c"
+  },
+  "original_row_count": 17,
+  "recovery_row_sha256": "5cd70d8a963b61307a067fbebd7a59d7021c599175c87a0fd6922e56d2084b7b",
+  "replay_replayed": true,
+  "review_sha256": "ab4738d4820c7f18938b538b0b4cb9aa0691883c93fb3a2668d9df3ea49c9643",
+  "schema": "qf_r4_original_journal_recovery_adoption_v1"
+}
