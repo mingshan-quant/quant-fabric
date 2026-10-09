@@ -1,0 +1,78 @@
+{
+  "marker": "MAIN-166-DSH-R6-20261010-0127",
+  "same_task": true,
+  "main_commit": "db074e8aa9522aa7d8172a261585c0e8a5d71eeb",
+  "main_result": "6875 registration,6877 sole claim,6878 failed D_TEMP/actual_D_temp_absent_no_C_fallback; sampling not reached",
+  "actual_reads": [
+    {
+      "path": "runtime/worker/deepseek_harness_canary.py",
+      "size_bytes": 120105,
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+      "blob": "07a7d0ee61f56692efb0f53501eaa7d23cd7eb9f"
+    },
+    {
+      "path": "evidence/worker166-diagnostic-native-20261010/README.md",
+      "size_bytes": 4873,
+      "sha256": "e6b7e529c4c05e6c68be4d9979568f7fc8c311a8e8e044ef4e26dbfb3a1d2b96",
+      "blob": "4dada8508afcc65569d25423b2ef16c2f898716b"
+    },
+    {
+      "path": "evidence/profile163-native-20261009/SOURCE_DIAGNOSIS.md",
+      "size_bytes": 6168,
+      "sha256": "79cdd46702b63cd43cfbf490cbca14fa5175ae1938fdcaa97e3a72e029e051eb",
+      "blob": "1e4e9f5e385e6a812c534f0ed2b8b7f7e7aca1f7"
+    },
+    {
+      "path": "evidence/material-r1-onsite-20261009/README.md",
+      "size_bytes": 4162,
+      "sha256": "9ad2be43ebaeceb3f1a1c076e05198f6c68436776c0b2f35d88b245194d907e0",
+      "blob": "d41d381c5ed26be4dfcf7d50efd73234e09330a3"
+    }
+  ],
+  "branch": "codex/source24-loader-offline-20261003",
+  "material": {
+    "payload": "280eab26be77f56643cddcb0f228916dac9e7437",
+    "metadata": "38541abe6c2b734828ca95471a80a0ab9f96ab56",
+    "manifest_sha256": "b0142be13392cd6ca17780042a317e48118a1e6399c332359ff41515a24d77e7",
+    "files": 28,
+    "bytes": 512597
+  },
+  "review_r6": {
+    "payload": "5f1bdc73fd90b047c92cc35bc4d80db27f9453fe",
+    "metadata": "ce72d66c8b473eee8d9059db5f6e32e4a30f968e",
+    "manifest_sha256": "fdd1e0d95f78e951ce8e288aa9dac6a06bf0a091239720ad577b8a50e1202d18",
+    "files": 27,
+    "bytes": 679991,
+    "prior_tests": 29,
+    "tests_rerun": false
+  },
+  "publication": "Original supported Git entry, CAS success and all payload/metadata readbacks. Earlier -32603 UNKNOWN retained.",
+  "dsh": {
+    "status": "NO_SAFE_VERSION_COMPATIBILITY_CHANGE_JUSTIFIED_WITH_CURRENT_FIXED_INPUTS",
+    "current_helper_version_gate": "0.1.5-rc.1 in Python, embedded JS and native prepare branch",
+    "current_package": {
+      "bytes": 7333,
+      "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac",
+      "raw_body_supplied": false
+    },
+    "messages_2237_2330": "NO_EXPOSED_TASK_MESSAGE_READ_TOOL; not claimed read",
+    "official_exact_tag_result": "GET refs/tags/0.2.0-rc.2 returned 404 NOT_FOUND; not a permission rejection or proof of installed version",
+    "required_fixed_public_inputs": [
+      "Actual selected package.json raw7333 bytes /0a85203e... or hash-bound name/version/bin/exports/dependency projection",
+      "Selected entry/lib plus dsh-app-boot and dsh-home-paths API source and their actual resolved public dependency closure",
+      "Current project qf_research_profile_guard.mjs and qf_research_profile_pins.json; public headless bundle/profile identity and sanitized composition facts, no credentials/.env"
+    ],
+    "main_D_init_owned_by_Main": true
+  },
+  "remaining": "Main independent R6 qualification/current criteria/role/resource and original consumers; actual DSH installed public source/profile compatibility evidence. No future own signature is a construction prerequisite.",
+  "runtime": {
+    "shell": "AVAILABLE",
+    "python": "3.12.14",
+    "routing": "NOT_EXPOSED"
+  },
+  "new_tasks": 0,
+  "Provider_calls": 0,
+  "production_writes": 0,
+  "economic_execution": 0,
+  "old_UNKNOWN_risk_retained": "4.390912 CNY, same complete-task100 cap"
+}
