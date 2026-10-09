@@ -1,0 +1,22 @@
+{
+  "commit": "70c4dc2ffdf7e1847b7437bf4ae69be0304f8c02",
+  "files": [
+    {
+      "path": "evidence/worker167-native-d-20261010/public-package/qf_research_profile_guard.mjs",
+      "sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e",
+      "size_bytes": 16893
+    },
+    {
+      "path": "evidence/worker167-native-d-20261010/public-package/qf_research_profile_pins.json",
+      "sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7",
+      "size_bytes": 8552
+    },
+    {
+      "path": "evidence/worker167-native-d-20261010/release-manifest.json",
+      "sha256": "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec",
+      "size_bytes": 104408
+    }
+  ],
+  "initial_wrong_release_path": "public-package/release-manifest.json",
+  "initial_result": "404_NOT_FOUND_PATH_CORRECTED_NO_PERMISSION_DENIAL"
+}

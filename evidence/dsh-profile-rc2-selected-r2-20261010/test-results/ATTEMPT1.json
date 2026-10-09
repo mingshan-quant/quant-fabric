@@ -1,0 +1,1 @@
+{"command":"python -B delivery/tests/test_selected_profile.py","native_chunk":"849f63","exit_code":1,"tests":16,"failures":6,"errors":1,"cause":"Restrictive patch filename grammar rejected official cordis.patch.yml; dependent collector assertions consequently failed. Failure retained; corrected exact filename grammar retains parent/path escape rejection."}

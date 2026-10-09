@@ -1,0 +1,47 @@
+{
+  "source_commit": "db074e8aa9522aa7d8172a261585c0e8a5d71eeb",
+  "source_path": "runtime/worker/deepseek_harness_canary.py",
+  "source_sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+  "excerpts": [
+    {
+      "name": "RoutingIdentityError",
+      "original_lines": [
+        561,
+        562
+      ],
+      "sha256": "7d3bb6b39bd4d03505b1f0cc99f235d5250f18e0d8fa6465849a0f20213f025a"
+    },
+    {
+      "name": "_routing_local_path",
+      "original_lines": [
+        565,
+        575
+      ],
+      "sha256": "fe5ed2bcd395b90a757efc67a31ad52776b6124352dc548ec78df3f6d0e8029f"
+    },
+    {
+      "name": "_routing_shim_target",
+      "original_lines": [
+        610,
+        647
+      ],
+      "sha256": "ac2647605b02acdf153a79d24c823715593c318a37a46de8f70aa080570cbb1e"
+    },
+    {
+      "name": "_routing_home_delegate_spec",
+      "original_lines": [
+        726,
+        750
+      ],
+      "sha256": "b7302923852a1ff2282668a47d5c570c727a39229e523db5f95f750baace606e"
+    },
+    {
+      "name": "_routing_launcher_spec",
+      "original_lines": [
+        753,
+        794
+      ],
+      "sha256": "99a10c439d933f100d5226630eff3c0b370c4ae4bbb91d5a1f04676a1daeb8a6"
+    }
+  ]
+}

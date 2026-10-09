@@ -1,0 +1,14 @@
+{
+  "command": [
+    "python",
+    "-I",
+    "-B",
+    "/workspace/dsh-profile-rc2-r2-20261010/delivery/runtime/worker/qf_dsh_rc2_profile_snapshot.py",
+    "--collect-selected-headless"
+  ],
+  "returncode": 2,
+  "stdout": "{\"status\":\"HELD\",\"first_failure\":\"QF_RC2_PRE_COLLECTION_FAILURE\",\"model_calls\":0}\n",
+  "stderr": "",
+  "elapsed_seconds": 0.0963422289933078,
+  "expected": "exit2: Linux fixture host does not claim Windows collection; verifies -I adjacent parser loading"
+}

@@ -1,0 +1,52 @@
+{
+  "schema": "qf_dsh_rc2_source_index_v2",
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
+  "marker": "MAIN-167-RC2-INTEGRATION-20261010-0213",
+  "engineering_baseline": {
+    "R1_payload": "2fceff8458b19cd182184661fbf07b785c27993e",
+    "R1_metadata": "9f79a9e22f6e33feba475bc24f0e384b19b5ecd9",
+    "canary_commit": "db074e8aa9522aa7d8172a261585c0e8a5d71eeb",
+    "worker167_sources": "70c4dc2ffdf7e1847b7437bf4ae69be0304f8c02"
+  },
+  "rules_baseline": {
+    "actual_read": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "historical_repo_rules": "SOP2.16 historical canary baseline preserved, not claimed current"
+  },
+  "runtime": {
+    "shell": "bash",
+    "python": "3.12.14",
+    "node": "24.19.0",
+    "requested_route": "gpt-6.1-sol/high",
+    "actual_route": "NOT_EXPOSED"
+  },
+  "runtime_closure": [
+    {
+      "path": "runtime/worker/qf_dsh_rc2_owner_migration.py",
+      "sha256": "5af2c97479e477d4a0d7872c3bf36223e6f3155289c0433e67c6226cef12fc3a",
+      "size_bytes": 4180
+    },
+    {
+      "path": "runtime/worker/qf_dsh_rc2_profile_snapshot.py",
+      "sha256": "4e82eaa631ebfe1d16b4a99fb21b014acfe62c9f617cf8de933f25925a7de86d",
+      "size_bytes": 16801
+    },
+    {
+      "path": "runtime/worker/qf_dsh_rc2_relay.py",
+      "sha256": "41aab56bb68e059c81a39e8c737bc40e703b4d99d205936fd9ae4c6f0519f8ca",
+      "size_bytes": 6818
+    },
+    {
+      "path": "runtime/worker/qf_dsh_rc2_source_plan.json",
+      "sha256": "c312baf64d913c1ecdfe60f355681b6bee3149ed91c736ce9612b78289fb507c",
+      "size_bytes": 2960
+    }
+  ],
+  "production_execution": false,
+  "model_calls": 0,
+  "windows_execution": "NOT_RUN",
+  "profile_qualified": false,
+  "branch": "codex/source24-loader-offline-20261003"
+}
