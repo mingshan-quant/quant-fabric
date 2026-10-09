@@ -1,0 +1,234 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "task_id": "cost-program-seam-r1-custody-20261009",
+  "engineering_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "namespace": "evidence/cost-program-seam-r1-20261009",
+  "commit": "786acccb4cf7b735d39c4dc265798f57ffeacb62",
+  "tree": "d338af568a558d2b826e1ed05a03f5d9321bee2e",
+  "total_files": 32,
+  "total_bytes": 242529,
+  "files": [
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/HERMES_0216_MIGRATION.json",
+      "size_bytes": 4050,
+      "sha256": "3a1629d8979809383f650cc5b43619644b36bd7f837ffecff9ae3027d3d2a5c7",
+      "blob_id": "a74ca9e027834964c02baa53b29addb57eb10a5a"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/MATERIALIZATION.json",
+      "size_bytes": 22809,
+      "sha256": "079921f88c2943709f01e437b19a75dfb682a14b807983066e73df5ea3856f8d",
+      "blob_id": "86cd0bb187cf6b7fc151b526e9b21ef0a4c2370e"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/MIGRATION.md",
+      "size_bytes": 8746,
+      "sha256": "bd00685bdd2c53e072f77f069b59667b134102394e9d9647605267a739714a92",
+      "blob_id": "bd835cea1aee4cc004bce404c394892cb6b8a993"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/REVIEW_SCOPE.json",
+      "size_bytes": 13593,
+      "sha256": "7e429b83f29d449f64fc90d12a96c964a8dd23ecca12be90b9c587b1f53df4ac",
+      "blob_id": "7d7a635af09201eba03a7bebdb8df77d38ed8b03"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 5417,
+      "sha256": "d92e31485cfb128037245bda6495596b61fcafde9ef79667b990770173269dd2",
+      "blob_id": "cdcd680076cdbb7c99b2ec813456162773b4e6da"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/activation_plan.json",
+      "size_bytes": 9637,
+      "sha256": "69d65b6895c684951ec108d9fc7a1d22c57f606009be30f8d1226aa9b786d57f",
+      "blob_id": "be594de6b30a9a75441ddd008156dd661ad60ce0"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/consumer_migration_scope.json",
+      "size_bytes": 7167,
+      "sha256": "1fb97f0a011d27e7526910e0b5a37d30ddf5a6511b12d4e3e1b3c361607a2696",
+      "blob_id": "64aaaa67ec5947b5db62c81d0ad73fa78c120fe3"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_activation.py",
+      "size_bytes": 12880,
+      "sha256": "f286680779b4ccd3deceb3d9224cc1c8f6d6edf01bd9fbb7909b79fe27b96d38",
+      "blob_id": "516882d1fbb246193edad83db505a1c2ff204f7b"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_binding.json",
+      "size_bytes": 9193,
+      "sha256": "8fb09f40b36a8df583dc6aa01b00bb3f1a7e1cec8ed5572ce48731a9c98d25e4",
+      "blob_id": "174b0a5f24a8b79684b0bf58a54d34bb245ba976"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_entry.py",
+      "size_bytes": 12963,
+      "sha256": "a0dce500769c1de7c137a6b41a89b492332ec72d7185c93cac15f2cd342e0d6c",
+      "blob_id": "e0c98af1e4ade66a2aec8a0ae55f0e0d68425147"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_program_bridge.py",
+      "size_bytes": 5973,
+      "sha256": "7e75c7f998e9c3a5ff709f6a4c3e3577263464fef959ce0f91735b20d3edbebb",
+      "blob_id": "b61b44717ede55839499ab34a9b6d14aaad581ee"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_program_child.py",
+      "size_bytes": 14168,
+      "sha256": "8182146b73769a705beff6192520ecfb4f1cee17912ff18fde946219fc57277d",
+      "blob_id": "ef8149a79d2b1c8df40f56117e43f76598aba7aa"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/QUALIFICATION.json",
+      "size_bytes": 3413,
+      "sha256": "8677e0c7d6b0aeb97e6853ec8f6fbfc1e8ea4f51b7cc5566b666f5e51432d908",
+      "blob_id": "377b2c1eede5071991eac4a6a1ecaa42834c1a66"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/SOURCE_DIFF_FIRST_ERROR.json",
+      "size_bytes": 218,
+      "sha256": "84cfa14da09aabce1aee136bb436f23572d40264da1d487722570e030aef4f0a",
+      "blob_id": "e27ed6db7a0a4210191d0f6066dbd3de15e6478d"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_01.json",
+      "size_bytes": 591,
+      "sha256": "4b9a9ef1f8050a3a86330579ac385f96c724ab49a169327e46a00d8a67cfdcef",
+      "blob_id": "ef59a4dcc13a21f97046e52e12a8951d21e93541"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_01.txt",
+      "size_bytes": 2864,
+      "sha256": "5a27d26bc8ddbd24d6f47318a87143bfd4bd2bf819406269e32cc21e218fd23f",
+      "blob_id": "6d72ffd63d8629a41a53e94bb3d4a0f45876df53"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_02.json",
+      "size_bytes": 658,
+      "sha256": "577f32cdf66791c42868401e85855412b5aa0e598ad64b31b86d06561dac880b",
+      "blob_id": "63f7f7bc2b35195ce3671637a6c962c8947d882f"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_02.txt",
+      "size_bytes": 10427,
+      "sha256": "ba640f87b422631e2ae2088114c4839479ad3175f0f8df630491c0634fe4e702",
+      "blob_id": "a3418ab757f17e4e4c79e298dae17aeb181be963"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_03.json",
+      "size_bytes": 643,
+      "sha256": "03b13eabc8279ee43aa7a0db560e9f67d4cea879b23ba8ae8eed2db5d5b120fa",
+      "blob_id": "5bb557d85051d93b145979889d7e25c84e65e754"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_03.txt",
+      "size_bytes": 3918,
+      "sha256": "d0914d9c16bb32f11f5d92803c856037775b60d371be26ee39436ee63d6c4326",
+      "blob_id": "e9c76e2185369de0aa9dea1b230c17e2059bfa94"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_04.json",
+      "size_bytes": 720,
+      "sha256": "1a79eee0286370ad83f0085657d7b576f221bdcecf2b1b297e184e04605acf9c",
+      "blob_id": "d0dc6f23342613e4c1e985f6c008b24251cd5aef"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_04.txt",
+      "size_bytes": 4109,
+      "sha256": "73a6fbde23d940bb8d6fc841dfe8f8688f5a367400906e04b9c1c7ebd5b3fe6c",
+      "blob_id": "b1b3ca406844c796a1c04b27422488a3dc59a53e"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_05.json",
+      "size_bytes": 778,
+      "sha256": "09abfc2ebd57ceff1bfb0826377554bf7f07500f2cb7d31d06de5bcae49325ab",
+      "blob_id": "07ae5635fff25d3502f7862bf3041719deb1e18a"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_05.txt",
+      "size_bytes": 4109,
+      "sha256": "1ba496c351a013fe0a3f53c3903911aa2c7d010a62088db2162bd667dcdebce8",
+      "blob_id": "c44bc9f53393964e83331e698fa1db80bf4dac04"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/controller_function_pins.json",
+      "size_bytes": 1887,
+      "sha256": "e8c499290351ad90d1c28bfad80184587a53b191445e8f7779b3e7c494a3f8b2",
+      "blob_id": "4916a60d4a98f36286796c1c037c4081711a9d1d"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/hermes_timeouts_216.py",
+      "size_bytes": 2037,
+      "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e",
+      "blob_id": "71b1880c177b33f9dd4f118fc4f01976f5d88233"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/original_program_results.py",
+      "size_bytes": 1984,
+      "sha256": "1699955238dc300e810a2b340831c4f015d333de17d4b7c3282bc6ee06fdc7e5",
+      "blob_id": "dd9e1d10b588813aa1ca8ed33341da99b7c3780b"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/stream_timeouts_216.py",
+      "size_bytes": 1324,
+      "sha256": "d3534dd6170052f26284b0ab6adc041936d7f14b8869981534a086f3f7237d38",
+      "blob_id": "8b212d4405bca92d3214264d9fd5b467cc504a5f"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/owner_scope.json",
+      "size_bytes": 283,
+      "sha256": "1c980bcc8b2a3e1cfdcadc688e4cda1e8c1f2dd1e05c5f013f23976dd634b3f0",
+      "blob_id": "47c5450b4f1bd7a4b5945982632c8a0a8c9fefaa"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/program_owner_scope.json",
+      "size_bytes": 289,
+      "sha256": "94853eb2d4ea743a63c6a97e6c82ad0b50da8f4d57a946445d6fe34e4dfa0cd8",
+      "blob_id": "34749cd634a40f512e90faee2129036d85a547ad"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/research_program_controller.py",
+      "size_bytes": 54504,
+      "sha256": "a6b7d002ea991e9d23a73e94aa40e6fe3c860e88b8782f3f65990af26dc96871",
+      "blob_id": "0a677fce59682ba38f7201efa0c2007700996531"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/tests/test_program_receiving.py",
+      "size_bytes": 21177,
+      "sha256": "aee947d8574b0336f1641a25922da8ed94813d56fbca499473b8899ffdc7c10a",
+      "blob_id": "44824566af89d92c96cec5cd4fa34d0f20eaeb1b"
+    }
+  ],
+  "production_execution": false,
+  "provider_calls": 0,
+  "financial_status": "HELD",
+  "formal_acceptance": "NOT_ACCEPTED",
+  "tests": {
+    "targeted": 24,
+    "exit_code": 0,
+    "runtime": "Python 3.12.14",
+    "original_failures_preserved": true
+  },
+  "actual_model_routing": "NOT_EXPOSED",
+  "remaining": [
+    "Independent technical review and real Root/Registry/Hermes acceptance of affected namespace/entry/owner scopes",
+    "Qualified create-only R4 staging adapter; frozen R3 installer target is not reusable as R4",
+    "Onsite protected activation/CAS/rollback and real serialized observer adoption",
+    "First lawful program/task/result; no new economic allocation authorized"
+  ],
+  "sdk_status": {
+    "supported_fee_pin": "0.21.5/f97608f",
+    "main_reported_current": "0.21.5/f97608f restored; 0.21.6 not promoted",
+    "source_only_0216_diff": "HERMES_0216_MIGRATION.json"
+  },
+  "metadata_excluded": [
+    "manifest.json",
+    "REMOTE_READBACK.json"
+  ]
+}

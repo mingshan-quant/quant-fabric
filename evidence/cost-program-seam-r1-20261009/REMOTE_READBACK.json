@@ -1,0 +1,170 @@
+{
+  "schema": "qf_remote_payload_readback_v1",
+  "commit": "786acccb4cf7b735d39c4dc265798f57ffeacb62",
+  "tree": "d338af568a558d2b826e1ed05a03f5d9321bee2e",
+  "matched_files": 32,
+  "total_bytes": 242529,
+  "files": [
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/HERMES_0216_MIGRATION.json",
+      "match": true,
+      "blob": "a74ca9e027834964c02baa53b29addb57eb10a5a"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/MATERIALIZATION.json",
+      "match": true,
+      "blob": "86cd0bb187cf6b7fc151b526e9b21ef0a4c2370e"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/MIGRATION.md",
+      "match": true,
+      "blob": "bd835cea1aee4cc004bce404c394892cb6b8a993"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/REVIEW_SCOPE.json",
+      "match": true,
+      "blob": "7d7a635af09201eba03a7bebdb8df77d38ed8b03"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/SOURCE_INDEX.json",
+      "match": true,
+      "blob": "cdcd680076cdbb7c99b2ec813456162773b4e6da"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/activation_plan.json",
+      "match": true,
+      "blob": "be594de6b30a9a75441ddd008156dd661ad60ce0"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/consumer_migration_scope.json",
+      "match": true,
+      "blob": "64aaaa67ec5947b5db62c81d0ad73fa78c120fe3"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_activation.py",
+      "match": true,
+      "blob": "516882d1fbb246193edad83db505a1c2ff204f7b"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_binding.json",
+      "match": true,
+      "blob": "174b0a5f24a8b79684b0bf58a54d34bb245ba976"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_entry.py",
+      "match": true,
+      "blob": "e0c98af1e4ade66a2aec8a0ae55f0e0d68425147"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_program_bridge.py",
+      "match": true,
+      "blob": "b61b44717ede55839499ab34a9b6d14aaad581ee"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/cost_program_child.py",
+      "match": true,
+      "blob": "ef8149a79d2b1c8df40f56117e43f76598aba7aa"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/QUALIFICATION.json",
+      "match": true,
+      "blob": "377b2c1eede5071991eac4a6a1ecaa42834c1a66"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/SOURCE_DIFF_FIRST_ERROR.json",
+      "match": true,
+      "blob": "e27ed6db7a0a4210191d0f6066dbd3de15e6478d"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_01.json",
+      "match": true,
+      "blob": "ef59a4dcc13a21f97046e52e12a8951d21e93541"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_01.txt",
+      "match": true,
+      "blob": "6d72ffd63d8629a41a53e94bb3d4a0f45876df53"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_02.json",
+      "match": true,
+      "blob": "63f7f7bc2b35195ce3671637a6c962c8947d882f"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_02.txt",
+      "match": true,
+      "blob": "a3418ab757f17e4e4c79e298dae17aeb181be963"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_03.json",
+      "match": true,
+      "blob": "5bb557d85051d93b145979889d7e25c84e65e754"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_03.txt",
+      "match": true,
+      "blob": "e9c76e2185369de0aa9dea1b230c17e2059bfa94"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_04.json",
+      "match": true,
+      "blob": "d0dc6f23342613e4c1e985f6c008b24251cd5aef"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_04.txt",
+      "match": true,
+      "blob": "b1b3ca406844c796a1c04b27422488a3dc59a53e"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_05.json",
+      "match": true,
+      "blob": "07ae5635fff25d3502f7862bf3041719deb1e18a"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/evidence/TESTS_05.txt",
+      "match": true,
+      "blob": "c44bc9f53393964e83331e698fa1db80bf4dac04"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/controller_function_pins.json",
+      "match": true,
+      "blob": "4916a60d4a98f36286796c1c037c4081711a9d1d"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/hermes_timeouts_216.py",
+      "match": true,
+      "blob": "71b1880c177b33f9dd4f118fc4f01976f5d88233"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/original_program_results.py",
+      "match": true,
+      "blob": "dd9e1d10b588813aa1ca8ed33341da99b7c3780b"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/fixtures/stream_timeouts_216.py",
+      "match": true,
+      "blob": "8b212d4405bca92d3214264d9fd5b467cc504a5f"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/owner_scope.json",
+      "match": true,
+      "blob": "47c5450b4f1bd7a4b5945982632c8a0a8c9fefaa"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/program_owner_scope.json",
+      "match": true,
+      "blob": "34749cd634a40f512e90faee2129036d85a547ad"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/research_program_controller.py",
+      "match": true,
+      "blob": "0a677fce59682ba38f7201efa0c2007700996531"
+    },
+    {
+      "path": "evidence/cost-program-seam-r1-20261009/tests/test_program_receiving.py",
+      "match": true,
+      "blob": "44824566af89d92c96cec5cd4fa34d0f20eaeb1b"
+    }
+  ],
+  "custody_is_acceptance": false
+}
