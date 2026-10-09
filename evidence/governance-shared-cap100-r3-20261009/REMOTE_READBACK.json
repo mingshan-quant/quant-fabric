@@ -1,0 +1,235 @@
+{
+  "schema": "qf_native_github_remote_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "commit": "6cba2701b14159bdae29c21518d94d6e03f49490",
+  "tree": "79dc9ee710d83852642ad9450f1bf6a65f8ce6be",
+  "source": "native github_fetch_file exact commit",
+  "total_files": 22,
+  "total_bytes": 123798,
+  "all_exact": true,
+  "files": [
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/README.md",
+      "size_bytes": 7614,
+      "sha256": "1ed674d3f838546d4bfb145caf7428c47d00b2dc38f5254ec90c6aebd61ac79d",
+      "blob_sha": "f415834925eb837a4973d55a5fc3c76d54f46912",
+      "actual_blob_sha": "f415834925eb837a4973d55a5fc3c76d54f46912",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/RECEIVED.json",
+      "size_bytes": 1397,
+      "sha256": "7f82f2873cc8ecca92bc232eb584ed06ec1375cfb2ed4197d6b89d956361cd35",
+      "blob_sha": "f7bc11e021f3338ae9d9c7a1dbd2351826cc4737",
+      "actual_blob_sha": "f7bc11e021f3338ae9d9c7a1dbd2351826cc4737",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/SOURCE_INDEX.json",
+      "size_bytes": 4851,
+      "sha256": "86488cca0025bbab828671bdbfb5dd73fe73c95aa7eca3cdb25513101e9ddf2c",
+      "blob_sha": "9cbb525978615c352280e1cfb5367470ddf09c36",
+      "actual_blob_sha": "9cbb525978615c352280e1cfb5367470ddf09c36",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/RESULT.json",
+      "size_bytes": 1289,
+      "sha256": "d6152bbbfdf0e30cbe337431be4c1000ff7e83639072230a2230b8faffeca2bc",
+      "blob_sha": "4f2ac823df530e66bbd50f08fd8306f4e48dc199",
+      "actual_blob_sha": "4f2ac823df530e66bbd50f08fd8306f4e48dc199",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/tests-attempt01.stderr.txt",
+      "size_bytes": 2889,
+      "sha256": "08203c2daed8bcda37b54f7186ad57d75aea3254c75124cb26c6268e10881503",
+      "blob_sha": "96862c8f60598ffc8dc60d25cb7216e772d653b6",
+      "actual_blob_sha": "96862c8f60598ffc8dc60d25cb7216e772d653b6",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/tests-attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "actual_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/tests-attempt02.stderr.txt",
+      "size_bytes": 2889,
+      "sha256": "d49837672f01d5357441e2e44cd82fee01a8b1058379b2170d5190ad75274234",
+      "blob_sha": "19c44e0c9ad3454f12c6f942337e466dff2c23de",
+      "actual_blob_sha": "19c44e0c9ad3454f12c6f942337e466dff2c23de",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/tests-attempt02.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "actual_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/tests-attempt03.stderr.txt",
+      "size_bytes": 3507,
+      "sha256": "eaf0b5bef34052f73b5bf6411046e4449a9081ad0e28760c8511bdceb01c0b41",
+      "blob_sha": "5f52beaf438ff7c631a830b87e21891da01326e7",
+      "actual_blob_sha": "5f52beaf438ff7c631a830b87e21891da01326e7",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/evidence/tests-attempt03.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "actual_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/native_governance_shared.py",
+      "size_bytes": 14071,
+      "sha256": "a4ef506ac5fa0fd75fd89d0913196ddccd6b6cb25a1bb4f2767317e88b5fb452",
+      "blob_sha": "0eebbd593aa35a2c080684cf2e3f142f53f306ed",
+      "actual_blob_sha": "0eebbd593aa35a2c080684cf2e3f142f53f306ed",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_sha": "902683c30676af95506e5296a21d97a4a256ba87",
+      "actual_blob_sha": "902683c30676af95506e5296a21d97a4a256ba87",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/repair_contract.py",
+      "size_bytes": 4340,
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "blob_sha": "314472090dcc9a67802fcb126427203e25f1852b",
+      "actual_blob_sha": "314472090dcc9a67802fcb126427203e25f1852b",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 8715,
+      "sha256": "84c2a9a5ac9bd79bae8c9b1b78de63c6caf47fe96ed84c06f2353f779cfdaf2b",
+      "blob_sha": "41af702fee3d61ba1300d70df591221e20d5c3de",
+      "actual_blob_sha": "41af702fee3d61ba1300d70df591221e20d5c3de",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/shared_peak_send.py",
+      "size_bytes": 18552,
+      "sha256": "3f09157becab635a085a86286f33318ee6bf52eaac5a50a4ec85329a25c4a9cc",
+      "blob_sha": "23bb7dacd7c166cd5d83046b8f492c279ecc6835",
+      "actual_blob_sha": "23bb7dacd7c166cd5d83046b8f492c279ecc6835",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/task_authority.py",
+      "size_bytes": 7720,
+      "sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "blob_sha": "31d43154e842d287e269c045a3ca16259cbfe174",
+      "actual_blob_sha": "31d43154e842d287e269c045a3ca16259cbfe174",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/runtime/task_ledger.py",
+      "size_bytes": 14290,
+      "sha256": "2a32d2a56c9e7f31c18541a2f2ad0a7c7df0ca2877d21b012316b60c02add2e6",
+      "blob_sha": "19a544f9f314f070d0b0e772932400f2cd10461d",
+      "actual_blob_sha": "19a544f9f314f070d0b0e772932400f2cd10461d",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/tests/SDK_SOURCE_FIXTURES.json",
+      "size_bytes": 627,
+      "sha256": "afd8a6052fb13e8c00d0ba382cf0c08bcfaebd17b846e4cac186110e979427db",
+      "blob_sha": "8c5e1d269931a827d1c6a8649ed2a58c50748138",
+      "actual_blob_sha": "8c5e1d269931a827d1c6a8649ed2a58c50748138",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/tests/_dispatch_nonstreaming_api_request.fixture.txt",
+      "size_bytes": 2387,
+      "sha256": "95be7983164130ad09d528d3801a505d19442be93b870f4c6e3d4248ad5a8707",
+      "blob_sha": "0421d4b7abad19725f240d589f134e4de0647698",
+      "actual_blob_sha": "0421d4b7abad19725f240d589f134e4de0647698",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/tests/_should_stream.fixture.txt",
+      "size_bytes": 923,
+      "sha256": "c7b047176ffa54dd6496e39ef2838a6129499a4a1a86ede7b661a231c6bd649c",
+      "blob_sha": "e2fd9c2555fec659a5495e7a15b3c3781b89454c",
+      "actual_blob_sha": "e2fd9c2555fec659a5495e7a15b3c3781b89454c",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/tests/state_fixture.py",
+      "size_bytes": 4298,
+      "sha256": "24d200717d0ce4d4aef8403ef8272e26a5b1aa880ec473cbe74f64185bca057a",
+      "blob_sha": "ee6133abd80ce10bef6f29bb0416b46a1e51955c",
+      "actual_blob_sha": "ee6133abd80ce10bef6f29bb0416b46a1e51955c",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r3-20261009/tests/test_repair_r3.py",
+      "size_bytes": 16775,
+      "sha256": "3f5a19e852f5f7fe2d2548804047fef20e7db8515b5384d570af99a0801875c8",
+      "blob_sha": "4b65dda5561078cba020d3bdcdcc932617bca74c",
+      "actual_blob_sha": "4b65dda5561078cba020d3bdcdcc932617bca74c",
+      "content_matches": true,
+      "blob_matches": true,
+      "read_status": "fulfilled"
+    }
+  ],
+  "production_execution": false,
+  "acceptance": false
+}
