@@ -1,0 +1,19 @@
+test_absolute_relative_ads_unicode_and_changed_basename_reject (__main__.ArtifactNameTests.test_absolute_relative_ads_unicode_and_changed_basename_reject) ... ok
+test_actual_original_deploy_writes_only_same_bound_fixture_bytes (__main__.ArtifactNameTests.test_actual_original_deploy_writes_only_same_bound_fixture_bytes) ... ok
+test_base64_precedence_and_fallback_sha_are_not_allowed (__main__.ArtifactNameTests.test_base64_precedence_and_fallback_sha_are_not_allowed) ... ok
+test_coordinated_self_rehash_is_not_authority_original_guard_rejects (__main__.ArtifactNameTests.test_coordinated_self_rehash_is_not_authority_original_guard_rejects) ... ok
+test_inline_change_and_wrong_hash_reject (__main__.ArtifactNameTests.test_inline_change_and_wrong_hash_reject) ... ok
+test_live_execution_still_held_and_other_methods_ast_unchanged (__main__.ArtifactNameTests.test_live_execution_still_held_and_other_methods_ast_unchanged) ... ok
+test_original_alias_task_types (__main__.ArtifactNameTests.test_original_alias_task_types) ... ok
+test_original_artifact_identity_and_candidate_bindings_required (__main__.ArtifactNameTests.test_original_artifact_identity_and_candidate_bindings_required) ... ok
+test_original_rejection_and_exact_parent_now_passes (__main__.ArtifactNameTests.test_original_rejection_and_exact_parent_now_passes) ... ok
+test_other_path_runtime_and_scope_gates_unchanged (__main__.ArtifactNameTests.test_other_path_runtime_and_scope_gates_unchanged) ... ok
+test_real_materializer_fixture_payload_but_old_path_overrides_stay_held (__main__.ArtifactNameTests.test_real_materializer_fixture_payload_but_old_path_overrides_stay_held) ... ok
+test_reserved_and_sanitized_class_names_reject (__main__.ArtifactNameTests.test_reserved_and_sanitized_class_names_reject) ... ok
+test_unbound_inline_or_name_cannot_fall_back (__main__.ArtifactNameTests.test_unbound_inline_or_name_cannot_fall_back) ... ok
+test_worker_newline_normalization_cannot_change_accepted_bytes (__main__.ArtifactNameTests.test_worker_newline_normalization_cannot_change_accepted_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.022s
+
+OK

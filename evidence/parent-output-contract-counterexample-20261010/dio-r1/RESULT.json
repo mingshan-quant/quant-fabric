@@ -1,0 +1,43 @@
+{
+  "Cloud_source_changed": false,
+  "D_budget_admission": false,
+  "Hub_calls": 0,
+  "Provider_calls": 0,
+  "Windows_execution": "NOT_TESTED",
+  "author_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "finished_utc": "2026-10-09T20:53:53.855273+00:00",
+  "full_scope_coherence": false,
+  "independent_acceptance": false,
+  "network_calls": 0,
+  "new_identity_fields": [],
+  "next_actor": "Poincare nonauthor review via Main",
+  "original_inputs_unchanged": true,
+  "production_writes": 0,
+  "remaining_native_boundaries": [
+    "original canonical task claim/body",
+    "original artifact manifest hash and identity",
+    "original D reserve and budget gates",
+    "unchanged managed FT execution HOLD"
+  ],
+  "research_dispatched": false,
+  "research_grant": false,
+  "runtime_overlay_files": [
+    "runtime/qf_research_d_io.py"
+  ],
+  "sampling_R2_unchanged": true,
+  "schema": "DIO_artifact_name_r1_author_result_v1",
+  "source": {
+    "path": "storage-dio-artifact-name-r1/runtime/qf_research_d_io.py",
+    "sha256": "f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d",
+    "size_bytes": 25171
+  },
+  "source_scope_qualified": false,
+  "status": "AUTHOR_NARROW_FIX_TESTS_PASS_PENDING_NONAUTHOR_REVIEW",
+  "tests": {
+    "path": "storage-dio-artifact-name-r1/TEST_RESULT.json",
+    "sha256": "c444f4cbc716ee98b09055020e749bb7bccc74a164a7f62c7afec23bf6b4bdc8",
+    "size_bytes": 536
+  },
+  "tests_passed": 14,
+  "tests_run": 14
+}

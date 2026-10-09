@@ -1,0 +1,88 @@
+{
+  "created_utc": "2026-10-09T21:04:30.127395+00:00",
+  "file_count": 16,
+  "files": [
+    {
+      "bytes": 233,
+      "path": "PURE_COUNTEREXAMPLES.json",
+      "sha256": "a2fd27ac5b8420546b63536462c3e1827733e3df59d091b3643dad878e440ec6"
+    },
+    {
+      "bytes": 1240,
+      "path": "PURE_TESTS.log",
+      "sha256": "a2a6164eb2a02ea52cba7585bda9b54c01e68f99f6f493a7349df78a853640f7"
+    },
+    {
+      "bytes": 24793,
+      "path": "REMOTE_CONTRACT.json",
+      "sha256": "d309e3f6c1bdc8564e6ef98dacf569bf601811db0dc872e438c08bb9c1058610"
+    },
+    {
+      "bytes": 2166,
+      "path": "REMOTE_FINISH.json",
+      "sha256": "2a7edf7ef90941e5550ba7423e48169d3e128f235b4ea35bb63d55f8172d97eb"
+    },
+    {
+      "bytes": 233,
+      "path": "REMOTE_READONLY_FAILURE.json",
+      "sha256": "a65b0cde7e4a02d918f859a2eb4c37911bb18e2df43f29d121b98ceed34e58ed"
+    },
+    {
+      "bytes": 62157,
+      "path": "REMOTE_READONLY_R2.json",
+      "sha256": "68a30017d86db26932e560026a712a464b06e114e60c7e4f807089900a36dd75"
+    },
+    {
+      "bytes": 1819,
+      "path": "RESULT.json",
+      "sha256": "4880e6104f852278343ae4025d2fde42316704bd1a2f5af95f10e494baa243f5"
+    },
+    {
+      "bytes": 6735,
+      "path": "RETURN_TO_MAIN_AND_CLOUD.md",
+      "sha256": "272dd840eb8e0f1d03019f0e831736f83e5be47456ecc09476e42975cf5b23fc"
+    },
+    {
+      "bytes": 1027,
+      "path": "collect_contract.py",
+      "sha256": "bc8d8a52e7248ebb6444fa72947c99909ffa715835ebfd1fe3b04cfb44d9ba8d"
+    },
+    {
+      "bytes": 1946,
+      "path": "collect_finish_readonly.py",
+      "sha256": "5076f79a9507e885410b6e13699d57a7bec0a9af957172c58f89a33075d9e280"
+    },
+    {
+      "bytes": 1508,
+      "path": "collect_readonly.py",
+      "sha256": "d971b8897b84feaf3f6138047bc6aae2c77d99f9647fd8e43d83e39e648c2250"
+    },
+    {
+      "bytes": 1959,
+      "path": "collect_readonly_r2.py",
+      "sha256": "9fb3c202eb65b335b48f6a99a5e1e140a654cbcc54a4a10a771b7b9218a27575"
+    },
+    {
+      "bytes": 2502,
+      "path": "freeze_diagnosis.py",
+      "sha256": "1ace672f42d55c2f61a847c2301ec343f7945b4b9494311fbd8869f524678c52"
+    },
+    {
+      "bytes": 7750,
+      "path": "pure_counterexamples.py",
+      "sha256": "f4d038351ac4444848686b3ce753f372d866a4d677c24a4a72a4bcd54d91ea18"
+    },
+    {
+      "bytes": 3402,
+      "path": "remote_contract_probe.py",
+      "sha256": "c6ee150eb35a748654d02eb53e936edcddc68122d24e24c3950c0430bfed49e5"
+    },
+    {
+      "bytes": 4474,
+      "path": "remote_readonly_probe.py",
+      "sha256": "bbfff4bdd3175aa05329ace3c075054a7444ef816dd67ed795c059030828aaec"
+    }
+  ],
+  "schema": "qf_parent_terminal_readonly_diagnosis_v1",
+  "total_bytes": 123944
+}

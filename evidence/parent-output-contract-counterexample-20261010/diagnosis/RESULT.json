@@ -1,0 +1,42 @@
+{
+  "Cloud_source_modified": false,
+  "Main_receipt": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/cost-r7-parent-main-helpers/MAIN_NATIVE_RESULT.json",
+    "sha256": "09d8fe2cb69a455e37bdb814b5ae36ec98539c98ce2dd96580787cdd223eb7b9"
+  },
+  "Provider_calls": 0,
+  "SDK_constructs": 0,
+  "SDK_request_overrides_path_source_verified": true,
+  "actual_charge": null,
+  "decision_can_be_recovered_by_stripping_DSML": false,
+  "final_content_sha256": "2e68f98a2aae8867bcc81a965ed7b4e7c53f02be93f4d0d6718591420d5b11db",
+  "native_original_sha256": "a4d40848089b5f304ca445331ed7226d36ea6dd0e0454ce55f67c70adda631fa",
+  "new_full_SDK_wire_validation_performed": false,
+  "official_sources": [
+    "https://api-docs.deepseek.com/guides/json_mode/",
+    "https://api-docs.deepseek.com/api/create-chat-completion/"
+  ],
+  "old_frozen_artifacts_modified": false,
+  "prompt_specific_causality_proven": false,
+  "provider_content_equals_sdk_final": true,
+  "raw_reasoning_exported": false,
+  "readonly_SSH_calls": 4,
+  "remote_writes": 0,
+  "response_format_present": false,
+  "risk_micro_cny_retained_per_Main": 11075584,
+  "same_stage_retry_permitted": false,
+  "signatures": 0,
+  "status": "MODEL_OUTPUT_CONTRACT_UNMET_NOT_ACCEPTANCE",
+  "structured_tool_calls": 0,
+  "tests": {
+    "Provider_calls": 0,
+    "SDK_constructs": 0,
+    "errors": 0,
+    "failures": 0,
+    "network_calls": 0,
+    "passed": 8,
+    "scope": "Original pure functions plus explicit transport/profile doubles; not full SDK/provider qualification"
+  },
+  "tools_present": false,
+  "wire_sha256": "5453ce5761d1fe2aa8355bf580d37ebfd30d72e0c692109a4c67ccfeeeeb2640"
+}

@@ -1,0 +1,186 @@
+{
+  "schema": "qf_original_cloud_output_contract_handoff_v1",
+  "observed_utc": "2026-10-09T21:06:16.438938+00:00",
+  "files": [
+    {
+      "path": "diagnosis/MANIFEST.json",
+      "bytes": 2676,
+      "sha256": "5b7b7e31f07961ef1aeb9db6b46cdb589738a9e0b3a038680712ffd70c29e8f7",
+      "original_local": "cost-r7-parent-terminal-diagnosis/MANIFEST.json"
+    },
+    {
+      "path": "diagnosis/PURE_COUNTEREXAMPLES.json",
+      "bytes": 233,
+      "sha256": "a2fd27ac5b8420546b63536462c3e1827733e3df59d091b3643dad878e440ec6",
+      "original_local": "cost-r7-parent-terminal-diagnosis/PURE_COUNTEREXAMPLES.json"
+    },
+    {
+      "path": "diagnosis/PURE_TESTS.log",
+      "bytes": 1240,
+      "sha256": "a2a6164eb2a02ea52cba7585bda9b54c01e68f99f6f493a7349df78a853640f7",
+      "original_local": "cost-r7-parent-terminal-diagnosis/PURE_TESTS.log"
+    },
+    {
+      "path": "diagnosis/REMOTE_CONTRACT.json",
+      "bytes": 24793,
+      "sha256": "d309e3f6c1bdc8564e6ef98dacf569bf601811db0dc872e438c08bb9c1058610",
+      "original_local": "cost-r7-parent-terminal-diagnosis/REMOTE_CONTRACT.json"
+    },
+    {
+      "path": "diagnosis/REMOTE_FINISH.json",
+      "bytes": 2166,
+      "sha256": "2a7edf7ef90941e5550ba7423e48169d3e128f235b4ea35bb63d55f8172d97eb",
+      "original_local": "cost-r7-parent-terminal-diagnosis/REMOTE_FINISH.json"
+    },
+    {
+      "path": "diagnosis/REMOTE_READONLY_FAILURE.json",
+      "bytes": 233,
+      "sha256": "a65b0cde7e4a02d918f859a2eb4c37911bb18e2df43f29d121b98ceed34e58ed",
+      "original_local": "cost-r7-parent-terminal-diagnosis/REMOTE_READONLY_FAILURE.json"
+    },
+    {
+      "path": "diagnosis/REMOTE_READONLY_R2.json",
+      "bytes": 62157,
+      "sha256": "68a30017d86db26932e560026a712a464b06e114e60c7e4f807089900a36dd75",
+      "original_local": "cost-r7-parent-terminal-diagnosis/REMOTE_READONLY_R2.json"
+    },
+    {
+      "path": "diagnosis/RESULT.json",
+      "bytes": 1819,
+      "sha256": "4880e6104f852278343ae4025d2fde42316704bd1a2f5af95f10e494baa243f5",
+      "original_local": "cost-r7-parent-terminal-diagnosis/RESULT.json"
+    },
+    {
+      "path": "diagnosis/RETURN_TO_MAIN_AND_CLOUD.md",
+      "bytes": 6735,
+      "sha256": "272dd840eb8e0f1d03019f0e831736f83e5be47456ecc09476e42975cf5b23fc",
+      "original_local": "cost-r7-parent-terminal-diagnosis/RETURN_TO_MAIN_AND_CLOUD.md"
+    },
+    {
+      "path": "diagnosis/collect_contract.py",
+      "bytes": 1027,
+      "sha256": "bc8d8a52e7248ebb6444fa72947c99909ffa715835ebfd1fe3b04cfb44d9ba8d",
+      "original_local": "cost-r7-parent-terminal-diagnosis/collect_contract.py"
+    },
+    {
+      "path": "diagnosis/collect_finish_readonly.py",
+      "bytes": 1946,
+      "sha256": "5076f79a9507e885410b6e13699d57a7bec0a9af957172c58f89a33075d9e280",
+      "original_local": "cost-r7-parent-terminal-diagnosis/collect_finish_readonly.py"
+    },
+    {
+      "path": "diagnosis/collect_readonly.py",
+      "bytes": 1508,
+      "sha256": "d971b8897b84feaf3f6138047bc6aae2c77d99f9647fd8e43d83e39e648c2250",
+      "original_local": "cost-r7-parent-terminal-diagnosis/collect_readonly.py"
+    },
+    {
+      "path": "diagnosis/collect_readonly_r2.py",
+      "bytes": 1959,
+      "sha256": "9fb3c202eb65b335b48f6a99a5e1e140a654cbcc54a4a10a771b7b9218a27575",
+      "original_local": "cost-r7-parent-terminal-diagnosis/collect_readonly_r2.py"
+    },
+    {
+      "path": "diagnosis/freeze_diagnosis.py",
+      "bytes": 2502,
+      "sha256": "1ace672f42d55c2f61a847c2301ec343f7945b4b9494311fbd8869f524678c52",
+      "original_local": "cost-r7-parent-terminal-diagnosis/freeze_diagnosis.py"
+    },
+    {
+      "path": "diagnosis/pure_counterexamples.py",
+      "bytes": 7750,
+      "sha256": "f4d038351ac4444848686b3ce753f372d866a4d677c24a4a72a4bcd54d91ea18",
+      "original_local": "cost-r7-parent-terminal-diagnosis/pure_counterexamples.py"
+    },
+    {
+      "path": "diagnosis/remote_contract_probe.py",
+      "bytes": 3402,
+      "sha256": "c6ee150eb35a748654d02eb53e936edcddc68122d24e24c3950c0430bfed49e5",
+      "original_local": "cost-r7-parent-terminal-diagnosis/remote_contract_probe.py"
+    },
+    {
+      "path": "diagnosis/remote_readonly_probe.py",
+      "bytes": 4474,
+      "sha256": "bbfff4bdd3175aa05329ace3c075054a7444ef816dd67ed795c059030828aaec",
+      "original_local": "cost-r7-parent-terminal-diagnosis/remote_readonly_probe.py"
+    },
+    {
+      "path": "dio-r1/MANIFEST.json",
+      "bytes": 1433,
+      "sha256": "54019affd9a1a432e31785c9d4351ca57cae04edbb028756642fe9012f53cf35",
+      "original_local": "storage-dio-artifact-name-r1/MANIFEST.json"
+    },
+    {
+      "path": "dio-r1/INPUTS.json",
+      "bytes": 2967,
+      "sha256": "cb36cfe7dc28c286e6b81ecea6ec9e99f85448958e51b417d97572cce67f0a3a",
+      "original_local": "storage-dio-artifact-name-r1/INPUTS.json"
+    },
+    {
+      "path": "dio-r1/RESULT.json",
+      "bytes": 1454,
+      "sha256": "bf74e40c098216dfdd4f4881cf88efd41be22ce7e0410cbc8336b9e0745f8b70",
+      "original_local": "storage-dio-artifact-name-r1/RESULT.json"
+    },
+    {
+      "path": "dio-r1/RETURN_TO_MAIN.md",
+      "bytes": 4419,
+      "sha256": "1451356878ec797750a3f087eeaffa1f645429cbbaceb8e707345dab1cf4bdaa",
+      "original_local": "storage-dio-artifact-name-r1/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "dio-r1/SOURCE_DELTA.patch",
+      "bytes": 4643,
+      "sha256": "768a54d65ebfaea920625adcc536b340186b403e1864cf27c22b1f4be7bd876b",
+      "original_local": "storage-dio-artifact-name-r1/SOURCE_DELTA.patch"
+    },
+    {
+      "path": "dio-r1/TEST_OUTPUT.txt",
+      "bytes": 2165,
+      "sha256": "f4de4bf3dac975eeeb5159fe0df31c21594c50636eec4594bf12753ece684692",
+      "original_local": "storage-dio-artifact-name-r1/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "dio-r1/TEST_RESULT.json",
+      "bytes": 536,
+      "sha256": "c444f4cbc716ee98b09055020e749bb7bccc74a164a7f62c7afec23bf6b4bdc8",
+      "original_local": "storage-dio-artifact-name-r1/TEST_RESULT.json"
+    },
+    {
+      "path": "dio-r1/runtime/qf_research_d_io.py",
+      "bytes": 25171,
+      "sha256": "f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d",
+      "original_local": "storage-dio-artifact-name-r1/runtime/qf_research_d_io.py"
+    },
+    {
+      "path": "dio-r1/test_artifact_name.py",
+      "bytes": 14018,
+      "sha256": "7bfc063a0c6ff170e12767074dfe545382f56adbd5b3ac3b6503733f814408d4",
+      "original_local": "storage-dio-artifact-name-r1/test_artifact_name.py"
+    },
+    {
+      "path": "dio-review/RESULT.json",
+      "bytes": 3202,
+      "sha256": "cf793362d4d1b5e755f72877821d35784a0c490a314c1d4e02b7c3debbd54a2f",
+      "original_local": "storage-dio-artifact-name-r1-independent-review/RESULT.json"
+    },
+    {
+      "path": "dio-review/REVIEW.txt",
+      "bytes": 7409,
+      "sha256": "26f997d423858c2d37e95646545f810700e41ad48551a8ae067e1511dc361065",
+      "original_local": "storage-dio-artifact-name-r1-independent-review/REVIEW.txt"
+    },
+    {
+      "path": "dio-review/MANIFEST.json",
+      "bytes": 5940,
+      "sha256": "6c759bf77fbfef58edc7195728d28bdcd031a631be29d3bab0b554235e5d822a",
+      "original_local": "storage-dio-artifact-name-r1-independent-review/MANIFEST.json"
+    }
+  ],
+  "total_bytes": 199977,
+  "complete_dependency_runtime": false,
+  "closure_note": "Original Worker and prior test fixtures remain hash-indexed in original work directories; not a Worker release.",
+  "Cloud_source_edits_by_Main": 0,
+  "Provider_calls": 0,
+  "production_admission": false
+}

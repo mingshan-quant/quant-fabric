@@ -1,0 +1,18 @@
+{
+  "Hub_calls": 0,
+  "Provider_calls": 0,
+  "Windows_execution": false,
+  "engine_runs": 0,
+  "errors": 0,
+  "failures": 0,
+  "fixture_strategy_imported": false,
+  "independent_acceptance": false,
+  "network_calls": 0,
+  "original_P2_rejection_reproduced": true,
+  "original_files_unchanged": true,
+  "passed": true,
+  "production_writes": 0,
+  "source_sha256": "f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d",
+  "test_sha256": "7bfc063a0c6ff170e12767074dfe545382f56adbd5b3ac3b6503733f814408d4",
+  "tests_run": 14
+}

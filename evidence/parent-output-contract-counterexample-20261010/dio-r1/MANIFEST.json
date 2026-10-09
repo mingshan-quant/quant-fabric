@@ -1,0 +1,49 @@
+{
+  "excludes_self": true,
+  "file_count": 8,
+  "files": [
+    {
+      "path": "INPUTS.json",
+      "sha256": "cb36cfe7dc28c286e6b81ecea6ec9e99f85448958e51b417d97572cce67f0a3a",
+      "size_bytes": 2967
+    },
+    {
+      "path": "RESULT.json",
+      "sha256": "bf74e40c098216dfdd4f4881cf88efd41be22ce7e0410cbc8336b9e0745f8b70",
+      "size_bytes": 1454
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "sha256": "1451356878ec797750a3f087eeaffa1f645429cbbaceb8e707345dab1cf4bdaa",
+      "size_bytes": 4419
+    },
+    {
+      "path": "SOURCE_DELTA.patch",
+      "sha256": "768a54d65ebfaea920625adcc536b340186b403e1864cf27c22b1f4be7bd876b",
+      "size_bytes": 4643
+    },
+    {
+      "path": "TEST_OUTPUT.txt",
+      "sha256": "f4de4bf3dac975eeeb5159fe0df31c21594c50636eec4594bf12753ece684692",
+      "size_bytes": 2165
+    },
+    {
+      "path": "TEST_RESULT.json",
+      "sha256": "c444f4cbc716ee98b09055020e749bb7bccc74a164a7f62c7afec23bf6b4bdc8",
+      "size_bytes": 536
+    },
+    {
+      "path": "runtime/qf_research_d_io.py",
+      "sha256": "f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d",
+      "size_bytes": 25171
+    },
+    {
+      "path": "test_artifact_name.py",
+      "sha256": "7bfc063a0c6ff170e12767074dfe545382f56adbd5b3ac3b6503733f814408d4",
+      "size_bytes": 14018
+    }
+  ],
+  "independent_acceptance": false,
+  "schema": "DIO_artifact_name_r1_author_freeze_v1",
+  "total_bytes": 55373
+}

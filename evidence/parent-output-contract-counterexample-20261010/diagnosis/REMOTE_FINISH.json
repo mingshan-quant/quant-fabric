@@ -1,0 +1,33 @@
+{
+  "sources": [
+    {
+      "file": "agent/transports/chat_completions.py",
+      "sha256": "63fb637d702c77f924f599df5624be7ff3813b4b2d8d60583330b9f10614d01a",
+      "bytes": 36638,
+      "functions": [
+        {
+          "function": "_finish_kwargs",
+          "first_line": 366,
+          "last_line": 372,
+          "source": "def _finish_kwargs(api_kwargs: dict[str, Any], sanitized: list, params: dict, *, supports_prompt_cache_key: bool) -> dict[str, Any]:\n    \"\"\"Tail shared by both build paths: content-addressed prompt_cache_key, then return.\"\"\"\n    _add_prompt_cache_key(\n        api_kwargs, messages=sanitized, tools=api_kwargs.get(\"tools\"), supports_prompt_cache_key=supports_prompt_cache_key,\n        session_id=params.get(\"session_id\"), cache_scope_id=params.get(\"cache_scope_id\"),\n    )\n    return api_kwargs\n"
+        }
+      ]
+    },
+    {
+      "file": "agent/opencode_affinity.py",
+      "sha256": "db2b7016b84ea433c1df656712ecf50d270755007cee707639c66d092cf916d3",
+      "bytes": 7108,
+      "functions": [
+        {
+          "function": "merge_session_affinity_headers",
+          "first_line": 131,
+          "last_line": 150,
+          "source": "def merge_session_affinity_headers(\n    kwargs: dict[str, Any],\n    provider: Optional[str],\n    base_url: Optional[str],\n    session_id: Optional[str] = None,\n) -> dict[str, Any]:\n    \"\"\"Merge the affinity header(s) into ``kwargs[\"extra_headers\"]`` (in place).\n\n    Existing per-request headers win, so a caller-pinned value is preserved.\n    Targets with neither source configured are left untouched.\n    \"\"\"\n    headers = opencode_session_headers(provider, base_url, session_id)\n    headers.update(custom_provider_session_affinity_headers(base_url, session_id))\n    if headers:\n        existing = kwargs.get(\"extra_headers\")\n        merged = dict(existing) if isinstance(existing, dict) else {}\n        for key, value in headers.items():\n            merged.setdefault(key, value)\n        kwargs[\"extra_headers\"] = merged\n    return kwargs\n"
+        }
+      ]
+    }
+  ],
+  "remote_writes": 0,
+  "Provider_calls": 0,
+  "SDK_constructs": 0
+}

@@ -1,0 +1,115 @@
+DECISION: GO_DIO_ARTIFACT_NAME_R1_WITH_SAMPLING_R2_ENGINEERING_OVERLAYS
+No unresolved finding in this requested single-file artifact-name delta.
+This is permission to accept/combine the exact engineering overlays, not to
+dispatch a historical parent, run FT/DSH, publish a package or issue a grant.
+
+FROZEN INPUT AND ACTUAL COMPOSITION
+Candidate MANIFEST.json SHA256:
+54019affd9a1a432e31785c9d4351ca57cae04edbb028756642fe9012f53cf35
+All 8 listed files / 55373B match (9 files including the manifest).
+DIO runtime/qf_research_d_io.py, 25171B:
+f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d
+Original DIO, 21902B:
+03be966124d65736b7903ca0f2596eb36577890cc3dcdca947d6839aa54288f3
+Sampling R2 manifest:
+0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c
+Actual imported managed_sampling.py, 8273B:
+42d9fff2497571042bc7a7c6660f53e34c085fd88c66428b7f640e6a00467e36
+Base manifest:
+348d1e2ffc9a212eac5145ff6969e66547331c9f635929301f594c0a878b6a2c
+Reused accepted sampling-R2 independent RESULT SHA256:
+3db5625746245d1e9fdeb1cc3be8cd8a3c53b0e415cb58ba772ddfba6120dd54
+Candidate, declared INPUTS, base manifest files, R2 and prior review result were
+hash-checked before/after. Hash/size/mode/mtime did not change. No source edit.
+
+ORIGINAL COUNTEREXAMPLE AND IDENTITY PROVENANCE
+The exact historical parent task is rejected by the original _validate_task
+with task_path_override_forbidden solely because it includes the required
+strategy_file_name. New validation accepts the exact same task without edits.
+The exact materializer fixture's artifact fields also pass; its full task still
+fails because four other runtime/data path overrides remain forbidden. No paths
+were silently removed to describe that fixture as dispatch-qualified.
+
+Producer: research_development_materializer.py:394,420-434 supplies original
+class/name/content/file hash, contract hash and full research_identity. This
+review also checked actual parent-task / parent-contract / market-manifest bytes:
+contract artifact_file/class/content SHA match task; contract raw SHA equals
+strategy_contract_sha256; manifest raw SHA equals the task manifest pin; its
+eight-field identity and identity hash equal the original Worker-derived values.
+See IDENTITY_AND_BOUNDARY_EVIDENCE.json. The strategy was parsed as AST only,
+not imported or executed. The Worker deploy method writes the exact original
+UTF8 bytes into a dedicated local fixture directory, producing no second file.
+
+NEW VALIDATOR AND TRUST BOUNDARY
+DIO:189-234 requires a non-rewritten class and exact class+'.py' basename,
+rejects reserved/control/path/ADS variants, requires existing UTF8 content with
+trailing LF, matching content/artifact/file SHA, candidate/artifact equality,
+two contract hashes and exact eight-field original identity/hash. Base64
+alternatives and fallback sha256 are rejected even when empty or null.
+Only the former blanket ban on strategy_file_name was removed; original
+runtime/path/URL/config/FreqAI exclusions remain. Bound original inline content
+is intentionally accepted; arbitrary/unbound/mismatching inline is rejected.
+
+This helper is consistency prevalidation, not independent provenance or an
+admission verifier. Coordinated payload rehash can pass it; original local owner
+canonical claim/body guard rejects it. Independent coordinated class/name rename
+also passes consistency but is rejected by BOTH original LocalStorageOwner.guard
+and OnDemandStorageOwner.guard as original_claimed_task_body_changed.
+Those gates must not be replaced by a claim that the helper alone is sufficient.
+
+Original Worker _prepare_research_input_artifact:1913-1962 was additionally tested
+as its exact isolated manifest-validation AST prefix against local source bytes:
+real manifest passes; byte modification fails artifact_manifest_hash_mismatch;
+self-rehashed changed research identity fails artifact_research_identity_mismatch.
+No transport ran. This is not a full Worker execution claim. Source inspection
+at Worker:9459-9503 confirms artifact preparation failure returns before layout
+and strategy resolution/deployment. The exact existing gates were not changed.
+
+SAMPLING R2 COMPOSITION AND RETAINED RISKS
+The 14 author tests ran with both real overlays imported, not mocked replacements.
+COMPOSITION.json records actual module paths and SHA. Original owner and live
+classes reference the new DIO class; consumer and live reference the same real
+R2 managed_sampling module. Full-module AST comparison removes only the added
+_validate_strategy_artifact and changed _validate_task, then matches the original
+module exactly. There are no changed budget, checkpoint, sampler or owner methods.
+
+The independent combined context is authentic during the registered-path window
+but whole_scope_coherent=false, admission_issued=false, all_writer_fence_created=false.
+Consumer persistent_bytes remains null. Both original source blockers and injected
+pending/old-reservation-risk blockers survive; context becomes invalid on exit.
+LiveResearchDIO.execution still raises FT_CHILD_ALLOCATED_OUTPUT_BOUND_UNPROVEN
+before yielding. FT and DSH branch holds still declare engine_started=false.
+Prior R2 deadline/risk tests are reused, not rerun wholesale. Its single queued
+writer wait/window budget is not promoted to whole-tick or native-I/O 8 seconds.
+No refund/retry/research budget or all-writer coherence permission is introduced.
+
+TEST RESULTS AND PRESERVED FAILURE
+Local Python 3.13.3, -I -B, Darwin; no dependency installation.
+Author14: 14 passed, zero failures/errors/skips, with original test bytes.
+Independent8 first run: 7 passed + 1 REVIEW FIXTURE ERROR, zero assertions failed.
+Test08 omitted mandatory scope.source and stopped at original_consumer_scope_required
+before exercising its target. review.py and INDEPENDENT8_OUTPUT.txt are unchanged.
+recheck_fixture.py adds ONLY source to that test's fixture using exact method AST.
+The single affected test then passed. Final distinct cases: 14 + 8 passed;
+23 total executions including the retained fixture error. No candidate defect
+was fixed, hidden or excused. See FIXTURE_CORRECTION.json / RECHECK_RESULT.json.
+
+Operational read-only lookup errors (wrong cwd date, guessed absent old-review
+directory/filenames) occurred before corrected reads; none executed a test or
+modified source. They were review navigation errors, not candidate failures.
+
+MAIN NEXT ACTION AND LIMIT
+Main may accept/combine ONLY the pinned new qf_research_d_io.py and already
+accepted R2 managed_sampling.py for controlled engineering integration.
+Do not copy the old base wholesale over newer sampler/USN/head/runner changes.
+This exact two-overlay import tuple is tested; no assembled full/newer Worker
+package, native Windows behavior, actual NTFS deployment or arbitrary future
+writer has been qualified. Native Windows proof is explicitly absent, not made
+a prerequisite for accepting this narrow engineering correction.
+
+FT allocated whole-task output upper bound and all-project-writer closure remain
+UNPROVEN. Do not unblock execution, manufacture budget/fence/claim receipts,
+refund/retry old work, or treat historical parent acceptance as a new research
+grant. No network/Hub/provider/subprocess/engine, signing, Registry or production
+write occurred. Audit hooks denied external operations and out-of-review writes;
+observed prohibited attempts: zero. All review writes are in this directory.

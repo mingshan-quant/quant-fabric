@@ -1,0 +1,9 @@
+{
+  "passed": 8,
+  "failures": 0,
+  "errors": 0,
+  "SDK_constructs": 0,
+  "Provider_calls": 0,
+  "network_calls": 0,
+  "scope": "Original pure functions plus explicit transport/profile doubles; not full SDK/provider qualification"
+}

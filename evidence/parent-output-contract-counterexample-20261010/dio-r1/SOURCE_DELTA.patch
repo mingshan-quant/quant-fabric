@@ -1,0 +1,75 @@
+--- base/runtime/qf_research_d_io.py
++++ overlay/runtime/qf_research_d_io.py
+@@ -186,6 +186,53 @@
+         result["next_original_consumer_boundary_at"] = window["end"]
+         return result
+ 
++    def _validate_strategy_artifact(self, p):
++        # Payload consistency only; original claim/body and manifest checks remain.
++        c.require(not any(key in p for key in (
++            "strategy_file_base64", "strategy_file_content_base64", "sha256")),
++            "strategy_artifact_alternate_payload_forbidden")
++        name, strategy = p.get("strategy_file_name"), p.get("strategy_class")
++        c.require(isinstance(strategy, str) and bool(strategy)
++                  and self.worker._safe_identifier(strategy) == strategy
++                  and p.get("strategy") == strategy
++                  and ("class_name" not in p or p["class_name"] == strategy),
++                  "strategy_artifact_class_changed")
++        c.require(isinstance(name, str) and name == strategy + ".py"
++                  and not PureWindowsPath(name).is_reserved()
++                  and self.worker._safe_strategy_filename(name, strategy) == name,
++                  "strategy_artifact_basename_required")
++        content = p.get("strategy_file_content")
++        c.require(isinstance(content, str) and bool(content) and content.endswith("\n"),
++                  "strategy_artifact_exact_content_required")
++        try:
++            raw = content.encode("utf-8")
++        except UnicodeEncodeError:
++            raise ValueError("strategy_artifact_exact_content_required") from None
++        expected = p.get("strategy_artifact_sha256")
++        c.require(sha256_identity(expected) and p.get("strategy_file_sha256") == expected
++                  and hashlib.sha256(raw).hexdigest() == expected,
++                  "strategy_artifact_content_changed")
++        spec = p.get("research_input_artifact")
++        c.require(isinstance(spec, dict) and spec.get("source_mode") == "hub_prepared_offline"
++                  and all(sha256_identity(spec.get(key)) for key in (
++                      "bundle_sha256", "manifest_sha256", "research_identity_sha256")),
++                  "strategy_artifact_input_identity_required")
++        candidate = p.get("candidate_id")
++        c.require(isinstance(candidate, str) and bool(candidate)
++                  and p.get("strategy_artifact_id") == spec.get("artifact_id") == candidate,
++                  "strategy_artifact_candidate_changed")
++        c.require(all(sha256_identity(p.get(key)) for key in (
++                      "strategy_contract_sha256", "execution_contract_sha256")),
++                  "strategy_artifact_contract_identity_required")
++        identity = self.worker._research_artifact_identity_from_params(p)
++        c.require(set(identity) == {
++                      "candidate_id", "strategy_artifact_sha256", "strategy_contract_sha256",
++                      "execution_contract_sha256", "pair", "pairs", "timeframe", "timerange"}
++                  and spec.get("research_identity") == identity
++                  and hashlib.sha256(self.worker._research_artifact_canonical_json(identity)
++                                     ).hexdigest() == spec["research_identity_sha256"],
++                  "strategy_artifact_research_identity_changed")
++
+     def _validate_task(self, task):
+         p = task["params"]
+         c.require(str(task["task_type"]).lower().replace("-", "_") in TASK_TYPES,
+@@ -198,7 +245,7 @@
+                   != "qf_native_execution_contract_v3", "2026_9_branch_not_covered")
+         # No task override can redirect writes or select a different runtime.
+         forbidden = ("install_path", "venv_path", "user_data_path", "data_path", "logs_path",
+-            "reports_path", "strategy_path", "strategy_file", "strategy_file_name",
++            "reports_path", "strategy_path", "strategy_file",
+             "strategy_file_url", "strategy_url", "freqai_model_path", "freqai_config_path",
+             "config_path_override", "config_override")
+         c.require(not any(p.get(key) for key in forbidden), "task_path_override_forbidden")
+@@ -206,6 +253,9 @@
+                   "freqai_writer_not_covered")
+         c.require(isinstance(p.get("research_input_artifact"), dict)
+                   and p.get("auto_download_missing_data") is False, "offline_artifact_required")
++        if any(key in p for key in ("strategy_file_name", "strategy_file_content",
++                                    "strategy_file_base64", "strategy_file_content_base64")):
++            self._validate_strategy_artifact(p)
+ 
+     @contextmanager
+     def execution(self, task):

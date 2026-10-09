@@ -1,0 +1,6 @@
+{
+  "status": "READONLY_PROBE_FAILED",
+  "returncode": 1,
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stderr_sha256": "207d6e02bdf766d2273be9d0ebce2a841793a6ee73640143166bf68874fe0426"
+}

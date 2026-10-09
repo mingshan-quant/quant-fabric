@@ -1,0 +1,1847 @@
+{
+  "observed_utc": "2026-10-09T20:59:11.376664+00:00",
+  "wire_sha256": "5453ce5761d1fe2aa8355bf580d37ebfd30d72e0c692109a4c67ccfeeeeb2640",
+  "wire_bytes": 253210,
+  "wire_keys": [
+    "max_tokens",
+    "messages",
+    "model",
+    "thinking"
+  ],
+  "wire_controls": {
+    "model": "deepseek-flash",
+    "max_tokens": 16384,
+    "stream": null,
+    "tool_choice": null,
+    "response_format": null,
+    "thinking": {
+      "type": "disabled"
+    },
+    "reasoning_effort": null
+  },
+  "wire_key_presence": {
+    "tools": false,
+    "tool_choice": false,
+    "response_format": false,
+    "stream": false,
+    "reasoning_effort": false
+  },
+  "tool_count": 0,
+  "messages": [
+    {
+      "role": "system",
+      "bytes": 9986,
+      "sha256": "7e6d6fa8d22d8a38c9fef7274c84dee0e3fc72e4d33ea178b03598e410759110",
+      "mentions_execute_code": true,
+      "mentions_DSML": false,
+      "contains_exact_request_prefix": false,
+      "system_behavior_lines_only": [
+        {
+          "line": 1,
+          "text": "You are Hermes Agent, an intelligent AI assistant created by Nous Research. You are helpful, knowledgeable, and direct. You assist users with a wide range of tasks including answering questions, writing and editing code, analyzing information, creative work, and executing actions via your tools. You communicate clearly, admit uncertainty when appro"
+        },
+        {
+          "line": 5,
+          "text": "Verify its SHA-256 against its adjacent manifest before relying on it. This loader reference does not activate a root, grant authority, or replace controlled root, trading, capital, credential, acceptance, or evidence artifacts."
+        },
+        {
+          "line": 7,
+          "text": "You run on Hermes Agent (by Nous Research). When the user needs help with Hermes itself \u2014 configuring, setting up, using, extending, or troubleshooting it \u2014 or when you need to understand your own features, tools, or capabilities, the documentation at https://hermes-agent.nousresearch.com/docs is the authoritative reference and always holds the lat"
+        },
+        {
+          "line": 11,
+          "text": "You are in a plain terminal (CLI). Markdown does NOT render \u2014 asterisks, headers, and fences appear as literal characters, so write plain text (indentation and blank lines are your only layout tools). Files: there is no attachment channel and MEDIA:/path tags are NOT intercepted here (they print as literal text) \u2014 deliver a file by stating its abso"
+        },
+        {
+          "line": 18,
+          "text": "tasks.jsonl\u662f\u65cb\u8f6c\u6c60\u2192\u6709\u754ctail\u8bfb\u4f1a\u4e22\u5386\u53f2\u884c\u3002"
+        },
+        {
+          "line": 20,
+          "text": "V6\u53cc\u8f74\u94c1\u5f8b:\u4ea4\u6613L\u8f74\u4e0e\u5de5\u7a0bF\u8f74\u5206\u79bb\u8ba1\u91cf,\u5de5\u7a0bPASS\u4e0d\u5347L\u3002sealed OOS\u672a\u5230\u671f\u4e0d\u4ea7L6/L7\u3002L\u8f74root pointer\u7f13\u5b58\u65e7\u503c=STALE_READER,level_gate_v2.json=\u65b0\u9c9c\u6743\u5a01,correction append-only\u2192canonical_research_evidence_corrections.jsonl\u3002no_agent cron exec_success\u4e0d\u53ef\u9760\u2192read_file\u9a8c\u8bc1\u4ea7\u7269\u3002"
+        },
+        {
+          "line": 26,
+          "text": "no_agent cron=terminal/execute_code blocked\u65f6\u552f\u4e00\u6267\u884c\u901a\u9053(ZIP+tasks.jsonl);execution_success=false\u5e38\u5047\u9634\u6027\u2192read_file\u9a8c\u8bc1\u4ea7\u7269\u3002daemon(self_operating_daemon.py)=\u8fdb\u7a0b\u7ba1\u7406\u8005\u3002API\u987bsource .env\u5426\u5219401\u3002"
+        },
+        {
+          "line": 28,
+          "text": "\u7269\u7406\u62d3\u6251:Codex\u5728\u660e\u5c71MacBook\u79bb\u7ebf(SSH\u4e3b\u52a8,Hermes\u4e0d\u53ef\u53cd\u5411\u6d3e\u53d1);CodeBuddy\u4ea4\u4e92\u5f0f\u975emachine-callable;DeepSeek\u5728local-01(\u534f\u8baedeepseek_harness_real_research\u5df2\u8bc1;\u4ec54task_type,\u6cbb\u7406/\u653f\u7b56\u5fc5research_contract_invalid\u62d2;\u522b\u540dv4-flash/v4-pro)\u3002Agent\u5728\u67d0\u673a\u5668\u2260\u53ef\u8fdc\u7a0b\u6d3e\u53d1\u3002"
+        },
+        {
+          "line": 38,
+          "text": "Hermes\u672c\u673a=\u81ea\u5305\u542bruntime\u975epip(06_services/hermes/hermes-agent;\u751f\u4ea7v0.21.5/f97608f,\u63a5\u53d7\u672a\u53d1\u751f);\u9ed8\u8ba4\u6a21\u578bdeepseek-flash\u3002\u6838\u6a21\u578b\u8bfbagent.log\u7684model=\u884c\u3002Google\u7eed\u6388\u6743=chat-callback(receiver\u505c\u7528;\u94f8\u94fe\u2192\u672c\u4eba\u56de\u4f20\u2192setup.py\u6362\u7801;\u66f4\u65b0pub-state issued_at\u951a;consumer\u81ea\u52a8\u6062\u590d\u8bfb\u56de)\u3002"
+        },
+        {
+          "line": 40,
+          "text": "Codex Frozen Delivery\u9a8c\u6536=Hub\u526f\u672csha256sum\u72ec\u7acb\u91cd\u7b97+\u5b8c\u6574ID\u7ed1\u5b9a(\u7981\u622a\u65ad);\u4fee\u590dfalse-negative\u540e\u9632dedup\u56de\u5f52\u3002"
+        },
+        {
+          "line": 42,
+          "text": "canonical\u6d88\u8d39=signed acceptance\u5de5\u4ef6(17\u5b57\u6bb5+HMAC-SHA256+P0/P1/P2 snapshot\u572815_hub_acceptance/review_snapshots/),key\u5728canonical_delivery_acceptance.key,\u8dd1canonical_delivery_registry.py\u3002"
+        },
+        {
+          "line": 53,
+          "text": "\u6267\u884c\u8005\u9009\u62e9\u4e0d\u7531\u660e\u5c71\u5b9a(DeepSeek/Codex/CodeBuddy/Hermes)\uff0c\u987b\u7531\u7cfb\u7edf\u6309\u771f\u5b9e\u80fd\u529b+\u53ef\u8fbe\u6027\u81ea\u88c1\uff0c\u4e0d\u5f97\u628a\u9009\u4eba\u95ee\u9898\u63a8\u56deOwner\u3002"
+        },
+        {
+          "line": 55,
+          "text": "\u89d2\u8272\u4e09\u5206\u4e0d\u53ef\u6df7\uff1aResearch Challenger \u2260 Engineering Builder \u2260 Independent Acceptor\u3002Codex=Hub\u5de5\u7a0b\uff1bDeepSeek Harness=\u7814\u7a76\u8fd0\u884c\u65f6(\u975ebuilder)\uff1bCodeBuddy\u4ec5local-01\u672c\u673a\uff1bHermes=\u6cbb\u7406\u5f52\u53e3+\u72ec\u7acb\u9a8c\u6536\uff0c\u6c38\u7981BUILD\u00d7SELF_ACCEPT\u3002Policy Challenge\u2260Engineering Acceptance\u3002"
+        },
+        {
+          "line": 61,
+          "text": "\u56de\u62a5\u53e3\u5f84:\u6bcf\u8f6e\u53ea\u4ea4\u4e00\u4efd\u7ed3\u6784\u5316\u56de\u8bc1(\u63a5\u53d7\u8303\u56f4+\u6d88\u8d39\u51ed\u636e/\u7ecf\u6d4e\u7ed3\u679c/\u4e0b\u4e00\u63a5\u6536\u8005\u4e0e\u786e\u5207\u963b\u585e/Owner\u52a8\u4f5c\u5206\u5165\u53e3\u8f6c\u53d1\u00b7\u8ffd\u52a0\u5ba1\u6279\u00b7\u6551\u63f4\u4e09\u7c7b\u5206\u522b\u8ba1\u6570);\u7981\"\u4e8c\u9009\u4e00\"\u83dc\u5355,\u987b\u7ed9\u4e00\u4e2a\u6709\u7406\u7531\u7684\u9996\u9009;\u552f\u4e00\u6388\u6743\u9a8c\u6536\u5165\u53e3=Owner\u7684QQ\u539f\u751f\u6d88\u606f(\u65e0Codex\u53ef\u8c03\u7528\u5165\u7ad9);\u5916\u90e8\u7b49\u5f85(Google\u6388\u6743/\u5e73\u53f0\u652f\u6301)\u4e0d\u5f97\u5305\u88c5\u6210\u7ecf\u6d4e\u6216\u7b56\u7565\u963b\u585e\u3002"
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "bytes": 234850,
+      "sha256": "2fb52d176183aa123bf1b9f486bee24246d5239a10098d6df21f132f24ec4d11",
+      "mentions_execute_code": false,
+      "mentions_DSML": false,
+      "contains_exact_request_prefix": true,
+      "system_behavior_lines_only": []
+    }
+  ],
+  "final_structure": {
+    "bytes": 2418,
+    "sha256": "2e68f98a2aae8867bcc81a965ed7b4e7c53f02be93f4d0d6718591420d5b11db",
+    "json_valid": false,
+    "mentions_DSML": true,
+    "execute_code_invoke": false,
+    "native_result_sha256": "a4d40848089b5f304ca445331ed7226d36ea6dd0e0454ce55f67c70adda631fa",
+    "final_text_exported": false
+  },
+  "installed_source_slices": [
+    {
+      "file": "run_agent.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/run_agent.py",
+      "bytes": 90983,
+      "sha256": "244da863d3c21591a3b5326dc14c2962d4e31131dda52df628502cd9fcbfea33",
+      "lines": [
+        {
+          "line": 268,
+          "text": "        enabled_toolsets: List[str] = None, disabled_toolsets: List[str] = None,"
+        },
+        {
+          "line": 269,
+          "text": "        save_trajectories: bool = False, verbose_logging: bool = False, quiet_mode: bool = False,"
+        },
+        {
+          "line": 270,
+          "text": "        tool_progress_mode: str = \"all\", ephemeral_system_prompt: str = None,"
+        },
+        {
+          "line": 271,
+          "text": "        log_prefix_chars: int = 100, log_prefix: str = \"\","
+        },
+        {
+          "line": 272,
+          "text": "        providers_allowed: List[str] = None, providers_ignored: List[str] = None, providers_order: List[str] = None,"
+        },
+        {
+          "line": 273,
+          "text": "        provider_sort: str = None, provider_require_parameters: bool = False, provider_data_collection: str = None,"
+        },
+        {
+          "line": 274,
+          "text": "        openrouter_min_coding_score: Optional[float] = None,"
+        },
+        {
+          "line": 275,
+          "text": "        session_id: str = None,"
+        },
+        {
+          "line": 286,
+          "text": "        reaction_callback: Optional[Callable[[str], None]] = None,"
+        },
+        {
+          "line": 287,
+          "text": "        max_tokens: int = None, reasoning_config: Dict[str, Any] = None, service_tier: str = None,"
+        },
+        {
+          "line": 288,
+          "text": "        request_overrides: Dict[str, Any] = None, prefill_messages: List[Dict[str, Any]] = None,"
+        },
+        {
+          "line": 289,
+          "text": "        platform: str = None, user_id: str = None, user_id_alt: str = None, user_name: str = None,"
+        },
+        {
+          "line": 290,
+          "text": "        chat_id: str = None, chat_name: str = None, chat_type: str = None, thread_id: str = None,"
+        },
+        {
+          "line": 291,
+          "text": "        gateway_session_key: str = None,"
+        },
+        {
+          "line": 292,
+          "text": "        skip_context_files: bool = False, load_soul_identity: bool = False,"
+        },
+        {
+          "line": 293,
+          "text": "        skip_memory: bool = False, skip_background_review: bool = False,"
+        },
+        {
+          "line": 294,
+          "text": "        session_db=None, parent_session_id: str = None,"
+        },
+        {
+          "line": 295,
+          "text": "        iteration_budget: \"IterationBudget\" = None, run_budget_seconds: Optional[float] = None,"
+        },
+        {
+          "line": 296,
+          "text": "        fallback_model: Dict[str, Any] = None, credential_pool=None,"
+        },
+        {
+          "line": 297,
+          "text": "        checkpoints_enabled: bool = False, checkpoint_max_snapshots: int = 20,"
+        }
+      ]
+    },
+    {
+      "file": "agent/agent_init.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/agent_init.py",
+      "bytes": 129095,
+      "sha256": "ce93f1d5acd4727d0005b46d7054d8892a55c820be40ebc7f594695f576b4d81",
+      "lines": [
+        {
+          "line": 299,
+          "text": "    if not extra_body:"
+        },
+        {
+          "line": 300,
+          "text": "        return"
+        },
+        {
+          "line": 301,
+          "text": "    overrides = dict(getattr(agent, \"request_overrides\", {}) or {})"
+        },
+        {
+          "line": 302,
+          "text": "    merged_extra_body = dict(extra_body)"
+        },
+        {
+          "line": 303,
+          "text": "    existing_extra_body = overrides.get(\"extra_body\")"
+        },
+        {
+          "line": 304,
+          "text": "    if isinstance(existing_extra_body, dict):"
+        },
+        {
+          "line": 305,
+          "text": "        merged_extra_body.update(existing_extra_body)"
+        },
+        {
+          "line": 306,
+          "text": "    overrides[\"extra_body\"] = merged_extra_body"
+        },
+        {
+          "line": 307,
+          "text": "    agent.request_overrides = overrides"
+        },
+        {
+          "line": 308,
+          "text": ""
+        },
+        {
+          "line": 309,
+          "text": ""
+        },
+        {
+          "line": 310,
+          "text": "def _normalize_run_budget_seconds(value) -> Optional[float]:"
+        },
+        {
+          "line": 311,
+          "text": "    \"\"\"Positive float or None (feature off). ``bool`` rejected: YAML ``true`` \u2192 1s budget.\"\"\""
+        },
+        {
+          "line": 312,
+          "text": "    if value is None or isinstance(value, bool):"
+        },
+        {
+          "line": 1112,
+          "text": "    if agent.save_trajectories:"
+        },
+        {
+          "line": 1113,
+          "text": "        print(\"\ud83d\udcdd Trajectory saving enabled\")"
+        },
+        {
+          "line": 1114,
+          "text": "    if agent.ephemeral_system_prompt:"
+        },
+        {
+          "line": 1115,
+          "text": "        prompt_preview = agent.ephemeral_system_prompt[:60] + \"...\" if len(agent.ephemeral_system_prompt) > 60 else agent.ephemeral_system_prompt"
+        },
+        {
+          "line": 1116,
+          "text": "        print(f\"\ud83d\udd12 Ephemeral system prompt: '{prompt_preview}' (not saved to trajectories)\")"
+        },
+        {
+          "line": 1117,
+          "text": "    if agent._use_prompt_caching:"
+        },
+        {
+          "line": 1118,
+          "text": "        if agent._use_native_cache_layout and agent.provider == \"anthropic\":"
+        },
+        {
+          "line": 1119,
+          "text": "            source = \"native Anthropic\""
+        },
+        {
+          "line": 1120,
+          "text": "        elif agent._use_native_cache_layout:"
+        },
+        {
+          "line": 2230,
+          "text": "        \"api_mode\": agent.api_mode,"
+        },
+        {
+          "line": 2231,
+          "text": "        \"api_key\": getattr(agent, \"api_key\", \"\"),"
+        },
+        {
+          "line": 2232,
+          "text": "        \"request_overrides\": dict(getattr(agent, \"request_overrides\", {}) or {}),"
+        },
+        {
+          "line": 2233,
+          "text": "        \"client_kwargs\": dict(agent._client_kwargs),"
+        },
+        {
+          "line": 2234,
+          "text": "        \"use_prompt_caching\": agent._use_prompt_caching,"
+        },
+        {
+          "line": 2235,
+          "text": "        \"use_native_cache_layout\": agent._use_native_cache_layout,"
+        },
+        {
+          "line": 2236,
+          "text": "        \"reasoning_echo_flag\": getattr(agent, \"_reasoning_echo_flag\", False),"
+        },
+        {
+          "line": 2237,
+          "text": "        # Engine state _try_activate_fallback() overwrites (getattr: plugin engines may lack them)."
+        },
+        {
+          "line": 2254,
+          "text": "    from agent.runtime_cwd import scope_terminal_cwd"
+        },
+        {
+          "line": 2255,
+          "text": "    agent._subdirectory_hints = SubdirectoryHintTracker("
+        },
+        {
+          "line": 2256,
+          "text": "        working_dir=scope_terminal_cwd() or None, enabled=not agent.skip_context_files)"
+        },
+        {
+          "line": 2257,
+          "text": "    _set_defaults(agent, _USAGE_STATE)"
+        },
+        {
+          "line": 2258,
+          "text": ""
+        },
+        {
+          "line": 2259,
+          "text": ""
+        },
+        {
+          "line": 2260,
+          "text": "# Per-session usage accounting."
+        },
+        {
+          "line": 2261,
+          "text": "_USAGE_STATE: Dict[str, Any] = {"
+        },
+        {
+          "line": 2288,
+          "text": "_PASSTHROUGH_PARAMS = ("
+        },
+        {
+          "line": 2289,
+          "text": "    \"model\", \"max_iterations\", \"save_trajectories\", \"verbose_logging\", \"quiet_mode\","
+        },
+        {
+          "line": 2290,
+          "text": "    \"tool_progress_mode\", \"ephemeral_system_prompt\", \"platform\", \"skip_context_files\","
+        },
+        {
+          "line": 2291,
+          "text": "    \"load_soul_identity\", \"pass_session_id\", \"log_prefix_chars\","
+        },
+        {
+          "line": 2292,
+          "text": "    # OpenRouter provider preferences"
+        },
+        {
+          "line": 2293,
+          "text": "    \"providers_allowed\", \"providers_ignored\", \"providers_order\", \"provider_sort\","
+        },
+        {
+          "line": 2294,
+          "text": "    \"provider_require_parameters\", \"provider_data_collection\", \"openrouter_min_coding_score\","
+        },
+        {
+          "line": 2295,
+          "text": "    # Toolset filtering"
+        },
+        {
+          "line": 2296,
+          "text": "    \"enabled_toolsets\", \"disabled_toolsets\","
+        },
+        {
+          "line": 2323,
+          "text": "    enabled_toolsets: List[str] = None, disabled_toolsets: List[str] = None,"
+        },
+        {
+          "line": 2324,
+          "text": "    save_trajectories: bool = False, verbose_logging: bool = False, quiet_mode: bool = False,"
+        },
+        {
+          "line": 2325,
+          "text": "    tool_progress_mode: str = \"all\", ephemeral_system_prompt: str = None,"
+        },
+        {
+          "line": 2326,
+          "text": "    log_prefix_chars: int = 100, log_prefix: str = \"\", providers_allowed: List[str] = None,"
+        },
+        {
+          "line": 2327,
+          "text": "    providers_ignored: List[str] = None, providers_order: List[str] = None,"
+        },
+        {
+          "line": 2328,
+          "text": "    provider_sort: str = None, provider_require_parameters: bool = False,"
+        },
+        {
+          "line": 2329,
+          "text": "    provider_data_collection: str = None, openrouter_min_coding_score: Optional[float] = None,"
+        },
+        {
+          "line": 2330,
+          "text": "    session_id: str = None, tool_progress_callback: callable = None,"
+        },
+        {
+          "line": 2341,
+          "text": "    reaction_callback: Optional[Callable[[str], None]] = None, max_tokens: int = None,"
+        },
+        {
+          "line": 2342,
+          "text": "    reasoning_config: Dict[str, Any] = None, service_tier: str = None,"
+        },
+        {
+          "line": 2343,
+          "text": "    request_overrides: Dict[str, Any] = None, prefill_messages: List[Dict[str, Any]] = None,"
+        },
+        {
+          "line": 2344,
+          "text": "    platform: str = None, user_id: str = None, user_id_alt: str = None, user_name: str = None,"
+        },
+        {
+          "line": 2345,
+          "text": "    chat_id: str = None, chat_name: str = None, chat_type: str = None, thread_id: str = None,"
+        },
+        {
+          "line": 2346,
+          "text": "    gateway_session_key: str = None, skip_context_files: bool = False,"
+        },
+        {
+          "line": 2347,
+          "text": "    load_soul_identity: bool = False, skip_memory: bool = False,"
+        },
+        {
+          "line": 2348,
+          "text": "    skip_background_review: bool = False, session_db=None, parent_session_id: str = None,"
+        },
+        {
+          "line": 2349,
+          "text": "    iteration_budget: \"IterationBudget\" = None, run_budget_seconds: Optional[float] = None,"
+        },
+        {
+          "line": 2350,
+          "text": "    fallback_model: Dict[str, Any] = None, credential_pool=None, checkpoints_enabled: bool = False,"
+        },
+        {
+          "line": 2351,
+          "text": "    checkpoint_max_snapshots: int = 20, checkpoint_max_total_size_mb: int = 500,"
+        },
+        {
+          "line": 2352,
+          "text": "    checkpoint_max_file_size_mb: int = 10, pass_session_id: bool = False,"
+        },
+        {
+          "line": 2405,
+          "text": "    # reasoning_content echo opt-in; switch_model / fallback / restore keep it in sync."
+        },
+        {
+          "line": 2406,
+          "text": "    agent._reasoning_echo_flag = agent._read_reasoning_echo_from_config()"
+        },
+        {
+          "line": 2407,
+          "text": "    agent.request_overrides = dict(request_overrides or {})"
+        },
+        {
+          "line": 2408,
+          "text": "    agent.prefill_messages = prefill_messages or []  # Prefilled conversation turns"
+        },
+        {
+          "line": 2409,
+          "text": "    agent._force_ascii_payload = False"
+        },
+        {
+          "line": 2410,
+          "text": "    # Every (provider, model) that rejected image content this session. build_api_request strips"
+        },
+        {
+          "line": 2411,
+          "text": "    # images from requests to those models only, so history keeps them for any model that can see."
+        },
+        {
+          "line": 2412,
+          "text": "    agent._image_rejecting_models = set()"
+        }
+      ]
+    },
+    {
+      "file": "agent/system_prompt.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/system_prompt.py",
+      "bytes": 47184,
+      "sha256": "650ad693a2b8b163886fc4d15a4921ded391f938bda07d1f7f406219b9c0b75f",
+      "lines": [
+        {
+          "line": 20,
+          "text": "from agent.delegation_context import owned_kanban_task"
+        },
+        {
+          "line": 21,
+          "text": "from agent.prompt_builder import ("
+        },
+        {
+          "line": 22,
+          "text": "    DEFAULT_AGENT_IDENTITY, EXECUTION_GUIDANCE_MODELS, GOOGLE_MODEL_OPERATIONAL_GUIDANCE,"
+        },
+        {
+          "line": 23,
+          "text": "    HERMES_AGENT_HELP_GUIDANCE, HERMES_AGENT_HELP_GUIDANCE_NO_SKILLS, KANBAN_GUIDANCE,"
+        },
+        {
+          "line": 24,
+          "text": "    PARALLEL_TOOL_CALL_GUIDANCE, PLATFORM_HINTS, SESSION_SEARCH_GUIDANCE,"
+        },
+        {
+          "line": 25,
+          "text": "    SKILLS_GUIDANCE, STEER_CHANNEL_NOTE, TASK_COMPLETION_GUIDANCE, TELEGRAM_RICH_MESSAGES_HINT,"
+        },
+        {
+          "line": 26,
+          "text": "    TOOL_USE_ENFORCEMENT_GUIDANCE, TOOL_USE_ENFORCEMENT_MODELS, drain_truncation_warnings,"
+        },
+        {
+          "line": 27,
+          "text": ")"
+        },
+        {
+          "line": 28,
+          "text": "from agent import prompt_builder as _pb"
+        },
+        {
+          "line": 29,
+          "text": "from agent.runtime_cwd import resolve_agent_cwd, resolve_context_cwd"
+        },
+        {
+          "line": 30,
+          "text": "from hermes_constants import get_default_hermes_root, get_hermes_home"
+        },
+        {
+          "line": 31,
+          "text": "from utils import is_truthy_value"
+        },
+        {
+          "line": 322,
+          "text": "    context files (delegate children, curator/review forks, gateway hygiene agents) \u2014 pinned skills are"
+        },
+        {
+          "line": 323,
+          "text": "    operator guidance for the user's session, not payload for every internal fork.\"\"\""
+        },
+        {
+          "line": 324,
+          "text": "    if getattr(agent, \"skip_context_files\", False) or not any("
+        },
+        {
+          "line": 325,
+          "text": "            name in agent.valid_tool_names for name in (\"skills_list\", \"skill_view\", \"skill_manage\")):"
+        },
+        {
+          "line": 326,
+          "text": "        return []"
+        },
+        {
+          "line": 327,
+          "text": "    if not getattr(agent, \"_auto_load_skills_resolved\", False):"
+        },
+        {
+          "line": 328,
+          "text": "        result: Tuple[str, List[str], List[str]] = (\"\", [], [])"
+        },
+        {
+          "line": 329,
+          "text": "        try:"
+        },
+        {
+          "line": 541,
+          "text": ""
+        },
+        {
+          "line": 542,
+          "text": ""
+        },
+        {
+          "line": 543,
+          "text": "def _identity_parts(agent: Any, ctx_len: Optional[int]) -> Tuple[List[str], bool]:"
+        },
+        {
+          "line": 544,
+          "text": "    \"\"\"SOUL.md (primary identity; cron keeps the persona while skipping cwd"
+        },
+        {
+          "line": 545,
+          "text": "    instructions, scoped to the agent's OWN home) or the default identity."
+        },
+        {
+          "line": 546,
+          "text": "    Returns ``(parts, soul_loaded)``.\"\"\""
+        },
+        {
+          "line": 547,
+          "text": "    wants_soul = agent.load_soul_identity or not agent.skip_context_files"
+        },
+        {
+          "line": 548,
+          "text": "    _soul_content = _pb.load_soul_md(ctx_len, home_override=_agent_home(agent)) if wants_soul else None"
+        },
+        {
+          "line": 549,
+          "text": "    return ([_soul_content], True) if _soul_content else ([DEFAULT_AGENT_IDENTITY], False)"
+        },
+        {
+          "line": 550,
+          "text": ""
+        },
+        {
+          "line": 551,
+          "text": ""
+        },
+        {
+          "line": 552,
+          "text": "def _guidance_parts(agent: Any) -> List[str]:"
+        },
+        {
+          "line": 553,
+          "text": "    \"\"\"Universal + tool-aware + model-gated guidance blocks, each gated by its config.yaml key.\"\"\""
+        },
+        {
+          "line": 554,
+          "text": "    parts: List[str] = []"
+        },
+        {
+          "line": 555,
+          "text": "    if agent.valid_tool_names:"
+        },
+        {
+          "line": 556,
+          "text": "        parts += ["
+        },
+        {
+          "line": 557,
+          "text": "            text for flag, text in ("
+        },
+        {
+          "line": 569,
+          "text": "    # model-name substrings.  Execution guidance is an independent gate so"
+        },
+        {
+          "line": 570,
+          "text": "    # DeepSeek/Kimi/Qwen-class models get it even with enforcement off."
+        },
+        {
+          "line": 571,
+          "text": "    if _model_gate(agent._tool_use_enforcement, agent.model, TOOL_USE_ENFORCEMENT_MODELS):"
+        },
+        {
+          "line": 572,
+          "text": "        parts.append(TOOL_USE_ENFORCEMENT_GUIDANCE)"
+        },
+        {
+          "line": 573,
+          "text": "        if any(g in (agent.model or \"\").lower() for g in (\"gemini\", \"gemma\")):"
+        },
+        {
+          "line": 574,
+          "text": "            parts.append(GOOGLE_MODEL_OPERATIONAL_GUIDANCE)"
+        },
+        {
+          "line": 575,
+          "text": "    if _model_gate(getattr(agent, \"_execution_guidance\", \"auto\"), agent.model, EXECUTION_GUIDANCE_MODELS):"
+        },
+        {
+          "line": 576,
+          "text": "        from agent.prompt_builder import execution_guidance_text"
+        },
+        {
+          "line": 577,
+          "text": "        parts.append(execution_guidance_text())"
+        },
+        {
+          "line": 578,
+          "text": "    return parts"
+        },
+        {
+          "line": 579,
+          "text": ""
+        },
+        {
+          "line": 580,
+          "text": ""
+        },
+        {
+          "line": 712,
+          "text": "    IS the user's shell cwd; desktop-pinned launch dirs are treated as the"
+        },
+        {
+          "line": 713,
+          "text": "    fallback they really are so the guard can reject Hermes's bundled AGENTS.md.\"\"\""
+        },
+        {
+          "line": 714,
+          "text": "    if agent.skip_context_files:"
+        },
+        {
+          "line": 715,
+          "text": "        return []"
+        },
+        {
+          "line": 716,
+          "text": "    launch_artifact = getattr(agent, \"_context_cwd_is_launch_artifact\", False)"
+        },
+        {
+          "line": 717,
+          "text": "    return [_pb.build_context_files_prompt("
+        },
+        {
+          "line": 718,
+          "text": "        cwd=None if launch_artifact else resolve_context_cwd(), skip_soul=soul_loaded, context_length=ctx_len,"
+        },
+        {
+          "line": 719,
+          "text": "        allow_install_tree_fallback=agent.platform in (\"cli\", \"tui\"), home_override=_agent_home(agent))]"
+        },
+        {
+          "line": 725,
+          "text": ""
+        },
+        {
+          "line": 726,
+          "text": ""
+        },
+        {
+          "line": 727,
+          "text": "def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) -> Dict[str, str]:"
+        },
+        {
+          "line": 728,
+          "text": "    \"\"\"Assemble the system prompt as three ordered cache tiers: ``stable`` (identity,"
+        },
+        {
+          "line": 729,
+          "text": "    guidance and the coding brief), ``context`` (caller ``system_message``, project"
+        },
+        {
+          "line": 730,
+          "text": "    context files, workspace snapshot and remaining workspace guidance) and"
+        },
+        {
+          "line": 731,
+          "text": "    ``volatile`` (skills index, memory, user profile, external memory block,"
+        },
+        {
+          "line": 732,
+          "text": "    timestamp line, runtime environment hints).  Worktree-dependent blocks follow project context so a"
+        },
+        {
+          "line": 761,
+          "text": "    # \u2500\u2500 Context tier (project/worktree-dependent, may change between sessions) \u2500\u2500"
+        },
+        {
+          "line": 762,
+          "text": "    context_parts: List[str] = []"
+        },
+        {
+          "line": 763,
+          "text": "    # ephemeral_system_prompt is injected at API-call time only, never cached."
+        },
+        {
+          "line": 764,
+          "text": "    if system_message is not None:"
+        },
+        {
+          "line": 765,
+          "text": "        context_parts.append(system_message)"
+        },
+        {
+          "line": 766,
+          "text": "    context_parts.extend(_context_files_part(agent, _ctx_len, _soul_loaded))"
+        },
+        {
+          "line": 767,
+          "text": "    if coding_workspace_parts:"
+        },
+        {
+          "line": 768,
+          "text": "        context_parts.extend([*coding_workspace_parts, *coding_trailing_parts, *post_workspace_parts])"
+        },
+        {
+          "line": 788,
+          "text": ""
+        },
+        {
+          "line": 789,
+          "text": ""
+        },
+        {
+          "line": 790,
+          "text": "def build_system_prompt(agent: Any, system_message: Optional[str] = None) -> str:"
+        },
+        {
+          "line": 791,
+          "text": "    \"\"\"Assemble the full prompt; cached on ``agent._cached_system_prompt`` and"
+        },
+        {
+          "line": 792,
+          "text": "    only rebuilt after compression.  Tiers are ordered stable -> context ->"
+        },
+        {
+          "line": 793,
+          "text": "    volatile so implicit longest-prefix caches keep the unchanged scaffold.\"\"\""
+        },
+        {
+          "line": 794,
+          "text": "    parts = build_system_prompt_parts(agent, system_message=system_message)"
+        },
+        {
+          "line": 795,
+          "text": "    agent._cached_system_prompt_static = parts[\"stable\"]"
+        },
+        {
+          "line": 821,
+          "text": ""
+        },
+        {
+          "line": 822,
+          "text": ""
+        },
+        {
+          "line": 823,
+          "text": "def reconstruct_static_prefix(agent: Any, system_message: Optional[str] = None, *, log_label: str = \"restore\") -> None:"
+        },
+        {
+          "line": 824,
+          "text": "    \"\"\"Reconstruct ``_cached_system_prompt_static`` for a stored prompt."
+        },
+        {
+          "line": 825,
+          "text": "    Only the full prompt is persisted, so restore / keep-prompt compression /"
+        },
+        {
+          "line": 826,
+          "text": "    mid-turn failover to a cache-on provider must rebuild the stable tier to"
+        },
+        {
+          "line": 827,
+          "text": "    regain the ``[static, volatile]`` layout.  The rebuilt tier is used ONLY"
+        },
+        {
+          "line": 828,
+          "text": "    when the stored prompt literally starts with it; otherwise static stays"
+        },
+        {
+          "line": 871,
+          "text": ""
+        },
+        {
+          "line": 872,
+          "text": "_PLUGIN_COMPAT_LAZY = {"
+        },
+        {
+          "line": 873,
+          "text": "    'OPENAI_MODEL_EXECUTION_GUIDANCE': ('agent.prompt_builder', 'OPENAI_MODEL_EXECUTION_GUIDANCE'),"
+        },
+        {
+          "line": 874,
+          "text": "}"
+        },
+        {
+          "line": 875,
+          "text": ""
+        },
+        {
+          "line": 876,
+          "text": ""
+        },
+        {
+          "line": 877,
+          "text": "def __getattr__(name):  # PEP 562 \u2014 lazy so no import cycles"
+        },
+        {
+          "line": 878,
+          "text": "    target = _PLUGIN_COMPAT_LAZY.get(name)"
+        }
+      ]
+    },
+    {
+      "file": "agent/prompt_builder.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/prompt_builder.py",
+      "bytes": 108143,
+      "sha256": "64bc77a26641754b8c5ca76fc876687d3c9e81aad7816c2e76ce251a41121526",
+      "lines": [
+        {
+          "line": 343,
+          "text": ")"
+        },
+        {
+          "line": 344,
+          "text": ""
+        },
+        {
+          "line": 345,
+          "text": "TOOL_USE_ENFORCEMENT_GUIDANCE = ("
+        },
+        {
+          "line": 346,
+          "text": "    \"# Tool-use enforcement\\n\""
+        },
+        {
+          "line": 347,
+          "text": "    \"You MUST use your tools to take action \u2014 do not describe what you would do or plan to do without actually doing \""
+        },
+        {
+          "line": 348,
+          "text": "    \"it. When you say you will perform an action (e.g. 'I will run the tests', 'Let me check the file', 'I will create \""
+        },
+        {
+          "line": 349,
+          "text": "    \"the project'), you MUST immediately make the corresponding tool call in the same response. Never end your turn \""
+        },
+        {
+          "line": 350,
+          "text": "    \"with a promise of future action \u2014 execute it now.\\n\""
+        },
+        {
+          "line": 357,
+          "text": "# \"muse\" = Meta Muse Spark: on defaults it answers in prose with 0 tool calls and the turn closes on"
+        },
+        {
+          "line": 358,
+          "text": "# finish_reason=stop (#96550)."
+        },
+        {
+          "line": 359,
+          "text": "TOOL_USE_ENFORCEMENT_MODELS = (\"gpt\", \"codex\", \"gemini\", \"gemma\", \"grok\", \"glm\", \"qwen\", \"deepseek\", \"muse\")"
+        },
+        {
+          "line": 360,
+          "text": ""
+        },
+        {
+          "line": 361,
+          "text": "# Models that receive OPENAI_MODEL_EXECUTION_GUIDANCE when agent.execution_guidance is \"auto\" (agentic-eval"
+        },
+        {
+          "line": 362,
+          "text": "# traces showed the same failure modes; Muse Spark stops after a chat-only turn on defaults). Gemini/Gemma get"
+        },
+        {
+          "line": 363,
+          "text": "# GOOGLE_MODEL_OPERATIONAL_GUIDANCE instead; Claude does not exhibit these modes. Any model can opt in via"
+        },
+        {
+          "line": 364,
+          "text": "# config.yaml (`true` or a substring list)."
+        },
+        {
+          "line": 365,
+          "text": "# Model name substrings whose sessions receive OPENAI_MODEL_EXECUTION_GUIDANCE (execution discipline: tool"
+        },
+        {
+          "line": 366,
+          "text": "# persistence, mandatory tool use for arithmetic, external-write read-back, count reconciliation, literal"
+        },
+        {
+          "line": 367,
+          "text": "# preservation, verification-gated completion) when agent.execution_guidance is \"auto\". gpt/codex/grok are"
+        },
+        {
+          "line": 368,
+          "text": "# the historical set; deepseek/kimi/qwen/glm/minimax/ mimo/mistral were added after Composio agentic-eval"
+        },
+        {
+          "line": 369,
+          "text": "# traces showed the same failure modes on those families (financial math in prose, no read-back after"
+        },
+        {
+          "line": 370,
+          "text": "# external writes, identifier \"repair\", completeness claims despite count mismatches). GLM's"
+        },
+        {
+          "line": 371,
+          "text": "# tool-calls-as-plain-text stall (#53847) and MiMo (#41874) are covered here too. Gemini/Gemma are excluded"
+        },
+        {
+          "line": 372,
+          "text": "# \u2014 they get the more specific GOOGLE_MODEL_OPERATIONAL_GUIDANCE block instead."
+        },
+        {
+          "line": 373,
+          "text": "EXECUTION_GUIDANCE_MODELS = ("
+        },
+        {
+          "line": 374,
+          "text": "    \"gpt\", \"codex\", \"grok\","
+        },
+        {
+          "line": 375,
+          "text": "    \"deepseek\", \"kimi\", \"qwen\", \"glm\", \"minimax\", \"mimo\", \"mistral\", \"muse\","
+        },
+        {
+          "line": 376,
+          "text": ")"
+        },
+        {
+          "line": 377,
+          "text": ""
+        },
+        {
+          "line": 378,
+          "text": "# Universal \"finish the job\" guidance (ALL models): don't stop after a stub, never"
+        },
+        {
+          "line": 428,
+          "text": "# \"repairing\" malformed identifiers, and claiming completeness despite count mismatches \u2014 exactly the"
+        },
+        {
+          "line": 429,
+          "text": "# failure modes this block targets."
+        },
+        {
+          "line": 430,
+          "text": "OPENAI_MODEL_EXECUTION_GUIDANCE = ("
+        },
+        {
+          "line": 431,
+          "text": "    \"# Execution discipline\\n\""
+        },
+        {
+          "line": 432,
+          "text": "    \"<tool_persistence>\\n\""
+        },
+        {
+          "line": 433,
+          "text": "    \"- Use tools whenever they improve correctness, completeness, or grounding.\\n\""
+        },
+        {
+          "line": 434,
+          "text": "    \"- Do not stop early when another tool call would materially improve the result.\\n\""
+        },
+        {
+          "line": 435,
+          "text": "    \"- If a tool returns empty, partial, or suspiciously narrow results, retry with a broader or different query or \""
+        },
+        {
+          "line": 439,
+          "text": "    \"<mandatory_tool_use>\\n\""
+        },
+        {
+          "line": 440,
+          "text": "    \"NEVER answer these from memory or mental computation \u2014 ALWAYS use a tool:\\n\""
+        },
+        {
+          "line": 441,
+          "text": "    \"- Arithmetic, math, calculations \u2192 use terminal or execute_code\\n\""
+        },
+        {
+          "line": 442,
+          "text": "    \"- Hashes, encodings, checksums \u2192 use terminal (e.g. sha256sum, base64)\\n\""
+        },
+        {
+          "line": 443,
+          "text": "    \"- Current time, date, timezone \u2192 use terminal (e.g. date)\\n\""
+        },
+        {
+          "line": 444,
+          "text": "    \"- System state: OS, CPU, memory, disk, ports, processes \u2192 use terminal\\n\""
+        },
+        {
+          "line": 445,
+          "text": "    \"- File contents, sizes, line counts \u2192 use read_file, search_files, or terminal\\n\""
+        },
+        {
+          "line": 446,
+          "text": "    \"- Git history, branches, diffs \u2192 use terminal\\n\""
+        },
+        {
+          "line": 496,
+          "text": ""
+        },
+        {
+          "line": 497,
+          "text": "def execution_guidance_text() -> str:"
+        },
+        {
+          "line": 498,
+          "text": "    \"\"\"OPENAI_MODEL_EXECUTION_GUIDANCE as injected into the system prompt."
+        },
+        {
+          "line": 499,
+          "text": ""
+        },
+        {
+          "line": 500,
+          "text": "    The guidance names no web tool (#39797: a hard \"use web_search\" overrode SOUL.md and dangled in Blank Slate),"
+        },
+        {
+          "line": 501,
+          "text": "    so the text is toolset-neutral and needs no per-session filtering."
+        },
+        {
+          "line": 502,
+          "text": "    \"\"\""
+        },
+        {
+          "line": 503,
+          "text": "    return OPENAI_MODEL_EXECUTION_GUIDANCE"
+        },
+        {
+          "line": 504,
+          "text": ""
+        },
+        {
+          "line": 505,
+          "text": ""
+        },
+        {
+          "line": 506,
+          "text": "# Gemini/Gemma-specific operational guidance, adapted from OpenCode's gemini.txt."
+        },
+        {
+          "line": 507,
+          "text": "# Injected alongside TOOL_USE_ENFORCEMENT_GUIDANCE when the model is Gemini or Gemma."
+        },
+        {
+          "line": 508,
+          "text": "GOOGLE_MODEL_OPERATIONAL_GUIDANCE = ("
+        },
+        {
+          "line": 509,
+          "text": "    \"# Google model operational directives\\n\""
+        },
+        {
+          "line": 510,
+          "text": "    \"Follow these operational rules strictly:\\n\""
+        },
+        {
+          "line": 511,
+          "text": "    \"- **Absolute paths:** Always construct and use absolute file paths for all \""
+        },
+        {
+          "line": 512,
+          "text": "    \"file system operations. Combine the project root with relative paths.\\n\""
+        }
+      ]
+    },
+    {
+      "file": "agent/chat_completion_helpers.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/chat_completion_helpers.py",
+      "bytes": 209312,
+      "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c",
+      "lines": [
+        {
+          "line": 32,
+          "text": "from agent.chat_completion_stream_monitor import StreamingWaitMonitor"
+        },
+        {
+          "line": 33,
+          "text": "from agent.transports.chat_completions import is_router_timeout_shim, router_timeout_shim_may_follow"
+        },
+        {
+          "line": 34,
+          "text": "from agent.fast_mode import effective_request_overrides"
+        },
+        {
+          "line": 35,
+          "text": "from agent.turn_context import substitute_api_content"
+        },
+        {
+          "line": 36,
+          "text": "from agent.gemini_native_adapter import is_native_gemini_base_url"
+        },
+        {
+          "line": 37,
+          "text": "# Remote endpoints must never be fingerprinted: the probe waterfall is only valid for local/LM-Studio/Ollama"
+        },
+        {
+          "line": 38,
+          "text": "# boxes. Non-Ollama remotes (sglang, vLLM, OpenAI-compat) expose Ollama-compat endpoints that can"
+        },
+        {
+          "line": 39,
+          "text": "# misidentify and, without an api_key, return 401 on every leg (issue #89863)."
+        },
+        {
+          "line": 1345,
+          "text": ""
+        },
+        {
+          "line": 1346,
+          "text": ""
+        },
+        {
+          "line": 1347,
+          "text": "def _build_anthropic_kwargs(agent, api_messages, tools_for_api, reasoning_config, request_overrides):"
+        },
+        {
+          "line": 1348,
+          "text": "    ctx_len = getattr(agent, \"context_compressor\", None)"
+        },
+        {
+          "line": 1349,
+          "text": "    ephemeral_out = _consume_ephemeral_max_output(agent)"
+        },
+        {
+          "line": 1350,
+          "text": "    anthropic_kwargs = agent._get_transport().build_kwargs(model=agent.model,"
+        },
+        {
+          "line": 1351,
+          "text": "        messages=agent._prepare_anthropic_messages_for_api(api_messages), tools=tools_for_api,"
+        },
+        {
+          "line": 1352,
+          "text": "        max_tokens=ephemeral_out if ephemeral_out is not None else agent.max_tokens,"
+        },
+        {
+          "line": 1355,
+          "text": "        context_length=ctx_len.context_length if ctx_len else None,"
+        },
+        {
+          "line": 1356,
+          "text": "        base_url=getattr(agent, \"_anthropic_base_url\", None),"
+        },
+        {
+          "line": 1357,
+          "text": "        fast_mode=request_overrides.get(\"speed\") == \"fast\","
+        },
+        {
+          "line": 1358,
+          "text": "        drop_context_1m_beta=bool(getattr(agent, \"_oauth_1m_beta_disabled\", False)))"
+        },
+        {
+          "line": 1359,
+          "text": "    # Portal reads ``tags`` / ``session_id`` on its Messages route too, but the profile hook"
+        },
+        {
+          "line": 1360,
+          "text": "    # is only consulted by the OpenAI-wire transport \u2014 merge here to keep sticky routing."
+        },
+        {
+          "line": 1361,
+          "text": "    return _merge_nous_portal_messages_extra_body(agent, anthropic_kwargs)"
+        },
+        {
+          "line": 1362,
+          "text": ""
+        },
+        {
+          "line": 1369,
+          "text": ""
+        },
+        {
+          "line": 1370,
+          "text": ""
+        },
+        {
+          "line": 1371,
+          "text": "def _build_codex_kwargs(agent, api_messages, tools_for_api, reasoning_config, request_overrides, cache_scope_id):"
+        },
+        {
+          "line": 1372,
+          "text": "    from agent.codex_responses_adapter import classify_responses_route"
+        },
+        {
+          "line": 1373,
+          "text": "    from agent.native_compaction import native_compaction_context_management"
+        },
+        {
+          "line": 1374,
+          "text": "    is_codex_backend, is_xai_responses, is_github_responses = classify_responses_route(agent)"
+        },
+        {
+          "line": 1375,
+          "text": "    # Native server-side compaction (gpt-5.6 on direct OpenAI / ChatGPT Codex routes"
+        },
+        {
+          "line": 1376,
+          "text": "    # only) \u2014 None on every other route/model, leaving the request unchanged."
+        },
+        {
+          "line": 1395,
+          "text": "        cache_scope_id=cache_scope_id, base_url=agent.base_url,"
+        },
+        {
+          "line": 1396,
+          "text": "        max_tokens=ephemeral_out if ephemeral_out is not None else agent.max_tokens,"
+        },
+        {
+          "line": 1397,
+          "text": "        timeout=agent._resolved_api_call_timeout(), request_overrides=request_overrides,"
+        },
+        {
+          "line": 1398,
+          "text": "        provider=getattr(agent, \"provider\", None), is_github_responses=is_github_responses,"
+        },
+        {
+          "line": 1399,
+          "text": "        is_codex_backend=is_codex_backend, is_xai_responses=is_xai_responses,"
+        },
+        {
+          "line": 1400,
+          "text": "        github_reasoning_extra=agent._github_models_reasoning_extra_body() if is_github_responses else None,"
+        },
+        {
+          "line": 1401,
+          "text": "        replay_encrypted_reasoning=bool(getattr(agent, \"_codex_reasoning_replay_enabled\", True)),"
+        },
+        {
+          "line": 1402,
+          "text": "        context_management=context_management, text_verbosity=getattr(agent, \"text_verbosity\", None))"
+        },
+        {
+          "line": 1404,
+          "text": ""
+        },
+        {
+          "line": 1405,
+          "text": ""
+        },
+        {
+          "line": 1406,
+          "text": "def _build_chat_completions_kwargs(agent, api_messages, tools_for_api, reasoning_config, request_overrides, cache_scope_id):"
+        },
+        {
+          "line": 1407,
+          "text": "    transport = agent._get_transport()"
+        },
+        {
+          "line": 1408,
+          "text": "    tools_for_api = _alias_tool_search_bridge_for_xai(agent, transport, tools_for_api)"
+        },
+        {
+          "line": 1409,
+          "text": ""
+        },
+        {
+          "line": 1410,
+          "text": "    _is_qwen = agent._is_qwen_portal()"
+        },
+        {
+          "line": 1411,
+          "text": "    _is_or = agent._is_openrouter_url()"
+        },
+        {
+          "line": 1438,
+          "text": "        max_tokens=agent.max_tokens, ephemeral_max_output_tokens=_ephemeral_out,"
+        },
+        {
+          "line": 1439,
+          "text": "        max_tokens_param_fn=agent._max_tokens_param, reasoning_config=reasoning_config,"
+        },
+        {
+          "line": 1440,
+          "text": "        request_overrides=request_overrides, session_id=getattr(agent, \"session_id\", None),"
+        },
+        {
+          "line": 1441,
+          "text": "        cache_scope_id=cache_scope_id, ollama_num_ctx=agent._ollama_num_ctx,"
+        },
+        {
+          "line": 1442,
+          "text": "        provider_preferences=_prefs or None, openrouter_min_coding_score=agent.openrouter_min_coding_score,"
+        },
+        {
+          "line": 1443,
+          "text": "        supports_reasoning=agent._supports_reasoning_extra_body(),"
+        },
+        {
+          "line": 1444,
+          "text": "        qwen_session_metadata=_qwen_meta)"
+        },
+        {
+          "line": 1445,
+          "text": "    if _profile:"
+        },
+        {
+          "line": 1495,
+          "text": "    if tools_for_api is None:"
+        },
+        {
+          "line": 1496,
+          "text": "        tools_for_api = agent.tools"
+        },
+        {
+          "line": 1497,
+          "text": "    # The one place request_overrides are consumed: static /fast values are already pinned"
+        },
+        {
+          "line": 1498,
+          "text": "    # in agent.request_overrides; auto/cold windows layer the fast override per request."
+        },
+        {
+          "line": 1499,
+          "text": "    request_overrides = effective_request_overrides(agent)"
+        },
+        {
+          "line": 1500,
+          "text": "    if agent.api_mode == \"anthropic_messages\":"
+        },
+        {
+          "line": 1501,
+          "text": "        return _build_anthropic_kwargs(agent, api_messages, tools_for_api, reasoning_config, request_overrides)"
+        },
+        {
+          "line": 1502,
+          "text": "    if agent.api_mode == \"bedrock_converse\":"
+        },
+        {
+          "line": 1503,
+          "text": "        return _build_bedrock_kwargs(agent, api_messages, tools_for_api)"
+        },
+        {
+          "line": 1504,
+          "text": "    # Rotation-stable logical cache scope shared by every OpenAI-wire branch"
+        },
+        {
+          "line": 1505,
+          "text": "    # (memoized on the agent); anthropic/bedrock above don't use it."
+        },
+        {
+          "line": 1506,
+          "text": "    cache_scope_id = _prompt_cache_scope_for_agent(agent)"
+        },
+        {
+          "line": 1507,
+          "text": "    builder = _build_codex_kwargs if agent.api_mode == \"codex_responses\" else _build_chat_completions_kwargs"
+        },
+        {
+          "line": 1508,
+          "text": "    return builder(agent, api_messages, tools_for_api, reasoning_config, request_overrides, cache_scope_id)"
+        },
+        {
+          "line": 1509,
+          "text": ""
+        },
+        {
+          "line": 1510,
+          "text": ""
+        },
+        {
+          "line": 1511,
+          "text": "def _model_dump_safe(obj):"
+        },
+        {
+          "line": 1512,
+          "text": "    \"\"\"``model_dump(warnings=False)`` (avoids pydantic serializer UserWarnings on"
+        },
+        {
+          "line": 1513,
+          "text": "    generic-union SDK models), falling back for shims that reject the kwarg.\"\"\""
+        },
+        {
+          "line": 1977,
+          "text": "        custom_providers = getattr(agent, \"_custom_providers\", None) or []"
+        },
+        {
+          "line": 1978,
+          "text": "        old_provider_eb = _custom_provider_extra_body_for_agent(provider=old_provider, model=old_model, base_url=old_base_url, custom_providers=custom_providers) or {}"
+        },
+        {
+          "line": 1979,
+          "text": "        overrides = dict(getattr(agent, \"request_overrides\", {}) or {})"
+        },
+        {
+          "line": 1980,
+          "text": "        existing_eb = overrides.get(\"extra_body\")"
+        },
+        {
+          "line": 1981,
+          "text": "        if isinstance(existing_eb, dict) and old_provider_eb:"
+        },
+        {
+          "line": 1982,
+          "text": "            scrubbed = {k: v for k, v in existing_eb.items() if not (k in old_provider_eb and v == old_provider_eb[k])}"
+        },
+        {
+          "line": 1983,
+          "text": "            if scrubbed:"
+        },
+        {
+          "line": 1984,
+          "text": "                overrides[\"extra_body\"] = scrubbed"
+        },
+        {
+          "line": 1985,
+          "text": "            else:"
+        },
+        {
+          "line": 1986,
+          "text": "                overrides.pop(\"extra_body\", None)"
+        },
+        {
+          "line": 1987,
+          "text": "            agent.request_overrides = overrides"
+        },
+        {
+          "line": 1988,
+          "text": "        _merge_custom_provider_extra_body(agent, custom_providers)"
+        },
+        {
+          "line": 1989,
+          "text": "        logger.info(\"Fallback %s: extra_body resolved: %s\", agent.model, (getattr(agent, \"request_overrides\", {}) or {}).get(\"extra_body\"))"
+        },
+        {
+          "line": 1990,
+          "text": "    except Exception as _eb_err:"
+        },
+        {
+          "line": 1991,
+          "text": "        logger.debug(\"Failed to resolve extra_body for fallback %s; keeping current: %s\", agent.model, _eb_err)"
+        },
+        {
+          "line": 1992,
+          "text": ""
+        },
+        {
+          "line": 1993,
+          "text": ""
+        },
+        {
+          "line": 1994,
+          "text": "def _buffer_fallback_notice(agent, notice: str) -> None:"
+        },
+        {
+          "line": 2174,
+          "text": ""
+        },
+        {
+          "line": 2175,
+          "text": "    effective_system = agent._cached_system_prompt or \"\""
+        },
+        {
+          "line": 2176,
+          "text": "    if agent.ephemeral_system_prompt:"
+        },
+        {
+          "line": 2177,
+          "text": "        effective_system = (effective_system + \"\\n\\n\" + agent.ephemeral_system_prompt).strip()"
+        },
+        {
+          "line": 2178,
+          "text": "    if effective_system:"
+        },
+        {
+          "line": 2179,
+          "text": "        api_messages = [{\"role\": \"system\", \"content\": effective_system}] + api_messages"
+        },
+        {
+          "line": 2180,
+          "text": "    for idx, pfm in enumerate(agent.prefill_messages or ()):"
+        },
+        {
+          "line": 2181,
+          "text": "        api_messages.insert((1 if effective_system else 0) + idx, pfm.copy())"
+        },
+        {
+          "line": 2182,
+          "text": ""
+        },
+        {
+          "line": 2230,
+          "text": "        codex_kwargs = agent._build_api_kwargs(api_messages)"
+        },
+        {
+          "line": 2231,
+          "text": "        # The transport emits these three as one block (transports/codex.py build_kwargs);"
+        },
+        {
+          "line": 2232,
+          "text": "        # strict Responses backends 400 on tool_choice/parallel_tool_calls without tools."
+        },
+        {
+          "line": 2233,
+          "text": "        codex_kwargs.pop(\"tools\", None)"
+        },
+        {
+          "line": 2234,
+          "text": "        codex_kwargs.pop(\"tool_choice\", None)"
+        },
+        {
+          "line": 2235,
+          "text": "        codex_kwargs.pop(\"parallel_tool_calls\", None)"
+        },
+        {
+          "line": 2236,
+          "text": "        return _summary_text(agent, agent._run_codex_stream(codex_kwargs))"
+        },
+        {
+          "line": 2237,
+          "text": "    return _attempt"
+        },
+        {
+          "line": 2238,
+          "text": ""
+        },
+        {
+          "line": 2239,
+          "text": ""
+        },
+        {
+          "line": 2253,
+          "text": "    # Same kwargs builder as the main loop so the summary keeps the cached prefix (tools,"
+        },
+        {
+          "line": 2254,
+          "text": "    # prompt_cache_key, xAI alias, Moonshot sanitization). Do not omit tools or force"
+        },
+        {
+          "line": 2255,
+          "text": "    # tool_choice=\"none\" here: SGLang renders the prompt with tools=None in that mode and the KV"
+        },
+        {
+          "line": 2256,
+          "text": "    # prefix diverges. (cache_control breakpoint decoration is not re-applied on this path.)"
+        },
+        {
+          "line": 2257,
+          "text": "    summary_kwargs = agent._build_api_kwargs(api_messages)"
+        },
+        {
+          "line": 2258,
+          "text": "    # The summary now carries ``tools``; on cache-planned routes the main loop scrubbed a deep"
+        },
+        {
+          "line": 2259,
+          "text": "    # copy, so ``agent.tools`` may still hold bytes the provider 400s on."
+        },
+        {
+          "line": 2260,
+          "text": "    sanitize_outbound_kwargs(agent, summary_kwargs)"
+        }
+      ]
+    },
+    {
+      "file": "agent/conversation_loop.py",
+      "path": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/agent/conversation_loop.py",
+      "bytes": 90181,
+      "sha256": "c93ee86e1da583abc7cc57417380cd71241ae028c04a4cb8456580b52ffbf3d8",
+      "lines": [
+        {
+          "line": 1071,
+          "text": ""
+        },
+        {
+          "line": 1072,
+          "text": ""
+        },
+        {
+          "line": 1073,
+          "text": "def _rewrite_system_content_blocks(system_message: dict, effective: str) -> bool:"
+        },
+        {
+          "line": 1074,
+          "text": "    \"\"\"Rewrite a cache-decorated system message in place, keeping its blocks (a bare string"
+        },
+        {
+          "line": 1075,
+          "text": "    over the ``[static prefix, volatile tail]`` list would drop both cache_control"
+        },
+        {
+          "line": 1076,
+          "text": "    breakpoints). Returns False when the shape cannot be safely patched.\"\"\""
+        },
+        {
+          "line": 1077,
+          "text": "    content = system_message.get(\"content\")"
+        },
+        {
+          "line": 1078,
+          "text": "    if not isinstance(content, list) or not content or not all("
+        },
+        {
+          "line": 1098,
+          "text": "        return active_system_prompt"
+        },
+        {
+          "line": 1099,
+          "text": "    if api_messages and api_messages[0].get(\"role\") == \"system\":"
+        },
+        {
+          "line": 1100,
+          "text": "        effective = (sp + \"\\n\\n\" + agent.ephemeral_system_prompt).strip() if agent.ephemeral_system_prompt else sp"
+        },
+        {
+          "line": 1101,
+          "text": "        if not _rewrite_system_content_blocks(api_messages[0], effective):"
+        },
+        {
+          "line": 1102,
+          "text": "            api_messages[0][\"content\"] = effective"
+        },
+        {
+          "line": 1103,
+          "text": "    return sp"
+        },
+        {
+          "line": 1104,
+          "text": ""
+        },
+        {
+          "line": 1105,
+          "text": ""
+        },
+        {
+          "line": 1309,
+          "text": "    # Fixed for the turn."
+        },
+        {
+          "line": 1310,
+          "text": "    user_message: Any"
+        },
+        {
+          "line": 1311,
+          "text": "    system_message: Any"
+        },
+        {
+          "line": 1312,
+          "text": "    moa_config: Any"
+        },
+        {
+          "line": 1313,
+          "text": "    original_user_message: Any"
+        },
+        {
+          "line": 1314,
+          "text": "    conversation_history: Any"
+        },
+        {
+          "line": 1315,
+          "text": "    effective_task_id: Any"
+        },
+        {
+          "line": 1316,
+          "text": "    turn_id: Any"
+        },
+        {
+          "line": 1449,
+          "text": "    agent,"
+        },
+        {
+          "line": 1450,
+          "text": "    user_message: Any,"
+        },
+        {
+          "line": 1451,
+          "text": "    system_message: str = None,"
+        },
+        {
+          "line": 1452,
+          "text": "    conversation_history: List[Dict[str, Any]] = None,"
+        },
+        {
+          "line": 1453,
+          "text": "    task_id: str = None,"
+        },
+        {
+          "line": 1454,
+          "text": "    stream_callback: Optional[callable] = None,"
+        },
+        {
+          "line": 1455,
+          "text": "    persist_user_message: Optional[Any] = None,"
+        },
+        {
+          "line": 1456,
+          "text": "    persist_user_timestamp: Optional[float] = None,"
+        },
+        {
+          "line": 1603,
+          "text": ""
+        },
+        {
+          "line": 1604,
+          "text": ""
+        },
+        {
+          "line": 1605,
+          "text": "def run_conversation("
+        },
+        {
+          "line": 1606,
+          "text": "    agent,"
+        },
+        {
+          "line": 1607,
+          "text": "    user_message: Any,"
+        },
+        {
+          "line": 1608,
+          "text": "    system_message: str = None,"
+        },
+        {
+          "line": 1609,
+          "text": "    conversation_history: List[Dict[str, Any]] = None,"
+        },
+        {
+          "line": 1610,
+          "text": "    task_id: str = None,"
+        },
+        {
+          "line": 1611,
+          "text": "    stream_callback: Optional[callable] = None,"
+        },
+        {
+          "line": 1612,
+          "text": "    persist_user_message: Optional[Any] = None,"
+        },
+        {
+          "line": 1613,
+          "text": "    persist_user_timestamp: Optional[float] = None,"
+        }
+      ]
+    }
+  ],
+  "sdk_imported": false,
+  "Provider_calls": 0,
+  "remote_writes": 0,
+  "reasoning_read_or_exported": false,
+  "probe_source_sha256": "e36fad3db44b2d66772cfb004cd20ff615e65da92f53713b01f297ce0d68f249"
+}

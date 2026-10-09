@@ -1,0 +1,73 @@
+{
+  "base_manifest": {
+    "path": "storage-managed-sampling-candidate/MANIFEST.json",
+    "sha256": "348d1e2ffc9a212eac5145ff6969e66547331c9f635929301f594c0a878b6a2c",
+    "size_bytes": 6142
+  },
+  "base_source": {
+    "path": "storage-managed-sampling-candidate/runtime/qf_research_d_io.py",
+    "sha256": "03be966124d65736b7903ca0f2596eb36577890cc3dcdca947d6839aa54288f3",
+    "size_bytes": 21902
+  },
+  "not_a_standalone_admission_verifier": true,
+  "original_manifest_still_checked_by_Worker_before_strategy_deployment": true,
+  "overlay_source": {
+    "path": "storage-dio-artifact-name-r1/runtime/qf_research_d_io.py",
+    "sha256": "f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d",
+    "size_bytes": 25171
+  },
+  "sampling_R2_unchanged": {
+    "path": "storage-managed-sampling-r2/MANIFEST.json",
+    "sha256": "0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c",
+    "size_bytes": 1819
+  },
+  "schema": "DIO_artifact_name_original_inputs_v1",
+  "sources": [
+    {
+      "path": "research-parent-context-candidate/inputs/parent-task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "size_bytes": 34657
+    },
+    {
+      "path": "research-parent-context-candidate/inputs/market-manifest.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "size_bytes": 9958
+    },
+    {
+      "path": "research-parent-context-candidate/inputs/parent-contract.json",
+      "sha256": "ab2b68b0a55eee8eb6b42e1463819b0d7c5806b34f0cb57c2a8991cd80b1ac70",
+      "size_bytes": 4590
+    },
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_programs/fixture-throttle12-parent-improvement/trial.task.json",
+      "sha256": "4d4426b767c04f1e1bfd69fb26f961d87d30b615797a8cabd5b308a352b204bd",
+      "size_bytes": 25326
+    },
+    {
+      "path": "research-parent-context-candidate/sources/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    {
+      "path": "storage-managed-sampling-candidate/base/local_worker_client.py",
+      "sha256": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+      "size_bytes": 683375
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_research_d_owner.py",
+      "sha256": "0ca4b873be03ec624c1ed4c4e22e48da0746c81928f2c116a9f0733086e404d9",
+      "size_bytes": 10853
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_research_d_live.py",
+      "sha256": "3d34c1c745ac0dd4544a86860c7cb6c9186312b1d2d952014593a7bd65a6bca1",
+      "size_bytes": 23078
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/consumer.py",
+      "sha256": "b46202efae178184e5380d7c965bdb8081e175be268edb9efb67b7f7deac0e4d",
+      "size_bytes": 13446
+    }
+  ],
+  "uses_existing_identity_fields_only": true
+}
