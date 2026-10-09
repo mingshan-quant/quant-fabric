@@ -1,0 +1,75 @@
+{
+  "schema": "qf_github_closed_fee_check_exact_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "7fe439312ef70480ff5895c62cfa3f99ef149eac",
+  "payload_tree": "6fd08ee60f0d3b10ff4484aa1b5ffc3378708f1e",
+  "total_files": 6,
+  "total_bytes": 20756,
+  "matched_files": 6,
+  "files": [
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/FINDINGS.md",
+      "size_bytes": 6710,
+      "sha256": "431e134bf1967e90252e4f40f532d1a4c89b0e1933254702e1c7dc4f579f8172",
+      "git_blob_expected": "8dd97810a6a9cb6b45d2b94e5f8b8a8c200cb999",
+      "git_blob_remote": "8dd97810a6a9cb6b45d2b94e5f8b8a8c200cb999",
+      "byte_string_equal": true,
+      "blob_equal": true,
+      "native_error": false
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/RECEIVED.json",
+      "size_bytes": 2369,
+      "sha256": "5a7ce209e2d35f1d2fb6cb28b4771592a5ce48cc378083e91426abeb17fe50ec",
+      "git_blob_expected": "505d4efa15828ed0a31ad39e986ed4ba97a22dc2",
+      "git_blob_remote": "505d4efa15828ed0a31ad39e986ed4ba97a22dc2",
+      "byte_string_equal": true,
+      "blob_equal": true,
+      "native_error": false
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/RESULT.json",
+      "size_bytes": 4450,
+      "sha256": "f9e089cb90dacb9861cc71a790d31220c8c04e6a6d6717921c6c1e9d6eb9daf2",
+      "git_blob_expected": "defb0e623886b807c60097efffde2c4f552fcc7a",
+      "git_blob_remote": "defb0e623886b807c60097efffde2c4f552fcc7a",
+      "byte_string_equal": true,
+      "blob_equal": true,
+      "native_error": false
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3691,
+      "sha256": "8aab4278b95300599d67bb7d437be2d134514d7b27b1876cd1056523c8563f9c",
+      "git_blob_expected": "3076398816b2e82fa741a55d1f5da1a4cfac4d17",
+      "git_blob_remote": "3076398816b2e82fa741a55d1f5da1a4cfac4d17",
+      "byte_string_equal": true,
+      "blob_equal": true,
+      "native_error": false
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/WEB_OBSERVATIONS.json",
+      "size_bytes": 2885,
+      "sha256": "a89220054e53e6e68a2c7b8c3514aa6324be7257218c04a3bf7bdf42ca17762e",
+      "git_blob_expected": "960a14fed31c386fbcf07a75bc1a85456ef79bee",
+      "git_blob_remote": "960a14fed31c386fbcf07a75bc1a85456ef79bee",
+      "byte_string_equal": true,
+      "blob_equal": true,
+      "native_error": false
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/evidence/SHELL_VERIFICATION.json",
+      "size_bytes": 651,
+      "sha256": "0b1be022b8268a44f5b1709e04ffa821811e5071115abc882a5287262b6fc4b3",
+      "git_blob_expected": "f74b5c4a923131acb83d94d95ce1f33038b77576",
+      "git_blob_remote": "f74b5c4a923131acb83d94d95ce1f33038b77576",
+      "byte_string_equal": true,
+      "blob_equal": true,
+      "native_error": false
+    }
+  ],
+  "engineering_custody_only": true,
+  "financial_execution_qualified": false,
+  "production_execution": false
+}

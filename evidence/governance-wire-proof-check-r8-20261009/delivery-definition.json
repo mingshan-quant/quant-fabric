@@ -1,0 +1,113 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "namespace": "evidence/governance-wire-proof-check-r8-20261009",
+  "task_id": "qf-governance-final-wire-proof-check-r8-custody-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "7fe439312ef70480ff5895c62cfa3f99ef149eac",
+  "tree": "6fd08ee60f0d3b10ff4484aa1b5ffc3378708f1e",
+  "total_files": 6,
+  "total_bytes": 20756,
+  "files": [
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/FINDINGS.md",
+      "size_bytes": 6710,
+      "sha256": "431e134bf1967e90252e4f40f532d1a4c89b0e1933254702e1c7dc4f579f8172",
+      "git_blob": "8dd97810a6a9cb6b45d2b94e5f8b8a8c200cb999"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/RECEIVED.json",
+      "size_bytes": 2369,
+      "sha256": "5a7ce209e2d35f1d2fb6cb28b4771592a5ce48cc378083e91426abeb17fe50ec",
+      "git_blob": "505d4efa15828ed0a31ad39e986ed4ba97a22dc2"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/RESULT.json",
+      "size_bytes": 4450,
+      "sha256": "f9e089cb90dacb9861cc71a790d31220c8c04e6a6d6717921c6c1e9d6eb9daf2",
+      "git_blob": "defb0e623886b807c60097efffde2c4f552fcc7a"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3691,
+      "sha256": "8aab4278b95300599d67bb7d437be2d134514d7b27b1876cd1056523c8563f9c",
+      "git_blob": "3076398816b2e82fa741a55d1f5da1a4cfac4d17"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/WEB_OBSERVATIONS.json",
+      "size_bytes": 2885,
+      "sha256": "a89220054e53e6e68a2c7b8c3514aa6324be7257218c04a3bf7bdf42ca17762e",
+      "git_blob": "960a14fed31c386fbcf07a75bc1a85456ef79bee"
+    },
+    {
+      "path": "evidence/governance-wire-proof-check-r8-20261009/evidence/SHELL_VERIFICATION.json",
+      "size_bytes": 651,
+      "sha256": "0b1be022b8268a44f5b1709e04ffa821811e5071115abc882a5287262b6fc4b3",
+      "git_blob": "f74b5c4a923131acb83d94d95ce1f33038b77576"
+    }
+  ],
+  "purpose": "Closed bounded negative final-wire input/Provider fee-limit proof check plus receipt of Main native010 R8 limited successful adoption",
+  "status": "HELD_NO_NEW_VERIFIABLE_INPUT_OR_FEE_BOUND",
+  "parent_input_commit": "db462f1cb49361e9c8179753373c83e995a71a48",
+  "original_owner_source_sha256": "6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c",
+  "original_approval_cny": "1.60",
+  "original_expires_bjt": "2026-10-10T08:00:00+08:00",
+  "rules_baseline": {
+    "actual_version": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "historical_repo": "AGENTS SOP2.16 retained; latest explicit scoped delegation followed"
+  },
+  "runtime_files_changed": [],
+  "new_guard": false,
+  "production_execution": false,
+  "provider_calls": 0,
+  "SDK_construction": 0,
+  "business_sessions": 0,
+  "windows_dispatch": 0,
+  "paid_calls": 0,
+  "financial_state": "HELD_UNCHANGED",
+  "new_budget_or_grant": false,
+  "existing_source_pins": {
+    "R6_guard": {
+      "size_bytes": 15856,
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b"
+    },
+    "R6_authority": {
+      "size_bytes": 5215,
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344"
+    },
+    "R7_analysis": {
+      "size_bytes": 6127,
+      "sha256": "00d9d15d37fe93b8c1a4df74e99095c27b9a95b3b97eb3e090087f7b5eb828b1"
+    },
+    "rules": {
+      "size_bytes": 52295,
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+    }
+  },
+  "tests": {
+    "new_regression_tests": 0,
+    "old_tests_rerun": false,
+    "SDK_tests_rerun": false,
+    "reason": "no applicable new guard basis obtained; unchanged source and exact evidence checks only",
+    "shell_evidence": "evidence/SHELL_VERIFICATION.json",
+    "shell_exit_code": 0
+  },
+  "readback": {
+    "matched_files": 6,
+    "total_bytes": 20756,
+    "file": "evidence/governance-wire-proof-check-r8-20261009/REMOTE_READBACK.json"
+  },
+  "metadata_excluded_from_payload_inventory": [
+    "delivery-definition.json",
+    "REMOTE_READBACK.json"
+  ],
+  "remaining_blocker": "authenticated complete current final-wire input upper bound, officially applicable enforceable request input cap/count mechanism, OR real scoped Provider CNY hard-money guarantee; none obtained in the bounded check",
+  "next_receiver": "Main for independent scoped review; no automatic polling or repeated same approval",
+  "formal_acceptance": false,
+  "routing_actual": "NOT_EXPOSED"
+}
