@@ -1,0 +1,185 @@
+{
+  "schema": "qf_governance_repair02_nonsecret_receipt_v1",
+  "observed_utc": "2026-10-09T11:04:31.754960+00:00",
+  "records": {
+    "repair02-launch-exit.json": {
+      "automatic_retry": false,
+      "finished_utc": "2026-10-09T11:00:24.438097+00:00",
+      "grant_created_by_launcher": false,
+      "local_timeout": false,
+      "outputs": [
+        {
+          "bytes": 1072,
+          "file": "repair02-launch.stdout.private",
+          "sha256": "2f97679983e2ab25a6658c2f517cb33bea28081b17ed255a0edc1df6fd64b11b"
+        },
+        {
+          "bytes": 0,
+          "file": "repair02-launch.stderr.private",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "pid": 309265,
+      "provider_cancellation_proven": false,
+      "returncode": 2,
+      "schema": "qf_explicit_repair02_launch_exit_v1",
+      "started_utc": "2026-10-09T10:59:56.324957+00:00"
+    },
+    "execution-start.json": {
+      "automatic_retry": false,
+      "created_utc": "2026-10-09T10:59:56.446321+00:00",
+      "maximum_physical_requests": 1,
+      "native_sessions": 1,
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+      "receiver_task_id": "t_6d3eba11",
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "request_sha256": "d6979190fd82dd8afa3956a529511664cd337c395d0eded15e6b7a4053b1e1fe",
+      "schema": "governance_execution_start_cap100_v1"
+    },
+    "execution-native-identity.json": {
+      "attempt_key": "governance-repair-02",
+      "auto_recovery": 0,
+      "economic_dispatch": false,
+      "fallbacks": 0,
+      "hermes_total_attempts": 1,
+      "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+      "receiver_task_id": "t_6d3eba11",
+      "request_mode": "NONSTREAM",
+      "request_sha256": "d6979190fd82dd8afa3956a529511664cd337c395d0eded15e6b7a4053b1e1fe",
+      "schema": "governance_native_identity_v4",
+      "sdk_retries": 0,
+      "session_id": "20261009_190000_2e3e3a",
+      "supported_hermes_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+      "supported_hermes_version": "0.21.5",
+      "timeout_binding": {
+        "effective_config_bound_seconds": 420,
+        "production_config_modified": false,
+        "scope": "THIS_RUNNER_PROCESS_ONLY",
+        "server_cancellation_or_cost_proof": false,
+        "socket_timeout_ceiling_seconds": 420
+      },
+      "tools": 0
+    },
+    "physical-send-reservation.json": {
+      "actual_charge_micro_cny": null,
+      "automatic_retry": false,
+      "body_sha256": "54c91cefc153b77bfe30e487068554e660fb8a267fda2aa4feb8d46b843c443f",
+      "charge_status": "UNKNOWN_RESERVED_UPPER_NOT_REFUNDED",
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+      "receiver_task_id": "t_6d3eba11",
+      "refund": false,
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "reserved_micro_cny": 2228224,
+      "schema": "governance_physical_send_cap100_v1",
+      "sequence": 1
+    },
+    "provider-observation.json": {
+      "actual_charge_micro_cny": null,
+      "charge_status": "UNKNOWN",
+      "complete_provider_stop": false,
+      "http_response_complete": true,
+      "http_status": 200,
+      "protocol_response_complete": false,
+      "provider_request_terminal": false,
+      "provider_terminal_kind": "UNKNOWN",
+      "raw_bytes": 13112,
+      "raw_sha256": "32c1005d0548bcd5d1899219870e3d2c98319f3233ec5a72fd15e9c2f108801c",
+      "schema": "governance_provider_terminal_v5"
+    },
+    "execution-terminal-cap100.json": {
+      "acceptance_signed": false,
+      "actual_charge_micro_cny": null,
+      "automatic_retry": false,
+      "charge_status": "UNKNOWN_NOT_REFUNDABLE",
+      "grant_effective": false,
+      "local_guard_send_slots_used": 1,
+      "local_sdk_closed": true,
+      "native_result_bytes": 76164,
+      "native_result_sha256": "602f9c1983bc745ea2fb2f68db488388ccec1c33101065650b7e98d2fa10bb29",
+      "provider_request_terminal": false,
+      "provider_requests_reserved": 1,
+      "provider_terminal_kind": "UNKNOWN",
+      "response_capture_error_type": null,
+      "runtime_budget_state": {
+        "actual_charge_micro_cny": null,
+        "busy_stages": [],
+        "ceiling_micro_cny": 85800000,
+        "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+        "consumed_stages": [
+          "governance",
+          "governance-repair-02"
+        ],
+        "grant_effective": false,
+        "remaining_micro_cny": 81409088,
+        "reserved_or_committed_risk_micro_cny": 4390912,
+        "schema": "qf_shared_task_budget_status_v1",
+        "unknown_not_refunded": true,
+        "unknown_provider_stages": [
+          "governance",
+          "governance-repair-02"
+        ]
+      },
+      "sdk_constructor_started": true,
+      "status": "HELD_INCOMPLETE_OR_UNOBSERVED_PROVIDER_RESULT"
+    }
+  },
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/repair02-launch-exit.json",
+      "bytes": 594,
+      "sha256": "6a2bd95c10f83b5ac67171eb1f4cbb96a5c243bb856a7151a752dad9033e204a"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/execution-start.json",
+      "bytes": 477,
+      "sha256": "ad5cce2befdb6563599e1536d49b6acd0d1262e7d6038f9125b9e2281c32a9d3"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/execution-native-identity.json",
+      "bytes": 826,
+      "sha256": "8b2955bc77560f729d3464ea83c16a63ff0a404e543c5846da641965c0b26774"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/physical-send-reservation.json",
+      "bytes": 519,
+      "sha256": "4be51beeafc89054ac7c1f97aa8b73c7c86a6994986048600c48e604f7416fd3"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/provider-observation.json",
+      "bytes": 404,
+      "sha256": "e313f337f4296d364cddc53f4c373ae7bd4a5673e442483febe7a2625101d4d3"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/governance-repair-02/execution-terminal-cap100.json",
+      "bytes": 1072,
+      "sha256": "6fcf6fda5a022a68e2fe47d19f42647b6867372f78046b96f9e77c93711d8862"
+    }
+  ],
+  "grant_effective": false,
+  "acceptance_signed": false,
+  "research_dispatched": false,
+  "actual_charge_micro_cny": null,
+  "prior_unknown_retained_micro_cny": 2162688,
+  "sdk": {
+    "completed": true,
+    "failed": false,
+    "error": null,
+    "api_calls": 1,
+    "failure_reason": null,
+    "billing_unverified": null,
+    "turn_id": "20261009_190000_2e3e3a:t_6d3eba11:a80ce554",
+    "raw_sha256": "602f9c1983bc745ea2fb2f68db488388ccec1c33101065650b7e98d2fa10bb29",
+    "final_response_sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+    "final_response_bytes": 6945
+  },
+  "provider_body": {
+    "sha256": "32c1005d0548bcd5d1899219870e3d2c98319f3233ec5a72fd15e9c2f108801c",
+    "bytes": 13112,
+    "external_export": false,
+    "usage": null,
+    "finish_reasons": [],
+    "id": null,
+    "model": null
+  },
+  "native_capture_qualified": false
+}

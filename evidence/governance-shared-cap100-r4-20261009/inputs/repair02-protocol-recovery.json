@@ -1,0 +1,32 @@
+{
+  "acceptance_signed": false,
+  "actual_charge_micro_cny": null,
+  "cost_journal_modified": false,
+  "decoding_evidence": "Installed HTTPX brotlicffi decoder; exact complete frame and SDK final equality",
+  "final_response": {
+    "bytes": 6945,
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/repair02-hermes-final.json",
+    "sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01"
+  },
+  "grant_effective": false,
+  "independent_protocol_review": {
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/repair02-original-protocol-review.json",
+    "sha256": "3c99e6fbcb9884f5d3d2e0abb852e1d51bb77b6f24338572ccc9d150e24dde3d"
+  },
+  "native_protocol_terminal_recovered": true,
+  "native_session_id": "20261009_190000_2e3e3a",
+  "new_provider_calls": 0,
+  "next_receiver": "Original finite-allocation binding and affected qualification; Main integration and Cloud source",
+  "original_capture_receipt": {
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/repair02-result-receipt.json",
+    "sha256": "9ea2fc613b655ab6d75769eebce8284fd8be0ae30ef4bc670d66fbad604a4d09"
+  },
+  "original_exit2_and_HELD_observation_preserved": true,
+  "original_response_headers": "NOT_RECORDED_NOT_RECONSTRUCTED",
+  "receiver_task_id": "t_6d3eba11",
+  "research_dispatched": false,
+  "reserved_risk_retained_micro_cny": 4390912,
+  "resource_disposition": "APPROVE_BOUNDED_RESERVATION_PENDING_QUALIFICATION",
+  "root_cause": "Raw Brotli HTTP body was parsed as decoded JSON or SSE",
+  "schema": "qf_recovered_native_operational_disposition_v1"
+}

@@ -1,0 +1,81 @@
+{
+  "economic_results": 0,
+  "files": [
+    {
+      "bytes": 7482,
+      "path": "repair02-result-receipt.json",
+      "sha256": "9ea2fc613b655ab6d75769eebce8284fd8be0ae30ef4bc670d66fbad604a4d09",
+      "source_relative_to_local_checkpoint": "repair02-result-receipt.json"
+    },
+    {
+      "bytes": 6945,
+      "path": "repair02-hermes-final.json",
+      "sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+      "source_relative_to_local_checkpoint": "repair02-hermes-final.json"
+    },
+    {
+      "bytes": 1678,
+      "path": "repair02-protocol-recovery.json",
+      "sha256": "0089f2963ff566e8dbff4885551df79c29e82b68fc28a67f3b4e4d41ba2eb9d2",
+      "source_relative_to_local_checkpoint": "repair02-protocol-recovery.json"
+    },
+    {
+      "bytes": 583,
+      "path": "repair02-recovered-reception.json",
+      "sha256": "93f9de59e25c047bb1c1be719fddedabc60bf62c2c99d3e887e441082d1feeeb",
+      "source_relative_to_local_checkpoint": "repair02-recovered-reception.json"
+    },
+    {
+      "bytes": 584,
+      "path": "repair02-recovered-reception-replay.json",
+      "sha256": "21dafb8878e973c24c36107eeb0a4ffcc58cac2dea76de321fbe4b68a79af8bf",
+      "source_relative_to_local_checkpoint": "repair02-recovered-reception-replay.json"
+    },
+    {
+      "bytes": 7551,
+      "path": "preserve_recovered_disposition.py",
+      "sha256": "c90ad8aaa97dac3a51f914e9e3de3a54d24a0e3982f259e7d57a585735a765ce",
+      "source_relative_to_local_checkpoint": "preserve_recovered_disposition.py"
+    },
+    {
+      "bytes": 3746,
+      "path": "ORIGINAL_PROTOCOL_REPORT.json",
+      "sha256": "3c99e6fbcb9884f5d3d2e0abb852e1d51bb77b6f24338572ccc9d150e24dde3d",
+      "source_relative_to_local_checkpoint": "fee-review/R3/postrun-diagnostic/ORIGINAL_PROTOCOL_REPORT.json"
+    },
+    {
+      "bytes": 3663,
+      "path": "INDEPENDENT_CONCLUSION.json",
+      "sha256": "ab4738d4820c7f18938b538b0b4cb9aa0691883c93fb3a2668d9df3ea49c9643",
+      "source_relative_to_local_checkpoint": "fee-review/R3/postrun-diagnostic/INDEPENDENT_CONCLUSION.json"
+    },
+    {
+      "bytes": 2233,
+      "path": "RECOVERY_HELPER_REVIEW.md",
+      "sha256": "ef6beb30c3895270b408f5b929295a0e0805b27eecddcea5eb5ea1b2394893f5",
+      "source_relative_to_local_checkpoint": "main-repair02-business-review/RECOVERY_HELPER_REVIEW.md"
+    },
+    {
+      "bytes": 4729,
+      "path": "FIDELITY_BINDING_PLAN.json",
+      "sha256": "d5d452eef6ce4a8cfdca2b8ffaaeaf6ff6d9ae9c14492e3a2aee1908664a84fe",
+      "source_relative_to_local_checkpoint": "main-repair02-business-review/FIDELITY_BINDING_PLAN.json"
+    },
+    {
+      "bytes": 4198,
+      "path": "FIDELITY_REVIEW.md",
+      "sha256": "0bc94434adcc853b74336da6afb444a5800fac3504c0146d9097d759ad4a9e34",
+      "source_relative_to_local_checkpoint": "main-repair02-business-review/RETURN_TO_MAIN.md"
+    },
+    {
+      "bytes": 3531,
+      "path": "README.md",
+      "sha256": "aba52b98d7da875f5102c185cfbc9f32de4dc2cb732372196e30d5815f9c34d9",
+      "source": "Main evidence-backed summary"
+    }
+  ],
+  "production_acceptance": false,
+  "raw_reasoning_and_credentials_included": false,
+  "schema": "qf_nonsecret_recovery_evidence_manifest_v1",
+  "total_bytes": 46923
+}

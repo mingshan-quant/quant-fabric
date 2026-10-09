@@ -1,0 +1,71 @@
+{
+  "status": "LIMITED_GO_OFFLINE_PROTOCOL_RECOVERY_FROM_EXISTING_ORIGINALS",
+  "scope": "Read-only protocol/encoding and exact SDK-final correspondence; not business acceptance or journal mutation.",
+  "session": "20261009_190000_2e3e3a",
+  "raw_original": {
+    "bytes": 13112,
+    "sha256": "32c1005d0548bcd5d1899219870e3d2c98319f3233ec5a72fd15e9c2f108801c",
+    "HTTP_status": 200,
+    "HTTP_response_complete_in_original_observation": true
+  },
+  "actual_decoder": {
+    "class": "httpx._decoders.BrotliDecoder",
+    "actual_binding": "brotlicffi",
+    "source_sha256": "a74757f08d0d1077b1b37506a784ac66eb62321b17aeb5a5ebe1a7a956f488a3",
+    "complete_stream": true,
+    "first_finished_input_offset": 13112,
+    "remaining_input_after_finished": 0,
+    "output_limit_bytes": 2097152,
+    "decoded_bytes": 18382,
+    "decoded_sha256": "14f11653ad52b3f14cd444a9c47a57166d7521e30c51ae60f46454356c6eb241",
+    "one_byte_extra_tail_rejected_by_probe": true,
+    "last_byte_truncation_rejected": true,
+    "third_party_tail_acceptance_counterexample_preserved": true,
+    "response_Content_Encoding_header": "NOT_RECORDED_DO_NOT_FABRICATE"
+  },
+  "recovered_protocol": {
+    "choices_count": 1,
+    "finish_reason": "stop",
+    "complete_provider_stop": true,
+    "protocol_response_complete": true,
+    "SDK_completed": true,
+    "SDK_failed": false,
+    "actual_SDK_flags_and_decoded_provider_terminal_qualified": true,
+    "provider_content_equals_SDK_final_bytes": true,
+    "final_bytes": 6945,
+    "final_sha256": "ea64ea49aa5852b01dc0060fc75b2431a8aafacb1e3ff40639bdc36cfb783b01",
+    "final_JSON_syntax_valid": true,
+    "usage": {
+      "prompt_tokens": 11022,
+      "completion_tokens": 5165,
+      "reasoning_tokens_within_completion": 2945,
+      "total_tokens": 16187,
+      "prompt_cache_hit_tokens": 3328,
+      "prompt_cache_miss_tokens": 7694
+    }
+  },
+  "classification": {
+    "fault": "R3 raw compressed ByteStream capture fed directly into JSON/SSE parser without representation decoding",
+    "proved_Provider_rejection_or_fault": false,
+    "original_false_parser_flags_preserved_as_history": true,
+    "original_failed_unit_terminal_and_journal_preserved": true,
+    "prior_governance_flight_still_UNKNOWN": true,
+    "actual_charge": "UNKNOWN_USAGE_NOT_INVOICE",
+    "retained_task_risk_micro_cny": 4390912,
+    "refund_or_consumed_stage_reset": false
+  },
+  "legal_recovery_scope": {
+    "existing_originals_sufficient_for_offline_protocol_recovery": true,
+    "need_new_SDK_Provider_or_paid_generation": false,
+    "Main_new_append_only_recovery_receipt": "Record original raw/decoded/native hashes, exact decoder/source and framing proof; do not replace failed originals or journal.",
+    "business_disposition_APP_BOUNDED_PENDING_QUALIFICATION": "Faraday/Main supplied content observation; not independent formal acceptance by this diagnostic",
+    "formal_acceptance_signature_Registry_or_research_grant": false,
+    "next_paid_call_authorized": false
+  },
+  "minimum_future_source_write_scope": "Original Cloud capture/parser representation handling and bounded decoder metadata; preserve raw originals, status/framing, decoded provenance and separate runtime/charge/business states. No cap/retry/stage-reset changes required for this existing response recovery.",
+  "raw_reasoning_or_secret_exported": false,
+  "original_Hub_files_modified": false,
+  "Provider_SDK_or_production_called_by_diagnostic": false,
+  "evidence": ["ORIGINAL_PROTOCOL_REPORT.json", "remote_probe.py", "PROBE_HTTPX_BR_FRAMED.stderr", "PROBE_HTTPX_BR.stderr", "PROBE_HTTPX_BR_FAILED.stdout"],
+  "review_closed_at_Main_request_no_further_validation": true
+}
