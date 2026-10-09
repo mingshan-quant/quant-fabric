@@ -1,0 +1,67 @@
+{
+  "schema": "qf_cloud_fixed_input_receipt_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "main_branch": "codex/freqtrade-runtime-20261007",
+  "main_commit": "37eda60dc717f59d624596c56ec39f68fd7225f6",
+  "read_documents": [
+    "evidence/factory-recovery-20261009/worker160/independent-review/native007/CLOUD_HANDOFF.md",
+    "evidence/factory-recovery-20261009/worker160/independent-review/native007/REVIEW.md",
+    "evidence/factory-recovery-20261009/worker160/independent-review/native007/SOURCE_MAP.json"
+  ],
+  "originals": [
+    {
+      "commit": "37eda60dc717f59d624596c56ec39f68fd7225f6",
+      "path": "evidence/factory-recovery-20261009/worker160/NATIVE007-6644-6656.json",
+      "size_bytes": 88998,
+      "sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0",
+      "blob": "ae4e1375fc4be74ed2be854c7eb0f33aef173a57",
+      "remote_and_local_bytes_matched": true,
+      "reexported": false
+    },
+    {
+      "commit": "37eda60dc717f59d624596c56ec39f68fd7225f6",
+      "path": "evidence/factory-recovery-20261009/worker160/independent-review/native007/native-report.raw.json",
+      "size_bytes": 8593,
+      "sha256": "6a83d9de04f69e4dceab03b2332642b0e698a35a5ab64b477c0af31444ba0fb7",
+      "blob": "c2d9545734aa46857743a85d969da9601811451a",
+      "remote_and_local_bytes_matched": true,
+      "reexported": false
+    },
+    {
+      "commit": "37eda60dc717f59d624596c56ec39f68fd7225f6",
+      "path": "evidence/factory-recovery-20261009/worker160/independent-review/native007/terminal-release.raw.json",
+      "size_bytes": 1544,
+      "sha256": "96cd23f5f7fe36076c86689d952cf3b82a50d0faf7ad5f265e2f3e9729f08447",
+      "blob": "7ad465b1673c188ce26532e4b2ffd1e1ec089fca",
+      "remote_and_local_bytes_matched": true,
+      "reexported": false
+    }
+  ],
+  "path_correction": {
+    "first_collector_subdirectory_read": "NATIVE_404",
+    "actual_path": "evidence/factory-recovery-20261009/worker160/NATIVE007-6644-6656.json",
+    "permission_denial": false
+  },
+  "observed_native007": {
+    "result": "FAILED_HELD",
+    "query_process_started": false,
+    "failure_reason": "system_executable_untrusted_write_acl",
+    "actual_acl_object_and_ace": "NOT_OBSERVED_IN_007",
+    "catalog_name_rule_passed": true,
+    "native_claim_not_replayed": true
+  },
+  "reported_by_main_only": {
+    "fee_r7": "LIMITED_ARITHMETIC_GO_STILL_HELD",
+    "cost_r4": "STAGED_NOT_ACCEPTED_INACTIVE"
+  },
+  "current_rules_actually_read": {
+    "version": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295
+  },
+  "production_execution": false,
+  "provider_calls": 0,
+  "model_routing": "NOT_EXPOSED"
+}

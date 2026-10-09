@@ -1,0 +1,32 @@
+{
+  "source_sha256": "d560445956ff96e50cd54de899e6c602e060ed11f071d4f66fce3000aab89516",
+  "replacements": [
+    [
+      "import maintenance008_common as c",
+      "import recovery008_r2 as recovery\nc, _original = recovery.dependencies()\nHERE = Path(__file__).resolve().parent"
+    ],
+    [
+      "Path(__file__).resolve().parent==c.BASE",
+      "HERE == c.BASE.parent/'worker161-repo-delivery/dryrun008-recovery-r2'"
+    ],
+    [
+      "c.BASE/'ingest-008.intent.json'",
+      "HERE/'ingest-008-r2.intent.json'"
+    ],
+    [
+      "c.BASE/'ingest-008.result.json'",
+      "HERE/'ingest-008-r2.result.json'"
+    ],
+    [
+      "target=c.BASE/('NATIVE008-'",
+      "target=HERE/('NATIVE008-R2-'"
+    ],
+    [
+      "'fixed008_native_capture_v1'",
+      "'fixed008_r2_native_capture_v1'"
+    ]
+  ],
+  "candidate_sha256": "491daa0bc6d0b9e638fa9a8428c7c762dd85f162211264d980498abfca5a3dae",
+  "budget_algorithm_unchanged": true,
+  "additional_adaptation": "r2 intent/review/code checks only; evidence budget unchanged"
+}

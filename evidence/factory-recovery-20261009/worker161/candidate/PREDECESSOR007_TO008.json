@@ -1,0 +1,19 @@
+{
+  "new_task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008",
+  "new_contract": "qf-windows-private-preflight-20261009-v8",
+  "new_input_sha256": "88017815a19e712b9b01f0cfcdaa98934cfb2254b0f5a34bd59a6b00e4250ae3",
+  "reason": "Observe the exact held object/ACE/native stage before unchanged ACL refusal",
+  "predecessor_task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-007",
+  "predecessor_capture": "../worker160-candidate/NATIVE007-6644-6656.json",
+  "predecessor_capture_sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0",
+  "predecessor_ingest_commit": 6644,
+  "predecessor_capture_max_commit": 6656,
+  "predecessor_terminal": "failed",
+  "predecessor_first_cause": "system_executable_untrusted_write_acl",
+  "tilde_gate_passed": true,
+  "reuse_claim": false,
+  "replay_predecessor": false,
+  "research_grant": false,
+  "new_fees": 0,
+  "qualification_gate": "Main must obtain exact independent package and008 technical qualification before publication/ingestion; original native custody gates precede all queries"
+}

@@ -1,0 +1,26 @@
+{
+  "manifest": {
+    "event": "safe_task_ingestion",
+    "timestamp": "2026-10-09T04:53:40.508825+00:00",
+    "source": "codex-factory-maintenance-20261009",
+    "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-008.json",
+    "dry_run": true,
+    "ingested": [],
+    "skipped": [],
+    "errors": [
+      {
+        "error": "worker_pool_dispatch_deferred:desired_runtime_identity_mismatch",
+        "raw_sha256": "ed588b6e6bbc747a139317772c09f6742fb4c053dfaea48cbd0d2b4c3c6482e2"
+      }
+    ],
+    "post_write_confirmations": [],
+    "post_write_confirmation_errors": [],
+    "canonical_transaction": null,
+    "task_ledger_owner": "v8_canonical_kernel",
+    "task_ledger_projection": "14_ledgers/tasks.jsonl",
+    "legacy_task_ledger": "cold_audit_read_only",
+    "live_forbidden": true,
+    "capacity_admission": null
+  },
+  "evidence_path": null
+}

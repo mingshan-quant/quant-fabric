@@ -1,0 +1,8 @@
+{
+  "failure": "builder AST inventory expected _open_catalog instead of actual _hold_catalog",
+  "scope": "Builder assertion typo; fixed Cloud and160 hashes all matched",
+  "before_any_candidate_file_written": true,
+  "actual_changed_methods": ["__init__", "_check_held", "_hold_catalog", "__enter__"],
+  "correction": "Use actual parsed method name; no source, policy, payload or version mismatch overridden",
+  "candidate_runtime_changed_by_correction": false
+}

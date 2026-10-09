@@ -1,0 +1,34 @@
+{
+  "schema": "exact008_r2_minimal_revision",
+  "reason": "nonexistent baseline dependency removed by Main integration decision",
+  "preserved_preimage_index_sha256": "862859bca13c912aa3f7e5f054f4f8205adace7db92c4d207b138b5ab0ddbb80",
+  "changes": [
+    {
+      "path": "recovery008_r2.py",
+      "before_sha256": "2261626b9cbf6e1b3c20bf4baa04a299fcfe583e64383cbea73532c2a13e1df2",
+      "after_sha256": "2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b"
+    },
+    {
+      "path": "test_recovery008_r2.py",
+      "before_sha256": "c85492797300f165a811e9da11e131ad69eb87cc98c22d2bd394d9ba509ae3e4",
+      "after_sha256": "61689a3f4581e1835b5e286418c9b6bb185fe266b2404955c7be06b8295e7c36"
+    },
+    {
+      "path": "MAIN_RETURN.md",
+      "before_sha256": "faa67b381283ca10d0ae68c1a49e804395051aa52e745771c6115353abf2fa2a",
+      "after_sha256": "bdd8b2102fcb647497c1bcac002c4fa1333054e2c16986f81c9808b34094bf8b"
+    }
+  ],
+  "extra_prerequisite_files": [],
+  "global_orphan_result_absence_proven": false,
+  "cli_maintenance_global_atomicity_proven": false,
+  "review_receiver": "Ampere",
+  "executor": "Main",
+  "runtime_invocations": 0,
+  "dependency_source_pins": {
+    "runtime/hub/safe_task_ingestion.py": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+    "runtime/hub/research_program_controller.py": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+    "runtime/hub/v8_canonical_kernel.py": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+    "runtime/api/main.py": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407"
+  }
+}

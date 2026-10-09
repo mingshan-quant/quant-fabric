@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "tests": 13,
+  "failures": 0,
+  "errors": 0,
+  "audit_denials": [],
+  "runner_sha256": "2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b",
+  "collector_sha256": "491daa0bc6d0b9e638fa9a8428c7c762dd85f162211264d980498abfca5a3dae",
+  "no_baseline_receipt_used": true,
+  "real_task_calls": 0,
+  "network_calls": 0,
+  "production_writes": 0
+}

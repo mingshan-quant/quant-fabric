@@ -1,0 +1,89 @@
+{
+  "utc": "2026-10-09T04:54:55.621693+00:00",
+  "latest_node_state.json": {
+    "sha256": "e8cd9c37114fbe7aee1bb3f366f0bfadced814e13fe9e83d7c597b8c242be196",
+    "keys": [
+      "event",
+      "generated_at",
+      "updated_at",
+      "source",
+      "active_worker_nodes",
+      "retired_worker_nodes_excluded",
+      "workers"
+    ],
+    "global_status": null,
+    "timestamp": null,
+    "worker": {
+      "timestamp": "2026-10-09T04:54:40.440048+00:00",
+      "heartbeat_timestamp": null,
+      "worker_version": "1.1.23.161",
+      "actual_worker_version": null,
+      "desired_worker_version": null,
+      "runtime_source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+      "actual_runtime_source_hash": null,
+      "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+      "desired_source_hash": null,
+      "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+      "actual_package_hash": null,
+      "desired_package_hash": null,
+      "canonical_authoritative": true,
+      "blockers": null,
+      "current_task": "",
+      "current_claim_id": "",
+      "runtime_instance_id": "c2142842baee42998a147da0906c84be"
+    }
+  },
+  "durable_worker_autonomy_state.json": {
+    "sha256": "718b42471766fa81d6d02b224252c6676000f6125b97e0a18d715fe1d04b4dc0",
+    "keys": [
+      "schema_version",
+      "event",
+      "generated_at",
+      "status",
+      "canonical_closure_eligible",
+      "hub_canonical_review_required",
+      "desired_worker_identity",
+      "topology",
+      "workers",
+      "lease_continuity_proofs",
+      "update_proofs",
+      "startup_governance_proofs",
+      "supervisor_recovery_proofs",
+      "upgrade_intervention_state",
+      "node_credential_isolation",
+      "active_control_plane_owner",
+      "wait_classification",
+      "truth_semantics",
+      "engineering_value_metrics",
+      "trading_hard_gates",
+      "state_fingerprint"
+    ],
+    "global_status": "LEASE_CONTINUITY_PROOF_PENDING",
+    "timestamp": null,
+    "worker": {
+      "timestamp": null,
+      "heartbeat_timestamp": "2026-10-09T04:53:30.905813+00:00",
+      "worker_version": "1.1.23.161",
+      "actual_worker_version": null,
+      "desired_worker_version": null,
+      "runtime_source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+      "actual_runtime_source_hash": null,
+      "source_hash": null,
+      "desired_source_hash": null,
+      "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+      "actual_package_hash": null,
+      "desired_package_hash": null,
+      "canonical_authoritative": true,
+      "blockers": [],
+      "current_task": "",
+      "current_claim_id": "",
+      "runtime_instance_id": "c2142842baee42998a147da0906c84be"
+    }
+  },
+  "manifest": {
+    "worker_version": "V1.1.23.161",
+    "current_worker_version": "V1.1.23.161",
+    "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+    "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3"
+  }
+}

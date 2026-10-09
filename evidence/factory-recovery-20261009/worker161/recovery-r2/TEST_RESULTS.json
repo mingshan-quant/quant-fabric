@@ -1,0 +1,8 @@
+{
+  "tests": 26,
+  "failures": 0,
+  "errors": 0,
+  "success": true,
+  "scope": "offline fixtures and inert actual-source dependency proof; no SSH/subprocess/model/production",
+  "native_qualification": false
+}

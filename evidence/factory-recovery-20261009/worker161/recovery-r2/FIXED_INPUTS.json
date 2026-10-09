@@ -1,0 +1,15 @@
+{
+  "schema": "exact008_r2_fixed_inputs_v1",
+  "first_attempt": {
+    "dryrun-008.intent.json": "4a8ec274a93b5a82a2c7bae84869a679b2d28280aaef4a0c17a729ef4781138a",
+    "dryrun-008.result.json": "9a196314c0f3c3e64dd889f1690ee542e6232591bc4fc0df05fde80f894b303f",
+    "dryrun-008.stdout": "cb6d89721b73ca4d9522d70478b4afa4681325454e896b85d32ad3aa74311939",
+    "dryrun-008.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "post_pool_sha256": "6de634f0d457ae185ffb2fdf8e4bc32c03798661678d48de2cc2841ab239901a",
+  "original_collector_sha256": "d560445956ff96e50cd54de899e6c602e060ed11f071d4f66fce3000aab89516",
+  "original_common_sha256": "b45956ceb3a7ce84885887f699e34f39810350910a76f17786af9b0f81144d7d",
+  "original_runner_sha256": "68037486ccb062839954fa9d32701b7cb30571917c55732afa45b77a16ea2cee",
+  "first_pool_raw_available": false,
+  "new_attempts_executed_by_builder": 0
+}

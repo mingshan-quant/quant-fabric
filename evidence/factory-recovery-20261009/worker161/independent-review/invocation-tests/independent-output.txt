@@ -1,0 +1,14 @@
+check_exact_route_and_flags (__main__.Independent.check_exact_route_and_flags) ... ok
+check_interrupt_never_reissues (__main__.Independent.check_interrupt_never_reissues) ... ok
+check_same_lock_blocks_before_intent (__main__.Independent.check_same_lock_blocks_before_intent) ... ok
+check_generation_and_claim_before_dispatch (__main__.Independent.check_generation_and_claim_before_dispatch) ... ok
+check_dryrun_hash_and_old007_input_rejected (__main__.Independent.check_dryrun_hash_and_old007_input_rejected) ... ok
+check_review_rejects_old_identity_and_privilege_inflation (__main__.Independent.check_review_rejects_old_identity_and_privilege_inflation) ... ok
+check_collector_exact008_raw_and_no_replay (__main__.Independent.check_collector_exact008_raw_and_no_replay) ... ok
+check_failed_reports_keep_budget (__main__.Independent.check_failed_reports_keep_budget) ... ok
+check_publisher_baseline_generation_and_preimage_pins (__main__.Independent.check_publisher_baseline_generation_and_preimage_pins) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.058s
+
+OK

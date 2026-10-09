@@ -1,0 +1,49 @@
+{
+  "schema": "worker161_native008_repository_receipt_v1",
+  "capture_sha256": "a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2",
+  "raw_report_embedded_once": {
+    "capture_field": "small_evidence_reports[0].raw_utf8",
+    "bytes": 11947,
+    "sha256": "5b55ea4e25571d29fc0c6661b2f9044061a8b874f548ddbf493eb9b335f2c3ca"
+  },
+  "actual_ingest_commit": {
+    "commit_seq": 6681,
+    "command_id": "task_ingestion:4dd352fdbb5fdddc80d1abdd8ba2f58a6b0eb942ccc5e0b4ecbef9c28079497e",
+    "commit_sha256": "58936a49421ef6fc5c25b6383a4a1b38b042740cd0f9bb4911089688b435ba09",
+    "created_at": "2026-10-09T05:12:19.181544+00:00"
+  },
+  "claims": 1,
+  "claim_commit": 6683,
+  "results": 1,
+  "result_commit": 6685,
+  "job_terminal": "failed",
+  "internal_phase": "PREFLIGHT_HELD",
+  "internal_failure_stage": "FIXED_EXECUTABLE_NATIVE_CUSTODY",
+  "query_run": {
+    "executable": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    "pid": null,
+    "started_at_utc": null,
+    "validation": {
+      "query_process_started": false,
+      "content_validation_complete": false
+    },
+    "first_cause": "system_executable_untrusted_write_acl"
+  },
+  "engine_started": false,
+  "economic_rerun": false,
+  "native_private_qualification_passed": false,
+  "independent_native_review": {
+    "path": "independent-review/native008/ACTUAL008_REVIEW.md",
+    "sha256": "1c49505148510bdf24fbf014973385fd5f9d109d0cdee6b29c536e1ef2b378cd",
+    "verdict": "ACTUAL008_ACL_DIAGNOSTIC_LOCATED_POLICY_HELD_NO_NATIVE_QUALIFICATION"
+  },
+  "natural_consumption": "PENDING_MAIN_CAPTURE",
+  "runtime_adoption_proof": "candidate/ACTIVATION_READBACK.json",
+  "r2_recovery_review": "independent-review/recovery-r2/recovery-review.json",
+  "r2_issuance_scope": "Main exclusive008 issuer and shared invocation008.lock; not global atomic dedup",
+  "source_private_helper_preserved": true,
+  "trust_policy_changed_for_this_failure": false,
+  "new_paid_calls_by_importer": 0,
+  "new_economic_results": 0,
+  "stage_receipt": "STAGE_RETURN_20261009T1315_BJT.md"
+}

@@ -1,0 +1,22 @@
+# Worker161限定恢复边界
+
+本文件不执行恢复或发布；Main是唯一发布者。
+
+160仍为恢复基线，原目录`../worker160-candidate`保留：
+
+- ZIP：`29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872`
+- manifest：`2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b`
+- client：`8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180`
+- custody：`fe403e147143970af2abc9423f880278361ad445606f155937f0a9e1032d11dd`
+- private helper：`5cb8c70a5f651a69f56027ffaec30a015fecc7744426339ccae191a9d0d867a9`
+- 原007完整capture：`16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0`
+
+发布器仅从上述160 canonical ZIP/manifest/client、原SYSTEM启动者及fresh idle generation出发；控制锁、包锁、CAS、PREPARED/NAMED_STAGED/COMMITTED阶段与原160逻辑相同。原事务恢复前像名称升级为worker160-preimage，不覆盖原Worker160目录。
+
+发布中断由Main先读同一publication与当前canonical hash，确认原事务实际副作用后恢复；未知不得当失败重新创建事务。隔离用例已覆盖ZIP已换而manifest未换的重入，不代表现场已恢复。
+
+若161加载后回归，仅恢复受影响运行代码/manifest及启动指向。先保全新任务、claim、result和原件；不得用旧账本、旧整盘或旧业务数据库覆盖新写入。原007终态保持，不复用claim、不退费、不重派。008若返回UNKNOWN，由同一intent与canonical只读对账，不得第二次ingest。
+
+恢复160不消除已证catalog ACL阻断，不能为通过而放宽ACL、TRUSTED、WRITE、离线Microsoft签名/member或cleanup。需要后继时由Main按新证据和原权限裁定，Builder不自动追加任务。
+
+本次不触碰Hermes维护窗口、Harness安装、经济任务或付费治理。

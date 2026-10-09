@@ -1,0 +1,30 @@
+{
+  "started_utc": "2026-10-09T04:45:46.739386+00:00",
+  "finished_utc": "2026-10-09T04:45:47.081312+00:00",
+  "builder_thread": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "role": "BUILDER_NOT_INDEPENDENT_REVIEWER",
+  "unit_tests": 12,
+  "unit_errors": 0,
+  "unit_failures": 0,
+  "python_version": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "ast_empty_fields_compatibility": true,
+  "typed_identity_cases": 15,
+  "publisher_isolated_cases": 10,
+  "all_assertions_pass": true,
+  "audit": {
+    "outside_write_attempts": [],
+    "forbidden_runtime_attempts": []
+  },
+  "native_windows_qualified": false,
+  "real_publisher_executed": false,
+  "independent_review_issued": false,
+  "task_dispatches": 0,
+  "model_calls": 0,
+  "hub_dedup_not_proven_by_isolated_cases": true,
+  "pins": {
+    "package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+    "manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+    "publisher_sha256": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+    "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a"
+  }
+}

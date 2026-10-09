@@ -1,0 +1,8 @@
+{
+  "actual_consumed_common_sha256": "b45956ceb3a7ce84885887f699e34f39810350910a76f17786af9b0f81144d7d",
+  "actual_validate_review": "PASS",
+  "package_review_sha256": "7abbd73ee7f030569d9a160b636dfe8a8dfacd61994d1b3431939a56cbc49f00",
+  "invocation_review_sha256": "331142fdea8aa85f79ffd4c2a3ae0387c5c94d68a2f5124a211f25382c24ef18",
+  "publisher_required_fields": "PASS by exact bindings",
+  "actual_execution": false
+}

@@ -1,0 +1,14 @@
+test_01_exact_source_delta_and_actual007_boundary (__main__.Independent.test_01_exact_source_delta_and_actual007_boundary) ... ok
+test_02_actual_path_chain_old_new_behavior_and_cleanup_parity (__main__.Independent.test_02_actual_path_chain_old_new_behavior_and_cleanup_parity) ... ok
+test_03_multiple_ace_index_exact_bits_and_return_types (__main__.Independent.test_03_multiple_ace_index_exact_bits_and_return_types) ... ok
+test_04_native_note_sink_error_preserves_policy_and_acceptance (__main__.Independent.test_04_native_note_sink_error_preserves_policy_and_acceptance) ... ok
+test_05_read_acl_sink_and_attachment_errors_preserve_primary_object (__main__.Independent.test_05_read_acl_sink_and_attachment_errors_preserve_primary_object) ... ok
+test_06_cancellation_keeps_cleanup_in_complete_custody_flow (__main__.Independent.test_06_cancellation_keeps_cleanup_in_complete_custody_flow) ... ok
+test_07_sid_conversion_actual_type_and_free_parity (__main__.Independent.test_07_sid_conversion_actual_type_and_free_parity) ... ok
+test_08_metadata_bound_and_no_raw_pointer_or_rows (__main__.Independent.test_08_metadata_bound_and_no_raw_pointer_or_rows) ... ok
+test_09_trust_and_path_refusals_still_hold (__main__.Independent.test_09_trust_and_path_refusals_still_hold) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.272s
+
+OK

@@ -1,0 +1,20 @@
+{
+  "source_sha256": "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8",
+  "target_sha256": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+  "matched_literal_counts": {
+    "NEW_ZIP = \"29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872\"": 1,
+    "NEW_MANIFEST = \"2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b\"": 1,
+    "NEW_SOURCE = \"8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180\"": 1,
+    "OLD_ZIP = \"56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80\"": 1,
+    "OLD_MANIFEST = \"0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74\"": 1,
+    "OLD_SOURCE = \"8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932\"": 1,
+    "read-only160": 1,
+    "1.1.23.160.zip": 1,
+    "1.1.23.160_manifest": 1,
+    "1.1.23.159\"": 1,
+    "idle159": 1,
+    "worker159-preimage": 3,
+    "qf160-r1-next": 3,
+    "fixed_zero_model_readonly_private007_catalog_tilde_compat_only_snapshot003_and003_to006_preserved_no_redispatch": 1
+  }
+}

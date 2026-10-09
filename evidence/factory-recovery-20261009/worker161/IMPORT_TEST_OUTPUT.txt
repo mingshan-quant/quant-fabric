@@ -1,0 +1,11 @@
+test_harness_not_adopted_by_import (fixed161_delivery_test.Worker161DeliveryTests.test_harness_not_adopted_by_import) ... ok
+test_imported_originals (fixed161_delivery_test.Worker161DeliveryTests.test_imported_originals) ... ok
+test_independent_r2_review_exact_code (fixed161_delivery_test.Worker161DeliveryTests.test_independent_r2_review_exact_code) ... ok
+test_invocation_wire_hashes (fixed161_delivery_test.Worker161DeliveryTests.test_invocation_wire_hashes) ... ok
+test_native_failure_not_promoted (fixed161_delivery_test.Worker161DeliveryTests.test_native_failure_not_promoted) ... ok
+test_three_runtime_identities_and_mode (fixed161_delivery_test.Worker161DeliveryTests.test_three_runtime_identities_and_mode) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.021s
+
+OK

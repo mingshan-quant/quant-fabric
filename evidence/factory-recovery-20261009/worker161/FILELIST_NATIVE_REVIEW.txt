@@ -1,0 +1,4 @@
+1c49505148510bdf24fbf014973385fd5f9d109d0cdee6b29c536e1ef2b378cd     3639 evidence/factory-recovery-20261009/worker161/independent-review/native008/ACTUAL008_REVIEW.md
+9664bf34239ffdb98bfdde06bd32fa310c974a21f1bfd03b7a13bca975314c4c    12195 evidence/factory-recovery-20261009/worker161/independent-review/native008/ACTUAL008_RESULTS.json
+1d5526197212d954ea35186fbe9bd90058b536c9f38b79cb55accfaedaa2ade4    10425 evidence/factory-recovery-20261009/worker161/independent-review/native008/verify_actual008.py
+9c010241b62946b1ac193e4412a0f7912f0c1e78593b7cacde72a1b04b95bb93     5588 evidence/factory-recovery-20261009/worker161/STAGE_RETURN_20261009T1315_BJT.md

@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-10-09T04:53:31.749276+00:00",
+  "heartbeat_utc": "2026-10-09T04:53:30.905813+00:00",
+  "worker_version": "1.1.23.161",
+  "runtime_source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+  "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+  "runtime_instance_id": "c2142842baee42998a147da0906c84be",
+  "runtime_pid": 5872,
+  "startup_owner": "task_scheduler_worker_host",
+  "current_task": "",
+  "current_claim_id": "",
+  "source": "Hub latest_node_state read-only bounded observation",
+  "native008_passed": false
+}

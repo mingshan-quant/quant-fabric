@@ -1,0 +1,31 @@
+test_maintenance_guard_does_not_acquire_research_lock (test_cli_dependency.CLIDependencyTests.test_maintenance_guard_does_not_acquire_research_lock) ... ok
+test_stale_projection_other_writer_is_not_atomic_task_id_dedup (test_cli_dependency.CLIDependencyTests.test_stale_projection_other_writer_is_not_atomic_task_id_dedup) ... ok
+test_actual_commit_rejected (test_recovery008_r2.RecoveryTests.test_actual_commit_rejected) ... ok
+test_bounded_delta_no_history_scan (test_recovery008_r2.RecoveryTests.test_bounded_delta_no_history_scan) ... ok
+test_collector_preserves_read_before_budget_guards (test_recovery008_r2.RecoveryTests.test_collector_preserves_read_before_budget_guards) ... ok
+test_current_gate_refusal_not_overridden (test_recovery008_r2.RecoveryTests.test_current_gate_refusal_not_overridden) ... ok
+test_current_gate_sources_preserve_actual_timestamps (test_recovery008_r2.RecoveryTests.test_current_gate_sources_preserve_actual_timestamps) ... ok
+test_duplicate_r2_and_original_ingest_stop (test_recovery008_r2.RecoveryTests.test_duplicate_r2_and_original_ingest_stop) ... ok
+test_escaped_reference_in_delta_rejected (test_recovery008_r2.RecoveryTests.test_escaped_reference_in_delta_rejected) ... ok
+test_exact_returned_failure_qualifies_for_reconciliation_only (test_recovery008_r2.RecoveryTests.test_exact_returned_failure_qualifies_for_reconciliation_only) ... ok
+test_found_commit_claim_result_rejected (test_recovery008_r2.RecoveryTests.test_found_commit_claim_result_rejected) ... ok
+test_invalid_ceiling_rejected (test_recovery008_r2.RecoveryTests.test_invalid_ceiling_rejected) ... ok
+test_missing_canonical_table_is_unknown_not_clear (test_recovery008_r2.RecoveryTests.test_missing_canonical_table_is_unknown_not_clear) ... ok
+test_missing_return_rejected (test_recovery008_r2.RecoveryTests.test_missing_return_rejected) ... ok
+test_multiple_errors_rejected (test_recovery008_r2.RecoveryTests.test_multiple_errors_rejected) ... ok
+test_no_new_observation (test_recovery008_r2.RecoveryTests.test_no_new_observation) ... ok
+test_not_dryrun_rejected (test_recovery008_r2.RecoveryTests.test_not_dryrun_rejected) ... ok
+test_old_input_rejected (test_recovery008_r2.RecoveryTests.test_old_input_rejected) ... ok
+test_original_command_retains_bootstrap_and_dryrun (test_recovery008_r2.RecoveryTests.test_original_command_retains_bootstrap_and_dryrun) ... ok
+test_other_error_rejected (test_recovery008_r2.RecoveryTests.test_other_error_rejected) ... ok
+test_pool_still_refuses (test_recovery008_r2.RecoveryTests.test_pool_still_refuses) ... ok
+test_post_convergence (test_recovery008_r2.RecoveryTests.test_post_convergence) ... ok
+test_range_bound (test_recovery008_r2.RecoveryTests.test_range_bound) ... ok
+test_skip_or_ingested_rejected (test_recovery008_r2.RecoveryTests.test_skip_or_ingested_rejected) ... ok
+test_skipped_old_task_is_not_success (test_recovery008_r2.RecoveryTests.test_skipped_old_task_is_not_success) ... ok
+test_unknown_rejected (test_recovery008_r2.RecoveryTests.test_unknown_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.027s
+
+OK

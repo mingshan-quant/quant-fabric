@@ -1,0 +1,15 @@
+{
+  "source_sha256": "7ca5c0e8889682776b2b0cfacc64fc3a4f76b040c3fc6d4f1070d00e462724e6",
+  "transformed_sha256": "bc5329f39ea7c9021482d6c6abdea1940c52e190bc46bb8f842d06e8c4f19386",
+  "changes": {
+    "1.1.23.160": "1.1.23.161",
+    "1.1.23.159": "1.1.23.160",
+    "1.1.23.156": "1.1.23.159",
+    "160_": "161_",
+    "159_": "160_",
+    "zip_is160": "zip_is161",
+    "manifest_is160": "manifest_is161",
+    "old156_baseline": "old159_baseline"
+  },
+  "hash_inventory_instead_of_redundant_crash_archives": true
+}

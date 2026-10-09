@@ -1,0 +1,39 @@
+# 161 / 008R2 现场阶段回证
+
+事实截止：北京时间2026-10-09 13:15，UTC05:15。同Mission接续，不是整批完成，不是经济或资金资格签署。
+
+## 批准与实际费用
+
+Owner批准人民币1.60元、既有余额、一个Hermes治理业务会话、至多8次物理请求、并发1、无自动重试，至北京时间10月10日08:00。批准源SHA256为6633f38e0ba4a05961d5f1b5836e2a65e87791755830f60a885577fa1c6b6f4c。当前付费Provider请求0、治理业务会话0、新grant0、新经济结果0。此前2.17提议未批准。
+
+已装SDK超时兼容R6的适用零网络独核通过；R7联合上下文保守最大值2.146304元仍高于1.60元。这个最大值不是实账，不证明一定需要加预算。实际final-wire输入、tokenizer/模板及可强制执行的费用上限尚未合格，因此不调用；不能用消息字节数、max_tokens、账上余额或离峰时间假定代证。Codex/Cloud自身总token和账户成本未取得，不混称全系统零费用。
+
+## 本轮真实变化
+
+原Cloud ACL诊断R6固定源码f308c919b1bdff287ee274eeeb0ec4d7358b33be，元数据1e20c4d54fcab10ee9e9560729135fdbb9be8f81。Worker161包SHA256 473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3，manifest d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308，真实客户端b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a。12:50:55发布，12:53:30.905813自然SYSTEM运行，PID5872、generation c2142842baee42998a147da0906c84be。保留旧恢复集和原源码，未改ACL、信任名单、WinVerifyTrust或研究权限。
+
+008原首次dryrun于12:53:40被worker_pool_dispatch_deferred:desired_runtime_identity_mismatch拒绝，未登记。12:54:55池投影已收敛；原四份失败/intent原件完整保留。新增R2仅允许同008、同输入、同generation在Main唯一签发及共享锁范围恢复，不证明任意并发直接CLI写入的全局原子去重。外部并发CLI反例独立保留；未扫全历史或编造全历史不存在证明。
+
+R2源码2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b，独立限定裁决b56d093584f941e9a84fbccc712ccb34039866aade3b1e4b9eff2d9bacbb2610。13项独立受影响检查、26项Builder检查分列，不冒称Hermes签署。13:11:33 dryrun RETURNED_CONFIRMED；13:12:19.181544登记commit6681，13:12:20.284110返回确认。intent cc7b969a6bb298d84b8bae34e175fc0be73b3df914403a8245ed65cda45661a5，result ca23832d38003aa19593228848a91893a0c1d680cabec1958d50cb638feacd70。未再次运行原一次性入口。
+
+工蜂于13:12:28.623418真实领取，唯一claim 6d28e1b23a8b4339a77a9d64f9248fae / commit6683；证据6684、failed结果6685。同一claim的claimed/running两行不是两次执行。报告11947B / SHA256 5b55ea4e25571d29fc0c6661b2f9044061a8b874f548ddbf493eb9b335f2c3ca；完整capture89069B / a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2。结果入账不等于预检查通过。
+
+真实内层为PREFLIGHT_HELD，失败对象C:\WINDOWS\system32\CatRoot，CATALOG_ANCESTOR / CATALOG_FIRST_READ。SYSTEM owner可信；首拒ACE为index0、kind0、flags0、mask2032127、匹配写位852310，SID S-1-5-80-242729624-280608522-2219052887-3187409060-2225943459。原生ACL读取成功，策略拒绝；不能推断系统损坏或直接扩白名单。query未启动、catalog/member完整信任仍未证；报告句柄关闭、cleanup errors为空不是独立OS全量资源审计。
+
+## 后继与保全
+
+Main已把准确反例交原Cloud同任务01a0fea2-92db-7268-a6ac-326d6661102f，原生turn01a11f14-e7ef-7041-a1aa-01a82a77830b在途；截至13:15只见任务接收/inProgress，尚未见本反例工具执行，不提前声明返修已完成。Cloud保持源码写面；Main保持现场集成，其他执行者不得派Windows任务。Ampere受领本次原生结果限定复核；Lorentz只整理PR9必要源码/小型证据，Boole只准备新01增量，均不竞争同一实现。
+
+此次未再次派008、未清outbox、未改claim、未重跑旧研究、未执行Windows登录或安装，Tailscale/Windows SSH仍未获证明。失败终态的独立消费/释放若尚无更晚原件，仅记录已入账，不冒称业务接受。
+
+## 健康与业务边界
+
+13:14:34只读核Hub gateway PID264235、API82228、daemon6959均active/running、NRestarts0；Worker161 PID5872原generation，13:14:30心跳，无当前task/claim。生产Hermes0.21.5/f97608f稳定基线保留，候选0.21.6未通过升级，不再重开窗口。
+
+根盘同口径总105285210112B、已用39761645568B、可用61014155264B。100GiB扩容为旧已成维护，不重计；75%硬线不恢复。与此前备份/并发增长分开，不冒称本批净瘦身。
+
+成本R4真实51文件托管和独核有效，但仍STAGED_NOT_ACCEPTED_INACTIVE，未激活Root/研究指针。Hub限定Freqtrade2026.9、工蜂正式2026.8/D盘2026.9候选状态不变；新成本后经济结果0、独立正证据0、实盘未就绪。没有新增需要Owner操作的已核事项；1.60批准不再重复索取，真实费用资格缺口保留。
+
+## 知识覆盖
+
+旧12:36 Google01正文1lyusx_RyGz_5oEDDWfuDPeckEL44g6iw及ZIP1S0eCTewoHWB4rro8uhJknthAzUcMAYr2已同内容读回，Dots和Obsidian摘要覆盖有原收据，但不覆盖本161/008R2。本页本机保存；本轮新Git/Hub/Google01/Obsidian与Dots消费由之后独立收据补明，不改旧冻结。受拒02不重试、不代写，03不提前晋升。健康Hub/Worker不依赖Mac转发；尚未部署的返修、付费治理或研究不得声称Mac退出后自行完成。

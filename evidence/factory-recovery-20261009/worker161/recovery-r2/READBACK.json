@@ -1,0 +1,8 @@
+{
+  "manifest_sha256": "d7ba8fe4f7444f899209a0d71f6a4a03908b1360a865a306259e3688a0637f69",
+  "file_count": 12,
+  "all_hashes_matched": true,
+  "secret_findings": 0,
+  "tests": 26,
+  "success": true
+}

@@ -1,0 +1,69 @@
+{
+  "manifest": {
+    "event": "safe_task_ingestion",
+    "timestamp": "2026-10-09T05:11:33.734757+00:00",
+    "source": "codex-factory-maintenance-20261009",
+    "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-008.json",
+    "dry_run": true,
+    "ingested": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008",
+        "priority": 30,
+        "protected": false,
+        "target_node": "local-01"
+      }
+    ],
+    "skipped": [],
+    "errors": [],
+    "post_write_confirmations": [],
+    "post_write_confirmation_errors": [],
+    "canonical_transaction": null,
+    "task_ledger_owner": "v8_canonical_kernel",
+    "task_ledger_projection": "14_ledgers/tasks.jsonl",
+    "legacy_task_ledger": "cold_audit_read_only",
+    "live_forbidden": true,
+    "capacity_admission": {
+      "pressure": "OK",
+      "admission_allowed": true,
+      "blockers": [],
+      "usage_percent": 39.45506135375148,
+      "inode_usage_percent": 7.545038563370554,
+      "sample": {
+        "at": 1791522693.734519,
+        "device": 64771,
+        "total_bytes": 105285210112,
+        "used_bytes": 39761154048,
+        "available_bytes": 61014646784,
+        "inodes": 6532624,
+        "free_inodes": 6039735,
+        "recovery_floor_bytes": 4294967296
+      },
+      "available_bytes": 61014646784,
+      "free_inodes": 6039735,
+      "recovery_floor_bytes": 4294967296,
+      "inode_floor": 653263,
+      "growth": {
+        "status": "CALIBRATED_HOURLY_MEDIAN",
+        "sustained_bytes_per_second": 2762.9172095704575,
+        "forecast_72h_bytes": 716148141,
+        "hour_intervals": 23,
+        "sampled_peak_used_bytes": 41075724288
+      },
+      "requested_bytes": null,
+      "requested_inodes": null,
+      "pending_bytes": 0,
+      "pending_inodes": 0,
+      "after_budget_bytes": 61014646784,
+      "after_budget_inodes": 6039735,
+      "headroom_to_85_bytes": 45898276659,
+      "headroom_to_90_bytes": 50937066700,
+      "work_class": "UNBOUNDED",
+      "maintenance_required": false,
+      "existing_state_and_returns_preserved": true,
+      "automatic_deletion_authorized": false,
+      "budget_authority": "trusted_caller_batch_peak_not_payload_or_atomic_filesystem_quota",
+      "history_read_status": "AVAILABLE"
+    }
+  },
+  "evidence_path": null
+}

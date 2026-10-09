@@ -1,0 +1,101 @@
+{
+  "schema": "fixed008_r2_invocation_result",
+  "mode": "dryrun",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008",
+  "bindings": {
+    "review_sha256": "331142fdea8aa85f79ffd4c2a3ae0387c5c94d68a2f5124a211f25382c24ef18",
+    "package_review_sha256": "7abbd73ee7f030569d9a160b636dfe8a8dfacd61994d1b3431939a56cbc49f00",
+    "input_sha256": "88017815a19e712b9b01f0cfcdaa98934cfb2254b0f5a34bd59a6b00e4250ae3",
+    "package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+    "manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+    "source_sha256": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+    "pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "runner_sha256": "68037486ccb062839954fa9d32701b7cb30571917c55732afa45b77a16ea2cee",
+    "common_sha256": "b45956ceb3a7ce84885887f699e34f39810350910a76f17786af9b0f81144d7d",
+    "recovery_review_sha256": "b56d093584f941e9a84fbccc712ccb34039866aade3b1e4b9eff2d9bacbb2610",
+    "recovery_runner_sha256": "2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b",
+    "recovery_collector_sha256": "491daa0bc6d0b9e638fa9a8428c7c762dd85f162211264d980498abfca5a3dae",
+    "fixed_inputs_sha256": "c9160b6440d00941d9b1c5ede7fbb2616e7293f76fd3bf2efbc4fdd738f8704d",
+    "attempt": "pool-convergence-r2"
+  },
+  "intent_sha256": "b2c23d1cca256516c266dc2b4b1046aec4a43368947b17daabf246535bac04fa",
+  "complete": true,
+  "qualified": true,
+  "canonical_commit": null,
+  "state": "RETURNED_CONFIRMED",
+  "returncode": 0,
+  "stdout_sha256": "1e1025b59ad1587091ca66f29a655e5a629e81c5094f2b680b8d088c0a937d71",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "manifest": {
+    "event": "safe_task_ingestion",
+    "timestamp": "2026-10-09T05:11:33.734757+00:00",
+    "source": "codex-factory-maintenance-20261009",
+    "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-008.json",
+    "dry_run": true,
+    "ingested": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008",
+        "priority": 30,
+        "protected": false,
+        "target_node": "local-01"
+      }
+    ],
+    "skipped": [],
+    "errors": [],
+    "post_write_confirmations": [],
+    "post_write_confirmation_errors": [],
+    "canonical_transaction": null,
+    "task_ledger_owner": "v8_canonical_kernel",
+    "task_ledger_projection": "14_ledgers/tasks.jsonl",
+    "legacy_task_ledger": "cold_audit_read_only",
+    "live_forbidden": true,
+    "capacity_admission": {
+      "pressure": "OK",
+      "admission_allowed": true,
+      "blockers": [],
+      "usage_percent": 39.45506135375148,
+      "inode_usage_percent": 7.545038563370554,
+      "sample": {
+        "at": 1791522693.734519,
+        "device": 64771,
+        "total_bytes": 105285210112,
+        "used_bytes": 39761154048,
+        "available_bytes": 61014646784,
+        "inodes": 6532624,
+        "free_inodes": 6039735,
+        "recovery_floor_bytes": 4294967296
+      },
+      "available_bytes": 61014646784,
+      "free_inodes": 6039735,
+      "recovery_floor_bytes": 4294967296,
+      "inode_floor": 653263,
+      "growth": {
+        "status": "CALIBRATED_HOURLY_MEDIAN",
+        "sustained_bytes_per_second": 2762.9172095704575,
+        "forecast_72h_bytes": 716148141,
+        "hour_intervals": 23,
+        "sampled_peak_used_bytes": 41075724288
+      },
+      "requested_bytes": null,
+      "requested_inodes": null,
+      "pending_bytes": 0,
+      "pending_inodes": 0,
+      "after_budget_bytes": 61014646784,
+      "after_budget_inodes": 6039735,
+      "headroom_to_85_bytes": 45898276659,
+      "headroom_to_90_bytes": 50937066700,
+      "work_class": "UNBOUNDED",
+      "maintenance_required": false,
+      "existing_state_and_returns_preserved": true,
+      "automatic_deletion_authorized": false,
+      "budget_authority": "trusted_caller_batch_peak_not_payload_or_atomic_filesystem_quota",
+      "history_read_status": "AVAILABLE"
+    }
+  },
+  "finished_utc": "2026-10-09T05:11:33.753601+00:00"
+}

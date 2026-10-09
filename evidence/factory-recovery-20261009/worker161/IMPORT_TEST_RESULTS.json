@@ -1,0 +1,9 @@
+{
+  "tests": 6,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "test_sha256": "b08ee33a5773484f6137fd7e74a2195f23111e555734e17f538438db94f1d005",
+  "scope": "only repository artifact identity and receipts; no runtime import/Windows/model/SSH",
+  "native_test_run": false
+}

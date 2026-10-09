@@ -1,0 +1,18 @@
+test_canonical_registration_claim_result_prevent_call (__main__.Flow.test_canonical_registration_claim_result_prevent_call) ... ok
+test_complete_flow_actual_gate_and_collector (__main__.Flow.test_complete_flow_actual_gate_and_collector) ... ok
+test_current_gate_refusal_prevents_intent (__main__.Flow.test_current_gate_refusal_prevents_intent) ... ok
+test_dryrun_commit_is_unknown_no_ingest (__main__.Flow.test_dryrun_commit_is_unknown_no_ingest) ... ok
+test_dryrun_repeat_and_binding_tamper_rejected (__main__.Flow.test_dryrun_repeat_and_binding_tamper_rejected) ... ok
+test_dryrun_stdout_tamper_stops_ingest (__main__.Flow.test_dryrun_stdout_tamper_stops_ingest) ... ok
+test_generation_drift_after_dryrun (__main__.Flow.test_generation_drift_after_dryrun) ... ok
+test_ingest_skip_is_unknown_and_never_repeated (__main__.Flow.test_ingest_skip_is_unknown_and_never_repeated) ... ok
+test_ingest_timeout_keeps_intent_reconcile_only (__main__.Flow.test_ingest_timeout_keeps_intent_reconcile_only) ... ok
+test_lock_blocks_no_side_effect (__main__.Flow.test_lock_blocks_no_side_effect) ... ok
+test_old_input_hash_rejected (__main__.Flow.test_old_input_hash_rejected) ... ok
+test_original_ingest_blocks (__main__.Flow.test_original_ingest_blocks) ... ok
+test_unknown_interrupt_no_retry (__main__.Flow.test_unknown_interrupt_no_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.151s
+
+OK

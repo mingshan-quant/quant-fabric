@@ -1,0 +1,11 @@
+{
+  "count": 12,
+  "failures": 0,
+  "errors": 0,
+  "pins": [
+    {
+      "file": "test_acl_observation.py",
+      "sha256": "197760a78f12cfe7b93d90ee656f00f7492cc012e69ee7e58cd3bdf82993424e"
+    }
+  ]
+}

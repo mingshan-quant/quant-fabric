@@ -1,0 +1,77 @@
+{
+  "schema": "qf_worker161_candidate_v1",
+  "phase": "BUILT_NOT_REVIEWED_NOT_PUBLISHED",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+  "manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+  "publisher_sha256": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+  "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+  "baseline_package_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+  "baseline_manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+  "baseline_publisher_sha256": "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8",
+  "cloud_metadata_commit": "1e20c4d54fcab10ee9e9560729135fdbb9be8f81",
+  "cloud_payload_commit": "f308c919b1bdff287ee274eeeb0ec4d7358b33be",
+  "cloud_definition_sha256": "551f3978ed1cd0c1ae5ec51920aaa0751656583f0bcd602bf2de55325df5d411",
+  "source_pins": {
+    "local_worker_client.py": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+    "qf_system_executable_custody.py": "916d8245541c3f430faa6138c15a449dbb308153da370caeb82effc159c8b1ef",
+    "qf_windows_private_maintenance.py": "ad4bc7d845ed06d65d5b7824c901c0e917fa386b985a3b5e9891ac24a846f094",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "files": 72,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "preserved_files": 69,
+  "payload": {
+    "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008.json",
+    "sha256": "88017815a19e712b9b01f0cfcdaa98934cfb2254b0f5a34bd59a6b00e4250ae3"
+  },
+  "helper_delta": {
+    "added_functions": [
+      "_acl_note",
+      "_acl_policy_reason",
+      "_acl_sid_observation"
+    ],
+    "changed_classes": [
+      "Native",
+      "PowerShellCustody"
+    ],
+    "class_method_delta": {
+      "Native": {
+        "changed": [
+          "_sid",
+          "acl"
+        ],
+        "added": []
+      },
+      "PowerShellCustody": {
+        "changed": [
+          "__init__",
+          "_check_held",
+          "_hold_catalog",
+          "__enter__"
+        ],
+        "added": [
+          "_acl_diagnostic_error",
+          "_read_acl"
+        ]
+      }
+    },
+    "policy_constants_validate_acl_and_catalog_name_unchanged": true
+  },
+  "cloud_private_helper_not_deployed": true,
+  "actual_private160_sha256": "5cb8c70a5f651a69f56027ffaec30a015fecc7744426339ccae191a9d0d867a9",
+  "cloud_historical_private_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+  "predecessor_capture_sha256": "16e8b78ef5c9fe326718202525e81cfacb2045a9f46ae6bdeeb7ab66544315c0",
+  "source_independent_review": "Ampere in progress per Main; no signed outcome asserted",
+  "publisher_owner": "Main",
+  "native_qualification": false,
+  "publication_executed": false,
+  "task_dispatches": 0,
+  "model_calls": 0,
+  "new_fees": 0,
+  "research_grant": false
+}

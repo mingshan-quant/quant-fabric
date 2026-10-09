@@ -1,0 +1,20 @@
+--- 
++++ 
+@@ -11,7 +11,7 @@
+ 
+ ROOT = Path('/opt/quant-fabric')
+ BASE = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate'
+-TASK = 'qf-ft-upgrade-capacity-20261008-windows-private-preflight-008'
++TASK = 'qf-ft-upgrade-capacity-20261007-windows-private-preflight-008'
+ CONTRACT = 'qf-windows-private-preflight-20261009-v8'
+ INPUT = TASK + '.json'
+ INPUT_SHA = '88017815a19e712b9b01f0cfcdaa98934cfb2254b0f5a34bd59a6b00e4250ae3'
+@@ -21,7 +21,7 @@
+ PUBLISHER_SHA = '21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869'
+ BUILDER = '01a11dea-f0ee-7b30-b370-23d916676a2e'
+ SCOPE = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json'
+-OWNER = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261008/maintenance-ingestion-v1/consumer_owner_scope.json'
++OWNER = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-ingestion-v1/consumer_owner_scope.json'
+ BOOT = ROOT / '10_scripts/research_consumer_bootstrap.py'
+ CLI = ROOT / '10_scripts/safe_task_ingestion.py'
+ PYTHON = ROOT / '06_services/cloud-hub-api/venv/bin/python'

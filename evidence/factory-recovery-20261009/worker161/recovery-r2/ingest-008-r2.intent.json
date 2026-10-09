@@ -1,0 +1,142 @@
+{
+  "schema": "fixed008_pool_convergence_r2",
+  "mode": "ingest",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-008",
+  "contract": "qf-windows-private-preflight-20261009-v8",
+  "bindings": {
+    "review_sha256": "331142fdea8aa85f79ffd4c2a3ae0387c5c94d68a2f5124a211f25382c24ef18",
+    "package_review_sha256": "7abbd73ee7f030569d9a160b636dfe8a8dfacd61994d1b3431939a56cbc49f00",
+    "input_sha256": "88017815a19e712b9b01f0cfcdaa98934cfb2254b0f5a34bd59a6b00e4250ae3",
+    "package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+    "manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+    "source_sha256": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+    "pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "runner_sha256": "68037486ccb062839954fa9d32701b7cb30571917c55732afa45b77a16ea2cee",
+    "common_sha256": "b45956ceb3a7ce84885887f699e34f39810350910a76f17786af9b0f81144d7d",
+    "recovery_review_sha256": "b56d093584f941e9a84fbccc712ccb34039866aade3b1e4b9eff2d9bacbb2610",
+    "recovery_runner_sha256": "2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b",
+    "recovery_collector_sha256": "491daa0bc6d0b9e638fa9a8428c7c762dd85f162211264d980498abfca5a3dae",
+    "fixed_inputs_sha256": "c9160b6440d00941d9b1c5ede7fbb2616e7293f76fd3bf2efbc4fdd738f8704d",
+    "attempt": "pool-convergence-r2"
+  },
+  "started_utc": "2026-10-09T05:11:44.104222+00:00",
+  "pre_call_canonical_ceiling": 6680,
+  "worker": {
+    "generation": "c2142842baee42998a147da0906c84be",
+    "timestamp": "2026-10-09T05:11:10.153506+00:00",
+    "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+    "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+    "version": "1.1.23.161"
+  },
+  "canonical_delta": {
+    "first_floor": 6662,
+    "ceiling": 6680,
+    "rows_checked": 24,
+    "bytes_checked": 66120,
+    "fixed008_reference_absent_only_in_delta": true,
+    "historical_tasks_scanned": false,
+    "historical_results_scanned": false,
+    "global_orphan_result_absence_proven": false,
+    "historical_dedup_receiver": "original_pinned_safe_task_ingestion"
+  },
+  "pool_snapshot": {
+    "observed_utc": "2026-10-09T05:11:44.104166+00:00",
+    "sources": {
+      "latest_node_state": {
+        "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+        "sha256": "7333c6a452e5abbf01198bfe43ec114ffa36dff7ba76d427c4b2edd9ce483fad",
+        "bytes": 16377,
+        "generated_at": "2026-10-09T05:11:10.202963+00:00",
+        "updated_at": "2026-10-09T05:11:10.202979+00:00",
+        "timestamp": null
+      },
+      "durable": {
+        "path": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+        "sha256": "597bd405fc23a72a99bdf52a923aedef9d4b31714212da33457ee0f81fd62f21",
+        "bytes": 6688,
+        "generated_at": "2026-10-09T05:11:01.742352+00:00",
+        "updated_at": null,
+        "timestamp": null
+      },
+      "intervention": {
+        "path": "/opt/quant-fabric/14_ledgers/worker_upgrade_intervention_state.json",
+        "sha256": "ca8890f55cf36a355ae08d9766318dbf12afeb4a89b93fcb3189c8e6ef24c0bb",
+        "bytes": 1911,
+        "generated_at": "2026-08-22T06:29:54.939623+00:00",
+        "updated_at": null,
+        "timestamp": null
+      },
+      "manifest": {
+        "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+        "sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+        "bytes": 99496,
+        "generated_at": "2026-10-09T04:44:39.803045+00:00",
+        "updated_at": "2026-09-20T06:13:00+00:00",
+        "timestamp": null
+      },
+      "topology": {
+        "path": "/opt/quant-fabric/09_configs/quant_fabric_topology_v1.json",
+        "sha256": "215afe1c4a5c2d2d5cf09226bec29bca7fde10089a23c55b978b84aa4f9e9948",
+        "bytes": 1085,
+        "generated_at": null,
+        "updated_at": null,
+        "timestamp": null
+      }
+    },
+    "worker": {
+      "generation": "c2142842baee42998a147da0906c84be",
+      "timestamp": "2026-10-09T05:11:10.153506+00:00",
+      "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+      "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+      "version": "1.1.23.161"
+    },
+    "gate": {
+      "schema_version": "worker_dispatch_gate_v1",
+      "evaluated_at": "2026-10-09T05:11:44.104111+00:00",
+      "node_id": "local-01",
+      "decision": "ALLOW",
+      "dispatch_eligible": true,
+      "blockers": [],
+      "blocker_fingerprint": "5f07a019c13108956219b671b00fa8ad4b99f690e2f9caed29e4b4af8e1484a1",
+      "reopen_conditions": [],
+      "canonical_runtime_observed_at": "2026-10-09T05:11:10.153506+00:00",
+      "canonical_runtime_age_seconds": 33.950605,
+      "durable_autonomy_status": "DURABLE_AUTONOMY_PROVEN",
+      "task_risk_class": "OBSERVABILITY_READ_ONLY",
+      "durable_autonomy_advisories": [],
+      "risk_policy": "safe_tasks_may_run_without_durable_supervisor_proof",
+      "canonical_identity": {
+        "worker_version": "1.1.23.161",
+        "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+        "runtime_source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+        "runtime_instance_id": "c2142842baee42998a147da0906c84be",
+        "startup_owner": "task_scheduler_worker_host",
+        "manifest_identity_hash": "490a19201708e10baa1c600a0ff85984f3edd09fa3fc0d3897d4d390db3c27d8"
+      },
+      "desired_identity": {
+        "worker_version": "1.1.23.161",
+        "package_hash": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+        "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a"
+      },
+      "source_paths": {},
+      "source_hashes": {}
+    }
+  },
+  "r2_dryrun": {
+    "result_sha256": "8db286f05157d9a22403a09feadbc6a8e5138d0a5a144eebdb09f9f2c7919e32",
+    "intent_sha256": "b2c23d1cca256516c266dc2b4b1046aec4a43368947b17daabf246535bac04fa"
+  },
+  "first_failure_retained": {
+    "dryrun-008.intent.json": "4a8ec274a93b5a82a2c7bae84869a679b2d28280aaef4a0c17a729ef4781138a",
+    "dryrun-008.result.json": "9a196314c0f3c3e64dd889f1690ee542e6232591bc4fc0df05fde80f894b303f",
+    "dryrun-008.stdout": "cb6d89721b73ca4d9522d70478b4afa4681325454e896b85d32ad3aa74311939",
+    "dryrun-008.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "first_pool_raw_available": false,
+  "state": "CALL_INTENT_PERSISTED_NO_RETRY_ON_UNKNOWN"
+}

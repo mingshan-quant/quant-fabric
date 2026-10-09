@@ -1,0 +1,200 @@
+--- 160/qf_system_executable_custody.py
++++ 161/qf_system_executable_custody.py
+@@ -87,6 +87,35 @@
+             need(sid in TRUSTED, "untrusted_write_acl")
+ 
+ 
++def _acl_note(native, **fields):
++    """Best-effort bounded metadata only; never replace a primary refusal."""
++    try:
++        record = getattr(native, "_acl_observation", None)
++        if isinstance(record, dict):
++            record.update(fields)
++    except BaseException as exc:
++        try:
++            native._acl_diagnostic_error_type = type(exc).__name__
++        except BaseException:
++            pass
++
++
++def _acl_sid_observation(value):
++    # Return a bounded SID spelling, never an account-name lookup or key/body.
++    return value[:256] if type(value) is str else None
++
++
++def _acl_policy_reason(exc):
++    try:
++        value = str(exc)
++        if value in ("system_executable_unsafe_acl", "system_executable_unsupported_ace",
++                     "system_executable_untrusted_write_acl"):
++            return value
++    except BaseException:
++        pass
++    return None
++
++
+ class FileInfo(C.Structure):
+     _fields_ = [("attributes", U32), ("created", U32 * 2), ("accessed", U32 * 2),
+         ("written", U32 * 2), ("volume", U32), ("size_hi", U32), ("size_lo", U32),
+@@ -192,7 +221,10 @@
+ 
+     def _sid(self, pointer):
+         text = PTR()
+-        need(pointer and self.sid_string(pointer, C.byref(text)), "sid_unavailable")
++        status = self.sid_string(pointer, C.byref(text)) if pointer else False
++        _acl_note(self, sid_conversion={"called": bool(pointer), "returned_nonzero": bool(status),
++            "last_error_supplementary": C.get_last_error() if hasattr(C, "get_last_error") else None})
++        need(pointer and status, "sid_unavailable")
+         try:
+             return C.wstring_at(text)
+         finally:
+@@ -200,23 +232,61 @@
+ 
+     def acl(self, handle):
+         owner, dacl, descriptor = PTR(), PTR(), PTR()
+-        need(self.security(handle, 1, 5, C.byref(owner), None, C.byref(dacl), None,
+-                           C.byref(descriptor)) == 0, "acl_unavailable")
+-        try:
++        phase = "GET_SECURITY_INFO"
++        _acl_note(self, native_phase=phase, state="READING", policy_checked=False)
++        status = self.security(handle, 1, 5, C.byref(owner), None, C.byref(dacl), None,
++                               C.byref(descriptor))
++        _acl_note(self, get_security_info_return_u32=int(status) & 0xffffffff)
++        if status != 0:
++            _acl_note(self, state="NATIVE_OR_PARSE_ERROR", failure_reason="system_executable_acl_unavailable")
++        need(status == 0, "acl_unavailable")
++        try:
++            phase = "DACL_HEADER"
++            _acl_note(self, native_phase=phase, dacl_present=bool(dacl.value))
+             need(dacl.value, "null_dacl")
+             header = C.string_at(dacl, 8)
+             _, _, size, count, _ = struct.unpack("<BBHHH", header)
++            _acl_note(self, acl_size_bytes=size, ace_count=count)
+             need(8 <= size <= 65535 and 0 < count <= 128, "unsafe_acl")
+-            rows = []
++            rows, ace_headers = [], []
+             for i in range(count):
+                 ace = PTR()
+-                need(self.ace(dacl, i, C.byref(ace)), "ace_unavailable")
++                phase = "GET_ACE"
++                _acl_note(self, native_phase=phase, current_ace_index=i, current_ace=None, sid_conversion=None)
++                status = self.ace(dacl, i, C.byref(ace))
++                _acl_note(self, get_ace_returned_nonzero=bool(status),
++                    get_ace_last_error_supplementary=C.get_last_error() if hasattr(C, "get_last_error") else None)
++                need(status, "ace_unavailable")
++                phase = "ACE_HEADER"
+                 kind, flags, length, mask = struct.unpack("<BBHI", C.string_at(ace, 8))
++                item = {"index": i, "kind": kind, "flags": flags, "length_bytes": length,
++                    "mask_u32": mask, "matched_write_bits_u32": mask & WRITE,
++                    "inherit_only": bool(flags & 8), "sid": None, "sid_truncated": False}
++                _acl_note(self, native_phase=phase, current_ace=item)
+                 need(kind in (0, 1) and length >= 16, "unsupported_ace")
+-                rows.append((kind, flags, mask, self._sid(ace.value + 8)))
++                phase = "ACE_SID"
++                _acl_note(self, native_phase=phase)
++                parsed_sid = self._sid(ace.value + 8)
++                item.update(sid=_acl_sid_observation(parsed_sid),
++                    sid_truncated=type(parsed_sid) is str and len(parsed_sid) > 256)
++                rows.append((kind, flags, mask, parsed_sid)); ace_headers.append(item)
++            phase = "OWNER_SID"
++            _acl_note(self, native_phase=phase, current_ace_index=None, current_ace=None, sid_conversion=None)
+             sid = self._sid(owner)
++            phase = "POLICY"
++            rejected = next((ace_headers[i] for i, (kind, flags, mask, value) in enumerate(rows)
++                if kind == 0 and not flags & 8 and mask & WRITE and value not in TRUSTED), None)
++            _acl_note(self, native_phase=phase, owner_sid=_acl_sid_observation(sid),
++                owner_sid_truncated=type(sid) is str and len(sid) > 256,
++                owner_trusted=sid in TRUSTED, policy_checked=True,
++                first_rejected_ace=rejected if sid in TRUSTED else None)
+             validate_acl(sid, rows)
++            _acl_note(self, state="ACCEPTED", current_ace=None)
+             return sid, rows
++        except BaseException as exc:
++            _acl_note(self, state="POLICY_REJECTED" if phase == "POLICY" else "NATIVE_OR_PARSE_ERROR",
++                native_phase=phase, exception_type=type(exc).__name__, failure_reason=_acl_policy_reason(exc))
++            raise
+         finally:
+             if descriptor:
+                 self.free(descriptor)
+@@ -463,12 +533,61 @@
+             "signature": "NOT_VERIFIED", "signature_diagnostic": None,
+             "held_file_identity": None, "acl_sha256": None,
+             "handles_closed": None, "cleanup_errors": self.cleanup_errors,
+-            "content_read_basis": "NOT_ATTEMPTED", "raw_content_exported": False}
++            "content_read_basis": "NOT_ATTEMPTED", "raw_content_exported": False,
++            "acl_observation": None, "acl_failure": None, "acl_observation_count": 0,
++            "acl_diagnostic_errors": []}
++
++    def _read_acl(self, handle, path, directory, identity, stage):
++        """Context for the SAME held handle; no new open/read/authorization."""
++        record = {"schema": "qf_fixed_held_acl_observation_v1", "diagnostic_only_not_authorization": True,
++            "held_handle_observed": True, "object_path": path, "directory": directory,
++            "stage": stage, "identity_basis": "LAST_HELD_RECORD" if stage == "HELD_RECHECK" else "IDENTITY_READ_BEFORE_ACL",
++            "identity": identity, "state": "READING", "owner_sid": None, "first_rejected_ace": None}
++        p = PureWindowsPath(path)
++        executable = set(PureWindowsPath(PATH).parents)
++        catalog_parent = PureWindowsPath(CATALOG_ROOT) / ("{" + CATALOG_SUBSYSTEM + "}")
++        catalog = set(catalog_parent.parents) | {catalog_parent}
++        record["object_role"] = ("FIXED_EXECUTABLE" if p == PureWindowsPath(PATH) else
++            "CATALOG_FILE" if not directory else
++            "SHARED_ANCESTOR" if p in executable and p in catalog else
++            "CATALOG_ANCESTOR" if p in catalog else "EXECUTABLE_ANCESTOR")
++        try:
++            self.evidence["acl_observation"] = record
++            self.evidence["acl_observation_count"] += 1
++            self.native._acl_observation = record
++        except BaseException as exc:
++            self._acl_diagnostic_error(exc)
++        try:
++            return self.native.acl(handle)
++        except BaseException as exc:
++            try:
++                if record["state"] == "READING":
++                    record.update(state="UNOBSERVED_NATIVE_OR_ADAPTER_EXCEPTION", exception_type=type(exc).__name__)
++                if self.evidence["acl_failure"] is None: self.evidence["acl_failure"] = record
++            except BaseException as diagnostic_exc:
++                self._acl_diagnostic_error(diagnostic_exc)
++            raise
++        finally:
++            try:
++                self.native._acl_observation = None
++                error = getattr(self.native, "_acl_diagnostic_error_type", None)
++                if error is not None:
++                    if len(self.evidence["acl_diagnostic_errors"]) < 8: self.evidence["acl_diagnostic_errors"].append(error)
++                    self.native._acl_diagnostic_error_type = None
++            except BaseException as exc:
++                self._acl_diagnostic_error(exc)
++
++    def _acl_diagnostic_error(self, exc):
++        try:
++            if len(self.evidence["acl_diagnostic_errors"]) < 8:
++                self.evidence["acl_diagnostic_errors"].append(type(exc).__name__)
++        except BaseException:
++            pass
+ 
+     def _check_held(self):
+         need(time.monotonic() < self.deadline, "deadline")
+         for handle, path, directory, before, acl in self.records:
+-            current_acl = None if acl is None else self.native.acl(handle)
++            current_acl = None if acl is None else self._read_acl(handle, path, directory, before, "HELD_RECHECK")
+             need(self.native.identity(handle, path, directory) == before and current_acl == acl,
+                  "identity_or_acl_changed")
+ 
+@@ -486,7 +605,7 @@
+             self.stack.callback(self._close_handle, handle)
+             identity = self.native.identity(handle, value, directory)
+             need(directory or identity[3] <= 16 * 1024 * 1024, "catalog_size_bound")
+-            acl = None if p == PureWindowsPath(PureWindowsPath(path).anchor) else self.native.acl(handle)
++            acl = None if p == PureWindowsPath(PureWindowsPath(path).anchor) else self._read_acl(handle, value, directory, identity, "CATALOG_FIRST_READ")
+             self.records.append((handle, value, directory, identity, acl))
+         self._check_held()
+         return next(r for r in self.records if r[1].casefold() == path.casefold())
+@@ -509,7 +628,7 @@
+                 identity = self.native.identity(handle, path, directory)
+                 # A volume root is not a replaceable path component. Its default
+                 # create-directory ACE need not prohibit other unrelated users.
+-                acl = None if p == PureWindowsPath(PureWindowsPath(PATH).anchor) else self.native.acl(handle)
++                acl = None if p == PureWindowsPath(PureWindowsPath(PATH).anchor) else self._read_acl(handle, path, directory, identity, "EXECUTABLE_FIRST_READ")
+                 self.records.append((handle, path, directory, identity, acl))
+             handle = self.records[-1][0]
+             self.evidence["held_file_identity"] = self.records[-1][3]

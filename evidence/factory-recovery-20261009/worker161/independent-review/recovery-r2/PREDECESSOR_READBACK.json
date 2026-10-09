@@ -1,0 +1,41 @@
+{
+  "files": [
+    {
+      "path": "dryrun-008.intent.json",
+      "sha256": "4a8ec274a93b5a82a2c7bae84869a679b2d28280aaef4a0c17a729ef4781138a",
+      "bytes": 1772
+    },
+    {
+      "path": "dryrun-008.result.json",
+      "sha256": "9a196314c0f3c3e64dd889f1690ee542e6232591bc4fc0df05fde80f894b303f",
+      "bytes": 1794
+    },
+    {
+      "path": "dryrun-008.stdout",
+      "sha256": "cb6d89721b73ca4d9522d70478b4afa4681325454e896b85d32ad3aa74311939",
+      "bytes": 1011
+    },
+    {
+      "path": "dryrun-008.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "POOL_OBSERVATION_POST_DRYRUN.json",
+      "sha256": "6de634f0d457ae185ffb2fdf8e4bc32c03798661678d48de2cc2841ab239901a",
+      "bytes": 3095
+    },
+    {
+      "path": "ACTIVATION_READBACK.json",
+      "sha256": "e4e54afe276d22bce82a88423ded27f670b7b11713b8fc4a43b528bc09901c77",
+      "bytes": 602
+    }
+  ],
+  "same_generation": "c2142842baee42998a147da0906c84be",
+  "raw_outer_state": "OUTCOME_UNKNOWN_RECONCILE_CANONICAL_NO_REDISPATCH",
+  "raw_explicit_dryrun_no_submission": true,
+  "later_pool_observation_only": true,
+  "canonical_absence_currently_proved_by_reviewer": false,
+  "recovery_qualification": "PENDING_FIXED_SUCCESSOR_REVIEW",
+  "no_execution": true
+}

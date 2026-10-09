@@ -1,0 +1,56 @@
+{
+  "schema": "fixed161_independent_package_qualification_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "reviewer_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+  "manifest_sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+  "source_hash": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+  "publisher_sha256": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "completed_utc": "2026-10-09T04:49:46.133599+00:00",
+  "delivery_index_sha256": "27d7b8933591b30e6e55c3052d0f5cec7d8a095cc97f878d5ff350e0945bf9ad",
+  "source_review_sha256": "a55e2f5da52345ed8bd7a174e7c57c53afb5c397d0071af0f975b8164c3e22d4",
+  "source_frozen_index_sha256": "521e3fbda502392b16a3f416c28216d9753f8b6adccc35e00a38500b8580f2c9",
+  "review_sha256": "4f5c54dcbfc1616eb27a40374c12f2ef90f8efe337094756eaeff531cf1db87a",
+  "input_verification_sha256": "08abf38bdbfe8f740080183df7c08cc459e1d7b21304636f22e71714f15aa96b",
+  "independent_source_tests": 9,
+  "author_source_tests_replayed": 12,
+  "independent_package_invocation_tests": 9,
+  "files": 72,
+  "unchanged": 69,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "native_qualification": "NOT_RUN",
+  "actual_publication": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "review_scope": "Fixed161 ACL diagnostic delta/package/publisher and exact008 original bootstrap technical qualification only",
+  "independence_disclosure": "Reviewer authored prior159 packaging, not CloudR6 or161; actual160 fixed caller behavior reused by exact normalized AST comparison",
+  "unproven": [
+    "Windows actual rejected ACL object/SID/mask",
+    "Windows native catalog/member trust and held identity/ACL",
+    "actual161 activation",
+    "actual008 claim/query/cleanup",
+    "private channel or login"
+  ],
+  "nonblocking_caveats": [
+    "ROLLBACK.md COMMITTED is not an actual publisher phase; terminal is PUBLISHED_PENDING_NATIVE_ACTIVATION"
+  ],
+  "constraints": [
+    "Main only live execution",
+    "Nonoptimized Python only",
+    "Fresh canonical160 idle generation before publisher",
+    "Fresh actual161 generation before008",
+    "No003-to007 replay or intent clearing",
+    "UNKNOWN requires original transaction reconciliation",
+    "Current on-host four-pin checks remain required"
+  ]
+}

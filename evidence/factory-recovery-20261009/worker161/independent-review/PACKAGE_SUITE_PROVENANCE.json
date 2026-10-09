@@ -1,0 +1,12 @@
+{
+  "method": "Prior independent160 tests mechanically identity-adapted, not a new author suite",
+  "sources": {
+    "verify_package007.py": "7f70f34535901f67f959b7198f3207537cb31cbeb465514d6cc36cb2d7d8821c",
+    "independent007_adapted.py": "af822a981b22bfce6bae4f9598f83b7212c2dea35e8b496b778f966c873e501e"
+  },
+  "generated": {
+    "verify_package008.py": "f231aacfd4dc28cdbde9cc50a28d6b3a6b2018335329808998e4c14da16767fa",
+    "independent008_adapted.py": "dc240c01ad9f274105d7ec62088bcc745338023b67462b85b68442997c5f1aab"
+  },
+  "no_candidate_edits": true
+}

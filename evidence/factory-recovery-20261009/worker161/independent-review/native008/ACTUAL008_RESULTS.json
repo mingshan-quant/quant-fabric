@@ -1,0 +1,244 @@
+{
+  "verdict": "ACTUAL008_ACL_DIAGNOSTIC_LOCATED_POLICY_HELD_NO_NATIVE_QUALIFICATION",
+  "capture_sha256": "a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2",
+  "capture_bytes": 89069,
+  "report_sha256": "5b55ea4e25571d29fc0c6661b2f9044061a8b874f548ddbf493eb9b335f2c3ca",
+  "report_bytes": 11947,
+  "reviewer_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "checked_utc": "2026-10-09T05:15:13.886291+00:00",
+  "scope": "Existing Main capture6681..6685 and its locally preserved invocation artifacts only",
+  "ingests_in_capture": 1,
+  "claim_transactions_in_capture": 1,
+  "failed_result_rows_in_capture": 1,
+  "claim_id": "6d28e1b23a8b4339a77a9d64f9248fae",
+  "result_id": "result:efda80ece2398acf4280f733125b33c077f28374e7c073ab47cec9dd185d1187",
+  "timeline": [
+    {
+      "commit": 6681,
+      "ordinal": 0,
+      "ledger": "tasks.jsonl",
+      "status": "pending",
+      "timestamp": "2026-10-09T05:11:45.467891+00:00"
+    },
+    {
+      "commit": 6683,
+      "ordinal": 0,
+      "ledger": "tasks.jsonl",
+      "status": "claimed",
+      "timestamp": "2026-10-09T05:12:28.623418+00:00"
+    },
+    {
+      "commit": 6683,
+      "ordinal": 1,
+      "ledger": "tasks.jsonl",
+      "status": "running",
+      "timestamp": "2026-10-09T05:12:28.623418+00:00"
+    },
+    {
+      "commit": 6684,
+      "ordinal": 0,
+      "ledger": "evidence_index.jsonl",
+      "status": null,
+      "timestamp": "2026-10-09T05:12:32.889542+00:00"
+    },
+    {
+      "commit": 6685,
+      "ordinal": 0,
+      "ledger": "results.jsonl",
+      "status": "failed",
+      "timestamp": "2026-10-09T05:12:37.885005+00:00"
+    },
+    {
+      "commit": 6685,
+      "ordinal": 1,
+      "ledger": "tasks.jsonl",
+      "status": "failed",
+      "timestamp": "2026-10-09T05:12:37.885147+00:00"
+    }
+  ],
+  "r2_original_failure_preserved": true,
+  "r2_dryrun_and_ingest_confirmed": true,
+  "generation": "c2142842baee42998a147da0906c84be",
+  "source_sha256": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+  "package_sha256": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+  "manifest_identity": "490a19201708e10baa1c600a0ff85984f3edd09fa3fc0d3897d4d390db3c27d8",
+  "acl_failure": {
+    "schema": "qf_fixed_held_acl_observation_v1",
+    "diagnostic_only_not_authorization": true,
+    "held_handle_observed": true,
+    "object_path": "C:\\WINDOWS\\system32\\CatRoot",
+    "directory": true,
+    "stage": "CATALOG_FIRST_READ",
+    "identity_basis": "IDENTITY_READ_BEFORE_ACL",
+    "identity": [
+      3264763419,
+      131072,
+      1034224,
+      4096,
+      1,
+      [
+        1422850226,
+        31282750
+      ],
+      16
+    ],
+    "state": "POLICY_REJECTED",
+    "owner_sid": "S-1-5-18",
+    "first_rejected_ace": {
+      "index": 0,
+      "kind": 0,
+      "flags": 0,
+      "length_bytes": 40,
+      "mask_u32": 2032127,
+      "matched_write_bits_u32": 852310,
+      "inherit_only": false,
+      "sid": "S-1-5-80-242729624-280608522-2219052887-3187409060-2225943459",
+      "sid_truncated": false
+    },
+    "object_role": "CATALOG_ANCESTOR",
+    "native_phase": "POLICY",
+    "policy_checked": true,
+    "get_security_info_return_u32": 0,
+    "dacl_present": true,
+    "acl_size_bytes": 420,
+    "ace_count": 15,
+    "current_ace_index": null,
+    "current_ace": null,
+    "sid_conversion": {
+      "called": true,
+      "returned_nonzero": true,
+      "last_error_supplementary": 0
+    },
+    "get_ace_returned_nonzero": true,
+    "get_ace_last_error_supplementary": 0,
+    "owner_sid_truncated": false,
+    "owner_trusted": true,
+    "exception_type": "CustodyError",
+    "failure_reason": "system_executable_untrusted_write_acl"
+  },
+  "acl_observation_count": 16,
+  "diagnostic_errors": [],
+  "write_mask_matched_against_fixed_source": true,
+  "ace_sid_in_fixed_trusted_set": false,
+  "unknown_sid_meaning": "NOT_RESOLVED_OR_INFERRED",
+  "trust_expansion_authorized": false,
+  "query_process_started_reported": false,
+  "cleanup_reported": {
+    "handles_closed": true,
+    "admin_released": true,
+    "catalog_context_released": true,
+    "errors": []
+  },
+  "terminal_release": "NOT_PRESENT_THROUGH6685; awaiting separate Main capture",
+  "worker_observation_precedes_claim": true,
+  "native_qualification": false,
+  "new_tasks_by_reviewer": 0,
+  "tests_rerun": 0,
+  "production_changes": false,
+  "provider_calls": 0,
+  "unproved": [
+    "Native catalog file/member trust and final held recheck",
+    "PowerShell query completion/content validation",
+    "Private channel/login qualification",
+    "Actual terminal release after6685",
+    "OS-global process/handle absence",
+    "Unknown service SID identity or safety"
+  ],
+  "source_receipts": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/NATIVE008-R2-6681-6685.json",
+      "bytes": 89069,
+      "sha256": "a8662da9f563ad08092a78da7f6d6e263c6d619cf942599e5b1f587fd9670ce2"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-independent-review/dryrun-r2/recovery-review.json",
+      "bytes": 2761,
+      "sha256": "b56d093584f941e9a84fbccc712ccb34039866aade3b1e4b9eff2d9bacbb2610"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/FIXED_INPUTS.json",
+      "bytes": 912,
+      "sha256": "c9160b6440d00941d9b1c5ede7fbb2616e7293f76fd3bf2efbc4fdd738f8704d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/dryrun-008.intent.json",
+      "bytes": 1772,
+      "sha256": "4a8ec274a93b5a82a2c7bae84869a679b2d28280aaef4a0c17a729ef4781138a"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/dryrun-008.result.json",
+      "bytes": 1794,
+      "sha256": "9a196314c0f3c3e64dd889f1690ee542e6232591bc4fc0df05fde80f894b303f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/dryrun-008.stdout",
+      "bytes": 1011,
+      "sha256": "cb6d89721b73ca4d9522d70478b4afa4681325454e896b85d32ad3aa74311939"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/dryrun-008.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/dryrun-008-r2.intent.json",
+      "bytes": 6743,
+      "sha256": "b2c23d1cca256516c266dc2b4b1046aec4a43368947b17daabf246535bac04fa"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/dryrun-008-r2.result.json",
+      "bytes": 4531,
+      "sha256": "8db286f05157d9a22403a09feadbc6a8e5138d0a5a144eebdb09f9f2c7919e32"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/dryrun-008-r2.stdout",
+      "bytes": 2451,
+      "sha256": "1e1025b59ad1587091ca66f29a655e5a629e81c5094f2b680b8d088c0a937d71"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/dryrun-008-r2.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/ingest-008-r2.intent.json",
+      "bytes": 6921,
+      "sha256": "cc7b969a6bb298d84b8bae34e175fc0be73b3df914403a8245ed65cda45661a5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/ingest-008-r2.result.json",
+      "bytes": 5203,
+      "sha256": "ca23832d38003aa19593228848a91893a0c1d680cabec1958d50cb638feacd70"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/ingest-008-r2.stdout",
+      "bytes": 3220,
+      "sha256": "6d760820a8120f88ebfbe6c47316a53232f0453ca630ba4e8c6ef983dd0221ff"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/ingest-008-r2.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/recovery008_r2.py",
+      "bytes": 15690,
+      "sha256": "2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-repo-delivery/dryrun008-recovery-r2/collect008_recovery_r2.py",
+      "bytes": 9674,
+      "sha256": "491daa0bc6d0b9e638fa9a8428c7c762dd85f162211264d980498abfca5a3dae"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/local-worker-client_windows_v1.1.23.161_manifest.json",
+      "bytes": 99496,
+      "sha256": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker161-candidate/runtime/worker/qf_system_executable_custody.py",
+      "bytes": 37274,
+      "sha256": "916d8245541c3f430faa6138c15a449dbb308153da370caeb82effc159c8b1ef"
+    }
+  ]
+}

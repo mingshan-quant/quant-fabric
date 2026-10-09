@@ -1,0 +1,42 @@
+[
+  {
+    "path": "recovery008_r2.py",
+    "bytes": 16365,
+    "sha256": "2261626b9cbf6e1b3c20bf4baa04a299fcfe583e64383cbea73532c2a13e1df2"
+  },
+  {
+    "path": "test_recovery008_r2.py",
+    "bytes": 9252,
+    "sha256": "c85492797300f165a811e9da11e131ad69eb87cc98c22d2bd394d9ba509ae3e4"
+  },
+  {
+    "path": "MAIN_RETURN.md",
+    "bytes": 6044,
+    "sha256": "faa67b381283ca10d0ae68c1a49e804395051aa52e745771c6115353abf2fa2a"
+  },
+  {
+    "path": "TEST_RESULTS.json",
+    "bytes": 187,
+    "sha256": "6664ea5a48724b4bdd02ea50e20ac89c8a5d7338c892cc3a914fd04fae53f44a"
+  },
+  {
+    "path": "TEST_OUTPUT.txt",
+    "bytes": 2418,
+    "sha256": "79f926648a1f16b5bf4c1658e14570875fd41663c3dfdce266e66773e6647541"
+  },
+  {
+    "path": "DELIVERY_MANIFEST.json",
+    "bytes": 1930,
+    "sha256": "47c0ebf0086e7e74d99b376577093d5ae7e649645d60af1ebe09027a70703e77"
+  },
+  {
+    "path": "READBACK.json",
+    "bytes": 166,
+    "sha256": "ca28477136fd95318f09a1f8cbd3e45d419f9dea1746543a4671d40f4d32df92"
+  },
+  {
+    "path": "SECRET_SCAN.json",
+    "bytes": 271,
+    "sha256": "e6333463f0faee361d70b5795345519fd1ccde198920926182ef4358e5522413"
+  }
+]

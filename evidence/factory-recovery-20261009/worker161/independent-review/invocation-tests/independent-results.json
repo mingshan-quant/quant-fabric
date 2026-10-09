@@ -1,0 +1,23 @@
+{
+  "tests": 9,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "cases": [
+    "check_exact_route_and_flags",
+    "check_interrupt_never_reissues",
+    "check_same_lock_blocks_before_intent",
+    "check_generation_and_claim_before_dispatch",
+    "check_dryrun_hash_and_old007_input_rejected",
+    "check_review_rejects_old_identity_and_privilege_inflation",
+    "check_collector_exact008_raw_and_no_replay",
+    "check_failed_reports_keep_budget",
+    "check_publisher_baseline_generation_and_preimage_pins"
+  ],
+  "audit_denials": [],
+  "actual_native": false,
+  "actual_bootstrap_calls": 0,
+  "production_writes": 0,
+  "network_calls": 0,
+  "candidate_modified": false
+}

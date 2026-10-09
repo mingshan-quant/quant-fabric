@@ -1,0 +1,10 @@
+{
+  "kind": "builder_test_fixture_error_not_production_failure",
+  "tests_run": 18,
+  "errors": 1,
+  "test": "test_multiple_errors_rejected",
+  "exception": "AttributeError: 'dict' object has no attribute 'ERROR'",
+  "cause": "lambda parameter r shadowed module alias r in fixture mutation",
+  "fix": "renamed fixture parameter only",
+  "runtime_invocations": 0
+}

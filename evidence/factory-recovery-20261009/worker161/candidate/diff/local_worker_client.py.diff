@@ -1,0 +1,20 @@
+--- 160/local_worker_client.py
++++ 161/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.160"
++VERSION = "1.1.23.161"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -12785,7 +12785,7 @@
+             if contract == "qf-factory-maintenance-snapshot-20261009-v3":
+                 from qf_factory_maintenance_snapshot import run_snapshot
+                 evidence = run_snapshot(task_id, params, worker=self)
+-            elif contract == "qf-windows-private-preflight-20261009-v7":
++            elif contract == "qf-windows-private-preflight-20261009-v8":
+                 from qf_windows_private_maintenance import run_preflight
+                 evidence = run_preflight(task_id, params, worker=self)
+             else:

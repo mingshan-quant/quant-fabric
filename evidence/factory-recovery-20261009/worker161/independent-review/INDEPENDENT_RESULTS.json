@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "tests": 9,
+  "errors": 0,
+  "failures": 0,
+  "cases": [
+    {
+      "case": "source_delta",
+      "changed_functions": [
+        "Native._sid",
+        "Native.acl",
+        "PowerShellCustody.__enter__",
+        "PowerShellCustody.__init__",
+        "PowerShellCustody._check_held",
+        "PowerShellCustody._hold_catalog"
+      ],
+      "actual007_missing_acl_not_invented": true,
+      "bundled_private_helper_not_qualified_for_replacement": true
+    },
+    {
+      "case": "chain_parity",
+      "paired_cases": 84,
+      "native_API": false,
+      "actual007_path_used": true
+    },
+    {
+      "case": "native_parser_vector_parity",
+      "paired_cases": 28,
+      "descriptor_freed_same": true
+    },
+    {
+      "case": "publisher",
+      "error": "system_executable_publisher_rejected"
+    },
+    {
+      "case": "file_trust",
+      "error": "system_executable_offline_signature_rejected"
+    },
+    {
+      "case": "member_trust",
+      "error": "system_executable_offline_signature_rejected"
+    },
+    {
+      "case": "hash_drift",
+      "error": "system_executable_catalog_member_hash_changed"
+    },
+    {
+      "case": "catalog_drift",
+      "error": "system_executable_catalog_bytes_changed"
+    },
+    {
+      "case": "outside_path",
+      "error": "system_executable_catalog_path_rejected"
+    }
+  ],
+  "audit_denials": [],
+  "native_windows": false,
+  "network_calls": 0,
+  "task_dispatches": 0,
+  "provider_calls": 0,
+  "production_writes": 0,
+  "source_modified": false,
+  "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]"
+}

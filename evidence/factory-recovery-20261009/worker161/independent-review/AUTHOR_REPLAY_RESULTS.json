@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "tests": 12,
+  "errors": 0,
+  "failures": 0,
+  "audit_denials": [],
+  "provenance": "Author tests replayed, not independent cases",
+  "compatibility": "Python3.13 ast.dump show_empty=True retains pinned3.12 AST rendering; no source/pins modified",
+  "native_windows": false,
+  "network_calls": 0
+}

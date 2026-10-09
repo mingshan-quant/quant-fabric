@@ -1,0 +1,32 @@
+{
+  "prepared_at_bjt": "2026-10-09T13:17:51.588304+08:00",
+  "branch": "codex/freqtrade-runtime-20261007",
+  "head": "37eda60dc717f59d624596c56ec39f68fd7225f6",
+  "staged_files_before_this_receipt": 132,
+  "staged_file_bytes_before_this_receipt": 1611358,
+  "tests": {
+    "passed": 6,
+    "native_rerun": false
+  },
+  "frozen_evidence_whitespace_check": {
+    "returncode": 2,
+    "output": "evidence/factory-recovery-20261009/worker161/candidate/diff/local_worker_client.py.diff:5: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/publisher.diff:26: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/publisher.diff:27: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_system_executable_custody.py.diff:5: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_system_executable_custody.py.diff:6: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_system_executable_custody.py.diff:40: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_system_executable_custody.py.diff:52: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_system_executable_custody.py.diff:174: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_system_executable_custody.py.diff:182: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/candidate/diff/qf_windows_private_maintenance.py.diff:6: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/cloud-source/evidence/R5_TO_R6.patch:5: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/cloud-source/evidence/R5_TO_R6.patch:6: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/cloud-source/evidence/R5_TO_R6.patch:40: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/cloud-source/evidence/R5_TO_R6.patch:52: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/cloud-source/evidence/R5_TO_R6.patch:174: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/cloud-source/evidence/R5_TO_R6.patch:182: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/actual160-to-r6.diff:5: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/actual160-to-r6.diff:6: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/actual160-to-r6.diff:40: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/actual160-to-r6.diff:52: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/actual160-to-r6.diff:174: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/actual160-to-r6.diff:182: trailing whitespace.\n+ \nevidence/factory-recovery-20261009/worker161/independent-review/independent008_adapted.py:111: new blank line at EOF.\nevidence/factory-recovery-20261009/worker161/independent-review/maintenance008_common.py.normalized.diff:1: trailing whitespace.\n+--- \nevidence/factory-recovery-20261009/worker161/independent-review/maintenance008_common.py.normalized.diff:2: trailing whitespace.\n++++ \nevidence/factory-recovery-20261009/worker161/independent-review/maintenance008_common.py.normalized.diff:4: trailing whitespace.\n+ \n",
+    "treatment": "Preserved byte-for-byte source evidence; no whitespace normalization or Git config override"
+  },
+  "actual_runtime_and_new_code_whitespace_check": "PASS",
+  "harness_preserved_and_unstaged": true,
+  "no_commit_push": true,
+  "no_paid_or_economic": true,
+  "pending": "Main natural-consumption capture; no wait for Cloud new implementation",
+  "source_indices": {
+    "SOURCE_INDEX.json": "b9684fdd84af96dd78dd786f953f1d1c9c358bd7cb1267e57ec03e0ba0f01fee",
+    "SOURCE_INDEX_NATIVE008.json": "277b9ed4b89ac38d8030faf099ce33f9fdcd7f0b8f6ac5297473f501825cf5b8",
+    "SOURCE_INDEX_NATIVE_REVIEW.json": "4f6c6cc5633609983424a19a6476e647a2dcf6d3a4f72e4f8c5b889207a66934"
+  },
+  "native_review_sha256": "1c49505148510bdf24fbf014973385fd5f9d109d0cdee6b29c536e1ef2b378cd",
+  "source_index_reference_rows": 126,
+  "unique_original_files_copied": 117,
+  "unique_original_bytes_copied": 1497161,
+  "overlapping_index_references_not_duplicate_files": 9,
+  "staged_files_including_this_receipt": 133
+}

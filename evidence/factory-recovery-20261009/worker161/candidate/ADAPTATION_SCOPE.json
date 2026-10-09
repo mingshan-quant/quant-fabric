@@ -1,0 +1,161 @@
+{
+  "scope": "identity-only caller adaptation; Cloud R6 test selection; explicit negative previous-generation cases; no live execution",
+  "sources": [
+    {
+      "source": "../worker160-candidate/maintenance007_common.py",
+      "source_sha256": "0d267f93be59c9e2f9e3516d55fc9850377e298e1bb4c7268ae3084c7092eb56",
+      "target": "maintenance008_common.py",
+      "target_sha256": "b45956ceb3a7ce84885887f699e34f39810350910a76f17786af9b0f81144d7d",
+      "literal_replacements": {
+        "private-preflight-007": "private-preflight-008",
+        "Fixed007": "Fixed008",
+        "fixed007": "fixed008",
+        "READONLY007": "READONLY008",
+        "single007": "single008",
+        "007_technical": "008_technical",
+        "20261009-v7": "20261009-v8",
+        "worker160": "worker161",
+        "1.1.23.160": "1.1.23.161",
+        "EXACT160": "EXACT161",
+        "worker_not160": "worker_not161",
+        "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e": "88017815a19e712b9b01f0cfcdaa98934cfb2254b0f5a34bd59a6b00e4250ae3",
+        "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872": "473f0f7e1ee3248a996969c773cefc17ee1817ff238c082e7829c760b3e19da3",
+        "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b": "d96f1a8e309820cc04040bc6c324f0988d01812cae216d57aeb9aa1d178d8308",
+        "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8": "21413bb7e3c1ab7ff03378412003e427191d3ca3fc1f13e509949ed6267b8869",
+        "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a"
+      },
+      "literal_counts": {
+        "private-preflight-007": 1,
+        "Fixed007": 1,
+        "fixed007": 1,
+        "READONLY007": 1,
+        "single007": 1,
+        "007_technical": 1,
+        "20261009-v7": 1,
+        "worker160": 1,
+        "1.1.23.160": 3,
+        "EXACT160": 1,
+        "worker_not160": 1,
+        "ccb02e6a2da241ffab35895af56395e5e357be2b8f0dad0ee31bcb404c86224e": 1,
+        "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872": 1,
+        "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b": 1,
+        "61d4a4cb9172349dba75fb8204c698ca5315341e9e08144c528743b311aeecc8": 1,
+        "8b1b5f38abbbc0fe08bb10bc625413a1c2ccbd40cb3e959ce6299636d3316180": 1
+      }
+    },
+    {
+      "source": "../worker160-candidate/run_maintenance007.py",
+      "source_sha256": "85a71d45e30eee545b8eb3ace7e55cf802daca626f1338eae0195dd4d20523bd",
+      "target": "run_maintenance008.py",
+      "target_sha256": "68037486ccb062839954fa9d32701b7cb30571917c55732afa45b77a16ea2cee",
+      "literal_replacements": {
+        "maintenance007": "maintenance008",
+        "fixed007": "fixed008",
+        "invocation007": "invocation008",
+        "one-shot007": "one-shot008",
+        "-007.": "-008.",
+        "maintenance-ingestion-160.json": "maintenance-ingestion-161.json"
+      },
+      "literal_counts": {
+        "maintenance007": 1,
+        "fixed007": 2,
+        "invocation007": 1,
+        "one-shot007": 1,
+        "-007.": 9,
+        "maintenance-ingestion-160.json": 1
+      }
+    },
+    {
+      "source": "../worker160-candidate/collect_maintenance007_r2.py",
+      "source_sha256": "bf233ee5e16dfc0076da9d559a399cf3acdcbf6ab44e821deca7d6a114c3e7d1",
+      "target": "collect_maintenance008_r2.py",
+      "target_sha256": "d560445956ff96e50cd54de899e6c602e060ed11f071d4f66fce3000aab89516",
+      "literal_replacements": {
+        "maintenance007": "maintenance008",
+        "fixed007": "fixed008",
+        "EXACT007": "EXACT008",
+        "NATIVE007": "NATIVE008",
+        "-007.": "-008.",
+        "1.1.23.160": "1.1.23.161"
+      },
+      "literal_counts": {
+        "maintenance007": 1,
+        "fixed007": 5,
+        "EXACT007": 1,
+        "NATIVE007": 1,
+        "-007.": 2,
+        "1.1.23.160": 1
+      }
+    },
+    {
+      "source": "../worker160-candidate/test_maintenance007.py",
+      "source_sha256": "1dda58dba1eac68942368f69c3815097cc20243b6e022eb4e0d8f027cb0f8ced",
+      "target": "test_maintenance008.py",
+      "target_sha256": "4fab867cc4cbb7b1d14f9eb0c8f6767dde8a1b5d233beafb05bded340745f69f",
+      "literal_replacements": {
+        "maintenance007": "maintenance008",
+        "fixed007": "fixed008",
+        "NATIVE007": "NATIVE008",
+        "-007.": "-008.",
+        "007.json": "008.json",
+        "worker160": "worker161",
+        "WORKER160": "WORKER161",
+        "1.1.23.160": "1.1.23.161",
+        "maintenance-ingestion-160.json": "maintenance-ingestion-161.json",
+        "'g160'": "'g161'"
+      },
+      "literal_counts": {
+        "maintenance007": 5,
+        "fixed007": 2,
+        "NATIVE007": 2,
+        "-007.": 4,
+        "007.json": 2,
+        "worker160": 1,
+        "WORKER160": 1,
+        "1.1.23.160": 1,
+        "maintenance-ingestion-160.json": 2,
+        "'g160'": 1
+      }
+    },
+    {
+      "source": "../worker160-candidate/test_collector007_r2.py",
+      "source_sha256": "cd512b4eef86d79c26837317052084fb3593d495e2981c3db11366d099b0b242",
+      "target": "test_collector008_r2.py",
+      "target_sha256": "bba709b99b53d41192ad46c4d9aaf047845a790c14af6d699f7548ce40295d45",
+      "literal_replacements": {
+        "maintenance007": "maintenance008",
+        "007.json": "008.json",
+        "WORKER160": "WORKER161"
+      },
+      "literal_counts": {
+        "maintenance007": 3,
+        "007.json": 1,
+        "WORKER160": 1
+      }
+    },
+    {
+      "source": "../worker160-candidate/test_worker160.py",
+      "source_sha256": "f874933df5d9902b69327251b0af942f729494f38de757723a3464b58885bd69",
+      "target": "test_worker161.py",
+      "target_sha256": "9d246fa1e4ccb5daaac0af1e66c7a9be7a5e4a0c885363e21984c612bddb9745",
+      "literal_replacements": {
+        "158": "159",
+        "159": "160",
+        "160": "161",
+        "-007": "-008",
+        "-006": "-007",
+        "20261009-v6": "20261009-v7",
+        "test_catalog_names.py": "test_acl_observation.py"
+      },
+      "literal_counts": {
+        "158": 7,
+        "159": 17,
+        "160": 22,
+        "-007": 3,
+        "-006": 1,
+        "20261009-v6": 1,
+        "test_catalog_names.py": 2
+      }
+    }
+  ]
+}

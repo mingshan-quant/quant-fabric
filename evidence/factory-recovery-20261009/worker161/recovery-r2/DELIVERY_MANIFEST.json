@@ -1,0 +1,76 @@
+{
+  "schema": "worker161_exact008_r2_builder_candidate_v2",
+  "status": "PENDING_AMPERE_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "COLLECTOR_ADAPTATION.json",
+      "bytes": 1019,
+      "sha256": "16ce55f67df58df6933b1b927eb7197c55a2ab6204f97066a142c263323cc136"
+    },
+    {
+      "path": "FIRST_TEST_FAILURE.json",
+      "bytes": 364,
+      "sha256": "a5fe0f10c613b50178e1e157bba335b5b1d1646cfd708c03ac85d186a32b3f5a"
+    },
+    {
+      "path": "FIXED_INPUTS.json",
+      "bytes": 912,
+      "sha256": "c9160b6440d00941d9b1c5ede7fbb2616e7293f76fd3bf2efbc4fdd738f8704d"
+    },
+    {
+      "path": "MAIN_RETURN.md",
+      "bytes": 6151,
+      "sha256": "bdd8b2102fcb647497c1bcac002c4fa1333054e2c16986f81c9808b34094bf8b"
+    },
+    {
+      "path": "REVISION_DELTA.json",
+      "bytes": 1623,
+      "sha256": "c3b45264ca32745449da1472da2a44c46143d9201ed246b9898af6f5d48b37a0"
+    },
+    {
+      "path": "TEST_OUTPUT.txt",
+      "bytes": 3133,
+      "sha256": "206d942425b0fc0f368de4527760870ad2abbddf12a2adbab909b9c88ad22e61"
+    },
+    {
+      "path": "TEST_RESULTS.json",
+      "bytes": 210,
+      "sha256": "bf7363e72638703838b106d7bb6505d5b0a2b05db3d86d21ee00170f35697bc8"
+    },
+    {
+      "path": "collect008_recovery_r2.py",
+      "bytes": 9674,
+      "sha256": "491daa0bc6d0b9e638fa9a8428c7c762dd85f162211264d980498abfca5a3dae"
+    },
+    {
+      "path": "recovery008_r2.py",
+      "bytes": 15690,
+      "sha256": "2418b140236054835a30b0ae6dd3b667dc2c49eca4b2619ae3d071be577a693b"
+    },
+    {
+      "path": "test_cli_dependency.py",
+      "bytes": 3343,
+      "sha256": "93e2c7596536a644439e73376381fb427a41efc5f5f321ba180b63ff939bb5dc"
+    },
+    {
+      "path": "test_recovery008_r2.py",
+      "bytes": 9869,
+      "sha256": "61689a3f4581e1835b5e286418c9b6bb185fe266b2404955c7be06b8295e7c36"
+    },
+    {
+      "path": "SECRET_SCAN.json",
+      "bytes": 257,
+      "sha256": "73e021e0e24459e00dd9706e21dc4c36c6e7ff7f85955251ca8be2f133b47b3d"
+    }
+  ],
+  "file_count": 12,
+  "total_bytes": 52245,
+  "execution_prerequisites": [
+    "actual independent recovery-review with accepted modes",
+    "runtime current pool/fullpins and bounded delta must pass"
+  ],
+  "removed_prerequisite": "CANONICAL_BASELINE_ABSENCE.json",
+  "repo_written": false,
+  "frozen_candidate_modified": false,
+  "new_attempts": 0
+}

@@ -1,0 +1,396 @@
+{
+  "schema": "worker161_dependencies_v1",
+  "cloud_definition": "cloud/delivery-definition.json",
+  "cloud_definition_sha256": "551f3978ed1cd0c1ae5ec51920aaa0751656583f0bcd602bf2de55325df5d411",
+  "cloud_payload_commit": "f308c919b1bdff287ee274eeeb0ec4d7358b33be",
+  "cloud_metadata_commit": "1e20c4d54fcab10ee9e9560729135fdbb9be8f81",
+  "cloud_historical_private_helper_is_not_runtime": true,
+  "full_runtime_closure": [
+    {
+      "path": "Install-WorkerHostScheduledTask.ps1",
+      "sha256": "16a169a9e1b78e443209d64b4a4d1db3d9d80ecd17a88188f1c2f739092e5382",
+      "size_bytes": 10495
+    },
+    {
+      "path": "JOIN_LOCAL_01.txt",
+      "sha256": "f90f51b745ae5db37ab477c7e479f61775ccf3e4fc04423244b6ef79664f416a",
+      "size_bytes": 925
+    },
+    {
+      "path": "README_LOCAL_WINDOWS.txt",
+      "sha256": "c8b56d494b329a2ae6cb7c18cec8f1320f4f0b49acde9b8ba42e49546e5f28bd",
+      "size_bytes": 2114
+    },
+    {
+      "path": "Recover-QuantFabricWorker.ps1",
+      "sha256": "cd8354f5938e45d85806472578bfdfe5fa1a856c5440c9f7c562c0d85aa695b7",
+      "size_bytes": 9336
+    },
+    {
+      "path": "Start-QuantFabricWorker.ps1",
+      "sha256": "189ec1fed5db85e63621cc2ae02ee10696da08224dc23c203e304b600c4a1974",
+      "size_bytes": 1878
+    },
+    {
+      "path": "WorkerHost.ps1",
+      "sha256": "58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32",
+      "size_bytes": 4320
+    },
+    {
+      "path": "cloud_hub_worker_ca.pem",
+      "sha256": "a2505b71aac3eaf562e59c25b208ea0df7927f83286ec6257d8852f096803c11",
+      "size_bytes": 1549
+    },
+    {
+      "path": "deepseek_harness_canary.py",
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+      "size_bytes": 120105
+    },
+    {
+      "path": "freqtrade-core-maintenance-delivery.json",
+      "sha256": "b6fb34b9d3e5823d4f43f5892d5fd86f3462b9aaa2eeae14c7f47f1c3277f8b5",
+      "size_bytes": 1209
+    },
+    {
+      "path": "freqtrade-core-r2/README.md",
+      "sha256": "098d78ed60bfb9e25687f2145815b7dcf8d6b90e582765f562a40cdd734b136e",
+      "size_bytes": 5962
+    },
+    {
+      "path": "freqtrade-core-r2/SOURCE_DIFF.patch",
+      "sha256": "5bf1aadf9fc095277b197e37f9c5489accb50126b59d0aba1743eec4cfb16e9f",
+      "size_bytes": 12188
+    },
+    {
+      "path": "freqtrade-core-r2/SOURCE_INDEX.json",
+      "sha256": "b751125e8464c41b0d911021fb0ecb6b4f48ea00107b72f4e5877d2d247f6a43",
+      "size_bytes": 8805
+    },
+    {
+      "path": "freqtrade-core-r2/delivery-manifest.json",
+      "sha256": "93b8428e1aae451bd10f6e9dc8104b64e50b75934597897b761b11851a1f0bc0",
+      "size_bytes": 14103
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_compare.py",
+      "sha256": "a4db4306e0fa1c26375f96e20ad876fe7ee878fe023a177088ef1448551def7b",
+      "size_bytes": 34421
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_backtesting_profiles.json",
+      "sha256": "199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad",
+      "size_bytes": 3061
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_core_outer.py",
+      "sha256": "bdfd6cb4021c74c859d06d52f9234dada51b4c3667e892a57b5598a912806332",
+      "size_bytes": 9130
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_compare.py",
+      "sha256": "a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f",
+      "size_bytes": 22970
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_profiles.json",
+      "sha256": "8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce",
+      "size_bytes": 942
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_engineering_strategy.py",
+      "sha256": "2b83cedec8dc11442c5e3588485bca7cae2a6773c163d202b26258d78779a0e9",
+      "size_bytes": 1073
+    },
+    {
+      "path": "freqtrade-core-r2/runtime/worker/qf_freqtrade_offline_exchange.py",
+      "sha256": "58bdeb5fb9ea0dd1255474e35e6be2e816573985b70bdf29163fec0e514aa98b",
+      "size_bytes": 3724
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/CLI_ABI_EVIDENCE.json",
+      "sha256": "96897600e31615e9e8ce30369dd74984b352531fefcf0753965bafdec0840a71",
+      "size_bytes": 5062
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/ORIGINAL_READBACK.json",
+      "sha256": "b0e9b50fa5cc08f824dae1629122b4cf1e9fa116644b5ba57a1f541096d7551b",
+      "size_bytes": 3183
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/REAL_AUDIT_EVIDENCE.json",
+      "sha256": "aaddcb7fcf2da05bb45fbb5638c8b3ae5c924d3fbd5281d0baa4ba13d187df1d",
+      "size_bytes": 5390
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/TEST_RESULT.json",
+      "sha256": "4e78475ee1e8f6f8bce8773df9e5688b2ffa7e39b56bf3c2401374ca98fae76c",
+      "size_bytes": 14849
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/cpython311_win32_ver_excerpt.py",
+      "sha256": "15b053116b7ac2d2de54f46422f02b577dea3a3082ae922fbabf9b7c32ce490d",
+      "size_bytes": 1748
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/test_closure_abi.py",
+      "sha256": "08f18346556b7f7f1fc5c35f10d1b78a503750dd8ec3262e4ab3259e5e6e0457",
+      "size_bytes": 4648
+    },
+    {
+      "path": "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/test_windows_boundary.py",
+      "sha256": "73199d34ceb343daf67ba80d5d94253f4e2c1f520133b25d6aece8fc818c387f",
+      "size_bytes": 9685
+    },
+    {
+      "path": "freqtrade-cost-v2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "size_bytes": 10552
+    },
+    {
+      "path": "freqtrade-cost-v2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "size_bytes": 19283
+    },
+    {
+      "path": "freqtrade-staged/original-install-receipt.json",
+      "sha256": "b2709dee837e2d27b453bab502f8a8c999c8fe04e9c47853d0c3cd9bcd09178f",
+      "size_bytes": 17213
+    },
+    {
+      "path": "freqtrade-staged/original-install-request.json",
+      "sha256": "555609614883f3d7a7f1e5a3a28b554dbc93e3f7394f677331ece64a310022fb",
+      "size_bytes": 780
+    },
+    {
+      "path": "freqtrade-staged/project.patch",
+      "sha256": "7d27f0340cd4dd74e98e25abaa5708a37c620b9cfa910ce5b6c9989989f6d499",
+      "size_bytes": 6639
+    },
+    {
+      "path": "freqtrade-staged/source-manifest.json",
+      "sha256": "a9a338696c35e692f3102aab4e86a8a5f28aac10890b6adb9bcc70b4961cf9a8",
+      "size_bytes": 159601
+    },
+    {
+      "path": "freqtrade-staged/source.zip",
+      "sha256": "2ec28f98ccf9260aae931f70a7696527a044bf4fac4db951f7260ddf8cf36461",
+      "size_bytes": 932023
+    },
+    {
+      "path": "freqtrade_staged_upgrade_policy.json",
+      "sha256": "185c85f58a2d470d5df3e6b6e8be2c70d0b061710976fe3a539bd4f096d330a7",
+      "size_bytes": 1117
+    },
+    {
+      "path": "harness-maintenance-20261008/OFFICIAL.json",
+      "sha256": "9bb28865873964325145f609fcff5ef2359e16d871d6b781efa1b25c033229b3",
+      "size_bytes": 8020
+    },
+    {
+      "path": "harness-maintenance-20261008/SCOPE.md",
+      "sha256": "cb69c93287016603bd7d238fafc59091119c65001455c179b9bf5df4929a28f1",
+      "size_bytes": 1020
+    },
+    {
+      "path": "harness-maintenance-20261008/SOP.md",
+      "sha256": "c664affee9b28ddb0887bb7d9f0ada3a57ef87aabb3dff2b620708e90db0b0d2",
+      "size_bytes": 48365
+    },
+    {
+      "path": "install_scheduled_task_local_01.ps1",
+      "sha256": "201aa0b0fd58c329d802e5ed11f7bfb51fe944f966c02ebca80a17361e3455e9",
+      "size_bytes": 1844
+    },
+    {
+      "path": "local_worker_client.py",
+      "sha256": "b506ef7ec975306e1fa44c6445478e7ca0b8d68368acd85fb312b29ba877ff0a",
+      "size_bytes": 674105
+    },
+    {
+      "path": "qf_factory_maintenance_snapshot.py",
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89",
+      "size_bytes": 33541
+    },
+    {
+      "path": "qf_freqtrade_candidate_health.py",
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601
+    },
+    {
+      "path": "qf_freqtrade_candidate_observation.py",
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088
+    },
+    {
+      "path": "qf_freqtrade_core_maintenance.py",
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "size_bytes": 64237
+    },
+    {
+      "path": "qf_freqtrade_cost_consumer.py",
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    },
+    {
+      "path": "qf_freqtrade_offline_launcher.py",
+      "sha256": "1b4cc33852b8ed5fee07bfabd91f0d8adb0fcae14755365ce2e54a768e713d94",
+      "size_bytes": 517
+    },
+    {
+      "path": "qf_freqtrade_offline_metadata.py",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "size_bytes": 10696
+    },
+    {
+      "path": "qf_freqtrade_runtime_binding.py",
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830
+    },
+    {
+      "path": "qf_freqtrade_staged_upgrade.py",
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603
+    },
+    {
+      "path": "qf_harness_maintenance.py",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862
+    },
+    {
+      "path": "qf_native_execution_artifact.py",
+      "sha256": "dbd26f89b957ea3114d44832068496655ce9585504c218f9b3ae9cc3265af75f",
+      "size_bytes": 14386
+    },
+    {
+      "path": "qf_native_execution_contract.py",
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851
+    },
+    {
+      "path": "qf_normal_run_source_recovery.py",
+      "sha256": "935235ec103e77b612a25540101c9da2de5b1d11efe2f8657f16ffbd606f6684",
+      "size_bytes": 15929
+    },
+    {
+      "path": "qf_original_export_audit.py",
+      "sha256": "7b048c12f1e2955770c36b820762f2978358058e0c688dd99bf70dd226c6ba7c",
+      "size_bytes": 14016
+    },
+    {
+      "path": "qf_original_export_recovery.py",
+      "sha256": "40c252c977ee3200ad565713b2ec9dd9441a9ad0d4201e79c7b9ad76631b80d6",
+      "size_bytes": 13929
+    },
+    {
+      "path": "qf_paired_calibration.py",
+      "sha256": "0eb8096a9294799efe720b1502db8a68d601b553aa1ba8ced7081c326e1c8a05",
+      "size_bytes": 35505
+    },
+    {
+      "path": "qf_paired_readiness.py",
+      "sha256": "565d8488a774ead00ddba169840a10d4daa831e62b43e481d12a927da5f4d726",
+      "size_bytes": 20727
+    },
+    {
+      "path": "qf_paired_readiness_synthetic.json",
+      "sha256": "a58338348ce40005b0caa5d80f74632bb32d9183209f509ed3d8d31d18630b9c",
+      "size_bytes": 13976
+    },
+    {
+      "path": "qf_paired_worker.py",
+      "sha256": "4b9fb87f7b6817cb73e35308928e5c23e47f52a6961d4d1ce85055cd8b172d40",
+      "size_bytes": 64703
+    },
+    {
+      "path": "qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097
+    },
+    {
+      "path": "qf_research_artifact_transport.py",
+      "sha256": "b774e3fdad1bc64b0d3919ad079a28e49563d595a2841923ef3498253db5b00b",
+      "size_bytes": 24506
+    },
+    {
+      "path": "qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493
+    },
+    {
+      "path": "qf_research_profile_guard.mjs",
+      "sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e",
+      "size_bytes": 16893
+    },
+    {
+      "path": "qf_research_profile_pins.json",
+      "sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7",
+      "size_bytes": 8552
+    },
+    {
+      "path": "qf_system_executable_custody.py",
+      "sha256": "916d8245541c3f430faa6138c15a449dbb308153da370caeb82effc159c8b1ef",
+      "size_bytes": 37274
+    },
+    {
+      "path": "qf_windows_private_maintenance.py",
+      "sha256": "ad4bc7d845ed06d65d5b7824c901c0e917fa386b985a3b5e9891ac24a846f094",
+      "size_bytes": 37778
+    },
+    {
+      "path": "qf_worker_host_observability.py",
+      "sha256": "539bac8c3de8b1c7912a93594a1a2a8983718ad68af72e88cfedefe6d7bd5bd0",
+      "size_bytes": 13550
+    },
+    {
+      "path": "qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832
+    },
+    {
+      "path": "qf_worker_lifecycle_maintenance.py",
+      "sha256": "00f9f9137ec94c8da912fb0908ae0c69e6644d2ee383ce0ad1d3b4cb891774c0",
+      "size_bytes": 10522
+    },
+    {
+      "path": "start_local_01.ps1",
+      "sha256": "d93aa162f601ea8296b0bbe27f6af189727f7ec800107d6ede3c5fa94d8cc83c",
+      "size_bytes": 333
+    },
+    {
+      "path": "start_local_01_background.ps1",
+      "sha256": "3aead155e5832014433d38b70bae7c422e4f7e4f3e1f8615852b7b822b9ca20d",
+      "size_bytes": 260
+    },
+    {
+      "path": "worker_config.local-01.example.json",
+      "sha256": "32a1a0253cd1ac66a326fdc41047841c106198fa9f2a08667a47a11acdcbaff1",
+      "size_bytes": 710
+    }
+  ],
+  "baseline160_zip_sha256": "29d1e5c57fd2b21b046ea4f88d1c4a723ed45fede270c8964830848838b1a872",
+  "baseline160_manifest_sha256": "2e5ac279955f91d7a33b95c321ef46314d6ab100e4c5a57e23bf2ffd89d8005b",
+  "bootstrap_pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "test_external_dependencies": [
+    {
+      "relative_to_run": "worker156/review/run_review.py",
+      "bytes": 16213,
+      "sha256": "4ca2a40156ce4d31ac326225d71db97e31ddf39cb0634e9bce0d278b750f6e95"
+    },
+    {
+      "relative_to_run": "worker160-candidate/tests-evidence/reused160-simulate.py",
+      "bytes": 10135,
+      "sha256": "7ca5c0e8889682776b2b0cfacc64fc3a4f76b040c3fc6d4f1070d00e462724e6"
+    },
+    {
+      "relative_to_run": "worker158/collect_maintenance005_r2.py",
+      "bytes": 8819,
+      "sha256": "4431437084b9ce03ad3ec962201675d460dcde6d87ac0505ffd88cc65f51020c"
+    }
+  ],
+  "state": "LOCAL_CANDIDATE_ONLY_NO_INSTALL_OR_NEW_DEPENDENCIES"
+}
