@@ -1,0 +1,184 @@
+{
+  "schema": "native005_independent_semantic_review_v1",
+  "completed_utc": "2026-10-09T02:16:39.305457+00:00",
+  "verdict": "AUTHENTIC_BOUND_FAILURE_CAPTURE__NATIVE_CUSTODY_HELD",
+  "capture": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker158/NATIVE005-6573-6592.json",
+    "sha256": "de8549e0c876d2cfcf8068a1227e82701ab12d153e50e50be739d266aa40cee9",
+    "bytes": 68677
+  },
+  "raw_report": {
+    "sha256": "0fddfe837f87066663bd3e254bc3ac45ad75bc6ff9056d831e54549c4189457a",
+    "bytes": 7234
+  },
+  "identities_verified": true,
+  "canonical_rows": [
+    {
+      "outbox_id": "6573:0",
+      "commit_seq": 6573,
+      "ledger": "tasks.jsonl",
+      "status": "pending",
+      "projected_at": "2026-10-09T02:07:08.187350+00:00",
+      "projection_sha256": "a66698c04954ded0c2aa652c884afb9318a6e0f51fc1d5669f661dddcf8efb7f",
+      "declared_payload_sha256": "4aefd96bb27f12eb5442c2365da1c14bf497502819dab24949a07b0293fdec27"
+    },
+    {
+      "outbox_id": "6585:0",
+      "commit_seq": 6585,
+      "ledger": "tasks.jsonl",
+      "status": "claimed",
+      "projected_at": "2026-10-09T02:11:16.657552+00:00",
+      "projection_sha256": "6cee0b66b15c6ed25d79d002e7dca82b3821b0d96c4921ced17bf72ddb28b538",
+      "declared_payload_sha256": "fcc8e008466ad8bfe00aee48359c76f03caa59fe9a06da3eacca19cc6df56d8b"
+    },
+    {
+      "outbox_id": "6585:1",
+      "commit_seq": 6585,
+      "ledger": "tasks.jsonl",
+      "status": "running",
+      "projected_at": "2026-10-09T02:11:16.976946+00:00",
+      "projection_sha256": "82223b05ff103d62f8df8b338082a55352506c00f47d15fb0676026277f65ec1",
+      "declared_payload_sha256": "2af37b8dd04dfcd263aeebaa7d8829a649611d70e1d6ded2d66585c8b2d26d44"
+    },
+    {
+      "outbox_id": "6586:0",
+      "commit_seq": 6586,
+      "ledger": "evidence_index.jsonl",
+      "status": null,
+      "projected_at": "2026-10-09T02:11:24.484064+00:00",
+      "projection_sha256": "8642946d1b8e7976e4f9ea913dd7b54d4a3a30dbac5698408ffe3592c6a2306a",
+      "declared_payload_sha256": "86223154d7301e40e06d34d4c7c0235f613e1d637884f4abf27fc3dd884f9ee2"
+    },
+    {
+      "outbox_id": "6587:0",
+      "commit_seq": 6587,
+      "ledger": "results.jsonl",
+      "status": "failed",
+      "projected_at": "2026-10-09T02:11:26.239011+00:00",
+      "projection_sha256": "3c47ac613e22cb06e640154a7d2362c8b9f089849b431952e05eebe3b098a54a",
+      "declared_payload_sha256": "88a1b693f65923a7db0ee388d98f48dcc52e84645ea6e6dc38c6304ac5c75ebc"
+    },
+    {
+      "outbox_id": "6587:1",
+      "commit_seq": 6587,
+      "ledger": "tasks.jsonl",
+      "status": "failed",
+      "projected_at": "2026-10-09T02:11:26.270635+00:00",
+      "projection_sha256": "ab7ea45e28954c18104ce33a2b68cd9411b2dd0356394e204e87c9858003044b",
+      "declared_payload_sha256": "31d54755433d5f545e27d3f2cf2ce5be0db72157e8c8e3c554b90a7dba195ca0"
+    }
+  ],
+  "unique_claims_in_capture": 1,
+  "result_fence": "lease_fence_match",
+  "actual_ingest_commit": {
+    "commit_seq": 6573,
+    "command_id": "task_ingestion:bc3e40f241dca9f50230f5f888703b68cae15164b421eb25113e3dbef21c93e4",
+    "commit_sha256": "188be363c7654ccecd1be21213a3e1f1b122c5f6628b247336f11a2acfa1e77d",
+    "created_at": "2026-10-09T02:07:08.145919+00:00"
+  },
+  "local_invocation_files": {
+    "ingest-005.intent.json": {
+      "sha256": "390a80d56c1ad0d9e737747e8f7f073fcdf92c7f5c049be17f6463ba0486ecb7",
+      "bytes": 1772
+    },
+    "ingest-005.result.json": {
+      "sha256": "2057273a2c326650f4e9fc85e0a88c71a23a2646a2617c3ddaaa17c1b739236e",
+      "bytes": 4885
+    },
+    "dryrun-005.result.json": {
+      "sha256": "d294882165350d947c5850fb1d6a3580521fc5eab1b1120d68e3a3b586690a8a",
+      "bytes": 4115
+    }
+  },
+  "worker": {
+    "version": "1.1.23.158",
+    "pid": 7840,
+    "generation": "138ebb4dac1a4662a68186265c4148f5",
+    "sid": "S-1-5-18",
+    "manifest_identity": "4539576238cd536f4cbede526ae5855d73e5abab9de8a2fcdfc6284112beb98e"
+  },
+  "outer_result": "failed",
+  "inner_phase": "PREFLIGHT_HELD",
+  "first_cause": "system_executable_catalog_path_rejected",
+  "member_hash": "aa8081b5700150d9bd06ac161f164b257f022b122f055b2707c64ec44b7517a1",
+  "catalog_enumeration_and_info_returned_success": true,
+  "catalog_path_raw_not_recorded": true,
+  "catalog_file_and_member_trust": "NOT_REACHED",
+  "query": "NOT_STARTED",
+  "cleanup": "ALL_RECORDED_SUCCESS",
+  "maintenance_network_qualification": "NOT_TESTED",
+  "tailscale_login_qualification": "NOT_TESTED",
+  "sshd_qualification": "NOT_TESTED",
+  "windows_custody_qualification": "FAILED_HELD",
+  "new_economic_results": 0,
+  "source_path_diagnostic_gap": {
+    "validation_line": 314,
+    "assignment_line": 315,
+    "precise_predicate_failure": "UNKNOWN_RAW_PATH_ABSENT"
+  },
+  "synthetic_path_cases": [
+    {
+      "case": "control",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\synthetic-os.cat",
+      "accepted": true,
+      "error": null
+    },
+    {
+      "case": "synthetic_tilde_filename",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\Microsoft-Windows-Test~31bf3856ad364e35~amd64~~1.0.cat",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    },
+    {
+      "case": "synthetic_braced_filename",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\{11111111-2222-3333-4444-555555555555}.cat",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    },
+    {
+      "case": "synthetic_125_char_stem",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.cat",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    },
+    {
+      "case": "synthetic_device_prefix",
+      "synthetic_not005_actual_path": true,
+      "path": "\\\\?\\C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\synthetic-os.cat",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    },
+    {
+      "case": "wrong_root",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\temp\\synthetic-os.cat",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    },
+    {
+      "case": "ads",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\synthetic-os.cat:stream",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    },
+    {
+      "case": "escape",
+      "synthetic_not005_actual_path": true,
+      "path": "C:\\Windows\\System32\\CatRoot\\{f750e6c3-38ee-11d1-85e5-00c04fc295ee}\\..\\synthetic-os.cat",
+      "accepted": false,
+      "error": "system_executable_catalog_path_rejected"
+    }
+  ],
+  "network_calls": 0,
+  "model_calls": 0,
+  "dispatches": 0,
+  "production_writes": 0,
+  "evidence_scope": "Local fixed capture and matching local artifacts only; no new remote read",
+  "no_redispatch": true,
+  "next_receiver": "Main; original Cloud only when Main hands off precise source/observability repair scope"
+}

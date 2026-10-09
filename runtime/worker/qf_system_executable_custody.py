@@ -1,7 +1,8 @@
 """Only fixed inbox PowerShell; no commands, changes, or general path exemption.
 
 Keep native read-sharing-only handles until the existing Job finishes. Ordinary
-custody remains single-link. Cached Authenticode failure is HELD, never a fallback.
+custody remains single-link. Only absent embedded signatures may use the separate
+installed-catalog representation; every trust/identity failure remains HELD.
 Windows adapter requires actual onsite qualification; doubles are not that proof.
 """
 import ctypes as C
@@ -9,6 +10,7 @@ from contextlib import ExitStack
 import hashlib
 import json
 import os
+import re
 from pathlib import PureWindowsPath
 import struct
 import time
@@ -22,6 +24,21 @@ TRUSTED = frozenset(("S-1-5-18", "S-1-5-32-544",
 # Write data/append/EA/attributes/delete-child/delete/DACL/owner/generic write/all.
 WRITE = 0x00000002 | 0x00000004 | 0x00000010 | 0x00000040 | 0x00000100 | 0x00010000 | 0x00040000 | 0x00080000 | 0x40000000 | 0x10000000
 U32, U16, PTR = C.c_uint32, C.c_uint16, C.c_void_p
+CATALOG_ROOT = r"C:\Windows\System32\CatRoot"
+CATALOG_SUBSYSTEM = "f750e6c3-38ee-11d1-85e5-00c04fc295ee"
+NOSIGNATURE = 0x800B0100
+
+
+def catalog_path(value):
+    """Only the local installed OS-component store; no task-supplied path."""
+    need(isinstance(value, str) and len(value) < 260 and "\x00" not in value,
+         "catalog_path_rejected")
+    parent = CATALOG_ROOT + "\\{" + CATALOG_SUBSYSTEM + "}"
+    p = PureWindowsPath(value)
+    need(str(p) == value and str(p.parent).casefold() == parent.casefold()
+         and re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,123}\.cat", p.name, re.I)
+         and ".." not in p.name, "catalog_path_rejected")
+    return value
 
 
 def need(ok, reason):
@@ -52,6 +69,17 @@ class TrustData(C.Structure):
     _fields_ = [("size", U32), ("policy", PTR), ("sip", PTR), ("ui", U32),
         ("revoke", U32), ("choice", U32), ("file", PTR), ("action", U32),
         ("state", PTR), ("url", C.c_wchar_p), ("flags", U32), ("context", U32), ("settings", PTR)]
+
+
+class TrustCatalog(C.Structure):
+    _fields_ = [("size", U32), ("version", U32), ("catalog_path", C.c_wchar_p),
+        ("member_tag", C.c_wchar_p), ("member_path", C.c_wchar_p),
+        ("member_handle", PTR), ("hash", PTR), ("hash_size", U32),
+        ("catalog_context", PTR), ("admin", PTR)]
+
+
+class CatalogInfo(C.Structure):
+    _fields_ = [("size", U32), ("path", C.c_wchar * 260)]
 
 
 class ProviderCert(C.Structure):
@@ -92,6 +120,9 @@ def _trust_call(verify, action, data):
 class Native:
     def __init__(self):
         need(os.name == "nt" and C.sizeof(PTR) == 8, "native_x64_required")
+        need(C.sizeof(C.c_wchar) == 2 and C.sizeof(TrustFile) == 32
+             and C.sizeof(TrustData) == 88 and C.sizeof(TrustCatalog) == 72
+             and C.sizeof(CatalogInfo) == 524, "native_abi_mismatch")
         # No current-directory DLL search.
         self.kernel = C.WinDLL(r"C:\Windows\System32\kernel32.dll", use_last_error=True)
         self.advapi = C.WinDLL(r"C:\Windows\System32\advapi32.dll", use_last_error=True)
@@ -171,29 +202,180 @@ class Native:
             digest.update(buf.raw[:got.value])
         return digest.hexdigest(), total
 
-    def signature(self, handle):
-        self.signature_evidence = diagnostic = {
-            "schema": "qf_offline_signature_diagnostic_v1", "fixed_path": PATH,
+    def _signature_diagnostic(self, path, choice):
+        return {
+            "schema": "qf_offline_signature_diagnostic_v2", "fixed_path": path,
             "action_guid": "00aac56b-cd44-11d0-8cc2-00c04fc295ee",
-            "policy": {"ui": 2, "revoke": 1, "choice": 1, "flags": 0x3080,
-                "network_revocation": False, "catalog_evaluated": False},
+            "policy": {"ui": 2, "revoke": 1, "choice": choice, "flags": 0x3080,
+                "network_revocation": False, "catalog_evaluated": choice == 2},
             "abi": {"pointer_bytes": C.sizeof(PTR), "long_bytes": C.sizeof(C.c_int32),
                 "wchar_bytes": C.sizeof(C.c_wchar), "trust_file_bytes": C.sizeof(TrustFile),
-                "trust_data_bytes": C.sizeof(TrustData),
+                "trust_data_bytes": C.sizeof(TrustData), "trust_catalog_bytes": C.sizeof(TrustCatalog),
+                "catalog_info_bytes": C.sizeof(CatalogInfo),
                 "trust_file_offsets": {n: getattr(TrustFile, n).offset for n, _ in TrustFile._fields_},
                 "trust_data_offsets": {n: getattr(TrustData, n).offset for n, _ in TrustData._fields_}},
             "verify": None, "close": None, "state_present_after_verify": None,
             "signer_error_u32": None, "publisher_allowed": None,
             "verify_exception_type": None, "close_exception_type": None}
+
+    def signature(self, handle):
+        self.signature_evidence = diagnostic = self._signature_diagnostic(PATH, 1)
+        diagnostic["catalog"] = None
+        diagnostic["catalog_evaluated"] = False
+        diagnostic["validation_basis"] = None
+        file = TrustFile(C.sizeof(TrustFile), PATH, handle, None)
+        try:
+            publisher = self._verify_subject(file, 1, diagnostic)
+        except CustodyError as exc:
+            # Only absence of an embedded signature admits the OTHER signature
+            # representation of the SAME held file. Trust/expiry/revocation,
+            # publisher, CLOSE failure, API exceptions or arbitrary codes do not.
+            status, close = diagnostic["verify"], diagnostic["close"]
+            if not (str(exc) == "system_executable_offline_signature_rejected"
+                    and status and status["hex_u32"] == "0x800B0100"
+                    and close and close["accepted"]
+                    and diagnostic["close_exception_type"] is None
+                    and getattr(self, "catalog_custody", None) is not None):
+                raise
+            diagnostic["catalog_evaluated"] = True
+            publisher = self._catalog_signature(handle, diagnostic)
+            diagnostic["validation_basis"] = "CACHED_MICROSOFT_CATALOG_MEMBER"
+        else:
+            diagnostic["validation_basis"] = "CACHED_MICROSOFT_EMBEDDED"
+        return publisher
+
+    def _catalog_signature(self, handle, diagnostic):
+        bound = self.catalog_custody
+        catalog = diagnostic["catalog"] = {
+            "schema": "qf_held_local_catalog_member_v1",
+            "subsystem": CATALOG_SUBSYSTEM, "hash_algorithm": "SHA256",
+            "member_hash_native_read_attempted": False, "member_hash": None,
+            "member_hash_after": None, "member_tag": None,
+            "installed_store_enumeration_only": True, "candidate_limit": 1,
+            "catalog_path": None, "catalog_identity": None, "catalog_acl_sha256": None,
+            "catalog_raw_sha256": None, "catalog_raw_size_bytes": None,
+            "catalog_file_trust": None, "catalog_member_trust": None,
+            "api_calls": [], "api_exception": None, "cleanup_errors": [],
+            "admin_released": None, "catalog_context_released": None,
+            "native_checks_returned_zero": False}
+        functions = {
+            "acquire": _api(self.trust, "CryptCATAdminAcquireContext2", C.c_int,
+                [C.POINTER(PTR), PTR, C.c_wchar_p, PTR, U32]),
+            "hash": _api(self.trust, "CryptCATAdminCalcHashFromFileHandle2", C.c_int,
+                [PTR, PTR, C.POINTER(U32), PTR, U32]),
+            "enumerate": _api(self.trust, "CryptCATAdminEnumCatalogFromHash", PTR,
+                [PTR, PTR, U32, U32, C.POINTER(PTR)]),
+            "info": _api(self.trust, "CryptCATCatalogInfoFromContext", C.c_int,
+                [PTR, C.POINTER(CatalogInfo), U32]),
+            "release_catalog": _api(self.trust, "CryptCATAdminReleaseCatalogContext", C.c_int,
+                [PTR, PTR, U32]),
+            "release_admin": _api(self.trust, "CryptCATAdminReleaseContext", C.c_int,
+                [PTR, U32])}
+        admin, selected, primary = PTR(), None, None
+
+        def call(stage, *args):
+            need(time.monotonic() < bound.deadline, "deadline")
+            if hasattr(C, "set_last_error"):
+                C.set_last_error(0)
+            try:
+                value = functions[stage](*args)
+            except BaseException as exc:
+                catalog["api_exception"] = {"stage": stage, "type": type(exc).__name__}
+                raise
+            catalog["api_calls"].append({"stage": stage, "nonzero": bool(value),
+                "last_error_supplementary": C.get_last_error() if hasattr(C, "get_last_error") else None})
+            return value
+
+        def member_hash():
+            bound._check_held()
+            need(self.seek(handle, 0, None, 0), "seek_failed")
+            size = U32()
+            catalog["member_hash_native_read_attempted"] = True
+            need(call("hash", admin, handle, C.byref(size), None, 0), "catalog_hash_size_failed")
+            need(size.value == 32, "catalog_hash_algorithm_or_size")
+            buf = (C.c_ubyte * 32)()
+            need(self.seek(handle, 0, None, 0), "seek_failed")
+            need(call("hash", admin, handle, C.byref(size), buf, 0) and size.value == 32,
+                 "catalog_member_hash_failed")
+            bound._check_held()
+            return buf
+
+        try:
+            subsystem = (C.c_ubyte * 16).from_buffer_copy(uuid.UUID(CATALOG_SUBSYSTEM).bytes_le)
+            need(call("acquire", C.byref(admin), subsystem, "SHA256", None, 0)
+                 and admin.value, "catalog_admin_unavailable")
+            first = member_hash()
+            catalog["member_hash"] = bytes(first).hex()
+            catalog["member_tag"] = bytes(first).hex().upper()
+            selected = call("enumerate", admin, first, 32, 0, None)
+            need(selected, "catalog_not_found_sha256")
+            info = CatalogInfo(); info.size = C.sizeof(info)
+            need(call("info", selected, C.byref(info), 0), "catalog_path_unavailable")
+            path = catalog_path(info.path)
+            catalog["catalog_path"] = path
+            record = bound._hold_catalog(path)
+            cat_handle, _, _, identity, acl = record
+            catalog["catalog_identity"] = identity
+            catalog["catalog_acl_sha256"] = hashlib.sha256(json.dumps(
+                acl, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+            digest, size = self.digest(cat_handle, bound.deadline)
+            need(size == identity[3], "catalog_read_size_mismatch")
+            catalog["catalog_raw_sha256"], catalog["catalog_raw_size_bytes"] = digest, size
+            # Bind the catalog bytes AND the member signature. A trusted catalog
+            # signature alone is not evidence that this executable is a member.
+            file_diag = catalog["catalog_file_trust"] = self._signature_diagnostic(path, 1)
+            catalog_publisher = self._verify_subject(TrustFile(C.sizeof(TrustFile), path,
+                cat_handle, None), 1, file_diag)
+            member_diag = catalog["catalog_member_trust"] = self._signature_diagnostic(PATH, 2)
+            subject = TrustCatalog(C.sizeof(TrustCatalog), 0, path, catalog["member_tag"],
+                PATH, handle, C.cast(first, PTR), 32, None, admin)
+            publisher = self._verify_subject(subject, 2, member_diag)
+            need(publisher == catalog_publisher, "catalog_publisher_mismatch")
+            again = member_hash()
+            catalog["member_hash_after"] = bytes(again).hex()
+            need(bytes(first) == bytes(again), "catalog_member_hash_changed")
+            need(self.digest(cat_handle, bound.deadline) == (digest, size), "catalog_bytes_changed")
+            bound._check_held()
+            bound.catalog_digests.append((cat_handle, digest, size))
+            # True means this native call returned all zero statuses; this is
+            # never a claim of independent onsite candidate qualification.
+            catalog["native_checks_returned_zero"] = True
+            return publisher
+        except BaseException as exc:
+            primary = exc
+            raise
+        finally:
+            first_cleanup = None
+            for stage, args, field, acquired in (
+                ("release_catalog", (admin, selected, 0), "catalog_context_released", selected),
+                ("release_admin", (admin, 0), "admin_released", admin.value)):
+                if not acquired:
+                    continue
+                try:
+                    # Resource CLOSE is required even after deadline or cancellation.
+                    ok = bool(functions[stage](*args))
+                    catalog[field] = ok
+                    need(ok, "catalog_cleanup_failed")
+                except BaseException as exc:
+                    catalog[field] = False
+                    catalog["cleanup_errors"].append({"stage": stage, "type": type(exc).__name__})
+                    if first_cleanup is None:
+                        first_cleanup = exc
+            if first_cleanup is not None:
+                catalog["native_checks_returned_zero"] = False
+                if primary is None:
+                    raise first_cleanup
+
+    def _verify_subject(self, subject, choice, diagnostic):
+        """Same offline trust/publisher/cleanup policy for FILE and CATALOG."""
         verify = _api(self.trust, "WinVerifyTrust", C.c_int32, [PTR, PTR, C.POINTER(TrustData)])
         provider = _api(self.trust, "WTHelperProvDataFromStateData", PTR, [PTR])
         signer = _api(self.trust, "WTHelperGetProvSignerFromChain", C.POINTER(ProviderSigner), [PTR, U32, C.c_int, U32])
         name = _api(self.crypt, "CertGetNameStringW", U32, [PTR, U32, U32, PTR, C.c_wchar_p, U32])
         action = (C.c_ubyte * 16).from_buffer_copy(uuid.UUID("00aac56b-cd44-11d0-8cc2-00c04fc295ee").bytes_le)
-        file = TrustFile(C.sizeof(TrustFile), PATH, handle, None)
         data = TrustData()
-        data.size, data.ui, data.revoke, data.choice = C.sizeof(data), 2, 1, 1
-        data.file, data.action, data.flags = C.cast(C.pointer(file), PTR), 1, 0x1000 | 0x2000 | 0x80
+        data.size, data.ui, data.revoke, data.choice = C.sizeof(data), 2, 1, choice
+        data.file, data.action, data.flags = C.cast(C.pointer(subject), PTR), 1, 0x1000 | 0x2000 | 0x80
         primary = None
         try:
             try:
@@ -233,13 +415,40 @@ class PowerShellCustody:
     def __init__(self, path, deadline):
         need(str(path) == PATH, "fixed_path_required")
         self.deadline, self.stack, self.records = deadline, ExitStack(), []
-        self.cleanup_errors = []
+        self.cleanup_errors, self.catalog_digests = [], []
         self.evidence = {"identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
             "fixed_path_only": True, "fixed_path": PATH, "sha256": None,
             "content_read": False, "content_read_attempted": False,
             "signature": "NOT_VERIFIED", "signature_diagnostic": None,
             "held_file_identity": None, "acl_sha256": None,
-            "handles_closed": None, "cleanup_errors": self.cleanup_errors}
+            "handles_closed": None, "cleanup_errors": self.cleanup_errors,
+            "content_read_basis": "NOT_ATTEMPTED", "raw_content_exported": False}
+
+    def _check_held(self):
+        need(time.monotonic() < self.deadline, "deadline")
+        for handle, path, directory, before, acl in self.records:
+            current_acl = None if acl is None else self.native.acl(handle)
+            need(self.native.identity(handle, path, directory) == before and current_acl == acl,
+                 "identity_or_acl_changed")
+
+    def _hold_catalog(self, path):
+        catalog_path(path)
+        need(not self.catalog_digests, "catalog_candidate_limit")
+        paths = list(reversed(PureWindowsPath(path).parents)) + [PureWindowsPath(path)]
+        for p in paths:
+            value, directory = str(p), str(p) != path
+            existing = next((r for r in self.records if r[1].casefold() == value.casefold()), None)
+            if existing:
+                need(existing[2] == directory, "catalog_type_changed")
+                continue
+            handle = self.native.acquire(value, directory)
+            self.stack.callback(self._close_handle, handle)
+            identity = self.native.identity(handle, value, directory)
+            need(directory or identity[3] <= 16 * 1024 * 1024, "catalog_size_bound")
+            acl = None if p == PureWindowsPath(PureWindowsPath(path).anchor) else self.native.acl(handle)
+            self.records.append((handle, value, directory, identity, acl))
+        self._check_held()
+        return next(r for r in self.records if r[1].casefold() == path.casefold())
 
     def _close_handle(self, handle):
         try:
@@ -265,35 +474,47 @@ class PowerShellCustody:
             self.evidence["held_file_identity"] = self.records[-1][3]
             self.evidence["acl_sha256"] = hashlib.sha256(json.dumps(
                 self.records[-1][4], separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+            self.executable_record = self.records[-1]
+            self.native.catalog_custody = self
             publisher = self.native.signature(handle)
             self.evidence["content_read_attempted"] = True
             self.sha256, size = self.native.digest(handle, self.deadline)
             self.evidence["content_read"] = True
-            need(size == self.records[-1][3][3], "read_size_mismatch")
+            self.evidence["content_read_basis"] = "RAW_SHA256_AFTER_VERIFIED_SIGNATURE"
+            need(size == self.executable_record[3][3], "read_size_mismatch")
             self.check()
             self.evidence.update({"identity_basis": "HELD_NATIVE_HANDLE_READ_SHARE_ONLY",
-                "sha256": self.sha256, "bytes": size, "link_count": self.records[-1][3][4],
+                "sha256": self.sha256, "bytes": size, "link_count": self.executable_record[3][4],
                 "content_read": True,
                 "publisher": publisher, "signature": "CACHED_AUTHENTICODE_VALID",
                 "revocation_freshness": "LOCAL_CACHE_ONLY_NOT_ONLINE_FRESHNESS",
                 "acl_policy": "TRUSTED_SYSTEM_WRITERS_ONLY", "fixed_path_only": True,
                 "handles_closed": None, "cleanup_errors": self.cleanup_errors})
             self.evidence["signature_diagnostic"] = getattr(self.native, "signature_evidence", None)
+            self.evidence["validation_basis"] = (self.evidence["signature_diagnostic"] or {}).get("validation_basis")
+            catalog = (self.evidence["signature_diagnostic"] or {}).get("catalog") or {}
+            self.evidence["native_member_hash_read_attempted"] = catalog.get("member_hash_native_read_attempted", False)
             return self
         except BaseException as exc:
             self.evidence["signature_diagnostic"] = getattr(getattr(self, "native", None), "signature_evidence", None)
+            catalog = (self.evidence["signature_diagnostic"] or {}).get("catalog") or {}
+            self.evidence["native_member_hash_read_attempted"] = catalog.get("member_hash_native_read_attempted", False)
+            if self.evidence["native_member_hash_read_attempted"]:
+                self.evidence["content_read_attempted"] = True
+                self.evidence["content_read"] = self.evidence["content_read"] or catalog.get("member_hash") is not None
+                self.evidence["content_read_basis"] = "NATIVE_CATALOG_MEMBER_HASH_ONLY"
             self.stack.close()
             self.evidence["handles_closed"] = not self.cleanup_errors
             exc.system_executable_diagnostics = self.evidence
             raise
 
     def check(self):
-        need(time.monotonic() < self.deadline, "deadline")
-        for handle, path, directory, before, acl in self.records:
-            current_acl = None if acl is None else self.native.acl(handle)
-            need(self.native.identity(handle, path, directory) == before and current_acl == acl, "identity_or_acl_changed")
-        digest, size = self.native.digest(self.records[-1][0], self.deadline)
-        need(digest == self.sha256 and size == self.records[-1][3][3], "bytes_changed")
+        self._check_held()
+        digest, size = self.native.digest(self.executable_record[0], self.deadline)
+        need(digest == self.sha256 and size == self.executable_record[3][3], "bytes_changed")
+        for handle, digest, size in self.catalog_digests:
+            need(self.native.digest(handle, self.deadline) == (digest, size), "catalog_bytes_changed")
+        self._check_held()
 
     def __exit__(self, kind, value, traceback):
         try:

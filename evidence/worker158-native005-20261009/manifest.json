@@ -1,0 +1,154 @@
+{
+  "schema": "qf_deployed_worker_native_receipt_v1",
+  "created_at_utc": "2026-10-09T02:25:05.040226+00:00",
+  "prior_git_commit": "1e06c46568bd9c84fe3fcdb01255f2da8e32f648",
+  "files": [
+    {
+      "path": "worker158/build.json",
+      "bytes": 2206,
+      "sha256": "d4765600ddc73d5aba96d43c5472d03ea305960e65f0120d01944b1e64315b90"
+    },
+    {
+      "path": "worker158/publication.json",
+      "bytes": 852,
+      "sha256": "1a8451847b1b117b4e18292f8ae69995859ca277f06b5b9cb1dc00cbbd7e9925"
+    },
+    {
+      "path": "worker158/DELIVERY_INDEX.json",
+      "bytes": 11336,
+      "sha256": "9546c04eee0a9cff1f541c4866cb30044801abcebe8cca7ba1f975000a0ed8f7"
+    },
+    {
+      "path": "worker158/local-worker-client_windows_v1.1.23.158_manifest.json",
+      "bytes": 99496,
+      "sha256": "3ecddbfecb4901608696f40fed636d190c1f7c9418b4ec413ef378236ff7ba3e"
+    },
+    {
+      "path": "worker158/NATIVE005-6573-6592.json",
+      "bytes": 68677,
+      "sha256": "de8549e0c876d2cfcf8068a1227e82701ab12d153e50e50be739d266aa40cee9"
+    },
+    {
+      "path": "worker158/dryrun-005.result.json",
+      "bytes": 4115,
+      "sha256": "d294882165350d947c5850fb1d6a3580521fc5eab1b1120d68e3a3b586690a8a"
+    },
+    {
+      "path": "worker158/ingest-005.intent.json",
+      "bytes": 1772,
+      "sha256": "390a80d56c1ad0d9e737747e8f7f073fcdf92c7f5c049be17f6463ba0486ecb7"
+    },
+    {
+      "path": "worker158/ingest-005.result.json",
+      "bytes": 4885,
+      "sha256": "2057273a2c326650f4e9fc85e0a88c71a23a2646a2617c3ddaaa17c1b739236e"
+    },
+    {
+      "path": "worker158/maintenance005_common.py",
+      "bytes": 6903,
+      "sha256": "55125c87c846bbbba15d77e4c30f9d61ced942c918cf89690cfe581c5d5c3e46"
+    },
+    {
+      "path": "worker158/run_maintenance005.py",
+      "bytes": 7486,
+      "sha256": "56e774afe96c073e65cbef2ffd9462a123a01c2b852d420d78bd8574152aebcd"
+    },
+    {
+      "path": "worker158/collect_maintenance005_r2.py",
+      "bytes": 8819,
+      "sha256": "4431437084b9ce03ad3ec962201675d460dcde6d87ac0505ffd88cc65f51020c"
+    },
+    {
+      "path": "worker158/test_collector005_r2.py",
+      "bytes": 9724,
+      "sha256": "c35805b5c29dc828bf909ca3fda0a8f5fefad874591c2c94da5ae6cf1f41db22"
+    },
+    {
+      "path": "worker158/test_maintenance005.py",
+      "bytes": 14376,
+      "sha256": "9c1ff6e9f9d0af41f1ba9e81710c524794e6dcfff02996719e5b58e48ad922b8"
+    },
+    {
+      "path": "worker158/test_worker158.py",
+      "bytes": 10921,
+      "sha256": "00fc4afb75923766978e206f6368bfe73462103a8071af3f6865b92a787d7c0f"
+    },
+    {
+      "path": "worker158/BUILD_RETURN.md",
+      "bytes": 4337,
+      "sha256": "f38c5d5e097103d668b8218734de8c3aaa3b1180cd4834a63b46b2c9e3bd1b93"
+    },
+    {
+      "path": "worker158/review/results.json",
+      "bytes": 3003,
+      "sha256": "3ba470d622f7577a48c8b8a490841153594c4f9adf709766e188476c84654dd9"
+    },
+    {
+      "path": "worker158/review/maintenance-ingestion-158.json",
+      "bytes": 2423,
+      "sha256": "9c7528095a784a997103aadfc1d9b21818dd6c9582556f70cd5cde096241b9ab"
+    },
+    {
+      "path": "worker158-independent-review/PACKAGE_005_REVIEW.md",
+      "bytes": 8005,
+      "sha256": "5fbc2e620710786c8afdd97df784cfe3d19a8c4e4d90253268882d9d5f412dab"
+    },
+    {
+      "path": "worker158-independent-review/PACKAGE_005_RESULTS.json",
+      "bytes": 674,
+      "sha256": "b00c74c0601a9560f2cc38e2eaf57bf1ca2cd6d334119adcc18ab4a1ec78048d"
+    },
+    {
+      "path": "worker158-independent-review/NATIVE005/REVIEW.md",
+      "bytes": 6958,
+      "sha256": "255911d07b342bdde1dfc81ef8478a594432b2a6e63b938d548dfe4763700f49"
+    },
+    {
+      "path": "worker158-independent-review/NATIVE005/RESULTS.json",
+      "bytes": 7509,
+      "sha256": "c55b1c2e334847049096d2a4e907fb3c6e47f49cb6a4e68b75cf3d0c859e881e"
+    },
+    {
+      "path": "worker158-independent-review/NATIVE005/review_native005.py",
+      "bytes": 9520,
+      "sha256": "b7668e80aa179e05cec0b0aba063f83abf30df83be2f1cfdab138b12bfdc76c2"
+    },
+    {
+      "path": "worker158/cloud/manifest.json",
+      "bytes": 6992,
+      "sha256": "920756f0cd7005e333ce03ca71e87422a21f0ed6541f674275ecfb9809a74ab1"
+    },
+    {
+      "path": "worker158/cloud/VALIDATION.json",
+      "bytes": 4658,
+      "sha256": "909c1158e3ff2d65cc64b58ecff50c657a4473e7c60ab2ac94984b7fc4ca9538"
+    }
+  ],
+  "runtime": [
+    {
+      "path": "runtime/worker/local_worker_client.py",
+      "sha256": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164"
+    },
+    {
+      "path": "runtime/worker/qf_system_executable_custody.py",
+      "sha256": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076"
+    },
+    {
+      "path": "runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "00457befae2c2dbcd595e23ccefb4c7e82d8d559f59cb0a0d93a6cfbcd9aa591"
+    }
+  ],
+  "actual_worker_version": "1.1.23.158",
+  "actual_generation": "138ebb4dac1a4662a68186265c4148f5",
+  "package_sha256": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+  "native005_claim_count": 1,
+  "native005_result": "FAILED_PREFLIGHT_HELD",
+  "first_cause": "system_executable_catalog_path_rejected",
+  "rejected_path_unobserved": true,
+  "query_started": false,
+  "Tailscale_and_sshd_qualified": false,
+  "new_economic_results": 0,
+  "paid_governance_calls": 0,
+  "not_Hermes_signature_or_research_acceptance": true,
+  "large_package_custodian": "Hub original worker158 namespace; fixed identity above"
+}

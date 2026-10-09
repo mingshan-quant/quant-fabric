@@ -1,0 +1,66 @@
+{
+  "schema": "qf_catalog_custody_validation_v1",
+  "command": "python -B -m unittest discover -s delivery/tests -p 'test_catalog_custody.py' -v",
+  "cwd": "/workspace/windows-catalog-custody-r3-20261009",
+  "native_result": {
+    "chunk_id": "8284fa",
+    "wall_time_seconds": 0.152925949,
+    "exit_code": 0,
+    "original_token_count": 642,
+    "output": "test_bad_native_hash_size_or_failed_api_refused (test_catalog_custody.CatalogPolicy.test_bad_native_hash_size_or_failed_api_refused) ... ok\ntest_catalog_absent_preserves_embedded_failure_and_native_hash_read (test_catalog_custody.CatalogPolicy.test_catalog_absent_preserves_embedded_failure_and_native_hash_read) ... ok\ntest_catalog_boundary_acl_size_and_reparse_are_not_exempt (test_catalog_custody.CatalogPolicy.test_catalog_boundary_acl_size_and_reparse_are_not_exempt) ... ok\ntest_catalog_mutation_during_use_rejected (test_catalog_custody.CatalogPolicy.test_catalog_mutation_during_use_rejected) ... ok\ntest_cleanup_failure_cannot_return_success (test_catalog_custody.CatalogPolicy.test_cleanup_failure_cannot_return_success) ... ok\ntest_embedded_close_failure_does_not_allow_catalog (test_catalog_custody.CatalogPolicy.test_embedded_close_failure_does_not_allow_catalog) ... ok\ntest_embedded_valid_never_enumerates_or_reads_catalog (test_catalog_custody.CatalogPolicy.test_embedded_valid_never_enumerates_or_reads_catalog) ... ok\ntest_every_other_embedded_failure_refuses_catalog (test_catalog_custody.CatalogPolicy.test_every_other_embedded_failure_refuses_catalog) ... ok\ntest_first_cancel_survives_trust_close_and_catalog_cleanup (test_catalog_custody.CatalogPolicy.test_first_cancel_survives_trust_close_and_catalog_cleanup) ... ok\ntest_fixed_windows_abi_layout (test_catalog_custody.CatalogPolicy.test_fixed_windows_abi_layout) ... ok\ntest_hash_and_acl_drift_after_member_verification_refuse (test_catalog_custody.CatalogPolicy.test_hash_and_acl_drift_after_member_verification_refuse) ... ok\ntest_held_catalog_member_success_and_handle_lifetime (test_catalog_custody.CatalogPolicy.test_held_catalog_member_success_and_handle_lifetime) ... ok\ntest_native_acquire_catalog_is_read_share_only (test_catalog_custody.CatalogPolicy.test_native_acquire_catalog_is_read_share_only) ... ok\ntest_non_microsoft_publisher_refused (test_catalog_custody.CatalogPolicy.test_non_microsoft_publisher_refused) ... ok\ntest_path_escape_alias_ads_other_store_or_extra_depth_rejected (test_catalog_custody.CatalogPolicy.test_path_escape_alias_ads_other_store_or_extra_depth_rejected) ... ok\ntest_rejected_catalog_cannot_start_query (test_catalog_custody.CatalogPolicy.test_rejected_catalog_cannot_start_query) ... ok\ntest_untrusted_catalog_and_membership_nonzero_both_refused (test_catalog_custody.CatalogPolicy.test_untrusted_catalog_and_membership_nonzero_both_refused) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 0.039s\n\nOK\n"
+  },
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "tests": 17,
+  "windows_dll_calls": 0,
+  "powershell_processes": 0,
+  "provider_calls": 0,
+  "onsite_catalog_qualification": "NOT_RUN",
+  "old_tasks_rerun": false,
+  "old_suite_rerun": false,
+  "prior_native_checkpoints": {
+    "compile": {
+      "chunk": "cf378c",
+      "exit_code": 0
+    },
+    "initial_tests": {
+      "chunk": "beb56e",
+      "exit_code": 0,
+      "tests": 17,
+      "elapsed_seconds": 0.035
+    },
+    "final_tests": {
+      "chunk": "68ca38",
+      "exit_code": 0,
+      "tests": 17,
+      "elapsed_seconds": 0.034
+    },
+    "capture_read_check": {
+      "chunk": "bf815d",
+      "exit_code": 0,
+      "bytes": 60547,
+      "sha256": "39691f977c6cef5cf471b89903d5a05fa0f68144f2cf72eb7e0206f70edf234a"
+    },
+    "native_windows_calls": 0,
+    "powershell_processes": 0,
+    "paid_calls": 0
+  },
+  "save_error": {
+    "prior_save": "FAILED_INVALID_PATCH_MULTIPLE_OPERATIONS_SAME_PATH",
+    "tests_executed_once_before_save": true,
+    "result_preserved_in_functions_store": true,
+    "no_production_write": true,
+    "corrected_with_update_file": true
+  },
+  "qualification_boundaries": [
+    "SHA256 only",
+    "single installed catalog candidate",
+    "fixed OS-component CatRoot subsystem only",
+    "cache-only revocation, exact Microsoft publisher policy retained",
+    "no claim of online revocation freshness",
+    "Native hash reads member, no raw EXE body export"
+  ],
+  "formal_acceptance": false,
+  "financial": "1.60_HELD_2.17_NOT_APPROVED_NO_PAID"
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "worker158_limited_independent_package_review_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "package_sha256": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+  "manifest_sha256": "3ecddbfecb4901608696f40fed636d190c1f7c9418b4ec413ef378236ff7ba3e",
+  "publisher_sha256": "d0fef04f1128dfaf779cba51d589335815a0f5dd6ac69f71136b096368e14da4",
+  "source_hash": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "reviewer": {
+    "thread_id": "01a11dda-3e0d-79a0-86c5-906f833733db",
+    "role": "independent source/package/invocation technical reviewer",
+    "source_or_build_author": false
+  },
+  "completed_utc": "2026-10-09T01:59:21.363123+00:00",
+  "delivery_index_sha256": "9546c04eee0a9cff1f541c4866cb30044801abcebe8cca7ba1f975000a0ed8f7",
+  "source_review_sha256": "abfabc5177b0c7038de8e1798058ab7a068f3c2e23238d45a0f89b8d4049e25e",
+  "source_pins": {
+    "local_worker_client.py": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+    "qf_system_executable_custody.py": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076",
+    "qf_windows_private_maintenance.py": "00457befae2c2dbcd595e23ccefb4c7e82d8d559f59cb0a0d93a6cfbcd9aa591",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "verification": {
+    "members": 72,
+    "unchanged157": 69,
+    "changed": [
+      "local_worker_client.py",
+      "qf_system_executable_custody.py",
+      "qf_windows_private_maintenance.py"
+    ],
+    "publisher_scenarios": 12,
+    "typed_assertions": 11,
+    "caller_tests": 15,
+    "collector_tests": 13,
+    "extra_independent_tests": 7,
+    "inputs_end_hash_unchanged": true
+  },
+  "native_Windows_qualification": "NOT_RUN",
+  "published": false,
+  "Hermes_signed": false,
+  "Registry_signed_or_consumed": false,
+  "production_execution": false,
+  "model_calls": 0,
+  "new_economic_results": 0,
+  "scope": "Exact158 zero-model read-only005/v5 candidate; snapshot003 and original004 preserved, no redispatch",
+  "limits": [
+    "Cooperative dual-lock publication, not atomic CAS against noncooperating actors or power-loss durability",
+    "Original transaction reconciliation required after named/final receipt failure",
+    "Main must fresh-check real157 baseline and activation of exact158 before005",
+    "Do not run publisher with Python optimization disabling assertions",
+    "Bundled Cloud v3/003 helper is not a deployable component",
+    "Inherited stale zip_sha256 alias is not the active package_hash identity"
+  ],
+  "nonblocking_observations": [
+    {
+      "field": "zip_sha256",
+      "value": "adf9a5979fca2bfbdbf5d7a918e42410b8567ce0ff785d916433cd31c427cfbc",
+      "scope": "Inherited unchanged from157; live client/publisher identity uses actual package_hash"
+    }
+  ]
+}

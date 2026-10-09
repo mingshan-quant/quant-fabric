@@ -1,0 +1,18 @@
+{
+  "verdict": "LIMITED_PACKAGE_PUBLISHER_AND_EXACT005_TECHNICAL_GO",
+  "package_review": {
+    "file": "package158-results.json",
+    "sha256": "3ba470d622f7577a48c8b8a490841153594c4f9adf709766e188476c84654dd9"
+  },
+  "input_review": {
+    "file": "maintenance-ingestion-158.json",
+    "sha256": "9c7528095a784a997103aadfc1d9b21818dd6c9582556f70cd5cde096241b9ab"
+  },
+  "native_qualification": "NOT_RUN",
+  "actual_publication": false,
+  "actual_ingestion": false,
+  "inputs_end_hash_unchanged": true,
+  "existing_four_local_pin_preimages_verified": true,
+  "receipt_schema_validated_by_fixed_common": true,
+  "reviewer_thread_id": "01a11dda-3e0d-79a0-86c5-906f833733db"
+}

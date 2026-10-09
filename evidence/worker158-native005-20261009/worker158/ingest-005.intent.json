@@ -1,0 +1,32 @@
+{
+  "schema": "fixed005_single_intent_v1",
+  "mode": "ingest",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-005",
+  "contract": "qf-windows-private-preflight-20261009-v5",
+  "started_utc": "2026-10-09T02:06:58.665889+00:00",
+  "bindings": {
+    "review_sha256": "9c7528095a784a997103aadfc1d9b21818dd6c9582556f70cd5cde096241b9ab",
+    "package_review_sha256": "3ba470d622f7577a48c8b8a490841153594c4f9adf709766e188476c84654dd9",
+    "input_sha256": "0a127d0568b3d0aa3141403571d94a3a8af7a8cfe582f3b84a9b59f6dc5afb31",
+    "package_sha256": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+    "manifest_sha256": "3ecddbfecb4901608696f40fed636d190c1f7c9418b4ec413ef378236ff7ba3e",
+    "source_sha256": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+    "pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "runner_sha256": "56e774afe96c073e65cbef2ffd9462a123a01c2b852d420d78bd8574152aebcd",
+    "common_sha256": "55125c87c846bbbba15d77e4c30f9d61ced942c918cf89690cfe581c5d5c3e46"
+  },
+  "worker": {
+    "generation": "138ebb4dac1a4662a68186265c4148f5",
+    "timestamp": "2026-10-09T02:06:17.995727+00:00",
+    "package_hash": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+    "source_hash": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+    "version": "1.1.23.158"
+  },
+  "pre_call_canonical_ceiling": 6572,
+  "state": "CALL_INTENT_PERSISTED_NO_RETRY_ON_UNKNOWN"
+}

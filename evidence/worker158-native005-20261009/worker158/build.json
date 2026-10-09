@@ -1,0 +1,43 @@
+{
+  "schema": "qf_worker158_candidate_v1",
+  "phase": "BUILT_NOT_REVIEWED_NOT_PUBLISHED",
+  "builder_thread_id": "01a11dea-f0ee-7b30-b370-23d916676a2e",
+  "package_sha256": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+  "manifest_sha256": "3ecddbfecb4901608696f40fed636d190c1f7c9418b4ec413ef378236ff7ba3e",
+  "publisher_sha256": "d0fef04f1128dfaf779cba51d589335815a0f5dd6ac69f71136b096368e14da4",
+  "source_hash": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+  "baseline_package_sha256": "a3090a23edf50207a1c7e39822386c9b14ffd2a6fe0f413f97964370a797f58e",
+  "baseline_manifest_sha256": "f6d13a818e2501ed1310ebc7df32b61cafa12e85374c9c194edf329394c1b977",
+  "baseline_publisher_sha256": "828b57501b3d6ef7abefebe31315a053e5fa03f247ed81c446c2db683e9ffc9a",
+  "cloud_metadata_commit": "bcc58e8dec33ecfc1d40c90643f27effe0efcf4e",
+  "cloud_payload_commit": "95fdd5f6d38b3025997f16524e552430ba8f33d9",
+  "cloud_manifest_sha256": "920756f0cd7005e333ce03ca71e87422a21f0ed6541f674275ecfb9809a74ab1",
+  "source_pins": {
+    "local_worker_client.py": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+    "qf_system_executable_custody.py": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076",
+    "qf_windows_private_maintenance.py": "00457befae2c2dbcd595e23ccefb4c7e82d8d559f59cb0a0d93a6cfbcd9aa591",
+    "qf_factory_maintenance_snapshot.py": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89"
+  },
+  "files": 72,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "added": [],
+  "preserved_files": 69,
+  "payload": {
+    "filename": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-005.json",
+    "sha256": "0a127d0568b3d0aa3141403571d94a3a8af7a8cfe582f3b84a9b59f6dc5afb31"
+  },
+  "snapshot003_preserved_no_new_payload": true,
+  "old003_failure_preserved": true,
+  "old004_original_preserved": true,
+  "catalog_review_required_before_publication": true,
+  "model_calls": 0,
+  "economic_results": 0,
+  "formal_acceptance": false,
+  "native_qualification": "NOT_RUN",
+  "production_modified": false,
+  "publication_executed": false
+}

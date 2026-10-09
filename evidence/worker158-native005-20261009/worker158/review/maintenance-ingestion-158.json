@@ -1,0 +1,43 @@
+{
+  "schema": "fixed005_independent_intake_qualification_v1",
+  "verdict": "QUALIFIED_EXACT158_SINGLE_READONLY005_INPUT_VIA_ORIGINAL_BOOTSTRAP",
+  "reviewer_thread_id": "01a11dda-3e0d-79a0-86c5-906f833733db",
+  "pins": {
+    "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+    "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+  },
+  "entry": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+  "root": "/opt/quant-fabric",
+  "approved_input_sha256": {
+    "qf-ft-upgrade-capacity-20261007-windows-private-preflight-005.json": "0a127d0568b3d0aa3141403571d94a3a8af7a8cfe582f3b84a9b59f6dc5afb31"
+  },
+  "worker_package_sha256": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+  "worker_manifest_sha256": "3ecddbfecb4901608696f40fed636d190c1f7c9418b4ec413ef378236ff7ba3e",
+  "worker_source_sha256": "ea728aaa94828d776b69158cd7cc44c3101121ff16637ff10d0f604b93eff164",
+  "package_review_sha256": "3ba470d622f7577a48c8b8a490841153594c4f9adf709766e188476c84654dd9",
+  "blocking_findings": [],
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "research_or_trading_authorized": false,
+  "runner_sha256": "56e774afe96c073e65cbef2ffd9462a123a01c2b852d420d78bd8574152aebcd",
+  "common_sha256": "55125c87c846bbbba15d77e4c30f9d61ced942c918cf89690cfe581c5d5c3e46",
+  "collector_r2_sha256": "4431437084b9ce03ad3ec962201675d460dcde6d87ac0505ffd88cc65f51020c",
+  "helper_sha256": "00457befae2c2dbcd595e23ccefb4c7e82d8d559f59cb0a0d93a6cfbcd9aa591",
+  "catalog_custody_sha256": "daad8f24af2c8e6a30cd3d63616b29dde7d889402df5735cffa9c6825e82c076",
+  "completed_utc": "2026-10-09T01:59:21.363883+00:00",
+  "actual_remote_pins_checked": false,
+  "actual_bootstrap_execution": false,
+  "actual005_dispatched": false,
+  "native_qualification": "NOT_RUN",
+  "permission_scope": "Single exact005 observational input via existing protected bootstrap; actual gates remain mandatory",
+  "prohibitions": [
+    "No003/004 replay",
+    "No model/paid/research/trading/install/login",
+    "No clearing intent or changing claim to retry",
+    "No bypass of Hub gates"
+  ],
+  "reconciliation": "UNKNOWN: collect_maintenance005_r2.py --reconcile-unknown only; no redispatch"
+}
