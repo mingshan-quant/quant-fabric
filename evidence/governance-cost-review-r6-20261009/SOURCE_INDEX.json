@@ -1,0 +1,164 @@
+{
+  "schema": "qf_affected_source_review_r6_source_index_v1",
+  "source_task": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "current_reviewed_sources": {
+    "qf_native_execution_contract.py": {
+      "path": "tests/sources/qf_native_execution_contract.py",
+      "sha256": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac",
+      "size_bytes": 12377
+    },
+    "qf_research_cashflow.py": {
+      "path": "tests/sources/qf_research_cashflow.py",
+      "sha256": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6",
+      "size_bytes": 31834
+    },
+    "research_development_publication.py": {
+      "path": "tests/sources/research_development_publication.py",
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+      "size_bytes": 27678
+    },
+    "research_development_supply.parent-r4.py": {
+      "path": "tests/sources/research_development_supply.parent-r4.py",
+      "sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+      "size_bytes": 85123
+    },
+    "research_development_supply.py": {
+      "path": "tests/sources/research_development_supply.py",
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "size_bytes": 85268
+    },
+    "research_material_projection.py": {
+      "path": "tests/sources/research_material_projection.py",
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "size_bytes": 62670
+    },
+    "research_supply_migration.py": {
+      "path": "tests/sources/research_supply_migration.py",
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "size_bytes": 56059
+    }
+  },
+  "runtime_closure": {
+    "cost_review_scope.py": {
+      "path": "runtime/cost_review_scope.py",
+      "sha256": "3cf427626bdb7f38538beb083d498d51dddeeb55cca95bad2eecb8c277870239",
+      "size_bytes": 35626
+    },
+    "decoded_protocol.py": {
+      "path": "runtime/decoded_protocol.py",
+      "sha256": "f19f083ba8ab394b0e46c71dbfd9f4164e91c6d1d2ce94bf81c313560cc1e4b8",
+      "size_bytes": 3687
+    },
+    "ledger_recovery.py": {
+      "path": "runtime/ledger_recovery.py",
+      "sha256": "2ec7cc234aacfb59c9fb894de8471950ce430d63ecd09f0791f0e93b101c9065",
+      "size_bytes": 9928
+    },
+    "native_cost_review.py": {
+      "path": "runtime/native_cost_review.py",
+      "sha256": "c4f347857ad7f761e183633c5085c4b757dd292059c5788422fd0972693e67aa",
+      "size_bytes": 3889
+    },
+    "native_governance_shared.py": {
+      "path": "runtime/native_governance_shared.py",
+      "sha256": "ce4c5d2c2c52dc965c218c08f69047e2843061331a7d62bb27cb6d6b62345b1b",
+      "size_bytes": 15430
+    },
+    "outbound_budget_20261005.py": {
+      "path": "runtime/outbound_budget_20261005.py",
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "size_bytes": 6664
+    },
+    "repair_contract.py": {
+      "path": "runtime/repair_contract.py",
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "size_bytes": 4340
+    },
+    "sdk_once_policy.py": {
+      "path": "runtime/sdk_once_policy.py",
+      "sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5",
+      "size_bytes": 8937
+    },
+    "shared_peak_send.py": {
+      "path": "runtime/shared_peak_send.py",
+      "sha256": "48595266a50a527896d9b173547e14975fe946c9f1654f01dcc87fd5753af3fd",
+      "size_bytes": 23931
+    },
+    "task_authority.py": {
+      "path": "runtime/task_authority.py",
+      "sha256": "5bda3849b27f96afe98761c1dae2620807857308c7e2ec1d11ad93de86988174",
+      "size_bytes": 7840
+    },
+    "task_ledger.py": {
+      "path": "runtime/task_ledger.py",
+      "sha256": "8c06f75a2d4d27427544e027550c476af058a507b58be1de7db38ef10d85802e",
+      "size_bytes": 20160
+    }
+  },
+  "prior_review": {
+    "metadata": "53b257446cca7cb5f009990891f2962e0361d1e1",
+    "not_current_source_acceptance": true
+  },
+  "independent_static_findings": {
+    "commit": "b4ada38e81cebaecd26b7737165204b696de5b2b",
+    "namespace": "evidence/cost-review-r5-static-findings-20261009",
+    "tests_by_reviewer": 0,
+    "status": "R5_NOT_PAID_OR_SIGNATURE_GO"
+  },
+  "historical_parent_actual_read": {
+    "commit": "63ae32bf18a75ac43de497c05655c2d810c2b065",
+    "path": "evidence/parent-r4-actual-validation-20261009/RESULT.json",
+    "loaded_supply_sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+    "reported_actual_parent_exit": 0,
+    "reported_delta_tests": 8,
+    "qualification": "HISTORICAL_OBSERVATION_ONLY",
+    "formal_acceptance": false,
+    "read_by_Cloud": true
+  },
+  "target_manifests": {
+    "historical-parent-source-epoch": "2-source predecessor epoch with distinct genuine receipt",
+    "first-initial-transport": "3-source v5 replacement set; separate receipt/runtime qualification",
+    "historical-cashflow-replay": "2 cost sources with exact 1.0.1 historical replay"
+  },
+  "financial": {
+    "same_task": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "same_state": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009",
+    "stage": "cost-source-independent-review",
+    "physical_sends_max": 1,
+    "output_tokens_reasoning_plus_final": 16384,
+    "per_request_upper_micro_cny": 2228224,
+    "stage_risk_below_micro_cny": 15000000,
+    "complete_task_cap_micro_cny": 100000000,
+    "original_risk4_390912_retained": true,
+    "unused_calls_not_granted": 5
+  },
+  "request_limits": {
+    "UTF8": 614400,
+    "wire_bytes": 1048576,
+    "only_this_fixed_review_stage": true
+  },
+  "current_criteria_mode": "PINNED_AFFECTED_REVIEW_ENTRY_V1_ORIGINAL_SIGNER_LEGACY",
+  "original_V9_R2_standard_claimed_applicable": false,
+  "role_carrier": "Main existing legitimate authority/consumer observation, NOT a new issuer, grant or cryptographic verification by Cloud",
+  "rules": {
+    "actual": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "routing": "NOT_EXPOSED",
+  "runtime_python": "3.12.14",
+  "production_execution": false,
+  "root_source_observation": {
+    "path": "00_root_seed/distributed_quant_self_operating_root_v9.txt",
+    "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "bytes": 8267,
+    "source": "Previously exact-hash-verified CLOUD_LIVE_CONTEXT_OBSERVED_B1.json; metadata path reread this turn",
+    "Root_body_NOT_read_by_Cloud_this_turn": true,
+    "pre_send_live_getter": "Exact verified source of active_root_contract, readonly Main Root; synthetic controlled root exercised by Cloud"
+  },
+  "tests": {
+    "affected": 29,
+    "exit_code": 0,
+    "Provider_calls": 0,
+    "SDK_sessions": 0
+  }
+}

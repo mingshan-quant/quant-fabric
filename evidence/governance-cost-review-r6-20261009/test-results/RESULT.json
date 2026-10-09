@@ -1,0 +1,42 @@
+{
+  "schema": "qf_cost_review_r6_author_offline_result_v1",
+  "command": [
+    "python",
+    "-I",
+    "-B",
+    "tests/test_cost_review.py"
+  ],
+  "exit_code": 0,
+  "tests": 29,
+  "unittest_seconds": 1.029,
+  "shell_seconds": 1.1142906,
+  "Provider_calls": 0,
+  "real_SDK_sessions": 0,
+  "original_signer_calls": 0,
+  "Registry_calls": 0,
+  "original_consumer_loops": "synthetic doubles only",
+  "old_suites_rerun": false,
+  "attempt01": {
+    "tests": 20,
+    "failures": 1,
+    "errors": 4
+  },
+  "attempt02": {
+    "tests": 25,
+    "errors": 15
+  },
+  "attempt03": {
+    "tests": 25,
+    "exit_code": 0
+  },
+  "attempt04": {
+    "tests": 27,
+    "exit_code": 0
+  },
+  "attempt05": {
+    "tests": 29,
+    "exit_code": 0
+  },
+  "original_root_support": "Actual observed V9 .txt supported by source-bound role spans; JSON pointers also supported",
+  "readonly_getter_executed": "Exact original source under synthetic controlled Root only"
+}

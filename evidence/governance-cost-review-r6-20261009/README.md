@@ -1,0 +1,33 @@
+# Affected source independent review R6
+
+This successor closes the R5 static source/criteria findings. R5 and its known obsolete R3 pins remain immutable. It is a local engineering candidate; no SDK business session, Provider, original signer or Registry ran. The actual R4 historical-parent result at Main commit63ae32bf18a75ac43de497c05655c2d810c2b065 was read and reused; no onsite test replay occurred here.
+
+Exact reviewed closure: seven complete source bodies, including parent-only R4 supply and the final material supply/projection/migration, publication, cashflow and contract. The parent epoch, first transport and cashflow replay are distinct acceptance targets. One signature/Registry row cannot substitute for another target. Select only the necessary targets, maximum three; every selected target must bind its real manifest and actual source subset. This is not runtime acceptance, an allocation or a new financial grant.
+
+The existing complete-task100 ledger and registration are unchanged. One explicitly qualified review stage can make at most ONE physical call (unused five are not granted), maximum16,384 total reasoning+final output, worst2.228224CNY reserved before send. Original UNKNOWN/risk4.390912 and stage consumption remain; no refund, rename/reset or automatic retry. Larger request/wire bounds (614,400/1,048,576 bytes) apply only to this seven-source fixed review; model maximum-input conservative fee bound remains unchanged.
+
+Actual CLI (only Main after independent applicable qualification):
+    <existing Hermes0.21.5 venv>/bin/python -I -B <fixed>/runtime/native_cost_review.py --prepare-review --directory <SAME_STATE> --scope-file <private-relative-scope> --scope-sha256 <actual>
+    <same> --preflight-review --directory <SAME_STATE> --stage-record-file <actual> --stage-record-sha256 <actual>
+    <same> --execute-review --directory <SAME_STATE> --stage-record-file <actual> --stage-record-sha256 <actual>
+    <same> --consume-review --directory <SAME_STATE>
+
+SAME_STATE=/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009.
+Old R5 preparation files remain; R6 uses cost-review-scope-reference-r6.json and cost-source-independent-review-r6.request.md. The business stage remains identical: any consumed SESSION/PHYSICAL prevents reuse. This revision does not create a fresh business slot.
+
+Inputs follow exact schemas in cost_review_scope.load_scope/current_controls/authority_controls:
+* qf_cost_affected_source_independent_review_scope_v2 contains exactly seven module refs, evidence1..8, acceptance_targets1..3 and reviewer_permission. Every ref is private relative path plus exact raw SHA256.
+* Each target has role, manifest, criteria, judge_runtime_attestation. Parent and first manifests contain their exact consumer_migration_scope; cashflow manifest has cashflow_replay_scope/source_pins and cost_math_changed=false.
+* qf_affected_source_review_criteria_v1 binds current Root/task/Owner, seven reviewed hashes, target subset, seven explicit check descriptions and real frozen_at. Its contract is SOURCE24_PARENT_FIRST_TRANSPORT_CASHFLOW_QUALIFICATION_V1; freeze_boundary is BEFORE_INDEPENDENT_REVIEW_PREPARATION. No invented pre-construction timestamp, changed old criteria or V9-R2 compatibility claim is allowed.
+* The manifest signs affected_source_review_controls referencing this actual criteria hash/ID and mode PINNED_AFFECTED_REVIEW_ENTRY_V1_ORIGINAL_SIGNER_LEGACY. frozen_review_criteria_required=false is mandatory. This truthfully selects the stock signer's LEGACY_ACCEPTANCE_CONTRACT branch; THIS pinned entry validates the current batch, not the stock historical compatibility branch.
+* qf_actual_hermes_affected_review_runtime_attestation_v1 binds actual0.21.5/f97608f runtime qualification, Root/task, manifest and all sources, independence and actual observed/expiry times.
+* qf_existing_hermes_acceptor_targets_qualification_v2 is only Main's sourced carrier. Its qf_existing_hermes_review_authority_binding_v1 binds the actual hash-matching Root body, source-bound genuine issuer/decision-owner Hermes roles (JSON pointers or exact byte spans of the actual V9 .txt; never invent a JSON Root), original registration resource/runtime refs and actual interval. Its qf_original_affected_review_consumer_verification_v1 binds Main/onsite thread, authority, all target manifests/criteria/attestations, exact original consumer source hashes and the actual semantic outcome. The full Root text and original authority/verifier bodies enter the review material. A Builder boolean or hash-only empty object is rejected. Main/original lawful operator must actually establish these facts; parser acceptance is not their cryptographic proof. No new issuer or future target acceptance is required before review.
+* The existing qf_explicit_next_stage_financial_v1 and original qualification record must bind R6 request SHA, current same ledger, actor/resource, remaining cap and potential remote-flight bound. Prepare is not execution authority.
+
+Before reservation and final wire, the exact pinned original Root getter checks the actual current Root SHA; prepare itself needs no production Root access. Consume requires actual provider stop, complete matching SDK JSON, one physical row, current Root, independent accepted decision and exact seven hashes. It invokes only pinned original hub_canonical_accept and Registry CLI. Each selected original target is signed separately, stored acceptance bytes and every Registry row are independently matched. Partial original writes stay HELD/UNKNOWN with exclusive intent; no automatic re-sign. These subprocess controls are not a complete OS sandbox or process-tree-zero proof. Formal signer permission/current criteria/resource applicability and bounded onsite controls are Main duties.
+
+Safe standalone author check:
+    python -I -B tests/test_cost_review.py
+29 tests passed in1.029s. Fixtures/doubles include full actual source bodies, same-journal UNKNOWN preservation, physical replay/tool/output bounds, criteria/root/source/freeze/permission/runtime mismatch, distinct target records and partial-consumer cancellation. Original consumers in tests are never executed. Attempt01/02 failures and all five original outputs remain locally; RAW_ATTEMPTS.json preserves each complete stderr and its actual byte/hash/exit identity.
+
+Publication stopped after the original native update_ref returned Internal error for the material payload. No ref retry, alternate tool/actor/export occurred. This R6 package is frozen locally pending lawful same-channel continuation; Git custody/formal acceptance/production adoption remain unconfirmed.
