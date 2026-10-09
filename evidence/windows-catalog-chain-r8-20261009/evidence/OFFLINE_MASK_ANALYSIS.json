@@ -1,0 +1,21 @@
+{
+  "schema": "qf_offline_acl_mask_analysis_v1",
+  "reported_not_yet_native009_verified": true,
+  "mask_u32": 2032127,
+  "mask_hex": "0x1f01ff",
+  "matched_write_bits": 852310,
+  "write_hex": "0xd0156",
+  "included_write_rights": [
+    "write_data_or_add_file",
+    "append_or_add_subdir",
+    "write_ea",
+    "delete_child",
+    "write_attributes",
+    "delete",
+    "write_dacl",
+    "write_owner"
+  ],
+  "directory_semantics_not_signature_acceptance": true,
+  "chain_design": "Native selected singleton catalog plus fixed parents, not arbitrary descendants",
+  "source_changed": false
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "qf_original_task_checkpoint_v1",
+  "source_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "phase": "RECEIVED_SUMMARY_AWAITING_FIXED_NATIVE009_BYTES",
+  "source_changed": false,
+  "provider_calls": 0,
+  "worker_dispatches": 0,
+  "engineering_baseline": "82455e415b75dcf80c86e4a3dda5fdbf0f87fea7",
+  "reported_only": {
+    "worker162_generation": "2612ad1ab49e41229eed9eb67e877355",
+    "package_hash": "4b7cafa2ce88d8400d9470461e3efc79ab94b60109414e4d4e6f5cfb2927c421",
+    "claim": "e74b30d6532847769fc50ef1988d8822",
+    "native_commit_range": "6696..6701",
+    "native_result": "FAILED_HELD_NOT_REPLAYED"
+  },
+  "confirmed_read": {
+    "main_branch_head": "494b734ba3631f0dc6608f30ec5bbe26723a5728",
+    "contains009_originals_confirmed": false
+  },
+  "independent_analysis": "Native selected singleton catalog chain, no recursive path exemption; same-handle and original trust/owner/custody gates"
+}

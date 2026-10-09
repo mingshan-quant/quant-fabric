@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "/workspace/windows-catalog-chain-r8-20261009/delivery/tests/test_selected_catalog_chain.py"
+  ],
+  "cwd": "/workspace/windows-catalog-chain-r8-20261009/delivery",
+  "exit_code": 0,
+  "seconds": 0.6333209869917482,
+  "utc": "2026-10-09T06:05:24.712023+00:00",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "pid": 123927,
+  "network_calls": 0,
+  "provider_calls": 0,
+  "native_windows_calls": 0,
+  "test_profile": "real Python custody/signature/parser logic with synthetic Win32 buffers/API doubles",
+  "previous_failures_preserved": true,
+  "test_sha256": "01aca846f0902b5c051fc3bb3349db5e6a9017a3035b217b6a56ade791cb43d0",
+  "source_sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01"
+}

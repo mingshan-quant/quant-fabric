@@ -1,0 +1,45 @@
+test_create_only_selection_binds_existing_member_and_cannot_retry (__main__.SelectedCatalogChain.test_create_only_selection_binds_existing_member_and_cannot_retry) ... ok
+test_default_acl_owner_and_truthy_flags_stay_strict (__main__.SelectedCatalogChain.test_default_acl_owner_and_truthy_flags_stay_strict) ... ok
+test_diagnostic_dictionary_cannot_select_other_catalog (__main__.SelectedCatalogChain.test_diagnostic_dictionary_cannot_select_other_catalog) ... ERROR
+test_each_and_combined_selected_object_chain_synthetic_success (__main__.SelectedCatalogChain.test_each_and_combined_selected_object_chain_synthetic_success) ... ok
+test_each_name_mapping_and_acl_drift_on_held_recheck_refuses (__main__.SelectedCatalogChain.test_each_name_mapping_and_acl_drift_on_held_recheck_refuses) ... ok
+test_each_object_actual_name_domain_failure_and_overflow_refuses (__main__.SelectedCatalogChain.test_each_object_actual_name_domain_failure_and_overflow_refuses) ... ok
+test_each_same_handle_identity_and_reparse_drift_refuses_before_lookup (__main__.SelectedCatalogChain.test_each_same_handle_identity_and_reparse_drift_refuses_before_lookup) ... ok
+test_exact_scope_no_recursive_filename_type_or_alias_exemption (__main__.SelectedCatalogChain.test_exact_scope_no_recursive_filename_type_or_alias_exemption) ... ok
+test_executable_shared_ancestors_and_unselected_files_refuse (__main__.SelectedCatalogChain.test_executable_shared_ancestors_and_unselected_files_refuse) ... ERROR
+test_native_open_access_share_and_reparse_flags_unchanged (__main__.SelectedCatalogChain.test_native_open_access_share_and_reparse_flags_unchanged) ... ok
+test_no_selection_or_wrong_native_context_never_admits_exception (__main__.SelectedCatalogChain.test_no_selection_or_wrong_native_context_never_admits_exception) ... ok
+test_other_effective_ace_not_relaxed_and_inherit_only_not_effective (__main__.SelectedCatalogChain.test_other_effective_ace_not_relaxed_and_inherit_only_not_effective) ... ok
+test_primary_mapping_cancel_preserved_and_all_handles_closed (__main__.SelectedCatalogChain.test_primary_mapping_cancel_preserved_and_all_handles_closed) ... ok
+test_scope_context_cannot_use_different_member_type_or_handle (__main__.SelectedCatalogChain.test_scope_context_cannot_use_different_member_type_or_handle) ... ok
+test_trust_member_publisher_hash_bytes_cleanup_still_required (__main__.SelectedCatalogChain.test_trust_member_publisher_hash_bytes_cleanup_still_required) ... ok
+test_untouched_functions_dependencies_owner_and_write_pins (__main__.SelectedCatalogChain.test_untouched_functions_dependencies_owner_and_write_pins) ... ok
+
+======================================================================
+ERROR: test_diagnostic_dictionary_cannot_select_other_catalog (__main__.SelectedCatalogChain.test_diagnostic_dictionary_cannot_select_other_catalog)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/windows-catalog-chain-r8-20261009/delivery/tests/test_selected_catalog_chain.py", line 213, in test_diagnostic_dictionary_cannot_select_other_catalog
+    self.assertEqual(h.lookup_count, 0); self.clean(h, error)
+                                         ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/windows-catalog-chain-r8-20261009/delivery/tests/test_selected_catalog_chain.py", line 41, in clean
+    h.native.catalog_custody.evidence)
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Native' object has no attribute 'catalog_custody'
+
+======================================================================
+ERROR: test_executable_shared_ancestors_and_unselected_files_refuse (__main__.SelectedCatalogChain.test_executable_shared_ancestors_and_unselected_files_refuse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/windows-catalog-chain-r8-20261009/delivery/tests/test_selected_catalog_chain.py", line 99, in test_executable_shared_ancestors_and_unselected_files_refuse
+    self.assertEqual(h.lookup_count, 0); self.clean(h, error)
+                                         ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/windows-catalog-chain-r8-20261009/delivery/tests/test_selected_catalog_chain.py", line 41, in clean
+    h.native.catalog_custody.evidence)
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'Native' object has no attribute 'catalog_custody'
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.251s
+
+FAILED (errors=2)

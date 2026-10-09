@@ -1,0 +1,85 @@
+{
+  "schema": "qf_windows_catalog_chain_source_index_v1",
+  "namespace": "evidence/windows-catalog-chain-r8-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "engineering_baseline": {
+    "commit": "82455e415b75dcf80c86e4a3dda5fdbf0f87fea7",
+    "payload_commit": "9b5e573867a98059056daa336943650c3f998ad0",
+    "manifest_sha256": "fc377dc7063b918baa710d2ea51d08636b1a12418b195638653c893c0bfa2f8f",
+    "custody_blob": "d6d11163ae93c7e88a836a04c63a2eddd10004bc",
+    "local_remote_baseline_byte_equal": true
+  },
+  "runtime_closure": [
+    {
+      "name": "qf_harness_maintenance.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_harness_maintenance.py",
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "size_bytes": 21862,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_harness_maintenance.py",
+      "original_sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_process_scope.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_process_scope.py",
+      "original_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_system_executable_custody.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_system_executable_custody.py",
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "size_bytes": 42481,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_system_executable_custody.py",
+      "original_sha256": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951",
+      "byte_changed": true
+    },
+    {
+      "name": "qf_windows_private_maintenance.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "size_bytes": 37778,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "original_sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "byte_changed": false
+    },
+    {
+      "name": "qf_worker_lifecycle.py",
+      "new_path": "evidence/windows-catalog-chain-r8-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "original_path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "original_sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "byte_changed": false
+    }
+  ],
+  "changed_interface": {
+    "Native.acl": "optional installed_catalog_identity=(path,bool,prior_identity); checks stored native selection/member/same handle before ACL",
+    "PowerShellCustody._hold_catalog": "member_handle required; stores one create-only selection before fallible opens",
+    "validate_acl": "extra CryptSvc effective writer only with literal True after native identity/name verification; default strict",
+    "scope": "exact CatRoot + fixed subsystem directory + exactly native-selected file, not descendants",
+    "Native._catalog_signature": "only _hold_catalog call adds existing member_handle"
+  },
+  "rules_baseline": {
+    "actual_read": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295,
+    "historical_repo_instructions": "AGENTS.md points to SOP2.16; retained historical source, latest direct scoped delegation used"
+  },
+  "input_commit": "5135c5d45702227d1781b2989be7ecf903b66637",
+  "standalone_test": "python -B tests/test_selected_catalog_chain.py",
+  "profile": "Cloud CPython3.12.14 Linux synthetic APIs, NOT Windows qualification",
+  "remaining_real_dependencies": [
+    "Independent source/trust-policy review",
+    "Main build pinned R8 into new qualified maintenance package; no replay 008/009",
+    "Actual same-handle native identity and CryptSvc mapping on each selected-chain object",
+    "Cache-only Microsoft catalog file AND member trust, publisher match, member/hash/ACL/identity/digest rechecks and cleanup",
+    "Applicable production adoption/Root/Registry/governance/resource decisions remain separate"
+  ],
+  "production_execution": false,
+  "runtime_qualified": false,
+  "no_owner_or_financial_mutation": true
+}
