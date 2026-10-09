@@ -1,0 +1,34 @@
+{
+  "schema": "qf_parent_r3_actual_counterexample_v1",
+  "source_payload_commit": "1349412ea7014e5c055d9078f6b7dd88e0ebc4c1",
+  "source_manifest_sha256": "eed1af0761ca9a87465cf4910585e5c558964a4599e8af45c7aaacaf6f95a85d",
+  "provider_calls": 0,
+  "production_writes": false,
+  "files": [
+    {
+      "path": "HUB_R3_RESULT.json",
+      "bytes": 999,
+      "sha256": "1918ca5f4ac7e8abfdd3e4bbbdcc8c7e3c5231d02125003a066850092f39997c"
+    },
+    {
+      "path": "CANONICAL_DIAGNOSTIC.json",
+      "bytes": 9519,
+      "sha256": "cdf0600da53b683f1a93b5a2146a4802c0b4206a06c72fc8b436115a81fe1aa4"
+    },
+    {
+      "path": "DIAGNOSTIC_RESULT.json",
+      "bytes": 218,
+      "sha256": "c89903ba9ae2bac5f7f0c990777d686e659178369c047439a9838fe7e1e92a90"
+    },
+    {
+      "path": "diagnose_parent_r3_claim.py",
+      "bytes": 4021,
+      "sha256": "0dcf2407d3c803e0a36838c4eaa9b2708e72ec9a636827b8b3755c5d7d6f1765"
+    },
+    {
+      "path": "PROBE_PATH_FAILURE.json",
+      "bytes": 237,
+      "sha256": "d38d0ec1062517a0d30be030682eeeeb56d057c30b2946e61910779c54ac6f8d"
+    }
+  ]
+}

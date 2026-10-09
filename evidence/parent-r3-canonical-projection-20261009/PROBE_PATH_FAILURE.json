@@ -1,0 +1,1 @@
+{"exit_code": 1, "mount_sha256": "4a49d11036e00efc31bb45e18535acfe63439fd4d9bb5f222dc0770a4f1bf91a", "stdout": "", "stderr": "bwrap: execvp /opt/quant-fabric/06_services/hermes/hermes-agent/venv/bin/python: No such file or directory\n"}
