@@ -1,0 +1,132 @@
+{
+  "schema": "qf_cloud_remote_readback_receipt_v1",
+  "payload_commit": "8add176005f509811d7acdf68ef482417d77b8e2",
+  "payload_tree": "d7d94f959382235b208745c7832cb6e779fed464",
+  "all_files_byte_exact": true,
+  "total_files": 17,
+  "total_size_bytes": 756971,
+  "source": "native github_fetch_file at exact payload commit",
+  "files": [
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/README.md",
+      "size_bytes": 5161,
+      "sha256": "4d6355e169aa4835a93f9f68f2933a6556a96755fd842540d09692369a99424b",
+      "blob_id": "d21606b65fc9ff6a85b8c659f9658cbdaed2007c"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/SOURCE_INDEX.json",
+      "size_bytes": 1866,
+      "sha256": "4aa3087b2ac3a5dad63c93d5aa807f0c88995ada3b085b74062a33ec6abf0ac7",
+      "blob_id": "717cadb929df4eaf6629f3b8ef4d8718ef75fd11"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/LICENSE",
+      "size_bytes": 1065,
+      "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be",
+      "blob_id": "c1f7a78e89e4e4dc7b86664c3b3c76eb5eee1785"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/OFFICIAL_API_SOURCES.json",
+      "size_bytes": 343084,
+      "sha256": "2ee2dae80c80be26dedcdfa5072c6365f2539530f820c44bde05ea05748979f2",
+      "blob_id": "12499d18d23b1a462e4994b816e543bc3b07d964"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/R1_PUBLIC_SOURCES.json",
+      "size_bytes": 335333,
+      "sha256": "e1fc6d527976c6127ed5a5ba3503a5ca3fba31db16b04a7240f1f9005a908f51",
+      "blob_id": "dca41070923a48b36129856a56c420dbea70ef82"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/RELAY_SOURCE_INDEX.json",
+      "size_bytes": 1213,
+      "sha256": "3b785fb6db7bcc5650d87a12075719da62814b4ecdcaad468d33d1be3092e57a",
+      "blob_id": "0a1cda53120614cee4b60ae4276fb22089abb249"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/WORKER167_BINDINGS.json",
+      "size_bytes": 864,
+      "sha256": "98d5d18a6ff3217f47de48f6b4e70973d56fa781a93c26618e5478e33e5ad6aa",
+      "blob_id": "ee61b247977a04aaa47ae97bb10d83f05e02e491"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/qf_research_profile_guard.mjs",
+      "size_bytes": 16893,
+      "sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e",
+      "blob_id": "04947862b1a846cbcd18c22714dc8af3e23bdd27"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/inputs/qf_research_profile_pins.json",
+      "size_bytes": 8552,
+      "sha256": "3fe6ffe67239d2c17f9f83e0c8f3826621321285738e54be3be8ffb78439e3a7",
+      "blob_id": "90a9d9264cd74b4857ac6c23612a8b518d6596a4"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/runtime/worker/qf_dsh_rc2_owner_migration.py",
+      "size_bytes": 4180,
+      "sha256": "5af2c97479e477d4a0d7872c3bf36223e6f3155289c0433e67c6226cef12fc3a",
+      "blob_id": "922e621fb3bdf70734758617183e645be23b704b"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/runtime/worker/qf_dsh_rc2_profile_snapshot.py",
+      "size_bytes": 16801,
+      "sha256": "4e82eaa631ebfe1d16b4a99fb21b014acfe62c9f617cf8de933f25925a7de86d",
+      "blob_id": "b334b1cbeac550e1d3d4be896852e37244db01f5"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/runtime/worker/qf_dsh_rc2_relay.py",
+      "size_bytes": 6818,
+      "sha256": "41aab56bb68e059c81a39e8c737bc40e703b4d99d205936fd9ae4c6f0519f8ca",
+      "blob_id": "dcb7385b594f9c0cf98641ab93dfd3983f343944"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/runtime/worker/qf_dsh_rc2_source_plan.json",
+      "size_bytes": 2960,
+      "sha256": "c312baf64d913c1ecdfe60f355681b6bee3149ed91c736ce9612b78289fb507c",
+      "blob_id": "bcce185673f548020870bf7a7125dba3211e680b"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/test-results/ATTEMPT1.json",
+      "size_bytes": 359,
+      "sha256": "a926a961c0701c374ba299137282486c6b98c2a5b5f58df1154e7bab49ffcdaa",
+      "blob_id": "9800e69bd1e99277ef23e1b76c846afaa007a812"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/test-results/FINAL_NATIVE_RESULT.json",
+      "size_bytes": 1966,
+      "sha256": "4a6db0fb7a0b10f7b3f123bd9ec0c2220a0f75b2194634a7fe8d7f8cbfefc02e",
+      "blob_id": "dd514a4ab022feaf35efd8058f9a5889d33369cd"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/test-results/ISOLATED_CLI_PLATFORM_CHECK.json",
+      "size_bytes": 491,
+      "sha256": "55705c75cff8cd11fa98c4c64cd8dab70d36dd84a0bfc50141c8354864fc61cb",
+      "blob_id": "cc9c4402044c82ae736e661dee7123533b5624fa"
+    },
+    {
+      "path": "evidence/dsh-profile-rc2-selected-r2-20261010/tests/test_selected_profile.py",
+      "size_bytes": 9365,
+      "sha256": "24ec9feb43d6923875568e153a81f9797f006d0e218b540d29c0c63f4c4e561b",
+      "blob_id": "cb83c5bdef0f7ef34a283958284a9a06d0e944c3"
+    }
+  ],
+  "original_create_tree": {
+    "terminal": "aborted by user after 2814.4s",
+    "result": "UNKNOWN",
+    "commit_requested": false,
+    "ref_requested": false
+  },
+  "read_only_expected_tree_initial_result": "404 NOT_FOUND",
+  "recovery": {
+    "authorization": "Main same-request idempotent bounded recovery instruction",
+    "request_sha256": "a7c511ce0cea421171d38ab978fe8b89c18b08251c4ac04ad364a3cdd4207bb1",
+    "request_bytes": 813142,
+    "deadline_seconds": 120,
+    "tree_result": "SUCCESS_MATCHED_PRECOMPUTED_SHA",
+    "commit_count": 1,
+    "ref_cas_success": true
+  },
+  "rules_actual": "SOP2.19",
+  "rules_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+  "metadata_commit": "Bound by containing actual metadata commit; does not rewrite payload/source identity"
+}
