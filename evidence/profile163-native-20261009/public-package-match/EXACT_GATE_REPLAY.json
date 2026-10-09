@@ -1,0 +1,32 @@
+{
+  "status": "EXACT_CURRENT_PACKAGE_METADATA_VERSION_MISMATCH_PROVEN",
+  "package_bytes": 7333,
+  "package_sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac",
+  "recovered_from_equal_official_bytes": {
+    "name": "@deepseek-ai/dsh",
+    "version": "0.2.0-rc.2",
+    "bin": {
+      "dsh": "lib/bin.js"
+    }
+  },
+  "original_predicate_mismatch": {
+    "name": false,
+    "version": true,
+    "bin": false
+  },
+  "first_cause": "ACTUAL_PACKAGE_VERSION_0.2.0-rc.2_VS_REVIEWED_0.1.5-rc.1",
+  "source_line": 945,
+  "source_sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+  "worker_original_evidence_sha256": "f1bf6e51fa2305a0b37fd0de5a4239c773bafebaac50fbf79ab21f53711e80c7",
+  "archive_sha256": "bd27847c445cd68a565ac1f91c06bbbcc7639ef93071f678bb59c5ebaff38859",
+  "archive_registry_sha1_and_sha512_match": true,
+  "package_raw_equal_archive_member": true,
+  "no_field_reconstruction_or_reserialization": true,
+  "entry_file_bytes_compatibility": "NOT_PROVEN_BY_PACKAGE_METADATA",
+  "transitive_dependency_profile_compatibility": "NOT_PROVEN",
+  "publisher_signature_verified": false,
+  "installation_actor_or_time": "NOT_ATTRIBUTED",
+  "original_failure_overwritten": false,
+  "native_calls": 0,
+  "Provider_calls": 0
+}

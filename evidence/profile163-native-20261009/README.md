@@ -1,5 +1,9 @@
 # 首次研究 profile：真实 Windows 失败及原接收
 
+## 23:27 后补有源定位
+
+无需新增Windows任务：官方npm `@deepseek-ai/dsh@0.2.0-rc.2` tarball中的原始package.json与现场7333B/SHA `0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac`完全一致，已核tarball SHA1/SHA512。原判断可精确收窄为name通过、bin通过、仅version与旧0.1.5-rc.1不符；0.2.1-alpha.1并不匹配。见[公共源逐字节对照](public-package-match/RETURN_TO_MAIN.md)。这补足了三字段来源，不证明现场entry/依赖完整或SDK/profile兼容，也不授权仅扩版本白名单。下文23:02的UNKNOWN为保留的原始观察。
+
 事实时间：北京时间2026-10-09 23:02:44.968776；原UTC保留在RESULT_IDENTITY.json。
 本次是独立于维护010的新零模型诊断，不是研究、安装、版本切换或付费提案。
 
