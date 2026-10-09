@@ -1,0 +1,154 @@
+{
+  "observed_utc": "2026-10-09T20:53:34.370810+00:00",
+  "records": {
+    "finished.json": {
+      "child_reaped": true,
+      "automatic_retry": false,
+      "returncode": 0,
+      "status": "NATIVE_EXIT_REQUIRES_ORIGINAL_RESULT_INTERPRETATION"
+    },
+    "execution-start.json": {
+      "automatic_retry": false,
+      "request_sha256": "c8f81e8cca6cc334604c790be0f24551c0ec8c0d24915472fa82c2db19409a36",
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+    },
+    "execution-native-identity.json": {
+      "request_sha256": "c8f81e8cca6cc334604c790be0f24551c0ec8c0d24915472fa82c2db19409a36"
+    },
+    "physical-send-reservation.json": {
+      "automatic_retry": false,
+      "actual_charge_micro_cny": null,
+      "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+      "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+    },
+    "provider-observation.json": {
+      "complete_provider_stop": true,
+      "provider_request_terminal": true,
+      "protocol_response_complete": true,
+      "http_response_complete": true,
+      "representation_complete": true,
+      "http_status": 200,
+      "raw_bytes": 1410,
+      "decoded_bytes": 2989,
+      "final_content_bytes": 2418,
+      "actual_charge_micro_cny": null,
+      "raw_sha256": "f3f8426cb75a697919c12f11b5734c3039116d3af354a778ff79b537534ce54c",
+      "decoded_sha256": "e99aac611d297decb11b1fdfcfca991d9345380f6a936ec3274133eecaa9f35a",
+      "final_content_sha256": "2e68f98a2aae8867bcc81a965ed7b4e7c53f02be93f4d0d6718591420d5b11db",
+      "provider_terminal_kind": "STOP"
+    },
+    "provider-response-metadata.json": {
+      "http_status": 200,
+      "raw_bytes": 1410,
+      "raw_sha256": "f3f8426cb75a697919c12f11b5734c3039116d3af354a778ff79b537534ce54c"
+    },
+    "execution-terminal-cap100.json": {
+      "provider_request_terminal": true,
+      "local_sdk_closed": true,
+      "automatic_retry": false,
+      "acceptance_signed": false,
+      "actual_charge_micro_cny": null,
+      "native_result_sha256": "a4d40848089b5f304ca445331ed7226d36ea6dd0e0454ce55f67c70adda631fa",
+      "status": "GOVERNANCE_CAPTURE_COMPLETE_NOT_ACCEPTANCE",
+      "provider_terminal_kind": "STOP"
+    }
+  },
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/parent-r7-review-launch-20261010/finished.json",
+      "bytes": 612,
+      "sha256": "7809492866f8960de576b6a7a184b47461c0947409f528c3eed90cb844d01542"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-start.json",
+      "bytes": 477,
+      "sha256": "f72a71f4f4ad20e4980bc3fe3aab8e78d7f5c22bbefe5825a43d3aa1e1f4cd3b"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-native-identity.json",
+      "bytes": 872,
+      "sha256": "455664bd45570d034f3cf0b61a3d641a0df05d58d2fb8e0573dbcc55af9f8424"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/physical-send-reservation.json",
+      "bytes": 519,
+      "sha256": "e43677348a29f44fcaad52d1c7a639e5b7cfb6dd383677714109a3118e23d263"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/provider-observation.json",
+      "bytes": 777,
+      "sha256": "bdee1c509ac0cc9cf1fbd1b8d1450983893cadd7f9e05411b95f75d710a52df7"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/provider-response-metadata.json",
+      "bytes": 263,
+      "sha256": "8ead97969109782c7440428abf4327b776cd0835a20f0fbb0653e08bae2e1b97"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-terminal-cap100.json",
+      "bytes": 1129,
+      "sha256": "acb06fea79990cbd02f2d955e85cee25bd15049dede0de5d02c95d0127c9c086"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-native-result.private.json",
+      "bytes": 249141,
+      "sha256": "a4d40848089b5f304ca445331ed7226d36ea6dd0e0454ce55f67c70adda631fa"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/provider-response.private",
+      "bytes": 1410,
+      "sha256": "f3f8426cb75a697919c12f11b5734c3039116d3af354a778ff79b537534ce54c"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-wire.raw.json",
+      "bytes": 253210,
+      "sha256": "5453ce5761d1fe2aa8355bf580d37ebfd30d72e0c692109a4c67ccfeeeeb2640"
+    }
+  ],
+  "reasoning_exported": false,
+  "signer_called_by_collector": false,
+  "Provider_calls_by_collector": 0,
+  "business_acceptance_asserted": false,
+  "sdk": {
+    "completed": true,
+    "failed": false,
+    "api_calls": 1
+  },
+  "model_final_summary": {
+    "bytes": 2418,
+    "sha256": "2e68f98a2aae8867bcc81a965ed7b4e7c53f02be93f4d0d6718591420d5b11db",
+    "not_business_acceptance": true,
+    "status": "NOT_JSON_DECISION"
+  },
+  "provider": {
+    "framing": {
+      "encoding": "br",
+      "decoded_bytes": 2989,
+      "decoded_sha256": "e99aac611d297decb11b1fdfcfca991d9345380f6a936ec3274133eecaa9f35a",
+      "frame_complete": true
+    },
+    "usage": {
+      "prompt_tokens": 69261,
+      "completion_tokens": 821,
+      "total_tokens": 70082,
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 69261
+    },
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "content_bytes": 2418,
+        "reasoning_bytes": 0
+      }
+    ]
+  },
+  "wire": {
+    "model_matches": true,
+    "max_tokens": 16384,
+    "nonstream": false,
+    "thinking_disabled": true,
+    "reasoning_effort_present": false,
+    "OFF_wire_matches": true
+  }
+}

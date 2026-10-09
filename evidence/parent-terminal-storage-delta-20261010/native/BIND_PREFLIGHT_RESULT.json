@@ -1,0 +1,57 @@
+{
+  "status": "BOUND_AND_ORIGINAL_PREFLIGHT_ONLY",
+  "qualification": {
+    "file": "cost-parent-review-r7.qualification.json",
+    "sha256": "caf84259a2ea76a628bb0c8fa989a2ab7c9d063effdd2b96b3057ec5e64452dd"
+  },
+  "continuation": {
+    "file": "r7-parent-stage-continuation.json",
+    "sha256": "74ff347382daed4ce663b3877739ca11a8435a60fdecc58e55d3cba8bd013d4a"
+  },
+  "expected_journal_whole_sha256": "85ccb69d66ef08ac2e087f6f8d746236b752862f9291a3f0118e23064dd116c5",
+  "expected_last_row_sha256": "24fada1c606db0856c3c5b9db4727699bf31caa81b806a23a2074ea3d9c07060",
+  "observed_row_count": 24,
+  "journal_unchanged": true,
+  "original_preflight": {
+    "started_utc": "2026-10-09T20:51:45.072503+00:00",
+    "finished_utc": "2026-10-09T20:51:45.295901+00:00",
+    "ok": true,
+    "returncode": 0,
+    "parsed_status": "SOURCE_AND_FINANCIAL_PREFLIGHT_ONLY_NOT_NATIVE_ACCEPTANCE",
+    "coded_guard_reason": null,
+    "failure": null,
+    "files": {
+      "intent.json": {
+        "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/parent-r7-bind-preflight-20261009T205145072503Z-a84e360a.intent.json",
+        "bytes": 666,
+        "sha256": "9fa59d69e694d3d7f251a599a616df7783ee77771e7259e2eee34454c3a4532d"
+      },
+      "stdout.private": {
+        "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/parent-r7-bind-preflight-20261009T205145072503Z-a84e360a.stdout.private",
+        "bytes": 790,
+        "sha256": "60f9b7ebd0ed87af001fcdf7f160c280a5b61caab195f7ee059221ba57fed3de"
+      },
+      "stderr.private": {
+        "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/parent-r7-bind-preflight-20261009T205145072503Z-a84e360a.stderr.private",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "terminal.json": {
+        "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/parent-r7-bind-preflight-20261009T205145072503Z-a84e360a.terminal.json",
+        "bytes": 845,
+        "sha256": "a482637daec51f750a633331115ee5a2652a79ab997c81c22e9715be13eacd30"
+      }
+    },
+    "Provider_calls": 0,
+    "automatic_retry": false,
+    "capture_policy": "Original bounded capture; first overflowing chunk up to 65536 bytes preserved, never success",
+    "receipt": {
+      "file": "parent-r7-bind-preflight-20261009T205145072503Z-a84e360a.receipt.json",
+      "sha256": "613a50ff2c2d6f73b468957fdf19580550c5908bb56e7e663c9057cdce2724e1"
+    }
+  },
+  "Provider_calls": 0,
+  "acceptance_signed": false,
+  "grant_issued": false,
+  "frozen_NOT_ISSUED_controls_unchanged": true
+}

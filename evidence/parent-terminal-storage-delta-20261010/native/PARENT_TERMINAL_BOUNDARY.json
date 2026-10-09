@@ -1,0 +1,110 @@
+{
+  "observed_utc": "2026-10-09T20:58:56.195347+00:00",
+  "schema": "parent_native_terminal_boundary_v1",
+  "originals": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-native-result.private.json",
+      "bytes": 249141,
+      "sha256": "a4d40848089b5f304ca445331ed7226d36ea6dd0e0454ce55f67c70adda631fa"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-native-identity.json",
+      "bytes": 872,
+      "sha256": "455664bd45570d034f3cf0b61a3d641a0df05d58d2fb8e0573dbcc55af9f8424"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-terminal-cap100.json",
+      "bytes": 1129,
+      "sha256": "acb06fea79990cbd02f2d955e85cee25bd15049dede0de5d02c95d0127c9c086"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-parent-review-r7/execution-wire.raw.json",
+      "bytes": 253210,
+      "sha256": "5453ce5761d1fe2aa8355bf580d37ebfd30d72e0c692109a4c67ccfeeeeb2640"
+    }
+  ],
+  "final_response": "I'll verify the supplied evidence against the pinned closure before deciding. Let me start with the arithmetic and hash consistency checks that I can do from the supplied evidence alone.\n\n<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"execute_code\">\n<｜｜DSML｜｜ parameter name=\"code\" string=\"true\">\nimport hashlib, json\n\ndef sha256(b):\n    if isinstance(b,str): b=b.encode()\n    return hashlib.sha256(b).hexdigest()\n\nprint(\"=== Pin consistency (supplied scope vs evidence-7 fixed index vs criteria vs manifest) ===\")\nscope_hashes = {\n \"research_development_publication.py\":\"f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f\",\n \"research_development_supply.parent-r4.py\":\"55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0\",\n \"research_development_supply_contract.py\":\"e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259\",\n}\nev7_hashes = {\n \"research_development_publication.py\":\"f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f\",\n \"research_development_supply.parent-r4.py\":\"55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0\",\n \"research_development_supply_contract.py\":\"e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259\",\n}\ncriteria_target = {\n \"research_development_publication.py\":\"f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f\",\n \"research_development_supply.py\":\"55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0\",\n}\nmanifest_pins = {\n \"research_development_publication.py\":\"f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f\",\n \"research_development_supply.py\":\"55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0\",\n \"research_development_supply_contract.py\":\"e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259\",\n}\nprint(\"scope==evidence7:\", scope_hashes==ev7_hashes)\nprint(\"criteria target == scope (pub, supply parent-r4):\",\n      criteria_target[\"research_development_publication.py\"]==scope_hashes[\"research_development_publication.py\"],\n      criteria_target[\"research_development_supply.py\"]==scope_hashes[\"research_development_supply.parent-r4.py\"])\nprint(\"manifest pins == scope:\", manifest_pins==scope_hashes)\nprint()\nprint(\"NOTE: root sha in scope/criteria/manifest = 30efd540...2619; published root text header claims V9 / V9-R1-20260824.\")\n</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>",
+  "native_identity": {
+    "attempt_key": "cost-parent-review-r7",
+    "auto_recovery": 0,
+    "economic_dispatch": false,
+    "fallbacks": 0,
+    "hermes_total_attempts": 1,
+    "installation": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+    "reasoning_profile": "THINKING_DISABLED_V1",
+    "receiver_task_id": "t_6d3eba11",
+    "request_mode": "NONSTREAM",
+    "request_sha256": "c8f81e8cca6cc334604c790be0f24551c0ec8c0d24915472fa82c2db19409a36",
+    "schema": "governance_native_identity_v4",
+    "sdk_retries": 0,
+    "session_id": "20261010_045235_d39ddc",
+    "supported_hermes_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "supported_hermes_version": "0.21.5",
+    "timeout_binding": {
+      "effective_config_bound_seconds": 420,
+      "production_config_modified": false,
+      "scope": "THIS_RUNNER_PROCESS_ONLY",
+      "server_cancellation_or_cost_proof": false,
+      "socket_timeout_ceiling_seconds": 420
+    },
+    "tools": 0
+  },
+  "terminal": {
+    "acceptance_signed": false,
+    "actual_charge_micro_cny": null,
+    "automatic_retry": false,
+    "charge_status": "UNKNOWN_NOT_REFUNDABLE",
+    "grant_effective": false,
+    "local_guard_send_slots_used": 1,
+    "local_sdk_closed": true,
+    "native_result_bytes": 249141,
+    "native_result_sha256": "a4d40848089b5f304ca445331ed7226d36ea6dd0e0454ce55f67c70adda631fa",
+    "provider_request_terminal": true,
+    "provider_requests_reserved": 1,
+    "provider_terminal_kind": "STOP",
+    "response_capture_error_type": null,
+    "runtime_budget_state": {
+      "actual_charge_micro_cny": null,
+      "busy_stages": [],
+      "ceiling_micro_cny": 85800000,
+      "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+      "consumed_stages": [
+        "cost-cashflow-review-r7",
+        "cost-parent-review-r7",
+        "cost-source-independent-review",
+        "governance",
+        "governance-repair-02"
+      ],
+      "grant_effective": false,
+      "remaining_micro_cny": 74724416,
+      "reserved_or_committed_risk_micro_cny": 11075584,
+      "schema": "qf_shared_task_budget_status_v1",
+      "unknown_not_refunded": true,
+      "unknown_provider_stages": [
+        "governance"
+      ]
+    },
+    "sdk_constructor_started": true,
+    "status": "GOVERNANCE_CAPTURE_COMPLETE_NOT_ACCEPTANCE"
+  },
+  "parse": {
+    "strict_json": false,
+    "contains_textual_dsml": true,
+    "textual_tool_executed": false,
+    "signer_called": false,
+    "Registry_consumed": false
+  },
+  "wire": {
+    "stream_field_present": false,
+    "stream_field_value": null,
+    "tools_field_present": false,
+    "tools_count": 0,
+    "tool_choice": null,
+    "thinking": {
+      "type": "disabled"
+    },
+    "max_tokens": 16384
+  },
+  "reasoning_exported": false,
+  "provider_calls_by_preserver": 0
+}

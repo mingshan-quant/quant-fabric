@@ -1,0 +1,80 @@
+{
+  "acceptance_targets": [
+    {
+      "criteria": {
+        "file": "r7-parent.criteria.NOT_ISSUED.json",
+        "sha256": "9960c3ec0230b0ec0d1c1aafa752b4aa5fc163aef43a30372f9123c18e65617c"
+      },
+      "judge_runtime_attestation": {
+        "file": "r7-parent.runtime-attestation.NOT_ISSUED.json",
+        "sha256": "68ce621846eca1b83140f4d5b3c30d2931863e6d1794a959c489ac091f56944a"
+      },
+      "manifest": {
+        "file": "r7-parent.manifest.NOT_ISSUED.json",
+        "sha256": "f0a4d303620c845e2b715a21e37eb3b8179e37f5b064d14e7464dc1f2a9e7f4b"
+      },
+      "role": "historical-parent-source-epoch"
+    }
+  ],
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "actor": "Hermes",
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "evidence": [
+    {
+      "file": "OWNER_SOURCE.md",
+      "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+    },
+    {
+      "file": "r7-parent-main-scope-interpretation.NOT_ISSUED.json",
+      "sha256": "06f249b8acac2e8cf1231af0900dc58c7c68090290b045e73b84ee195cdbf658"
+    },
+    {
+      "file": "r7-parent-stage-resource.NOT_ISSUED.json",
+      "sha256": "9b5c217478555a564b4d3465c8bd21a1723b2aa424652c933c29fb3194c2b71b"
+    },
+    {
+      "file": "r7-parent-stage-runtime.NOT_ISSUED.json",
+      "sha256": "81f085fc2effcbbd9105e7189c6c98fc8c61e3f1168f9784dbe404bd11ed5a4d"
+    },
+    {
+      "file": "r7-parent-history-evidence.json",
+      "sha256": "0d936e1ba62988438c50f8b0916db71308be00979cdc6ba82b6c38559044bb49"
+    },
+    {
+      "file": "r7-parent-shared-risk-preparation.json",
+      "sha256": "ae83a07b546cb66381b282ecc68912751ea3bbbde91a09b7fb151f1d40a1d065"
+    },
+    {
+      "file": "r7-parent-original-authority-provenance.json",
+      "sha256": "c74a8fcc505785e6620af834b3867cd0ec6ae638babd05b9e7d3f0e53bb6d252"
+    },
+    {
+      "file": "r7-parent-source-index.json",
+      "sha256": "65a1e6746e747f6f7647eafa00afec16a42cf5b03e004af96d012353c69242b5"
+    }
+  ],
+  "independent_of_implementation": true,
+  "modules": {
+    "research_development_publication.py": {
+      "file": "r7-parent-source-research_development_publication.py",
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f"
+    },
+    "research_development_supply.parent-r4.py": {
+      "file": "r7-parent-source-research_development_supply.parent-r4.py",
+      "sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0"
+    },
+    "research_development_supply_contract.py": {
+      "file": "r7-parent-source-research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    }
+  },
+  "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "reasoning_profile": "THINKING_DISABLED_V1",
+  "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+  "review_stage": "cost-parent-review-r7",
+  "reviewer_permission": {
+    "file": "r7-parent-permission.NOT_ISSUED.json",
+    "sha256": "836aa4aff6de9c55ac6d604b0794fb62cfd5adf2e838c82892dedc014745567b"
+  },
+  "schema": "qf_cost_affected_source_independent_review_scope_v3"
+}

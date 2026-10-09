@@ -1,0 +1,115 @@
+USN HEAD CLEANUP R2: AFFECTED-SCOPE INDEPENDENT RECHECK
+Date: 2026-10-10 (Asia/Shanghai)
+Verdict: GO_AFFECTED_HEAD_PIPE_CLEANUP_ENGINEERING_ONLY
+Findings: none in the affected scope. Original USN-REPAIR-P2-01 is closed for
+the exact R2 source identified below. The old c909 HOLD and its raw evidence
+remain unchanged; this is a new candidate review, not a rewrite of that result.
+
+ACTUAL SOURCE IDENTITIES
+
+R2 MANIFEST.json SHA256:
+70be1c98d2f7d84bef4204289188e1e6aa50ff1bea6ac0fa427d66ffd5788180
+Manifest payload: 16 files, 130823 bytes; every size/hash matches.
+Changed runtime/qf_d_usn_head_capture.py: 11080 bytes, SHA256:
+f8bc92eded4a0912e3c33f8942d2fcfa79bccdb314899c9e16d7e0d90b87a699
+Unchanged runtime/qf_d_usn_head_native.py: 5277 bytes, SHA256:
+4b5078c9ca0b60f43f76814b1f5d072542d14886b2b596de01ae161f911339b1
+
+Exactly one of the six runtime files differs from c909: head capture.
+Bootstrap, process observer, sampler, native fixed-head helper and frozen
+profile helper are byte-identical. Exact SOURCE_DELTA.diff was regenerated
+in memory and matched. window/remaining/not_attempted/_verify/protocol ASTs
+also match their c909 versions. All INPUTS and prior source pins match.
+
+P2 CLOSURE
+
+References are to runtime/qf_d_usn_head_capture.py unless stated otherwise.
+
+1. Failed close cannot masquerade as completed pipe cleanup.
+   Lines 67-84 distinguish actual closed=True from unknown/throwing properties,
+   and distinguish reader done from thread exit. Lines 216-222 retain pending
+   when child reap, both stream closures or reader termination is unconfirmed.
+   The original real-child close-failure reproduction now returns pipes_closed=
+   false, non-success cleanup status and blocks the second call. A new independent
+   real-stream proxy exposed the actual underlying closed property: both FDs
+   stayed open, each close was attempted exactly once, and two calls launched
+   only one child. The second call did not retry close or capture. Only after
+   explicit external closure could pending reconcile; it did not auto-retry.
+
+2. Second Pipe construction failure no longer loses raw-stream ownership.
+   Lines 183-185 retain both streams before incrementally appending readers.
+   Lines 205-215 close streams without a started reader even if setup failed.
+   The original reproduction now closes both raw streams before return. A new
+   combined case used a real child, failed the second constructor and failed
+   the unowned stderr close: stdout closed, stderr remained open, primary stayed
+   CAPTURE_EXCEPTION, cleanup stayed PIPE_CLOSE_UNCONFIRMED, and pending blocked
+   another launch. All actual test resources were reclaimed in reviewer finally.
+
+3. Shutdown states are not interchangeable.
+   EOF is not child exit: a real child closed stdout/stderr then slept; capture
+   waited until the remaining deadline, killed/reaped it and returned HEAD_TIMEOUT.
+   Reader done is not thread exit: pending blocks when done=True but is_alive=True.
+   An unreaped child blocks even with closed streams (author case rerun).
+   A close exception AFTER actual closure keeps the primary error/UNKNOWN but
+   may truthfully report pipes_closed=True once the reader and child are done;
+   it does not invent a leak or require permanent pending for confirmed cleanup.
+   Missing/throwing closed properties stay unknown and do not authorize relaunch.
+
+PRESERVED BOUNDARIES
+
+- One absolute 8s observation deadline, not 8+2+3. Actual wrapper timeout arguments
+  remain 8, 2, 1 seconds as prior work consumes the same window. Fresh real local
+  child simulation returned in 8.006841083s: three children reaped, D/process
+  PARTIAL retained, runtime timed out and head NOT_ATTEMPTED_DEADLINE.
+- Head cleanup still uses one shared 1s cleanup allowance; kill/wait/reader joins
+  do not reset the observation window. Native close blocking for a 20s fixture
+  was cut off in 0.2034s with a 0.2s remaining budget; no pre-cleanup head was
+  published. OS process creation/kill and synchronous close scheduling are not
+  hard-real-time guarantees. Only direct-child containment is claimed.
+- Primary query error 5 and native close error 6 remain separate. Parent capture
+  and parent cleanup failures also remain separate; no raw error text exported.
+- Fixed command, fixed helper source pin, no task argv/path selector and QUERY-
+  only native helper are unchanged. No production or native source was edited.
+- 4096B stdout / 1024B stderr limits remain. Independent live-child tests exceeded
+  them by one byte; capture rejected, reaped and closed before returning, without
+  outputting captured bytes. Protocol 4096B acceptance / 4097B refusal reran.
+- Complete claim/token/autonomy submission envelope: 524288B accepted, 524289B
+  rejected after head inclusion. Sampler, process and envelope limits are not
+  increased. The new readers_done boolean is covered by the final envelope gate.
+
+EXECUTION AND EVIDENCE
+
+Host: macOS, Python 3.13.3, -I -B. No native Windows calls.
+Author applicable suite independently rerun: 12/12 PASS (7 prior reviewer
+methods rebound to the exact R2 capture plus 5 author cleanup cases).
+Additional independent cases: 6/6 PASS. No failures/errors in this recheck.
+freeze.py --verify: PASS. Historical 26-test run was not rerun or claimed fresh.
+
+Author test source was loaded read-only. Only fixture paths and observation
+destinations were rebound to this independent review directory before execution;
+no candidate file or original test assertion was edited. The loaded capture
+path and SHA are recorded in author-result.json. Source snapshots prove the R2
+candidate, c909 candidate and entire prior independent-review directory are
+unchanged after tests. Original failure outputs remain intact.
+
+Raw stdout/stderr: author-12.*, independent-6.*, freeze-verify.*.
+Execution command/rc/time/output hashes: execution-receipts.json.
+Actual cases/results: author-observations.json, independent-observations.json.
+Pins/preservation: input-verification.json, sourcehash-before/after/final.json,
+prior-sourcehash-before.json, prior-reviewhash-before.json, preservation.json.
+Unsigned local evidence index: evidence-index.json.
+
+GO LIMIT
+
+This GO closes the affected pipe-cleanup engineering finding for the exact
+manifest/capture hashes above. Main can use this as the independently reviewed
+candidate for its ordinary source-bound integration process. It does not itself
+deploy, issue a task/package/signature, change Windows, grant research budget,
+or qualify D storage admission/coherence. No new production authorization.
+
+Native Windows ABI/calling convention/API permissions, actual filesystem and
+native cancellation behavior remain NOT_RUN and explicitly unqualified. A
+future native receipt is not a prerequisite for this candidate code review.
+all_writer_fence consistency remains a separate, excluded gap. This review
+does not qualify the separate profile runner invocation path, DSH profile/wire,
+research or paid execution. No network/Hub/model/Registry/production writes.

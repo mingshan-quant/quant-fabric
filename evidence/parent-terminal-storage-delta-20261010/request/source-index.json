@@ -1,0 +1,193 @@
+{
+  "cashflow_builder_review_only": {
+    "bytes": 3634,
+    "path": "cost-r7-cashflow-controls-independent-review/RESULT.json",
+    "sha256": "513d3398b020e9823a3339280e727f0fd8e04184b7b969120d13d54c8069485f"
+  },
+  "parent_source_review_not_yet_performed": true,
+  "remote_sources_read_here": false,
+  "schema": "qf_local_fixed_parent_source_index_v1",
+  "selected_full_source_bytes": 137214,
+  "selected_source_hashes": {
+    "research_development_publication.py": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+    "research_development_supply.parent-r4.py": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+  },
+  "sources": [
+    {
+      "bytes": 609,
+      "path": "actual-parent-reader-result.json",
+      "sha256": "2476b077446256dc9d95caef9814295f6d7284d1f3e36cdfc769d5cd87c9d50c"
+    },
+    {
+      "bytes": 10155,
+      "path": "cloud-cost-review-r7/manifest.json",
+      "sha256": "641f8e249bc9878ed6c45d249e8737c69b7673d96096329d34e8ff82e94f6325"
+    },
+    {
+      "bytes": 42179,
+      "path": "cloud-cost-review-r7/runtime/cost_review_scope.py",
+      "sha256": "f0bcee5b0af84f6d326f88ad8c52c8d2ef101ae50b6cad13efa9a8cc80cd56d4"
+    },
+    {
+      "bytes": 15781,
+      "path": "cloud-cost-review-r7/runtime/native_governance_shared.py",
+      "sha256": "04afd3441e152a161f6ae78a007e7c192c82ba8cea65c8cf0478d9458c486c8e"
+    },
+    {
+      "bytes": 8937,
+      "path": "cloud-cost-review-r7/runtime/sdk_once_policy.py",
+      "sha256": "c8af2f12d892d3b79b25c0aba248fb32130a864584b76b25d216be822004e3e5"
+    },
+    {
+      "bytes": 24769,
+      "path": "cloud-cost-review-r7/runtime/shared_peak_send.py",
+      "sha256": "2c512a7286784660a9609f6a4533ba2b9e15c3bb2c91a2d1375a5820f0e8523d"
+    },
+    {
+      "bytes": 8258,
+      "path": "cloud-cost-review-r7/runtime/task_authority.py",
+      "sha256": "b7e5b489ae7623b5f57586f484cc45b3bc8c202a0b61180152bc0d831835f82a"
+    },
+    {
+      "bytes": 24413,
+      "path": "cloud-cost-review-r7/tests/sources/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "bytes": 6062,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/MANIFEST.json",
+      "sha256": "567c5753bc7959d909f58eb387659cf3b74634713fbfb53834bac0daa65c1bdb"
+    },
+    {
+      "bytes": 10973,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/OWNER_SOURCE.md",
+      "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+    },
+    {
+      "bytes": 1693,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/current-governance-resource-binding.json",
+      "sha256": "c5f18e2c19b74e6e2854216f07ffab437073c5c350aa5b1db3545c2abf03d87b"
+    },
+    {
+      "bytes": 1704,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/current-runtime-qualification.json",
+      "sha256": "63b752cbb56f5e3e2ecf94ef0f8cecc0b8209e5362a7cad9ea61aa0b14d8a3fd"
+    },
+    {
+      "bytes": 4904,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/historical-parent-source-epoch.manifest.NOT_ISSUED.json",
+      "sha256": "fca802bf9be36419d3131b9c2ce28b445f3b27a8b76d367456ebc3d0e45e4dbc"
+    },
+    {
+      "bytes": 4592,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/r6-main-authority-interpretation.md",
+      "sha256": "d1851c6d49e30264ffb92089c592b77f051668cf9c9ca9cce990071c8d251a90"
+    },
+    {
+      "bytes": 8267,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/r6-mature-active-root.txt",
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+    },
+    {
+      "bytes": 1457,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/r6-mature-stage-resource.json",
+      "sha256": "034f15996657ee58beb698b69ff597245e3a30ac45f269d003fb9d844cede06b"
+    },
+    {
+      "bytes": 27678,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/r6-source-research_development_publication.py",
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f"
+    },
+    {
+      "bytes": 85123,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/r6-source-research_development_supply.parent-r4.py",
+      "sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0"
+    },
+    {
+      "bytes": 1408,
+      "path": "cost-r6-mature-controls/bound-main-actual-r1/task-budget-registration.json",
+      "sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914"
+    },
+    {
+      "bytes": 3634,
+      "path": "cost-r7-cashflow-controls-independent-review/RESULT.json",
+      "sha256": "513d3398b020e9823a3339280e727f0fd8e04184b7b969120d13d54c8069485f"
+    },
+    {
+      "bytes": 5619,
+      "path": "cost-r7-cashflow-controls/BUILD_INPUTS.json",
+      "sha256": "04954115aa5c2d8dfc0348076d3ef88717ee041b4b4d0e2364b3697e2c19bf9d"
+    },
+    {
+      "bytes": 9149,
+      "path": "cost-r7-cashflow-controls/MAIN_NATIVE_RESULT_20261010.json",
+      "sha256": "13e496b24aafcb902a222d0e01dddba06fbcc89a5a0ccfbf6cf601de230f714d"
+    },
+    {
+      "bytes": 10923,
+      "path": "cost-r7-cashflow-controls/MANIFEST.json",
+      "sha256": "03e499cd119aed0ab769fdf4d44c6d31ac48f79d2862cadd6ae0f98769473790"
+    },
+    {
+      "bytes": 29592,
+      "path": "cost-r7-cashflow-controls/build_cashflow_controls.py",
+      "sha256": "11ad7842e1f6b200925246807caea67dded3d2b903a8ed185006da5245832c43"
+    },
+    {
+      "bytes": 1375,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-cashflow-authority.json",
+      "sha256": "afa8214255dcc607cf7d52d1017b7037bd16ee588ba463a8664a4da2a94df2c6"
+    },
+    {
+      "bytes": 1963,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-cashflow-main-verification.json",
+      "sha256": "4037d38b533f39e01d185f0fcc5e7c62e94504231abcdcc4591d7c2224f0b7e4"
+    },
+    {
+      "bytes": 1022,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-cashflow-permission.json",
+      "sha256": "4159b390f318f93bfc9816fd39548fce78badb7011a6fa52bdcdb32e6833b00d"
+    },
+    {
+      "bytes": 7497,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-cashflow-replay-evidence.json",
+      "sha256": "4447230afb3b0c4bf0db779c1d8f8fa565708688221785fe7c99a555c3e761af"
+    },
+    {
+      "bytes": 8609,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-cashflow-stage-runtime.json",
+      "sha256": "c844c918724d713dbbfddd37a298cafb5ffc00cd25ca24b9c14018c3d675fc70"
+    },
+    {
+      "bytes": 1114,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-cashflow.runtime-attestation.json",
+      "sha256": "4370c67be9573952357be7ceef4d3a0eb84a51ba1233fe596e538b2d67a682eb"
+    },
+    {
+      "bytes": 6502,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-original-authority-provenance.json",
+      "sha256": "c74a8fcc505785e6620af834b3867cd0ec6ae638babd05b9e7d3f0e53bb6d252"
+    },
+    {
+      "bytes": 1689,
+      "path": "cost-r7-cashflow-controls/prepared-r2/r7-preserved-r6-risk.json",
+      "sha256": "625b1be19c569f8b35af7f30cd048aa260588012fc9971118bded04fde986451"
+    },
+    {
+      "bytes": 2909,
+      "path": "cost-r7-installed-qualification/SDK_RESULT_R2.json",
+      "sha256": "40aa45a2e0ffd35ef2aeae7955e915a1826bd80ff04feb95d0660db7cfac07f7"
+    },
+    {
+      "bytes": 1001,
+      "path": "parent-r4-actual-validation/RESULT.json",
+      "sha256": "e2d0d28ce809a6252602df1263347e266f3282fcdaf6f1a3e75c9672c8feae85"
+    },
+    {
+      "bytes": 6930,
+      "path": "parent-r4-actual-validation/actual-parent.stdout",
+      "sha256": "fc931c966d940ab02d41e0abecf7c9909113d75492ee9576c6a5718a4222a29e"
+    }
+  ]
+}

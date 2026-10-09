@@ -1,0 +1,17 @@
+{
+  "status": "FIXED_REVIEW_MATERIAL_PREPARED_NOT_AUTHORIZATION",
+  "request_sha256": "c8f81e8cca6cc334604c790be0f24551c0ec8c0d24915472fa82c2db19409a36",
+  "scope_sha256": "3a98ed7f238c919a0e519fe1f9273f219601496cacb1488ce1a67a6a174ba5fa",
+  "source_hashes": {
+    "research_development_supply.parent-r4.py": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+    "research_development_publication.py": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+  },
+  "request_bytes": 234759,
+  "physical_sends_max": 1,
+  "per_request_upper_micro_cny": 2228224,
+  "maximum_stage_risk_micro_cny": 2228224,
+  "unused_six_call_capacity_not_granted": 5,
+  "provider_called": false,
+  "acceptance_signed": false
+}

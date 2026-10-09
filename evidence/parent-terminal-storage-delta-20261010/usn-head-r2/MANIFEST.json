@@ -1,0 +1,88 @@
+{
+  "schema": "storage_usn_head_cleanup_r2_source_freeze_v1",
+  "files": [
+    {
+      "path": "INPUTS.json",
+      "size_bytes": 4806,
+      "sha256": "59fe410a621cdace74ca4321aa28295b561952c03215320b421dea820ccdfcd5"
+    },
+    {
+      "path": "OBSERVATIONS.json",
+      "size_bytes": 8252,
+      "sha256": "b78bb26721a942f522c1144bc7c54abf1c307f2838072e98e47f3493da7d41a1"
+    },
+    {
+      "path": "RESULT.json",
+      "size_bytes": 1671,
+      "sha256": "d365a462574e78ee8eedb70b8ced7fb895dc1b11b3fb831c8d0e71066523fa6e"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "size_bytes": 3211,
+      "sha256": "b88d7075f8267e10e88b7d6ca8fd5dbe517e56a7a17588b54fedf5ec78364b5d"
+    },
+    {
+      "path": "SOURCE_DELTA.diff",
+      "size_bytes": 6893,
+      "sha256": "a0269607e90dcb2520c6730627426fa2f6d11cbb1879d7afa1807e34c4e3f6de"
+    },
+    {
+      "path": "TEST_OUTPUT.txt",
+      "size_bytes": 2007,
+      "sha256": "bf6b17b7f8b6cb634786c2604306546e4547a4b9c5942cd2044009b970ac76b7"
+    },
+    {
+      "path": "base/qf_d_usn_head_capture.py",
+      "size_bytes": 9726,
+      "sha256": "ce7d86bde53fd34760da6c2ba022742777900f3cfda26ce96e13e68b84f0f4ae"
+    },
+    {
+      "path": "freeze.py",
+      "size_bytes": 3560,
+      "sha256": "c57d0d4987e9cc7256799275d2ac7ee93fcaf255ac518672a2522045e5c213db"
+    },
+    {
+      "path": "prepare.py",
+      "size_bytes": 1625,
+      "sha256": "d8d39942bfc774f16df604654c5d240d440ceeba79dd00d01ddbbc0562aa6301"
+    },
+    {
+      "path": "runtime/qf_d_process_observation.py",
+      "size_bytes": 5881,
+      "sha256": "4bd38f38209bbb54f9a63afb4d0fc1832f99edae090b0da9271b0b62ea01385e"
+    },
+    {
+      "path": "runtime/qf_d_readonly_bootstrap.py",
+      "size_bytes": 26674,
+      "sha256": "af999ce1923093b36c3a316372e901d3da15bf9409db907b3af234b10cf6f8d7"
+    },
+    {
+      "path": "runtime/qf_d_storage/sampler.py",
+      "size_bytes": 22286,
+      "sha256": "118d68f4f8fc328fe26c4a45ef2d2dd9dae209d9854c40b862303a9fbfd1312f"
+    },
+    {
+      "path": "runtime/qf_d_usn_head_capture.py",
+      "size_bytes": 11080,
+      "sha256": "f8bc92eded4a0912e3c33f8942d2fcfa79bccdb314899c9e16d7e0d90b87a699"
+    },
+    {
+      "path": "runtime/qf_d_usn_head_native.py",
+      "size_bytes": 5277,
+      "sha256": "4b5078c9ca0b60f43f76814b1f5d072542d14886b2b596de01ae161f911339b1"
+    },
+    {
+      "path": "runtime/qf_profile_bounded_runner.py",
+      "size_bytes": 10603,
+      "sha256": "65f4363090b4971ca078d334eec2f8b8d5961ba9b8017cd0df2b1bb8281a19cc"
+    },
+    {
+      "path": "test_cleanup.py",
+      "size_bytes": 7271,
+      "sha256": "c47c1b6b4531df61d6ab5fbd1785f09f813774a0a951bc1805614e78af155611"
+    }
+  ],
+  "file_count": 16,
+  "total_bytes": 130823,
+  "excludes_self": true
+}

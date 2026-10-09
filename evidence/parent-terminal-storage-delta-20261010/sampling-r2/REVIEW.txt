@@ -1,0 +1,96 @@
+DECISION: GO_SINGLE_OVERLAY_CONTROL_WRITER_WAIT_REPAIR
+No unresolved finding in the requested queued-writer deadline/overtake delta.
+The original MS-P2-01 queued-writer counterexample is fixed in this overlay.
+This does not close all-project writer coverage, whole-task output bounds,
+whole-tick timing, native Windows qualification, full Worker acceptance,
+research admission, release/deployment or grant requirements.
+
+EXACT INPUT
+R2 MANIFEST.json:
+0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c
+All 10 listed files / 46722B match (11 files including manifest).
+Single overlay: runtime/qf_d_storage/managed_sampling.py, 8273B,
+42d9fff2497571042bc7a7c6660f53e34c085fd88c66428b7f640e6a00467e36
+Base manifest:
+348d1e2ffc9a212eac5145ff6969e66547331c9f635929301f594c0a878b6a2c
+Old managed_sampling.py, 7776B:
+cc0f96fef5e4f14f5966c386f76c92d197fd9e56f14d6cfc32aacc7896342a9e
+Original independent HOLD/counterexamples manifest:
+a887e8fd023a734c68f45571831959f809b1a2c42ebce677476bc6c18ca2ed3b
+Source diff exactly matches SOURCE_DELTA.patch. AST comparison confirms only
+ManagedSampling.__init__, write and sample changed. Other runtime modules and
+all source blockers/context/report/branch-hold functions are unchanged.
+Base36, declared dependencies and original review evidence remain hash-valid;
+hash/size/mode/mtime snapshots before and after are identical.
+
+ORIGINAL COUNTEREXAMPLE: PAIRED REPRODUCTION
+Independent test_01 uses the original legal condition-lock schedule, two 80ms
+windows, and the actual original Worker _safe_write_json method in local fixture
+storage. No candidate algorithm, deadline or wait method semantics are replaced;
+the wait wrapper only signals an event. The same schedule runs old and R2.
+Old: successor window entered; writer still blocked beyond its original 80ms
+budget; observed wait 0.12552558298921213 seconds. Original defect reproduced.
+R2: successor rejected MANAGED_CONTROL_WRITER_PENDING; not blocked beyond first
+budget; actual write completed in 0.06040108302840963 seconds. No live thread
+remained. These are fixture observations, not native Windows latency promises.
+Original old HOLD and failure evidence were not erased or rewritten; both old
+and corrected outcomes are in COUNTEREXAMPLES_R2.json.
+
+WHY THE FIX IS SUFFICIENT FOR THIS DELTA
+managed_sampling.py:80 fixes each writer deadline to min(current window end,
+monotonic()+8) when it first obtains the condition and queues. Lines83-86 no
+longer consult the mutable global deadline for repeated waits. Lines89-90 clear
+waiting_writers on entry or exception; line88 revokes issued context before
+allowing a health write. Line94 retains active-writer cleanup and epoch advance.
+Lines103 and109 reject queued-writer overtaking both before waiting for existing
+active writers and after reacquiring the condition. Existing writer-to-writer
+concurrency is not turned into a new mutex or FIFO guarantee.
+Virtual-clock independent tests keep the first deadline despite changing the
+global deadline to 10000. Wait arguments are [0.25,0.125] for a short window and
+[8,7] for an injected distant window deadline; context is revoked before write.
+Post-active-writer wait recheck rejects a newly pending writer race. Injected
+BaseException during wait leaves waiting_writers=writers=epoch=0 and never
+creates a fake active writer. Author tests also cover RuntimeError cleanup,
+three queued writers completing, nested writer counts and live overrun context.
+
+EIGHT-SECOND SEMANTICS AND RETAINED LIMIT
+The bound is the sampling-window/first queued-writer monotonic WAIT budget.
+It starts at first condition acquisition/queueing, not an OS scheduling deadline
+from thread creation. It is not a limit on the writer's I/O duration, native
+blocking I/O, cancellation/cleanup or total idle-tick elapsed time.
+The original metadata reconciliation plus natural06 tick still takes TWO sampler
+opportunities when no writer is queued: observed seconds arguments were
+7.999993542034645 and 7.999997375009116 with a native sampler fixture. Thus the
+whole-tick-8-second claim remains FALSE, and duplicate no-writer sampling is not
+repaired by this single-file overlay. The requested queued writer can no longer
+be carried into that successor window; the retained tick behavior is explicitly
+not represented as fixed or used to expand this into a full Worker review.
+
+FALSE COHERENCE, RISK AND ADMISSION
+SOURCE_BLOCKERS remains MANAGED_PROJECT_WRITER_CLOSURE_UNPROVEN and
+FT_CHILD_ALLOCATED_OUTPUT_BOUND_UNPROVEN. An authentic live context can attest
+only registered paths during its window. whole_scope_coherent=false,
+all_writer_fence_created=false and admission_issued=false remain unchanged.
+COMPLETE/PARTIAL observations cannot manufacture persistent-byte admission;
+forged task fence and stale/expired context remain rejected. Writer timeout
+revokes old context instead of allowing writes under reusable coherence.
+Daily budget remains 2000000000B. Old ACK+COMPLETE, pending intent, STARTED
+requests and restart preserve UNKNOWN_OCCUPIED_NO_RETRY_OR_REFUND. Independent
+tick replay also preserves the original request and STARTED risk; no refund,
+retry or re-execution. FT and DSH stay HELD; no real engine ran. FT next-plan
+documents were only inventoried/hash-checked, not independently qualified.
+
+EXECUTION AND MAIN HANDOFF
+Author affected17: 17/17 PASS (12 reused affected tests plus 5 repair tests).
+Independent6: 6/6 PASS. No failures, errors or skips. Raw stdout/stderr, paired
+counterexamples, actual source delta and sourcehash snapshots are retained.
+Local Python 3.13.3, -I -B. Existing fixture ROOT alone moved into this exclusive
+review directory. No candidate source/test edit and no full original23 replay.
+No subprocess, FT, Windows, network, Hub, Provider, signing or Registry call.
+All test threads joined; no research permission or package was created.
+Main may accept this exact managed_sampling.py overlay for controlled integration
+and the necessary combined-runtime check. It is NOT a standalone Worker package:
+do not copy the entire old base over the newer sampler/USN/head/runner work.
+This review imposes no future strategy/Windows proof prerequisite for accepting
+the engineering delta. Actual native/package/research qualification is not
+claimed; existing source-closure/output-bound HELD remains in force.

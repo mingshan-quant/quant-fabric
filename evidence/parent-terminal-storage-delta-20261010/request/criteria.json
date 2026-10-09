@@ -1,0 +1,29 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "checks": {
+    "CANONICAL_CLAIM_TERMINAL_AND_LATEST_CAS": "Check real parent evidence/claim/terminal identity, canonical hashes and publication latest compare-and-swap against the original predecessor. Distinguish claim envelopes/projections from changed semantic task identity. Reject missing/mismatched claim, evidence, program, report, terminal or latest predecessor; do not rewrite old failures or accept a stale publication reference.",
+    "CASHFLOW_EXACT_HISTORICAL_REPLAY": "Historical 242-trade replay receipt is supporting evidence only. Preserve its arithmetic-only, development-exposed and not-independent-acceptance limits. This parent source review neither reviews/signs the cashflow implementation nor requires the future cashflow R7 ACCEPTED result as a prerequisite. Missing or inconsistent historical evidence must remain held; do not rewrite economic records to pass custody.",
+    "FAIL_CLOSED_QUALIFICATION_COUNTEREXAMPLES": "Require HELD for source/hash/scope/claim/evidence/terminal/latest-CAS mismatch or missing applicable original evidence. Preserve actual old reader failure. These NOT_ISSUED controls, author tests, Main observations and cashflow-builder technical review are not Hermes verdicts, signatures, Registry consumption, new resource/research grants or current paid authorization. No retry or charge-unknown release.",
+    "FIRST_TRANSPORT_LOSSLESS_ROWS_AND_LIMITS": "OUT_OF_SCOPE: future first transport, 120-bar transport implementation and its Worker package readiness. They are neither accepted nor prerequisites for this historical-parent source epoch; parent publication may not create a new first-transport grant by implication.",
+    "HISTORICAL_READONLY_VS_CURRENT_DISPATCH": "Check explicit historical-parent selection remains observation-only, retains expired/disabled predecessor and old request bytes, and does not enable current dispatch, new allocation, expiry extension or independent OOS/economic status. The actual failed old reader and successful R4 historical observation remain separate, unmodified evidence.",
+    "SOURCE_AUTHENTICITY_AND_CLOSURE": "Review all three complete supplied bodies: historical supply.parent-r4, publication, and the pinned Source24 supply contract. The parent target maps research_development_supply.py to the parent-r4 hash, never the newer current supply hash. Preserve the exact 24-member historical epoch and old transport reference; no scope compression or silently expanded source acceptance.",
+    "WORKER_PROFILE_AND_SOURCE24_SCOPE": "Review the complete Source24 contract and exact historical parent consumer_migration_scope: two replaced target pins, all other 22 pins and previous_transport unchanged. New Worker/DSH profiles are OUT_OF_SCOPE, not assumed ready and not a future gate for this parent-only review. No current supply/first epoch is substituted."
+  },
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "contract": "SOURCE24_PARENT_FIRST_TRANSPORT_CASHFLOW_QUALIFICATION_V1",
+  "criteria_id": "cost-r7-parent-only-20261010",
+  "freeze_boundary": "BEFORE_INDEPENDENT_REVIEW_PREPARATION",
+  "frozen_at": "2026-10-09T20:34:47.670277+00:00",
+  "owner_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+  "reviewed_source_hashes": {
+    "research_development_publication.py": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+    "research_development_supply.parent-r4.py": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+  },
+  "schema": "qf_affected_source_review_criteria_v1",
+  "target_role": "historical-parent-source-epoch",
+  "target_source_hashes": {
+    "research_development_publication.py": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+    "research_development_supply.py": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0"
+  }
+}

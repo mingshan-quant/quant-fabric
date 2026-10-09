@@ -1,0 +1,164 @@
+{
+  "schema": "qf_selected_terminal_and_overlay_evidence_v1",
+  "observed_utc": "2026-10-09T21:01:53.632878+00:00",
+  "files": [
+    {
+      "path": "native/PARENT_TERMINAL_BOUNDARY.json",
+      "source_local": "parent-public-boundary-20261010/PARENT_TERMINAL_BOUNDARY.json",
+      "bytes": 6582,
+      "sha256": "bac2e69ff0737090600a908539a74d3bc0c705b5ee90a73f759375e23db5520c"
+    },
+    {
+      "path": "native/MAIN_NATIVE_RESULT.json",
+      "source_local": "cost-r7-parent-main-helpers/MAIN_NATIVE_RESULT.json",
+      "bytes": 6204,
+      "sha256": "09d8fe2cb69a455e37bdb814b5ae36ec98539c98ce2dd96580787cdd223eb7b9"
+    },
+    {
+      "path": "native/MAIN_ADOPTION.json",
+      "source_local": "parent-r7-main-adoption-20261010.json",
+      "bytes": 2210,
+      "sha256": "0404c4d6ee0738a689f31a11aca97665798b73f08906034fcb2a11787d5e2e6e"
+    },
+    {
+      "path": "native/PREPARE_RESULT.json",
+      "source_local": "parent-r7-original-preparation-20261010.json",
+      "bytes": 850,
+      "sha256": "dcca77f1e43a8348ddccf72e4d1c03add918364cfd0cee6f50f3263b05c3e6d4"
+    },
+    {
+      "path": "native/BIND_PREFLIGHT_RESULT.json",
+      "source_local": "parent-r7-original-binding-20261010.json",
+      "bytes": 2701,
+      "sha256": "80509c74249b2c6c791b2afad50bbf5ec80dbd20706584fc122892372e6621b9"
+    },
+    {
+      "path": "request/request.md",
+      "source_local": "cost-r7-parent-controls/r7-parent-request.PREVIEW.md",
+      "bytes": 234759,
+      "sha256": "c8f81e8cca6cc334604c790be0f24551c0ec8c0d24915472fa82c2db19409a36"
+    },
+    {
+      "path": "request/scope.json",
+      "source_local": "cost-r7-parent-controls/prepared/r7-parent-review-scope.NOT_ISSUED.json",
+      "bytes": 3231,
+      "sha256": "3a98ed7f238c919a0e519fe1f9273f219601496cacb1488ce1a67a6a174ba5fa"
+    },
+    {
+      "path": "request/criteria.json",
+      "source_local": "cost-r7-parent-controls/prepared/r7-parent.criteria.NOT_ISSUED.json",
+      "bytes": 4095,
+      "sha256": "9960c3ec0230b0ec0d1c1aafa752b4aa5fc163aef43a30372f9123c18e65617c"
+    },
+    {
+      "path": "request/source-index.json",
+      "source_local": "cost-r7-parent-controls/prepared/r7-parent-source-index.json",
+      "bytes": 7712,
+      "sha256": "65a1e6746e747f6f7647eafa00afec16a42cf5b03e004af96d012353c69242b5"
+    },
+    {
+      "path": "request/CONTROLS_MANIFEST.json",
+      "source_local": "cost-r7-parent-controls/MANIFEST.json",
+      "bytes": 7668,
+      "sha256": "80cbbc1931d90682aae70de5891fc7adf65c22508aea340d860af57fa6090030"
+    },
+    {
+      "path": "request/REVIEW_RESULT.json",
+      "source_local": "cost-r7-parent-controls-independent-review/RESULT.json",
+      "bytes": 2686,
+      "sha256": "11472f284b823f5b85a745f4fe09cc2db610b8041de0e6bfa7fc8ecd8fbdaf63"
+    },
+    {
+      "path": "request/REVIEW.txt",
+      "source_local": "cost-r7-parent-controls-independent-review/REVIEW.txt",
+      "bytes": 6917,
+      "sha256": "2c90ff8c1ebc4d657e4b403ed049d7522634d983bf7fbb9f164e070389e73107"
+    },
+    {
+      "path": "sampling-r2/managed_sampling.py",
+      "source_local": "storage-managed-sampling-r2/runtime/qf_d_storage/managed_sampling.py",
+      "bytes": 8273,
+      "sha256": "42d9fff2497571042bc7a7c6660f53e34c085fd88c66428b7f640e6a00467e36"
+    },
+    {
+      "path": "sampling-r2/MANIFEST.json",
+      "source_local": "storage-managed-sampling-r2/MANIFEST.json",
+      "bytes": 1819,
+      "sha256": "0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c"
+    },
+    {
+      "path": "sampling-r2/TEST_RESULT.json",
+      "source_local": "storage-managed-sampling-r2/TEST_RESULT.json",
+      "bytes": 2137,
+      "sha256": "4b7912827aad1d395bed4852c975c9dbb7144fcf083d29cada4c2dbdc3a2e0a2"
+    },
+    {
+      "path": "sampling-r2/RESULT.json",
+      "source_local": "storage-managed-sampling-r2-independent-review/RESULT.json",
+      "bytes": 2786,
+      "sha256": "3db5625746245d1e9fdeb1cc3be8cd8a3c53b0e415cb58ba772ddfba6120dd54"
+    },
+    {
+      "path": "sampling-r2/REVIEW.txt",
+      "source_local": "storage-managed-sampling-r2-independent-review/REVIEW.txt",
+      "bytes": 6332,
+      "sha256": "3beca50c07de1f8de1b4c967c7c5837fb82b8168da49664e4faf6b9ace75f3aa"
+    },
+    {
+      "path": "sampling-r2/COUNTEREXAMPLES_R2.json",
+      "source_local": "storage-managed-sampling-r2-independent-review/COUNTEREXAMPLES_R2.json",
+      "bytes": 2214,
+      "sha256": "de454614aa9f7c36a94a61d0e7acac519305617976c192160758e57f871186b1"
+    },
+    {
+      "path": "sampling-r2/FT_OUTPUT_BOUNDS_NEXT.md",
+      "source_local": "storage-managed-sampling-r2/FT_OUTPUT_BOUNDS_NEXT.md",
+      "bytes": 6702,
+      "sha256": "167630ea805bf53dac5e74ce6546b556a972a7d2cfed3b308e3898706a058af5"
+    },
+    {
+      "path": "usn-head-r2/qf_d_usn_head_capture.py",
+      "source_local": "storage-usn-head-repair-r2/runtime/qf_d_usn_head_capture.py",
+      "bytes": 11080,
+      "sha256": "f8bc92eded4a0912e3c33f8942d2fcfa79bccdb314899c9e16d7e0d90b87a699"
+    },
+    {
+      "path": "usn-head-r2/MANIFEST.json",
+      "source_local": "storage-usn-head-repair-r2/MANIFEST.json",
+      "bytes": 2744,
+      "sha256": "70be1c98d2f7d84bef4204289188e1e6aa50ff1bea6ac0fa427d66ffd5788180"
+    },
+    {
+      "path": "usn-head-r2/RESULT.json",
+      "source_local": "storage-usn-head-repair-r2-independent-review/RESULT.json",
+      "bytes": 2298,
+      "sha256": "4c261e7ac42cfb00d87ac8b5d5f37d64c7a1c26a3fec672429f2c00785cccf3f"
+    },
+    {
+      "path": "usn-head-r2/REVIEW.txt",
+      "source_local": "storage-usn-head-repair-r2-independent-review/REVIEW.txt",
+      "bytes": 7013,
+      "sha256": "4d9e6669f52438ead56705caf361a053415957b7eeadb54f1555125539a44249"
+    },
+    {
+      "path": "coordination/CLOUD_NATIVE_APPROVAL_AND_DOTS_20261010T0441.json",
+      "source_local": "knowledge/CLOUD_NATIVE_APPROVAL_AND_DOTS_20261010T0441.json",
+      "bytes": 1962,
+      "sha256": "39e74816d9af47036a8539acc890e6e11487bed0b6f4af92dd3039f6abc5d946"
+    },
+    {
+      "path": "preserve_parent_terminal_boundary.py",
+      "source_local": "preserve_parent_terminal_boundary.py",
+      "bytes": 3609,
+      "sha256": "1197386a8b50022b2d85ea76c90816cd504a258b19569946dfc0853c0b3d3b1a"
+    }
+  ],
+  "total_bytes": 344584,
+  "full_source_closure": false,
+  "source_closure_note": "Full runtime/test closures stay at indexed original Mac paths; selected overlays are not a runnable Worker release.",
+  "originals_modified": false,
+  "production_deployment": false,
+  "formal_native_acceptance": false,
+  "new_economic_results": 0,
+  "private_native_sdk_wire_and_credentials_exported": false
+}

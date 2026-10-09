@@ -1,0 +1,105 @@
+DECISION: GO_PARENT_CONTROLS_PREPARE_BIND_CONDITIONAL_SEND
+No unresolved finding in this narrow frozen parent-controls delta.
+
+MAIN ACTION BOUNDARIES
+1. PREPARE: GO. Main may adopt the exact parent-target bindings, create-only
+   stage the 22 listed files, and run original R7 --prepare-review. Existing
+   five shared anchors must match, not be overwritten. Compare the full native
+   request with the 234759-byte/c8f81e8c... preview. NOT_ISSUED records are
+   preparation carriers, not evidence of a missing future permission that bans
+   preparation. No cashflow signature, future first/Worker, Windows proof or
+   future research grant is made a prerequisite.
+2. BIND/PREFLIGHT: GO through Main's original qualification/resource/runtime
+   and same-task financial continuation consumers using the exact scope/request
+   and resource/runtime refs below. Existing Root and Owner100 support this
+   scope; no new issuer or per-agent budget is created. Actual balance, current
+   CAS, busy/qualification facts still come from the original route, not this
+   builder or local parser substitution.
+3. SEND: CONDITIONAL GO for this parent stage's first bounded request only when
+   original binding/preflight/guard permits. Retain old 8847360 micro-CNY risk,
+   reserve the full additional 2228224, and enforce shared-account/task limits,
+   current journal CAS, valid original expiry, one physical request, no retry,
+   output <=16384, full prompt <=614400B, wire <=1048576B and original <=420s
+   bound. Actual wire must have thinking={"type":"disabled"} and ABSENT
+   reasoning_effort, not null or "none"; use the original nonstream path.
+   This review does not assert that binding/preflight/send already occurred.
+   Full parent SDK wire has not been observed here; its original guard remains
+   responsible. No extra full-SDK replay is required by this independent review.
+Signing/Registry/research grants remain separate and are not authorized here.
+Existing expiry P2 is not expanded into a within-expiry preparation/send ban.
+Original deadline remains 2026-10-11T09:52:17.749137+00:00; no extension is made.
+
+ACTUAL FROZEN HASHES
+Candidate MANIFEST.json:
+80cbbc1931d90682aae70de5891fc7adf65c22508aea340d860af57fa6090030
+All 36 listed files / 559380B verified; 37 including manifest. Active prepared/
+has exactly 22 flat files. 35 BUILD_INPUTS sources and the one extra original
+current-supply source used by an author negative were independently hash-checked.
+Scope (3231B):
+3a98ed7f238c919a0e519fe1f9273f219601496cacb1488ce1a67a6a174ba5fa
+Full rebuilt request (234759B):
+c8f81e8cca6cc334604c790be0f24551c0ec8c0d24915472fa82c2db19409a36
+Resource:
+9b5c217478555a564b4d3465c8bd21a1723b2aa424652c933c29fb3194c2b71b
+Runtime:
+81f085fc2effcbbd9105e7189c6c98fc8c61e3f1168f9784dbe404bd11ed5a4d
+Original parser:
+f0bcee5b0af84f6d326f88ad8c52c8d2ef101ae50b6cad13efa9a8cc80cd56d4
+Original task_authority:
+b7e5b489ae7623b5f57586f484cc45b3bc8c202a0b61180152bc0d831835f82a
+
+PARENT DELTA VERIFIED
+Stage cost-parent-review-r7; role historical-parent-source-epoch; profile
+THINKING_DISABLED_V1. Complete three sources, 137214 bytes:
+publication 27678B / f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f
+parent-r4 supply 85123B / 55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0
+supply contract 24413B / e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259
+The two target entries are publication and logical research_development_supply.py
+at the parent-r4 hash, not current supply. Criteria/manifest reviewed_source_hashes
+and attestation source_hashes bind all three full sources; target_source_hashes
+bind only those two replacements. All 24 epoch pins, other22, previous_transport
+and effects equal the original frozen parent consumer_migration_scope.
+All 17 request bodies occur completely and exactly once. No source compression,
+omitted contract, added cashflow target or first-transport substitution.
+
+Original Root/Owner/registration/provenance remain identical. Cashflow low LENGTH
+is a separate terminated physical request with zero final content, not parent
+acceptance and not refunded. Historical reader failure remains FAILED evidence.
+Cashflow historical replay is supporting context, not a future-signature gate.
+Historical 6619136 + cashflow retained 2228224 = 8847360 micro-CNY;
+new parent upper 2228224; combined 11075584 (11.075584 CNY), below 15000000 review
+ceiling and within shared 100000000 task cap. These are risk bounds, not bills.
+No new reservation is created; fresh balance/current CAS/full parent wire remain
+unknown in the carriers. Parent is its own original stage/target first review,
+not a renamed retry of cost-cashflow-review-r7.
+
+TESTS AND LIMITATIONS
+Original author16: 16/16 PASS. Independent parent delta8: 8/8 PASS, no skips.
+Full logs and original-parser-request.raw are retained. Local Python 3.13.3,
+isolated -I -B, real resolved tmp in this independent directory. Only fixture
+HERE values (test, builder, private helper) were rebound; no candidate code edit.
+Cashflow12+18 and installed23/actual SDK low/off were reused, not replayed.
+Only pure original wire functions and constructor expression were AST-extracted;
+no send module or SDK was imported. Reused actual off capture is 242B synthetic
+wire evidence, not this full request's SDK serialization. Synthetic full-parent
+wire validation confirms disabled and rejects even null/"none" effort keys and
+a changed full-request marker; original constructor selects enabled=false/none.
+Fully rehashed contract-epoch mutation is rejected by the original R7 parser.
+Fully rebound other22, previous_transport and effects mutations are rejected by
+the parent's exact-original-epoch comparator. The stock parser is a structural
+subset validator; the full frozen-epoch comparison is an explicit additional
+material check, not misreported as a new stock-parser semantic guarantee.
+Cashflow attestation transplant is rejected. Original author negatives cover
+current-supply impersonation, truncation/missing contract, extra source/target,
+profile drift, evidence bound, deadline/task, retained risk and create-only.
+The historical author's one failure is preserved in frozen LOCAL_FAILURE_01.*:
+wrong-task was correctly rejected as review_same_task; only expected error text
+was corrected. It is not an unresolved production issue. No new review failure.
+
+Original load_scope/build_request were independently executed unchanged, with
+only registration replaced by an exact immutable Owner/task/expiry identity
+view. No live account dependency traversal, journal, actual Hub prepare/bind,
+preflight or provider send was run or certified by that local substitution.
+All 73 tracked input files retain original hashes, sizes, modes and mtimes.
+No candidate/source modification, network, SDK construction, Hub/provider call,
+paid send, signing, Registry or grant operation. No full project/Worker audit.

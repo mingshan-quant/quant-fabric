@@ -1,0 +1,72 @@
+{
+  "author_observations_replayed": {
+    "original_P2_schedule": {
+      "Windows_execution": false,
+      "actual_control_write_completed": true,
+      "successor_window": "MANAGED_CONTROL_WRITER_PENDING",
+      "wait_seconds_observed_fixture": 0.0004228340112604201,
+      "window_seconds_fixture": 0.2
+    }
+  },
+  "independent": {
+    "idle_tick_without_queued_writer": {
+      "native_sampler_was_fixture": true,
+      "old_request_unchanged": true,
+      "old_status": "STARTED",
+      "qualification": "FIRST_WINDOW_UNPROVEN",
+      "recovery_class": "UNKNOWN_OCCUPIED_NO_RETRY_OR_REFUND",
+      "sample_calls": 2,
+      "seconds_arguments": [
+        7.999993542034645,
+        7.999997375009116
+      ],
+      "whole_tick_8_second_guarantee": false
+    },
+    "old_original_schedule": {
+      "Windows_or_native_realtime_proof": false,
+      "actual_safe_write_completed": true,
+      "blocked_after_first_budget": true,
+      "observed_wait_seconds": 0.12552558298921213,
+      "successor_entered": true,
+      "successor_rejection": null,
+      "window_seconds": 0.08
+    },
+    "r2_original_schedule": {
+      "Windows_or_native_realtime_proof": false,
+      "actual_safe_write_completed": true,
+      "blocked_after_first_budget": false,
+      "observed_wait_seconds": 0.06040108302840963,
+      "successor_entered": false,
+      "successor_rejection": "MANAGED_CONTROL_WRITER_PENDING",
+      "window_seconds": 0.08
+    },
+    "static_delta": {
+      "changed_definitions": [
+        "ManagedSampling.__init__",
+        "ManagedSampling.write",
+        "ManagedSampling.sample"
+      ],
+      "daily_cap_bytes": 2000000000,
+      "source_blockers_unchanged": true,
+      "whole_scope_coherence": false
+    },
+    "virtual_clock_0.25": {
+      "context_revoked_before_write": true,
+      "global_deadline_after_spurious_wakeup": 10000,
+      "wait_arguments": [
+        0.25,
+        0.125
+      ],
+      "writer_first_deadline_not_extended": true
+    },
+    "virtual_clock_100": {
+      "context_revoked_before_write": true,
+      "global_deadline_after_spurious_wakeup": 10000,
+      "wait_arguments": [
+        8.0,
+        7.0
+      ],
+      "writer_first_deadline_not_extended": true
+    }
+  }
+}

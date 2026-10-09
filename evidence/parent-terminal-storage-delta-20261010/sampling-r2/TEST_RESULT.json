@@ -1,0 +1,50 @@
+{
+  "FT_executed": false,
+  "Hub_calls": 0,
+  "Provider_calls": 0,
+  "Windows_execution": false,
+  "base_manifest_sha256": "348d1e2ffc9a212eac5145ff6969e66547331c9f635929301f594c0a878b6a2c",
+  "base_unchanged": true,
+  "completed_utc": "2026-10-09T20:36:19.355932+00:00",
+  "errors": 0,
+  "failures": 0,
+  "independent_acceptance": false,
+  "network_calls": 0,
+  "new_tests": [
+    "test_pending_writer_refuses_successor_window_original_P2_schedule",
+    "test_first_queued_deadline_is_not_refreshed_on_spurious_wakeup",
+    "test_wait_failure_clears_queue_and_does_not_create_writer",
+    "test_multiple_queued_writers_all_get_opportunity",
+    "test_nested_control_writer_preserves_counters"
+  ],
+  "observations": {
+    "original_P2_schedule": {
+      "Windows_execution": false,
+      "actual_control_write_completed": true,
+      "successor_window": "MANAGED_CONTROL_WRITER_PENDING",
+      "wait_seconds_observed_fixture": 0.00021041597938165069,
+      "window_seconds_fixture": 0.2
+    }
+  },
+  "package_published": false,
+  "pass": true,
+  "production_writes": 0,
+  "reused_directed_tests": [
+    "test_factory_hooks_real_owner_checkpoint_and_control_methods",
+    "test_actual_safe_write_is_blocked_until_sample_finishes",
+    "test_active_writer_delays_sample_and_timeout_does_not_cancel_writer",
+    "test_same_sampling_thread_cannot_mutate_checkpoint",
+    "test_overrun_revokes_context_then_health_writer_continues",
+    "test_two_waiting_samples_cannot_overwrite_live_window",
+    "test_authentic_context_is_not_full_scope_or_growth_admission",
+    "test_task_fence_cannot_override_managed_mode_or_partial_sample",
+    "test_pending_crash_intent_retains_unknown_risk",
+    "test_success_ack_complete_sample_and_forged_fence_do_not_refund_risk",
+    "test_restart_keeps_checkpoint_bytes_adoption_risk_and_no_context",
+    "test_policy_math_and_frozen_sampler_not_changed"
+  ],
+  "schema": "managed_sampling_P2_author_regression_v1",
+  "source_sha256": "42d9fff2497571042bc7a7c6660f53e34c085fd88c66428b7f640e6a00467e36",
+  "test_sha256": "62d801ba76b10162a6bd5a45afd7648a9530421aae979a2142fd5784a0a1afd2",
+  "tests_run": 17
+}
