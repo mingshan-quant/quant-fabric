@@ -1,0 +1,378 @@
+{
+  "schema": "qf_dsh_official_public_sources_v1",
+  "Main_commit": "a0208c9b024647c59528258adfcb1a23d21a09a0",
+  "cli": {
+    "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.0-rc.2.tgz",
+    "archive_sha256": "bd27847c445cd68a565ac1f91c06bbbcc7639ef93071f678bb59c5ebaff38859",
+    "integrity": "sha512-EAJ3gPNcVt/uv8X19PMm9NkVhWgT7xXNMk0UKCVm+IQ5rpSQOcsMUa0HWlnYYVybKMsccjcRB21vVVsaXQ6IdA==",
+    "members": [
+      {
+        "path": "package/lib/bin.js",
+        "size_bytes": 11697,
+        "sha256": "1a03dee18683483ff6a1b27b2a1e650230da6bcca9a0f55f7d81b3308c3f307f"
+      },
+      {
+        "path": "package/lib/dump-config-BEDI-dNY.js",
+        "size_bytes": 2708,
+        "sha256": "fa34d3397b9ac9423f3b98a9f4798b9205f684e1eaf368352e0a93c09831d28f"
+      },
+      {
+        "path": "package/lib/dump-config-crgOY3tW.js",
+        "size_bytes": 90,
+        "sha256": "4183d3918048badf0a5194fb3c86fbb37b7bf8ccbf638c14bd2ff2b1c545721a"
+      },
+      {
+        "path": "package/lib/dump-config-schema-DhhNOaro.js",
+        "size_bytes": 2037,
+        "sha256": "85c7eef6eee4532570133d3b90487996e912216b96825e33c1bb659036a269f1"
+      },
+      {
+        "path": "package/lib/plugin-BGnVfe_D.js",
+        "size_bytes": 5928,
+        "sha256": "300438e9e181847cff2e01b8bc404806da532c0801a505a2dc94a94c14c72836"
+      },
+      {
+        "path": "package/lib/profile-boot-BZ2ZjNWi.js",
+        "size_bytes": 12593,
+        "sha256": "c394b2aa2ce08a3b1fcc8c544257c7d689dd4d0b1cfaf8602687e65eeaba5aa1"
+      },
+      {
+        "path": "package/lib/profile-boot.js",
+        "size_bytes": 310,
+        "sha256": "c53d4e2caf21428e263b525e657dafaf63fd183f7ef016aabda56af7998b6c4f"
+      },
+      {
+        "path": "package/package.json",
+        "size_bytes": 7333,
+        "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+      },
+      {
+        "path": "package/README.md",
+        "size_bytes": 7224,
+        "sha256": "4888e4e05d413915aaf013d6dea00278b251adbf16045d0048ac2242851a03c7"
+      },
+      {
+        "path": "package/README.zh.md",
+        "size_bytes": 7157,
+        "sha256": "db305fc18a04d1542724a6a72947ef795be9d43c2fbd621b59bbbf7ab741f867"
+      },
+      {
+        "path": "package/lib/types/args.d.ts",
+        "size_bytes": 2989,
+        "sha256": "dc1054bdca71a3a3d840eab441c03a6ca6c31aaec649652faa1788317790a9a9"
+      },
+      {
+        "path": "package/lib/types/bin.d.ts",
+        "size_bytes": 770,
+        "sha256": "7e403cae4c0bae0845e07d3698ce3e7459d74132c7accb5119bb47d39c201609"
+      },
+      {
+        "path": "package/lib/types/dump-config-schema.d.ts",
+        "size_bytes": 979,
+        "sha256": "75484f0f442dde459de9da50d28eec911a4c660f1e31afe378f1c167fa3c3faf"
+      },
+      {
+        "path": "package/lib/types/dump-config.d.ts",
+        "size_bytes": 1587,
+        "sha256": "48e9c71f3d20376c928bdfc683e03dd8d821d57d494611e2428811b931d28ce7"
+      },
+      {
+        "path": "package/lib/types/plugin.d.ts",
+        "size_bytes": 667,
+        "sha256": "13f7bdcf1892b22b13064a996348c0526de89750d706fa04164b634c3920dc71"
+      },
+      {
+        "path": "package/lib/types/process-shutdown.d.ts",
+        "size_bytes": 1345,
+        "sha256": "ac138facee40b2a01436b3778a47bc086ccc8ece145b9ee04e9317dafa628bc4"
+      },
+      {
+        "path": "package/lib/types/profile-boot.d.ts",
+        "size_bytes": 4992,
+        "sha256": "1e9672c740c855aec2fab3224b8ca7bb80931401c6145c59f4dcd1e0b560d96c"
+      },
+      {
+        "path": "package/lib/types/startup-diagnostics.d.ts",
+        "size_bytes": 1090,
+        "sha256": "3d18c7fb6c3c38e198acf2c00e24956947cd96500194934ea334cfed58c84051"
+      },
+      {
+        "path": "package/README.i18n.yaml",
+        "size_bytes": 767,
+        "sha256": "a509fec3a2d0fa7d915abe33bf3542cda91bd1ae6d8144cda890970a0fe9acc6"
+      },
+      {
+        "path": "package/LICENSE",
+        "size_bytes": 1065,
+        "sha256": "ebb4f09972aee8608be255debaf78451a68e95c290f55c240dec2ecfa16ea6be"
+      }
+    ],
+    "package_raw_exact": true
+  },
+  "dependencies": [
+    {
+      "name": "@deepseek-ai/dsh-app-boot",
+      "version": "0.2.0-rc.2",
+      "metadata_url": "https://registry.npmjs.org/@deepseek-ai%2fdsh-app-boot/0.2.0-rc.2",
+      "tarball_url": "https://registry.npmjs.org/@deepseek-ai/dsh-app-boot/-/dsh-app-boot-0.2.0-rc.2.tgz",
+      "archive_bytes": 104979,
+      "archive_sha256": "4e1618db99050164e702c2ba5b991ed8a4371fba18f527c097229fcae2310a3f",
+      "integrity": "sha512-WvgNhBHSj85Z7u9vC1oQr9C7yZQ/L/JS+eVK4bueWEkaoqdEna504V5bi7qtWXxAz5JkeVZTy1sX86p8XG7LJg==",
+      "members": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 181850,
+          "sha256": "234db45e1b3f8c683b5bc1f551948b2a2ec52a6468c7b6937725a23f1c0e0d96"
+        },
+        {
+          "path": "lib/worker/profile-resolution-bootstrap.js",
+          "size_bytes": 31833,
+          "sha256": "4efac00eba95637481deb245ac4e5b497fceebb55db8e199675406b6bf53dbed"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 2239,
+          "sha256": "38ed12cd4992736d37c1251d7c3f1696e2903d0f398a7686f1e692c171e56525"
+        },
+        {
+          "path": "lib/types/config-schema/collect.d.ts",
+          "size_bytes": 1427,
+          "sha256": "25ba376fb523a1809bd3a2ce4980abdf994ca6e429f7db4265d9e32f102525be"
+        },
+        {
+          "path": "lib/types/compatibility-preflight.d.ts",
+          "size_bytes": 2100,
+          "sha256": "4675998119f94c7a61fded7f026471dd703e7ece9a3a44a5146091f5a19dc5bb"
+        },
+        {
+          "path": "lib/types/config-schema/document.d.ts",
+          "size_bytes": 1127,
+          "sha256": "79b51033d061fea30ed4a9394e920acd3dff04ef39f38f6a08a762d4cfa3e59d"
+        },
+        {
+          "path": "lib/types/config-schema/index.d.ts",
+          "size_bytes": 1588,
+          "sha256": "ddbc208bab519cac1755105c16ecb41cb7655b85c2a94f6047336ae8cca96ce2"
+        },
+        {
+          "path": "lib/types/index.d.ts",
+          "size_bytes": 20308,
+          "sha256": "e15c31d10d33fe7a53449568732a55dc1ff3d181f01c38bd6bb82152e45ee92c"
+        },
+        {
+          "path": "lib/types/profile-resolution/legacy-links.d.ts",
+          "size_bytes": 378,
+          "sha256": "29b959de0b630384884e0d30b5f6bf6f13cd5ebf7318a8ade9c3908b24e5b047"
+        },
+        {
+          "path": "lib/types/config-schema/native.d.ts",
+          "size_bytes": 487,
+          "sha256": "eae070ac8533acda4c98b0e74e594fb12b2bf78ec44e9a6c225c0e0856b38910"
+        },
+        {
+          "path": "lib/types/package-meta.d.ts",
+          "size_bytes": 1811,
+          "sha256": "0bf54e4e634670521c92f2a9858641ff231c298952f3b9b499d5d17463407a63"
+        },
+        {
+          "path": "lib/types/config-schema/pattern.d.ts",
+          "size_bytes": 564,
+          "sha256": "7a9c0c45cd9e3bdf06a3f114141bac2e361e23e43114f6584e0aa02e23961a70"
+        },
+        {
+          "path": "lib/types/plugin-compatibility.d.ts",
+          "size_bytes": 2041,
+          "sha256": "115ba9e65ba26e92d19e37901eaae965028d97959b267c98bad7c522564e8800"
+        },
+        {
+          "path": "lib/types/profile-compatibility.d.ts",
+          "size_bytes": 3376,
+          "sha256": "789c1017139fb0fe63515797ff4a1eb3245891bde7712d1b214a6657100d6359"
+        },
+        {
+          "path": "lib/types/profile-context.d.ts",
+          "size_bytes": 2701,
+          "sha256": "81e5e564a70ffa03e65f2651d471ca89ee5efbc63afa6674705331ed1717a901"
+        },
+        {
+          "path": "lib/types/profile-plugins.d.ts",
+          "size_bytes": 3344,
+          "sha256": "43d6617505059b373d7ca12e2071677c6f0fe605bbff6ccd80563684f805755c"
+        },
+        {
+          "path": "lib/types/profile-sanitize.d.ts",
+          "size_bytes": 908,
+          "sha256": "9e4457035707f99c48541b7a94deba860f0dddaf286100a6b5d4aaff73f8ef3e"
+        },
+        {
+          "path": "lib/types/profile.d.ts",
+          "size_bytes": 13286,
+          "sha256": "fc7b37e3c4b1f6e2fd2b144b659599212188c16c4fa2efd05f7d8419747a2a00"
+        },
+        {
+          "path": "lib/types/config-schema/projector.d.ts",
+          "size_bytes": 1376,
+          "sha256": "0eb25c00f6715718eed9307ec71b6fffc8d12b5f352a146ab6f34da6295d8777"
+        },
+        {
+          "path": "lib/types/profile-resolution/resolver.d.ts",
+          "size_bytes": 2389,
+          "sha256": "21060d0ad8e7418268f25cf66404b71d0c7affe38e91d7e453cccdabd01c8c0d"
+        },
+        {
+          "path": "lib/types/profile-resolution/service.d.ts",
+          "size_bytes": 2641,
+          "sha256": "696c448fadcfcecdf3d6aa75a07a712d71d1a0f08b84db798a37a6d54990221e"
+        },
+        {
+          "path": "lib/types/config-schema/types.d.ts",
+          "size_bytes": 3514,
+          "sha256": "29609b86bc59ad48e2e225d7bea5db3b7c25412ff32e6826aef4fe3ac20beb77"
+        },
+        {
+          "path": "lib/types/profile-resolution/worker-bootstrap.d.ts",
+          "size_bytes": 134,
+          "sha256": "043ec68c8cbe7fe673cbe83fc91c292821ee5a66d059cf0e6ff3f133f5527067"
+        },
+        {
+          "path": "README.i18n.yaml",
+          "size_bytes": 2776,
+          "sha256": "b7e422d4126632373bffff82ad3c50dfe26a304258d4cfa90acb723909aba4ac"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-home-paths",
+      "version": "0.2.0-rc.2",
+      "metadata_url": "https://registry.npmjs.org/@deepseek-ai%2fdsh-home-paths/0.2.0-rc.2",
+      "tarball_url": "https://registry.npmjs.org/@deepseek-ai/dsh-home-paths/-/dsh-home-paths-0.2.0-rc.2.tgz",
+      "archive_bytes": 9050,
+      "archive_sha256": "51ae624880dfb03fc9cf053e6afa61bb6d85eea143c368cb5484839b513a91d4",
+      "integrity": "sha512-n4O5C9pNIVWbBklB5RzSTc3kr9hmUnDlZ6Leqj3TIk+CO593DTAmDGTt0rHMQe8H+1Ur+Jqj9Hqgsug/WRkkvQ==",
+      "members": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 5035,
+          "sha256": "97c1c10b299a4f2aec5f34bac5370cad3834391cd75c91a76b1e7b8a643584f5"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 823,
+          "sha256": "1a0d4095f0a58820b16b419b87782491d2ab67575f950591e4e46ae54f65e8ad"
+        },
+        {
+          "path": "lib/types/index.d.ts",
+          "size_bytes": 3826,
+          "sha256": "d35818d4b67ac025c42ccaa8ffea388967df06c85565191d020b278a8d91e913"
+        },
+        {
+          "path": "README.i18n.yaml",
+          "size_bytes": 1980,
+          "sha256": "d06439d3a237b2b0fb6f1a0b1fb3bb781ccd769a4c5fb8be2a425d1d28139bd2"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-headless",
+      "version": "0.2.0-rc.2",
+      "metadata_url": "https://registry.npmjs.org/@deepseek-ai%2fdsh-headless/0.2.0-rc.2",
+      "tarball_url": "https://registry.npmjs.org/@deepseek-ai/dsh-headless/-/dsh-headless-0.2.0-rc.2.tgz",
+      "archive_bytes": 25595,
+      "archive_sha256": "f832e81edda5961ff44a7c9a02916131eb183b3fd6fff3cf10fd2a53bf0da25f",
+      "integrity": "sha512-qe1X+9fV0bgStRFlegsaXvIV34Y6gP/7Cxlf2MmhRduXtUQhvHAX+OJC8oySCiy1xKGeaFjB3POG3Bh5Er2y4g==",
+      "members": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 13864,
+          "sha256": "31a4caa307b6a3bc0133e01d765c9449ff808725058639e32ebf0d020524e267"
+        },
+        {
+          "path": "lib/json-stream-BA-F3lfb.js",
+          "size_bytes": 10055,
+          "sha256": "b6ede8da01119f5caf4baa8051ce8bcd8b956b5b163cf58af91d583b80028c0c"
+        },
+        {
+          "path": "lib/startup.js",
+          "size_bytes": 4471,
+          "sha256": "66bb82dc445d5852de776401a00c1ad963276c741e39749d187c4c292b86330b"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 2186,
+          "sha256": "17322dc6102a870211c534e19c6608ab5ccaef38836ea05e4ad2c901834be5e6"
+        },
+        {
+          "path": "lib/types/index.d.ts",
+          "size_bytes": 1644,
+          "sha256": "37841b422d59ae000afacea9eedaa1aa4588b6f3e4d4fc18510e1407b3b18321"
+        },
+        {
+          "path": "lib/types/json-stream.d.ts",
+          "size_bytes": 3289,
+          "sha256": "ae46ae48047580da9fa126716caac09ca603363475b37bf58e235ccc2110829c"
+        },
+        {
+          "path": "lib/types/runner-internals.d.ts",
+          "size_bytes": 588,
+          "sha256": "304af6c5f7a6c85154c8196d041f5d187bfad8b9e89562dbcfa3e7593c27c4a0"
+        },
+        {
+          "path": "lib/types/startup-internals.d.ts",
+          "size_bytes": 442,
+          "sha256": "8e9e670522b2b77001e8a858e1d98883d3f610c544afbbe51948488a594aea9d"
+        },
+        {
+          "path": "lib/types/startup.d.ts",
+          "size_bytes": 1519,
+          "sha256": "45e5c564ef6c51522615c33941b0f4c3b00b9ea9d3bea513bf0acb1a30e554ad"
+        },
+        {
+          "path": "README.i18n.yaml",
+          "size_bytes": 2493,
+          "sha256": "ea9fc963112b37e9f8ff3f41015f35e44bfa8d05e6193947e3a04d6b63da3c37"
+        },
+        {
+          "path": "cordis.patch.yml",
+          "size_bytes": 1240,
+          "sha256": "d0c99638f497c315e248ab63564fa27b4792c60506d6ab8f22c87018b64ab95d"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-base",
+      "version": "0.2.0-rc.2",
+      "metadata_url": "https://registry.npmjs.org/@deepseek-ai%2fdsh-base/0.2.0-rc.2",
+      "tarball_url": "https://registry.npmjs.org/@deepseek-ai/dsh-base/-/dsh-base-0.2.0-rc.2.tgz",
+      "archive_bytes": 17625,
+      "archive_sha256": "0e9ab8b101fd34088716c63dcfd7644c27240cbc68871d3551e54f7bea4ac086",
+      "integrity": "sha512-AclHClefnPmUe2qoPrKMUvauA/KelYevYlxFdHLZGcPRqrDH+D21HyrwJmj4f7Iu5OO0IqfjB4zBOkwMp5h1ug==",
+      "members": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 11,
+          "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 5998,
+          "sha256": "a6a92d062ef5e30a3e4b9d52a3dc8530e909cd0905168e0a2834437c10e02124"
+        },
+        {
+          "path": "lib/types/index.d.ts",
+          "size_bytes": 356,
+          "sha256": "63fb9f0c5de9e5f64db77e9bf8c6d3b7a37a73e94fdcea656ade05c37706f533"
+        },
+        {
+          "path": "README.i18n.yaml",
+          "size_bytes": 2187,
+          "sha256": "f029e7fe4e05e7b9720e385f243c2012f1b3b86766777b93f1880158437dfcb2"
+        },
+        {
+          "path": "cordis.patch.yml",
+          "size_bytes": 20780,
+          "sha256": "9c2be64f46a193eff3cca190c26e697e8e8eee25c9b40149dfdb56f8142c252d"
+        }
+      ]
+    }
+  ]
+}

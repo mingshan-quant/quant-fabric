@@ -1,0 +1,38 @@
+{
+  "schema": "qf_dsh_rc2_received_v1",
+  "Main_commit": "a0208c9b024647c59528258adfcb1a23d21a09a0",
+  "same_task": true,
+  "public_metadata": "EXACT_BYTE_MATCH_0.2.0-rc.2",
+  "actual_current_helper_sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+  "actual_project_guard": {
+    "commit": "db074e8aa9522aa7d8172a261585c0e8a5d71eeb",
+    "path": "runtime/worker/qf_research_profile_guard.mjs",
+    "blob": "04947862b1a846cbcd18c22714dc8af3e23bdd27",
+    "size_bytes": 16893,
+    "sha256": "e37d0a1dc7c8eb0ab147d531dfabb6e9d2d25d744187e5a8c1fb262f04602e2e"
+  },
+  "pins_Git_read": {
+    "content": [
+      {
+        "type": "text",
+        "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}"
+      }
+    ],
+    "structuredContent": {
+      "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/repos/contents#get-repository-content\",\"status\":\"404\"}",
+      "error_code": "NOT_FOUND",
+      "error_data": {
+        "message": "Not Found",
+        "documentation_url": "https://docs.github.com/rest/repos/contents#get-repository-content",
+        "status": "404"
+      }
+    },
+    "isError": true
+  },
+  "Windows_pins_absence_proven": false,
+  "DSH_source_profile_qualified": false,
+  "new_tasks": 0,
+  "Provider_calls": 0,
+  "production_writes": 0,
+  "routing": "NOT_EXPOSED"
+}

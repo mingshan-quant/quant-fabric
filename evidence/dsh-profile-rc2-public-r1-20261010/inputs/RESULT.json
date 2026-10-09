@@ -1,0 +1,149 @@
+{
+  "schema": "qf_public_package_exact_match_v1",
+  "observed_utc": "2026-10-09T15:27:27.566177+00:00",
+  "target": {
+    "bytes": 7333,
+    "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+  },
+  "candidates_limit": 3,
+  "source_refs": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/harness-official-20261008/OFFICIAL.json",
+      "sha256": "37014da3fd968a48d1e256eb73f6737ff6464d761f0ee6571399eb954b7f133c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/qf-ft-upgrade-capacity-20261007-harness-recon-001-567d37fe0626588d478af6699978803b611c6825af9da7bd8eccc45404e9c320.json",
+      "sha256": "567d37fe0626588d478af6699978803b611c6825af9da7bd8eccc45404e9c320"
+    }
+  ],
+  "candidates": [
+    {
+      "version_candidate_from_fixed_source": "0.2.1-alpha.1",
+      "metadata": {
+        "path": "0.2.1-alpha.1.metadata.json",
+        "bytes": 8397,
+        "sha256": "4f40545e0dfaa5cca4c61801dbd2ea672e00825afc13437c3e655b1d6d33c8f6"
+      },
+      "metadata_fetch": {
+        "url": "https://registry.npmjs.org/@deepseek-ai%2fdsh/0.2.1-alpha.1",
+        "http_status": 200,
+        "cache": {
+          "key": "make-fetch-happen:request-cache:https://registry.npmjs.org/@deepseek-ai%2fdsh/0.2.1-alpha.1",
+          "status": "EXACT_KEY_NOT_PRESENT_NO_ENUMERATION"
+        },
+        "downloaded": true,
+        "content_type": "application/json",
+        "etag": null,
+        "content_length": "8397"
+      },
+      "archive": {
+        "path": "0.2.1-alpha.1.tgz",
+        "bytes": 24302,
+        "sha256": "857f93aa6c85cbd92be3422380e5516f236dc5c49cda0405a958cbdf1865e8db"
+      },
+      "archive_fetch": {
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.1-alpha.1.tgz",
+        "http_status": 200,
+        "cache": {
+          "key": "make-fetch-happen:request-cache:https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.1-alpha.1.tgz",
+          "status": "EXACT_KEY_NOT_PRESENT_NO_ENUMERATION"
+        },
+        "downloaded": true,
+        "content_type": "application/octet-stream",
+        "etag": "\"8eca6ef9eb2f0e8aee5f6c4964d6807e\"",
+        "content_length": "24302"
+      },
+      "dist_integrity_verified": "sha512-DJ8pwG/XqzwDrYQTgJXuIga6ku153Z4vJI/B3MzNtudVCkDaOf4O2pUQh1ToroLHPPe4mxhhFeNJ7ttNculqMw==",
+      "package_json": {
+        "path": "0.2.1-alpha.1.package.json",
+        "bytes": 7779,
+        "sha256": "dbb4a7c1d88c412278fc8baccac7553f6d2310e85f5ffea1470a30106e99c688"
+      },
+      "fields": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.2.1-alpha.1",
+        "bin": {
+          "dsh": "lib/bin.js"
+        }
+      },
+      "status": "NOT_MATCHED"
+    },
+    {
+      "version_candidate_from_fixed_source": "0.2.0-rc.2",
+      "metadata": {
+        "path": "0.2.0-rc.2.metadata.json",
+        "bytes": 7910,
+        "sha256": "1510cc60fea3ecfd2aca2e4762e10a17ab2353b784a8cdef813b7a412e1c091e"
+      },
+      "metadata_fetch": {
+        "url": "https://registry.npmjs.org/@deepseek-ai%2fdsh/0.2.0-rc.2",
+        "http_status": 200,
+        "cache": {
+          "key": "make-fetch-happen:request-cache:https://registry.npmjs.org/@deepseek-ai%2fdsh/0.2.0-rc.2",
+          "status": "EXACT_KEY_NOT_PRESENT_NO_ENUMERATION"
+        },
+        "downloaded": true,
+        "content_type": "application/json",
+        "etag": null,
+        "content_length": "7910"
+      },
+      "archive": {
+        "path": "0.2.0-rc.2.tgz",
+        "bytes": 24265,
+        "sha256": "bd27847c445cd68a565ac1f91c06bbbcc7639ef93071f678bb59c5ebaff38859"
+      },
+      "archive_fetch": {
+        "url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.0-rc.2.tgz",
+        "http_status": 200,
+        "cache": {
+          "key": "make-fetch-happen:request-cache:https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.0-rc.2.tgz",
+          "status": "EXACT_KEY_NOT_PRESENT_NO_ENUMERATION"
+        },
+        "downloaded": true,
+        "content_type": "application/octet-stream",
+        "etag": "\"926be904f77980b3a3ac2b2a87e5ca37\"",
+        "content_length": "24265"
+      },
+      "dist_integrity_verified": "sha512-EAJ3gPNcVt/uv8X19PMm9NkVhWgT7xXNMk0UKCVm+IQ5rpSQOcsMUa0HWlnYYVybKMsccjcRB21vVVsaXQ6IdA==",
+      "package_json": {
+        "path": "0.2.0-rc.2.package.json",
+        "bytes": 7333,
+        "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+      },
+      "fields": {
+        "name": "@deepseek-ai/dsh",
+        "version": "0.2.0-rc.2",
+        "bin": {
+          "dsh": "lib/bin.js"
+        }
+      },
+      "status": "EXACT_BYTE_MATCH"
+    }
+  ],
+  "match": {
+    "version": "0.2.0-rc.2",
+    "fields": {
+      "name": "@deepseek-ai/dsh",
+      "version": "0.2.0-rc.2",
+      "bin": {
+        "dsh": "lib/bin.js"
+      }
+    },
+    "package_json": {
+      "path": "0.2.0-rc.2.package.json",
+      "bytes": 7333,
+      "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+    },
+    "metadata_url": "https://registry.npmjs.org/@deepseek-ai%2fdsh/0.2.0-rc.2",
+    "tarball_url": "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.0-rc.2.tgz",
+    "basis": "ACTUAL_WORKER_OBSERVED_SHA256_AND_SIZE_EQUALS_OFFICIAL_TARBALL_MEMBER_RAW_BYTES",
+    "native_entry_or_dependency_qualification": false
+  },
+  "Provider_calls": 0,
+  "Windows_calls": 0,
+  "package_execution": false,
+  "install": false,
+  "source_modified": false,
+  "status": "MATCHED_METADATA_RECOVERED_NOT_RUNTIME_ACCEPTANCE",
+  "elapsed_seconds": 5.761
+}

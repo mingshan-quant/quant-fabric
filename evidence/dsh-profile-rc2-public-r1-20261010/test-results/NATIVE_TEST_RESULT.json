@@ -1,0 +1,20 @@
+{
+  "command": "node --test --test-isolation=none --test-reporter=tap /workspace/dsh-profile-rc2-r1-20261010/delivery/tests/test_public_snapshot.mjs",
+  "result": {
+    "chunk_id": "5e2abd",
+    "wall_time_seconds": 0.20665461,
+    "exit_code": 0,
+    "original_token_count": 684,
+    "output": "TAP version 13\n# Subtest: official source byte fixtures resolve without executing CLI/app/SDK or importing foreign code\nok 1 - official source byte fixtures resolve without executing CLI/app/SDK or importing foreign code\n  ---\n  duration_ms: 28.671902\n  type: 'test'\n  ...\n# Subtest: tampered version/bin or metadata rejects before any dependency resolution\nok 2 - tampered version/bin or metadata rejects before any dependency resolution\n  ---\n  duration_ms: 5.700878\n  type: 'test'\n  ...\n# Subtest: CLI entry drift remains rejected despite correct package metadata\nok 3 - CLI entry drift remains rejected despite correct package metadata\n  ---\n  duration_ms: 4.935711\n  type: 'test'\n  ...\n# Subtest: actual nested dependency resolution cannot be substituted by identical top-level bytes\nok 4 - actual nested dependency resolution cannot be substituted by identical top-level bytes\n  ---\n  duration_ms: 10.641088\n  type: 'test'\n  ...\n# Subtest: resolved public dependency escaping selected installation is rejected\nok 5 - resolved public dependency escaping selected installation is rejected\n  ---\n  duration_ms: 4.985227\n  type: 'test'\n  ...\n# Subtest: hardlinked public source is refused before body read\nok 6 - hardlinked public source is refused before body read\n  ---\n  duration_ms: 2.735302\n  type: 'test'\n  ...\n# Subtest: source modified after last initial read cannot return a valid observation\nok 7 - source modified after last initial read cannot return a valid observation\n  ---\n  duration_ms: 8.424377\n  type: 'test'\n  ...\n# Subtest: adjacent guard drift during final verification is refused\nok 8 - adjacent guard drift during final verification is refused\n  ---\n  duration_ms: 13.895476\n  type: 'test'\n  ...\n# Subtest: missing project pins remain explicit; no generated pinset or qualification\nok 9 - missing project pins remain explicit; no generated pinset or qualification\n  ---\n  duration_ms: 10.275482\n  type: 'test'\n  ...\n# Subtest: missing dependency remains unresolved and never boots a replacement\nok 10 - missing dependency remains unresolved and never boots a replacement\n  ---\n  duration_ms: 3.971751\n  type: 'test'\n  ...\n# Subtest: CLI accepts no arbitrary installation/path/mode arguments\nok 11 - CLI accepts no arbitrary installation/path/mode arguments\n  ---\n  duration_ms: 1.506442\n  type: 'test'\n  ...\n# Subtest: official rc2 profile has real settings migration and skipped bundle branch; old guard cannot simply add version\nok 12 - official rc2 profile has real settings migration and skipped bundle branch; old guard cannot simply add version\n  ---\n  duration_ms: 0.17111\n  type: 'test'\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 137.183674\n"
+  },
+  "earlier_default_reporter": {
+    "command": "node --test /workspace/dsh-profile-rc2-r1-20261010/delivery/tests/test_public_snapshot.mjs",
+    "exit_code": 0,
+    "output": "✔ /workspace/dsh-profile-rc2-r1-20261010/delivery/tests/test_public_snapshot.mjs (747.645065ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 789.603696\n",
+    "scope": "One file reported; repeated only to expose exact case count"
+  },
+  "foreign_package_evaluation": false,
+  "Windows_calls": 0,
+  "Provider_calls": 0,
+  "profile_qualified": false
+}

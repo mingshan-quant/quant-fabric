@@ -1,0 +1,123 @@
+{
+  "schema": "qf_dsh_rc2_public_inspection_plan_v1",
+  "fixed_installation": "D:\\dsh\\global\\node_modules\\@deepseek-ai\\dsh",
+  "packages": [
+    {
+      "name": "@deepseek-ai/dsh",
+      "version": "0.2.0-rc.2",
+      "files": [
+        {
+          "path": "lib/bin.js",
+          "size_bytes": 11697,
+          "sha256": "1a03dee18683483ff6a1b27b2a1e650230da6bcca9a0f55f7d81b3308c3f307f"
+        },
+        {
+          "path": "lib/profile-boot-BZ2ZjNWi.js",
+          "size_bytes": 12593,
+          "sha256": "c394b2aa2ce08a3b1fcc8c544257c7d689dd4d0b1cfaf8602687e65eeaba5aa1"
+        },
+        {
+          "path": "lib/profile-boot.js",
+          "size_bytes": 310,
+          "sha256": "c53d4e2caf21428e263b525e657dafaf63fd183f7ef016aabda56af7998b6c4f"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 7333,
+          "sha256": "0a85203e3e907dd2e3bec34324a2494758ca6cdee234b07090a7c8df0b11acac"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-app-boot",
+      "version": "0.2.0-rc.2",
+      "files": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 181850,
+          "sha256": "234db45e1b3f8c683b5bc1f551948b2a2ec52a6468c7b6937725a23f1c0e0d96"
+        },
+        {
+          "path": "lib/worker/profile-resolution-bootstrap.js",
+          "size_bytes": 31833,
+          "sha256": "4efac00eba95637481deb245ac4e5b497fceebb55db8e199675406b6bf53dbed"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 2239,
+          "sha256": "38ed12cd4992736d37c1251d7c3f1696e2903d0f398a7686f1e692c171e56525"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-home-paths",
+      "version": "0.2.0-rc.2",
+      "files": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 5035,
+          "sha256": "97c1c10b299a4f2aec5f34bac5370cad3834391cd75c91a76b1e7b8a643584f5"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 823,
+          "sha256": "1a0d4095f0a58820b16b419b87782491d2ab67575f950591e4e46ae54f65e8ad"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-headless",
+      "version": "0.2.0-rc.2",
+      "files": [
+        {
+          "path": "lib/index.js",
+          "size_bytes": 13864,
+          "sha256": "31a4caa307b6a3bc0133e01d765c9449ff808725058639e32ebf0d020524e267"
+        },
+        {
+          "path": "lib/json-stream-BA-F3lfb.js",
+          "size_bytes": 10055,
+          "sha256": "b6ede8da01119f5caf4baa8051ce8bcd8b956b5b163cf58af91d583b80028c0c"
+        },
+        {
+          "path": "lib/startup.js",
+          "size_bytes": 4471,
+          "sha256": "66bb82dc445d5852de776401a00c1ad963276c741e39749d187c4c292b86330b"
+        },
+        {
+          "path": "package.json",
+          "size_bytes": 2186,
+          "sha256": "17322dc6102a870211c534e19c6608ab5ccaef38836ea05e4ad2c901834be5e6"
+        },
+        {
+          "path": "cordis.patch.yml",
+          "size_bytes": 1240,
+          "sha256": "d0c99638f497c315e248ab63564fa27b4792c60506d6ab8f22c87018b64ab95d"
+        }
+      ]
+    },
+    {
+      "name": "@deepseek-ai/dsh-base",
+      "version": "0.2.0-rc.2",
+      "files": [
+        {
+          "path": "package.json",
+          "size_bytes": 5998,
+          "sha256": "a6a92d062ef5e30a3e4b9d52a3dc8530e909cd0905168e0a2834437c10e02124"
+        },
+        {
+          "path": "cordis.patch.yml",
+          "size_bytes": 20780,
+          "sha256": "9c2be64f46a193eff3cca190c26e697e8e8eee25c9b40149dfdb56f8142c252d"
+        },
+        {
+          "path": "lib/index.js",
+          "size_bytes": 11,
+          "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881"
+        }
+      ]
+    }
+  ],
+  "public_file_count": 17,
+  "public_file_bytes": 312318
+}
