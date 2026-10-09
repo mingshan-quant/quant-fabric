@@ -1,0 +1,211 @@
+{
+  "schema": "qf_github_custody_readback_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "9b5e573867a98059056daa336943650c3f998ad0",
+  "payload_tree": "e8d122ae9d1f6a8f65ade39d864d861d77d570ea",
+  "metadata_commit_binding": "Separate subsequent metadata commit; payload identities are not rewritten",
+  "total_files": 16,
+  "total_bytes": 185837,
+  "all_content_and_git_blob_exact": true,
+  "files": [
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/README.md",
+      "size_bytes": 5165,
+      "sha256": "698da9d82075a15dfa7124ee95405f1eafce3335bc7acf91712c5fda15fdd499",
+      "expected_blob": "037fb6604e8233bb54d535d84ff86dddcdac4de5",
+      "remote_blob": "037fb6604e8233bb54d535d84ff86dddcdac4de5",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/RECEIVED.json",
+      "size_bytes": 3391,
+      "sha256": "3e517a4980ac6960daa5863ce8a405737d3eeb1172b1013457df4121a0122eb7",
+      "expected_blob": "18dd4083d9e19a9d7fdf5b3d7f203173fc134e6e",
+      "remote_blob": "18dd4083d9e19a9d7fdf5b3d7f203173fc134e6e",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/SOURCE_INDEX.json",
+      "size_bytes": 4013,
+      "sha256": "0ff654aa677a848fa60a6ec57f9e68e18b2cd08862c54ab0b225625a13d9344f",
+      "expected_blob": "237c05121461a38a9dc067c120082c077682992d",
+      "remote_blob": "237c05121461a38a9dc067c120082c077682992d",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/ATTEMPT01.json",
+      "size_bytes": 389,
+      "sha256": "808e19384db7d2fde3a0fc7aa2a90728da8cc6e7e2cccdf20be290d01bf3c25b",
+      "expected_blob": "386be37f09f073cae123b3d2424a5a1ceec15575",
+      "remote_blob": "386be37f09f073cae123b3d2424a5a1ceec15575",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/R6_TO_R7.patch",
+      "size_bytes": 6223,
+      "sha256": "bf5433246eb5c973f9ad43fedd8e7b94c53c77020b160ad75d1c3a1ab8366077",
+      "expected_blob": "0a515b10cc8a3f6b40a75c68ce95429e6af2dfcf",
+      "remote_blob": "0a515b10cc8a3f6b40a75c68ce95429e6af2dfcf",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/attempt01.stderr.txt",
+      "size_bytes": 2271,
+      "sha256": "90072ac6d55cb562a05fb3e0051015ac3fdd011ffc0d59d157ce6315d0ddca17",
+      "expected_blob": "93417eddeb66cafd15c9837b3cbd107fe023b9bd",
+      "remote_blob": "93417eddeb66cafd15c9837b3cbd107fe023b9bd",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "remote_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "expected_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "remote_blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/fixtures/native_acl_doubles.py",
+      "size_bytes": 4567,
+      "sha256": "beb4aa6cb9b381567eed5c36dfca258def6aa3980c766a804e4cd3b198937648",
+      "expected_blob": "88554efd7debfa185ff65fe48f89213a16f97275",
+      "remote_blob": "88554efd7debfa185ff65fe48f89213a16f97275",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/fixtures/unchanged_pins.json",
+      "size_bytes": 3076,
+      "sha256": "cccaa6ec4a7ffcf6b6f36acf11d660f3dd9615f4c022139c099b0612e115ed4e",
+      "expected_blob": "33a26012c137b69bca5d1c8b8be850f660ada927",
+      "remote_blob": "33a26012c137b69bca5d1c8b8be850f660ada927",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "expected_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "remote_blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "expected_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "remote_blob": "752fc26355bfac22d248c0084780040fee662a5f",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 40335,
+      "sha256": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951",
+      "expected_blob": "d6d11163ae93c7e88a836a04c63a2eddd10004bc",
+      "remote_blob": "d6d11163ae93c7e88a836a04c63a2eddd10004bc",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "expected_blob": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "remote_blob": "4552f30f688051f75a583553f37f95a5990ca4f5",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "expected_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "remote_blob": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/tests/test_cryptsvc_scope.py",
+      "size_bytes": 9070,
+      "sha256": "46230af0182884c2e04d39b5ee1b1ce0b175b1454c6f048d045850e5d0d8bdee",
+      "expected_blob": "fb7f78dec632ffbf1ccef0a5c8c2936b5ee50e4f",
+      "remote_blob": "fb7f78dec632ffbf1ccef0a5c8c2936b5ee50e4f",
+      "content_exact": true,
+      "blob_exact": true,
+      "tool_success": true
+    }
+  ],
+  "native_create_tree": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "e8d122ae9d1f6a8f65ade39d864d861d77d570ea"
+    },
+    "isError": false
+  },
+  "native_create_commit": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "sha": "9b5e573867a98059056daa336943650c3f998ad0"
+    },
+    "isError": false
+  },
+  "native_update_ref": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  },
+  "acceptance": "GITHUB_CUSTODY_ONLY_NOT_HERMES_ACCEPTANCE"
+}

@@ -1,0 +1,159 @@
+{
+  "schema": "quant-fabric/hub-engineering-manifest/1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "task_id": "source24-windows-cryptsvc-catroot-r7-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "namespace": "evidence/windows-cryptsvc-catroot-r7-20261009",
+  "branch": "codex/source24-loader-offline-20261003",
+  "commit": "9b5e573867a98059056daa336943650c3f998ad0",
+  "tree": "e8d122ae9d1f6a8f65ade39d864d861d77d570ea",
+  "total_files": 16,
+  "total_bytes": 185837,
+  "files": [
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/README.md",
+      "size_bytes": 5165,
+      "sha256": "698da9d82075a15dfa7124ee95405f1eafce3335bc7acf91712c5fda15fdd499",
+      "blob": "037fb6604e8233bb54d535d84ff86dddcdac4de5"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/RECEIVED.json",
+      "size_bytes": 3391,
+      "sha256": "3e517a4980ac6960daa5863ce8a405737d3eeb1172b1013457df4121a0122eb7",
+      "blob": "18dd4083d9e19a9d7fdf5b3d7f203173fc134e6e"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/SOURCE_INDEX.json",
+      "size_bytes": 4013,
+      "sha256": "0ff654aa677a848fa60a6ec57f9e68e18b2cd08862c54ab0b225625a13d9344f",
+      "blob": "237c05121461a38a9dc067c120082c077682992d"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/ATTEMPT01.json",
+      "size_bytes": 389,
+      "sha256": "808e19384db7d2fde3a0fc7aa2a90728da8cc6e7e2cccdf20be290d01bf3c25b",
+      "blob": "386be37f09f073cae123b3d2424a5a1ceec15575"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/R6_TO_R7.patch",
+      "size_bytes": 6223,
+      "sha256": "bf5433246eb5c973f9ad43fedd8e7b94c53c77020b160ad75d1c3a1ab8366077",
+      "blob": "0a515b10cc8a3f6b40a75c68ce95429e6af2dfcf"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/attempt01.stderr.txt",
+      "size_bytes": 2271,
+      "sha256": "90072ac6d55cb562a05fb3e0051015ac3fdd011ffc0d59d157ce6315d0ddca17",
+      "blob": "93417eddeb66cafd15c9837b3cbd107fe023b9bd"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/evidence/attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/fixtures/catalog_helpers_r3.py",
+      "size_bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "blob": "50c883c8914cb4e14a8cc988564a71d2777c94d6"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/fixtures/native_acl_doubles.py",
+      "size_bytes": 4567,
+      "sha256": "beb4aa6cb9b381567eed5c36dfca258def6aa3980c766a804e4cd3b198937648",
+      "blob": "88554efd7debfa185ff65fe48f89213a16f97275"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/fixtures/unchanged_pins.json",
+      "size_bytes": 3076,
+      "sha256": "cccaa6ec4a7ffcf6b6f36acf11d660f3dd9615f4c022139c099b0612e115ed4e",
+      "blob": "33a26012c137b69bca5d1c8b8be850f660ada927"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_harness_maintenance.py",
+      "size_bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "blob": "7a283b09e3232576b54e5f23641a1132a68fb6ce"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "blob": "752fc26355bfac22d248c0084780040fee662a5f"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_system_executable_custody.py",
+      "size_bytes": 40335,
+      "sha256": "652b47eb11873eecab7bd10cb8578b6f7682b79045e3346ca79be6a0f7e85951",
+      "blob": "d6d11163ae93c7e88a836a04c63a2eddd10004bc"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_windows_private_maintenance.py",
+      "size_bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "blob": "4552f30f688051f75a583553f37f95a5990ca4f5"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/runtime/worker/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "blob": "10de531becefa39d0141c31040cdf840fae5a04e"
+    },
+    {
+      "path": "evidence/windows-cryptsvc-catroot-r7-20261009/tests/test_cryptsvc_scope.py",
+      "size_bytes": 9070,
+      "sha256": "46230af0182884c2e04d39b5ee1b1ce0b175b1454c6f048d045850e5d0d8bdee",
+      "blob": "fb7f78dec632ffbf1ccef0a5c8c2936b5ee50e4f"
+    }
+  ],
+  "production_execution": false,
+  "runtime_acceptance": false,
+  "independent_technical_review": "PENDING_MAIN",
+  "task_creation": false,
+  "provider_calls": 0,
+  "worker_dispatches": 0,
+  "original_failures_preserved": [
+    "005",
+    "006",
+    "007",
+    "008"
+  ],
+  "engineering_baseline": {
+    "payload_commit": "f308c919b1bdff287ee274eeeb0ec4d7358b33be",
+    "metadata_commit": "1e20c4d54fcab10ee9e9560729135fdbb9be8f81",
+    "namespace": "evidence/windows-acl-diagnostic-r6-20261009"
+  },
+  "fixed_input_commit": "494b734ba3631f0dc6608f30ec5bbe26723a5728",
+  "current_rules_actually_read": {
+    "version": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "size_bytes": 52295
+  },
+  "policy_delta": {
+    "scope": "EXACT_CATROOT_DIRECTORY_NATIVE_BOUND_CRYPTSVC_WRITER_V1",
+    "global_TRUSTED_unchanged": true,
+    "original_default_acl_behavior_retained": true,
+    "owner_service_not_permitted": true,
+    "catalog_files_or_executable_service_writer_not_permitted": true,
+    "new_native_read_abi": "LookupAccountSidW fixed buffers/fixed SID context/no retry",
+    "os_network_sandbox_not_claimed": true
+  },
+  "test_entry": "python -B tests/test_cryptsvc_scope.py",
+  "test_result": {
+    "methods": 14,
+    "exit_code": 0,
+    "qualification": "SYNTHETIC_ONLY_REAL_NATIVE_METHODS_WITH_API_DOUBLES"
+  },
+  "untested_real_dependencies": [
+    "Actual local SID/name resolution and API ABI under Main protections",
+    "Actual fixed CatRoot held identity/ACL compatibility",
+    "Catalog FILE/member Microsoft cache-only trust and final custody",
+    "Exact new Main package, independent review and applicable onsite qualification"
+  ],
+  "financial_state": "HELD_UNCHANGED_CNY1.60_NO_CNY2.17_APPROVAL",
+  "recipient_role": "Original Main/Mac integrator",
+  "model_routing": "NOT_EXPOSED"
+}
