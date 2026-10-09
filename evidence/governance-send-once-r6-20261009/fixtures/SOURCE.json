@@ -1,0 +1,21 @@
+{
+  "synthetic_test_only": true,
+  "upstream_repository": "NousResearch/hermes-agent",
+  "upstream_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "actual_main_commit": "12df35fd6d0fbf9a110e793e627771dce056a12b",
+  "stream_source": {
+    "path": "agent/chat_completion_helpers.py",
+    "sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c",
+    "lines": [
+      2861,
+      2880
+    ],
+    "extraction": "exact lines, indentation removed only"
+  },
+  "timeouts_source": {
+    "path": "hermes_cli/timeouts.py",
+    "sha256": "5181b1dad8c0fdf670da01365f9a5dff4692665e5564177bf66fb956a59d559e"
+  },
+  "no_business_session": true,
+  "provider_calls": 0
+}

@@ -1,0 +1,48 @@
+test_diagnostic_is_bounded_and_utf16_identity_is_original (test_path_observation.PathObservationTests.test_diagnostic_is_bounded_and_utf16_identity_is_original) ... ok
+test_no_signature_or_publisher_bypass_added (test_path_observation.PathObservationTests.test_no_signature_or_publisher_bypass_added) ... ERROR
+test_original_gate_ast_still_exact (test_path_observation.PathObservationTests.test_original_gate_ast_still_exact) ... ok
+test_prior_info_failure_does_not_invent_returned_path (test_path_observation.PathObservationTests.test_prior_info_failure_does_not_invent_returned_path) ... ERROR
+test_refused_native_path_preserved_without_catalog_body_open_or_trust (test_path_observation.PathObservationTests.test_refused_native_path_preserved_without_catalog_body_open_or_trust) ... ERROR
+test_specific_original_predicates_and_rejection_unchanged (test_path_observation.PathObservationTests.test_specific_original_predicates_and_rejection_unchanged) ... ok
+test_valid_path_observed_before_unchanged_trust_chain (test_path_observation.PathObservationTests.test_valid_path_observed_before_unchanged_trust_chain) ... ERROR
+
+======================================================================
+ERROR: test_no_signature_or_publisher_bypass_added (test_path_observation.PathObservationTests.test_no_signature_or_publisher_bypass_added)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/windows-catalog-diagnostic-r4-20261009/delivery/tests/test_path_observation.py", line 84, in test_no_signature_or_publisher_bypass_added
+    self.assertTrue(evidence['handles_closed'])
+                    ~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'handles_closed'
+
+======================================================================
+ERROR: test_prior_info_failure_does_not_invent_returned_path (test_path_observation.PathObservationTests.test_prior_info_failure_does_not_invent_returned_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/windows-catalog-diagnostic-r4-20261009/delivery/tests/test_path_observation.py", line 78, in test_prior_info_failure_does_not_invent_returned_path
+    self.assertTrue(evidence['handles_closed'])
+                    ~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'handles_closed'
+
+======================================================================
+ERROR: test_refused_native_path_preserved_without_catalog_body_open_or_trust (test_path_observation.PathObservationTests.test_refused_native_path_preserved_without_catalog_body_open_or_trust)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/windows-catalog-diagnostic-r4-20261009/delivery/tests/test_path_observation.py", line 40, in test_refused_native_path_preserved_without_catalog_body_open_or_trust
+    self.assertTrue(catalog['admin_context_released'])
+                    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'admin_context_released'
+
+======================================================================
+ERROR: test_valid_path_observed_before_unchanged_trust_chain (test_path_observation.PathObservationTests.test_valid_path_observed_before_unchanged_trust_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/windows-catalog-diagnostic-r4-20261009/delivery/tests/test_path_observation.py", line 24, in test_valid_path_observed_before_unchanged_trust_chain
+    self.assertTrue(evidence['handles_closed'])
+                    ~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'handles_closed'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.012s
+
+FAILED (errors=4)

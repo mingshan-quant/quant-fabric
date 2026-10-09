@@ -1,0 +1,80 @@
+{
+  "schema": "qf-bounded-successor-source-index-v1",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "routing": "NOT_EXPOSED",
+  "namespace": "evidence/governance-send-once-r6-20261009",
+  "prior_payload_commit": "cd79bc9b6f320f9fe8d5c4ddaa5964083fd17795",
+  "prior_metadata_commit": "efac44a5b6f4736ba03459175630acc1eb7fb913",
+  "prior_frozen_bytes_modified": false,
+  "runtime_closure": [
+    {
+      "filename": "approval_contract.py",
+      "new_path": "evidence/governance-send-once-r6-20261009/runtime/approval_contract.py",
+      "sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "size_bytes": 5215,
+      "original_sha256": "d452d127e68acb09135a9ffb550f88c08c5dd426d78b4c3d3327b283ee906344",
+      "byte_changed": false,
+      "original_path": "evidence/governance-send-once-r5-20261009/runtime/approval_contract.py"
+    },
+    {
+      "filename": "native_governance_once.py",
+      "new_path": "evidence/governance-send-once-r6-20261009/runtime/native_governance_once.py",
+      "sha256": "6fd0d5306c82cbbc2027024d7f0e81316188c71c2e2f1a1c82161bbb3a875b82",
+      "size_bytes": 10314,
+      "original_sha256": "1973fb362742007d0686e4660041887b03ba8c51b47a0e52cc40d730a6dfd644",
+      "byte_changed": true,
+      "original_path": "evidence/governance-send-once-r5-20261009/runtime/native_governance_once.py"
+    },
+    {
+      "filename": "outbound_budget_20261005.py",
+      "new_path": "evidence/governance-send-once-r6-20261009/runtime/outbound_budget_20261005.py",
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "size_bytes": 6664,
+      "original_sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "byte_changed": false,
+      "original_path": "evidence/governance-send-once-r5-20261009/runtime/outbound_budget_20261005.py"
+    },
+    {
+      "filename": "peak_send_once.py",
+      "new_path": "evidence/governance-send-once-r6-20261009/runtime/peak_send_once.py",
+      "sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+      "size_bytes": 15856,
+      "original_sha256": "a04d009850a9db4601e4d8b246f099ecc7ac6b835ecc20012de9818a4837d42b",
+      "byte_changed": false,
+      "original_path": "evidence/governance-send-once-r5-20261009/runtime/peak_send_once.py"
+    },
+    {
+      "filename": "sdk_once_policy.py",
+      "new_path": "evidence/governance-send-once-r6-20261009/runtime/sdk_once_policy.py",
+      "sha256": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+      "size_bytes": 7950,
+      "original_sha256": "2086612da1c7ebf1ecf40aa8c3c81a3aa99539908aac02651f0dbcf829f9148b",
+      "byte_changed": true,
+      "original_path": "evidence/governance-send-once-r5-20261009/runtime/sdk_once_policy.py"
+    }
+  ],
+  "input_originals": [
+    {
+      "filename": "model-small.json",
+      "source_commit": "eaedee951f82b16570fb0254aacc1082088b0925",
+      "source_namespace": "evidence/governance-r5-native-timeout-20261009",
+      "size_bytes": 131427,
+      "sha256": "764bf2fd213288bbd2a5e210234b5060b97df6b830e2e51205c039183b8cb69b",
+      "read_and_local_original_preserved": true,
+      "historical_body_reexported": false,
+      "original_repository_path": "evidence/governance-r5-native-timeout-20261009/cases/model-small.json"
+    },
+    {
+      "filename": "provider-small.json",
+      "source_commit": "eaedee951f82b16570fb0254aacc1082088b0925",
+      "source_namespace": "evidence/governance-r5-native-timeout-20261009",
+      "size_bytes": 131293,
+      "sha256": "324530a0e247cfea01bfe8d9f44774876d135f15dbf853420e0fd97b3df93988",
+      "read_and_local_original_preserved": true,
+      "historical_body_reexported": false,
+      "original_repository_path": "evidence/governance-r5-native-timeout-20261009/cases/provider-small.json"
+    }
+  ],
+  "real_qualification": "NOT_RUN",
+  "production_execution": false
+}
