@@ -1,0 +1,17 @@
+{
+  "schema": "cloud_cost_r7_readonly_recovery_delta_handoff_v1",
+  "delivery": "LOCAL_ONLY_NOT_SENT",
+  "manifest_sha256": "641f8e249bc9878ed6c45d249e8737c69b7673d96096329d34e8ff82e94f6325",
+  "payload_commit": "ab922b8ff3410418ff0748c1b5302f3839253cc9",
+  "finding": "R7-RECOVERY-01",
+  "priority": "P2",
+  "path": "runtime/cost_review_scope.py",
+  "line": 633,
+  "counterexample": "Already-consumed synthetic original Registry/acceptance reconciles before expiry; only clock moves to task deadline+1s; finite_task_interval raises before any record read. All evidence remains unchanged.",
+  "reproducer": "review_checks.py::Delta.test_reproduces_readonly_recovery_expiry_before_readback",
+  "minimal_change": "Separate historical immutable-binding validation for recover-readonly from live task/runtime/authority/permission freshness. Preserve current spend/sign gates and every identity/hash/late-drift check. Explicitly no signing, refresh, intent rewrite, expiry extension, risk refund or retry.",
+  "do_not_change": ["original Root or signing authority", "source math", "old journal", "old failed attempt", "live execution expiry"],
+  "mature_prepare_review_control_delta": "LIMITED_GO_SOURCE_ONLY",
+  "full_recovery_qualification": "HOLD",
+  "actual_sdk_signer_registry_provider_execution": false
+}

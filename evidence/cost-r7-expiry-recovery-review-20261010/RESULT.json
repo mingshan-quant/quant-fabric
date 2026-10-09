@@ -1,0 +1,114 @@
+{
+  "schema": "cloud_cost_review_r7_independent_review_v1",
+  "reviewer_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "observed_at_utc": "2026-10-09T19:57:47Z",
+  "verdict": "LIMITED_GO_MATURE_REVIEW_CONTROLS_HOLD_EXPIRY_SAFE_READONLY_RECOVERY",
+  "scope": "R6-to-R7 delta for historical parent and cashflow only; no future first transport/Worker profile/full research prerequisite.",
+  "candidate": {
+    "manifest_sha256": "641f8e249bc9878ed6c45d249e8737c69b7673d96096329d34e8ff82e94f6325",
+    "payload_commit": "ab922b8ff3410418ff0748c1b5302f3839253cc9",
+    "files": 32,
+    "bytes": 697673,
+    "all_hashes_match": true,
+    "unchanged_after_tests": true
+  },
+  "stage_verdicts": {
+    "prepare_and_review_controls": "LIMITED_GO_SOURCE_ONLY_SUBJECT_TO_MAIN_ACTUAL_SDK_AUTHORITY_RESOURCE_AND_CURRENT_ACCOUNT_CAS",
+    "consumer_capture": "LIMITED_GO_BOUNDED_CAPTURE_SOURCE_NOT_ACTUAL_SIGNER_OR_REGISTRY_QUALIFICATION",
+    "recover_readonly": "HOLD_P2_R7_RECOVERY_EXPIRY",
+    "overall_end_to_end_consumer_recovery_qualified": false
+  },
+  "findings": [
+    {
+      "id": "R7-RECOVERY-01",
+      "priority": "P2",
+      "title": "Already-consumed records become unreadable by recovery after live authority expiry",
+      "source": "runtime/cost_review_scope.py:633",
+      "prerequisite": "runtime/task_authority.py:110",
+      "affected_reentry": [
+        "runtime/cost_review_scope.py:635",
+        "runtime/cost_review_scope.py:636",
+        "runtime/cost_review_scope.py:167",
+        "runtime/cost_review_scope.py:197",
+        "runtime/cost_review_scope.py:328"
+      ],
+      "actual_reproduction": "Author synthetic completed-review/consumed-Registry fixture reconciles before expiry. Only fixture task_authority.datetime.now advances to task deadline+1s. recover_readonly raises shared_task_budget:finite_task_interval before any Registry/acceptance read; all original bytes stay unchanged.",
+      "impact": "Crash/overflow/cancellation can leave valid prior consumption awaiting readback. Finite permission expiry now prevents this purely historical readback. No evidence deletion, refund, re-sign or overspend was observed.",
+      "minimal_fix": "Separate immutable/historical binding validation for recover-readonly from live spend/sign freshness. Preserve exact task/owner/scope/Root/native decision/session/physical and original Registry/acceptance bindings, using actual recorded timing for past issuance where required. Mark expired authority without extending it; do not relax prepare/preflight/execute/consume deadlines, re-sign, refresh, rewrite intent or refund risk. load_scope/prepared_request also reuse freshness checks and must use the narrow readonly validation mode.",
+      "test": "review_checks.py::Delta.test_reproduces_readonly_recovery_expiry_before_readback",
+      "qualification": "Synthetic unsigned authority/acceptance doubles; proves control-flow issue, not any real signature qualification."
+    }
+  ],
+  "verified": {
+    "mature_roles": [
+      "historical-parent-source-epoch",
+      "historical-cashflow-replay"
+    ],
+    "mature_sources": [
+      "research_development_publication.py",
+      "research_development_supply.parent-r4.py",
+      "research_development_supply_contract.py",
+      "qf_research_cashflow.py",
+      "qf_native_execution_contract.py"
+    ],
+    "mature_source_bytes": 181425,
+    "synthetic_complete_request_bytes": 200660,
+    "request_hard_limit_bytes": 614400,
+    "full_loaded_source_and_control_bodies_in_prompt": true,
+    "root_and_original_authority_verification_preserved": true,
+    "current_applicable_criteria_not_historical_V9_R2": true,
+    "signature_not_future_prerequisite_for_model_review": true,
+    "low_off": "Only explicit enabled+low or disabled without reasoning_effort accepted; missing/high/none/mixed wire rejected. Real SDK construction/wire NOT_RUN.",
+    "financial": {
+      "reported_old_risk_micro_cny": 6619136,
+      "old_risk_source": "../cost-r6-length-diagnosis/RESULT.json, not a fresh Hub ledger observation",
+      "new_stage_upper_micro_cny": 2228224,
+      "synthetic_total_micro_cny": 8847360,
+      "task_cap_micro_cny": 100000000,
+      "all_review_sessions_cap_micro_cny": 15000000,
+      "journal_prefix_preserved": true,
+      "second_send_and_same_stage_replay_rejected": true,
+      "no_refund": true
+    },
+    "capture": {
+      "registry_stdout_bytes": 2097152,
+      "registry_state_bytes": 2097152,
+      "signer_stdout_bytes": 524288,
+      "stderr_bytes": 524288,
+      "running_timeout_seconds": 120,
+      "overshoot_policy": "First overflowing 64KiB chunk is preserved; not a strict on-disk size ceiling.",
+      "late_overflow_and_fsync_and_cancellation": "UNKNOWN side effects preserved; original exclusive intent prevents automatic retry",
+      "stored_registry_stdout_equality_and_matching_target_check": true,
+      "process_tree_exit_claimed": false
+    },
+    "recovery_before_expiry": "Original signature/Registry files read and hashed, unique target matching, late drift check, no signer/refresh calls; partial/ambiguous cases stay HELD per fixed source and reused author evidence."
+  },
+  "tests": {
+    "author_frozen_23": "Reused fixed R7_FINAL23.json; not rerun in full",
+    "locally_rerun_author_methods": 6,
+    "independent_methods": 3,
+    "local_total": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reproduced_findings": 1,
+    "provider_calls": 0,
+    "sdk_constructs": 0,
+    "actual_signer_or_registry_calls": 0,
+    "HTTP_object": "Minimal synthetic request data object for guard.reserve, not installed httpx/SDK wire",
+    "environment": "Local standard and bundled Python probes lacked httpx; nothing installed and no network used."
+  },
+  "main_remaining": [
+    "Actual qualified 0.21.5 SDK low/off construction and final wire, source/runtime/resource/scope/permission facts",
+    "Fresh same-task account/CAS/old-flight inventory via original guard; no new 100 grant",
+    "Actual original signer and Registry source/state/current Root qualification; 2MiB growth can still produce truthful UNKNOWN after side effects",
+    "Expiry-safe readonly recovery forward fix for complete recovery qualification"
+  ],
+  "Provider_authorized": false,
+  "research_grant": false,
+  "hermes_signature": false,
+  "registry_registration": false,
+  "source_modified": false,
+  "Hub_access": false,
+  "production_writes": false
+}
