@@ -1,0 +1,34 @@
+def _dispatch_nonstreaming_api_request(agent, api_kwargs: dict, *, make_client):
+    """Run one non-streaming LLM request for the active api_mode and return it.
+
+    Shared by ``interruptible_api_call`` and ``direct_api_call``. ``make_client(reason,
+    kind=...)`` builds the per-request client (``"openai"`` / ``"anthropic_messages"``)
+    so callers can register it with their abort/close machinery; bedrock / MoA
+    manage their own clients. Interrupt/abort/close semantics stay in callers.
+    """
+    if agent.api_mode == "codex_responses":
+        return agent._run_codex_stream(api_kwargs, client=make_client("codex_stream_request"),
+            on_first_delta=getattr(agent, "_codex_on_first_delta", None))
+    if agent.api_mode == "anthropic_messages":
+        # Request-local client so the stale/interrupt watchdog aborts sockets
+        # from the stranger thread while the worker owns the SDK close (#67142).
+        request_client = make_client("anthropic_messages_request", kind="anthropic_messages")
+        return agent._anthropic_messages_create(api_kwargs, client=request_client)
+    if agent.api_mode == "bedrock_converse":
+        return _bedrock_converse_call(api_kwargs, stream=False)
+    if agent.provider == "moa":
+        # MoA is a virtual provider backed by the in-process MoAClient facade — never
+        # rebuild a request-local client from the virtual metadata. After a client
+        # replacement agent.client may be a native OpenAI client while provider stays
+        # "moa": pop the MoA-internal key ONLY then (the facade consumes it; stripping
+        # it there forces a duplicate fan-out). Only the facade exposes ``prepare()`` (#78382).
+        _completions = getattr(getattr(agent.client, "chat", None), "completions", None)
+        if not callable(getattr(_completions, "prepare", None)):
+            api_kwargs.pop("_moa_prepared_request", None)
+        return agent.client.chat.completions.create(**api_kwargs)
+    request_client = make_client("chat_completion_request")
+    # #93650: keep the bulk wire-format payload out of the SDK's GIL-holding
+    # request transform. No-op unless this really is the OpenAI SDK, so the
+    # MoA facade above and the suite's stand-in clients are unaffected.
+    api_kwargs = bypass_chat_sdk_request_transform(api_kwargs, request_client)
+    return request_client.chat.completions.create(**api_kwargs)

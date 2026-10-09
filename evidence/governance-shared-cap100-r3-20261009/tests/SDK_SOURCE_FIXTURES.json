@@ -1,0 +1,22 @@
+[
+  {
+    "source": "turn_api_call.py",
+    "source_sha256": "a2b2c0232b1d37d5ebfefff2d06ce1bd3b69cfe93ab3a8c9f382d62f2a6deb8b",
+    "function": "_should_stream",
+    "lines": [
+      47,
+      65
+    ],
+    "fixture_sha256": "c7b047176ffa54dd6496e39ef2838a6129499a4a1a86ede7b661a231c6bd649c"
+  },
+  {
+    "source": "chat_completion_helpers.py",
+    "source_sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c",
+    "function": "_dispatch_nonstreaming_api_request",
+    "lines": [
+      716,
+      749
+    ],
+    "fixture_sha256": "95be7983164130ad09d528d3801a505d19442be93b870f4c6e3d4248ad5a8707"
+  }
+]

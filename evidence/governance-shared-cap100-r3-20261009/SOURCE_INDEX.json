@@ -1,0 +1,114 @@
+{
+  "schema": "qf_shared_cap100_r3_source_index_v1",
+  "namespace": "evidence/governance-shared-cap100-r3-20261009",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "original_branch": "codex/source24-loader-offline-20261003",
+  "rules": {
+    "historical_repo_entry": "SOP2.16",
+    "actual_current": "SOP2.19",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "source_bytes": 52295
+  },
+  "owner_source": {
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+    "bytes": 10973,
+    "unchanged": true
+  },
+  "r2_base": {
+    "payload": "9a6eda2cf2aad2c70f55b3529c0beab89f8fd631",
+    "metadata": "2cda8aa06d8ef9c71e4b370814ff17cb18e888e0"
+  },
+  "Main_actual_attempt1": {
+    "commit": "466fb5606f62b8c3419bde90a41723633dc0dccd",
+    "namespace": "evidence/governance-budget100-onsite-20261009-r1",
+    "receipt_sha256": "61f2ead9f8189368826a5917f856c32aae7ead13be85d9e0dde505518cddb2dd",
+    "journal_sha256": "1438fc3f0b3a089823fb3445ed9a5735a50068c65d8e7b153d9be9d53416d445"
+  },
+  "official_evidence": {
+    "observed_date": "2026-10-09",
+    "api_url": "https://api-docs.deepseek.com/api/create-chat-completion/",
+    "pricing_url": "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "max_generated_tokens_limit": 393216,
+    "selected_repair_limit": 16384,
+    "peak_input_micro_cny_per_token": 2,
+    "peak_output_micro_cny_per_token": 8,
+    "context_upper": 1048576,
+    "rectangle_overestimates_total_context": true,
+    "proof": "2*1048576+8*16384=2228224 micro-CNY; original2162688+repair2228224=4390912; no cache/offpeak/tokenizer assumptions"
+  },
+  "runtime_closure": [
+    {
+      "name": "native_governance_shared.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/native_governance_shared.py",
+      "sha256": "a4ef506ac5fa0fd75fd89d0913196ddccd6b6cb25a1bb4f2767317e88b5fb452",
+      "original_sha256": "88825b6f4ee10620a2a826c02d8b233ffdb6fca7f9bcca18a8a990b0ed274dcd",
+      "byte_changed": true
+    },
+    {
+      "name": "outbound_budget_20261005.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/outbound_budget_20261005.py",
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "original_sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "byte_changed": false
+    },
+    {
+      "name": "repair_contract.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/repair_contract.py",
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "original_sha256": null,
+      "byte_changed": true
+    },
+    {
+      "name": "sdk_once_policy.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/sdk_once_policy.py",
+      "sha256": "84c2a9a5ac9bd79bae8c9b1b78de63c6caf47fe96ed84c06f2353f779cfdaf2b",
+      "original_sha256": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+      "byte_changed": true
+    },
+    {
+      "name": "shared_peak_send.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/shared_peak_send.py",
+      "sha256": "3f09157becab635a085a86286f33318ee6bf52eaac5a50a4ec85329a25c4a9cc",
+      "original_sha256": "89802b65ec7b4e68590b152069db9280aa9e515419b4a626eb2b5eca0dc4b13f",
+      "byte_changed": true
+    },
+    {
+      "name": "task_authority.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/task_authority.py",
+      "sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "original_sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "byte_changed": false
+    },
+    {
+      "name": "task_ledger.py",
+      "new_path": "evidence/governance-shared-cap100-r3-20261009/runtime/task_ledger.py",
+      "sha256": "2a32d2a56c9e7f31c18541a2f2ad0a7c7df0ca2877d21b012316b60c02add2e6",
+      "original_sha256": "9ce9fee28fe930d45683a989ae9e4f4cf4a0c386695303b5ab62b62e0c612f91",
+      "byte_changed": true
+    }
+  ],
+  "SDK_source_fixtures": [
+    {
+      "source": "turn_api_call.py",
+      "source_sha256": "a2b2c0232b1d37d5ebfefff2d06ce1bd3b69cfe93ab3a8c9f382d62f2a6deb8b",
+      "function": "_should_stream",
+      "lines": [
+        47,
+        65
+      ],
+      "fixture_sha256": "c7b047176ffa54dd6496e39ef2838a6129499a4a1a86ede7b661a231c6bd649c"
+    },
+    {
+      "source": "chat_completion_helpers.py",
+      "source_sha256": "5231a0e674806db6ad7be60e2d40a19a4157f7d2baa238aaa9af66f61e0eea4c",
+      "function": "_dispatch_nonstreaming_api_request",
+      "lines": [
+        716,
+        749
+      ],
+      "fixture_sha256": "95be7983164130ad09d528d3801a505d19442be93b870f4c6e3d4248ad5a8707"
+    }
+  ],
+  "actual_qualification": "NOT_RUN_BY_CLOUD",
+  "paid_calls_by_Cloud": 0
+}

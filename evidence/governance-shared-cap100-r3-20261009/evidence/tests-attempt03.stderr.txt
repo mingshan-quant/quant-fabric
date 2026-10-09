@@ -1,0 +1,29 @@
+test_actual_fixed_selector_and_dispatcher_choose_nonstream (test_repair_r3.Tests.test_actual_fixed_selector_and_dispatcher_choose_nonstream) ... ok
+test_bound_balance_deadline_or_extra_pending_stage_refused (test_repair_r3.Tests.test_bound_balance_deadline_or_extra_pending_stage_refused) ... ok
+test_changed_prior_original_refuses_before_reservation (test_repair_r3.Tests.test_changed_prior_original_refuses_before_reservation) ... ok
+test_compact_json_stop_length_and_incomplete_distinct (test_repair_r3.Tests.test_compact_json_stop_length_and_incomplete_distinct) ... ok
+test_default_execute_still_refuses_old_consumed_stage (test_repair_r3.Tests.test_default_execute_still_refuses_old_consumed_stage) ... ok
+test_directory_create_failure_consumes_attempt_without_sdk (test_repair_r3.Tests.test_directory_create_failure_consumes_attempt_without_sdk) ... ok
+test_expired_registration_never_starts_repair (test_repair_r3.Tests.test_expired_registration_never_starts_repair) ... ok
+test_final_policy_drift_refuses_before_physical (test_repair_r3.Tests.test_final_policy_drift_refuses_before_physical) ... ok
+test_missing_or_unqualified_future_repair_record_fails_closed (test_repair_r3.Tests.test_missing_or_unqualified_future_repair_record_fails_closed) ... ok
+test_native_abi_single_fake_session_nonstream_return_and_all_artifacts (test_repair_r3.Tests.test_native_abi_single_fake_session_nonstream_return_and_all_artifacts) ... ok
+test_new_stop_does_not_clear_previous_unknown_or_refund (test_repair_r3.Tests.test_new_stop_does_not_clear_previous_unknown_or_refund) ... ok
+test_no_send_startup_failure_closes_only_repair_not_prior_unknown (test_repair_r3.Tests.test_no_send_startup_failure_closes_only_repair_not_prior_unknown) ... ok
+test_outbound_route_tools_output_timeout_still_guarded (test_repair_r3.Tests.test_outbound_route_tools_output_timeout_still_guarded) ... ok
+test_output_upper_recomputed_and_old_reservation_unchanged (test_repair_r3.Tests.test_output_upper_recomputed_and_old_reservation_unchanged) ... ok
+test_preflight_does_not_reserve_or_create_session (test_repair_r3.Tests.test_preflight_does_not_reserve_or_create_session) ... ok
+test_repair_capture_is_private_bounded_and_original_rederived (test_repair_r3.Tests.test_repair_capture_is_private_bounded_and_original_rederived) ... ok
+test_repair_proof_drift_after_reservation_fails_before_send (test_repair_r3.Tests.test_repair_proof_drift_after_reservation_fails_before_send) ... ok
+test_repair_restart_or_second_session_cannot_refill (test_repair_r3.Tests.test_repair_restart_or_second_session_cannot_refill) ... ok
+test_same_journal_append_preserves_original_and_twice_risk (test_repair_r3.Tests.test_same_journal_append_preserves_original_and_twice_risk) ... ok
+test_second_physical_send_or_auxiliary_refused (test_repair_r3.Tests.test_second_physical_send_or_auxiliary_refused) ... ok
+test_second_unknown_remains_bounded_and_no_third_attempt (test_repair_r3.Tests.test_second_unknown_remains_bounded_and_no_third_attempt) ... ok
+test_source_mode_exact_no_prefix_or_ui_guess (test_repair_r3.Tests.test_source_mode_exact_no_prefix_or_ui_guess) ... ok
+test_stream_wire_refused_before_second_physical (test_repair_r3.Tests.test_stream_wire_refused_before_second_physical) ... ok
+test_wrong_concurrency_retry_request_or_source_proof_refused (test_repair_r3.Tests.test_wrong_concurrency_retry_request_or_source_proof_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.576s
+
+OK

@@ -1,0 +1,42 @@
+{
+  "schema": "qf_same_task_received_v1",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "source_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "main_commit": "466fb5606f62b8c3419bde90a41723633dc0dccd",
+  "actual_read_files": [
+    {
+      "path": "NATIVE_ATTEMPT1.json",
+      "size_bytes": 6523,
+      "sha256": "61f2ead9f8189368826a5917f856c32aae7ead13be85d9e0dde505518cddb2dd"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 2168,
+      "sha256": "e4ac089a4fa9021874a7f50c53d6e0c9dcef17a38f226b1ce19a02e4f3078d83"
+    },
+    {
+      "path": "SHARED_BUDGET_JOURNAL_AT_ATTEMPT1.jsonl",
+      "size_bytes": 4112,
+      "sha256": "1438fc3f0b3a089823fb3445ed9a5735a50068c65d8e7b153d9be9d53416d445"
+    },
+    {
+      "path": "SOURCE_INDEX.json",
+      "size_bytes": 1981,
+      "sha256": "3a32fec3f49a88b4dda74a2af17b1d941e495bc3817e2e1267f9dc5f6c144f1a"
+    }
+  ],
+  "native_conditions": [
+    {
+      "operation": "Git data lookup with short SHA466fb56",
+      "result": "404 NOT_FOUND; REST commit lookup then resolved full SHA; not permission rejection"
+    },
+    {
+      "operation": "Shell git status at /workspace",
+      "result": "exit128 not a git repository; publishing uses existing native GitHub route only"
+    }
+  ],
+  "no_new_task": true,
+  "Cloud_provider_calls": 0,
+  "requested_routing": "gpt-6.1-sol/high",
+  "actual_routing": "NOT_EXPOSED"
+}
