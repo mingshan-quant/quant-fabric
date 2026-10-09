@@ -1,0 +1,9 @@
+{
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "new_task_not_retry_of": "qf-worker167-D-readonly-20261010-001",
+  "purpose": "same eight roots; distinguish missing root/component from unmeasured subset",
+  "status": "NOT_ISSUED_NOT_READY_GENERATION",
+  "Provider_calls_authorized": 0,
+  "research_admission": false,
+  "missing_roots_mkdir": false
+}

@@ -1,0 +1,94 @@
+{
+  "source_closure": {
+    "changed_manifest_keys": [
+      "current_worker_version",
+      "d_temp_initialization",
+      "download_url",
+      "files",
+      "generated_at",
+      "manifest_id",
+      "package_hash",
+      "package_size_bytes",
+      "source_hash",
+      "worker_version",
+      "zip_sha256"
+    ],
+    "publisher_changed_functions_after_version_migration": [
+      "review_binding"
+    ],
+    "original_two_lock_paths_retained": true,
+    "maintenance_intent_present": false,
+    "actual_generation": null
+  },
+  "publisher_phase_negatives": [
+    {
+      "condition": "generation",
+      "rejection": "generation_changed",
+      "receipt_preserved": true
+    },
+    {
+      "condition": "unknown_phase",
+      "rejection": "unknown_transaction_phase",
+      "receipt_preserved": true
+    },
+    {
+      "condition": "foreign_pair",
+      "rejection": "canonical_foreign_or_reversed_pair",
+      "receipt_preserved": true
+    }
+  ],
+  "original_custody": [
+    {
+      "case": "claim",
+      "reason": "actual_original_claim_and_instance_required"
+    },
+    {
+      "case": "lease",
+      "reason": "actual_original_claim_and_instance_required"
+    },
+    {
+      "case": "generation",
+      "reason": "actual_original_claim_and_instance_required"
+    },
+    {
+      "case": "body",
+      "reason": "actual_claimed_body_changed"
+    },
+    {
+      "case": "expired",
+      "reason": "actual_original_lease_expired"
+    },
+    {
+      "case": "closed_lock",
+      "reason": "actual_original_claim_and_instance_required"
+    }
+  ],
+  "activation_source_logic": {
+    "fixture_generation_only": true,
+    "real_generation_bound": false,
+    "private_raw_exported": false,
+    "positive_and_identity_process_principal_negatives": true
+  },
+  "main_collector": {
+    "remote_body_executed_locally": true,
+    "path_root_only_remapped": true,
+    "sqlite_mode": "ro",
+    "rows": 2,
+    "raw_payloads_preserved": true,
+    "writes_to_database": false,
+    "live_or_real_activation": false
+  },
+  "stager": {
+    "previous_two_field_gap_closed": true,
+    "exact_file_count": 6,
+    "create_only_and_readback": true,
+    "existing_different_bytes_refused": true,
+    "transport_calls": 0
+  },
+  "caller": {
+    "unbound_refuses": true,
+    "affected_fresh_identity_negatives": true,
+    "original_intent_unknown_and_ingestion_algorithms_unchanged": true,
+    "final_bound_caller_review_issued": false
+  }
+}

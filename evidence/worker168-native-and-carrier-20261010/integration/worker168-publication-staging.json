@@ -1,0 +1,37 @@
+{
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publication/publish_worker168.py",
+      "bytes": 13099,
+      "sha256": "f4987d5bd93ab128633321bf07c25fd9e97bfdcc75f54e2ae486d141e9284dc9"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publication/binding-delta-MANIFEST.json",
+      "bytes": 1691,
+      "sha256": "40033af3bb5e1c3307d3b0cb7f2ef66868c9e2b9701e1c36244fa3255040dcfa"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publication/local-worker-client_windows_v1.1.23.168.zip",
+      "bytes": 1762852,
+      "sha256": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publication/local-worker-client_windows_v1.1.23.168_manifest.json",
+      "bytes": 103710,
+      "sha256": "201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publication/review/source-results.json",
+      "bytes": 1802,
+      "sha256": "2f6996062c870a223b5b49d3032dfa9fa31238b409935ea9418d12bf89fe409f"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publication/review/results.json",
+      "bytes": 2333,
+      "sha256": "c4809b0f69251ff7edb2f84780e423bc16dc0a38a7f37b7b2ca0f87e64c1e9ab"
+    }
+  ],
+  "canonical_changed": false,
+  "publication_run": false,
+  "review_sha256": "c4809b0f69251ff7edb2f84780e423bc16dc0a38a7f37b7b2ca0f87e64c1e9ab"
+}

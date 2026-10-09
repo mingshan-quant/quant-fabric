@@ -1,0 +1,128 @@
+{
+  "schema": "independent_review_freeze_v1",
+  "files": [
+    {
+      "path": "CONTROL_WRITE_OBSERVATION.json",
+      "bytes": 591,
+      "sha256": "6939421635d03454c0213e1d8e13ad7b9fa308b9bc099a1fad3b32a048dbb92e"
+    },
+    {
+      "path": "INPUTS.json",
+      "bytes": 2699,
+      "sha256": "687b90ed8c719722c789ba6d60e8ecdaaf40db13c8b7ebef677462a823115f64"
+    },
+    {
+      "path": "ORIGINAL_MANIFEST.json",
+      "bytes": 2910,
+      "sha256": "a1cf22671c0c731b3b40d8c7a441af5b6228651f29102eace720fb51efc3c428"
+    },
+    {
+      "path": "RESULT.json",
+      "bytes": 1655,
+      "sha256": "ccb6ca343100e4156a775c93d2bcc5c077c550c793781738d83516a01e9ddb6d"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 6352,
+      "sha256": "028cb4c0587f3da7c94acaa4ffac283efd3ce21507414de2901376c5378b0fb5"
+    },
+    {
+      "path": "TEST_OUTPUT.txt",
+      "bytes": 3649,
+      "sha256": "22a8398bd9bce01176d2cdd5de205019aa7af46393ae8d4fceba248eaeee16f4"
+    },
+    {
+      "path": "TEST_RESULTS.json",
+      "bytes": 497,
+      "sha256": "a9b7ef2fce211f465a04d8f730387b5a36a49a31aad3224058600f82509f9c16"
+    },
+    {
+      "path": "fixed/BUILD_REFERENCES.json",
+      "bytes": 1383,
+      "sha256": "b98709eae69e51ee60543b3e50fc7fb3c78581f9c339fc21a40f4670e4c47a08"
+    },
+    {
+      "path": "fixed/PARENT_CALLSITE.patch",
+      "bytes": 1584,
+      "sha256": "1d7f60bee56e1edcc4ca2d94040c3dab65457258621b131a9618e49662716be2"
+    },
+    {
+      "path": "fixed/RESULT.json",
+      "bytes": 3254,
+      "sha256": "8664860d6c6cbab7105e43c6f70ba470ea52727989d1bc74c013575536ef35dc"
+    },
+    {
+      "path": "fixed/RETURN_TO_MAIN.md",
+      "bytes": 6196,
+      "sha256": "d0155a38ffae9cf18faabb61436fa07d50a2aebf4f1829e0a265e2339d51558e"
+    },
+    {
+      "path": "fixed/SOURCE_LOADING.md",
+      "bytes": 2776,
+      "sha256": "67efba9da76c265e56be5bc51258043b13a1412565a51f7f74f10bbbbca39dbf"
+    },
+    {
+      "path": "fixed/TEST_OUTPUT.txt",
+      "bytes": 2449,
+      "sha256": "c4980b0ae5c754412dbd5d71c845c95ef5531ddbe26373f45ed94707d0d150a4"
+    },
+    {
+      "path": "fixed/TEST_RESULT.json",
+      "bytes": 638,
+      "sha256": "11e12d6804d2c3170909a8216411253ef33036a968169798b9f3be0be80afa05"
+    },
+    {
+      "path": "fixed/build_overlay.py",
+      "bytes": 3346,
+      "sha256": "176e372c8abbf9cabb8a2706f6e5f93134f503719ced7181e2404adb20a2f2f7"
+    },
+    {
+      "path": "fixed/freeze.py",
+      "bytes": 4096,
+      "sha256": "a62f2c3d28391eee6dbddc0b021124d8afa580d495b8f167151c6cd5a8c15230"
+    },
+    {
+      "path": "fixed/run_tests.py",
+      "bytes": 1690,
+      "sha256": "356d3fad84e6a49c1f97b8c1640abf3c669c3b8c9e7a14a1159d4b620d62eef1"
+    },
+    {
+      "path": "fixed/runtime/qf_freqtrade_offline_launcher.py",
+      "bytes": 1650,
+      "sha256": "66319af1b41174bd7487cc242a5cd574cc0e119d195933a8ed4f958d60cf17ca"
+    },
+    {
+      "path": "fixed/runtime/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "path": "fixed/runtime/qf_ft_fixed_carrier.py",
+      "bytes": 19803,
+      "sha256": "2779344152c567449b0ce16e132501ea0d6d103521afaff8133af1ffaf0be758"
+    },
+    {
+      "path": "fixed/runtime/qf_ft_fixed_export.py",
+      "bytes": 13967,
+      "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+    },
+    {
+      "path": "fixed/test_carrier.py",
+      "bytes": 20658,
+      "sha256": "500aad75d18fdd56d2756d796f3383480629747bd010392c0a2f71a48c2cdd61"
+    },
+    {
+      "path": "freeze_review.py",
+      "bytes": 4534,
+      "sha256": "dd5ae88e7fdeb4c8be85885d821eda33b6a83a794c321f4198c6787f27a90f16"
+    },
+    {
+      "path": "review_tests.py",
+      "bytes": 11555,
+      "sha256": "f79ff3487ab4ea761236786f1897a53456868cb673fddea50b25e463d65a1c02"
+    }
+  ],
+  "file_count": 24,
+  "total_bytes": 128628,
+  "target_manifest_sha256": "a1cf22671c0c731b3b40d8c7a441af5b6228651f29102eace720fb51efc3c428"
+}

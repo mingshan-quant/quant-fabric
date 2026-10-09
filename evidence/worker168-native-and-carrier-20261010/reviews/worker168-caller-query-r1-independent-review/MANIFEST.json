@@ -1,0 +1,1512 @@
+{
+  "schema": "independent-review-manifest-v1",
+  "verdict": "QUALIFIED_EXACT_WORKER168_D_READONLY_ONCE",
+  "scope": "Frozen existing_task delta and repaired same-task CAS stager only",
+  "consumer_review_sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678",
+  "files": [
+    {
+      "path": "AUTHOR_REPLAY_OUTPUT.txt",
+      "bytes": 2249,
+      "sha256": "9b916f6c013ba485e7ba65590a5d21cd267e86b345efa6f0cd8361baf16b4bb7"
+    },
+    {
+      "path": "CONSUMER_OUTPUT.txt",
+      "bytes": 500,
+      "sha256": "c74a63984f642c14c8f76436d12d4e27caa309ccc2d4fe848051dccac7699fcb"
+    },
+    {
+      "path": "CONSUMER_RESULT.json",
+      "bytes": 213,
+      "sha256": "a92aeafde12a3da9ec9bfe9f88ad8f0bde1ac77ddc2445fb642ea25530746213"
+    },
+    {
+      "path": "DECISION.json",
+      "bytes": 1033,
+      "sha256": "317a9000d29a6e5f3f31f23d5f44fe8d5468f4e601529b756bbf456d5d5112dd"
+    },
+    {
+      "path": "EXACT_STAGE_ROWS.json",
+      "bytes": 1487,
+      "sha256": "624e0119ce9a7072972a48ac845613a0fb41c0a7fbdc43e2b20b3e51a1310a86"
+    },
+    {
+      "path": "FREEZE_CHECK.json",
+      "bytes": 378,
+      "sha256": "68a4a0946d1cdf21a405cfe712e8ad5ce67edeffaebfec19a8869f0c3a5e0139"
+    },
+    {
+      "path": "INTERIM_DECISION.json",
+      "bytes": 853,
+      "sha256": "c507e363bd38da8776d1f3e7cfc0846b6240ddb5fd6ea59d788ed51f6f92fc39"
+    },
+    {
+      "path": "PRE_FREEZE_SOURCEHASH.json",
+      "bytes": 902,
+      "sha256": "8bd86997916feccccd5dee67e138312074530524b18681db067bf1f2ff0b3ca2"
+    },
+    {
+      "path": "PRE_FREEZE_STAGE_EVENTS.json",
+      "bytes": 1521,
+      "sha256": "f022840c11d237d75d8f87450a7fddeb98133abc2913fbd85f69589a7d928bd6"
+    },
+    {
+      "path": "PRE_FREEZE_STAGE_OUTPUT.txt",
+      "bytes": 2065,
+      "sha256": "f4cde02df301f22b89f5d419bf7f61408b951b9f8c340c3b601fd01d9d90f955"
+    },
+    {
+      "path": "PRE_FREEZE_STAGE_RESULT.json",
+      "bytes": 1103,
+      "sha256": "8a5a3fcc71817c58de0500beac90e7d24b4e0c46623d4751bb79b55fc0465a01"
+    },
+    {
+      "path": "QUERY_INDEPENDENT_OUTPUT.txt",
+      "bytes": 1219,
+      "sha256": "c1ca22e9285d368488b8bc0232314c3c90a86b76e8458ac8efd8aa71935d910a"
+    },
+    {
+      "path": "QUERY_RESULT.json",
+      "bytes": 1198,
+      "sha256": "33aa29f0b0b4f1c1aba437cce1a7db868d0b4a2159dec7d2fb48c60608b9c2f8"
+    },
+    {
+      "path": "QUERY_SOURCEHASH_AFTER.json",
+      "bytes": 14686,
+      "sha256": "f2adb6fe8de1999619bf262f8771c8eb0cbc1ddd9231a274acd5346a3ed238b5"
+    },
+    {
+      "path": "QUERY_SOURCEHASH_BEFORE.json",
+      "bytes": 14686,
+      "sha256": "f2adb6fe8de1999619bf262f8771c8eb0cbc1ddd9231a274acd5346a3ed238b5"
+    },
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 3463,
+      "sha256": "64d934eea50dffb6ed13a949d1b98c032d3e97c8e06c6300dc7c0364d9e7ae7f"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 3644,
+      "sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678"
+    },
+    {
+      "path": "STAGER_EXAMINED.py",
+      "bytes": 4681,
+      "sha256": "8defc1ee66b768c497c891ced0f37bc430c3cc97d389ae3ea8de85746598e602"
+    },
+    {
+      "path": "STAGER_FINDING_P2.md",
+      "bytes": 1971,
+      "sha256": "ccec8275958f0507353ec343e9560786840ab45618b02516c84c560c0fa9c89e"
+    },
+    {
+      "path": "author-wal-unjce059/fixture.sqlite",
+      "bytes": 32768,
+      "sha256": "268ccfc3377123e56fb80cb3055e414f692109e410b3c3c43cf849173cb0c8c1"
+    },
+    {
+      "path": "busy-original-lock/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "busy-original-lock/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "busy-original-lock/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "busy-original-lock/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "busy-original-lock/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "busy-original-lock/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "busy-original-lock/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "busy-original-lock/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "cas-success/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "cas-success/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "cas-success/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "cas-success/REVIEW.json",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "cas-success/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "cas-success/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "cas-success/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cas-success/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "cas-success/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "cas-success/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "cas-success/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "7d6976f203aefd112f1092bc1830b3344ebf48d44a7374aa1b58951ef996115d"
+    },
+    {
+      "path": "cas-success/query-r1-preimage/result.json",
+      "bytes": 694,
+      "sha256": "44fa386eb4a1b7516e4f800704b5cf76582c620a20959876ec4938e9ce23e735"
+    },
+    {
+      "path": "durable-before-replace/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "durable-before-replace/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "durable-before-replace/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "durable-before-replace/REVIEW.json",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "durable-before-replace/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "durable-before-replace/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "durable-before-replace/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "durable-before-replace/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "durable-before-replace/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "durable-before-replace/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "durable-before-replace/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "f6e583aaee814a96c8eaabce069613e0f952cd0e31f49a30ad1db6b238b1d3dd"
+    },
+    {
+      "path": "durable-before-replace/query-r1-preimage/result.json",
+      "bytes": 694,
+      "sha256": "bbb14790c2268e5f994e5d3e7e30d4390ed9e8ba99aabd555ee53b98b2fc51b3"
+    },
+    {
+      "path": "freeze_review.py",
+      "bytes": 2559,
+      "sha256": "e21081e5375cbe44aef415e4b931d596f158a8a177a6d3d6ceda72988c64014a"
+    },
+    {
+      "path": "issue_query_review.py",
+      "bytes": 10381,
+      "sha256": "01a8d2faa9959b929d957d11732b4078e55fe798dd53012241215959631afecf"
+    },
+    {
+      "path": "partial-switch/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "partial-switch/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "partial-switch/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "partial-switch/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "partial-switch/REVIEW.json.query-r1.new",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "partial-switch/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "partial-switch/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "partial-switch/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "partial-switch/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "partial-switch/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "partial-switch/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "partial-switch/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "a2c78aecc56a2293cf0f01735e81ade62ff41430e527d3e4418a04ced3e76616"
+    },
+    {
+      "path": "prior-dryrun-intent.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-dryrun-intent.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-dryrun-intent.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-dryrun-intent.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-dryrun-intent.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-dryrun-intent.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-dryrun-intent.json/dryrun.intent.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-dryrun-intent.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-dryrun-intent.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-dryrun-result.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-dryrun-result.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-dryrun-result.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-dryrun-result.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-dryrun-result.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-dryrun-result.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-dryrun-result.json/dryrun.result.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-dryrun-result.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-dryrun-result.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-dryrun-stderr/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-dryrun-stderr/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-dryrun-stderr/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-dryrun-stderr/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-dryrun-stderr/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-dryrun-stderr/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-dryrun-stderr/dryrun.stderr",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-dryrun-stderr/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-dryrun-stderr/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-dryrun-stdout/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-dryrun-stdout/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-dryrun-stdout/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-dryrun-stdout/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-dryrun-stdout/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-dryrun-stdout/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-dryrun-stdout/dryrun.stdout",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-dryrun-stdout/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-dryrun-stdout/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-ingest-intent.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-ingest-intent.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-ingest-intent.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-ingest-intent.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-ingest-intent.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-ingest-intent.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-ingest-intent.json/ingest.intent.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-ingest-intent.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-ingest-intent.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-ingest-result.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-ingest-result.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-ingest-result.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-ingest-result.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-ingest-result.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-ingest-result.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-ingest-result.json/ingest.result.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-ingest-result.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-ingest-result.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-ingest-stderr/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-ingest-stderr/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-ingest-stderr/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-ingest-stderr/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-ingest-stderr/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-ingest-stderr/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-ingest-stderr/ingest.stderr",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-ingest-stderr/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-ingest-stderr/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prior-ingest-stdout/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "prior-ingest-stdout/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prior-ingest-stdout/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prior-ingest-stdout/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "prior-ingest-stdout/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prior-ingest-stdout/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "prior-ingest-stdout/ingest.stdout",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "prior-ingest-stdout/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "prior-ingest-stdout/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "recheck_stage.py",
+      "bytes": 4061,
+      "sha256": "98c0eb2b523d2fdc9cf1c145f7b448fa86fca1cfdfebe71bcdf8275521293e58"
+    },
+    {
+      "path": "review_query.py",
+      "bytes": 9942,
+      "sha256": "b6461827a0ce63515f88b36a5d6b91ab0b57d29d529db33579cacb02a7274030"
+    },
+    {
+      "path": "review_stage.py",
+      "bytes": 8831,
+      "sha256": "567b76591d2b6ee0206de4f3e9b335c3336fa21d10ee2ad88f78259c5dbc16a5"
+    },
+    {
+      "path": "stager-recheck-r1/STAGER_EXAMINED.py",
+      "bytes": 4804,
+      "sha256": "b146cdce2e25945e98779c1094808b766ea86871c5f3b1a14b8767868b82f320"
+    },
+    {
+      "path": "stager-recheck-r1/STAGER_RECHECK_EVENTS.json",
+      "bytes": 2972,
+      "sha256": "77f0414c1b85aaa63cb8d3f8ee7886b5dd34826f59f93ad63b2d135b4f0d3d7f"
+    },
+    {
+      "path": "stager-recheck-r1/STAGER_RECHECK_OUTPUT.txt",
+      "bytes": 1207,
+      "sha256": "398204c045008da49b5e59b3d9edec3b7f452312c42278c4e8cf58f956cb8e5c"
+    },
+    {
+      "path": "stager-recheck-r1/STAGER_RECHECK_RESULT.json",
+      "bytes": 499,
+      "sha256": "5b8a261d32a288bfb55299fb8fa01543f00eb8f5cd108e96e506492ab145d0d8"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/busy-original-lock/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/REVIEW.json",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "05c290af083bd90dd02bd0fe72e70bb2e3aabaa0f8cd0f7377d64f66f67a566c"
+    },
+    {
+      "path": "stager-recheck-r1/cas-success/query-r1-preimage/result.json",
+      "bytes": 694,
+      "sha256": "905b8cf4c88763c87ac18003c7dddb1b1797bda22ea36a64c3402c993a1de441"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/REVIEW.json",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "336c982cde32a15d62af7851853af5efcf3a4f0fac73b2a8d076d8172e90d694"
+    },
+    {
+      "path": "stager-recheck-r1/completion-directory-barrier/query-r1-preimage/result.json",
+      "bytes": 694,
+      "sha256": "2a3dbd4ce5823435d60a5685a85e5488e1c970128f1b6d606575f3836a92ceea"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/directory-sync-error/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "eac9078ea9d25a96f9b0dca51166788bdc28f88d1b550d980de6deed60d2e57f"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/REVIEW.json",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "2d428f37093b7a82f2286aa8f784dcaa1a0b6d4b6390ea51887b1cf471063ba6"
+    },
+    {
+      "path": "stager-recheck-r1/durable-before-replace/query-r1-preimage/result.json",
+      "bytes": 694,
+      "sha256": "44f2b51413e36257f7ed7f3b376930dff00f9a3418952619cb1e7464bb89d3a2"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/REVIEW.json.query-r1.new",
+      "bytes": 58,
+      "sha256": "3019f1c14c6d25bd67584b2c842521042fd875ed471f395875e8536a048b1e98"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/query-r1-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/query-r1-preimage/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/partial-switch/query-r1-preimage/intent.json",
+      "bytes": 632,
+      "sha256": "2305c4ecabdc573f48169cf029d8444830a0998c5dd54b5201009f4eef4d45bd"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/dryrun.intent.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-intent.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/dryrun.result.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-result.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/dryrun.stderr",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stderr/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/dryrun.stdout",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-dryrun-stdout/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/ingest.intent.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-intent.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/ingest.result.json",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-result.json/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/ingest.stderr",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stderr/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/ingest.stdout",
+      "bytes": 8,
+      "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/prior-ingest-stdout/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/d_once.py",
+      "bytes": 15,
+      "sha256": "758de449f4e4f21b31f5baa239deaecc153e69d0d01efc0a619b762df9c583eb"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "stager-recheck-r1/wrong-preimage/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "wrong-preimage/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "wrong-preimage/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "wrong-preimage/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "wrong-preimage/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    },
+    {
+      "path": "wrong-preimage/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "wrong-preimage/d_once.py",
+      "bytes": 15,
+      "sha256": "758de449f4e4f21b31f5baa239deaecc153e69d0d01efc0a619b762df9c583eb"
+    },
+    {
+      "path": "wrong-preimage/invocation.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "wrong-preimage/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    }
+  ],
+  "file_count": 300,
+  "total_bytes": 1203773,
+  "failed_first_stager_evidence_preserved": true,
+  "private_originals_excluded": true
+}

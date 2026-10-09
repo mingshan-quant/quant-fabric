@@ -1,0 +1,27 @@
+{
+  "schema": "qf_material_01_publication_readback_v1",
+  "observed_utc": "2026-10-09T21:30:51.445238+00:00",
+  "google": {
+    "id": "1iPHwuIJeR1qocUQ7_wJnEZzRocXA-kkj",
+    "name": "FIXED_EXPORT_AND_RECEPTION_20261010.md",
+    "parents": [
+      "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+    ],
+    "version": "1",
+    "modifiedTime": "2026-10-09T21:30:49.118Z",
+    "size": "5471"
+  },
+  "created_now": true,
+  "bytes": 5471,
+  "sha256": "6fa6947a3e76fd09393513a16fb7e0b61069f202a45574704989d8748f2b77fc",
+  "full_readback_equal": true,
+  "hub_source": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/FIXED_EXPORT_AND_RECEPTION_20261010.md",
+  "hub_source_hash_equal": true,
+  "layer": "01",
+  "denied02": "STOP_NOT_RETRIED",
+  "03_promoted": false,
+  "Dots_consumption": "NOT_PROVEN_BY_PUBLICATION",
+  "Obsidian": "SEPARATE_RECEIPT_REQUIRED",
+  "new_Provider_calls": 0,
+  "new_economic_results": 0
+}

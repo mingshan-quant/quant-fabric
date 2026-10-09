@@ -1,0 +1,14 @@
+{
+  "tests_run": 13,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "sqlite_version": "3.53.4",
+  "candidate_sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79",
+  "test_sha256": "aff3761c5dbcb4a77ea6f4cbe8fa0c41be6c5c0c4be8916813344936c3fb251f",
+  "scope": "LOCAL_READ_PATH_FIXTURES_ONLY",
+  "Provider_calls": 0,
+  "Hub_calls_by_author": 0,
+  "original_CLI_calls": 0,
+  "production_writes": 0
+}

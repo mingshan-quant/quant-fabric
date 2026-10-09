@@ -1,0 +1,27 @@
+{
+  "verdict": "QUALIFIED_EXACT_WORKER168_D_READONLY_ONCE",
+  "blocking_findings": [],
+  "review_sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+  "consumer_receipt_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker168-readonly-diagnostic/caller-bound/REVIEW.json",
+  "source_unchanged": true,
+  "initial_tests": {
+    "run": 6,
+    "passed": 5,
+    "preserved_fixture_failure": 1
+  },
+  "canonical_recheck": {
+    "run": 3,
+    "passed": 3
+  },
+  "consumer_checks": {
+    "run": 3,
+    "passed": 3
+  },
+  "audit": {
+    "external_attempts": [],
+    "outside_write_attempts": []
+  },
+  "original_failure_preserved": true,
+  "private_originals_copied": false,
+  "diagnostic_dispatched": false
+}

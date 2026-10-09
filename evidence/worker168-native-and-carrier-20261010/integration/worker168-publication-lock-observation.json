@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-10-09T22:00:48.392252+00:00",
+  "lock_holders": [],
+  "publication_receipt_exists": false,
+  "canonical": {
+    "local-worker-client_windows_v1.zip": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+    "local-worker-client_windows_v1_manifest.json": "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec"
+  },
+  "named168_exists": false,
+  "readonly": true
+}

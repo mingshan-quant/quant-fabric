@@ -1,0 +1,52 @@
+{
+  "schema": "worker168_root_diagnostic_package_binding_v1",
+  "scope": "native_D_root_readonly_diagnostic_only",
+  "independent_integration_acceptance": false,
+  "files": [
+    {
+      "path": "AFFECTED_SOURCE.patch",
+      "bytes": 6630,
+      "sha256": "c4e53ca839df187a1e7cc2b4709b750668abaf2ec68077f81315d51ab47fb4e3"
+    },
+    {
+      "path": "BUILD_RESULT.json",
+      "bytes": 1625,
+      "sha256": "7727fcb2f5fad931e16694476b71fa9d88361195583242e275e119107432fc9f"
+    },
+    {
+      "path": "DIAGNOSTIC_PINS.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "PRESERVATION.json",
+      "bytes": 24912,
+      "sha256": "18454770588cd34368438a3afc5ba7802bba89d427642d47b4886158ca7d0bb2"
+    },
+    {
+      "path": "SAMPLER_SOURCE_REVIEW.json",
+      "bytes": 1802,
+      "sha256": "2f6996062c870a223b5b49d3032dfa9fa31238b409935ea9418d12bf89fe409f"
+    },
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.168.zip",
+      "bytes": 1762852,
+      "sha256": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be"
+    },
+    {
+      "path": "prepared/local-worker-client_windows_v1.1.23.168_manifest.json",
+      "bytes": 103710,
+      "sha256": "201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61"
+    },
+    {
+      "path": "runtime/local_worker_client.py",
+      "bytes": 683375,
+      "sha256": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f"
+    },
+    {
+      "path": "runtime/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    }
+  ]
+}

@@ -1,0 +1,1056 @@
+{
+  "schema": "worker168_native_and_carrier_selected_evidence_v1",
+  "created_utc": "2026-10-09T22:36:12.347526+00:00",
+  "files": [
+    {
+      "path": "bound-caller/BINDING.json",
+      "bytes": 1389,
+      "sha256": "b7e6a7aa085d68ac3721c8300e9794efcba62206cbbdf4a0b340a52400393dbc",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/BINDING.json"
+    },
+    {
+      "path": "bound-caller/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/DEPENDENCIES.json"
+    },
+    {
+      "path": "bound-caller/GENERATION_BINDING.patch",
+      "bytes": 1242,
+      "sha256": "f740714b52fdc4bf36388b7e587095ee3f05026ac9e66e29d11225921c2b84e8",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/GENERATION_BINDING.patch"
+    },
+    {
+      "path": "bound-caller/HUB_STAGING.json",
+      "bytes": 1071,
+      "sha256": "1b06e3fc6775d3b539f9275f8b41be7c2f8b7c8b032efe62333bbd2ce0ee98e2",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/HUB_STAGING.json"
+    },
+    {
+      "path": "bound-caller/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/INPUT.json"
+    },
+    {
+      "path": "bound-caller/MANIFEST.json",
+      "bytes": 2804,
+      "sha256": "22e6ebe76960a2d394d8e2a04e11633d88ad43f82c0dd526f1db5e327516a55b",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/MANIFEST.json"
+    },
+    {
+      "path": "bound-caller/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/REVIEW.json"
+    },
+    {
+      "path": "bound-caller/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/collect.py"
+    },
+    {
+      "path": "bound-caller/d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-bound/d_once.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/BUILD_REFERENCES.json",
+      "bytes": 1383,
+      "sha256": "b98709eae69e51ee60543b3e50fc7fb3c78581f9c339fc21a40f4670e4c47a08",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/BUILD_REFERENCES.json"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/MANIFEST.json",
+      "bytes": 2910,
+      "sha256": "a1cf22671c0c731b3b40d8c7a441af5b6228651f29102eace720fb51efc3c428",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/MANIFEST.json"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/PARENT_CALLSITE.patch",
+      "bytes": 1584,
+      "sha256": "1d7f60bee56e1edcc4ca2d94040c3dab65457258621b131a9618e49662716be2",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/PARENT_CALLSITE.patch"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/RESULT.json",
+      "bytes": 3254,
+      "sha256": "8664860d6c6cbab7105e43c6f70ba470ea52727989d1bc74c013575536ef35dc",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/RESULT.json"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/RETURN_TO_MAIN.md",
+      "bytes": 6196,
+      "sha256": "d0155a38ffae9cf18faabb61436fa07d50a2aebf4f1829e0a265e2339d51558e",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/SOURCE_LOADING.md",
+      "bytes": 2776,
+      "sha256": "67efba9da76c265e56be5bc51258043b13a1412565a51f7f74f10bbbbca39dbf",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/SOURCE_LOADING.md"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/TEST_OUTPUT.txt",
+      "bytes": 2449,
+      "sha256": "c4980b0ae5c754412dbd5d71c845c95ef5531ddbe26373f45ed94707d0d150a4",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/TEST_RESULT.json",
+      "bytes": 638,
+      "sha256": "11e12d6804d2c3170909a8216411253ef33036a968169798b9f3be0be80afa05",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/TEST_RESULT.json"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/build_overlay.py",
+      "bytes": 3346,
+      "sha256": "176e372c8abbf9cabb8a2706f6e5f93134f503719ced7181e2404adb20a2f2f7",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/build_overlay.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/freeze.py",
+      "bytes": 4096,
+      "sha256": "a62f2c3d28391eee6dbddc0b021124d8afa580d495b8f167151c6cd5a8c15230",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/freeze.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/run_tests.py",
+      "bytes": 1690,
+      "sha256": "356d3fad84e6a49c1f97b8c1640abf3c669c3b8c9e7a14a1159d4b620d62eef1",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/run_tests.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/runtime/qf_freqtrade_offline_launcher.py",
+      "bytes": 1650,
+      "sha256": "66319af1b41174bd7487cc242a5cd574cc0e119d195933a8ed4f958d60cf17ca",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/runtime/qf_freqtrade_offline_launcher.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/runtime/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/runtime/qf_freqtrade_offline_metadata.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/runtime/qf_ft_fixed_carrier.py",
+      "bytes": 19803,
+      "sha256": "2779344152c567449b0ce16e132501ea0d6d103521afaff8133af1ffaf0be758",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/runtime/qf_ft_fixed_carrier.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/runtime/qf_ft_fixed_export.py",
+      "bytes": 13967,
+      "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/runtime/qf_ft_fixed_export.py"
+    },
+    {
+      "path": "closure/storage-ft-carrier-r1/test_carrier.py",
+      "bytes": 20658,
+      "sha256": "500aad75d18fdd56d2756d796f3383480629747bd010392c0a2f71a48c2cdd61",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1/test_carrier.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/FAILURE_PRESERVED.json",
+      "bytes": 1335,
+      "sha256": "624459eef636165e1a695f3ff3e9b36a83dabf6ee6b6eed6dfde8ebab7ffbf47",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/FAILURE_PRESERVED.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/MANIFEST.json",
+      "bytes": 3895,
+      "sha256": "c858b524fc5cd983f70a418d1d72fa9a49b9e396e49e487b778af9cb30fdeb0a",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/MANIFEST.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/QUERY_DELTA.patch",
+      "bytes": 3655,
+      "sha256": "0fd4dcec96c33b99634192a444df779e99749d8078c4b0f2b666db44355c1337",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/QUERY_DELTA.patch"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/READONLY_EXTRACTION.md",
+      "bytes": 1843,
+      "sha256": "b8a7cd32e7d465c1006ddf3ca858e20a8cc7f92c3e36be041359655cd00c752a",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/READONLY_EXTRACTION.md"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/RESULT.json",
+      "bytes": 2865,
+      "sha256": "9d55df0374ff0b358bf79c97341313415d3bbdc966b90df742868adabf40b316",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/RESULT.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/RETURN_TO_MAIN.md",
+      "bytes": 4632,
+      "sha256": "75d2cddf7329cb5850454da65ac9c74fa5ecb00bb3389fbf1c36d8f3d04be77e",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/SOURCE_REFERENCES.json",
+      "bytes": 1909,
+      "sha256": "947393d9253af6709b9480e3fb52ef22d83ad6bb44a3dcec97a6d1cd2011624e",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/SOURCE_REFERENCES.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/TEST_OUTPUT.txt",
+      "bytes": 2028,
+      "sha256": "ca68b988a483a90cf691245c10d09b0f3f0179664966856bcb144ac3c2c9a237",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/TEST_RESULT.json",
+      "bytes": 425,
+      "sha256": "cdf065d8ce792e6c3cb64389e699bef63a8d3e30d6e9fb561f3146f79f0931ed",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/TEST_RESULT.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/build_candidate.py",
+      "bytes": 3137,
+      "sha256": "ddfba85ebbc406875b114bbbdc017b29f935999f68784ae884c334be78248954",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/build_candidate.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/candidate/DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/candidate/DEPENDENCIES.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/candidate/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/candidate/DIAGNOSTIC_TASK.NOT_ISSUED.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/candidate/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/candidate/INPUT.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/candidate/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/candidate/collect.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/candidate/d_once.py",
+      "bytes": 16487,
+      "sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/candidate/d_once.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/candidate/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/candidate/original_profile_once.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/existing_task_replacement.py",
+      "bytes": 3089,
+      "sha256": "78ebcbba6e753c0d1f10e915d5bcb32ed92efa9c89c020992f0a29318038f5c8",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/existing_task_replacement.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/finalize.py",
+      "bytes": 4445,
+      "sha256": "6577900c434b2c1896b79e7f1b323e7f555f863bba6d106bf5fc72a9a4d44e10",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/finalize.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/history/MAIN_READONLY_OBSERVATION.json",
+      "bytes": 366,
+      "sha256": "2c743725db7397ee1771aa6b93a3ff01719605ed9c41fa27b8b8c46dc21704d2",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/history/MAIN_READONLY_OBSERVATION.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/history/d_once.before.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/history/d_once.before.py"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/history/original.HUB_STAGING.json",
+      "bytes": 1071,
+      "sha256": "1b06e3fc6775d3b539f9275f8b41be7c2f8b7c8b032efe62333bbd2ce0ee98e2",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/history/original.HUB_STAGING.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/history/original.MANIFEST.json",
+      "bytes": 2804,
+      "sha256": "22e6ebe76960a2d394d8e2a04e11633d88ad43f82c0dd526f1db5e327516a55b",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/history/original.MANIFEST.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/history/original.REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/history/original.REVIEW.json"
+    },
+    {
+      "path": "closure/worker168-caller-query-r1/test_query.py",
+      "bytes": 11055,
+      "sha256": "aff3761c5dbcb4a77ea6f4cbe8fa0c41be6c5c0c4be8916813344936c3fb251f",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/test_query.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/FINAL_TEST_OUTPUT.txt",
+      "bytes": 2759,
+      "sha256": "a1e2e00df5177f9c8b7695f4eef300949c42e90e18a744fce9c5c74673ee8f48",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/FINAL_TEST_OUTPUT.txt"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/FINAL_TEST_RESULTS.json",
+      "bytes": 198,
+      "sha256": "f2a9e274837943cfa46a9837b62a28e56d561d168792c799507a063f2c3fdfd4",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/FINAL_TEST_RESULTS.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/MANIFEST.json",
+      "bytes": 6644,
+      "sha256": "c70a3902f95071683d0b60a385a64b518774aa816365f18c089d07f3f0c4d6f1",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/MANIFEST.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/RESULT.json",
+      "bytes": 2366,
+      "sha256": "1e907f1cabb3a502db74d8e3ee31e7f281fcf1a4d4a4761924be88654601dcbb",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/RESULT.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/RETURN_TO_MAIN.md",
+      "bytes": 8487,
+      "sha256": "b3d8d328c742737222fbc3c90331ecf4e396d08d5e64e6d957784d32c458f459",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/STAGING_INDEX.json",
+      "bytes": 3717,
+      "sha256": "f7557f93382c1636977a7ae15702bb195ddc80e956074358a5b1045221aef7fe",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/STAGING_INDEX.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/TEST_OUTPUT.txt",
+      "bytes": 2591,
+      "sha256": "f73a380f1bfb9c15d3ef2be561ad209ce761d115c5ba4601d51568394d37fa04",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/TEST_RESULTS.json",
+      "bytes": 198,
+      "sha256": "7d91810079ec3865bb15154269b0ed130ad245ce9013cf96c93ff377e4e38b14",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/TEST_RESULTS.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/bind_activation.py",
+      "bytes": 11428,
+      "sha256": "a3a8344a4b1c0e8162f1a11c15cace9fb90383e20907e6364fc8ad419caa517a",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/bind_activation.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/AFFECTED_SOURCE.patch",
+      "bytes": 6630,
+      "sha256": "c4e53ca839df187a1e7cc2b4709b750668abaf2ec68077f81315d51ab47fb4e3",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/AFFECTED_SOURCE.patch"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/BUILD_RESULT.json",
+      "bytes": 1625,
+      "sha256": "7727fcb2f5fad931e16694476b71fa9d88361195583242e275e119107432fc9f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/BUILD_RESULT.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/DIAGNOSTIC_PINS.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/DIAGNOSTIC_PINS.NOT_ISSUED.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/MANIFEST.json",
+      "bytes": 1691,
+      "sha256": "40033af3bb5e1c3307d3b0cb7f2ef66868c9e2b9701e1c36244fa3255040dcfa",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/MANIFEST.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/PRESERVATION.json",
+      "bytes": 24912,
+      "sha256": "18454770588cd34368438a3afc5ba7802bba89d427642d47b4886158ca7d0bb2",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/PRESERVATION.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/SAMPLER_SOURCE_REVIEW.json",
+      "bytes": 1802,
+      "sha256": "2f6996062c870a223b5b49d3032dfa9fa31238b409935ea9418d12bf89fe409f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/SAMPLER_SOURCE_REVIEW.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/prepared/local-worker-client_windows_v1.1.23.168_manifest.json",
+      "bytes": 103710,
+      "sha256": "201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/prepared/local-worker-client_windows_v1.1.23.168_manifest.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/built/runtime/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/built/runtime/qf_d_storage/sampler.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/DEPENDENCIES.json",
+      "bytes": 1022,
+      "sha256": "1b2ac20f307897f2a4d0ccfaf25217e60330e03819111a5d84f4a101751846c7",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/DEPENDENCIES.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/DIAGNOSTIC_TASK.NOT_ISSUED.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/INPUT.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/MANIFEST.json",
+      "bytes": 1139,
+      "sha256": "aaa4292950e60887fe2feff147a4412fe69bab95b0f88216158108b2807792ec",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/MANIFEST.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/REPAIR_LINEAGE.json",
+      "bytes": 359,
+      "sha256": "e829d492f313401cd23054816fafbeff2e94d2de7a2789a9b38f4f6d47ebf6e7",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/REPAIR_LINEAGE.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/REVIEW_REQUIREMENTS.NOT_ACCEPTED.json",
+      "bytes": 815,
+      "sha256": "39d8688ec7cb2aca91b217d0826a27ab543ad1bd795b6cbdd7046503cb4c9ab2",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/REVIEW_REQUIREMENTS.NOT_ACCEPTED.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/collect.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/d_once.py",
+      "bytes": 13780,
+      "sha256": "d7e2a627dcf58ac273dd8439ec57356916f4b461393ae1d6d26ef1256d96e60a",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/d_once.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/caller-unbound/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/caller-unbound/original_profile_once.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/diffs/ACTIVATION_HELPER.patch",
+      "bytes": 5224,
+      "sha256": "2bbce0ce4752b46d35efff35dc00a087b5ce94a5aa86eb66712e9d5afaadad2d",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/diffs/ACTIVATION_HELPER.patch"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/diffs/CALLER.patch",
+      "bytes": 5215,
+      "sha256": "ad905b76df7347f2f0eb2dc7ab1c26219444dded97fd31fb0a680bb490c446a4",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/diffs/CALLER.patch"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/diffs/COLLECTOR.patch",
+      "bytes": 1481,
+      "sha256": "a96a1e5cdf12cd3beff4fe7bc42a05294076b1941b1b1f44084acb44e3d1b0ca",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/diffs/COLLECTOR.patch"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/diffs/PUBLISHER.patch",
+      "bytes": 6438,
+      "sha256": "cdf94dbabc47e17d0ddc90c84f205e1f21ccb54cbae667a2ac5183b8e486ed7e",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/diffs/PUBLISHER.patch"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/freeze.py",
+      "bytes": 4871,
+      "sha256": "0cb3a08208c124f981c9db17611bc4c7465010ba353341f800be657f6093deab",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/freeze.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/prepare.py",
+      "bytes": 16546,
+      "sha256": "914f520c85c29aca87d8cd6f94e56d1e338214dc0ba2686941a8cd3e335c9e15",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/prepare.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/publisher/REVIEW_FIELD_INDEX.json",
+      "bytes": 768,
+      "sha256": "d7bbfeb513b5d24b6bf84ea5e88309fe3aeb1684e77b2138d7815d7c2a8cb0fd",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/publisher/REVIEW_FIELD_INDEX.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/publisher/REVIEW_REQUIREMENTS.NOT_ACCEPTED.json",
+      "bytes": 1053,
+      "sha256": "28234823659f46b301c757713c4344f9237fa6b0951dee7b777854432e67a7b8",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/publisher/REVIEW_REQUIREMENTS.NOT_ACCEPTED.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/publisher/binding-delta-MANIFEST.json",
+      "bytes": 1691,
+      "sha256": "40033af3bb5e1c3307d3b0cb7f2ef66868c9e2b9701e1c36244fa3255040dcfa",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/publisher/binding-delta-MANIFEST.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/publisher/publish_worker168.py",
+      "bytes": 13099,
+      "sha256": "f4987d5bd93ab128633321bf07c25fd9e97bfdcc75f54e2ae486d141e9284dc9",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/publisher/publish_worker168.py"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/publisher/review/source-results.json",
+      "bytes": 1802,
+      "sha256": "2f6996062c870a223b5b49d3032dfa9fa31238b409935ea9418d12bf89fe409f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/publisher/review/source-results.json"
+    },
+    {
+      "path": "closure/worker168-readonly-diagnostic/test_integration.py",
+      "bytes": 24398,
+      "sha256": "751a96d900a181e8d84707b15587dd177cab9a1ca24666e18a4bd59f82ad72b9",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic/test_integration.py"
+    },
+    {
+      "path": "integration/collect_D168_local.py",
+      "bytes": 2276,
+      "sha256": "1ec3004e8f621984f22d79286cf3ba6847f3c1a3e89b41e6135e0984ca7f7321",
+      "source_relative_to_main_b100": "collect_D168_local.py"
+    },
+    {
+      "path": "integration/collect_worker168.py",
+      "bytes": 3659,
+      "sha256": "84c27513b41edf10ae2381ed85db2e3b85a24bd6f2719b6c186727a7d90121e2",
+      "source_relative_to_main_b100": "collect_worker168.py"
+    },
+    {
+      "path": "integration/collect_worker168_hash_proof.py",
+      "bytes": 2158,
+      "sha256": "a14262417bb3dbf6476ee97250491be8f4e078dd4dd4393e6b4372a16153a6b6",
+      "source_relative_to_main_b100": "collect_worker168_hash_proof.py"
+    },
+    {
+      "path": "integration/live-capacity-20261009T222724Z.json",
+      "bytes": 1288,
+      "sha256": "1fb2ec52446fbca0aaa89953e2e0d28b055df94f997e1de26f403971b1d6aaa7",
+      "source_relative_to_main_b100": "live-capacity-20261009T222724Z.json"
+    },
+    {
+      "path": "integration/measure_D168_query.py",
+      "bytes": 2029,
+      "sha256": "cfd5d0438128f42597c5f71fa8659eb53ea74c840c7a282dcc9aba6fb6cfb0af",
+      "source_relative_to_main_b100": "measure_D168_query.py"
+    },
+    {
+      "path": "integration/public_D168_result.py",
+      "bytes": 3747,
+      "sha256": "c2e62256033338c0e7a93038a215a9b65c722782b3c5119c670cfb481447029e",
+      "source_relative_to_main_b100": "public_D168_result.py"
+    },
+    {
+      "path": "integration/stage_D168.py",
+      "bytes": 2389,
+      "sha256": "e46ffed0c7cb9cd365a6428bfdcb6091dca5f8afa7efc88bfc9fb887948678b7",
+      "source_relative_to_main_b100": "stage_D168.py"
+    },
+    {
+      "path": "integration/stage_D168_query.py",
+      "bytes": 4804,
+      "sha256": "b146cdce2e25945e98779c1094808b766ea86871c5f3b1a14b8767868b82f320",
+      "source_relative_to_main_b100": "stage_D168_query.py"
+    },
+    {
+      "path": "integration/stage_worker168.py",
+      "bytes": 5362,
+      "sha256": "1479b6af26b190cc5c2df91eb7abf36309f7578d0b5fd5d14c3097ea901e4d23",
+      "source_relative_to_main_b100": "stage_worker168.py"
+    },
+    {
+      "path": "integration/test_stage_worker168.py",
+      "bytes": 2157,
+      "sha256": "4699f5a9b50f904bbcf1dfab4bad034f5a69b5c44f62bdd9d9ea8922d96e7601",
+      "source_relative_to_main_b100": "test_stage_worker168.py"
+    },
+    {
+      "path": "integration/worker168-caller-preintent-query-failure.json",
+      "bytes": 1991,
+      "sha256": "3049d102070951c228d94c0299d5fd6d3b58c7c7cc6e1d8fa8378113ff181c51",
+      "source_relative_to_main_b100": "worker168-caller-preintent-query-failure.json"
+    },
+    {
+      "path": "integration/worker168-canonical-hash-semantics-readonly.json",
+      "bytes": 4052,
+      "sha256": "c3c7f462260f4c5683af28e116a087b721c5191cf15c338ab9fab3add645b9bc",
+      "source_relative_to_main_b100": "worker168-canonical-hash-semantics-readonly.json"
+    },
+    {
+      "path": "integration/worker168-prepublication-facts.json",
+      "bytes": 829,
+      "sha256": "fc139ced60ce461d78b48f821c504b375f1741d4ba24eb524ae157b5121754a3",
+      "source_relative_to_main_b100": "worker168-prepublication-facts.json"
+    },
+    {
+      "path": "integration/worker168-publication-lock-observation.json",
+      "bytes": 417,
+      "sha256": "cf471d99fc565e8fdc3628a8318a03f3e2246b704e1290e6e5c0a240f853cc47",
+      "source_relative_to_main_b100": "worker168-publication-lock-observation.json"
+    },
+    {
+      "path": "integration/worker168-publication-lock-refusal.json",
+      "bytes": 692,
+      "sha256": "1e4b4ed17e08220630665b055623bd4c40f5efa73a37d3c2cfd8eff23194b213",
+      "source_relative_to_main_b100": "worker168-publication-lock-refusal.json"
+    },
+    {
+      "path": "integration/worker168-publication-result.json",
+      "bytes": 1435,
+      "sha256": "124645041c1b0b88ead6ec65e72ac99aba8ec5d6cfea03831ddbebc9092d1411",
+      "source_relative_to_main_b100": "worker168-publication-result.json"
+    },
+    {
+      "path": "integration/worker168-publication-staging.json",
+      "bytes": 1787,
+      "sha256": "b0246aa33a90c9fb9564d87dc113df206aafe889bcb8480e727597edaebcca7a",
+      "source_relative_to_main_b100": "worker168-publication-staging.json"
+    },
+    {
+      "path": "integration/worker168-query-live-20261009T221857Z.json",
+      "bytes": 366,
+      "sha256": "2c743725db7397ee1771aa6b93a3ff01719605ed9c41fa27b8b8c46dc21704d2",
+      "source_relative_to_main_b100": "worker168-query-live-20261009T221857Z.json"
+    },
+    {
+      "path": "onsite/WORKER168_DIAGNOSTIC_PUBLIC.json",
+      "bytes": 10878,
+      "sha256": "f582bb3ff3338b34af7873d35e1005e0b44edee075667cb0cd3206772426f159",
+      "source_relative_to_main_b100": "WORKER168_DIAGNOSTIC_PUBLIC.json"
+    },
+    {
+      "path": "onsite/WORKER168_PATH_DIAGNOSIS.md",
+      "bytes": 2452,
+      "sha256": "c23a05a8c0146d77acef3d8e1c2dd7e3565b3742bae5072db86879b17d0da15e",
+      "source_relative_to_main_b100": "WORKER168_PATH_DIAGNOSIS.md"
+    },
+    {
+      "path": "onsite/WORKER168_RUNTIME_PUBLIC.json",
+      "bytes": 3833,
+      "sha256": "0cf2f48d1bfed9ee58f12173911b89021b43f896e4b1537e4ae6ed488a299229",
+      "source_relative_to_main_b100": "WORKER168_RUNTIME_PUBLIC.json"
+    },
+    {
+      "path": "query-caller/HUB_CAS_RECEIPT.json",
+      "bytes": 694,
+      "sha256": "46147bc7d8bbb54b4bc9b385d5f19f7dc64fe5c584b981bd8700e0546d9b3c30",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/HUB_CAS_RECEIPT.json"
+    },
+    {
+      "path": "query-caller/REVIEW.json",
+      "bytes": 3644,
+      "sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/REVIEW.json"
+    },
+    {
+      "path": "query-caller/dryrun.result.json",
+      "bytes": 552,
+      "sha256": "64f05aa7f5d9f3006dfd47f134d3a452ac1712c9aa11db20f2080a0a1217e333",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/dryrun.result.json"
+    },
+    {
+      "path": "query-caller/ingest.result.json",
+      "bytes": 552,
+      "sha256": "75011f13cbccce9ec14707c9de1796ca5cab06c303b5b82c1d0b9cd7e98b7514",
+      "source_relative_to_main_b100": "worker168-caller-query-r1/ingest.result.json"
+    },
+    {
+      "path": "reception/DOTS_FIXED_EXPORT_READBACK_20261010.json",
+      "bytes": 2215,
+      "sha256": "207a6cb4cd2dbf23b5b6939b8b18887fac1c58c8e3d5252788e371353fb544ee",
+      "source_relative_to_main_b100": "knowledge/DOTS_FIXED_EXPORT_READBACK_20261010.json"
+    },
+    {
+      "path": "reception/FIXED_EXPORT_01_READBACK.json",
+      "bytes": 931,
+      "sha256": "3f44f30b7a3f8c2a0abd0d41d2e43d233484f146a580dc6cdc351d79261ea93f",
+      "source_relative_to_main_b100": "knowledge/FIXED_EXPORT_01_READBACK.json"
+    },
+    {
+      "path": "reception/FIXED_EXPORT_HERMES_RECEPTION.json",
+      "bytes": 439,
+      "sha256": "4896c69bea36d447b1a1e94ecac1dea8aa7877d45fe768bed8f76658f55a113a",
+      "source_relative_to_main_b100": "knowledge/FIXED_EXPORT_HERMES_RECEPTION.json"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/CONTROL_WRITE_OBSERVATION.json",
+      "bytes": 591,
+      "sha256": "6939421635d03454c0213e1d8e13ad7b9fa308b9bc099a1fad3b32a048dbb92e",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/CONTROL_WRITE_OBSERVATION.json"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/INPUTS.json",
+      "bytes": 2699,
+      "sha256": "687b90ed8c719722c789ba6d60e8ecdaaf40db13c8b7ebef677462a823115f64",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/INPUTS.json"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/MANIFEST.json",
+      "bytes": 4000,
+      "sha256": "82680b7691aae9158e8d49cba298986e782b9daea1246cb07987447a3eecf264",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/MANIFEST.json"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/RESULT.json",
+      "bytes": 1655,
+      "sha256": "ccb6ca343100e4156a775c93d2bcc5c077c550c793781738d83516a01e9ddb6d",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/RESULT.json"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/RETURN_TO_MAIN.md",
+      "bytes": 6352,
+      "sha256": "028cb4c0587f3da7c94acaa4ffac283efd3ce21507414de2901376c5378b0fb5",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/TEST_OUTPUT.txt",
+      "bytes": 3649,
+      "sha256": "22a8398bd9bce01176d2cdd5de205019aa7af46393ae8d4fceba248eaeee16f4",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/TEST_RESULTS.json",
+      "bytes": 497,
+      "sha256": "a9b7ef2fce211f465a04d8f730387b5a36a49a31aad3224058600f82509f9c16",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/TEST_RESULTS.json"
+    },
+    {
+      "path": "reviews/storage-ft-carrier-r1-independent-review/review_tests.py",
+      "bytes": 11555,
+      "sha256": "f79ff3487ab4ea761236786f1897a53456868cb673fddea50b25e463d65a1c02",
+      "source_relative_to_main_b100": "storage-ft-carrier-r1-independent-review/review_tests.py"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/CONSUMER_FIXTURE_CORRECTION.json",
+      "bytes": 647,
+      "sha256": "1070ce00eb50e27b06a776189d8a55f393ceb9507ec7b201263916f3734bc0c8",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/CONSUMER_FIXTURE_CORRECTION.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/CONSUMER_OUTPUT.txt",
+      "bytes": 1579,
+      "sha256": "cbc24cebf4af51137d556f012ea09c66725b5eeb3ae0ccce42db2c3093c6380b",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/CONSUMER_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/CONSUMER_RECHECK_OUTPUT.txt",
+      "bytes": 469,
+      "sha256": "44ba14959d24a729186f1b5f5932368dfe5eaa351e5eca8284b660e48b04022f",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/CONSUMER_RECHECK_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/CONSUMER_RECHECK_RESULT.json",
+      "bytes": 416,
+      "sha256": "86e77d3505920f8788d2c98ba0a273377fe8ccfcd2136bb3619e60b65dfd77db",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/CONSUMER_RECHECK_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/CONSUMER_RESULT.json",
+      "bytes": 417,
+      "sha256": "917692be6df6e405ccde68994262794d50423e6261c9dc04681e35ef022c0d60",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/CONSUMER_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/CONSUMER_SETUP_FAILURE.json",
+      "bytes": 389,
+      "sha256": "30c37c577cd063a150b9b2be0b99f7bac89e5cb5f5f80c03f842727026b8dca6",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/CONSUMER_SETUP_FAILURE.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/DECISION.json",
+      "bytes": 875,
+      "sha256": "c0a5ce1d286126685ab6cc13787c5ff60049b352bca517af404f58684775f378",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/DECISION.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/FREEZE_CHECK.json",
+      "bytes": 560,
+      "sha256": "9e3262cb238916ba060a236608f7355c20a9183b44954c13f005364bc0803b4f",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/FREEZE_CHECK.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/MANIFEST.json",
+      "bytes": 5584,
+      "sha256": "477a09ec20f823f902a1b1e0f0fbe7880e3dd9ac52e79024d0b8e66ff8b1cadf",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/MANIFEST.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/RECHECK_OUTPUT.txt",
+      "bytes": 513,
+      "sha256": "c3008ee1952134b3bf0ccda19899cd3ef01402975513109a27ae34001bc4362b",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/RECHECK_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/RECHECK_RESULT.json",
+      "bytes": 3572,
+      "sha256": "95cb208bdbc6f7c0c1646e2a9bf5177e43b1066d74ec0820e75c4fb36571af89",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/RECHECK_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/RECHECK_SETUP_FAILURE.json",
+      "bytes": 493,
+      "sha256": "7fa434145961009aebbea3ea122d31be2e16f1c5ba05e677e129c55f3b8537e2",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/RECHECK_SETUP_FAILURE.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/RETURN_TO_MAIN.md",
+      "bytes": 3345,
+      "sha256": "6cdc1cf8b094ef4873a50a1ef231893b6052d34f8b41607cbc473b2f130d6f23",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/REVIEW.json",
+      "bytes": 2828,
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/REVIEW.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/STAGER_LOCAL_RESULT.json",
+      "bytes": 1136,
+      "sha256": "084df8541643b39019057b99683aec247259e7127015d7332b70d9dc5b4b91fa",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/STAGER_LOCAL_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/TEST_OUTPUT.txt",
+      "bytes": 1955,
+      "sha256": "7e212c168300152fd1b75f30cc65d6d00d475c0a7d6410dfca1e502c480187cd",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/TEST_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-bound-caller-independent-review/TEST_RESULT.json",
+      "bytes": 314,
+      "sha256": "0f91a482f2db950ed2652108ab9a8db356e72bf261d682519211ae44b5372441",
+      "source_relative_to_main_b100": "worker168-bound-caller-independent-review/TEST_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/AUTHOR_REPLAY_OUTPUT.txt",
+      "bytes": 2249,
+      "sha256": "9b916f6c013ba485e7ba65590a5d21cd267e86b345efa6f0cd8361baf16b4bb7",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/AUTHOR_REPLAY_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/CONSUMER_OUTPUT.txt",
+      "bytes": 500,
+      "sha256": "c74a63984f642c14c8f76436d12d4e27caa309ccc2d4fe848051dccac7699fcb",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/CONSUMER_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/CONSUMER_RESULT.json",
+      "bytes": 213,
+      "sha256": "a92aeafde12a3da9ec9bfe9f88ad8f0bde1ac77ddc2445fb642ea25530746213",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/CONSUMER_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/DECISION.json",
+      "bytes": 1033,
+      "sha256": "317a9000d29a6e5f3f31f23d5f44fe8d5468f4e601529b756bbf456d5d5112dd",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/DECISION.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/FREEZE_CHECK.json",
+      "bytes": 378,
+      "sha256": "68a4a0946d1cdf21a405cfe712e8ad5ce67edeffaebfec19a8869f0c3a5e0139",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/FREEZE_CHECK.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/MANIFEST.json",
+      "bytes": 54384,
+      "sha256": "92972893103e2a0105bcc6ad2b18054a12024fa1ec7119ce3f03c37bbad8bb97",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/MANIFEST.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/PRE_FREEZE_STAGE_OUTPUT.txt",
+      "bytes": 2065,
+      "sha256": "f4cde02df301f22b89f5d419bf7f61408b951b9f8c340c3b601fd01d9d90f955",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/PRE_FREEZE_STAGE_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/PRE_FREEZE_STAGE_RESULT.json",
+      "bytes": 1103,
+      "sha256": "8a5a3fcc71817c58de0500beac90e7d24b4e0c46623d4751bb79b55fc0465a01",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/PRE_FREEZE_STAGE_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/QUERY_INDEPENDENT_OUTPUT.txt",
+      "bytes": 1219,
+      "sha256": "c1ca22e9285d368488b8bc0232314c3c90a86b76e8458ac8efd8aa71935d910a",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/QUERY_INDEPENDENT_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/QUERY_RESULT.json",
+      "bytes": 1198,
+      "sha256": "33aa29f0b0b4f1c1aba437cce1a7db868d0b4a2159dec7d2fb48c60608b9c2f8",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/QUERY_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/RETURN_TO_MAIN.md",
+      "bytes": 3463,
+      "sha256": "64d934eea50dffb6ed13a949d1b98c032d3e97c8e06c6300dc7c0364d9e7ae7f",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/REVIEW.json",
+      "bytes": 3644,
+      "sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/REVIEW.json"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/STAGER_EXAMINED.py",
+      "bytes": 4681,
+      "sha256": "8defc1ee66b768c497c891ced0f37bc430c3cc97d389ae3ea8de85746598e602",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/STAGER_EXAMINED.py"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/STAGER_FINDING_P2.md",
+      "bytes": 1971,
+      "sha256": "ccec8275958f0507353ec343e9560786840ab45618b02516c84c560c0fa9c89e",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/STAGER_FINDING_P2.md"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/recheck_stage.py",
+      "bytes": 4061,
+      "sha256": "98c0eb2b523d2fdc9cf1c145f7b448fa86fca1cfdfebe71bcdf8275521293e58",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/recheck_stage.py"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/review_query.py",
+      "bytes": 9942,
+      "sha256": "b6461827a0ce63515f88b36a5d6b91ab0b57d29d529db33579cacb02a7274030",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/review_query.py"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/review_stage.py",
+      "bytes": 8831,
+      "sha256": "567b76591d2b6ee0206de4f3e9b335c3336fa21d10ee2ad88f78259c5dbc16a5",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/review_stage.py"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/stager-recheck-r1/STAGER_RECHECK_OUTPUT.txt",
+      "bytes": 1207,
+      "sha256": "398204c045008da49b5e59b3d9edec3b7f452312c42278c4e8cf58f956cb8e5c",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/stager-recheck-r1/STAGER_RECHECK_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-caller-query-r1-independent-review/stager-recheck-r1/STAGER_RECHECK_RESULT.json",
+      "bytes": 499,
+      "sha256": "5b8a261d32a288bfb55299fb8fa01543f00eb8f5cd108e96e506492ab145d0d8",
+      "source_relative_to_main_b100": "worker168-caller-query-r1-independent-review/stager-recheck-r1/STAGER_RECHECK_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-diagnostic-runtime-independent-review/RESULT.json",
+      "bytes": 5573,
+      "sha256": "dfc98deb1d6cfe81de00912edd959c21b3eedddf57bf27bf72002f08d86ef325",
+      "source_relative_to_main_b100": "worker168-diagnostic-runtime-independent-review/RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/AFFECTED_EVIDENCE.json",
+      "bytes": 2422,
+      "sha256": "86163819b6a8c4d2fc3402f2e2af9007bd1789a28afcf57a93cf0d3ddbfd10ad",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/AFFECTED_EVIDENCE.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/AUTHOR18_OUTPUT.txt",
+      "bytes": 2777,
+      "sha256": "538dd389b198068f57d49dded05e0815a8cba883e7bf0d871d2e643a7c43090f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/AUTHOR18_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/FINAL_TEST_RESULT.json",
+      "bytes": 611,
+      "sha256": "6baf3257e119acfe8ac690eba9320970766cd8891030c0ca69df28dc3dd5e08a",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/FINAL_TEST_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/INDEPENDENT8_OUTPUT.txt",
+      "bytes": 1422,
+      "sha256": "bbdce5086ac0164cc7780d678708b72c472ee376e0bbabae7fb1717ca01619f8",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/INDEPENDENT8_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/MAIN_STAGER6_OUTPUT.txt",
+      "bytes": 744,
+      "sha256": "e6721486ee47708057b63e2826da0bcd07e431e17a5679b725d83816f6d63344",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/MAIN_STAGER6_OUTPUT.txt"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/MANIFEST.json",
+      "bytes": 14526,
+      "sha256": "18f933fd4b6367ffe343183859ce82048aa408cd0c10626b01cae41a204e9780",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/MANIFEST.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/PRE_FREEZE_STAGE_RESULT.json",
+      "bytes": 1978,
+      "sha256": "f444ddf3a11ddb1d26037ae7af7f14352757c8f9607ee92150ca5f390633c1fc",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/PRE_FREEZE_STAGE_RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/RESULT.json",
+      "bytes": 1140,
+      "sha256": "a0e4ecb6cc2141c0a54f0a429b3b8c7e1cf5cd221c8f6c106a40a18f34cbd09f",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/RESULT.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/RETURN_TO_MAIN.md",
+      "bytes": 4633,
+      "sha256": "b7fe7a0cc671ca11e925bfe4e5c6c3f9550784a6f03b465479aaf8f998cb36f0",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/RETURN_TO_MAIN.md"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/review/results.json",
+      "bytes": 2333,
+      "sha256": "c4809b0f69251ff7edb2f84780e423bc16dc0a38a7f37b7b2ca0f87e64c1e9ab",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/review/results.json"
+    },
+    {
+      "path": "reviews/worker168-readonly-diagnostic-independent-review/review_final.py",
+      "bytes": 25170,
+      "sha256": "e8d869bb49fd3162b2e78c25cbf5ab62d90a9d028eda9a1c255a2a308093ed08",
+      "source_relative_to_main_b100": "worker168-readonly-diagnostic-independent-review/review_final.py"
+    }
+  ],
+  "file_count": 171,
+  "total_bytes": 832820,
+  "external_same_identity_references": [
+    {
+      "source": "worker168-readonly-diagnostic/built/prepared/local-worker-client_windows_v1.1.23.168.zip",
+      "bytes": 1762852,
+      "sha256": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+      "custodian": "Main frozen workspace and Hub original release/preimage",
+      "reason": "Unchanged monolithic base or package; preserve external bytes and indexed source delta."
+    },
+    {
+      "source": "worker168-readonly-diagnostic/built/runtime/local_worker_client.py",
+      "bytes": 683375,
+      "sha256": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+      "custodian": "Main frozen workspace and Hub original release/preimage",
+      "reason": "Unchanged monolithic base or package; preserve external bytes and indexed source delta."
+    }
+  ],
+  "private_canonical_payloads_included": false,
+  "Cloud_R9_sources_included": false,
+  "carrier_adopted": false,
+  "research_grant": false,
+  "new_economic_results": 0,
+  "full_independent_replay_requires_indexed_external_predecessors": true
+}

@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-10-09T22:18:52.772287+00:00",
+  "readonly": true,
+  "fixed_snapshot_floor": 6946,
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "existing": false,
+  "state": "RETURNED",
+  "elapsed_seconds": 4.757174742000643,
+  "candidate_sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79",
+  "dispatch_occurred": false
+}

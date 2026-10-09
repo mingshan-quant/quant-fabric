@@ -1,0 +1,38 @@
+{
+  "observed_utc": "2026-10-09T22:27:24.663002+00:00",
+  "hub": {
+    "logical_cpu": 2,
+    "load": [
+      1.83,
+      1.59,
+      1.47
+    ],
+    "memory": {
+      "MemTotal_bytes": 3736576000,
+      "MemAvailable_bytes": 2240167936,
+      "SwapTotal_bytes": 2147479552,
+      "SwapFree_bytes": 1727721472
+    },
+    "root_total_bytes": 105285210112,
+    "root_available_bytes": 60876804096,
+    "root_used_bytes": 39898996736
+  },
+  "worker_original_heartbeat": {
+    "node_id": "local-01",
+    "worker_version": "1.1.23.168",
+    "runtime_source_hash": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+    "package_hash": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+    "runtime_instance_id": "11f7a7f66d294bc2bac50c486f589b2c",
+    "worker_generation": "11f7a7f66d294bc2bac50c486f589b2c",
+    "runtime_pid": 17588,
+    "current_task": "",
+    "timestamp": "2026-10-09T22:27:05.832804+00:00",
+    "last_seen": "2026-10-09T22:27:05.048961+00:00",
+    "startup_owner": "task_scheduler_worker_host"
+  },
+  "node_source_sha256": "516ca67158991e8741b5fae550f184260f3c4b54d12493dfcb5bf5354a7c62f6",
+  "D_business_day_growth": "NOT_OBSERVED_BY_THIS_HUB_READ",
+  "new_research_claimed": false,
+  "production_writes": false,
+  "Provider_calls": 0
+}

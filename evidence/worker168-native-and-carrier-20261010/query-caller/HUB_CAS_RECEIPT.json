@@ -1,0 +1,19 @@
+{
+  "started_utc": "2026-10-09T22:25:35.731023+00:00",
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "files": [
+    {
+      "name": "d_once.py",
+      "old_sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5",
+      "new_sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79"
+    },
+    {
+      "name": "REVIEW.json",
+      "old_sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+      "new_sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678"
+    }
+  ],
+  "state": "CAS_APPLIED_NOT_DISPATCHED",
+  "same_original_invocation_lock": true,
+  "finished_utc": "2026-10-09T22:25:35.740327+00:00"
+}

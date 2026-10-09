@@ -1,0 +1,29 @@
+--- unbound/d_once.py
++++ bound/d_once.py
+@@ -25,7 +25,7 @@
+ SOURCE = 'codex-worker168-D-readonly-20261010'
+ INPUT = 'INPUT.json'
+ VERSION = '1.1.23.168'
+-GENERATION = None
++GENERATION = '11f7a7f66d294bc2bac50c486f589b2c'
+ PACKAGE = '4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be'
+ WORKER_SOURCE = '490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f'
+ MANIFEST_RAW = '201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61'
+--- unbound/DEPENDENCIES.json
++++ bound/DEPENDENCIES.json
+@@ -12,6 +12,13 @@
+   "frozen_seed_sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39",
+   "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+   "no_new_grant": true,
+-  "fixed_generation": null,
+-  "readiness": "NOT_READY_GENERATION"
++  "fixed_generation": "11f7a7f66d294bc2bac50c486f589b2c",
++  "readiness": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
++  "generation_binding_source": {
++    "original_path": "WORKER168_ACTUAL_20261009T220339Z.private.json",
++    "bytes": 54414,
++    "sha256": "8c2583c23a238d3512d13f8a20bb2143fc3f7d8401d1c021d772711bfabf0c84",
++    "local_copy": "PRIVATE_NOT_EXPORTED",
++    "activation_commit": 6928
++  }
+ }

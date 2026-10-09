@@ -1,0 +1,16 @@
+{
+  "tests_run": 16,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "engine_runs": 0,
+  "Windows_runs": 0,
+  "Provider_calls": 0,
+  "isolated_launcher_shim_subprocesses": 1,
+  "original_DIO_guard_and_checkpoint_used": true,
+  "claim_owner_and_storage_admission": "EXPLICIT_FIXTURE_NOT_PRODUCTION_QUALIFICATION",
+  "engine_imports": "EXPLICIT_MODULE_SHIMS_NOT_NATIVE_FT",
+  "source_sha256": "2779344152c567449b0ce16e132501ea0d6d103521afaff8133af1ffaf0be758",
+  "launcher_sha256": "66319af1b41174bd7487cc242a5cd574cc0e119d195933a8ed4f958d60cf17ca",
+  "test_sha256": "500aad75d18fdd56d2756d796f3383480629747bd010392c0a2f71a48c2cdd61"
+}

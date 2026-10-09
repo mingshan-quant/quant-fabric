@@ -1,0 +1,12 @@
+{
+  "tests_run": 3,
+  "failures": 1,
+  "errors": 0,
+  "passed": false,
+  "original_consumer_prefix": "validate_material through original_entry_pins; exact original AST; final live Hub pins loop retained in source and not executed",
+  "stage_prefix": "Original AST through seven-file row construction; no SSH subprocess or remote call",
+  "audit": {
+    "external_attempts": [],
+    "outside_write_attempts": []
+  }
+}

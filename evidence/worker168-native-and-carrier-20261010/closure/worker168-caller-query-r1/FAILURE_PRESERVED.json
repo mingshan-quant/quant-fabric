@@ -1,0 +1,35 @@
+{
+  "provenance": "Direct Main user reports in this task; no Hub connection or independent remote replay by this author",
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "original_caller_sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5",
+  "original_failure": {
+    "query": "ledger_path = ? AND json_extract(payload_json, '$.task_id') = ?",
+    "error_type": "sqlite3.OperationalError",
+    "error": "interrupted",
+    "watchdog_seconds": 5,
+    "phase": "after ceiling/floor read, before intent creation"
+  },
+  "CASE_attempt": {
+    "reported_elapsed_seconds": 5.0946,
+    "outcome": "interrupted",
+    "resolved": false
+  },
+  "Main_confirmed_remote_state": {
+    "files": "original seven staged files plus invocation.lock",
+    "dryrun_intent": false,
+    "ingest_intent": false,
+    "task_dispatched": false
+  },
+  "Main_readonly_index_observations": {
+    "forced_index": "sqlite_autoindex_outbox_2",
+    "count_rows": 9167,
+    "count_elapsed_seconds": 0.0237,
+    "metadata_rows": 128,
+    "tasks_ledger_rows_in_sample": 79,
+    "metadata_elapsed_seconds": 0.0681,
+    "metadata_sample_lower_bound": "commit_seq >= 0; only a performance sample, NOT the candidate history boundary"
+  },
+  "remote_state_rechecked_by_author": false,
+  "old_files_modified": false,
+  "new_review_issued": false
+}

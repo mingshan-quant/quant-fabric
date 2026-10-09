@@ -1,0 +1,113 @@
+{
+  "passed": true,
+  "tests_run": 3,
+  "failures": 0,
+  "errors": 0,
+  "evidence": {
+    "rows": [
+      {
+        "commit_seq": 6923,
+        "ordinal": 0,
+        "ledger": "tasks.jsonl",
+        "event": "task_created",
+        "status": "pending",
+        "activation_state": null,
+        "command_digest_verified": true,
+        "record_digest_verified": true,
+        "commit_digest_verified": true,
+        "exact_writer_projection_verified": true,
+        "inherited_v8_fields_preserved": false
+      },
+      {
+        "commit_seq": 6924,
+        "ordinal": 0,
+        "ledger": "tasks.jsonl",
+        "event": "task_lifecycle",
+        "status": "claimed",
+        "activation_state": null,
+        "command_digest_verified": true,
+        "record_digest_verified": true,
+        "commit_digest_verified": true,
+        "exact_writer_projection_verified": true,
+        "inherited_v8_fields_preserved": true
+      },
+      {
+        "commit_seq": 6924,
+        "ordinal": 1,
+        "ledger": "tasks.jsonl",
+        "event": "task_lifecycle",
+        "status": "running",
+        "activation_state": null,
+        "command_digest_verified": true,
+        "record_digest_verified": true,
+        "commit_digest_verified": true,
+        "exact_writer_projection_verified": true,
+        "inherited_v8_fields_preserved": true
+      },
+      {
+        "commit_seq": 6926,
+        "ordinal": 0,
+        "ledger": "results.jsonl",
+        "event": "task_result",
+        "status": "success",
+        "activation_state": null,
+        "command_digest_verified": true,
+        "record_digest_verified": true,
+        "commit_digest_verified": true,
+        "exact_writer_projection_verified": true,
+        "inherited_v8_fields_preserved": false
+      },
+      {
+        "commit_seq": 6926,
+        "ordinal": 1,
+        "ledger": "tasks.jsonl",
+        "event": "task_lifecycle",
+        "status": "pending_activation",
+        "activation_state": null,
+        "command_digest_verified": true,
+        "record_digest_verified": true,
+        "commit_digest_verified": true,
+        "exact_writer_projection_verified": true,
+        "inherited_v8_fields_preserved": true
+      },
+      {
+        "commit_seq": 6928,
+        "ordinal": 0,
+        "ledger": "tasks.jsonl",
+        "event": "task_lifecycle",
+        "status": "completed",
+        "activation_state": "ACTIVE_VERIFIED",
+        "command_digest_verified": true,
+        "record_digest_verified": true,
+        "commit_digest_verified": true,
+        "exact_writer_projection_verified": true,
+        "inherited_v8_fields_preserved": true
+      }
+    ],
+    "command_count": 4,
+    "record_and_projection_count": 6,
+    "inherited_metadata_record_count": 4,
+    "mutation_negatives": [
+      "command",
+      "record",
+      "projection",
+      "incorrect_inherited_metadata_stripping"
+    ],
+    "original_claim_chain_verified": true,
+    "original_messages_unchanged": true
+  },
+  "audit": {
+    "external_attempts": [],
+    "outside_write_attempts": []
+  },
+  "source_unchanged": true,
+  "private_originals_copied": false,
+  "failure_disposition": "Preserved test02 used an invalid raw-projection equals record-digest assumption. Exact original command records replace that assumption; no fields removed.",
+  "writer_sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+  "writer_functions": [
+    "canonical_json:39-40",
+    "sha256_text:43-44",
+    "submit_command:210-255"
+  ],
+  "command_private_sha256": "de390c722524051bb7ff179952f1986ef8543fd7a05aa2e2dca5a6d952578657"
+}

@@ -1,0 +1,19 @@
+test_01_exact_seven_file_CAS_and_preserved_preimages (__main__.StageChecks.test_01_exact_seven_file_CAS_and_preserved_preimages) ... ok
+test_02_all_eight_prior_attempt_artifacts_refuse_before_backup (__main__.StageChecks.test_02_all_eight_prior_attempt_artifacts_refuse_before_backup) ... ok
+test_03_wrong_preimage_and_busy_original_lock_refuse (__main__.StageChecks.test_03_wrong_preimage_and_busy_original_lock_refuse) ... ok
+test_04_partial_switch_refuses_original_receipt_hash_and_retry (__main__.StageChecks.test_04_partial_switch_refuses_original_receipt_hash_and_retry) ... ok
+test_05_preimage_and_intent_directory_durable_before_first_replace (__main__.StageChecks.test_05_preimage_and_intent_directory_durable_before_first_replace) ... FAIL
+
+======================================================================
+FAIL: test_05_preimage_and_intent_directory_durable_before_first_replace (__main__.StageChecks.test_05_preimage_and_intent_directory_durable_before_first_replace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker168-caller-query-r1-independent-review/review_stage.py", line 150, in test_05_preimage_and_intent_directory_durable_before_first_replace
+    self.assertIn('query-r1-preimage',synced,'backup directory entries and intent are not fsynced before destructive replacement')
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'query-r1-preimage' not found in ['query-r1-preimage/d_once.py', 'query-r1-preimage/REVIEW.json', 'query-r1-preimage/intent.json', 'd_once.py.query-r1.new'] : backup directory entries and intent are not fsynced before destructive replacement
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.045s
+
+FAILED (failures=1)

@@ -1,0 +1,17 @@
+{
+  "tests": 22,
+  "reused_author_tests": 16,
+  "independent_tests": 6,
+  "passed": true,
+  "errors": 0,
+  "failures": 0,
+  "declared_non_engine_children": [
+    "isolated_launcher_non_engine_shim"
+  ],
+  "candidate_unchanged_after_tests": true,
+  "native_Windows_or_FT_engine_runs": 0,
+  "Provider_calls": 0,
+  "Hub_calls": 0,
+  "authority": "SYNTHETIC_FIXTURE_ONLY_NO_PRODUCTION_ADMISSION",
+  "test_locator_only_adaptation": "B100 absolute original dependency root; candidate bytes unchanged"
+}

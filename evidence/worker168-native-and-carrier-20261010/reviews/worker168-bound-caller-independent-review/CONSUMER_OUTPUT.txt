@@ -1,0 +1,20 @@
+test_actual_original_consumer_receipt_prefix (__main__.ConsumerChecks.test_actual_original_consumer_receipt_prefix) ... ok
+test_actual_stager_local_seven_file_prefix_no_ssh (__main__.ConsumerChecks.test_actual_stager_local_seven_file_prefix_no_ssh) ... FAIL
+test_original_consumer_negative_receipts (__main__.ConsumerChecks.test_original_consumer_negative_receipts) ... ok
+
+======================================================================
+FAIL: test_actual_stager_local_seven_file_prefix_no_ssh (__main__.ConsumerChecks.test_actual_stager_local_seven_file_prefix_no_ssh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker168-bound-caller-independent-review/issue_review.py", line 67, in test_actual_stager_local_seven_file_prefix_no_ssh
+    rows = stage_rows(r.encoded(receipt))
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker168-bound-caller-independent-review/issue_review.py", line 42, in stage_rows
+    exec(stage_prefix, namespace)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "original_stage_D168_pre_ssh", line 17, in <module>
+AssertionError
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=1)

@@ -1,0 +1,300 @@
+{
+  "schema": "worker168_actual_diagnostic_public_selection_v1",
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "raw_source": {
+    "custodian": "Hub original canonical and Main restricted local capture",
+    "hub_file": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-d-once/COLLECT_57256cc071ddbd2a15bec7a0e1158be2d4a3b2464ddd1560c8951f9c61b8d732.json",
+    "bytes": 80234,
+    "sha256": "57256cc071ddbd2a15bec7a0e1158be2d4a3b2464ddd1560c8951f9c61b8d732",
+    "full_readback_equal": true,
+    "private_claim_and_full_process_list_excluded_from_this_selection": true
+  },
+  "states": [
+    {
+      "commit_seq": 6947,
+      "ledger": "tasks.jsonl",
+      "status": "pending",
+      "timestamp": "2026-10-09T22:26:04.951256+00:00"
+    },
+    {
+      "commit_seq": 6949,
+      "ledger": "tasks.jsonl",
+      "status": "claimed",
+      "timestamp": "2026-10-09T22:26:46.320361+00:00"
+    },
+    {
+      "commit_seq": 6949,
+      "ledger": "tasks.jsonl",
+      "status": "running",
+      "timestamp": "2026-10-09T22:26:46.320361+00:00"
+    },
+    {
+      "commit_seq": 6950,
+      "ledger": "results.jsonl",
+      "status": "success",
+      "timestamp": "2026-10-09T22:26:50.675309+00:00"
+    },
+    {
+      "commit_seq": 6950,
+      "ledger": "tasks.jsonl",
+      "status": "completed",
+      "timestamp": "2026-10-09T22:26:50.675470+00:00"
+    }
+  ],
+  "unique_claim_count": 1,
+  "claim_sha256": "4ce75b827b20f008a91e114f5eec8ce58a3dc0977310ff32a26dc4c6996d05e4",
+  "result_id": "result:54267d33fede50ee200ef0ea6ed0e6c588f1fb9d45ce0f67a2ec89aa639273ac",
+  "original_details_hash": "5d942a889a1859dd2fed7de47302446d0634522574cce1f5130d650a0f9c4206",
+  "actual_runtime": {
+    "manifest_identity_hash": "7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951",
+    "package_hash": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+    "runtime_instance_id": "11f7a7f66d294bc2bac50c486f589b2c",
+    "runtime_source_hash": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+    "source_hash": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+    "startup_owner": "task_scheduler_worker_host",
+    "worker_generation": "11f7a7f66d294bc2bac50c486f589b2c",
+    "worker_version": "1.1.23.168"
+  },
+  "attestation_status": "VERIFIED",
+  "installed_material_binding": {
+    "descriptor": {
+      "member": "D_readonly_binding.local-01.json",
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+    },
+    "global_config_ref_used": false,
+    "manifest_identity_hash": "7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951",
+    "network_or_config_write": false,
+    "package_hash": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+    "policy": {
+      "member": "d_drive_storage_policy.readonly.json",
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+    },
+    "release_dir": "C:\\quant-fabric\\workers\\local-01\\work\\worker_releases\\V1.1.23.168",
+    "schema": "original_Worker_D_readonly_package_binding_v1",
+    "source_hash": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+    "verified_read_closure": [
+      "local_worker_client.py",
+      "qf_d_readonly_bootstrap.py",
+      "qf_worker_lifecycle.py",
+      "qf_d_process_observation.py",
+      "qf_d_storage/__init__.py",
+      "qf_d_storage/consumer.py",
+      "qf_d_storage/storage_v2.py",
+      "qf_d_storage/sampler.py",
+      "qf_d_storage/checkpoint.py",
+      "qf_d_storage/shanghai_zone.py",
+      "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl",
+      "D_readonly_binding.local-01.json",
+      "d_drive_storage_policy.readonly.json"
+    ]
+  },
+  "sample": {
+    "allocated_bytes": null,
+    "backup_created": false,
+    "basis": "native_handle_allocation_not_logical_length",
+    "cleanup_bytes": null,
+    "consistency": "requires_original_all_project_writer_fence",
+    "duration_seconds": 0.01600000000325963,
+    "gaps": [
+      {
+        "component_index": 1,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 0,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      },
+      {
+        "component_index": 1,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 1,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      },
+      {
+        "component_index": 1,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 2,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      },
+      {
+        "component_index": 3,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 3,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      },
+      {
+        "component_index": 3,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 5,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      },
+      {
+        "component_index": 1,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 6,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      },
+      {
+        "component_index": 1,
+        "reason": "NtCreateFile:0xc0000034",
+        "root_index": 7,
+        "stage": "ROOT_OPEN",
+        "type": "OSError"
+      }
+    ],
+    "generated_bytes": null,
+    "observed_at": "2026-10-09T22:26:47.664721+00:00",
+    "observed_subset_allocated_bytes": 0,
+    "root_observations": [
+      {
+        "component": "freqtrade",
+        "component_index": 1,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "55270200000033000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+        "root_index": 0,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      },
+      {
+        "component": "freqtrade",
+        "component_index": 1,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "55270200000033000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\freqtrade\\user_data\\data",
+        "root_index": 1,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      },
+      {
+        "component": "freqtrade",
+        "component_index": 1,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "55270200000033000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+        "root_index": 2,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      },
+      {
+        "component": "evidence",
+        "component_index": 3,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "80000000000007000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\workers\\local-01\\evidence",
+        "root_index": 3,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      },
+      {
+        "component": "temp",
+        "component_index": 3,
+        "last_verified_parent": {
+          "file_id": "81000000000006000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "path": "D:\\quant-fabric\\workers\\local-01\\temp",
+        "root_index": 4,
+        "stage": "ROOT_OPEN_COMPLETE",
+        "status": "OPENED"
+      },
+      {
+        "component": "cache",
+        "component_index": 3,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "80000000000007000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\workers\\local-01\\cache",
+        "root_index": 5,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      },
+      {
+        "component": "freqtrade",
+        "component_index": 1,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "55270200000033000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+        "root_index": 6,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      },
+      {
+        "component": "freqtrade",
+        "component_index": 1,
+        "error_type": "OSError",
+        "last_verified_parent": {
+          "file_id": "55270200000033000000000000000000",
+          "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+        },
+        "native_status": "0xc0000034",
+        "path": "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results",
+        "root_index": 7,
+        "stage": "ROOT_OPEN",
+        "status": "OPEN_FAILED_MISSING_STATUS"
+      }
+    ],
+    "sample_id": "d11bdc37ca8c48ac8a881766dfbbc020",
+    "schema": "controlled_D_allocated_sample_candidate_v1",
+    "scope_sha256": "1fcaf47160982fe198d1c6727eeb7765b7e950608707e58f39a29fbda805843c",
+    "started_at": "2026-10-09T22:26:47.657933+00:00",
+    "status": "PARTIAL",
+    "temp_peak_bytes": null,
+    "volume": {
+      "capacity_bytes": 366389227520,
+      "drive_type": 3,
+      "filesystem": "NTFS",
+      "free_bytes": 330474864640,
+      "physical_volume_not_backup": true,
+      "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+    },
+    "volume_delta_is_project_growth": false,
+    "write_bytes": null
+  },
+  "sample_record_count": 1,
+  "business_qualification": {
+    "first_window_status": "FIRST_WINDOW_UNPROVEN",
+    "engine_started": false,
+    "SDK_or_model_construct": false,
+    "coherence_granted": false,
+    "admission_issued": false,
+    "independent_writer_coverage": "UNKNOWN_NOT_PID_ABSENCE"
+  },
+  "diagnostic_timing_seconds": {
+    "pending_to_claim": 41.369105,
+    "claim_to_result": 4.354948
+  },
+  "timing_is_not_research_throughput": true,
+  "reports_array_empty_reason": "Original result is inline canonical details, not a missing external report.",
+  "new_economic_results": 0,
+  "new_Provider_calls": 0,
+  "Freqtrade_switch": false,
+  "interpretation": "Native root/component status is now observable. Seven controlled roots did not open; temp opened. Missing-status is not a proof of project total zero or a valid two-GB growth window. No capacity-shortage claim is supported."
+}

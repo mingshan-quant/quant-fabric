@@ -1,0 +1,8 @@
+test_actual_original_consumer_receipt_prefix (__main__.ConsumerChecks.test_actual_original_consumer_receipt_prefix) ... ok
+test_actual_stager_local_seven_file_prefix_no_ssh (__main__.ConsumerChecks.test_actual_stager_local_seven_file_prefix_no_ssh) ... ok
+test_original_consumer_negative_receipts (__main__.ConsumerChecks.test_original_consumer_negative_receipts) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK

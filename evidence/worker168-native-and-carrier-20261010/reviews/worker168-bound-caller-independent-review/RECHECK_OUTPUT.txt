@@ -1,0 +1,8 @@
+test_exact_commands_records_commits_and_writer_projection (__main__.CanonicalRecheck.test_exact_commands_records_commits_and_writer_projection) ... ok
+test_mutation_negatives_and_no_field_stripping (__main__.CanonicalRecheck.test_mutation_negatives_and_no_field_stripping) ... ok
+test_original_claim_chain_and_activation_identity (__main__.CanonicalRecheck.test_original_claim_chain_and_activation_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+OK

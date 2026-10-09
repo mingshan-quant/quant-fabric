@@ -1,0 +1,20 @@
+test_01_actual_original_receipt_recreates_exact_bound_artifacts (__main__.NarrowTests.test_01_actual_original_receipt_recreates_exact_bound_artifacts) ... ok
+test_02_original_canonical_chain_and_payload_hashes (__main__.NarrowTests.test_02_original_canonical_chain_and_payload_hashes) ... FAIL
+test_03_only_generation_and_provenance_change_original_state_preserved (__main__.NarrowTests.test_03_only_generation_and_provenance_change_original_state_preserved) ... ok
+test_04_bound_identity_stale_and_old_generation_refusal (__main__.NarrowTests.test_04_bound_identity_stale_and_old_generation_refusal) ... ok
+test_05_stager_only_mechanical_source_and_target_migration (__main__.NarrowTests.test_05_stager_only_mechanical_source_and_target_migration) ... ok
+test_06_stager_remote_seven_files_create_only_and_negative_paths (__main__.NarrowTests.test_06_stager_remote_seven_files_create_only_and_negative_paths) ... ok
+
+======================================================================
+FAIL: test_02_original_canonical_chain_and_payload_hashes (__main__.NarrowTests.test_02_original_canonical_chain_and_payload_hashes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker168-bound-caller-independent-review/review.py", line 127, in test_02_original_canonical_chain_and_payload_hashes
+    self.assertTrue(sha(row["payload_json"].encode()) == row["payload_sha256"], "canonical payload hash mismatch")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : canonical payload hash mismatch
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.018s
+
+FAILED (failures=1)

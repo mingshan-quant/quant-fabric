@@ -1,0 +1,23 @@
+test_01_reproducible_exact_two_member_delta (author168.Integration.test_01_reproducible_exact_two_member_delta) ... ok
+test_02_real_package_material_consumer_accepts_new_hash_closure (author168.Integration.test_02_real_package_material_consumer_accepts_new_hash_closure) ... ok
+test_03_package_pin_drift_is_rejected (author168.Integration.test_03_package_pin_drift_is_rejected) ... ok
+test_04_missing_root_location_passes_bootstrap_not_admission (author168.Integration.test_04_missing_root_location_passes_bootstrap_not_admission) ... ok
+test_05_deadline_preserves_unprobed_root_locations (author168.Integration.test_05_deadline_preserves_unprobed_root_locations) ... ok
+test_06_real_submit_payload_retains_roots_and_complete_512KiB_bound (author168.Integration.test_06_real_submit_payload_retains_roots_and_complete_512KiB_bound) ... ok
+test_07_root_observations_cannot_be_silently_dropped_to_fit (author168.Integration.test_07_root_observations_cannot_be_silently_dropped_to_fit) ... ok
+test_08_collector_complete_encoding_preserves_roots_and_fails_over_bound (author168.Integration.test_08_collector_complete_encoding_preserves_roots_and_fails_over_bound) ... ok
+test_09_unknown_generation_and_existing_intent_never_relaunch (author168.Integration.test_09_unknown_generation_and_existing_intent_never_relaunch) ... ok
+test_10_exact_SQL_pending_task_not_prefix_or_result_authority (author168.Integration.test_10_exact_SQL_pending_task_not_prefix_or_result_authority) ... ok
+test_11_exact_params_no_arbitrary_path_and_original_entry_pins (author168.Integration.test_11_exact_params_no_arbitrary_path_and_original_entry_pins) ... ok
+test_12_prior_generation_and_unactivated_receipt_rejected (author168.Integration.test_12_prior_generation_and_unactivated_receipt_rejected) ... ok
+test_13_no_maintenance_intent_returns_before_any_initialization (author168.Integration.test_13_no_maintenance_intent_returns_before_any_initialization) ... ok
+test_18_original_canonical_and_evidence_readers_preserve_root_fields (author168.Integration.test_18_original_canonical_and_evidence_readers_preserve_root_fields) ... ok
+test_14_normal_fixture_CAS_and_idempotent_readback (author168.Publisher.test_14_normal_fixture_CAS_and_idempotent_readback) ... ok
+test_15_interrupted_manifest_swap_recovers_same_transaction (author168.Publisher.test_15_interrupted_manifest_swap_recovers_same_transaction) ... ok
+test_16_named_occupied_or_foreign_preimage_stops_before_intent (author168.Publisher.test_16_named_occupied_or_foreign_preimage_stops_before_intent) ... ok
+test_17_actual_review_missing_or_wrong_scope_refuses (author168.Publisher.test_17_actual_review_missing_or_wrong_scope_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.412s
+
+OK

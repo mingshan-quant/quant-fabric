@@ -1,0 +1,18 @@
+test_after_query_deadline_and_total_budget_fail_closed (original_author_query_tests.QueryTests.test_after_query_deadline_and_total_budget_fail_closed) ... ok
+test_all_status_and_projected_unprojected_are_duplicates (original_author_query_tests.QueryTests.test_all_status_and_projected_unprojected_are_duplicates) ... ok
+test_empty_and_exact_task_semantics_against_original (original_author_query_tests.QueryTests.test_empty_and_exact_task_semantics_against_original) ... ok
+test_fixed_snapshot_excludes_concurrent_append_but_next_read_detects_it (original_author_query_tests.QueryTests.test_fixed_snapshot_excludes_concurrent_append_but_next_read_detects_it) ... ok
+test_keyset_same_commit_many_ordinals_gaps_and_old_negative_keys (original_author_query_tests.QueryTests.test_keyset_same_commit_many_ordinals_gaps_and_old_negative_keys) ... ok
+test_malformed_canonical_payload_stays_error_not_absent (original_author_query_tests.QueryTests.test_malformed_canonical_payload_stays_error_not_absent) ... ok
+test_metadata_queries_do_not_select_payload_and_point_queries_use_index (original_author_query_tests.QueryTests.test_metadata_queries_do_not_select_payload_and_point_queries_use_index) ... ok
+test_no_transaction_or_wrong_index_fails_closed (original_author_query_tests.QueryTests.test_no_transaction_or_wrong_index_fails_closed) ... ok
+test_only_existing_task_changed_and_original_deadline_source_preserved (original_author_query_tests.QueryTests.test_only_existing_task_changed_and_original_deadline_source_preserved) ... ok
+test_original_invoke_error_is_before_intent_or_cli (original_author_query_tests.QueryTests.test_original_invoke_error_is_before_intent_or_cli) ... ok
+test_page_budget_cannot_be_reported_as_absent (original_author_query_tests.QueryTests.test_page_budget_cannot_be_reported_as_absent) ... ok
+test_progress_handler_interrupted_remains_exception (original_author_query_tests.QueryTests.test_progress_handler_interrupted_remains_exception) ... ok
+test_unrelated_huge_malformed_payloads_never_enter_json_function (original_author_query_tests.QueryTests.test_unrelated_huge_malformed_payloads_never_enter_json_function) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.103s
+
+OK

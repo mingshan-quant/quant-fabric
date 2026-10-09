@@ -1,0 +1,68 @@
+{
+  "target_manifest_sha256": "a1cf22671c0c731b3b40d8c7a441af5b6228651f29102eace720fb51efc3c428",
+  "source_unchanged": true,
+  "references": [
+    {
+      "path": "storage-ft-carrier-r1/MANIFEST.json",
+      "bytes": 2910,
+      "sha256": "a1cf22671c0c731b3b40d8c7a441af5b6228651f29102eace720fb51efc3c428"
+    },
+    {
+      "path": "storage-ft-fixed-output-r1/MANIFEST.json",
+      "bytes": 4294,
+      "sha256": "01479a5313500592bcd46a00cddcd67a94e4140427840213d7bd2e9455788b83"
+    },
+    {
+      "path": "storage-dio-artifact-name-r1/MANIFEST.json",
+      "bytes": 1433,
+      "sha256": "54019affd9a1a432e31785c9d4351ca57cae04edbb028756642fe9012f53cf35"
+    },
+    {
+      "path": "storage-managed-sampling-r2/MANIFEST.json",
+      "bytes": 1819,
+      "sha256": "0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c"
+    },
+    {
+      "path": "storage-dio-artifact-name-r1/runtime/qf_research_d_io.py",
+      "bytes": 25171,
+      "sha256": "f5492297358894fa7c795003af124e734c7160e3821325fe3055618dbb22b50d"
+    },
+    {
+      "path": "storage-managed-sampling-r2/runtime/qf_d_storage/managed_sampling.py",
+      "bytes": 8273,
+      "sha256": "42d9fff2497571042bc7a7c6660f53e34c085fd88c66428b7f640e6a00467e36"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/consumer.py",
+      "bytes": 13446,
+      "sha256": "b46202efae178184e5380d7c965bdb8081e175be268edb9efb67b7f7deac0e4d"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/runtime/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789"
+    },
+    {
+      "path": "storage-managed-sampling-candidate/base/local_worker_client.py",
+      "bytes": 683375,
+      "sha256": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d"
+    },
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_programs/fixture-throttle12-parent-improvement/trial.task.json",
+      "bytes": 25326,
+      "sha256": "4d4426b767c04f1e1bfd69fb26f961d87d30b615797a8cabd5b308a352b204bd"
+    },
+    {
+      "path": "research-parent-context-candidate/fixture-package/11_packages/research_artifacts/qf_research_artifact_fixture-throttle12-parent-improvement-trial_v1.json",
+      "bytes": 9980,
+      "sha256": "04e956e2cf5466adf871c46631c63a4a15c59ca390ea426d995d20d5b4b9b728"
+    }
+  ],
+  "dependency_root_adaptation_only": true,
+  "authority_fixtures_not_production": true
+}

@@ -1,0 +1,8 @@
+{
+  "stage": "before_tests_before_receipt",
+  "exception_type": "ValueError",
+  "cause": "The original review snapshot helper requires paths below budget100-continuation; the exact local canonical kernel is a sibling source checkout outside that subtree.",
+  "disposition": "Review-only snapshot helper changed to record absolute paths for this added dependency. Candidate, kernel, private inputs and original test02 failure unchanged.",
+  "tests_run": 0,
+  "consumer_receipt_issued": false
+}

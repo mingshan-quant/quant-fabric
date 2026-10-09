@@ -1,0 +1,34 @@
+{
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-d-once",
+  "files": [
+    {
+      "name": "d_once.py",
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "name": "collect.py",
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "name": "INPUT.json",
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "name": "DEPENDENCIES.json",
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "name": "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "name": "original_profile_once.py",
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "name": "REVIEW.json",
+      "sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e"
+    }
+  ],
+  "task_dispatched": false
+}

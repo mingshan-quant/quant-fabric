@@ -1,0 +1,40 @@
+{
+  "author_replay": {
+    "tests_run": 13,
+    "passed": true,
+    "failures": 0,
+    "errors": 0
+  },
+  "independent": {
+    "tests_run": 7,
+    "passed": true,
+    "failures": 0,
+    "errors": 0
+  },
+  "source_unchanged": true,
+  "audit": [],
+  "sqlite_version": "3.53.4",
+  "network_calls": 0,
+  "dispatch_calls": 0,
+  "evidence": {
+    "main_single_readonly_observation": {
+      "observed_utc": "2026-10-09T22:18:52.772287+00:00",
+      "readonly": true,
+      "fixed_snapshot_floor": 6946,
+      "task_id": "qf-worker168-D-readonly-20261010-001",
+      "existing": false,
+      "state": "RETURNED",
+      "elapsed_seconds": 4.757174742000643,
+      "candidate_sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79",
+      "dispatch_occurred": false
+    },
+    "no_reviewer_Hub_measurement": true,
+    "aggregate_deadline_fixture": {
+      "queries": 10,
+      "each_simulated_seconds": 3.1,
+      "returned_absent": false
+    }
+  },
+  "author_fixture_only_adaptation": "TemporaryDirectory moved from candidate to independent output; retained local SQLite fixtures.",
+  "scope": "Only existing_task query delta; final combined receipt also requires CAS stager review."
+}

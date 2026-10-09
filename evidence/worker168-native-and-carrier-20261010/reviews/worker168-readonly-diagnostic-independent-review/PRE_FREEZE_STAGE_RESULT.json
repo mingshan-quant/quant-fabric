@@ -1,0 +1,55 @@
+{
+  "Hub_calls": 0,
+  "candidate_frozen_manifest_seen": false,
+  "impact": "An incomplete/inconsistent receipt can pass staging preflight; publisher independently rejects it before publication.",
+  "issue": "STAGER_OMITS_TWO_REQUIRED_PUBLISHER_REVIEW_BINDINGS",
+  "missing_checks": [
+    "source_hash",
+    "manifest_identity_hash"
+  ],
+  "native_idle_or_generation_verified_live": false,
+  "network_calls": 0,
+  "not_a_package_or_publisher_verdict": true,
+  "production_writes": 0,
+  "publisher_main_called": false,
+  "read_only_input_snapshot": [
+    {
+      "bytes": 4721,
+      "path": "stage_worker168.py",
+      "sha256": "95a2191f67d4d7b72ef94b20729b83ba2b09baed821e32884490b89924bc0138"
+    },
+    {
+      "bytes": 1625,
+      "path": "worker168-readonly-diagnostic/built/BUILD_RESULT.json",
+      "sha256": "7727fcb2f5fad931e16694476b71fa9d88361195583242e275e119107432fc9f"
+    },
+    {
+      "bytes": 1053,
+      "path": "worker168-readonly-diagnostic/publisher/REVIEW_REQUIREMENTS.NOT_ACCEPTED.json",
+      "sha256": "28234823659f46b301c757713c4344f9237fa6b0951dee7b777854432e67a7b8"
+    },
+    {
+      "bytes": 13099,
+      "path": "worker168-readonly-diagnostic/publisher/publish_worker168.py",
+      "sha256": "f4987d5bd93ab128633321bf07c25fd9e97bfdcc75f54e2ae486d141e9284dc9"
+    }
+  ],
+  "requested_main_delta": "Validate both fields against final frozen source and manifest-identity pins before any transport; test missing and changed values.",
+  "sources_unchanged": true,
+  "stager_main_called": false,
+  "status": "PRE_FREEZE_PARTIAL_REVIEW_NOT_ACCEPTANCE",
+  "tests": [
+    {
+      "case": "both_required_fields_missing",
+      "network_or_staging_attempted": false,
+      "publisher_expected_binding_rejects": true,
+      "stager_preflight_passed": true
+    },
+    {
+      "case": "both_required_fields_wrong",
+      "network_or_staging_attempted": false,
+      "publisher_expected_binding_rejects": true,
+      "stager_preflight_passed": true
+    }
+  ]
+}

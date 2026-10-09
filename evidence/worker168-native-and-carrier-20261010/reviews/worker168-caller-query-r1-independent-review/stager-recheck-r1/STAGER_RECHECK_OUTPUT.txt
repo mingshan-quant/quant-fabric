@@ -1,0 +1,12 @@
+test_01_exact_seven_file_CAS_and_preserved_preimages (original_stage_review.StageChecks.test_01_exact_seven_file_CAS_and_preserved_preimages) ... ok
+test_02_all_eight_prior_attempt_artifacts_refuse_before_backup (original_stage_review.StageChecks.test_02_all_eight_prior_attempt_artifacts_refuse_before_backup) ... ok
+test_03_wrong_preimage_and_busy_original_lock_refuse (original_stage_review.StageChecks.test_03_wrong_preimage_and_busy_original_lock_refuse) ... ok
+test_04_partial_switch_refuses_original_receipt_hash_and_retry (original_stage_review.StageChecks.test_04_partial_switch_refuses_original_receipt_hash_and_retry) ... ok
+test_05_preimage_and_intent_directory_durable_before_first_replace (original_stage_review.StageChecks.test_05_preimage_and_intent_directory_durable_before_first_replace) ... ok
+test_completion_result_directory_synced_before_return (__main__.AddedDurabilityChecks.test_completion_result_directory_synced_before_return) ... ok
+test_directory_fsync_failure_stops_before_any_replace (__main__.AddedDurabilityChecks.test_directory_fsync_failure_stops_before_any_replace) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.059s
+
+OK

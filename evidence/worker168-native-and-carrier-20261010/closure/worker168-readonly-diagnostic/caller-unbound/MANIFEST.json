@@ -1,0 +1,40 @@
+{
+  "schema": "worker168_unknown_generation_caller_v1",
+  "files": [
+    {
+      "path": "DEPENDENCIES.json",
+      "bytes": 1022,
+      "sha256": "1b2ac20f307897f2a4d0ccfaf25217e60330e03819111a5d84f4a101751846c7"
+    },
+    {
+      "path": "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "REPAIR_LINEAGE.json",
+      "bytes": 359,
+      "sha256": "e829d492f313401cd23054816fafbeff2e94d2de7a2789a9b38f4f6d47ebf6e7"
+    },
+    {
+      "path": "collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "d_once.py",
+      "bytes": 13780,
+      "sha256": "d7e2a627dcf58ac273dd8439ec57356916f4b461393ae1d6d26ef1256d96e60a"
+    },
+    {
+      "path": "original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": "fixed_worker168_actual_binding_v1",
+  "status": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
+  "files": [
+    {
+      "path": "BINDING.json",
+      "bytes": 1389,
+      "sha256": "b7e6a7aa085d68ac3721c8300e9794efcba62206cbbdf4a0b340a52400393dbc"
+    },
+    {
+      "path": "DEPENDENCIES.json",
+      "bytes": 1362,
+      "sha256": "d40cb49cc4e76711bcd9f290eb0d431102315638f696601d26cbafbecedd0b70"
+    },
+    {
+      "path": "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "GENERATION_BINDING.patch",
+      "bytes": 1242,
+      "sha256": "f740714b52fdc4bf36388b7e587095ee3f05026ac9e66e29d11225921c2b84e8"
+    },
+    {
+      "path": "INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "REPAIR_LINEAGE.json",
+      "bytes": 359,
+      "sha256": "e829d492f313401cd23054816fafbeff2e94d2de7a2789a9b38f4f6d47ebf6e7"
+    },
+    {
+      "path": "collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "d_once.py",
+      "bytes": 13810,
+      "sha256": "48bcbb1027851bf7a3679ecbca25110af58cd7b1e3d7f641ba35f92a61be88f5"
+    },
+    {
+      "path": "original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    },
+    {
+      "path": "prebinding/DEPENDENCIES.json",
+      "bytes": 1022,
+      "sha256": "1b2ac20f307897f2a4d0ccfaf25217e60330e03819111a5d84f4a101751846c7"
+    },
+    {
+      "path": "prebinding/DIAGNOSTIC_TASK.NOT_ISSUED.json",
+      "bytes": 1140,
+      "sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39"
+    },
+    {
+      "path": "prebinding/INPUT.json",
+      "bytes": 1156,
+      "sha256": "807aa106625e64f47935bda3b8b5a8e3aeb40407b59b1607d556d5fedf98920c"
+    },
+    {
+      "path": "prebinding/MANIFEST.json",
+      "bytes": 1139,
+      "sha256": "aaa4292950e60887fe2feff147a4412fe69bab95b0f88216158108b2807792ec"
+    },
+    {
+      "path": "prebinding/REPAIR_LINEAGE.json",
+      "bytes": 359,
+      "sha256": "e829d492f313401cd23054816fafbeff2e94d2de7a2789a9b38f4f6d47ebf6e7"
+    },
+    {
+      "path": "prebinding/collect.py",
+      "bytes": 4005,
+      "sha256": "b88b3a6b782cdb41c0034b32fb1d32338da450b0998978c0f4083be1f49b9a4f"
+    },
+    {
+      "path": "prebinding/d_once.py",
+      "bytes": 13780,
+      "sha256": "d7e2a627dcf58ac273dd8439ec57356916f4b461393ae1d6d26ef1256d96e60a"
+    },
+    {
+      "path": "prebinding/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    }
+  ]
+}

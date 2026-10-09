@@ -1,0 +1,27 @@
+{
+  "schema": "qf_worker168_preintent_query_failure_v1",
+  "recorded_utc": "2026-10-09T22:16:48Z",
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "review_sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+  "operation": "original d_once.py --mode dryrun",
+  "exit_code": 1,
+  "failure": "sqlite3.OperationalError: interrupted",
+  "source_location": "d_once.py:157 existing_task, invoked at line180 before intent creation",
+  "hub_readback_files": ["REVIEW.json", "INPUT.json", "invocation.lock", "d_once.py", "DIAGNOSTIC_TASK.NOT_ISSUED.json", "collect.py", "DEPENDENCIES.json", "original_profile_once.py"],
+  "dryrun_intent_exists": false,
+  "ingest_intent_exists": false,
+  "dispatch_occurred": false,
+  "canonical_db_written": false,
+  "readonly_diagnostics": [
+    {"query": "unindexed CASE ledger_path THEN json_extract", "elapsed_seconds": 5.094637250003871, "result": "interrupted"},
+    {"query": "count(*) INDEXED BY sqlite_autoindex_outbox_2", "elapsed_seconds": 0.023667089000809938, "rows": 9167},
+    {"query": "commit_seq,ordinal,ledger_path indexed metadata LIMIT128", "elapsed_seconds": 0.06806027301354334, "rows": 128, "task_rows": 79},
+    {"query": "indexed CASE ledger_path THEN json_extract exact task LIMIT1", "elapsed_seconds": 4.512453896983061, "existing": false}
+  ],
+  "interpretation": "One same-task no-prior check timed out before dispatch. An indexed measurement returned absent, but near-deadline timing is not a durability guarantee. Improve bounded access, retain complete history and fail-closed behavior; do not extend timeout or replay an UNKNOWN dispatch.",
+  "diagnostic_setup_error": "First metadata command used literal backslash-n and failed Python parsing before database access; corrected read-only stdin command produced the file/schema evidence above.",
+  "next_source_owner": "Faraday narrow caller-query candidate",
+  "next_independent_reviewer": "Poincare",
+  "Provider_calls": 0,
+  "economic_results": 0
+}

@@ -1,0 +1,111 @@
+{
+  "schema": "worker168_runtime_readonly_independent_check_v1",
+  "verdict": "RUNTIME_CHAIN_CONFIRMED_PUBLIC_SELECTION_FAITHFUL_STORAGE_PARTIAL_NOT_BUDGET_PASS",
+  "reviewer_thread_id": "01a1222b-44fe-71c1-85ec-8bb7784eebb7",
+  "scope": "Local hash-pinned diagnostic, prior activation and selected-public fidelity only; no source or test-suite rerun.",
+  "inputs": {
+    "diagnostic_private": {
+      "name": "WORKER168_DIAGNOSTIC_57256cc071ddbd2a.private.json",
+      "bytes": 80234,
+      "sha256": "57256cc071ddbd2a15bec7a0e1158be2d4a3b2464ddd1560c8951f9c61b8d732"
+    },
+    "activation_private": {
+      "name": "WORKER168_ACTUAL_20261009T220339Z.private.json",
+      "bytes": 54414,
+      "sha256": "8c2583c23a238d3512d13f8a20bb2143fc3f7d8401d1c021d772711bfabf0c84"
+    },
+    "selected_public": {
+      "name": "WORKER168_DIAGNOSTIC_PUBLIC.json",
+      "bytes": 10878,
+      "sha256": "f582bb3ff3338b34af7873d35e1005e0b44edee075667cb0cd3206772426f159"
+    },
+    "public_generator_sha256": "c2e62256033338c0e7a93038a215a9b65c722782b3c5119c670cfb481447029e",
+    "adopted_query_review_sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678"
+  },
+  "identity": {
+    "task_id": "qf-worker168-D-readonly-20261010-001",
+    "generation": "11f7a7f66d294bc2bac50c486f589b2c",
+    "worker_version": "1.1.23.168",
+    "worker_pid": 17588,
+    "package_sha256": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+    "source_sha256": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+    "manifest_identity_hash": "7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951",
+    "original_activation_input_installed_material_and_attestation_match": true,
+    "single_claim_matches_claimed_running_result_completed": true,
+    "raw_claim_exported": false,
+    "result_fence_status": "lease_fence_match",
+    "result_and_completed_identity_hashes_match": true
+  },
+  "canonical_chain": [
+    {"commit_seq": 6947, "ordinal": 0, "ledger": "tasks.jsonl", "status": "pending"},
+    {"commit_seq": 6949, "ordinal": 0, "ledger": "tasks.jsonl", "status": "claimed"},
+    {"commit_seq": 6949, "ordinal": 1, "ledger": "tasks.jsonl", "status": "running"},
+    {"commit_seq": 6950, "ordinal": 0, "ledger": "results.jsonl", "status": "success"},
+    {"commit_seq": 6950, "ordinal": 1, "ledger": "tasks.jsonl", "status": "completed"}
+  ],
+  "integrity": {
+    "private_file_pins_verified": true,
+    "raw_payload_JSON_equals_parsed_payload_rows": 5,
+    "projection_sha256_verified_rows": 5,
+    "declared_record_digests_match_projection_metadata_rows": 5,
+    "preprojection_record_digest_reconstruction": "Not attempted from overwritten projection metadata; no raw-projection versus record-digest conflation.",
+    "single_ingestion_command_and_commit_match": true
+  },
+  "root_observations": {
+    "expected_roots": 8,
+    "observations": 8,
+    "indices_complete_and_unique": true,
+    "paths_match_full_original_scope_in_order": true,
+    "OPEN_FAILED_MISSING_STATUS": 7,
+    "OPENED": 1,
+    "opened_root_index": 4,
+    "opened_root_role": "temp",
+    "failed_error_type": "OSError",
+    "failed_native_status": "0xc0000034",
+    "component_stage_last_verified_parent_fields_preserved": true,
+    "status": "PARTIAL",
+    "allocated_bytes": null,
+    "observed_subset_allocated_bytes": 0,
+    "zero_subset_is_not_project_total_zero": true
+  },
+  "scope_consumer_boundary": {
+    "scope_sha256": "1fcaf47160982fe198d1c6727eeb7765b7e950608707e58f39a29fbda805843c",
+    "scope_matches_exact_package_policy_descriptor_and_consumer_normalization": true,
+    "first_window_status": "FIRST_WINDOW_UNPROVEN",
+    "runtime_byte_status": "OBSERVED_NOT_RUNTIME_ACCEPTANCE",
+    "consistency": "requires_original_all_project_writer_fence",
+    "budget_PASS": false,
+    "two_GB_growth_window_qualified": false,
+    "coherence_granted": false,
+    "admission_issued": false,
+    "engine_started": false,
+    "SDK_or_model_construct": false,
+    "research_authorized": false,
+    "capacity_shortage_proven": false,
+    "future_signature_required_for_this_check": false
+  },
+  "selected_public_fidelity": {
+    "original_generator_readonly_prefix_reproduces_exact_public_bytes": true,
+    "independent_inline_field_comparison_passed": true,
+    "all_eight_root_observations_preserved_exactly": true,
+    "claim_hash_matches_without_raw_claim": true,
+    "raw_claim_and_lease_hash_absent": true,
+    "full_process_list_excluded": true,
+    "records_omission_and_record_count_match_declared_selection": true,
+    "timing_is_not_research_throughput": true,
+    "reports_count": 0,
+    "reports_empty_reason": "The result is preserved in inline canonical details; no external report file was declared or written. Empty reports is not evidence loss.",
+    "Main_Hub_full_readback_assertion": "Preserved source assertion; reviewer verified local pins and selection, not a new Hub readback."
+  },
+  "limits": {
+    "CAS_timestamp_and_dryrun_receipts_not_rechecked": true,
+    "future_runtime_health_or_retry_not_authorized": true,
+    "no_new_signatures_Registry_or_grants": true,
+    "private_originals_not_copied_or_modified": true,
+    "production_or_source_edits": 0,
+    "Hub_or_network_calls": 0,
+    "Provider_calls_by_reviewer": 0,
+    "dispatch_calls_by_reviewer": 0
+  },
+  "inspection_note": "An exploratory package-pin assertion used a mistyped literal. It was corrected from the already-pinned INPUT bundle reference; the exact package bytes and policy/descriptor hashes then matched. This was not a runtime/source discrepancy."
+}

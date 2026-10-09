@@ -1,0 +1,87 @@
+{
+  "status": "IMPLEMENTED_CANDIDATE_PENDING_INDEPENDENT_REVIEW_NOT_ADOPTED",
+  "author_thread_id": "01a11fe6-f320-7201-a0bc-0c8488badc91",
+  "frozen_at": "2026-10-09T21:46:07.451451+00:00",
+  "tests": {
+    "tests_run": 16,
+    "failures": 0,
+    "errors": 0,
+    "passed": true,
+    "engine_runs": 0,
+    "Windows_runs": 0,
+    "Provider_calls": 0,
+    "isolated_launcher_shim_subprocesses": 1,
+    "original_DIO_guard_and_checkpoint_used": true,
+    "claim_owner_and_storage_admission": "EXPLICIT_FIXTURE_NOT_PRODUCTION_QUALIFICATION",
+    "engine_imports": "EXPLICIT_MODULE_SHIMS_NOT_NATIVE_FT",
+    "source_sha256": "2779344152c567449b0ce16e132501ea0d6d103521afaff8133af1ffaf0be758",
+    "launcher_sha256": "66319af1b41174bd7487cc242a5cd574cc0e119d195933a8ed4f958d60cf17ca",
+    "test_sha256": "500aad75d18fdd56d2756d796f3383480629747bd010392c0a2f71a48c2cdd61"
+  },
+  "runtime_and_callsite": [
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_freqtrade_offline_launcher.py",
+      "bytes": 1650,
+      "sha256": "66319af1b41174bd7487cc242a5cd574cc0e119d195933a8ed4f958d60cf17ca"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_ft_fixed_carrier.py",
+      "bytes": 19803,
+      "sha256": "2779344152c567449b0ce16e132501ea0d6d103521afaff8133af1ffaf0be758"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_ft_fixed_export.py",
+      "bytes": 13967,
+      "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+    },
+    {
+      "path": "storage-ft-carrier-r1/PARENT_CALLSITE.patch",
+      "bytes": 1584,
+      "sha256": "1d7f60bee56e1edcc4ca2d94040c3dab65457258621b131a9618e49662716be2"
+    }
+  ],
+  "inherited_manifests_unchanged": [
+    {
+      "path": "storage-ft-fixed-output-r1/MANIFEST.json",
+      "bytes": 4294,
+      "sha256": "01479a5313500592bcd46a00cddcd67a94e4140427840213d7bd2e9455788b83"
+    },
+    {
+      "path": "storage-dio-artifact-name-r1/MANIFEST.json",
+      "bytes": 1433,
+      "sha256": "54019affd9a1a432e31785c9d4351ca57cae04edbb028756642fe9012f53cf35"
+    },
+    {
+      "path": "storage-managed-sampling-r2/MANIFEST.json",
+      "bytes": 1819,
+      "sha256": "0840c4026d77ff95e180b9b547773931041af132c82d95b92414eb22314c261c"
+    }
+  ],
+  "sampler_or_USN_delta": false,
+  "sampling_R2_loaded_in_fixtures": true,
+  "parent_checkpoint": "ORIGINAL_DIO_STARTED_RECORD_ONLY",
+  "new_task_boolean_authority": false,
+  "new_global_ledger": false,
+  "same_task_different_root_reissue": false,
+  "automatic_retry": false,
+  "recovery": "PRESERVE_STARTED_CARRIER_CHILD_MARKER_PENDING_AND_PARTIALS_NO_REFUND",
+  "carrier_max_bytes": 131072,
+  "config_read_max_bytes": 65536,
+  "old_export_group_bytes_unchanged": 34615296,
+  "carrier_group_included_in_old_export_group": false,
+  "whole_task_allocated_bound": null,
+  "actual_task_allocation": null,
+  "Windows_qualification": false,
+  "native_FT_engine_qualification": false,
+  "Provider_calls": 0,
+  "Hub_calls": 0,
+  "production_writes": 0,
+  "source_acceptance": false,
+  "research_grant": false,
+  "admission_allowed": false
+}

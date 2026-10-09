@@ -1,0 +1,10 @@
+{
+  "tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "native_Windows": "NOT_RUN",
+  "production_writes": 0,
+  "Provider_calls": 0,
+  "fixture_only_no_independent_acceptance": true
+}

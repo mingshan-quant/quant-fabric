@@ -1,0 +1,15 @@
+{
+  "tests_run": 7,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "stager_sha256": "b146cdce2e25945e98779c1094808b766ea86871c5f3b1a14b8767868b82f320",
+  "prior_stager_sha256": "8defc1ee66b768c497c891ced0f37bc430c3cc97d389ae3ea8de85746598e602",
+  "candidate_sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79",
+  "old_source_unchanged": true,
+  "stager_unchanged": true,
+  "network_calls": 0,
+  "dispatch_calls": 0,
+  "audit": [],
+  "previous_failure_preserved": true
+}

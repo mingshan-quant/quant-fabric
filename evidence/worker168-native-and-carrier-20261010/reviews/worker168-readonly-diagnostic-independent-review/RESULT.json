@@ -1,0 +1,42 @@
+{
+  "verdict": "QUALIFIED_FIXED_WORKER168_D_READONLY_DIAGNOSTIC",
+  "blocking_findings": [],
+  "actual_review_sha256": "c4809b0f69251ff7edb2f84780e423bc16dc0a38a7f37b7b2ca0f87e64c1e9ab",
+  "publisher_consumer_verified": true,
+  "stager_consumer_verified": true,
+  "tests": {
+    "author": {
+      "tests_run": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true
+    },
+    "main_stager": {
+      "tests_run": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true
+    },
+    "independent": {
+      "tests_run": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true
+    },
+    "audit": {
+      "external_attempts": [],
+      "outside_write_attempts": []
+    },
+    "sources_unchanged": true,
+    "real_publication": false,
+    "actual_generation_bound": false,
+    "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]"
+  },
+  "real_generation_bound": false,
+  "final_caller_review_issued": false,
+  "previous_pre_freeze_gap": "CLOSED_BY_MAIN_FIX_AND_RETAINED_NEGATIVES",
+  "actual_native_or_production_operations": 0
+}

@@ -1,0 +1,68 @@
+{
+  "status": "PLAN_ONLY_NOT_STAGED_NOT_PUBLISHED",
+  "create_only": true,
+  "files_available_now": [
+    {
+      "source": "publisher/publish_worker168.py",
+      "bytes": 13099,
+      "sha256": "f4987d5bd93ab128633321bf07c25fd9e97bfdcc75f54e2ae486d141e9284dc9",
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publisher/publish_worker168.py"
+    },
+    {
+      "source": "publisher/binding-delta-MANIFEST.json",
+      "bytes": 1691,
+      "sha256": "40033af3bb5e1c3307d3b0cb7f2ef66868c9e2b9701e1c36244fa3255040dcfa",
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publisher/binding-delta-MANIFEST.json"
+    },
+    {
+      "source": "publisher/review/source-results.json",
+      "bytes": 1802,
+      "sha256": "2f6996062c870a223b5b49d3032dfa9fa31238b409935ea9418d12bf89fe409f",
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publisher/review/source-results.json"
+    },
+    {
+      "source": "built/prepared/local-worker-client_windows_v1.1.23.168.zip",
+      "bytes": 1762852,
+      "sha256": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publisher/local-worker-client_windows_v1.1.23.168.zip"
+    },
+    {
+      "source": "built/prepared/local-worker-client_windows_v1.1.23.168_manifest.json",
+      "bytes": 103710,
+      "sha256": "201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61",
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publisher/local-worker-client_windows_v1.1.23.168_manifest.json"
+    }
+  ],
+  "actual_publisher_review_not_created_here": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-publisher/review/results.json",
+  "caller_bound_destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-d-once",
+  "caller_files_after_actual_activation": [
+    "d_once.py",
+    "collect.py",
+    "INPUT.json",
+    "DEPENDENCIES.json",
+    "DIAGNOSTIC_TASK.NOT_ISSUED.json",
+    "original_profile_once.py"
+  ],
+  "actual_caller_review_not_created_here": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-d-once/REVIEW.json",
+  "helper": "bind_activation.py",
+  "generation": null,
+  "original_readonly_dependencies": {
+    "original_entry_pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "common_sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb",
+    "original_profile_sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "original_collector_sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+    "original_dispatch_gate_sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+    "frozen_seed_sha256": "d3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39",
+    "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+    "no_new_grant": true,
+    "fixed_generation": null,
+    "readiness": "NOT_READY_GENERATION"
+  },
+  "no_production_command_executed": true,
+  "no_canonical_version_occupancy_claim": true
+}

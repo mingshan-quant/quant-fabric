@@ -1,0 +1,85 @@
+--- fixed167/CALLER.patch
++++ candidate168/CALLER.patch
+@@ -1,4 +1,4 @@
+-"""Fixed167 D-only observation intake. Main runs on Hub after independent review.
++"""Fixed168 D-only observation intake. Main runs on Hub after independent review.
+ 
+ No dispatch on import. Reuses pinned original bootstrap, owner/scope, CLI,
+ response validator and bounded canonical/evidence reader; no scheduler or SDK.
+@@ -19,22 +19,22 @@
+ 
+ sys.dont_write_bytecode = True
+ ROOT = Path('/opt/quant-fabric')
+-BASE = ROOT / '04_reports/governance-receiving-20261009-r1/budget100-20261009/worker167-d-once'
++BASE = ROOT / '04_reports/governance-receiving-20261009-r1/budget100-20261009/worker168-d-once'
+ OLD = ROOT / '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate'
+-TASK = 'qf-worker167-D-readonly-20261010-001'
+-SOURCE = 'codex-worker167-D-readonly-20261010'
++TASK = 'qf-worker168-D-readonly-20261010-001'
++SOURCE = 'codex-worker168-D-readonly-20261010'
+ INPUT = 'INPUT.json'
+-VERSION = '1.1.23.167'
+-GENERATION = '99fd948a049b48cebb61a52ed9ddf344'
+-PACKAGE = '2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34'
+-WORKER_SOURCE = '5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d'
+-MANIFEST_RAW = 'b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec'
+-MANIFEST_ID = '2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96'
++VERSION = '1.1.23.168'
++GENERATION = None
++PACKAGE = '4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be'
++WORKER_SOURCE = '490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f'
++MANIFEST_RAW = '201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61'
++MANIFEST_ID = '7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951'
+ COMMON_SHA = '4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb'
+ PROFILE_SHA = 'bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995'
+ COLLECTOR_SHA = '1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549'
+ GATE_SHA = 'e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87'
+-SEED_SHA = '68681806f3726f5e891b0fce74a23c1df049f4af63a2b4422d2cba0e5a69c18d'
++SEED_SHA = 'd3bdedb628da6fd9b654c4a5a87a3e685e555933dcbfde191aaf1ff1bc90ad39'
+ BUILDER = '019e40ff-ce83-7791-9a83-5768cfa08586'
+ sha = lambda raw: hashlib.sha256(raw).hexdigest()
+ encode = lambda value: (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode()
+@@ -50,14 +50,14 @@
+     # the changed caller hash. No environment/CLI generation override exists.
+     need(isinstance(GENERATION, str) and len(GENERATION) == 32
+          and all(ch in '0123456789abcdef' for ch in GENERATION)
+-         and GENERATION not in {'6394497aa9ea43a284bc9cf375392ead', 'ecc31737e15047e3b30515d6ea3a8657'},
++         and GENERATION not in {'99fd948a049b48cebb61a52ed9ddf344', '6394497aa9ea43a284bc9cf375392ead', 'ecc31737e15047e3b30515d6ea3a8657'},
+          'NOT_READY_GENERATION')
+ 
+ 
+ def original_common():
+     path = OLD / 'maintenance010_common.py'
+     need(sha(path.read_bytes()) == COMMON_SHA, 'original_common_identity')
+-    spec = importlib.util.spec_from_file_location('d167_original_common', path)
++    spec = importlib.util.spec_from_file_location('d168_original_common', path)
+     common = importlib.util.module_from_spec(spec)
+     spec.loader.exec_module(common)
+     common.TASK = TASK  # Process-local reader selector, never edit original010.
+@@ -94,7 +94,7 @@
+     when = datetime.fromisoformat(str(stamp).replace('Z', '+00:00'))
+     need(when.tzinfo is not None and 0 <= (now-when).total_seconds() < 120, 'worker_not_fresh')
+     need(node.get('worker_version') == VERSION and node.get('package_hash') == PACKAGE
+-         and node.get('runtime_source_hash') == WORKER_SOURCE, 'worker167_identity')
++         and node.get('runtime_source_hash') == WORKER_SOURCE, 'worker168_identity')
+     if require_manifest:
+         need(node.get('manifest_identity_hash') == MANIFEST_ID, 'worker_manifest_identity')
+     need(node.get('runtime_instance_id') == GENERATION
+@@ -131,7 +131,7 @@
+     need(when.tzinfo is not None and 0 <= (datetime.now(timezone.utc)-when).total_seconds() < 300,
+          'durable_not_fresh')
+     gate_path = ROOT/'10_scripts/worker_dispatch_gate.py'
+-    gate = types.ModuleType('original_worker167_gate')
++    gate = types.ModuleType('original_worker168_gate')
+     gate.__file__ = str(gate_path)
+     exec(compile(common.pinned(gate_path, GATE_SHA), str(gate_path), 'exec'), gate.__dict__)
+     decision = gate.evaluate_worker_dispatch('local-01', required_version=VERSION,
+@@ -213,7 +213,7 @@
+ def validate_material(common, review_sha):
+     require_generation()
+     review = json.loads(common.pinned(BASE/'REVIEW.json', review_sha))
+-    need(review.get('verdict') == 'QUALIFIED_EXACT_WORKER167_D_READONLY_ONCE'
++    need(review.get('verdict') == 'QUALIFIED_EXACT_WORKER168_D_READONLY_ONCE'
+          and review.get('task_id') == TASK and review.get('blocking_findings') == [], 'independent_review_required')
+     need(isinstance(review.get('reviewer_thread_id'), str)
+          and review['reviewer_thread_id'] not in ('', BUILDER), 'independent_reviewer_required')

@@ -1,0 +1,12 @@
+test_01_exact_function_delta_five_files_and_live_measurement_binding (__main__.IndependentQuery.test_01_exact_function_delta_five_files_and_live_measurement_binding) ... ok
+test_02_page_boundary_old_negative_keys_and_unprojected_duplicate (__main__.IndependentQuery.test_02_page_boundary_old_negative_keys_and_unprojected_duplicate) ... ok
+test_03_unknown_history_tail_and_exact_full_budget_fail_closed (__main__.IndependentQuery.test_03_unknown_history_tail_and_exact_full_budget_fail_closed) ... ok
+test_04_total_deadline_bounds_many_individually_fast_pages (__main__.IndependentQuery.test_04_total_deadline_bounds_many_individually_fast_pages) ... ok
+test_05_late_canonical_malformed_data_not_absence (__main__.IndependentQuery.test_05_late_canonical_malformed_data_not_absence) ... ok
+test_06_metadata_readonly_and_connection_fail_closed_after_result (__main__.IndependentQuery.test_06_metadata_readonly_and_connection_fail_closed_after_result) ... ok
+test_07_original_invoke_timeout_closes_connection_without_intent (__main__.IndependentQuery.test_07_original_invoke_timeout_closes_connection_without_intent) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.128s
+
+OK

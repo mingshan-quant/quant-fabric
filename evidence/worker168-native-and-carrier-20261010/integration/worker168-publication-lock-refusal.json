@@ -1,0 +1,9 @@
+{
+  "event": "initial_publication_attempt_refused_at_original_control_lock",
+  "error": "BlockingIOError: [Errno 11] Resource temporarily unavailable",
+  "source_location": "publish_worker168.py:139 fcntl.flock(cycle_lock, LOCK_EX | LOCK_NB)",
+  "receipt_and_canonical_code_not_reached": true,
+  "retry_authorized_by_this_record": false,
+  "next_action": "Observe original lock holder and transaction state, retain existing healthy cycle; continue only after original lock becomes available and preimage/fresh/CAS still match.",
+  "followup_activation_read": "Attempted too early; collector cannot establish activation without publication.json. No new task or publication retry performed."
+}

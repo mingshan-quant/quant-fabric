@@ -1,0 +1,89 @@
+--- fixed167/publish_worker167.py
++++ candidate168/publish_worker168.py
+@@ -1,4 +1,4 @@
+-"""Publish fixed167 explicit fixed-D-temp lifecycle maintenance only, via the original two locks."""
++"""Publish fixed168 native D root readonly diagnostic only, via the original two locks."""
+ import argparse
+ from datetime import datetime, timezone
+ import fcntl
+@@ -13,19 +13,19 @@
+ BASE = Path(__file__).resolve().parent
+ PACKAGES = Path("/opt/quant-fabric/11_packages")
+ STATE = Path("/opt/quant-fabric/14_ledgers/latest_node_state.json")
+-# Preserve the actual original166 lock even when this candidate is staged deeper.
++# Preserve the actual original167 lock even when this candidate is staged deeper.
+ PUBLICATION_LOCK = Path("/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/"
+                         "g1g2-ascent-20260926/factory-governance-sop219-20261009/worker-publication.lock")
+ CONTROL_LOCK = Path("/run/lock/quant-fabric-canonical-control-cycle.lock")
+-NEW_ZIP = '2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34'
+-NEW_MANIFEST = 'b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec'
+-NEW_SOURCE = '5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d'
+-NEW_MANIFEST_IDENTITY = '2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96'
+-BINDING_DELTA_MANIFEST = 'e8c28c48f696c48c7934892a4da467a42bbb9abd3203917d2da2fcbed95172e4'
+-OLD_ZIP = '14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e'
+-OLD_MANIFEST = 'b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96'
+-OLD_SOURCE = '418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5'
+-SCOPE = 'fixed_D_temp_lifecycle_maintenance_only'
++NEW_ZIP = '4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be'
++NEW_MANIFEST = '201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61'
++NEW_SOURCE = '490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f'
++NEW_MANIFEST_IDENTITY = '7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951'
++BINDING_DELTA_MANIFEST = '40033af3bb5e1c3307d3b0cb7f2ef66868c9e2b9701e1c36244fa3255040dcfa'
++OLD_ZIP = '2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34'
++OLD_MANIFEST = 'b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec'
++OLD_SOURCE = '5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d'
++SCOPE = 'native_D_root_readonly_diagnostic_only'
+ FINAL = "PUBLISHED_PENDING_NATIVE_ACTIVATION"
+ PHASES = {"PREPARED", "NAMED_LINK_INTENT", "NAMED_STAGED", "ZIP_SWAP_INTENT",
+           "MANIFEST_SWAP_INTENT", FINAL}
+@@ -70,11 +70,11 @@
+     state = json.loads(plain(STATE).read_bytes())["workers"]["local-01"]
+     stamp = datetime.fromisoformat(state["timestamp"].replace("Z", "+00:00"))
+     age = (datetime.now(timezone.utc) - stamp).total_seconds()
+-    need(0 <= age < 120 and state["worker_version"] == "1.1.23.166"
++    need(0 <= age < 120 and state["worker_version"] == "1.1.23.167"
+          and not state.get("current_task") and not state.get("current_claim_id"),
+-         "worker_not_fresh_idle166")
++         "worker_not_fresh_idle167")
+     need(state["runtime_source_hash"] == OLD_SOURCE and state.get("package_hash") == OLD_ZIP
+-         and state["startup_owner"] == "task_scheduler_worker_host", "worker166_identity_mismatch")
++         and state["startup_owner"] == "task_scheduler_worker_host", "worker167_identity_mismatch")
+     generation = state.get("runtime_instance_id")
+     need(isinstance(generation, str) and generation, "generation_missing")
+     need(not state.get("worker_generation") or state["worker_generation"] == generation,
+@@ -105,12 +105,12 @@
+     need(sha(path) == review_sha256, "review_identity_mismatch")
+     review = json.loads(path.read_bytes())
+     expected = {
+-        "verdict": "QUALIFIED_FIXED_WORKER_D_TEMP_LIFECYCLE_MAINTENANCE",
++        "verdict": "QUALIFIED_FIXED_WORKER168_D_READONLY_DIAGNOSTIC",
+         "scope": SCOPE, "package_sha256": NEW_ZIP, "manifest_sha256": NEW_MANIFEST,
+         "source_hash": NEW_SOURCE, "manifest_identity_hash": NEW_MANIFEST_IDENTITY,
+         "binding_delta_manifest_sha256": BINDING_DELTA_MANIFEST,
+         "publisher_sha256": sha(plain(Path(__file__).resolve())),
+-        "maintenance_lifecycle_only": True, "formal_research_activation_authorized": False,
++        "readonly_diagnostic_only": True, "formal_research_activation_authorized": False,
+         "model_execution_authorized": False, "freqtrade_switch_authorized": False,
+         "source_scope_qualified": True, "package_binding_qualified": True, "publisher_scope_qualified": True, "blocking_findings": [],
+         "Hermes_signature": False, "Registry_signature": False, "resource_grant": False,
+@@ -140,14 +140,14 @@
+         receipt = BASE / "publication.json"
+         current_zip = plain(PACKAGES / "local-worker-client_windows_v1.zip")
+         current_manifest = plain(PACKAGES / "local-worker-client_windows_v1_manifest.json")
+-        new_zip = plain(BASE / "local-worker-client_windows_v1.1.23.167.zip")
+-        new_manifest = plain(BASE / "local-worker-client_windows_v1.1.23.167_manifest.json")
++        new_zip = plain(BASE / "local-worker-client_windows_v1.1.23.168.zip")
++        new_manifest = plain(BASE / "local-worker-client_windows_v1.1.23.168_manifest.json")
+         need(sha(new_zip) == NEW_ZIP and sha(new_manifest) == NEW_MANIFEST, "fixed_candidate_drift")
+         named = PACKAGES / new_zip.name
+-        named_stage = PACKAGES / (new_zip.name + ".qf167-r1-next")
+-        staged_zip = PACKAGES / "local-worker-client_windows_v1.zip.qf167-r1-next"
+-        staged_manifest = PACKAGES / "local-worker-client_windows_v1_manifest.json.qf167-r1-next"
+-        pre_zip, pre_manifest = BASE / "worker166-preimage.zip", BASE / "worker166-preimage-manifest.json"
++        named_stage = PACKAGES / (new_zip.name + ".qf168-r1-next")
++        staged_zip = PACKAGES / "local-worker-client_windows_v1.zip.qf168-r1-next"
++        staged_manifest = PACKAGES / "local-worker-client_windows_v1_manifest.json.qf168-r1-next"
++        pre_zip, pre_manifest = BASE / "worker167-preimage.zip", BASE / "worker167-preimage-manifest.json"
+         immutable = {**binding, "package_sha256": NEW_ZIP, "manifest_sha256": NEW_MANIFEST,
+             "source_hash": NEW_SOURCE, "manifest_identity_hash": NEW_MANIFEST_IDENTITY,
+             "preimage_package_sha256": OLD_ZIP, "preimage_manifest_sha256": OLD_MANIFEST,

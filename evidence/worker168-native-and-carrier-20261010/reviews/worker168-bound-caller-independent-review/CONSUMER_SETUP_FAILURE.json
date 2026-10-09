@@ -1,0 +1,8 @@
+{
+  "stage": "before_tests_before_receipt",
+  "exception_type": "AssertionError",
+  "cause": "Review harness used an incorrect hard-coded source line number to identify the final live-material pin loop.",
+  "disposition": "Use structural AST validation of the exact final path/digest loop instead. Original caller source unchanged.",
+  "tests_run": 0,
+  "consumer_receipt_issued": false
+}

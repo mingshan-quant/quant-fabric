@@ -1,0 +1,85 @@
+{
+  "schema": "local_candidate_freeze_v1",
+  "scope": "fixed_BTC_1h_FT2026_8_original_DIO_parent_child_carrier",
+  "files": [
+    {
+      "path": "storage-ft-carrier-r1/BUILD_REFERENCES.json",
+      "bytes": 1383,
+      "sha256": "b98709eae69e51ee60543b3e50fc7fb3c78581f9c339fc21a40f4670e4c47a08"
+    },
+    {
+      "path": "storage-ft-carrier-r1/PARENT_CALLSITE.patch",
+      "bytes": 1584,
+      "sha256": "1d7f60bee56e1edcc4ca2d94040c3dab65457258621b131a9618e49662716be2"
+    },
+    {
+      "path": "storage-ft-carrier-r1/RESULT.json",
+      "bytes": 3254,
+      "sha256": "8664860d6c6cbab7105e43c6f70ba470ea52727989d1bc74c013575536ef35dc"
+    },
+    {
+      "path": "storage-ft-carrier-r1/RETURN_TO_MAIN.md",
+      "bytes": 6196,
+      "sha256": "d0155a38ffae9cf18faabb61436fa07d50a2aebf4f1829e0a265e2339d51558e"
+    },
+    {
+      "path": "storage-ft-carrier-r1/SOURCE_LOADING.md",
+      "bytes": 2776,
+      "sha256": "67efba9da76c265e56be5bc51258043b13a1412565a51f7f74f10bbbbca39dbf"
+    },
+    {
+      "path": "storage-ft-carrier-r1/TEST_OUTPUT.txt",
+      "bytes": 2449,
+      "sha256": "c4980b0ae5c754412dbd5d71c845c95ef5531ddbe26373f45ed94707d0d150a4"
+    },
+    {
+      "path": "storage-ft-carrier-r1/TEST_RESULT.json",
+      "bytes": 638,
+      "sha256": "11e12d6804d2c3170909a8216411253ef33036a968169798b9f3be0be80afa05"
+    },
+    {
+      "path": "storage-ft-carrier-r1/build_overlay.py",
+      "bytes": 3346,
+      "sha256": "176e372c8abbf9cabb8a2706f6e5f93134f503719ced7181e2404adb20a2f2f7"
+    },
+    {
+      "path": "storage-ft-carrier-r1/freeze.py",
+      "bytes": 4096,
+      "sha256": "a62f2c3d28391eee6dbddc0b021124d8afa580d495b8f167151c6cd5a8c15230"
+    },
+    {
+      "path": "storage-ft-carrier-r1/run_tests.py",
+      "bytes": 1690,
+      "sha256": "356d3fad84e6a49c1f97b8c1640abf3c669c3b8c9e7a14a1159d4b620d62eef1"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_freqtrade_offline_launcher.py",
+      "bytes": 1650,
+      "sha256": "66319af1b41174bd7487cc242a5cd574cc0e119d195933a8ed4f958d60cf17ca"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_ft_fixed_carrier.py",
+      "bytes": 19803,
+      "sha256": "2779344152c567449b0ce16e132501ea0d6d103521afaff8133af1ffaf0be758"
+    },
+    {
+      "path": "storage-ft-carrier-r1/runtime/qf_ft_fixed_export.py",
+      "bytes": 13967,
+      "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+    },
+    {
+      "path": "storage-ft-carrier-r1/test_carrier.py",
+      "bytes": 20658,
+      "sha256": "500aad75d18fdd56d2756d796f3383480629747bd010392c0a2f71a48c2cdd61"
+    }
+  ],
+  "file_count": 15,
+  "total_bytes": 94186,
+  "manifest_self_excluded": true,
+  "deployment_authorized": false
+}

@@ -1,0 +1,8 @@
+test_exact_Main_stage_prefix_constructs_seven_hash_bound_rows (__main__.ReceiptChecks.test_exact_Main_stage_prefix_constructs_seven_hash_bound_rows) ... ok
+test_exact_candidate_consumes_prospective_receipt (__main__.ReceiptChecks.test_exact_candidate_consumes_prospective_receipt) ... ok
+test_old_receipt_and_wrong_task_rejected (__main__.ReceiptChecks.test_old_receipt_and_wrong_task_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK

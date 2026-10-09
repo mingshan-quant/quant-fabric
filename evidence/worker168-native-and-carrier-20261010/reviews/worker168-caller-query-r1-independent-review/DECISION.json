@@ -1,0 +1,23 @@
+{
+  "verdict": "QUALIFIED_EXACT_WORKER168_D_READONLY_ONCE",
+  "blocking_findings": [],
+  "closed_findings": [
+    "STAGER_P2"
+  ],
+  "review_sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678",
+  "consumer_review_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/worker168-caller-query-r1/REVIEW.json",
+  "candidate_sha256": "c5452e290d20e7249cd5087871ee6b0f80f2a90aea69ff73b1b988ecbbd40c79",
+  "stager_sha256": "b146cdce2e25945e98779c1094808b766ea86871c5f3b1a14b8767868b82f320",
+  "candidate_manifest_sha256": "c858b524fc5cd983f70a418d1d72fa9a49b9e396e49e487b778af9cb30fdeb0a",
+  "tests": {
+    "author_query_replay": 13,
+    "independent_query": 7,
+    "repaired_stager": 7,
+    "consumer_receipt": 3
+  },
+  "sources_unchanged": true,
+  "old_review_preserved": true,
+  "network_calls": 0,
+  "dispatch_calls": 0,
+  "audit": []
+}

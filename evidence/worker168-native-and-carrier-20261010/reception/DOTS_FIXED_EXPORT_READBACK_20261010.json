@@ -1,0 +1,46 @@
+{
+  "observed_utc": "2026-10-09T21:40:30.182Z",
+  "source": "original Dots visible DOM",
+  "articles": [
+    {
+      "attributes": [
+        [
+          "class",
+          "message-row grouped-previous grouped-next "
+        ],
+        [
+          "data-message-id",
+          "682111bc7b188199bb4a4ea7e7c79474~682111bc7b188199bb4a4ea7e7c79474~CalpicoMessage~Sentinel_b52e06a6303081919ebe18459176b510"
+        ]
+      ],
+      "text": "原两条任务已更新并核对成功，身份、频率、启用状态和时区保持原样。\n\n已读回本次01及固定Git回证，接续点已纳入Worker167、第四次LENGTH/final0、累计风险8.847360元／实付UNKNOWN，以及04:35出现的原R3 Git树审批。R3/R8发布仍等原任务实际回证，Main已提出的审批请求不重复发送"
+    },
+    {
+      "attributes": [
+        [
+          "class",
+          "message-row grouped-previous "
+        ],
+        [
+          "data-message-id",
+          "682111bc7b188199bb4a4ea7e7c79474~682111bc7b188199bb4a4ea7e7c79474~CalpicoMessage~Sentinel_ab6de918bf8481918b44a5fa9e5ad87b"
+        ]
+      ],
+      "text": "已核原支持记录：Case16528972存在，但未找到本次R9下载故障已提交的接收凭据；更晚记录还明确保留了原支持页读取被拦、补件未送达的事实。\n\n当前缺的是可用的原支持会话入口，以及平台对原Git请求终态／构件下载失败的处理回证。本轮没有重开工单或代发布；R9继续保留为本地冻结、尚未实际接收"
+    },
+    {
+      "attributes": [
+        [
+          "class",
+          "message-row grouped-previous "
+        ],
+        [
+          "data-message-id",
+          "682111bc7b188199bb4a4ea7e7c79474~682111bc7b188199bb4a4ea7e7c79474~CalpicoMessage~Sentinel_0c9cbf8841588191bfe4300156fd8bc6"
+        ]
+      ],
+      "text": "新01已全文读回，原两条任务已更新并核对，身份和频率保持不变。\n\n下一消费者已明确：Main补真实parent→child领取载体；Cloud保留R9实现与原交付。五文件导出仅记源码工程通过，comment13仅记Main报告的接收回证，均未升为Windows采用或研究执行"
+    }
+  ],
+  "not_vendor_receipt": true
+}

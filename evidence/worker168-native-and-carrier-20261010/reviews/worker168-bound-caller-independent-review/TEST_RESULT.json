@@ -1,0 +1,16 @@
+{
+  "tests_run": 6,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 0,
+  "passed": false,
+  "audit": {
+    "external_attempts": [],
+    "outside_write_attempts": []
+  },
+  "sources_unchanged": true,
+  "private_raw_copied": false,
+  "network_calls": 0,
+  "task_calls": 0,
+  "historical_snapshot_not_live_idle": true
+}

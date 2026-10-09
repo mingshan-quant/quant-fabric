@@ -1,0 +1,8 @@
+{
+  "preserved_output": "CONSUMER_OUTPUT.txt",
+  "observed_result": "2 passed, 1 failed before receipt issuance",
+  "cause": "Prospective receipt test supplied REVIEW.json bytes in memory, but did not supply the corresponding prospective is_file state. The original stager correctly refused a missing REVIEW.json.",
+  "correction": "Supply only the prospective review file existence for the pre-issuance local fixture; verify the actual on-disk file with the untouched original stage prefix after issuance. All six source files use real filesystem checks throughout.",
+  "candidate_changed": false,
+  "consumer_receipt_issued_on_failure": false
+}

@@ -1,0 +1,10 @@
+{
+  "sources_unchanged": true,
+  "old_local_receipt_unchanged": true,
+  "consumer_review_sha256": "6a4f8c9344130fa916d4e564224b206f8b5563c5353a83a59174d78b23ef1678",
+  "repaired_stager_sha256": "b146cdce2e25945e98779c1094808b766ea86871c5f3b1a14b8767868b82f320",
+  "original_failure_retained": true,
+  "final_blocking_findings": [],
+  "network_calls": 0,
+  "dispatch_calls": 0
+}

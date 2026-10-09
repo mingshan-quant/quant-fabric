@@ -1,0 +1,33 @@
+--- fixed167/COLLECTOR.patch
++++ candidate168/COLLECTOR.patch
+@@ -46,12 +46,20 @@
+     finally:
+         db.close()
+     reports = readers['evidence'](rows)
+-    return {'schema': 'qf_worker167_D_once_readonly_collect_v1', 'task_id': d.TASK,
++    return {'schema': 'qf_worker168_D_once_readonly_collect_v1', 'task_id': d.TASK,
+         'observed_utc': common.utc(), 'intent_sha256': intent_sha, 'canonical_floor': floor,
+         'canonical_ceiling': end, 'rows': rows, 'reports': reports, 'ingestions': ingestions,
+         'reconciliation': 'EXACT_INGEST_FOUND' if ingestions else 'NOT_FOUND_NOT_PROOF_OF_NO_EFFECT',
+         'read_only': True, 'new_tasks': 0, 'Provider_calls': 0, 'no_redispatch_authorized': True,
+         'diagnostic_success_is_not_2GB_window_qualification': True}
++
++
++MAX_COMPLETE_CAPTURE_BYTES = 32 * 1024 * 1024
++
++def encode_complete(value):
++    raw = d.encode(value)
++    d.need(len(raw) <= MAX_COMPLETE_CAPTURE_BYTES, 'complete_capture_bound_no_field_truncation')
++    return raw
+ 
+ 
+ def main():
+@@ -63,7 +71,7 @@
+     d.need(Path(__file__).resolve().parent == d.BASE, 'fixed_hub_location_required')
+     common = d.original_common()
+     value = collect(common, args.intent_sha256, args.reconcile_unknown)
+-    raw = d.encode(value)
++    raw = encode_complete(value)
+     target = d.BASE/('COLLECT_'+d.sha(raw)+'.json')
+     common.exclusive(target, raw)
+     print(json.dumps({'file': str(target), 'sha256': d.sha(raw), 'rows': len(value['rows']),

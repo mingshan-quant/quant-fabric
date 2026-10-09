@@ -1,0 +1,100 @@
+{
+  "observed_utc": "2026-10-09T22:03:39.058299+00:00",
+  "source_private_sha256": "8c2583c23a238d3512d13f8a20bb2143fc3f7d8401d1c021d772711bfabf0c84",
+  "source_private_name": "WORKER168_ACTUAL_20261009T220339Z.private.json",
+  "publication_sha256": "124645041c1b0b88ead6ec65e72ac99aba8ec5d6cfea03831ddbebc9092d1411",
+  "worker": {
+    "timestamp": "2026-10-09T22:02:57.075500+00:00",
+    "worker_version": "1.1.23.168",
+    "package_hash": "4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be",
+    "runtime_source_hash": "490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f",
+    "manifest_identity_hash": "7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951",
+    "runtime_instance_id": "11f7a7f66d294bc2bac50c486f589b2c",
+    "worker_generation": "11f7a7f66d294bc2bac50c486f589b2c",
+    "runtime_pid": 17588,
+    "process_started_at": "2026-10-09T22:02:50.773985+00:00",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "canonical_authoritative": true,
+    "identity_conflict": false
+  },
+  "canonical": [
+    {
+      "commit_seq": 6923,
+      "ledger": "tasks.jsonl",
+      "task_id": "worker-self-update-local-01-001-147",
+      "event": "task_created",
+      "status": "pending",
+      "activation_state": null,
+      "payload_sha256": "d503e90d7de12d14be745cd25e7d9824545f3fcd3300ae8ddf11fb739e3995fc"
+    },
+    {
+      "commit_seq": 6924,
+      "ledger": "tasks.jsonl",
+      "task_id": "worker-self-update-local-01-001-147",
+      "event": "task_lifecycle",
+      "status": "claimed",
+      "activation_state": null,
+      "payload_sha256": "465e4ed4b4bfc07ce1a58b00eae979b1638ab359b96d428a6bbe9049a399a4ea"
+    },
+    {
+      "commit_seq": 6924,
+      "ledger": "tasks.jsonl",
+      "task_id": "worker-self-update-local-01-001-147",
+      "event": "task_lifecycle",
+      "status": "running",
+      "activation_state": null,
+      "payload_sha256": "994443041311914ca46e4d077d233753054f1e528f1be022a65c08031148b664"
+    },
+    {
+      "commit_seq": 6926,
+      "ledger": "results.jsonl",
+      "task_id": "worker-self-update-local-01-001-147",
+      "event": "task_result",
+      "status": "success",
+      "activation_state": null,
+      "payload_sha256": "24bdd95ec998e8cdd6fd18d7e44376df01e9e7e8fb279acf3c59889fc9ac318f"
+    },
+    {
+      "commit_seq": 6926,
+      "ledger": "tasks.jsonl",
+      "task_id": "worker-self-update-local-01-001-147",
+      "event": "task_lifecycle",
+      "status": "pending_activation",
+      "activation_state": null,
+      "payload_sha256": "f486f14b5da7d449b7d69bb6501bae11daabc0d4dc6b9ce0bb5adbe61be71160"
+    },
+    {
+      "commit_seq": 6927,
+      "ledger": "tasks.jsonl",
+      "task_id": "worker-auth-canary-local-01-4d9d792ba350",
+      "event": "task_created",
+      "status": "pending",
+      "activation_state": null,
+      "payload_sha256": "508ac33b9e153f8413836ed7cdee1d8a27c81927249ef29bac77ad24d197017b"
+    },
+    {
+      "commit_seq": 6928,
+      "ledger": "tasks.jsonl",
+      "task_id": "worker-self-update-local-01-001-147",
+      "event": "task_lifecycle",
+      "status": "completed",
+      "activation_state": "ACTIVE_VERIFIED",
+      "payload_sha256": "905138f813abe6d3fb981644e05b7e2e63db8e4634fefb332ae99ee35adc3bbe"
+    },
+    {
+      "commit_seq": 6929,
+      "ledger": "tasks.jsonl",
+      "task_id": "durable-autonomy-7d71cb31b7e36ee4-c2932a109c6c4062-governance-local-01",
+      "event": "task_lifecycle",
+      "status": "pending",
+      "activation_state": null,
+      "payload_sha256": "1e11d862efcac4a9af1d2118c4a4dd24173e842d49c5e19a885fa5102d9eeff3"
+    }
+  ],
+  "binding_manifest_sha256": "22e6ebe76960a2d394d8e2a04e11633d88ad43f82c0dd526f1db5e327516a55b",
+  "economic_results": 0,
+  "new_paid_Provider_calls": 0,
+  "research_admission": false,
+  "Freqtrade_switched": false
+}

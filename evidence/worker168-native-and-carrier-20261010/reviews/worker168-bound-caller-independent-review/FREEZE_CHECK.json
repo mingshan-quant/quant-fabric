@@ -1,0 +1,15 @@
+{
+  "sourcehash_before_after_equal": true,
+  "receipt_sha256": "9a2092d92253f5f842d4481865383cb48b5e1cc8019006d8e3162a4daba6a21e",
+  "activation_original_sha256": "8c2583c23a238d3512d13f8a20bb2143fc3f7d8401d1c021d772711bfabf0c84",
+  "command_original_sha256": "de390c722524051bb7ff179952f1986ef8543fd7a05aa2e2dca5a6d952578657",
+  "private_originals_not_copied": true,
+  "private_nonce_absent": true,
+  "original_failures_retained": true,
+  "network_calls": 0,
+  "task_calls": 0,
+  "audit": {
+    "external_attempts": [],
+    "outside_write_attempts": []
+  }
+}

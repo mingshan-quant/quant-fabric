@@ -1,0 +1,13 @@
+[
+  {
+    "case": "synthetic_control_delta_not_allocated_or_admission",
+    "new_file_logical_sizes": {
+      "state-2e9510fad5b27757ea6b2270371e67ad010d41a4e41cf0873379fb8f1e3f1e93.json": 1832,
+      "fixed-export-carrier-54f8a6875550af9a57e8ab76238eadf4e288d9852641a2fee0b47ec5a1b2c1a0.json": 44739,
+      "intent-adcc38587ae7a44763fca0226481ba0f925d1632df3d46aeafe13da2460f5e6d.json": 2486,
+      "fixed-export-child-e8ea8f54074e95454f2814aa85137101a59dff4a518f55074d183e56f293f316.once": 109
+    },
+    "new_logical_bytes": 49166,
+    "not_a_real_allocation_or_2GB_baseline": true
+  }
+]

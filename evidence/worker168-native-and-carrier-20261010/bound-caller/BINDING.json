@@ -1,0 +1,35 @@
+{
+  "schema": "worker168_actual_generation_binding_v1",
+  "task_id": "qf-worker168-D-readonly-20261010-001",
+  "status": "BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE",
+  "observation": {
+    "generation": "11f7a7f66d294bc2bac50c486f589b2c",
+    "runtime_pid": 17588,
+    "process_started_at": "2026-10-09T22:02:50.773985+00:00",
+    "observed_utc": "2026-10-09T22:03:39.058299+00:00",
+    "activation_commit": 6928,
+    "activation_task_id": "worker-self-update-local-01-001-147",
+    "activation_state": "ACTIVE_VERIFIED",
+    "supervisor_principal_reported": "SYSTEM"
+  },
+  "source": {
+    "original_path": "WORKER168_ACTUAL_20261009T220339Z.private.json",
+    "bytes": 54414,
+    "sha256": "8c2583c23a238d3512d13f8a20bb2143fc3f7d8401d1c021d772711bfabf0c84",
+    "local_copy": "PRIVATE_NOT_EXPORTED",
+    "activation_commit": 6928
+  },
+  "prebinding_manifest_sha256": "aaa4292950e60887fe2feff147a4412fe69bab95b0f88216158108b2807792ec",
+  "helper_sha256": "a3a8344a4b1c0e8162f1a11c15cace9fb90383e20907e6364fc8ad419caa517a",
+  "runtime_changes": [
+    "d_once.py:GENERATION",
+    "DEPENDENCIES.json:generation_binding"
+  ],
+  "lineage_preserved_as_prebinding_history": true,
+  "snapshot_is_not_current_idle_or_dispatch_permission": true,
+  "Provider_calls_authorized": 0,
+  "research_grant": false,
+  "Hermes_signature": false,
+  "resource_grant": false,
+  "retry_of_167001": false
+}

@@ -1,0 +1,127 @@
+--- fixed167/local_worker_client.py
++++ candidate168/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.167"
++VERSION = "1.1.23.168"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+--- fixed167/qf_d_storage/sampler.py
++++ candidate168/qf_d_storage/sampler.py
+@@ -19,6 +19,30 @@
+ MAX_ENTRIES = 2048
+ MAX_DEPTH = 16
+ MAX_OUTPUT = 512 * 1024
++PUBLIC_ERRORS = frozenset({
++    "sample_deadline", "reparse_rejected", "hardlink_rejected", "allocation_unknown",
++    "cross_volume_rejected", "unsupported_volume", "volume_bytes_unknown",
++    "controlled_root_not_directory", "aliased_object_rejected", "entry_limit",
++    "depth_limit", "invalid_entry_name", "handle_limit", "stream_metadata_truncated",
++    "stream_metadata_unknown", "named_stream_allocation_not_qualified",
++    "stream_metadata_offset", "stream_metadata_unavailable", "volume_guid_unknown",
++    "volume_filesystem_unknown", "volume_space_unknown", "deleted_object_rejected",
++    "directory_empty_response", "directory_record_truncated", "directory_name_truncated",
++    "directory_offset_invalid", "object_changed_during_sample", "handle_close_failed",
++    "relative_single_component_required", "entry_name_bound", "fixed_drive_required",
++})
++
++
++def public_error(error, fallback):
++    reason = str(error)
++    if reason in PUBLIC_ERRORS:
++        return reason
++    for prefix in ("NtCreateFile:0x", "directory_query:0x"):
++        if reason.startswith(prefix):
++            code = reason[len(prefix):]
++            if 1 <= len(code) <= 8 and all(c in "0123456789abcdef" for c in code):
++                return prefix + code
++    return fallback
+ 
+ 
+ def utc():
+@@ -49,6 +73,7 @@
+     start, started_at = clock(), timestamp()
+     deadline = start + seconds
+     handles, records, gaps, seen = [], [], [], set()
++    root_observations = []
+     volume, allocated = None, 0
+ 
+     def bounded():
+@@ -76,12 +101,45 @@
+         require(type(volume["capacity_bytes"]) is int and type(volume["free_bytes"]) is int,
+                 "volume_bytes_unknown")
+         queue = []
+-        for path in scope["persistent_roots"]:
++        for root_index, path in enumerate(scope["persistent_roots"]):
+             current = root
+-            for part in PureWindowsPath(path).parts[1:]:
+-                current = hold(backend.open_child(current, part))
+-                require(checked_info(current)["directory"], "controlled_root_not_directory")
+-            queue.append((current, str(PureWindowsPath(path)), 0))
++            observation = {"root_index": root_index, "path": str(PureWindowsPath(path)),
++                           "stage": "ROOT_OPEN", "status": "NOT_PROBED",
++                           "component_index": None, "component": None,
++                           "last_verified_parent": {"volume_id": volume["volume_id"],
++                                                    "file_id": None}}
++            root_observations.append(observation)
++            if clock() >= deadline:
++                observation.update(status="NOT_PROBED_DEADLINE")
++                gaps.append({"stage": "ROOT_OPEN", "root_index": root_index,
++                             "reason": "sample_deadline"})
++                continue
++            try:
++                for component_index, part in enumerate(PureWindowsPath(path).parts[1:]):
++                    observation.update(component_index=component_index, component=part)
++                    bounded()
++                    current = hold(backend.open_child(current, part))
++                    info = checked_info(current)
++                    require(info["directory"], "controlled_root_not_directory")
++                    observation["last_verified_parent"] = {
++                        "volume_id": info["volume_id"], "file_id": info["file_id"]}
++                observation.update(status="OPENED", stage="ROOT_OPEN_COMPLETE")
++                queue.append((current, str(PureWindowsPath(path)), 0))
++            except (ValueError, OSError, KeyError, TypeError) as error:
++                reason = public_error(error, "root_open_error")
++                native_status = None
++                prefix = "NtCreateFile:0x"
++                if reason.startswith(prefix):
++                    code = reason[len(prefix):]
++                    if 1 <= len(code) <= 8 and all(c in "0123456789abcdef" for c in code):
++                        native_status = "0x" + code
++                # This is a returned status, not proof of absence or zero bytes.
++                observation.update(status="OPEN_FAILED_MISSING_STATUS" if native_status in
++                                   {"0xc0000034", "0xc000003a"} else "OPEN_FAILED",
++                                   error_type=type(error).__name__, native_status=native_status)
++                gaps.append({"stage": "ROOT_OPEN", "root_index": root_index,
++                             "component_index": observation["component_index"],
++                             "reason": reason, "type": type(error).__name__})
+         while queue:
+             handle, path, depth = queue.pop()
+             info = checked_info(handle)
+@@ -107,7 +165,7 @@
+             bounded()
+             backend.verify_unchanged(handle)
+     except (ValueError, OSError, KeyError, TypeError) as error:
+-        gaps.append({"reason": str(error)[:160], "type": type(error).__name__})
++        gaps.append({"reason": public_error(error, "sample_error"), "type": type(error).__name__})
+     finally:
+         for handle in reversed(handles):
+             try:
+@@ -124,12 +182,12 @@
+               "observed_subset_allocated_bytes": allocated,
+               "basis": "native_handle_allocation_not_logical_length",
+               "consistency": "requires_original_all_project_writer_fence",
+-              "records": records, "gaps": gaps,
++              "records": records, "gaps": gaps, "root_observations": root_observations,
+               "generated_bytes": None, "write_bytes": None,
+               "cleanup_bytes": None, "temp_peak_bytes": None,
+               "backup_created": False, "volume_delta_is_project_growth": False}
+     if len(encoded(result)) > MAX_OUTPUT:
+-        result.update(status="PARTIAL", allocated_bytes=None, records=[],
++        result.update(status="PARTIAL", allocated_bytes=None, records=[], root_observations=[],
+                       gaps=[{"reason": "output_limit"}])
+     return result
+ 

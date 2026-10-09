@@ -1,0 +1,33 @@
+--- a/local_worker_client.py
++++ b/local_worker_client.py
+@@ -9415,6 +9415,10 @@
+         return result
+ 
+     def _run_structured_backtest(self, task_id, params, strategy_name=None, strategy_path=None, parameter_set=None):
++        fixed_io = getattr(self, "_research_d_io", None)
++        if fixed_io is not None and fixed_io.active:
++            import qf_ft_fixed_carrier as fixed_carrier
++            fixed_carrier.precheck(self, task_id)
+         import qf_freqtrade_cost_consumer as cost
+         cost_producer = None
+         if cost.requested(params):
+@@ -9601,9 +9605,16 @@
+                     **(deterministic_metadata.get("environment") or {}),
+                 })
+             else:
+-                command = self._freqtrade_execution_command(
+-                    layout, deterministic_metadata, *command_arguments
+-                )
++                if fixed_io is not None and fixed_io.active:
++                    prepared_child = fixed_carrier.prepare(
++                        self, task_id, layout, artifact_prepare, deterministic_metadata,
++                        run_dir, strategy_path, config_path, command_arguments)
++                    command = prepared_child["command"]
++                    process_environment = prepared_child["environment"]
++                else:
++                    command = self._freqtrade_execution_command(
++                        layout, deterministic_metadata, *command_arguments
++                    )
+                 backtest = self._run_process(
+                     command,
+                     cwd=layout["repo_dir"],

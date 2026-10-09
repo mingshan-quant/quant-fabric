@@ -1,0 +1,11 @@
+test_exact_bindings (stage168_tests.StagingManifestBindingTests.test_exact_bindings) ... ok
+test_missing_manifest_identity (stage168_tests.StagingManifestBindingTests.test_missing_manifest_identity) ... ok
+test_missing_source (stage168_tests.StagingManifestBindingTests.test_missing_source) ... ok
+test_raw_manifest_hash_is_not_canonical_identity (stage168_tests.StagingManifestBindingTests.test_raw_manifest_hash_is_not_canonical_identity) ... ok
+test_wrong_manifest_identity (stage168_tests.StagingManifestBindingTests.test_wrong_manifest_identity) ... ok
+test_wrong_source (stage168_tests.StagingManifestBindingTests.test_wrong_source) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.005s
+
+OK

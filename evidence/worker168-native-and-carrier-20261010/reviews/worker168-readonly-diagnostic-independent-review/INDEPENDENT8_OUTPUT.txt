@@ -1,0 +1,13 @@
+test_01_manifest_identity_preservation_and_exact_publisher_migration (__main__.Independent.test_01_manifest_identity_preservation_and_exact_publisher_migration) ... ok
+test_02_both_original_publication_locks_exclude_competitors (__main__.Independent.test_02_both_original_publication_locks_exclude_competitors) ... ok
+test_03_persisted_phase_changed_generation_and_foreign_CAS_refuse (__main__.Independent.test_03_persisted_phase_changed_generation_and_foreign_CAS_refuse) ... ok
+test_04_original_bootstrap_real_custody_lease_and_body_negatives (__main__.Independent.test_04_original_bootstrap_real_custody_lease_and_body_negatives) ... ok
+test_05_activation_exact_identity_SYSTEM_and_private_nonexport_binding (__main__.Independent.test_05_activation_exact_identity_SYSTEM_and_private_nonexport_binding) ... ok
+test_06_main_activation_collector_full_remote_body_local_readonly_fixture (__main__.Independent.test_06_main_activation_collector_full_remote_body_local_readonly_fixture) ... ok
+test_07_stager_preflight_counterexamples_closed_and_remote_create_only (__main__.Independent.test_07_stager_preflight_counterexamples_closed_and_remote_create_only) ... ok
+test_08_caller_source_delta_and_fresh_idle_no_generation_shortcut (__main__.Independent.test_08_caller_source_delta_and_fresh_idle_no_generation_shortcut) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.101s
+
+OK

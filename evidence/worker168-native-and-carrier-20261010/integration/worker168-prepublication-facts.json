@@ -1,0 +1,20 @@
+{
+  "observed_utc": "2026-10-09T21:58:16.459544+00:00",
+  "floor": 6921,
+  "worker": {
+    "timestamp": "2026-10-09T21:57:28.877269+00:00",
+    "worker_version": "1.1.23.167",
+    "runtime_instance_id": "99fd948a049b48cebb61a52ed9ddf344",
+    "package_hash": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+    "runtime_source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "current_claim_id": ""
+  },
+  "canonical": {
+    "local-worker-client_windows_v1.zip": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+    "local-worker-client_windows_v1_manifest.json": "b55cac176da330c326a0f64737277efa90665652e98ebc64be7dac04211965ec"
+  },
+  "named168_exists": false,
+  "readonly": true
+}

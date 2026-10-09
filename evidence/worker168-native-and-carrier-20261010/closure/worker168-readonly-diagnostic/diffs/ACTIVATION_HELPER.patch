@@ -1,0 +1,79 @@
+--- fixed166/build_binding.py
++++ candidate168/bind_activation.py
+@@ -1,4 +1,4 @@
+-"""Create-only local166 binding from Main's future SHA-pinned actual receipt."""
++"""Create-only local168 binding from Main's future SHA-pinned actual receipt."""
+ import argparse
+ from datetime import datetime
+ import difflib
+@@ -8,18 +8,13 @@
+ import re
+ 
+ BASE = Path(__file__).resolve().parent
+-UNBOUND = BASE.parent/'worker166-d-once'
+-OUTPUT = BASE.parent/'worker166-d-once-bound'
+-PREIMAGE = 'cba6f98c4e1dd897b13b98651e2540d6f45c74ae9798c7faabc3b45736692679'
+-TASK = 'qf-worker166-D-readonly-20261010-001'
+-PINS = {
+-    'worker_version': '1.1.23.166',
+-    'package_hash': '14d639931114d1894f5422144622177ba0e16d0909fc88ed5032adf8aa8b196e',
+-    'runtime_source_hash': '418bd328265c86f91600f0f78a5ae4bb84652d046f152dafca52ffec551e9fa5',
+-    'manifest_identity_hash': 'cdd67c19c0cdf0c8e3452ec50a63c7cc7281701c4c4a05a2372b3cb2b7b8531e',
+-}
+-RAW_MANIFEST = 'b3f519da689e14d4e286bad678ca7b039163151e0e5f59ed8be8634218a76f96'
+-PRIOR_GENERATIONS = {'6394497aa9ea43a284bc9cf375392ead', 'ecc31737e15047e3b30515d6ea3a8657'}
++UNBOUND = BASE/'caller-unbound'
++OUTPUT = BASE/'caller-bound'
++PREIMAGE = 'aaa4292950e60887fe2feff147a4412fe69bab95b0f88216158108b2807792ec'
++TASK = 'qf-worker168-D-readonly-20261010-001'
++PINS = {'worker_version': '1.1.23.168', 'package_hash': '4d9d792ba3502d6880dceb34af62d3122f7537a0dfa7fcf6abbab92b1d6997be', 'runtime_source_hash': '490e2ab0e03d230856f911e45755faba6cb47cda8ea833d1c08eb10cea4e712f', 'manifest_identity_hash': '7d71cb31b7e36ee4735300ca5b4ba65845033c3f669d2c5f6def814d5e1c6951'}
++RAW_MANIFEST = '201ab3d3be70e9664735b917e2220d08653071d1071c2e837e05ef5826dc3d61'
++PRIOR_GENERATIONS = ('6394497aa9ea43a284bc9cf375392ead', 'ecc31737e15047e3b30515d6ea3a8657', '99fd948a049b48cebb61a52ed9ddf344')
+ TASKS_LEDGER = '/opt/quant-fabric/14_ledgers/tasks.jsonl'
+ RESULTS_LEDGER = '/opt/quant-fabric/14_ledgers/results.jsonl'
+ sha = lambda raw: hashlib.sha256(raw).hexdigest()
+@@ -120,7 +115,7 @@
+ 
+ def read_actual(path, expected_sha):
+     need(type(expected_sha) is str and re.fullmatch('[0-9a-f]{64}', expected_sha), 'actual_sha_required')
+-    need(path.name.startswith('WORKER166_ACTUAL') and path.suffix == '.json', 'actual_receipt_name')
++    need(path.name.startswith('WORKER168_ACTUAL') and path.suffix == '.json', 'actual_receipt_name')
+     need(path.is_file() and not path.is_symlink() and path.stat().st_size <= 8*1024*1024,
+          'actual_plain_bounded_receipt')
+     raw = path.read_bytes()
+@@ -134,9 +129,8 @@
+     observed = verify_activation(json.loads(actual_raw))
+     generation = observed['generation']
+     provenance = {'original_path': original_name, 'bytes': len(actual_raw), 'sha256': sha(actual_raw),
+-                  'local_copy': 'ACTIVATION_ORIGINAL.json', 'activation_commit': observed['activation_commit']}
+-    files = {'prebinding/MANIFEST.json': (UNBOUND/'MANIFEST.json').read_bytes(),
+-             'ACTIVATION_ORIGINAL.json': actual_raw}
++                  'local_copy': 'PRIVATE_NOT_EXPORTED', 'activation_commit': observed['activation_commit']}
++    files = {'prebinding/MANIFEST.json': (UNBOUND/'MANIFEST.json').read_bytes()}
+     files.update({'prebinding/'+row['path']: (UNBOUND/row['path']).read_bytes() for row in manifest['files']})
+     original = (UNBOUND/'d_once.py').read_text()
+     files['d_once.py'] = original.replace('GENERATION = None\n', 'GENERATION = '+repr(generation)+'\n', 1).encode()
+@@ -147,7 +141,7 @@
+     dependencies.update(fixed_generation=generation, readiness='BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE',
+                         generation_binding_source=provenance)
+     files['DEPENDENCIES.json'] = encode(dependencies)
+-    files['BINDING.json'] = encode({'schema': 'worker166_actual_generation_binding_v1', 'task_id': TASK,
++    files['BINDING.json'] = encode({'schema': 'worker168_actual_generation_binding_v1', 'task_id': TASK,
+         'status': 'BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE', 'observation': observed,
+         'source': provenance, 'prebinding_manifest_sha256': PREIMAGE,
+         'helper_sha256': sha(Path(__file__).read_bytes()),
+@@ -155,12 +149,12 @@
+         'lineage_preserved_as_prebinding_history': True,
+         'snapshot_is_not_current_idle_or_dispatch_permission': True,
+         'Provider_calls_authorized': 0, 'research_grant': False, 'Hermes_signature': False,
+-        'resource_grant': False, 'retry_of_165001': False})
++        'resource_grant': False, 'retry_of_167001': False})
+     files['GENERATION_BINDING.patch'] = ''.join(''.join(difflib.unified_diff(
+         (UNBOUND/name).read_text().splitlines(True), files[name].decode().splitlines(True),
+         fromfile='unbound/'+name, tofile='bound/'+name)) for name in ('d_once.py', 'DEPENDENCIES.json')).encode()
+     rows = [{'path': name, 'bytes': len(raw), 'sha256': sha(raw)} for name, raw in sorted(files.items())]
+-    files['MANIFEST.json'] = encode({'schema': 'fixed_worker166_actual_binding_v1',
++    files['MANIFEST.json'] = encode({'schema': 'fixed_worker168_actual_binding_v1',
+         'status': 'BOUND_PENDING_INDEPENDENT_REVIEW_AND_FRESH_GATE', 'files': rows})
+     verify_preimage()
+     return files, observed

@@ -1,0 +1,175 @@
+{
+  "path": "/opt/quant-fabric/10_scripts/v8_canonical_kernel.py",
+  "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+  "bytes": 16604,
+  "lines": [
+    {
+      "line": 39,
+      "text": "def canonical_json(value: object) -> str:"
+    },
+    {
+      "line": 40,
+      "text": "    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(\",\", \":\"))"
+    },
+    {
+      "line": 41,
+      "text": ""
+    },
+    {
+      "line": 42,
+      "text": ""
+    },
+    {
+      "line": 43,
+      "text": "def sha256_text(value: str) -> str:"
+    },
+    {
+      "line": 44,
+      "text": "    return hashlib.sha256(value.encode(\"utf-8\")).hexdigest()"
+    },
+    {
+      "line": 225,
+      "text": "            cursor = conn.execute("
+    },
+    {
+      "line": 226,
+      "text": "                \"INSERT INTO commits(command_id, commit_sha256, created_at) VALUES(?, ?, ?)\","
+    },
+    {
+      "line": 227,
+      "text": "                (command_id, commit_sha256, created_at),"
+    },
+    {
+      "line": 228,
+      "text": "            )"
+    },
+    {
+      "line": 229,
+      "text": "            commit_seq = int(cursor.lastrowid)"
+    },
+    {
+      "line": 230,
+      "text": "            for ordinal, (path, record) in enumerate(normalized):"
+    },
+    {
+      "line": 231,
+      "text": "                record_sha256 = sha256_text(canonical_json(record))"
+    },
+    {
+      "line": 232,
+      "text": "                projected = dict(record)"
+    },
+    {
+      "line": 233,
+      "text": "                projected.update("
+    },
+    {
+      "line": 234,
+      "text": "                    {"
+    },
+    {
+      "line": 235,
+      "text": "                        \"_v8_command_id\": command_id,"
+    },
+    {
+      "line": 236,
+      "text": "                        \"_v8_commit_seq\": commit_seq,"
+    },
+    {
+      "line": 237,
+      "text": "                        \"_v8_commit_sha256\": commit_sha256,"
+    },
+    {
+      "line": 238,
+      "text": "                        \"_v8_projection_ordinal\": ordinal,"
+    },
+    {
+      "line": 239,
+      "text": "                        \"_v8_payload_sha256\": record_sha256,"
+    },
+    {
+      "line": 240,
+      "text": "                        \"_v8_writer_epoch\": writer_epoch,"
+    },
+    {
+      "line": 241,
+      "text": "                    }"
+    },
+    {
+      "line": 242,
+      "text": "                )"
+    },
+    {
+      "line": 243,
+      "text": "                conn.execute("
+    },
+    {
+      "line": 244,
+      "text": "                    \"\"\"INSERT INTO outbox("
+    },
+    {
+      "line": 245,
+      "text": "                           outbox_id, commit_seq, ordinal, ledger_path,"
+    },
+    {
+      "line": 246,
+      "text": "                           payload_sha256, payload_json"
+    },
+    {
+      "line": 247,
+      "text": "                       ) VALUES(?, ?, ?, ?, ?, ?)\"\"\","
+    },
+    {
+      "line": 248,
+      "text": "                    ("
+    },
+    {
+      "line": 249,
+      "text": "                        f\"{commit_seq}:{ordinal}\","
+    },
+    {
+      "line": 250,
+      "text": "                        commit_seq,"
+    },
+    {
+      "line": 251,
+      "text": "                        ordinal,"
+    },
+    {
+      "line": 252,
+      "text": "                        str(path),"
+    },
+    {
+      "line": 253,
+      "text": "                        record_sha256,"
+    },
+    {
+      "line": 254,
+      "text": "                        canonical_json(projected),"
+    },
+    {
+      "line": 255,
+      "text": "                    ),"
+    },
+    {
+      "line": 256,
+      "text": "                )"
+    },
+    {
+      "line": 257,
+      "text": "            conn.execute(\"COMMIT\")"
+    },
+    {
+      "line": 258,
+      "text": "            commit = {\"commit_seq\": commit_seq, \"commit_sha256\": commit_sha256}"
+    },
+    {
+      "line": 259,
+      "text": "    except Exception:"
+    },
+    {
+      "line": 260,
+      "text": "        if conn.in_transaction:"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/storage-ft-fixed-output-r1/candidate/fixed_export.py",
+    "target": "runtime/qf_ft_fixed_export.py",
+    "sha256": "778b2b7302b76d53fdf12e8fd848ad51dd75c59fc61a0c8f8e75d24e71424759"
+  },
+  {
+    "source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/storage-ft-fixed-output-r1/sources/worker/qf_freqtrade_offline_metadata.py",
+    "target": "runtime/qf_freqtrade_offline_metadata.py",
+    "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+  },
+  {
+    "source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/storage-managed-sampling-candidate/base/local_worker_client.py",
+    "sha256": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+    "patched_in_memory_sha256": "43f1838396c02deb89aed56bd27e33f11033916db8dc50716be00e00b40c5cfc"
+  }
+]

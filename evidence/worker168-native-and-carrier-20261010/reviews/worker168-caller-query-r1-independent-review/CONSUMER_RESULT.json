@@ -1,0 +1,8 @@
+{
+  "tests_run": 3,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "scope": "Original receipt-validation prefix, excluding live external pin loop; actual Main local pre-network stage prefix",
+  "audit": []
+}

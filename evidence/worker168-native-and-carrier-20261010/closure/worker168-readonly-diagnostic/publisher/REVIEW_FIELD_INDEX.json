@@ -1,0 +1,26 @@
+{
+  "status": "REQUIREMENTS_ONLY_NOT_ACCEPTANCE",
+  "required_exact_fields": [
+    "verdict",
+    "scope",
+    "package_sha256",
+    "manifest_sha256",
+    "source_hash",
+    "manifest_identity_hash",
+    "binding_delta_manifest_sha256",
+    "publisher_sha256",
+    "readonly_diagnostic_only",
+    "formal_research_activation_authorized",
+    "model_execution_authorized",
+    "freqtrade_switch_authorized",
+    "source_scope_qualified",
+    "package_binding_qualified",
+    "publisher_scope_qualified",
+    "blocking_findings",
+    "Hermes_signature",
+    "Registry_signature",
+    "resource_grant"
+  ],
+  "extra_required_source_review_sha256": "2f6996062c870a223b5b49d3032dfa9fa31238b409935ea9418d12bf89fe409f",
+  "consumer": "publish_worker168.py:review_binding"
+}
