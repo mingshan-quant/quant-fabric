@@ -1,0 +1,17 @@
+{
+  "Provider_calls": 0,
+  "Registry_calls": 0,
+  "limits": "Exact original predicates/functions only; not a full runtime or cryptographic acceptance test",
+  "original_assembly_manifest_sha256": "66dded6e67c5944e1d1caffe2fe339771a4d7ae848ab6c1988728de1474a0281",
+  "production_writes": 0,
+  "script_sha256": "8c8f545ef2dc757eabc41bf116cfcb31e33cacc943aef69d0444d2332ec08935",
+  "signer_calls": 0,
+  "source_pins": {
+    "cost_review_scope.py": "3cf427626bdb7f38538beb083d498d51dddeeb55cca95bad2eecb8c277870239",
+    "research_supply_migration.py": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+    "research_supply_versions.py": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+  },
+  "status": "SIX_PURE_BINDING_COUNTEREXAMPLES_PASS",
+  "synthetic_test_inputs_are_not_authority": true,
+  "tests": 6
+}

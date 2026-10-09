@@ -1,0 +1,30 @@
+{
+  "task_type": "worker_system_observability",
+  "target_node": "local-01",
+  "require_worker_version": "1.1.23.167",
+  "params": {
+    "D_storage_readonly": "worker_D_local_facts_r2",
+    "read_only": true,
+    "no_model_call": true,
+    "live_forbidden": true,
+    "deploy_forbidden": true,
+    "research_only": true,
+    "D_readonly_bundle_ref": {
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "worker_version": "1.1.23.167",
+      "package_hash": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+      "source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+      "manifest_identity_hash": "2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96",
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      }
+    }
+  },
+  "task_id": "qf-worker167-D-readonly-20261010-001",
+  "priority": 30
+}

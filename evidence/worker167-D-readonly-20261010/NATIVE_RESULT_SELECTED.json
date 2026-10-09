@@ -1,0 +1,138 @@
+{
+  "schema": "qf_D167_actual_selected_receipt_v1",
+  "raw_source": {
+    "filename": "COLLECT_f3a9f20e902ea7f01b7d2f4b3cfd992510fafe70d2f803b3f40e8fc5d452f326.private.json",
+    "sha256": "f3a9f20e902ea7f01b7d2f4b3cfd992510fafe70d2f803b3f40e8fc5d452f326",
+    "bytes": 68560,
+    "private_original_retained": true
+  },
+  "observed_utc": "2026-10-09T18:21:03.470623+00:00",
+  "task_id": "qf-worker167-D-readonly-20261010-001",
+  "ingestion_commit": 6902,
+  "claim_commit": 6904,
+  "result_commit": 6905,
+  "result_id": "result:5ade50416f3a2fbaa778b584c108feeaf3bd3e8d796adac8877593d6758d3f90",
+  "result_details_sha256": "5ac350b876e3af862e6a0ac8ca86dc6d9473631ea277559415becd52752a7234",
+  "outer_status": "success",
+  "summary": "D_readonly_bootstrap_not_budget_or_runtime_acceptance",
+  "claim_id": "a75db2bd4a2947b79950dc7bb5ed56c9",
+  "lease_fence_status": "lease_fence_match",
+  "producer_attestation_status": "VERIFIED",
+  "runtime_identity": {
+    "manifest_identity_hash": "2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96",
+    "package_hash": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+    "runtime_instance_id": "99fd948a049b48cebb61a52ed9ddf344",
+    "runtime_source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+    "source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+    "startup_owner": "task_scheduler_worker_host",
+    "worker_generation": "99fd948a049b48cebb61a52ed9ddf344",
+    "worker_version": "1.1.23.167"
+  },
+  "claimed_utc": "2026-10-09T18:20:53.892627+00:00",
+  "completed_utc": "2026-10-09T18:20:57.162122+00:00",
+  "D_allocated_observation": {
+    "allocated_bytes": null,
+    "backup_created": false,
+    "basis": "native_handle_allocation_not_logical_length",
+    "cleanup_bytes": null,
+    "consistency": "requires_original_all_project_writer_fence",
+    "duration_seconds": 0.0,
+    "gaps": [
+      {
+        "reason": "NtCreateFile:0xc0000034",
+        "type": "OSError"
+      }
+    ],
+    "generated_bytes": null,
+    "observed_at": "2026-10-09T18:20:54.649117+00:00",
+    "observed_subset_allocated_bytes": 0,
+    "records": [],
+    "sample_id": "6d38ff3cffc04372a09b4055640cfed5",
+    "schema": "controlled_D_allocated_sample_candidate_v1",
+    "scope_sha256": "1fcaf47160982fe198d1c6727eeb7765b7e950608707e58f39a29fbda805843c",
+    "started_at": "2026-10-09T18:20:54.649117+00:00",
+    "status": "PARTIAL",
+    "temp_peak_bytes": null,
+    "volume": {
+      "capacity_bytes": 366389227520,
+      "drive_type": 3,
+      "filesystem": "NTFS",
+      "free_bytes": 330474864640,
+      "physical_volume_not_backup": true,
+      "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+    },
+    "volume_delta_is_project_growth": false,
+    "write_bytes": null
+  },
+  "full_original_scope": {
+    "persistent_roots": [
+      "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+      "D:\\quant-fabric\\freqtrade\\user_data\\data",
+      "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+      "D:\\quant-fabric\\workers\\local-01\\evidence",
+      "D:\\quant-fabric\\workers\\local-01\\temp",
+      "D:\\quant-fabric\\workers\\local-01\\cache",
+      "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+      "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results"
+    ],
+    "project_id": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "source": "original_D_policy:ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+  },
+  "first_window_status": "FIRST_WINDOW_UNPROVEN",
+  "independent_writer_coverage": "UNKNOWN_NOT_PID_ABSENCE",
+  "runtime_byte_observations": {
+    "records": [
+      {
+        "bytes": 262144,
+        "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+        "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6",
+        "source": "actual_native_read_only_bytes_not_runtime_execution"
+      },
+      {
+        "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade\\__init__.py",
+        "status": "UNKNOWN_NOT_INFERRED_FROM_FILENAME"
+      }
+    ],
+    "status": "OBSERVED_NOT_RUNTIME_ACCEPTANCE"
+  },
+  "installed_material_binding": {
+    "descriptor": {
+      "member": "D_readonly_binding.local-01.json",
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+    },
+    "global_config_ref_used": false,
+    "manifest_identity_hash": "2c19b111ebac1323b476e4f41ce7359d50d8cbb2484cc0ffaaa64f3207d91e96",
+    "network_or_config_write": false,
+    "package_hash": "2c8cef9e13bd8a4cede4d809e57ca9aac2b3ef97dad27f5c685bba2a69f67b34",
+    "policy": {
+      "member": "d_drive_storage_policy.readonly.json",
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+    },
+    "release_dir": "C:\\quant-fabric\\workers\\local-01\\work\\worker_releases\\V1.1.23.167",
+    "schema": "original_Worker_D_readonly_package_binding_v1",
+    "source_hash": "5ed8620fb937bdd8ff9118b96f6667b3c543d65006c0b6e14e701003f5a5ef8d",
+    "verified_read_closure": [
+      "local_worker_client.py",
+      "qf_d_readonly_bootstrap.py",
+      "qf_worker_lifecycle.py",
+      "qf_d_process_observation.py",
+      "qf_d_storage/__init__.py",
+      "qf_d_storage/consumer.py",
+      "qf_d_storage/storage_v2.py",
+      "qf_d_storage/sampler.py",
+      "qf_d_storage/checkpoint.py",
+      "qf_d_storage/shanghai_zone.py",
+      "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl",
+      "D_readonly_binding.local-01.json",
+      "d_drive_storage_policy.readonly.json"
+    ]
+  },
+  "profile_qualification": "NOT_TESTED_BY_D_OBSERVATION",
+  "persistent_growth_bytes": null,
+  "business_day_2GB_admission": false,
+  "Provider_calls": 0,
+  "new_economic_results": 0,
+  "local_PID_list_exported": false,
+  "raw_lease_token_exported": false,
+  "automatic_redispatch_authorized": false
+}

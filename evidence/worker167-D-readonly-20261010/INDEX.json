@@ -1,0 +1,54 @@
+{
+  "schema": "qf_selected_actual_result_index_v1",
+  "files": [
+    {
+      "path": "NATIVE_RESULT_SELECTED.json",
+      "bytes": 5848,
+      "sha256": "b2ed8fa678c8ac9cd0e45fa998576f62e342d7c8daa6acd190091a1a1e42b147"
+    },
+    {
+      "path": "caller/INPUT.json",
+      "bytes": 1156,
+      "sha256": "f660864f2565bf614d538fbad7fb89334e77aa8197a50e86b3732c3126e4c789"
+    },
+    {
+      "path": "caller/d_once.py",
+      "bytes": 13774,
+      "sha256": "08255b89031b2aed99a8765e9710dfd98da4f67ac739165f2e202106e1eedd00"
+    },
+    {
+      "path": "caller/collect.py",
+      "bytes": 3783,
+      "sha256": "866cdacf5211e35867cf4fca4080847f9c83748fba835092dd02490c265abfbb"
+    },
+    {
+      "path": "caller/REVIEW.json",
+      "bytes": 4386,
+      "sha256": "e60135205f12f4514c264d813ad282a0f090d5220307f40bdf648ba874456444"
+    },
+    {
+      "path": "related/R6_BINDING_SEQUENCE.md",
+      "bytes": 9579,
+      "sha256": "7863b1199907e86fe2d33d14bdc0627c26ac326cfba4d2029f2e23432d43aa9e"
+    },
+    {
+      "path": "related/R6_BINDING_CHECKS.json",
+      "bytes": 843,
+      "sha256": "5d9aac6eef30a425867dc077724d5760b53ec47754938e94e03df7a281874987"
+    },
+    {
+      "path": "related/R6_REGISTRY_BOUND_REVIEW.md",
+      "bytes": 8116,
+      "sha256": "d6303012d1c095234bf80e1430f65c8b269d6864df4fbfd5faf942ccf6b33892"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2900,
+      "sha256": "8c8f88075da606176ad4a8b8ec2e320ae9f600248c7288d3b104ac0b49717e39"
+    }
+  ],
+  "private_outbox_exported": false,
+  "runtime_change_from_this_index": false,
+  "Provider_calls": 0,
+  "economic_result_count": 0
+}
