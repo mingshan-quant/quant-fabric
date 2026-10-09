@@ -1,0 +1,56 @@
+[
+  {
+    "case": "TERM_responsive",
+    "elapsed_seconds": 0.0011697139998432249,
+    "term_budget": 0.2,
+    "kill_budget": 0.3,
+    "result": {
+      "pid": 255861,
+      "signal_scope": "OWNED_PIDFD_LEADER_ONLY",
+      "signals": [
+        {
+          "signal": 15,
+          "status": "SENT"
+        }
+      ],
+      "errors": [],
+      "reaped": true,
+      "held": false,
+      "descendants_proven_absent": false,
+      "returncode": -15,
+      "status": "OWN_CHILD_REAPED_KEEP_MAIN_FENCE"
+    }
+  },
+  {
+    "case": "KILL_after_TERM_ignored",
+    "elapsed_seconds": 0.20141200500074774,
+    "term_budget": 0.2,
+    "kill_budget": 0.3,
+    "result": {
+      "pid": 255862,
+      "signal_scope": "OWNED_PIDFD_LEADER_ONLY",
+      "signals": [
+        {
+          "signal": 15,
+          "status": "SENT"
+        },
+        {
+          "signal": 9,
+          "status": "SENT"
+        }
+      ],
+      "errors": [
+        {
+          "stage": "wait_15",
+          "type": "TimeoutExpired",
+          "message": "Command '['/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11', '-B', '-c', 'import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);print(\"READY\",flush=True);time.sleep(30)']' timed out after 0.2 seconds"
+        }
+      ],
+      "reaped": true,
+      "held": false,
+      "descendants_proven_absent": false,
+      "returncode": -9,
+      "status": "OWN_CHILD_REAPED_KEEP_MAIN_FENCE"
+    }
+  }
+]

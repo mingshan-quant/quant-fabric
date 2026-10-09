@@ -1,0 +1,97 @@
+{
+  "schema": "fixed006_invocation_result_v1",
+  "mode": "dryrun",
+  "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-006",
+  "bindings": {
+    "review_sha256": "4834a3e62e4efd6aecc1d248185e5358fa4c55383bf322cf55fc811122501365",
+    "package_review_sha256": "080e2d134b278c87c8966a6f150bb37d91b11e975179cf0d524da03c56c27a51",
+    "input_sha256": "560dbb9c1e1c6d9c7d0bd69f91c875cea666599c269364d34c13b0e7c090b36f",
+    "package_sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+    "manifest_sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+    "source_sha256": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+    "pins": {
+      "scope": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "owner": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "bootstrap": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "CLI": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    "runner_sha256": "6c4468dd04e6358eb6c53b9ef6f595fed4444445198425b7fb81c4e539fc84f5",
+    "common_sha256": "4f74dbc288b832ef4f8908da93fd4109998071346279edb90b6d49d1c94ed8b8"
+  },
+  "intent_sha256": "094441655fae6c24495ef0ce266a5888e3264f15a2969984ec29d46f52949a3c",
+  "complete": true,
+  "qualified": true,
+  "canonical_commit": null,
+  "state": "RETURNED_CONFIRMED",
+  "returncode": 0,
+  "stdout_sha256": "a4a2a08c271b0a1d776e61c8bcdb73c833fb79b9b136f750f228ec652589cf43",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "manifest": {
+    "event": "safe_task_ingestion",
+    "timestamp": "2026-10-09T03:24:04.212922+00:00",
+    "source": "codex-factory-maintenance-20261009",
+    "payload": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker159-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-006.json",
+    "dry_run": true,
+    "ingested": [
+      {
+        "task_id": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-006",
+        "priority": 30,
+        "protected": false,
+        "target_node": "local-01"
+      }
+    ],
+    "skipped": [],
+    "errors": [],
+    "post_write_confirmations": [],
+    "post_write_confirmation_errors": [],
+    "canonical_transaction": null,
+    "task_ledger_owner": "v8_canonical_kernel",
+    "task_ledger_projection": "14_ledgers/tasks.jsonl",
+    "legacy_task_ledger": "cold_audit_read_only",
+    "live_forbidden": true,
+    "capacity_admission": {
+      "pressure": "OK",
+      "admission_allowed": true,
+      "blockers": [],
+      "usage_percent": 39.40634464240345,
+      "inode_usage_percent": 7.531047248395132,
+      "sample": {
+        "at": 1791516244.2127006,
+        "device": 64771,
+        "total_bytes": 105285210112,
+        "used_bytes": 39712059392,
+        "available_bytes": 61063741440,
+        "inodes": 6532624,
+        "free_inodes": 6040649,
+        "recovery_floor_bytes": 4294967296
+      },
+      "available_bytes": 61063741440,
+      "free_inodes": 6040649,
+      "recovery_floor_bytes": 4294967296,
+      "inode_floor": 653263,
+      "growth": {
+        "status": "CALIBRATED_HOURLY_MEDIAN",
+        "sustained_bytes_per_second": 2664.258133844978,
+        "forecast_72h_bytes": 690575709,
+        "hour_intervals": 23,
+        "sampled_peak_used_bytes": 41075724288
+      },
+      "requested_bytes": null,
+      "requested_inodes": null,
+      "pending_bytes": 0,
+      "pending_inodes": 0,
+      "after_budget_bytes": 61063741440,
+      "after_budget_inodes": 6040649,
+      "headroom_to_85_bytes": 45947371315,
+      "headroom_to_90_bytes": 50986161356,
+      "work_class": "UNBOUNDED",
+      "maintenance_required": false,
+      "existing_state_and_returns_preserved": true,
+      "automatic_deletion_authorized": false,
+      "budget_authority": "trusted_caller_batch_peak_not_payload_or_atomic_filesystem_quota",
+      "history_read_status": "AVAILABLE"
+    }
+  },
+  "evidence_path": null,
+  "finished_utc": "2026-10-09T03:24:04.257851+00:00"
+}

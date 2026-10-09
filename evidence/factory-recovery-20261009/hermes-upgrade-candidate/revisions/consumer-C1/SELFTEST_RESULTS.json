@@ -1,0 +1,8 @@
+{
+  "rc": 0,
+  "stderr": "test_atomic_guard_report (__main__.Consumers.test_atomic_guard_report) ... ok\ntest_generation_dispatch_and_drift (__main__.Consumers.test_generation_dispatch_and_drift) ... ok\ntest_old_and_new_qq_health (__main__.Consumers.test_old_and_new_qq_health) ... ok\ntest_unknown_pointer_refused (__main__.Consumers.test_unknown_pointer_refused) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 0.004s\n\nOK\n",
+  "stdout": "",
+  "independent": false,
+  "production_changed": false,
+  "scope": "4 unit cases plus separate actual two-generation identity readback; no production full guard executed"
+}

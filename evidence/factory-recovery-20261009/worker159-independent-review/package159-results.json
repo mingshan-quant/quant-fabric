@@ -1,0 +1,39 @@
+{
+  "schema": "fixed159_independent_package_qualification_v1",
+  "verdict": "QUALIFIED_FIXED_WORKER_MAINTENANCE_CANDIDATE",
+  "reviewer_thread_id": "01a11dda-3e0d-79a0-86c5-906f833733db",
+  "builder_thread_id": "01a11dce-bbc0-7511-be32-efffc4bef0aa",
+  "package_sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+  "manifest_sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+  "source_hash": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+  "publisher_sha256": "874f4c7bfcc8ba75387b46f081018674740121af71b554b4ba96b3ee4bf6c5f7",
+  "native_qualification_only": true,
+  "formal_research_activation_authorized": false,
+  "source_scope_qualified": true,
+  "blocking_findings": [],
+  "completed_utc": "2026-10-09T03:12:25.421893+00:00",
+  "delivery_index_sha256": "12d289633a295114dcfc347e6de59b7d4343fb008e62611c2d28027df1e88434",
+  "hub_stage_receipt_sha256": "3ab00b9d49fca7f3a1cf0c1e4463e7bc382b532b6d58f9b62f2c5c79ac723f0c",
+  "source_review_sha256": "164b61f244f067f98b55adddb03a2f94785316f7deb98d1729087ea644a78b77",
+  "review_sha256": "8115872d9e17231c2a95b00c94cd952b948eaae3737bd60eda097da2ee05af77",
+  "files": 72,
+  "unchanged": 69,
+  "changed": [
+    "local_worker_client.py",
+    "qf_system_executable_custody.py",
+    "qf_windows_private_maintenance.py"
+  ],
+  "native_qualification": "NOT_RUN",
+  "actual_publication": false,
+  "Hermes_signature": false,
+  "Registry_signature": false,
+  "resource_grant": false,
+  "review_scope": "Only fixed159 maintenance package/publisher and exact006 qualification; source/trust and prior158 tests reused",
+  "constraints": [
+    "Nonoptimized Python only",
+    "Fresh baseline158 idle/no claim and cooperative locks before Main publication",
+    "Fresh actual159 activation before006",
+    "No clearing intents or replay of003/004/005",
+    "UNKNOWN requires original-transaction reconciliation"
+  ]
+}

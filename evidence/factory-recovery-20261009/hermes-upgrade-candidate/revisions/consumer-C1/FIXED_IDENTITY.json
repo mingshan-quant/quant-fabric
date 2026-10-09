@@ -1,0 +1,34 @@
+{
+  "revision": "consumer-C1",
+  "scope": "dispatcher, distribution-aware QQ guard and frozen two-generation bindings ONLY; no window or keeper",
+  "files": {
+    "REAL_SELECTION_RESULTS.json": {
+      "sha256": "776cf7644014fc7a94a454ec6d18b7924ac57202191bfa85e52584a901cab214",
+      "bytes": 899
+    },
+    "SELFTEST_RESULTS.json": {
+      "sha256": "b83efcfb6eb266384678040a72e005220d1a234c064e1287c7373c134997a950",
+      "bytes": 668
+    },
+    "hermes-generation-bindings.json": {
+      "sha256": "1d734d8e15a7ad8921b262a89c912d706ca2133d0f3b73514f2520b90c0546d9",
+      "bytes": 1586
+    },
+    "hermes_generation_dispatch.py": {
+      "sha256": "e7e8e72dabeac42b380831eb004cd1d2f87036d374f0727b43e677b1cf33070e",
+      "bytes": 2167
+    },
+    "hermes_qq_guard_v2.py": {
+      "sha256": "624da961373de7c5409592411fb7d2556fd31d0c90b260fab7ed13e963341382",
+      "bytes": 2792
+    },
+    "probe_consumer_selection.py": {
+      "sha256": "f9325af2bd4b4b7050e390bb0fde408451982ed948fedb9c5ca22a9b10c899d7",
+      "bytes": 736
+    },
+    "test_generation_consumers.py": {
+      "sha256": "10e071d94105a06fdd0e8cf2bb66a09c35a9473779949d63f1684a68943d3ab9",
+      "bytes": 2367
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "old_manifest_sha256": "3ecddbfecb4901608696f40fed636d190c1f7c9418b4ec413ef378236ff7ba3e",
+  "old_zip_sha256_alias": "adf9a5979fca2bfbdbf5d7a918e42410b8567ce0ff785d916433cd31c427cfbc",
+  "old_actual_package_sha256": "69db32095b5ede5eff291e45ca87c9f33da9c80a86904cc97876b656f7696400",
+  "new_package_hash": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+  "new_zip_sha256_alias": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+  "old_frozen_unchanged": true,
+  "active_consumers": [
+    "local_worker_client._identity_from_manifest reads package_hash",
+    "local_worker_client._execute_worker_update reads package_hash",
+    "publisher pins SHA256 of actual archive"
+  ],
+  "source": "fixed158 client and manifest; 158/review/results.json nonblocking observation",
+  "reason": "Correct inherited stale transport alias only in new159 manifest; do not relabel old bytes."
+}

@@ -1,0 +1,26 @@
+{
+  "generations": {
+    "0.21.5": {
+      "source": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged",
+      "identity": {
+        "kind": "git-head",
+        "commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f"
+      },
+      "launcher": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged/venv/bin/hermes",
+      "launcher_sha256": "4848fb8ded7c1537b6198461d7db94bcfd2c993559fd870a2994334041c54ca8",
+      "qq_adapter_sha256": "6d7225936c538f7378357552e909ad5298f9bc32a0717add17e045af66ccc8b7"
+    },
+    "0.21.6": {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent",
+      "identity": {
+        "kind": "install-stamp",
+        "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/install-stamp.json",
+        "sha256": "fa7a6a033db896ed4658eafe5795a2dd752b43e96522e69adda8c0f2829db1a5",
+        "commit": "818c13be1dc4fd28987e1e881a9408224afd4535"
+      },
+      "launcher": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/.hermes/bin/hermes",
+      "launcher_sha256": "46655f019c429a1f0025d918228949b57b710f4ee75b836d094dbe1ee9901d47",
+      "qq_adapter_sha256": "555cbc88d1ccf9fed520ed03bc2aa3e3b8fbfc6a965e829a7f8a43acf70734e5"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "services": {
+    "hermes-gateway-cloud-hub.service": {
+      "MainPID": "0",
+      "ControlGroup": "",
+      "ActiveState": "failed"
+    },
+    "hermes-dashboard-cloud-hub.service": {
+      "MainPID": "0",
+      "ControlGroup": "",
+      "ActiveState": "inactive"
+    },
+    "quant-fabric-google-oauth-receiver.service": {
+      "MainPID": "0",
+      "ControlGroup": "",
+      "ActiveState": "inactive"
+    }
+  },
+  "active_health_cron": false,
+  "active_daily_cron": false,
+  "holders": [],
+  "inflight_consumers": [],
+  "production_pointer": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged"
+}

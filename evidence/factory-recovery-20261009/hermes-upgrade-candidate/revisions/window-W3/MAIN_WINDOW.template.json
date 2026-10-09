@@ -1,0 +1,36 @@
+{
+  "scope": "MAIN_COORDINATED_HERMES_R4_PHASE",
+  "main_identity": null,
+  "evidence": [],
+  "expires_epoch": 0,
+  "entry_sha256": "b8dda0b99d6f06a9db3c58d3ce6e05e3ac1923ed34df508adb2faf1c088f213d",
+  "driver_manifest_sha256": "ee5212310a2759f3df7da08b958e59593b157dd2f20d33986fd6435867dcf6a0",
+  "review_sha256": null,
+  "named_manual_entrypoints_paused": [],
+  "consumer_sha256": {
+    "/opt/quant-fabric/10_scripts/qq_soul_healthcheck.py": "0c7d9e8e0e06f111e5e976f69b75db9f7b4235d151d4b22ec504a1dca8879c7a",
+    "/opt/quant-fabric/10_scripts/hermes_qq_patch_guard.py": "9fd2b33e48768533c59d6bec2fe1b00966f258ff9a654a91e791c87dd999b42f",
+    "/opt/quant-fabric/10_scripts/hermes_gateway_cloud_hub_run.sh": "c8a99f87c404b090a9063fa1ce84e1bcd388205e4d7e7ab65d4a2e6e522ef6dd",
+    "/opt/quant-fabric/10_scripts/daily_report.sh": "23542ab23dbdfa3439adf9e926803befddf1e5e021cdc87d43adf76935498d40",
+    "/opt/quant-fabric/10_scripts/model_actual_usage_reconciler.py": "242983f3fd473ec44b1f6eb6bf75eafe5323e8afbb904d689f6fc975b619ed04",
+    "/opt/quant-fabric/10_scripts/canonical_delivery_notification_dispatch.py": "f3307ad0e14293362f99d14d43ed3f405b50f598abc25d2864ae87d62e67481c",
+    "/opt/quant-fabric/10_scripts/hub_cognitive_observer.py": "59ba85faf193d8a1996bb60417b8d2852b31151c1348c806450fb3f6c21c62b4",
+    "/opt/quant-fabric/10_scripts/qf_knowledge_publication/consumer.py": "8ed4bc1095ced0122270269bd6d85e440e40c338e0242d33700607d3af26407a",
+    "/opt/quant-fabric/10_scripts/qf_knowledge_publication/native_backend.py": "21535eec2834a191e3d3321b0ec271712326ce0d11edc2e4faf9fe05ccea00dc",
+    "/opt/quant-fabric/10_scripts/qf_knowledge_publication/publisher.py": "406ee1fa55c1ebfc291c45b4a33cd68939108a9927a3c4c75e33f8df85522946",
+    "/etc/systemd/system/hermes-dashboard-cloud-hub.service": "f4c3a35cdad15aa8746e10a0d34fb9642a3f7ad6cd573606bf9017649604a7ae",
+    "/opt/quant-fabric/10_scripts/hermes_generation_dispatch.py": "e7e8e72dabeac42b380831eb004cd1d2f87036d374f0727b43e677b1cf33070e",
+    "/opt/quant-fabric/10_scripts/hermes_qq_guard_v2.py": "624da961373de7c5409592411fb7d2556fd31d0c90b260fab7ed13e963341382",
+    "/opt/quant-fabric/10_scripts/hermes-generation-bindings.json": "1d734d8e15a7ad8921b262a89c912d706ca2133d0f3b73514f2520b90c0546d9"
+  },
+  "consumer_aliases": {
+    "/opt/quant-fabric/10_scripts/canonical_delivery_notification_dispatch.py": {
+      "link_text": "../09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "physical_target": "/opt/quant-fabric/09_configs/hermes/scripts/canonical_delivery_notification_dispatch.py",
+      "sha256": "f3307ad0e14293362f99d14d43ed3f405b50f598abc25d2864ae87d62e67481c",
+      "target_identity": {"kind": "regular-file", "mode": 493, "uid": 0, "gid": 0, "nlink": 1}
+    }
+  },
+  "baseline_order": "Publish C1 consumers, verify deployed bytes and HOME physical source, then create matching review and fresh snapshot. Never reuse the pre-publication HOME baseline.",
+  "consumer_handoff": "PENDING_DUAL_GENERATION_BINDING_DEPLOYMENT"
+}

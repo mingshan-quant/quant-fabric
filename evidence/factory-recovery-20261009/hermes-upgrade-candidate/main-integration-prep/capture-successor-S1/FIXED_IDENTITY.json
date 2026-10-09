@@ -1,0 +1,36 @@
+{
+  "revision": "capture-successor-S1",
+  "independent": false,
+  "production_executed_by_successor": false,
+  "p1_manifest_sha256": "46804c67587549f6cde7fc0e214c5a8a8f575887b507f79bd052b8c80a745345",
+  "files": {
+    "HUB_TEST_LOG.txt": {
+      "sha256": "0ae640f24f7a1f96252db484306af345de7ec8157c90d466d70c192204f3404e",
+      "bytes": 1040
+    },
+    "P1_S1.diff": {
+      "sha256": "255785f367f4af31f158d16cd682d4c3ecbc4ae6603fd4b62121ff55d77aa8a8",
+      "bytes": 980
+    },
+    "RELATIME_RESULT.json": {
+      "sha256": "21bbbccf6d20cbe02348a75cba33be10f572d57bafdc6e8194d976dc5f839c85",
+      "bytes": 299
+    },
+    "RETURN.md": {
+      "sha256": "8137769ebbe27eed0b656658aa1e981dc3d7e1757a935989d77cd67129c84a82",
+      "bytes": 3002
+    },
+    "capture.py": {
+      "sha256": "d83014015ecb9e6a7bc03e0216ea0ce5f9b1eefb0336ee77fb312e643a2099af",
+      "bytes": 2973
+    },
+    "publish_with_capture_s1.py": {
+      "sha256": "8ab31c3b524faaf62fe215296896675a7e7b9398b30a0e401a1745aff095fc2d",
+      "bytes": 1740
+    },
+    "test_capture_s1.py": {
+      "sha256": "9f69492b394c3eeafb16ab055a152ad0c0a3b568af7fc8a437889d9994788e26",
+      "bytes": 5287
+    }
+  }
+}

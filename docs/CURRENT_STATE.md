@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-09 11:30：159实际回传；Hermes升级中断后旧版恢复
+
+Worker159已自然运行；006实际登记6622、领取6624、回传6626，诊断准确定位系统catalog文件名中的`~`不符合项目规则。后续信任检查/维护查询仍未执行，不能称Windows通道已通。原Cloud接窄修；005未知保持，不重放旧任务。
+
+Hermes0.21.6候选在Main合计600秒维护窗耗尽时未提升到生产；原R4恢复102.5957秒完成，0.21.5/f97608f于11:25:21恢复PID264235。独立只读复核与11:29:23实际guard PASS支持旧版恢复；11:30:08原cron恢复、keeper解除。C1七消费者已采用，升级整体未完成。API/daemon保持运行，原停机和失败不抹除。
+
+原1.60批准仍有效但实际费用硬限未满足，Provider/治理session/新grant均0，2.17未批准。成本375acf7限定源码独核与Hub暂存成立，实际producer调用/持久消费仍在原Cloud同任务施工。Windows正式研究2026.8、2026.9候选，新增经济结果0。完整原件、版本、独核与真实后继见[本轮恢复回证](../evidence/factory-recovery-20261009/README.md)。Google/Obsidian本增量以另行发布收据为准。
+
 ## 2026-10-09 09:48：157知识已消费；治理真实SDK隔离复核发现timeout覆盖
 
 原Dots已实际读回157两份Google01原件、29项清单及004完整报告，并核原Cloudcatalog r3交付；不只是通知ACK。Google正文 `1CEj1_TpoLw3ol1OiLWTVbTOV38STlDnt`、包 `1iO8SslbbvJLsj6krKt0SqP-5rP82rpVy` 已全文/哈希/CRC读回；Hub同源、Obsidian摘要各有收据。原Cloud新catalog候选 `bcc58e8dec33ecfc1d40c90643f27effe0efcf4e` 正在独核/158维护集成，Windows新资格尚未运行，不能把r3合成通过写成005已执行。

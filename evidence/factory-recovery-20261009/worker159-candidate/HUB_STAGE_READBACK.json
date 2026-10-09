@@ -1,0 +1,438 @@
+{
+  "observed_utc": "2026-10-09T03:03:22.207781+00:00",
+  "index_sha256": "12d289633a295114dcfc347e6de59b7d4343fb008e62611c2d28027df1e88434",
+  "files": [
+    {
+      "path": "BUILD_RETURN.md",
+      "bytes": 5609,
+      "sha256": "216a931f6c8d94f275bf3612dc5eb0793554a51fd5c4816e529070f69d817293",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "MANIFEST_ALIAS_CORRECTION.json",
+      "bytes": 918,
+      "sha256": "458e445a21e3ed461fd5e013f4586de175e800439f5f80f3faf63e9749e80c8b",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "build.json",
+      "bytes": 2206,
+      "sha256": "7081e6c20756a2f2a9881f0455f8765acfdcd3c310be4e2412fee0a3050d57ff",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "build_worker159.py",
+      "bytes": 13087,
+      "sha256": "34693ebfd1ce648b54b02fb16320ffe737cb98cfdd093945c1b7e26dede73323",
+      "matched": true,
+      "allocated_bytes": 16384
+    },
+    {
+      "path": "cloud/MIGRATION.md",
+      "bytes": 2488,
+      "sha256": "e4910e71f2db798ffcfbfb48b12e37ba3aa2f16eb3e17e77dfe92e830b013d6a",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/SOURCE_INDEX.json",
+      "bytes": 3613,
+      "sha256": "9ad1cac315f4ed719d045e0a3bb1333dc064fff766bb6eb5a0e5c7f6fe39ebc0",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/evidence/TESTS_01.json",
+      "bytes": 693,
+      "sha256": "6089a644da0c3f583d047791e39519ad41091cbe73166a58c69aece0dc447eea",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/evidence/TESTS_01.txt",
+      "bytes": 3779,
+      "sha256": "19918c23823d8f8779df223ea3649df5a354c6ea2f3a1d517d00196abdf079af",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/evidence/TESTS_02.json",
+      "bytes": 698,
+      "sha256": "06a96c48f89168cb51c5e69e91f0358da29a1b84d7de81413c5cdc1d25e6adff",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/evidence/TESTS_02.txt",
+      "bytes": 1208,
+      "sha256": "eb3755f8caef25922305a83dc8ec4265687d096c61dca338c5b1a43762fb27c0",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/evidence/VALIDATION.json",
+      "bytes": 1165,
+      "sha256": "700498a389fc3fb08b02fbdf7811053bb7b2c79c17393ef06e3b8819ff20a0f6",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/fixtures/catalog_helpers_r3.py",
+      "bytes": 16768,
+      "sha256": "bc5263b604fe2642dc210e4a8f8e0c684eba3b5eeb5420c81210e9ab7fc40705",
+      "matched": true,
+      "allocated_bytes": 20480
+    },
+    {
+      "path": "cloud/fixtures/catalog_path_r3.py",
+      "bytes": 540,
+      "sha256": "c659cef94d1617bffc7c29feafea1e22438d8f2f643bdce289e3e9f475e7908c",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "cloud/manifest.json",
+      "bytes": 7946,
+      "sha256": "81437636f5682945046e5c3687651e762ac813df063723f5910201d58f117252",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "cloud/runtime/worker/qf_harness_maintenance.py",
+      "bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "matched": true,
+      "allocated_bytes": 24576
+    },
+    {
+      "path": "cloud/runtime/worker/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "matched": true,
+      "allocated_bytes": 12288
+    },
+    {
+      "path": "cloud/runtime/worker/qf_system_executable_custody.py",
+      "bytes": 30661,
+      "sha256": "0c6f48fb5375b8c9e08a14e180d1b1369f0f21df2ce884fc98e298285a838133",
+      "matched": true,
+      "allocated_bytes": 32768
+    },
+    {
+      "path": "cloud/runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37778,
+      "sha256": "5ce13cccc5a98d88f3cd4f8ee753894d0d44bfc3d8699649957b442f957083b8",
+      "matched": true,
+      "allocated_bytes": 40960
+    },
+    {
+      "path": "cloud/runtime/worker/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "matched": true,
+      "allocated_bytes": 20480
+    },
+    {
+      "path": "cloud/tests/test_path_observation.py",
+      "bytes": 5189,
+      "sha256": "6bb3bf3554bd5da9841f0d844a3662be1bc2a7e2e32534532dbba7f62ab836ea",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "collect_maintenance006_r2.py",
+      "bytes": 8818,
+      "sha256": "4e91d4de944a3c505d2bb3a58939acc0ec3a18752aec623f3ff988655de21001",
+      "matched": true,
+      "allocated_bytes": 12288
+    },
+    {
+      "path": "collector-r2-tests/output.txt",
+      "bytes": 1523,
+      "sha256": "516b420804959ed10ddc4907c90d566a03efc52220edf9813290e5a83f045cff",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "collector-r2-tests/summary.json",
+      "bytes": 560,
+      "sha256": "ff85c77188382780a0b1c379432a0b24076ae52e056cf9890d060f80bad0100e",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "diff/local_worker_client.py.diff",
+      "bytes": 995,
+      "sha256": "cdac4c5700b6e851ad21d140f8944b7f13669ed9e56f093ea1f1bba060ddca4a",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "diff/private-cloud-to159.diff",
+      "bytes": 608,
+      "sha256": "ec4624e16d9fd673855f19e4358416a212eeb036fe58c29157a8d9a11fe5a959",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "diff/publisher.diff",
+      "bytes": 5786,
+      "sha256": "74842f0857bea39340b44cb638165f1a76c121c851a6a4b7bf87cf6bdc66ca1e",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "diff/qf_system_executable_custody.py.diff",
+      "bytes": 3846,
+      "sha256": "c0c90134da57d9ca7bb8fcb26c1601935d7bb9ffc194b8b647e634325f5dee22",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "diff/qf_windows_private_maintenance.py.diff",
+      "bytes": 655,
+      "sha256": "86094632162e4e000393c07b4dcef6d8f2efe012c2f1ec698f6fc666be1f115f",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "invocation-tests/output.txt",
+      "bytes": 1371,
+      "sha256": "819043adbf5dcc2e67e4703b74f535411a772707acc6837731c43383d969c2bf",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "invocation-tests/summary.json",
+      "bytes": 288,
+      "sha256": "054140a3fd23cd2324ce1feaf16b2ce264fd4e2b98db534f78154423ba727356",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.159.zip",
+      "bytes": 1460491,
+      "sha256": "56ad629ffdfa1211df4c2cdef5e17e8de13a08032eed9b811b824e2180f89d80",
+      "matched": true,
+      "allocated_bytes": 1462272
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.159_manifest.json",
+      "bytes": 99496,
+      "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74",
+      "matched": true,
+      "allocated_bytes": 102400
+    },
+    {
+      "path": "maintenance006_common.py",
+      "bytes": 6911,
+      "sha256": "4f74dbc288b832ef4f8908da93fd4109998071346279edb90b6d49d1c94ed8b8",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "publish_worker159.py",
+      "bytes": 7774,
+      "sha256": "874f4c7bfcc8ba75387b46f081018674740121af71b554b4ba96b3ee4bf6c5f7",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "qf-ft-upgrade-capacity-20261007-windows-private-preflight-006.json",
+      "bytes": 472,
+      "sha256": "560dbb9c1e1c6d9c7d0bd69f91c875cea666599c269364d34c13b0e7c090b36f",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "run_maintenance006.py",
+      "bytes": 7484,
+      "sha256": "6c4468dd04e6358eb6c53b9ef6f595fed4444445198425b7fb81c4e539fc84f5",
+      "matched": true,
+      "allocated_bytes": 8192
+    },
+    {
+      "path": "runtime/worker/deepseek_harness_canary.py",
+      "bytes": 120105,
+      "sha256": "1c937abd84dac9ccbd4a5d9f82c900400a22f8ef203919098d82dea54d1129d5",
+      "matched": true,
+      "allocated_bytes": 122880
+    },
+    {
+      "path": "runtime/worker/local_worker_client.py",
+      "bytes": 674105,
+      "sha256": "8b2fca9d1f7abdd269c748ebde48bd7ef16c5ecdd3b473015e2b87d66715c932",
+      "matched": true,
+      "allocated_bytes": 675840
+    },
+    {
+      "path": "runtime/worker/qf_factory_maintenance_snapshot.py",
+      "bytes": 33541,
+      "sha256": "9517eed02a6fcaec79e5e9ad44c8d34115d4362bf9d2127edaafe6419e027e89",
+      "matched": true,
+      "allocated_bytes": 36864
+    },
+    {
+      "path": "runtime/worker/qf_harness_maintenance.py",
+      "bytes": 21862,
+      "sha256": "b195f436afdf6bc48ed9643c6cf13028f19e7e3cb21c91a1c6b9de3370f857e9",
+      "matched": true,
+      "allocated_bytes": 24576
+    },
+    {
+      "path": "runtime/worker/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "matched": true,
+      "allocated_bytes": 12288
+    },
+    {
+      "path": "runtime/worker/qf_system_executable_custody.py",
+      "bytes": 30661,
+      "sha256": "0c6f48fb5375b8c9e08a14e180d1b1369f0f21df2ce884fc98e298285a838133",
+      "matched": true,
+      "allocated_bytes": 32768
+    },
+    {
+      "path": "runtime/worker/qf_windows_private_maintenance.py",
+      "bytes": 37778,
+      "sha256": "16f33a5e2ee065d098525c011b7992c9a4bc1b1a42ebc66c16c4ce4fddd91083",
+      "matched": true,
+      "allocated_bytes": 40960
+    },
+    {
+      "path": "runtime/worker/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "matched": true,
+      "allocated_bytes": 20480
+    },
+    {
+      "path": "test_collector006_r2.py",
+      "bytes": 9728,
+      "sha256": "6170a51ac74c249c7640d05726e0b082f0aad699fff406e13fc4ad1a084ed866",
+      "matched": true,
+      "allocated_bytes": 12288
+    },
+    {
+      "path": "test_maintenance006.py",
+      "bytes": 14374,
+      "sha256": "e016a6e7cce24aa6d0693312d1e97c48c93ec67a8149ec5ae443a16ba21fb81f",
+      "matched": true,
+      "allocated_bytes": 16384
+    },
+    {
+      "path": "test_worker159.py",
+      "bytes": 10879,
+      "sha256": "0d35afb4458a611f2f3cf5afc01244d93517578679d5d461ce189198f17a301c",
+      "matched": true,
+      "allocated_bytes": 12288
+    },
+    {
+      "path": "tests-evidence/publisher-cases.json",
+      "bytes": 56561,
+      "sha256": "1330fe8750011368356694ba177ae33271fb3e796a9ca803c3a3d68deb784e00",
+      "matched": true,
+      "allocated_bytes": 57344
+    },
+    {
+      "path": "tests-evidence/reused159-simulate.py",
+      "bytes": 10135,
+      "sha256": "6250971b596c6d93e17af1ddce3ce1c5c19accf56b93c62766279110e3352a29",
+      "matched": true,
+      "allocated_bytes": 12288
+    },
+    {
+      "path": "tests-evidence/simulator-provenance.json",
+      "bytes": 511,
+      "sha256": "79b3786d6410db804f9d47eb9f371c28e7d449cd8426645d647bc2f296398ab3",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "tests-evidence/test-summary.json",
+      "bytes": 1042,
+      "sha256": "d57895b4d196e09d1100ac227b77e7934eba4e45e22412242fa2418de7b7472d",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "tests-evidence/typed-and-identity-cases.json",
+      "bytes": 1529,
+      "sha256": "cc211e309c1a1b990f33f8e89e39cb87db2e236fc9bbe27e73213338ab96ea7f",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "tests-evidence/unit-output.txt",
+      "bytes": 1208,
+      "sha256": "7b7c48db3b37670f017303028f98326fee122c9125715b1dc42fc5e388c04acd",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "tests-evidence/unit-summary.json",
+      "bytes": 203,
+      "sha256": "b677495d0e437ca94b07c7941b79c219eacf49331d51f2210852f41595898d47",
+      "matched": true,
+      "allocated_bytes": 4096
+    },
+    {
+      "path": "verify_and_freeze.py",
+      "bytes": 3601,
+      "sha256": "bc66c4e3d87413a21fed0b071413a7da271b33ea3f11b9524ea29fb5f52f224d",
+      "matched": true,
+      "allocated_bytes": 4096
+    }
+  ],
+  "file_count": 55,
+  "files_total_bytes": 2852967,
+  "allocated_bytes_excluding_index_and_receipt": 2981888,
+  "original_four_pins": [
+    {
+      "pin": "scope",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+      "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "expected": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+      "matched": true
+    },
+    {
+      "pin": "owner",
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/maintenance-ingestion-v1/consumer_owner_scope.json",
+      "sha256": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "expected": "0e8511608bc1e65c891c3ae4a9544dfe10223315180dd844ff286e15248aea97",
+      "matched": true
+    },
+    {
+      "pin": "bootstrap",
+      "path": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "expected": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "matched": true
+    },
+    {
+      "pin": "CLI",
+      "path": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "expected": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "matched": true
+    }
+  ],
+  "all_match": true,
+  "package_hash_matches_actual_zip": true,
+  "published": false,
+  "dryrun_executed": false,
+  "dispatched": false,
+  "production_writes": false,
+  "scope": "only own reports staging and bounded readonly four pin checks",
+  "prior_readback_attempt": {
+    "result": "FAILED_FILE_NOT_FOUND",
+    "path": "BUILD_RETURN.md",
+    "cause": "readback started before scp completed",
+    "receipt_written": false
+  },
+  "transfer_completed_before_this_readback": true
+}

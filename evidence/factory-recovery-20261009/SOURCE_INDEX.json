@@ -1,0 +1,336 @@
+{
+  "source_root": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009",
+  "scope": "Selected nonsecret source, actual receipts and independent scope; no live DB, preimage, credentials or production success implied",
+  "files": [
+    {
+      "path": "worker159-candidate/BUILD_RETURN.md",
+      "bytes": 5609,
+      "sha256": "216a931f6c8d94f275bf3612dc5eb0793554a51fd5c4816e529070f69d817293"
+    },
+    {
+      "path": "worker159-candidate/DELIVERY_INDEX.json",
+      "bytes": 12004,
+      "sha256": "12d289633a295114dcfc347e6de59b7d4343fb008e62611c2d28027df1e88434"
+    },
+    {
+      "path": "worker159-candidate/HUB_STAGE_READBACK.json",
+      "bytes": 14550,
+      "sha256": "3ab00b9d49fca7f3a1cf0c1e4463e7bc382b532b6d58f9b62f2c5c79ac723f0c"
+    },
+    {
+      "path": "worker159-candidate/MANIFEST_ALIAS_CORRECTION.json",
+      "bytes": 918,
+      "sha256": "458e445a21e3ed461fd5e013f4586de175e800439f5f80f3faf63e9749e80c8b"
+    },
+    {
+      "path": "worker159-candidate/build.json",
+      "bytes": 2206,
+      "sha256": "7081e6c20756a2f2a9881f0455f8765acfdcd3c310be4e2412fee0a3050d57ff"
+    },
+    {
+      "path": "worker159-candidate/build_worker159.py",
+      "bytes": 13087,
+      "sha256": "34693ebfd1ce648b54b02fb16320ffe737cb98cfdd093945c1b7e26dede73323"
+    },
+    {
+      "path": "worker159-candidate/collect_maintenance006_r2.py",
+      "bytes": 8818,
+      "sha256": "4e91d4de944a3c505d2bb3a58939acc0ec3a18752aec623f3ff988655de21001"
+    },
+    {
+      "path": "worker159-candidate/maintenance006_common.py",
+      "bytes": 6911,
+      "sha256": "4f74dbc288b832ef4f8908da93fd4109998071346279edb90b6d49d1c94ed8b8"
+    },
+    {
+      "path": "worker159-candidate/publish_worker159.py",
+      "bytes": 7774,
+      "sha256": "874f4c7bfcc8ba75387b46f081018674740121af71b554b4ba96b3ee4bf6c5f7"
+    },
+    {
+      "path": "worker159-candidate/qf-ft-upgrade-capacity-20261007-windows-private-preflight-006.json",
+      "bytes": 472,
+      "sha256": "560dbb9c1e1c6d9c7d0bd69f91c875cea666599c269364d34c13b0e7c090b36f"
+    },
+    {
+      "path": "worker159-candidate/run_maintenance006.py",
+      "bytes": 7484,
+      "sha256": "6c4468dd04e6358eb6c53b9ef6f595fed4444445198425b7fb81c4e539fc84f5"
+    },
+    {
+      "path": "worker159-candidate/test_collector006_r2.py",
+      "bytes": 9728,
+      "sha256": "6170a51ac74c249c7640d05726e0b082f0aad699fff406e13fc4ad1a084ed866"
+    },
+    {
+      "path": "worker159-candidate/test_maintenance006.py",
+      "bytes": 14374,
+      "sha256": "e016a6e7cce24aa6d0693312d1e97c48c93ec67a8149ec5ae443a16ba21fb81f"
+    },
+    {
+      "path": "worker159-candidate/test_worker159.py",
+      "bytes": 10879,
+      "sha256": "0d35afb4458a611f2f3cf5afc01244d93517578679d5d461ce189198f17a301c"
+    },
+    {
+      "path": "worker159-candidate/verify_and_freeze.py",
+      "bytes": 3601,
+      "sha256": "bc66c4e3d87413a21fed0b071413a7da271b33ea3f11b9524ea29fb5f52f224d"
+    },
+    {
+      "path": "worker159-candidate/local-worker-client_windows_v1.1.23.159_manifest.json",
+      "bytes": 99496,
+      "sha256": "0e1447f16fb8ae748f81dda29b0aee8db6228ea8f4f5571967b8cd4f193f6d74"
+    },
+    {
+      "path": "worker159-independent-review/PACKAGE_006_REVIEW.md",
+      "bytes": 6805,
+      "sha256": "8115872d9e17231c2a95b00c94cd952b948eaae3737bd60eda097da2ee05af77"
+    },
+    {
+      "path": "worker159-independent-review/package159-results.json",
+      "bytes": 1926,
+      "sha256": "080e2d134b278c87c8966a6f150bb37d91b11e975179cf0d524da03c56c27a51"
+    },
+    {
+      "path": "worker159-independent-review/maintenance-ingestion-159.json",
+      "bytes": 2539,
+      "sha256": "4834a3e62e4efd6aecc1d248185e5358fa4c55383bf322cf55fc811122501365"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/REVIEW.md",
+      "bytes": 5212,
+      "sha256": "aa36bdb109c50efa37ab31d1c81943a23bdd5b0589d5813bba72fb07f89e239d"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/RESULTS.json",
+      "bytes": 2294,
+      "sha256": "dc0c56a3320484eb84d4e42f11b2b78f67fcf051661139e9a37737852083ecdd"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/NATIVE006-6622-6626.json",
+      "bytes": 73826,
+      "sha256": "8b59222f558b0ece08e8e15bd6613d7eba040ae062e2cd4e2698ead3de4f472f"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/dryrun-006.intent.json",
+      "bytes": 1772,
+      "sha256": "094441655fae6c24495ef0ce266a5888e3264f15a2969984ec29d46f52949a3c"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/dryrun-006.result.json",
+      "bytes": 4126,
+      "sha256": "796c183dbd20f87400da2e5adab77f4f92bfa9ca7d710d77838c8eb7672ad6f0"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/ingest-006.intent.json",
+      "bytes": 1772,
+      "sha256": "7f6cba38fe960ae2afe72fbbb60b868aa78d280920093b2a9d971f8c15dda697"
+    },
+    {
+      "path": "worker159-independent-review/NATIVE006/ingest-006.result.json",
+      "bytes": 4893,
+      "sha256": "8367082294dc92b8c0fd5ef420bf45ad229f985897803f6baa746e0672b17ddf"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/R4/main_transaction.py",
+      "bytes": 19916,
+      "sha256": "3950817e7abfcb5a05d5b1f56c021ac47fa2207f88f7127bf421aaaddb04269a"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/R4/store_r2.py",
+      "bytes": 10075,
+      "sha256": "6d6a8bd5c6eafbbe642b9549be438ed4950f5f42b7ad74c5e8cc5b7f37dc4bd6"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/R4/FIXED_IDENTITY.json",
+      "bytes": 288,
+      "sha256": "ee5212310a2759f3df7da08b958e59593b157dd2f20d33986fd6435867dcf6a0"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/R4/test_counterexamples.py",
+      "bytes": 17611,
+      "sha256": "d083b0b0edef011f9d787206a0a828edb600fd2bb8f35b888c44bd9c6e26077a"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/R4/SELFTEST_RESULTS.json",
+      "bytes": 2992,
+      "sha256": "2fdaaa38968086f21ca291abcc85a5986b097d1b3eb3e39bc4ac50598c1c4231"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/maintenance_window.py",
+      "bytes": 19099,
+      "sha256": "b8dda0b99d6f06a9db3c58d3ce6e05e3ac1923ed34df508adb2faf1c088f213d"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/main_fence_keeper.py",
+      "bytes": 1636,
+      "sha256": "41ebcbe6839539a4c8ff978ee4284bb4c3893dfbcbb37ee40fe7ee19c9bd4278"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/observe_window_service.py",
+      "bytes": 2757,
+      "sha256": "5e6551ccc26239d0935b0346a0dacc476c43691ab735a092a1ba2a356e2dce64"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/MAIN_WINDOW.template.json",
+      "bytes": 3036,
+      "sha256": "11f3064ac87bc311e5bfcf16cf73058fdb9649d4147f0f4a5e2aaf3403cd36fd"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/FIXED_IDENTITY.json",
+      "bytes": 2058,
+      "sha256": "a301e7e89d8d2a1b442f7ff5202ac27640726aea11d3f0ab0d8ee9b7e0d54e75"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/W3_SCOPE.md",
+      "bytes": 4259,
+      "sha256": "56946fa31997202a21da1ee808733d87614ec42c883460e3ac01dd0ca6e7ebe4"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/REAL_CHILD_RESULTS.json",
+      "bytes": 1466,
+      "sha256": "709a0a4093b97ab0d39ba4607af3487cbbf9b96cb5d7a004ec3c6e7db2cdb86f"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/test_alias_binding.py",
+      "bytes": 4773,
+      "sha256": "51a3e3d54e6ea374941b977d944f647004e78f89065a7df1928f072365ec4707"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/test_cleanup.py",
+      "bytes": 9653,
+      "sha256": "f2ef967b05c47429df97f7aeead5e17e3635ffed11dfb166e3e0ec95e9c071df"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/window-W3/test_maintenance_window.py",
+      "bytes": 3285,
+      "sha256": "efad00e36bc2c952f5c278f60ed16cd3cf6d593e4d149eac281f3de98154ec42"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/consumer-C1/hermes-generation-bindings.json",
+      "bytes": 1586,
+      "sha256": "1d734d8e15a7ad8921b262a89c912d706ca2133d0f3b73514f2520b90c0546d9"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/consumer-C1/hermes_generation_dispatch.py",
+      "bytes": 2167,
+      "sha256": "e7e8e72dabeac42b380831eb004cd1d2f87036d374f0727b43e677b1cf33070e"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/consumer-C1/hermes_qq_guard_v2.py",
+      "bytes": 2792,
+      "sha256": "624da961373de7c5409592411fb7d2556fd31d0c90b260fab7ed13e963341382"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/consumer-C1/FIXED_IDENTITY.json",
+      "bytes": 1192,
+      "sha256": "a303758f52f6c3bb7e10d01037d1e39f260e66dd58571a9c0b0965f8fbe59386"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/consumer-C1/SELFTEST_RESULTS.json",
+      "bytes": 668,
+      "sha256": "b83efcfb6eb266384678040a72e005220d1a234c064e1287c7373c134997a950"
+    },
+    {
+      "path": "hermes-upgrade-candidate/revisions/consumer-C1/test_generation_consumers.py",
+      "bytes": 2367,
+      "sha256": "10e071d94105a06fdd0e8cf2bb66a09c35a9473779949d63f1684a68943d3ab9"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-integration-prep/publish.py",
+      "bytes": 10554,
+      "sha256": "ca94789c909a9fcd1d94f518593dbe4332f316454c8536f6ff713a375593c829"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-integration-prep/capture.py",
+      "bytes": 2688,
+      "sha256": "07548b554815d6b32931edcf1278d95c065f43c8d8fecd19733db37a0785bcc8"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-integration-prep/FIXED_IDENTITY.json",
+      "bytes": 2326,
+      "sha256": "46804c67587549f6cde7fc0e214c5a8a8f575887b507f79bd052b8c80a745345"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-integration-prep/capture-successor-S1/capture.py",
+      "bytes": 2973,
+      "sha256": "d83014015ecb9e6a7bc03e0216ea0ce5f9b1eefb0336ee77fb312e643a2099af"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-integration-prep/capture-successor-S1/publish_with_capture_s1.py",
+      "bytes": 1740,
+      "sha256": "8ab31c3b524faaf62fe215296896675a7e7b9398b30a0e401a1745aff095fc2d"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-integration-prep/capture-successor-S1/FIXED_IDENTITY.json",
+      "bytes": 1173,
+      "sha256": "4ba2d79bf32b68a116c0a276377270add838765152165f03b0f567a92082a60d"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/prepare_actual.py",
+      "bytes": 6776,
+      "sha256": "cf53c614f5bcee0727550969a5cbcc81d2e7727b602a8a95f38998a9fab72a01"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recover_actual.py",
+      "bytes": 3528,
+      "sha256": "7b6740499dad059296c6c105f37010a9193be4660847e8658f482ce2c0e9dc3e"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/1791515217538322631.json",
+      "bytes": 3999,
+      "sha256": "7a72eabcad278976b3d908ec25619d82298f10562674b6684c9d621cc8204fd6"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/1791516199718792832.json",
+      "bytes": 3080,
+      "sha256": "506728965260e00164cf2d496d6483b81e909c673f94bf5cc2c18a22d9bcf225"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/DRAINED.actual.json",
+      "bytes": 640,
+      "sha256": "d2bb6b074a97406034ba0563983336ce5ab1080263f999baea7bb08123a3fc26"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/KEEPER.started.json",
+      "bytes": 92,
+      "sha256": "ef2544cfd7b184ea2bd55dba89dd5386c862c6850f261cc555a29b91f037ca65"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/WINDOW.started.json",
+      "bytes": 116,
+      "sha256": "91258cee6e9f15000096e8ed07799f3f8f25f3e4ebde59b50336f0100758b38c"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/SERVICE_RESTART.intent.json",
+      "bytes": 234,
+      "sha256": "615fba9e97f745802572e679cb333148f67bb2c67b18a4cc693506c7ee75e50e"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/SERVICE_RESTART.actual.json",
+      "bytes": 469,
+      "sha256": "a50c327494ab54654b1e474bb4f9ae74900932e52ca15cf7244343e0b12a5a04"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/GUARD.actual.json",
+      "bytes": 1725,
+      "sha256": "2b13e3b689668277d6d999b5ab0da88cf552dec22588b8fcd7a17a00b9a33247"
+    },
+    {
+      "path": "hermes-upgrade-candidate/main-window-20261009/recovery-1124/MAINTENANCE_EXIT.actual.json",
+      "bytes": 485,
+      "sha256": "d2dcd37989c63084e4c18a850203ed4be6072067f2b5c9ca487dd77e25437bd5"
+    },
+    {
+      "path": "hermes-upgrade-independent-review/PRODUCTION/RECOVERY1124/RETURN_TO_MAIN.md",
+      "bytes": 5052,
+      "sha256": "aeb36dac248fafed7f56ecce3fce7c58e2ec5184ade586a3a53adfa206f91dba"
+    },
+    {
+      "path": "hermes-upgrade-independent-review/PRODUCTION/RECOVERY1124/RESULTS.json",
+      "bytes": 1099,
+      "sha256": "8640738caa7552b31c4e9bd2058811aba40a3b3834f9aea1e1268a2f865c6a4a"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "verdict": "OLD_0215_RUNTIME_RECOVERY_OBSERVED_GUARD_FRESHNESS_PENDING",
+  "restore_window_passed": true,
+  "restored_journal_sha256": "e15d6dbd00fff67a55d04b9cd36e8deb51a44ccb5e432f2022ef64d0266f97d3",
+  "gateway_pid": 264235,
+  "gateway_nrestarts": 0,
+  "old_source_commit": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+  "c1_pins_matched": 7,
+  "qq_connected_same_pid": true,
+  "fresh_guard_pass": false,
+  "guard_note": "06:01 pre-recovery FAIL is stale; not evidence of 11:25 recovery failure",
+  "database_bytes_rehashed": 0,
+  "service_or_cron_actions": 0,
+  "production_writes": 0,
+  "models_or_business_network_calls": 0,
+  "whole_upgrade_accepted": false,
+  "registry_signature": null,
+  "next_receiver": "Main: current guard refresh and authorized maintenance release",
+  "evidence": {
+    "READONLY_CAPTURE.json": "4b44578ca3d5c368b413e16aa303c563ee79c4c5fcc8be8cc7390dc55739cdb2",
+    "RESTORED_READONLY.json": "6e698c944d5e59b5da342794a02614e13e4f53e301917bdc27ecab1b63d426b7",
+    "STABILITY_READONLY.json": "54cc529e005c7101099bc6bf66f5a8ab4d5c103749523bafc36d84806b32c95f"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "phase": "snapshot-cutover",
+  "services_controlled": false,
+  "services_started_observed": false,
+  "whole_upgrade_accepted": false,
+  "paid_gate_required": false,
+  "state_before": {
+    "services": {
+      "hermes-gateway-cloud-hub.service": {
+        "MainPID": "0",
+        "ControlGroup": "",
+        "ActiveState": "failed"
+      },
+      "hermes-dashboard-cloud-hub.service": {
+        "MainPID": "0",
+        "ControlGroup": "",
+        "ActiveState": "inactive"
+      },
+      "quant-fabric-google-oauth-receiver.service": {
+        "MainPID": "0",
+        "ControlGroup": "",
+        "ActiveState": "inactive"
+      }
+    },
+    "active_health_cron": false,
+    "active_daily_cron": false,
+    "holders": [],
+    "inflight_consumers": [],
+    "production_pointer": "/opt/quant-fabric/06_services/hermes/hermes-agent-v0.21.5-f97608f178d1-20260927-staged"
+  },
+  "entry_pid": 259783,
+  "entry_sha256": "b8dda0b99d6f06a9db3c58d3ce6e05e3ac1923ed34df508adb2faf1c088f213d",
+  "events": [
+    {
+      "event": "PREPARED",
+      "epoch": 1791515217.538505
+    },
+    {
+      "event": "ACTUAL_FENCE_VERIFIED",
+      "epoch": 1791515217.6003182
+    },
+    {
+      "event": "SNAPSHOT_RUNNING",
+      "epoch": 1791515217.6046004
+    },
+    {
+      "event": "SNAPSHOT_CHILD_PIDFD_BOUND",
+      "epoch": 1791515217.6135235
+    },
+    {
+      "event": "SNAPSHOT_CONFIRMED_SERVICE_STILL_STOPPED",
+      "epoch": 1791515408.4227989
+    },
+    {
+      "event": "CUTOVER_RUNNING",
+      "epoch": 1791515408.429174
+    },
+    {
+      "event": "CUTOVER_CHILD_PIDFD_BOUND",
+      "epoch": 1791515408.4358094
+    },
+    {
+      "event": "FAILED_KEEP_STOPPED",
+      "epoch": 1791515817.783871
+    },
+    {
+      "event": "FAILED_CLEANUP_RECORDED_KEEP_STOPPED",
+      "epoch": 1791515817.792306
+    },
+    {
+      "event": "WINDOW_EXIT_SERVICE_START_NOT_PERFORMED",
+      "epoch": 1791515817.7968614
+    }
+  ],
+  "stage": "WINDOW_EXIT_SERVICE_START_NOT_PERFORMED",
+  "maintenance_pid": 257484,
+  "held_lock_paths": [
+    "/run/lock/quant-fabric-daily-report-v6.lock",
+    "/opt/quant-fabric/14_ledgers/.canonical_delivery_notification_dispatch.lock",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/knowledge/native-publication/publication-writer.lock",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/installs/f6f3f8b09786d752/.install.lock"
+  ],
+  "completed_phases": [
+    "snapshot"
+  ],
+  "native_child": {
+    "pid": 260676,
+    "pgid": 260676,
+    "phase": "cutover",
+    "started_epoch": 1791515408.4335449,
+    "pidfd_bound": true,
+    "signal_scope": "OWNED_PIDFD_LEADER_ONLY",
+    "starttime_ticks": 16070166
+  },
+  "returncode": 0,
+  "driver_journal": {
+    "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/production-transaction-R2/journal.json",
+    "sha256": "387ff5a5cc5c843b72fe58e56f210687fac4a209f6d99eea47d8e9647531c98b",
+    "phase": "SNAPSHOT_READY",
+    "transaction_id": "70083899197b4972a9f5db9f8989c30d"
+  },
+  "phase_sequence_passed": false,
+  "error": "PHASE_DEADLINE_KEEP_STOPPED",
+  "primary_error": {
+    "stage": "window",
+    "type": "RuntimeError",
+    "message": "PHASE_DEADLINE_KEEP_STOPPED"
+  },
+  "cleanup_errors": [],
+  "native_cleanup": {
+    "pid": 260676,
+    "signal_scope": "OWNED_PIDFD_LEADER_ONLY",
+    "signals": [
+      {
+        "signal": 15,
+        "status": "SENT"
+      }
+    ],
+    "errors": [],
+    "reaped": true,
+    "held": false,
+    "descendants_proven_absent": false,
+    "returncode": -15,
+    "status": "OWN_CHILD_REAPED_KEEP_MAIN_FENCE"
+  },
+  "held_native_child": false,
+  "seconds": 600.258415460994,
+  "next": "KEEP_MAIN_INGRESS_FROZEN_AND_SERVICES_STOPPED; inspect native .pid.json, receipt native_child/native_cleanup and actual R4 journal; reconcile child/descendants before any next phase; NO_DIRECT_RERUN"
+}

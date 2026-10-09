@@ -1,0 +1,12 @@
+{
+  "revision": "R4",
+  "parent": "R3",
+  "files": {
+    "main_transaction.py": {
+      "sha256": "3950817e7abfcb5a05d5b1f56c021ac47fa2207f88f7127bf421aaaddb04269a"
+    },
+    "store_r2.py": {
+      "sha256": "6d6a8bd5c6eafbbe642b9549be438ed4950f5f42b7ad74c5e8cc5b7f37dc4bd6"
+    }
+  }
+}

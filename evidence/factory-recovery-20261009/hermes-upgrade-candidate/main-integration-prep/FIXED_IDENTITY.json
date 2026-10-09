@@ -1,0 +1,71 @@
+{
+  "revision": "main-integration-prep-P1",
+  "independent": false,
+  "production_executed": false,
+  "files": {
+    "HUB_TEST_LOG.txt": {
+      "sha256": "b3195cd195b8857fc6fa6a783a2fd2fcd6b1c0db221200fc41e8e12be489ce5a",
+      "bytes": 2693
+    },
+    "MAC_TEST_LIMITATION.json": {
+      "sha256": "ab8c84e6a88701e726e8858ce35ad419ee28302bb1966081028a72f678f22f80",
+      "bytes": 251
+    },
+    "MAIN_EXECUTION.md": {
+      "sha256": "dd9edb7cd96da4d8e6800cc2b6238185e1f46cc8f0e90da65bf6e459c8367b5a",
+      "bytes": 7953
+    },
+    "ONSITE_READONLY_CHECK.json": {
+      "sha256": "d68c6742cc597896124ba25e44bb6420470d8d82dfe44e7b0d152a117c860834",
+      "bytes": 1442
+    },
+    "ORIGINALS.json": {
+      "sha256": "2e9775e4ecffd25fcf3a7005d34e0ef613be9943db3ff9d93d3442b9607785e8",
+      "bytes": 57335
+    },
+    "PAYLOAD.diff": {
+      "sha256": "f9627cc35c6cf7aa75c051df5526f823382a85b72b315f4bdee6bf8872cfb051",
+      "bytes": 16210
+    },
+    "PLAN.json": {
+      "sha256": "fefc324471c7ee94f16cd70cb57dd6e6b77f94e2d99ed07a964c75792f4b4df6",
+      "bytes": 111593
+    },
+    "QQ_IDENTITY_FIXTURE_RESULT.json": {
+      "sha256": "457a94d72c43a90e42de8c77fb307b012f610ff4a8f838c9adcb9351b90d069b",
+      "bytes": 348
+    },
+    "RESTORE_OBJECTS.json": {
+      "sha256": "8b0cd3d4e55d9125aa442c71e2a98caad175a8bdcc9d70d39e9e452393e2715e",
+      "bytes": 3471
+    },
+    "TEST_RESULTS.json": {
+      "sha256": "ab5e564347fd9c3741dad67996d4097c4e84a3030accebe00c16ae61c1a6ca23",
+      "bytes": 249
+    },
+    "W2_LAYOUT_RESULT.json": {
+      "sha256": "d9ca5f9fece8e9f76a31b0068fc6b862680a7c7c2bfca1225c725c1d3f311aa5",
+      "bytes": 1088
+    },
+    "capture.py": {
+      "sha256": "07548b554815d6b32931edcf1278d95c065f43c8d8fecd19733db37a0785bcc8",
+      "bytes": 2688
+    },
+    "prepare.py": {
+      "sha256": "4ef33c4143d8cc4bd54a94bd60db2a22e461f58f641a08315725d09341ba985a",
+      "bytes": 5650
+    },
+    "publish.py": {
+      "sha256": "ca94789c909a9fcd1d94f518593dbe4332f316454c8536f6ff713a375593c829",
+      "bytes": 10554
+    },
+    "test_publish.py": {
+      "sha256": "1932fd50715825c07392cfa974a0440b72c3a091c3fed1bbe7220e7fce31ca6e",
+      "bytes": 12687
+    },
+    "test_w2_layout.py": {
+      "sha256": "b1c74d878af37c31146c966a90014dc058302149efc27040e0bd336d5a11bb6b",
+      "bytes": 1087
+    }
+  }
+}

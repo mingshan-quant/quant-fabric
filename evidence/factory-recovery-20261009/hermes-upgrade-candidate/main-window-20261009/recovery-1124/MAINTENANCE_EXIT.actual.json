@@ -1,0 +1,12 @@
+{
+  "started_epoch": 1791516606.1972222,
+  "gateway_pid": 264235,
+  "upgraded": false,
+  "restored_version": "0.21.5",
+  "cron_returncode": 0,
+  "cron_output": "{\"command\": \"restore-cron\", \"result\": \"OBJECT_OPERATIONS_RECORDED\", \"window_activated\": false, \"production_health_claimed\": false}\n",
+  "cron_stderr": "",
+  "owned_fence_removed": true,
+  "cron_sha256": "00028728231a332fd053d83e7f76c08de1728561ea6d5dbc45470fcd7f0b8ea3",
+  "finished_epoch": 1791516608.8393188
+}
