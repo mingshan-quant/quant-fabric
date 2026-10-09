@@ -1,0 +1,122 @@
+{
+  "schema": "qf_cap100_remote_readback_v1",
+  "status": "PAYLOAD_REMOTE_15_OF_15_EXACT",
+  "source": "native github_fetch_file at immutable commit; UTF8 exact equality plus actual blobSHA, source SHA/bytes derived from equal original bytes",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/source24-loader-offline-20261003",
+  "payload_commit": "081442755bf2245a5667e77f76cd035b2861e76a",
+  "payload_tree": "e4a0c68e53717c8b636803d1f143b13c62debaeb",
+  "total_files": 15,
+  "total_bytes": 99039,
+  "files": [
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/README.md",
+      "size_bytes": 11790,
+      "sha256": "9ff82b1549fcd7345e588b59cf697d82b58a7a74c75b14633f790a1964fbdad7",
+      "blob_sha": "16afb94479ef98e46f4a302627fbc7506e3ca8b2",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/RECEIVED.json",
+      "size_bytes": 1052,
+      "sha256": "d202e725ddbc5ac18f53568279e9f41bff68b54488e030e97115ee232cf03f54",
+      "blob_sha": "8c28a124401279d071c4ce4346358c2755832354",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/SOURCE_INDEX.json",
+      "size_bytes": 3258,
+      "sha256": "6567c78cb4dbe5060ee6ce1850af7e1549add13f1f33e02d5a61c0086feb5568",
+      "blob_sha": "e466f347844195457edf424283e853b8439897d0",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/evidence/RESULT.json",
+      "size_bytes": 2031,
+      "sha256": "eef8b2dc16fab364a872d930ef2564482d8a9bdf1e441173a54b5b2f79106423",
+      "blob_sha": "775883e7ec511b1a905fe8ece931d318615130ee",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/evidence/tests-attempt01.stderr.txt",
+      "size_bytes": 3278,
+      "sha256": "d4480d767acddd3c30f1adff03ee053289f8aa3a114c80de7ad12f75fd6fa205",
+      "blob_sha": "e341d492c6dafae5f32a107c6687b3a1c92a4bf6",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/evidence/tests-attempt01.stdout.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/evidence/tests-attempt02.stderr.txt",
+      "size_bytes": 3844,
+      "sha256": "b3a3a2b0185bc72064baef40c99f1a75adcf8592de29e9b79d8c40ccfb3abaa2",
+      "blob_sha": "117afcd03e7442710ff544c14ce9c2b9a0adfdf2",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/evidence/tests-attempt02.stdout.txt",
+      "size_bytes": 1622,
+      "sha256": "15e1718ebb9bb10c2cfe5f0f88bcfc4445839deae6a90b248be95b4502d612de",
+      "blob_sha": "8ced043ae2bec23c8306ac29d9fd0d575b21cbad",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/runtime/native_governance_shared.py",
+      "size_bytes": 11531,
+      "sha256": "3f051cb34657d287634c8f420a40e832e0340c224b2af5eb361d569ac9e954c3",
+      "blob_sha": "f9ebd4c8ee315d640a1c1a4e31b83ed38d2834cd",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_sha": "902683c30676af95506e5296a21d97a4a256ba87",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/runtime/sdk_once_policy.py",
+      "size_bytes": 7950,
+      "sha256": "87ae43e7a57fba9c48ea5117324dc1644974ca3545a39ca9b3f488284c459213",
+      "blob_sha": "f92fe6cfd4d7f1b0435c82ead23854f33dcd6321",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/runtime/shared_peak_send.py",
+      "size_bytes": 14435,
+      "sha256": "6feb7c7c939f727c226aab8e36a7ed9dfc145fe4dc3d23df2aa761864f1a38ba",
+      "blob_sha": "828c1eea60aecf2a3b120d03a3c1ef447120ccb4",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/runtime/task_authority.py",
+      "size_bytes": 7720,
+      "sha256": "0f2b9d66dd33e9f8d334cb4842f23129e1454288919f20e10aac3340e55874bb",
+      "blob_sha": "31d43154e842d287e269c045a3ca16259cbfe174",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/runtime/task_ledger.py",
+      "size_bytes": 9806,
+      "sha256": "386e35145203809be195fa03c2ebe7480f68b1a0a976bdb09caf39a28f70a865",
+      "blob_sha": "71fbddb50d9bea682805696d019e0fed6cf7a2e4",
+      "remote_exact": true
+    },
+    {
+      "path": "evidence/governance-shared-cap100-r1-20261009/tests/test_shared_cap100.py",
+      "size_bytes": 14058,
+      "sha256": "bb89e2272877d4f82e56c2f8a14a6aeb82da7faed60471e4e305384496b8c3ec",
+      "blob_sha": "e76db1671775c7637e71343a5981e5b20ed1587c",
+      "remote_exact": true
+    }
+  ],
+  "production_execution": false,
+  "paid_calls": 0,
+  "custody_not_acceptance": true
+}
