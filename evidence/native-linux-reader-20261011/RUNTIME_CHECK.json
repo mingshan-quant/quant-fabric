@@ -1,0 +1,49 @@
+{
+  "schema": "relocated_py311_runtime_boundary_v1",
+  "status": "RUNTIME_CHECK_PASS_NOT_SQL_RESULT",
+  "original_manifest_sha256": "d1376e3340e0a60623f0fbc9c977b33a7fd6a4e5ea6e70d9480900732cd25957",
+  "delta_manifest_sha256": "d8b9ce2897ca5ae3e7a1efc81f197852592befbb6ec094f154a63d99d2670cc4",
+  "probe_entered_by_this_check": false,
+  "Provider": 0,
+  "SDK": 0,
+  "SQL_or_DB_opened_by_this_check": false,
+  "empty_env_child": {
+    "architecture": "x86_64",
+    "base_exec_prefix": "/runtime/python",
+    "base_prefix": "/runtime/python",
+    "empty_site": true,
+    "exec_prefix": "/runtime/python",
+    "executable": "/runtime/python/bin/python3.11",
+    "forbidden_modules": [],
+    "inherited_configuration": [],
+    "isolated": 1,
+    "no_site": 0,
+    "origins": {
+      "_ctypes": "built-in",
+      "_hashlib": "built-in",
+      "_posixsubprocess": "built-in",
+      "_sqlite3": "built-in",
+      "fcntl": "built-in",
+      "resource": "built-in",
+      "select": "built-in"
+    },
+    "prefix": "/runtime/python",
+    "production_absent": true,
+    "site_readonly": true,
+    "sqlite": "3.53.1",
+    "sys_path": [
+      "/runtime/python/lib/python311.zip",
+      "/runtime/python/lib/python3.11",
+      "/runtime/python/lib/python3.11/lib-dynload",
+      "/runtime/python/lib/python3.11/site-packages"
+    ],
+    "version": [
+      3,
+      11,
+      15
+    ]
+  },
+  "readonly_runtime": true,
+  "netns_distinct": true,
+  "original_sources_verified": true
+}

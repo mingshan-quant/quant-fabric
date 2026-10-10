@@ -1,0 +1,159 @@
+{
+  "schema": "independent_fixed_linux_reader_synthetic_validation_v1",
+  "manifest_sha256": "d1376e3340e0a60623f0fbc9c977b33a7fd6a4e5ea6e70d9480900732cd25957",
+  "all_pass": true,
+  "cases": [
+    {
+      "case": "checkpointed_WAL_header",
+      "pass": true,
+      "query": {
+        "active_WAL": false,
+        "cache_kib": 2048,
+        "database_bytes": 12288,
+        "elapsed_seconds": 0.00026716600405052304,
+        "guard": "LINUX_X86_64_SECCOMP_READONLY_NETWORK_DENIED_V1",
+        "max_rss_kib": 25276,
+        "pending": false,
+        "query_sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+        "sandbox_sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+        "source_files": [
+          [
+            64771,
+            921692,
+            12288,
+            1791669426494641232
+          ],
+          null,
+          null,
+          null
+        ],
+        "vm_steps_upper": 100,
+        "whole_database_read": false
+      },
+      "error": null,
+      "all_source_file_hash_size_mtime_unchanged": true
+    },
+    {
+      "case": "active_WAL_pending",
+      "pass": true,
+      "query": {
+        "active_WAL": true,
+        "cache_kib": 2048,
+        "database_bytes": 12288,
+        "elapsed_seconds": 0.0004076570039615035,
+        "guard": "LINUX_X86_64_SECCOMP_READONLY_NETWORK_DENIED_V1",
+        "max_rss_kib": 25308,
+        "pending": true,
+        "query_sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+        "sandbox_sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+        "source_files": [
+          [
+            64771,
+            921692,
+            12288,
+            1791669426494641232
+          ],
+          [
+            64771,
+            921693,
+            8272,
+            1791669426613645673
+          ],
+          [
+            64771,
+            921694,
+            32768,
+            1791669426615645747
+          ],
+          null
+        ],
+        "vm_steps_upper": 100,
+        "whole_database_read": false
+      },
+      "error": "ValueError:preengine_snapshot_task_projection_unknown",
+      "all_source_file_hash_size_mtime_unchanged": true
+    },
+    {
+      "case": "active_WAL_projected",
+      "pass": true,
+      "query": {
+        "active_WAL": true,
+        "cache_kib": 2048,
+        "database_bytes": 12288,
+        "elapsed_seconds": 0.0004491219879128039,
+        "guard": "LINUX_X86_64_SECCOMP_READONLY_NETWORK_DENIED_V1",
+        "max_rss_kib": 25312,
+        "pending": false,
+        "query_sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+        "sandbox_sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+        "source_files": [
+          [
+            64771,
+            921692,
+            12288,
+            1791669426494641232
+          ],
+          [
+            64771,
+            921693,
+            16512,
+            1791669426713649404
+          ],
+          [
+            64771,
+            921694,
+            32768,
+            1791669426615645747
+          ],
+          null
+        ],
+        "vm_steps_upper": 100,
+        "whole_database_read": false
+      },
+      "error": null,
+      "all_source_file_hash_size_mtime_unchanged": true
+    },
+    {
+      "case": "active_WAL_without_SHM",
+      "pass": true,
+      "query": null,
+      "error": "ValueError:preengine_snapshot_bounded_query_unknown",
+      "all_source_file_hash_size_mtime_unchanged": true
+    }
+  ],
+  "actual_OS_guard": {
+    "pass": true,
+    "returncode": 0,
+    "result": {
+      "checks": {
+        "existing_write_open": true,
+        "held_fd_write": true,
+        "network_socket": true,
+        "new_create": true,
+        "new_process": true,
+        "readonly_read": true,
+        "rename": true,
+        "shared_write_mapping": true,
+        "truncate": true
+      },
+      "guard": "LINUX_X86_64_SECCOMP_READONLY_NETWORK_DENIED_V1"
+    },
+    "stderr": ""
+  },
+  "environment": {
+    "python": "3.11.15 (main, Jul 23 2026, 14:43:45) [Clang 22.1.3 ]",
+    "sqlite": "3.53.1",
+    "architecture": "x86_64",
+    "netns_distinct": true,
+    "production_HOME_and_root_not_mounted": true
+  },
+  "scope": "fixed reader/query/seccomp only, small synthetic WAL fixtures; not Hub DB row-distribution performance or issuer/D qualification",
+  "actual_Hub_DB_read": false,
+  "production_writes": 0,
+  "SDK": 0,
+  "Provider": 0,
+  "signatures": 0,
+  "Registry": 0,
+  "parent_blocked_operations": [],
+  "no_automatic_retry": true
+}

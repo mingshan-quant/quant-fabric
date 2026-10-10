@@ -1,0 +1,189 @@
+{
+  "Main_receipt_facts_not_remotely_remeasured": {
+    "observed_utc": "2026-10-10T21:57:53.875Z",
+    "one_attempt": "Main reports exactly one consumption; native source has no automatic retry. No independent systemd/global execution-count query performed.",
+    "scratch": "/var/tmp/qf-dg-r2-linux-py311-20261011T0558",
+    "service_runtime_ms": 788,
+    "unit": "qf-r2-synthetic-reader-py311-20261011.service"
+  },
+  "P1": [],
+  "P2": [],
+  "accepted_native_observations": {
+    "OS_controls": {
+      "existing_write_open": true,
+      "held_fd_write": true,
+      "network_socket": true,
+      "new_create": true,
+      "new_process": true,
+      "readonly_read": true,
+      "rename": true,
+      "shared_write_mapping": true,
+      "truncate": true
+    },
+    "OS_denied_operations_count": 8,
+    "OS_positive_read_control_count": 1,
+    "Provider": 0,
+    "Registry": 0,
+    "SDK": 0,
+    "SQL_WAL_cases": [
+      {
+        "case": "checkpointed_WAL_header",
+        "expected_error": null,
+        "interpretation": "EXPECTED_BOUNDED_READ",
+        "pass": true,
+        "source_hash_size_mtime_preservation_reported": true
+      },
+      {
+        "case": "active_WAL_pending",
+        "expected_error": "ValueError:preengine_snapshot_task_projection_unknown",
+        "interpretation": "EXPECTED_REFUSAL",
+        "pass": true,
+        "source_hash_size_mtime_preservation_reported": true
+      },
+      {
+        "case": "active_WAL_projected",
+        "expected_error": null,
+        "interpretation": "EXPECTED_BOUNDED_READ",
+        "pass": true,
+        "source_hash_size_mtime_preservation_reported": true
+      },
+      {
+        "case": "active_WAL_without_SHM",
+        "expected_error": "ValueError:preengine_snapshot_bounded_query_unknown",
+        "interpretation": "EXPECTED_REFUSAL",
+        "pass": true,
+        "source_hash_size_mtime_preservation_reported": true
+      }
+    ],
+    "actual_Hub_DB_read": false,
+    "architecture": "x86_64",
+    "distinct_net_namespace": true,
+    "exit_code": 0,
+    "forbidden_modules": [],
+    "four_prefixes": "/runtime/python",
+    "inherited_configuration": [],
+    "isolated_original_child": true,
+    "production_roots_and_HOME_absent": true,
+    "production_writes": 0,
+    "relocated_python": "3.11.15",
+    "runtime_readonly": true,
+    "signatures": 0,
+    "site_empty_and_readonly": true,
+    "source_hash_size_mtime_unchanged": "All four native case flags true. These are the pinned probe's before/after comparisons, not an independent reread of scratch DB files.",
+    "sqlite": "3.53.1",
+    "stderr_bytes": 0,
+    "virtual_executable": "/runtime/python/bin/python3.11"
+  },
+  "actual_files": {
+    "EXIT_CODE": {
+      "bytes": 2,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r2-review/linux-reader-qualification-r2-py311-intake/hub-py311-attempt/EXIT_CODE",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "MAIN_ACTUAL_RECEIPT.json": {
+      "bytes": 1464,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r2-review/linux-reader-qualification-r2-py311-intake/hub-py311-attempt/MAIN_ACTUAL_RECEIPT.json",
+      "sha256": "e5c06faa1ab7bd68343369c2afb8e2283fffd5fd863def9ad24da4fb8b5170ad"
+    },
+    "NATIVE.stderr": {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r2-review/linux-reader-qualification-r2-py311-intake/hub-py311-attempt/NATIVE.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "NATIVE.stdout": {
+      "bytes": 136,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r2-review/linux-reader-qualification-r2-py311-intake/hub-py311-attempt/NATIVE.stdout",
+      "sha256": "97aab2a43580d410fa9f16337444d7223f729d70287e8a24c537bc2328a5d740"
+    },
+    "RUNTIME_CHECK.json": {
+      "bytes": 1467,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r2-review/linux-reader-qualification-r2-py311-intake/hub-py311-attempt/RUNTIME_CHECK.json",
+      "sha256": "d7f0051a4e9b06277145c300112a4d6949962d3ccea7896a385db9fb2ceb0503"
+    },
+    "run/RESULTS.json": {
+      "bytes": 4564,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r2-review/linux-reader-qualification-r2-py311-intake/hub-py311-attempt/run/RESULTS.json",
+      "sha256": "10d2851f74b530ec3269567291771b92897e5e01d552460804878ceacd63ed20"
+    }
+  },
+  "identity_binding": {
+    "archive_sha256": "5c201532819eec7eb8c7bf84f2b77563e3c7c047a0bfd2857e58f5520fe6df08",
+    "delta_manifest_sha256": "d8b9ce2897ca5ae3e7a1efc81f197852592befbb6ec094f154a63d99d2670cc4",
+    "independent_once_review_sha256": "dd32c14a3a5a07b10c0373766fc0fe2ade0fa425e0b635154ff1b06dfa9edc74",
+    "launcher_sha256": "5a3d0b8750357156f877a0ac3751b5b32a1d197ecde49e55c0cdb50d985687f9",
+    "original_packet_manifest_sha256": "d1376e3340e0a60623f0fbc9c977b33a7fd6a4e5ea6e70d9480900732cd25957",
+    "probe_result_sha256": "10d2851f74b530ec3269567291771b92897e5e01d552460804878ceacd63ed20",
+    "runtime_check_result_sha256": "d7f0051a4e9b06277145c300112a4d6949962d3ccea7896a385db9fb2ceb0503",
+    "runtime_check_source_sha256": "6019bf953078ab2a579e322f97bb8cbfa3e870f5d4460c52190fb3d362124de5",
+    "transport_provenance": "Main receipt lists five native size/SHA identities and pins the independent GO; native runtime pins both manifests; original result pins packet and query/seccomp source hashes; stdout pins result bytes."
+  },
+  "mismatches": 0,
+  "next": "This diagnostic's actual-result reception is complete. Any R3 cap repair or broader execution remains a separately fixed scoped candidate; this consumed GO gives no retry or expanded-mount permission.",
+  "one_shot_GO": {
+    "authorizes_another_run": false,
+    "authorizes_expansion": false,
+    "old_clearenv_and_env_i_failures_not_overwritten": true,
+    "prior_review_bytes_preserved": true,
+    "review_sha256": "dd32c14a3a5a07b10c0373766fc0fe2ade0fa425e0b635154ff1b06dfa9edc74",
+    "status": "CONSUMED_BY_THIS_MAIN_REPORTED_SINGLE_NATIVE_ATTEMPT"
+  },
+  "received_utc": "2026-10-10T21:59:41.084819+00:00",
+  "reception_checks": {
+    "bytes": 5513,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/linux-launcher-independent-review/r2-py311/native-py311-attempt/RECEPTION_CHECKS.json",
+    "sha256": "8d993c266b7e3445d681475b550e17d839c5e2841d4d1f40b89b4b61c2fdf00b"
+  },
+  "reception_script": {
+    "bytes": 16190,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/linux-launcher-independent-review/r2-py311/native-py311-attempt/receive_actual.py",
+    "sha256": "a50c2f4d4f5f912cd3ec17886006aa2bb3dcc0c33f0e5645353f1a367bba8034"
+  },
+  "retained_holds": {
+    "R3_runtime_cap_P2": "Main-reported separate R3 rejection of 21,730,776-byte interpreter at 16MiB limit remains HOLD. Neither cap nor R3 source was changed/reviewed by this result reception.",
+    "old_R2_authority_P2": "HOLD_UNCHANGED_SEPARATE_FROM_THIS_DIAGNOSTIC"
+  },
+  "reviewer": "Laplace",
+  "reviewer_actions": {
+    "Hub_requests": 0,
+    "Hub_writes": 0,
+    "Provider": 0,
+    "SDK": 0,
+    "SQL": 0,
+    "SSH": 0,
+    "candidate_source_edits": 0,
+    "dispatches": 0,
+    "native_runtime_launches": 0,
+    "test_reruns": 0,
+    "write_root": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/linux-launcher-independent-review/r2-py311/native-py311-attempt"
+  },
+  "reviewer_thread_id": "01a1244f-472e-7a71-92da-6f32e85130cd",
+  "schema": "independent_exact_native_py311_diagnostic_result_qualification_v1",
+  "scope": "Acceptance of this fixed native synthetic diagnostic result only, based on Main-returned exact local artifacts; no rerun, new launch or candidate/grant acceptance.",
+  "sources": {
+    "bytes": 8945,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/linux-launcher-independent-review/r2-py311/native-py311-attempt/SOURCES.json",
+    "sha256": "459504aae0ea9340498f6a43727858fbef9e6d6847d1b5db5a24ada91ccaeeac"
+  },
+  "stage_semantics": {
+    "DB_zero": "Zero actual Hub/production DB reads. Synthetic DB/WAL reads and scratch fixture writes did occur as designed.",
+    "four_cases_not_four_business_successes": "Two bounded synthetic read cases and two expected fail-closed cases; all four passed their exact expectations.",
+    "no_new_stress_qualification": "Source-preserved limits and returned bounded query metrics; no new resource-exhaustion, full production distribution or whole-Hub security test.",
+    "read_only_scope": "Reader and guarded subprocess observations, not a claim that the synthetic fixture producer performs zero scratch writes.",
+    "runtime_receipt_false_probe_entered": "Correct pre-exec stage fact; the later separate native RESULTS/stdout/exit demonstrate the original probe actually executed. Not a contradiction."
+  },
+  "unqualified_scopes": [
+    "R3 runtime acceptance",
+    "candidate",
+    "issuer",
+    "grant",
+    "Registry authorization",
+    "production DB suitability or row-distribution performance",
+    "Host",
+    "Worker adoption",
+    "D write",
+    "FT switch",
+    "research/economic authorization",
+    "Hermes signature"
+  ],
+  "verdict": "ACCEPT_EXACT_PY311_NATIVE_SYNTHETIC_SQL_WAL_AND_OS_DIAGNOSTIC_ONLY"
+}

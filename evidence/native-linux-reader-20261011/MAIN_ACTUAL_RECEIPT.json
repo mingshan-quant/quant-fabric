@@ -1,0 +1,45 @@
+{
+  "schema": "main_actual_linux_py311_once_receipt_v1",
+  "observed_utc": "2026-10-10T21:57:53.875Z",
+  "unit": "qf-r2-synthetic-reader-py311-20261011.service",
+  "exit": 0,
+  "service_runtime_ms": 788,
+  "scratch": "/var/tmp/qf-dg-r2-linux-py311-20261011T0558",
+  "review_sha256": "dd32c14a3a5a07b10c0373766fc0fe2ade0fa425e0b635154ff1b06dfa9edc74",
+  "files": [
+    {
+      "path": "EXIT_CODE",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "NATIVE.stdout",
+      "bytes": 136,
+      "sha256": "97aab2a43580d410fa9f16337444d7223f729d70287e8a24c537bc2328a5d740"
+    },
+    {
+      "path": "NATIVE.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "RUNTIME_CHECK.json",
+      "bytes": 1467,
+      "sha256": "d7f0051a4e9b06277145c300112a4d6949962d3ccea7896a385db9fb2ceb0503"
+    },
+    {
+      "path": "run/RESULTS.json",
+      "bytes": 4564,
+      "sha256": "10d2851f74b530ec3269567291771b92897e5e01d552460804878ceacd63ed20"
+    }
+  ],
+  "actual_synthetic_sql_wal_pass": 4,
+  "actual_os_controls_pass": 9,
+  "production_db_read": false,
+  "production_writes": 0,
+  "SDK": 0,
+  "Provider": 0,
+  "signatures": 0,
+  "Registry": 0,
+  "scope": "Actual fixed synthetic reader and OS boundary only; not governance authority, original production database suitability, Worker/D or economic acceptance"
+}
