@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 05:20：176真实回传限定接受；治理R2按新反例返修
+
+- Worker176已04:57发布并自然激活，唯一metadata任务于05:09:41完成，7230登记→7232领取→7233结果/完成。非作者已核到7238，仍只有一次领取与结果；见[实际原件和限定裁决](../evidence/worker176-native-metadata-20261011/README.md)。175失败保留，不重派。Host现在为 `origin_Host_path_changed/UNKNOWN`，不是旧argv解析错误；Ohm核实际路径身份，Main不猜因放行。
+- Cloud R2完整191件3761853B已由Main原内部通道逐项核同接收，manifest `47f01b75a4c56e345ddf4156434ed91ef1f77ef1aa215ee7bac6f9de1b7a44f6`。原R1两反例独核闭合；新P2已复现：原签署器/Registry内部等待跨activation到期时，外层失败前仍可能写入。四件14238B最小反例已内部交原Cloud，尚待其完整读回/返修。R2未部署或登记；Google载荷上传被拒保持停止，不代理改道上传。
+- Linux读取器只读诊断与授权写入分开：已获固定小包执行资格，Main仅在无生产挂载、零网隔离内验证合成SQLite/WAL和OS控制，不拿源码测试代现场或治理接受。现役Hermes如何实际零模型调用新intake还缺受验调用集成，原Cloud/Nietzsche核原入口，不要求先有未来grant。
+- F2/F3材料已由原Cloud完整读入核同，仅候选表达，不是OOS或经济结果。Windows正式Freqtrade仍2026.8、D2026.9候选、D日预算未采用，新经济结果0。旧财务HELD/实付UNKNOWN保留，本增量没有新Provider调用。
+- [176限定独核Google01](https://drive.google.com/file/d/1cU-RCeQpJ-3_OuUO54zfRIeNj1IQ-j-3/view)15544B已全文读回。Dots最新已证消费仍为04:43的175范围；176及Obsidian覆盖待本次后置回证，不能沿用旧同步冒称全量。原两小时任务已更新；Git事件任务上次更新服务错误保留。当前无必要Owner动作，研究自动后继未部署，不称Mac离线自转。
+
 ## 2026-10-11 04:52：175原生回传限定接受；Host参数与确定性治理按反例返修
 
 - Worker175经原双锁/CAS于04:19发布、04:21自然激活。唯一任务 `qf-r10r2-D-first-metadata175-20261011-001` 经7198登记、7200领取、7202成功返回、7204同结果清理终态；result `94d9e4e066d7635783cbde7a4564d6ae6a044cdb82fb253919b8f03ca7f2ed12`。非作者只接受[175原生metadata单结果身份链](../evidence/worker175-native-metadata-20261011/README.md)，不是Host、D预算、Freqtrade或经济资格；不重复派发174/175。

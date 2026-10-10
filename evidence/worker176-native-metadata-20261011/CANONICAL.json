@@ -1,0 +1,468 @@
+{
+  "schema": "qf_fixed176_metadata_canonical_v1",
+  "task_id": "qf-r10r2-D-first-metadata176-20261011-001",
+  "observed_utc": "2026-10-10T21:12:25.795322+00:00",
+  "canonical_ceiling": 7233,
+  "floor_exclusive": 7204,
+  "records": [
+    {
+      "seq": 7230,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "raw_sha256": "98d24ef4a0d3736a25802fa47f5b507e9fe4ab5123424a8ef4344a9c09266683",
+      "body": {
+        "_v8_command_id": "task_ingestion:9ae319e103dd0cf5cce124b857b62bd066acb00bf0bf7c51372ca430289c1fbc",
+        "_v8_commit_seq": 7230,
+        "_v8_commit_sha256": "b2de5b51cb37da0c9742340f726e1bd815a2beb3b2615036982591d5eb604469",
+        "_v8_payload_sha256": "d322ba79787b7b6ca825d16b3561decc8b5fdeb06dc5511a4250b7c91374454c",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "created_at": "2026-10-10T21:08:43.384251+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-r10r2-worker176-D-metadata-20261011",
+        "live_forbidden": true,
+        "params": {
+          "D_first_adopt": "worker_D_first_adopt_20261010_r1",
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "33e5b06e11d335438def35f974490921869acfd36482194ca86f0d59741feceb",
+            "package_hash": "4dd798e2d355cd7a9e14978ea6387af9bab3fdde74f51ed4d433cf5c1a21bfe1",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "scope_extension": {
+              "member": "D-scope-r10/scope-extension.json",
+              "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+            },
+            "source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+            "worker_version": "1.1.23.176"
+          },
+          "action": "metadata",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.176",
+        "status": "pending",
+        "target_node": "local-01",
+        "task_id": "qf-r10r2-D-first-metadata176-20261011-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-10T21:08:43.384247+00:00"
+      }
+    },
+    {
+      "seq": 7232,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "raw_sha256": "50411bacbf4ad34fbbfef3f784a609118bdd91192549f0c4a8525855fa7a68af",
+      "body": {
+        "_v8_command_id": "task_claim:qf-r10r2-D-first-metadata176-20261011-001:c06fd1bf60f24551881963ad974158a3",
+        "_v8_commit_seq": 7232,
+        "_v8_commit_sha256": "f36deba9c5f69ba3715d31aea9375ad1afeae2102af0856056a762dfe472f875",
+        "_v8_payload_sha256": "a55beca8fded68586d544120bffa79791170557207c1742608eae43fa68e935f",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "c06fd1bf60f24551881963ad974158a3",
+        "claimed_at": "2026-10-10T21:09:33.160717+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-10T21:08:43.384251+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-r10r2-worker176-D-metadata-20261011",
+        "lease_expires_at": "2026-10-10T21:24:33.160780+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "7ceb69bebb8dd5b1ad49240f1ce67d02ea2e55847dacee61f361720e47d15c58",
+        "live_forbidden": true,
+        "params": {
+          "D_first_adopt": "worker_D_first_adopt_20261010_r1",
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "33e5b06e11d335438def35f974490921869acfd36482194ca86f0d59741feceb",
+            "package_hash": "4dd798e2d355cd7a9e14978ea6387af9bab3fdde74f51ed4d433cf5c1a21bfe1",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "scope_extension": {
+              "member": "D-scope-r10/scope-extension.json",
+              "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+            },
+            "source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+            "worker_version": "1.1.23.176"
+          },
+          "action": "metadata",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.176",
+        "stale_checked_at": "2026-10-10T21:09:33.160717+00:00",
+        "status": "claimed",
+        "target_node": "local-01",
+        "task_id": "qf-r10r2-D-first-metadata176-20261011-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-10T21:09:33.160717+00:00",
+        "worker_generation": "9a72206efe2747f2a1e00ed263462ef2"
+      }
+    },
+    {
+      "seq": 7232,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "raw_sha256": "d865d52b0ad56100a57abe9ea8a5702417f6815fe6a41b2ff38462f341dcf7b2",
+      "body": {
+        "_v8_command_id": "task_claim:qf-r10r2-D-first-metadata176-20261011-001:c06fd1bf60f24551881963ad974158a3",
+        "_v8_commit_seq": 7232,
+        "_v8_commit_sha256": "f36deba9c5f69ba3715d31aea9375ad1afeae2102af0856056a762dfe472f875",
+        "_v8_payload_sha256": "21fbbdd9c1f91e5ae940665dd0875d124ea4c1c9c69bd803aea940549dfb68bb",
+        "_v8_projection_ordinal": 1,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "c06fd1bf60f24551881963ad974158a3",
+        "claimed_at": "2026-10-10T21:09:33.160717+00:00",
+        "claimed_by": "local-01",
+        "created_at": "2026-10-10T21:08:43.384251+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-r10r2-worker176-D-metadata-20261011",
+        "lease_expires_at": "2026-10-10T21:24:33.160780+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "7ceb69bebb8dd5b1ad49240f1ce67d02ea2e55847dacee61f361720e47d15c58",
+        "live_forbidden": true,
+        "params": {
+          "D_first_adopt": "worker_D_first_adopt_20261010_r1",
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "33e5b06e11d335438def35f974490921869acfd36482194ca86f0d59741feceb",
+            "package_hash": "4dd798e2d355cd7a9e14978ea6387af9bab3fdde74f51ed4d433cf5c1a21bfe1",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "scope_extension": {
+              "member": "D-scope-r10/scope-extension.json",
+              "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+            },
+            "source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+            "worker_version": "1.1.23.176"
+          },
+          "action": "metadata",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true
+        },
+        "priority": 30,
+        "require_worker_version": "1.1.23.176",
+        "running_at": "2026-10-10T21:09:33.160717+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-10T21:09:33.160717+00:00",
+        "status": "running",
+        "target_node": "local-01",
+        "task_id": "qf-r10r2-D-first-metadata176-20261011-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-10T21:09:33.160717+00:00",
+        "worker_generation": "9a72206efe2747f2a1e00ed263462ef2"
+      }
+    },
+    {
+      "seq": 7233,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "raw_sha256": "2e50f6e72b86a9b4baf05d6b61de424eca4ace03616f6ef626469efc80f0be38",
+      "body": {
+        "_v8_command_id": "task_result:local-01:qf-r10r2-D-first-metadata176-20261011-001:success:c6e8c199e44fdc8d64a2067ff912a5259c0ac70c1ccff7856a8852c2161ab1ce",
+        "_v8_commit_seq": 7233,
+        "_v8_commit_sha256": "39d6bbdfc9bf2507b39d2a051a019a95f786187f0dbcf79cb689c9eb3f9f1d74",
+        "_v8_payload_sha256": "449a18aaa365a5b3f5f25488cea84598fb9f312923bca424adb8b4f8b1689385",
+        "_v8_projection_ordinal": 0,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "details": {
+          "FT_active_PATH_default_changed": false,
+          "admission_issued": false,
+          "can_continue_without_human": true,
+          "cost_implementation_changed": false,
+          "engine_started": false,
+          "failure_reason": "",
+          "five_dimension_score": {
+            "efficiency": 4,
+            "evidence_quality": 4,
+            "evolution_gain": 4,
+            "profit_relevance": 2,
+            "stability": 4
+          },
+          "lesson_learned": "Task produced auditable evidence/result for cloud-hub-01 governance.",
+          "needs_codex": false,
+          "needs_master_resource": false,
+          "new_ledger": false,
+          "next_action": "continue_without_human",
+          "report": {
+            "Host_binding": {
+              "diagnostic_code": "origin_Host_path_changed",
+              "diagnostic_only_not_qualification": true,
+              "error_text_exported": false,
+              "exception_class": "ValueError",
+              "qualification": "UNKNOWN_NOT_AN_ADOPTION_PRECONDITION_PASS"
+            },
+            "control_growth_observation": {
+              "allocation_unit_source": "actual_native_NTFS_volume",
+              "initial_required_bound_bytes": 4210688,
+              "native_journal_head": {
+                "first": 478150656,
+                "journal_id": 133713091434877937,
+                "lowest_valid": 0,
+                "next": 520033616,
+                "volume": {
+                  "allocation_unit_bytes": 4096,
+                  "capacity_bytes": 366389227520,
+                  "drive_type": 3,
+                  "filesystem": "NTFS",
+                  "free_bytes": 330465439744,
+                  "physical_volume_not_backup": true,
+                  "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+                }
+              },
+              "reservation_issued": false
+            },
+            "disk_wide_absence_proven": false,
+            "external_pending_and_all_writer_exclusion": "REQUIRE_ORIGINAL_OWNER_RECEIPTS_NOT_GENERATED_BY_METADATA",
+            "external_pending_source": "original_task_resource_context_NOT_PID_or_idle",
+            "known_head_exists": false,
+            "known_pending_exists": false,
+            "known_references": [
+              {
+                "status": "NO_REFERENCE_NOT_DISK_WIDE_ABSENCE"
+              },
+              {
+                "status": "NO_REFERENCE_NOT_DISK_WIDE_ABSENCE"
+              }
+            ],
+            "metadata": {
+              "actual_config_path": "C:\\quant-fabric\\workers\\local-01\\worker_config.local-01.json",
+              "binding_keys_equal": true,
+              "config_sha256": "345a900f746ebd8446e5548eccb11a57fa66af7397224972bba5b701f49fd693",
+              "disk": {
+                "research_d_io_binding_ref": {
+                  "is_null": true,
+                  "present": false
+                },
+                "research_d_io_required": {
+                  "is_null": true,
+                  "present": false,
+                  "valid_type": true,
+                  "value": null
+                }
+              },
+              "memory": {
+                "research_d_io_binding_ref": {
+                  "is_null": true,
+                  "present": false
+                },
+                "research_d_io_required": {
+                  "is_null": true,
+                  "present": false,
+                  "valid_type": true,
+                  "value": null
+                }
+              }
+            },
+            "original_recovery_runtime": {
+              "records": [
+                {
+                  "bytes": 262144,
+                  "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+                  "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6",
+                  "source": "actual_native_read_only_bytes_not_runtime_execution"
+                },
+                {
+                  "bytes": 972,
+                  "literal_versions": [
+                    "2026.8"
+                  ],
+                  "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable\\freqtrade\\__init__.py",
+                  "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+                  "source": "actual_native_read_only_bytes_not_runtime_execution"
+                }
+              ],
+              "status": "OBSERVED_NOT_RUNTIME_ACCEPTANCE"
+            },
+            "proposed_control_root": "D:\\quant-fabric\\workers\\local-01\\temp\\research-d-io",
+            "proposed_control_root_exists": false
+          },
+          "resource_request": "",
+          "self_improvement": "Preserve evidence-first flow, retry transient Hub/network failures through durable outbox, and avoid asking\u4e3b\u63a7 unless resource/authorization is required."
+        },
+        "details_hash": "c6e8c199e44fdc8d64a2067ff912a5259c0ac70c1ccff7856a8852c2161ab1ce",
+        "event": "task_result",
+        "node_id": "local-01",
+        "producer_attestation": {
+          "artifact_binding": {
+            "artifact_id": "result-envelope:result:08fcdbb3c4da2b0530588aedb35dff2894152869143416a28b3cc0dfba03fe4c",
+            "artifact_sha256": "a3f93cad1900684b5a2a59696f0ffeef0e99c35f96c7d874a42b002228a0ff9a",
+            "bound": true,
+            "expected_registration": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "hub_computed": true,
+            "producer_claim": {
+              "artifact_id": "",
+              "artifact_sha256": ""
+            },
+            "source": "hub_computed_result_envelope"
+          },
+          "attestation_hash": "f6355bfe2991fb28563438aca970992443507511ca5ecb90d5eabe324ddd6990",
+          "attestation_status": "VERIFIED",
+          "authenticated_scope": "node_bound",
+          "conflicts": [],
+          "lineage": {
+            "claim_id": "c06fd1bf60f24551881963ad974158a3",
+            "result_id": "result:08fcdbb3c4da2b0530588aedb35dff2894152869143416a28b3cc0dfba03fe4c",
+            "task_id": "qf-r10r2-D-first-metadata176-20261011-001"
+          },
+          "model": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "node_id": "local-01",
+          "producer_role": "worker_responder",
+          "provider": {
+            "id": "",
+            "source": "missing",
+            "strength": "UNKNOWN"
+          },
+          "runtime_identity": {
+            "manifest_identity_hash": "33e5b06e11d335438def35f974490921869acfd36482194ca86f0d59741feceb",
+            "package_hash": "4dd798e2d355cd7a9e14978ea6387af9bab3fdde74f51ed4d433cf5c1a21bfe1",
+            "runtime_instance_id": "9a72206efe2747f2a1e00ed263462ef2",
+            "runtime_source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+            "source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+            "startup_owner": "task_scheduler_worker_host",
+            "worker_generation": "9a72206efe2747f2a1e00ed263462ef2",
+            "worker_version": "1.1.23.176"
+          },
+          "runtime_identity_claim": {},
+          "runtime_identity_match": true,
+          "schema_version": "v10_ed1_producer_attestation_v1",
+          "verification_basis": [
+            "authenticated_request_context",
+            "authenticated_node_bound_request",
+            "hub_authoritative_latest_node_state",
+            "hub_computed_result_envelope",
+            "append_only_result_projection"
+          ]
+        },
+        "producer_attestation_status": "VERIFIED",
+        "result_id": "result:08fcdbb3c4da2b0530588aedb35dff2894152869143416a28b3cc0dfba03fe4c",
+        "status": "success",
+        "summary": "D_first_adopt_metadata",
+        "task_id": "qf-r10r2-D-first-metadata176-20261011-001",
+        "timestamp": "2026-10-10T21:09:41.680340+00:00"
+      }
+    },
+    {
+      "seq": 7233,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "raw_sha256": "f795a863997f6353d01c24590010686705a2139737f85b1ff736ce812c9d1d30",
+      "body": {
+        "_v8_command_id": "task_result:local-01:qf-r10r2-D-first-metadata176-20261011-001:success:c6e8c199e44fdc8d64a2067ff912a5259c0ac70c1ccff7856a8852c2161ab1ce",
+        "_v8_commit_seq": 7233,
+        "_v8_commit_sha256": "39d6bbdfc9bf2507b39d2a051a019a95f786187f0dbcf79cb689c9eb3f9f1d74",
+        "_v8_payload_sha256": "2bc26e989e7134d49fd5c82d9799a1857e4798e332437b5e104f1562e61ce329",
+        "_v8_projection_ordinal": 1,
+        "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461",
+        "claim_id": "c06fd1bf60f24551881963ad974158a3",
+        "claimed_at": "2026-10-10T21:09:33.160717+00:00",
+        "claimed_by": "local-01",
+        "completed_at": "2026-10-10T21:09:41.680499+00:00",
+        "completed_by": "local-01",
+        "created_at": "2026-10-10T21:08:43.384251+00:00",
+        "deploy_forbidden": true,
+        "event": "task_lifecycle",
+        "has_evidence": false,
+        "ingested_by": "safe_task_ingestion_v7",
+        "ingestion_source": "codex-r10r2-worker176-D-metadata-20261011",
+        "lease_expires_at": "2026-10-10T21:24:33.160780+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "lease_token_sha256": "7ceb69bebb8dd5b1ad49240f1ce67d02ea2e55847dacee61f361720e47d15c58",
+        "live_forbidden": true,
+        "params": {
+          "D_first_adopt": "worker_D_first_adopt_20261010_r1",
+          "D_readonly_bundle_ref": {
+            "descriptor": {
+              "member": "D_readonly_binding.local-01.json",
+              "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+            },
+            "manifest_identity_hash": "33e5b06e11d335438def35f974490921869acfd36482194ca86f0d59741feceb",
+            "package_hash": "4dd798e2d355cd7a9e14978ea6387af9bab3fdde74f51ed4d433cf5c1a21bfe1",
+            "policy": {
+              "member": "d_drive_storage_policy.readonly.json",
+              "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+            },
+            "schema": "original_Worker_D_readonly_package_binding_v1",
+            "scope_extension": {
+              "member": "D-scope-r10/scope-extension.json",
+              "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+            },
+            "source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+            "worker_version": "1.1.23.176"
+          },
+          "action": "metadata",
+          "deploy_forbidden": true,
+          "live_forbidden": true,
+          "no_model_call": true,
+          "read_only": true
+        },
+        "priority": 30,
+        "producer_attestation_hash": "f6355bfe2991fb28563438aca970992443507511ca5ecb90d5eabe324ddd6990",
+        "producer_attestation_status": "VERIFIED",
+        "require_worker_version": "1.1.23.176",
+        "result_details_hash": "c6e8c199e44fdc8d64a2067ff912a5259c0ac70c1ccff7856a8852c2161ab1ce",
+        "result_fence_status": "lease_fence_match",
+        "result_id": "result:08fcdbb3c4da2b0530588aedb35dff2894152869143416a28b3cc0dfba03fe4c",
+        "result_status": "success",
+        "result_summary": "D_first_adopt_metadata",
+        "running_at": "2026-10-10T21:09:33.160717+00:00",
+        "running_by": "local-01",
+        "stale_checked_at": "2026-10-10T21:09:33.160717+00:00",
+        "status": "completed",
+        "target_node": "local-01",
+        "task_id": "qf-r10r2-D-first-metadata176-20261011-001",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "task_type": "worker_system_observability",
+        "timestamp": "2026-10-10T21:09:41.680494+00:00",
+        "worker_generation": "9a72206efe2747f2a1e00ed263462ef2"
+      }
+    }
+  ],
+  "read_only": true,
+  "Host_or_adoption_qualification_issued": false
+}

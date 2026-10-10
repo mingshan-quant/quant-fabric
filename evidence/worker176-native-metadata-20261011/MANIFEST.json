@@ -1,0 +1,25 @@
+{
+  "schema": "fixed_worker176_native_result_index_v1",
+  "observed_utc": "2026-10-10T21:20:06.942Z",
+  "files": [
+    {
+      "path": "CANONICAL.json",
+      "bytes": 21868,
+      "sha256": "90885361303199d8ee01c81f690dff3e27659c24c1478a49e20ccc0575f9a56d",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage176-minimal/readback/canonical/metadata/CANONICAL.json"
+    },
+    {
+      "path": "RESULT_QUALIFICATION.json",
+      "bytes": 15544,
+      "sha256": "40dd163d65fe54cf86b2a55776cfcf138d3d9da4f8646ebb08b60b9f2cca0afa",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/final176-native-metadata/RESULT_QUALIFICATION.json"
+    },
+    {
+      "path": "GOOGLE01_READBACK.json",
+      "bytes": 378,
+      "sha256": "a64a1035f165d44a6712262a726d16c9c9343750452448765e855f6a18894f90",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/GOOGLE01_WORKER176_READBACK.json"
+    }
+  ],
+  "scope": "Actual single metadata result only; no research/adoption/economic qualification"
+}

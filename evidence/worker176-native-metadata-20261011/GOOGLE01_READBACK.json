@@ -1,0 +1,9 @@
+{
+  "file_id": "1cU-RCeQpJ-3_OuUO54zfRIeNj1IQ-j-3",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "bytes": 15544,
+  "sha256": "40dd163d65fe54cf86b2a55776cfcf138d3d9da4f8646ebb08b60b9f2cca0afa",
+  "full_byte_readback": true,
+  "observed_utc": "2026-10-10T21:19:29.889Z",
+  "scope": "Worker176 single metadata independent receipt only; not denied CloudR2 payload or 02"
+}
