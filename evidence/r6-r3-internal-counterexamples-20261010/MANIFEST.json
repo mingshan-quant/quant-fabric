@@ -1,0 +1,42 @@
+{
+  "schema": "qf_fixed_internal_counterexample_handoff_v1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "cloud_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "scope": "R6-R3 scoped two P2, unchanged independent raw originals; no deployment or paid retry",
+  "source_delivery_manifest": "cc2909f2aa473df0803be2c2f01e9b38501dbb58f84ce1e0f456a3a8ea8202f8",
+  "source_carrier_sha256": "95ef75bd391f2bb82efa84e28c0f6217c40af4bfd6baf86661451735bb4f664e",
+  "files": [
+    {
+      "path": "R6_R3_INDEPENDENT_REVIEW.txt",
+      "size_bytes": 7225,
+      "sha256": "1ab4f3feb37d85af9975ccf0cf56acbefc865bea600c03adc16d1addf49944f1"
+    },
+    {
+      "path": "VERDICT.json",
+      "size_bytes": 751,
+      "sha256": "709284b71ec242c5672d55c6ae7485daa5ce085271fa68fb2b23548b4c36f34d"
+    },
+    {
+      "path": "CLOUD_COUNTEREXAMPLES_R6_R3.py",
+      "size_bytes": 6517,
+      "sha256": "d73e822dc3c6f634e1ae9db972150ba3021318b7b7d8b493e951b132b7fd45b9"
+    },
+    {
+      "path": "classify_author_failure.py",
+      "size_bytes": 1689,
+      "sha256": "70dfb3fa56803a5f1d956c49c4cdb25718e71d5429b1244484c66a6b9fc25018"
+    },
+    {
+      "path": "new-ce-output/RAW.json",
+      "size_bytes": 1264,
+      "sha256": "4cae75e6c031b3edee87a722a871a4098a64190745b0d61f3c526af18f0da7bb"
+    },
+    {
+      "path": "STDLIB_CONTROL1.stderr.txt",
+      "size_bytes": 252,
+      "sha256": "8001a1158b9d80cfcd3e4095e0c49981dd1533e6b3e5630e1ab755f02250caaf"
+    }
+  ],
+  "transport_correction": "Cloud reported chat carrier transcription SHA mismatch; preserve failed text, use fixed Git blobs without textual rewriting. Original file guard remains.",
+  "Owner_action_required": false
+}

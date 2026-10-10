@@ -1,0 +1,6 @@
+test_read_only_classifier_does_not_clear_module_cache (test_home_transport_cache_r6_r3.Cache.test_read_only_classifier_does_not_clear_module_cache) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.044s
+
+OK

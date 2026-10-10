@@ -1,0 +1,107 @@
+R6-R3 CACHE CLASSIFICATION DELTA -- NO-GO FOR NEW CACHE EXCEPTION
+2026-10-10. Independent review, no implementation participation.
+
+FINDINGS (two P2; no P1 demonstrated)
+
+P2 / CE_R6_R3_02: valid empty dependency modules are falsely refused.
+runtime/sdk_dependency_cache.py:40-42; module read at138.
+_read applies 0 < st_size to both metadata and module source. A legitimate
+zero-byte Python __init__.py is valid source, can belong to the declared
+httpcore dependency and have exact matching origin/spec, package path, SHA256
+and RECORD size0. It is nevertheless rejected as sdk_home_dependency_bound.
+Actual synthetic result: allowed=null, HOME_activated=false, journal unchanged.
+This repeats the pre-HOME compatibility failure for a normal Python package
+shape. No claim is made that a particular actual Hub package is empty; this
+is a source-contract counterexample, not another onsite SDK observation.
+Required property: valid bounded empty module bytes must not be confused with
+invalid/empty metadata. The Cloud author owns the repair and its tests.
+
+P2 / CE_R6_R3_01: observed HTTPX pin can become stale before RECORD capture.
+runtime/sdk_dependency_cache.py:72-74,104-105,138-143.
+The fixed original HTTPX file is hashed once before distribution scanning.
+Replace only that file and its matching RECORD after this comparison, during
+the first metadata read. The later module check accepts the changed bytes
+against the newly captured RECORD; it never compares those verified module
+bytes to ROOT_FILE_PINS. All subsequent METADATA/RECORD reads remain stable.
+Actual synthetic result: allowed=true, HOME_activated=true, no error; expected
+observed pin caee4850440ebb8651b5bb8e8e219ec792ffc050f3b47d62232a911e5cff22f4
+but accepted current bytes176559f0fcc24b0c69faaa60ca36c1d926da4678db475b3d9c0d2039a06441fa.
+The cache object/name/origin/spec is not rebound during the counterexample.
+The reader fault injection calls the original _read unchanged and models a
+concurrent installation replacement between two reads; no live file is touched.
+This is a stale file-identity acceptance, not a demonstrated paid send or arbitrary
+Python-code authentication attack. The unchanged-source positive control passes.
+Required property: accepted observed-root bytes must still match the fixed pin
+across the metadata/RECORD window; do not substitute a freshly rebound RECORD
+for that original identity. No implementation fix is supplied by this reviewer.
+
+NONBLOCKING TEST OBSERVATION
+AUTHOR29 actually ran28 pass/1 failure/0 errors/exit1 on clean CPython3.13.3.
+test_read_only_classifier_does_not_clear_module_cache compares exact module
+key sets. Parsing metadata lazily adds only email.message, email.iterators and
+email._encoded_words. A separate1-test run, preloading these stdlib modules only,
+passes the UNCHANGED author assertion. Independent composition also confirms
+existing cache objects are not removed/replaced. This is a cold-stdlib test
+precondition/overconstraint, not evidence of clearing Hermes caches. Preserve
+the original29-test failure; do not report this machine's first run as29/29.
+
+SCOPE / ADOPTION
+Do not adopt R3's new pre-HOME cache exception as independently accepted until
+these two bounded defects are addressed. This does not revoke prior R6-R2 raw
+request/strict-wire GO or the earlier isolation-entry review. Existing NoSend,
+Worker/Gateway health, ledgers, old HELD/risk and frozen r2 failed claim remain
+unchanged. Nothing here authorizes a new SDK attempt or changes a production
+permission. Corrected code still needs separate Main actual SDK/HOME/HTTPX and
+intended-business qualification; fixtures never issue Main/Hermes acceptance.
+
+Source changes genuinely limited to sdk_home_binding.py and new
+sdk_dependency_cache.py. Four adjacent entries differ only in PINS/ENTRY_PINS
+after AST comparison: daily_budget_cli, ledger_recovery, native_cost_review,
+native_governance_shared. No Cloud18/isolation34 full-suite repeat.
+Within tested non-drift/nonempty fixtures, all three original dependency false
+refusals are repaired; six original Hermes/project-source controls refuse;
+named Hermes/providers under eligible dependency origins still refuse; alias,
+foreign transport, unowned/unrelated distribution, bad version/spec/path/hash
+and selected metadata drift controls refuse. Guard/HOME/real SDK import order
+is unchanged. These positive sub-results do not override the two P2 failures.
+
+CUSTODY AND ACTUAL RUNS
+Source: ../../../cloud-sdk-resource-r6-r3/closure (read-only).
+Manifest cc2909f2aa473df0803be2c2f01e9b38501dbb58f84ce1e0f456a3a8ea8202f8.
+Independently checked248 files/1686996B, every size/SHA256/Git blob,27delta221reuse,
+deleted[]. Adjacent pin maps verified. No Git transport or staging commands.
+Original attribution manifest36fb2d19863d9eb067449f25f660ccc8f16013795588a41249ec72c8914c98d4
+and all7 payloads match the adopted originals byte-for-byte.
+Original frozen11-case R2 reproducer rerun unchanged, exit0:3 expected false
+refusals,6 genuine refusals,2 allows. Output7926B exactly matches original SHA
+7d8d1d398179c397dbd2bccb09cc75365cf4922d44fc0d7bc05abb427a2e6588.
+
+AUTHOR29:        29 tests,28pass/1failure/0errors,exit1 (stdlib observation above).
+INDEPENDENT:     8 tests,7pass/1failure/0errors,exit1 (CE01 first fault point).
+FROZEN_NEW_CE3:  3 tests,1pass/2failures/0errors,exit1 (control plus CE01/CE02).
+STDLIB_CONTROL1: 1 test,1pass/0failures/0errors,exit0 (separate diagnostic only).
+Do not add duplicated CE01 failures as extra distinct findings.
+All first failures, assertions, stdout/stderr, exit codes and raw outcomes remain.
+
+macOS27.0.1 arm64 / CPython3.13.3, -I -S -B, umask077, allowlisted environment.
+OS sandbox denies network and all writes outside this r6-r3 reviewer directory;
+Python audit also denies real SDK/dependency imports, network/process/DB/.env.
+No real SDK import/construction, Provider, Hub or production writes. No actual
+prompt body/secret logged. All module/distribution/HOME/interpreter records are
+synthetic. Test-only fixed HTTPX pin substitution is explicitly synthetic; the
+real delivered pin itself matches the original metadata observation.
+
+ARTIFACTS / REPRODUCIBILITY
+CLOUD_COUNTEREXAMPLES_R6_R3.py: complete two-case packet plus positive control,
+6517B; SHA256 d73e822dc3c6f634e1ae9db972150ba3021318b7b7d8b493e951b132b7fd45b9.
+Usage: python3 -I -S -B CLOUD_COUNTEREXAMPLES_R6_R3.py --closure CLOSURE --out FRESH_OUT
+Run under a network-denied OS sandbox. Depends only on the delivered author
+Cache fixture and runtime; no reviewer-private helper is needed. No fix included.
+new-ce-output/RAW.json and RESULTS.json carry actual outcomes and trace ordering.
+independent-output preserves the earlier8-test run. FROZEN_R2_CE11.json retains
+the original expected failures. *.receipt.json records exact commands and hashes.
+CUSTODY.json, MACHINE.json, *.diff and POSTCHECK.json establish provenance.
+Prior source18/isolation34 review manifests and all indexed artifacts rehashed;
+old onsite PREPARED/EXIT original SHAs verified unchanged. Final freeze checks
+all source and copied runtime bytes again. Original audit directories not edited.
+REVIEW_MANIFEST.json indexes only this new review, excluding copied input/temp.

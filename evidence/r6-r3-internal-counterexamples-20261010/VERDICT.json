@@ -1,0 +1,18 @@
+{
+  "verdict": "NO_GO_R6_R3_NEW_CACHE_EXCEPTION",
+  "scope": "pre-HOME qualified transport cache classification and file identity only",
+  "source_manifest_sha256": "cc2909f2aa473df0803be2c2f01e9b38501dbb58f84ce1e0f456a3a8ea8202f8",
+  "P1": 0,
+  "P2": ["CE_R6_R3_01_OBSERVED_ROOT_DRIFT_WINDOW", "CE_R6_R3_02_VALID_EMPTY_MODULE_FALSE_REFUSAL"],
+  "nonblocking": ["AUTHOR_COLD_STDLIB_MODULE_SET_ASSERTION"],
+  "prior_SOURCE_GO_revoked": false,
+  "prior_isolation_entry_review_revoked": false,
+  "actual_failed_r2_preserved": true,
+  "old_HELD_risk_or_NoSend_reclassified": false,
+  "real_SDK_calls": 0,
+  "Provider_calls": 0,
+  "Hub_calls": 0,
+  "production_writes": 0,
+  "Cloud_source_writes": 0,
+  "SDK_or_business_HOME_qualification_signed": false
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "case": "positive_unchanged_owned_HTTPX",
+    "allowed": true,
+    "HOME_activated": true
+  },
+  {
+    "case": "CE_R6_R3_01",
+    "allowed": true,
+    "error": null,
+    "HOME_activated": true,
+    "observed_pin_sha256": "caee4850440ebb8651b5bb8e8e219ec792ffc050f3b47d62232a911e5cff22f4",
+    "current_file_sha256": "176559f0fcc24b0c69faaa60ca36c1d926da4678db475b3d9c0d2039a06441fa",
+    "module_object_and_origin_unchanged": true,
+    "trace": [
+      "root_file_read",
+      "replace_source_and_RECORD_after_root_pin",
+      "RECORD_read",
+      "RECORD_read",
+      "RECORD_read",
+      "RECORD_read",
+      "root_file_read",
+      "RECORD_read",
+      "RECORD_read",
+      "RECORD_read",
+      "RECORD_read"
+    ],
+    "SDK_calls": 0,
+    "Provider_calls": 0,
+    "journal_unchanged": true
+  },
+  {
+    "case": "CE_R6_R3_02",
+    "allowed": null,
+    "error": "shared_task_budget:sdk_home_dependency_bound",
+    "HOME_activated": false,
+    "module_bytes": 0,
+    "RECORD_size": 0,
+    "RECORD_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "valid_python_source": true,
+    "distribution": "httpcore",
+    "declared_dependency": true,
+    "SDK_calls": 0,
+    "Provider_calls": 0,
+    "journal_unchanged": true
+  }
+]
