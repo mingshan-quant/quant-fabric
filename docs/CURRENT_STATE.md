@@ -1,5 +1,12 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 06:46：177单链已接受；治理范围返修已被原Cloud实际读取
+
+- Worker177已自然激活。唯一元数据任务 `qf-r10r2-D-first-metadata177-20261011-001` 经7263登记、7265领取、7266于06:26:22返回完成，独核只接受这一工程结果链。[Google01原裁决](https://drive.google.com/file/d/1dzMGsz0D0qM-fzPDmOvKgbVNui7TXkfH/view)5300B/SHA256 `d3bf0afd885e82e74e39e06b4043c47bd5f54d58e0bdcc9643d60f9b99ef63ab` 已Main全文读回；Dots06:36后也确认全文、字节和哈希相符。旧176及更早失败保留，不重派。
+- Host的实际断点已分离：存活134父启动器和注册177目标虽同字节，却是不同文件对象。原任务、stop marker及正常退出可组合交班，但尚未执行；当前Tailscale仍NeedsLogin、无peer，不能当作独立Windows恢复通道。Main负责现有维修通道、空闲检查和受控交班，Windows正式Freqtrade仍2026.8；177元数据、D采用和版本切换不是同一验收。
+- 原signer与Registry固定绑定旧R2判据，该范围禁止任务发射，不适用新确定性委托。五份现场原件73,947B已固定在 `c3b26ce4c1ef70a2e7d6674c47d89ec1308d80d7` 的 [issuer-criteria-scope](../evidence/issuer-criteria-scope-20261011/MANIFEST.json)；原Cloud已全文读入并逐项核同，正在补两消费者一致的新范围选择。原Root、旧判据、旧费用不改写；R4源码独核不等于机器grant或Registry正式消费。
+- 今日06:00日报revision0001已封口，06:05在发送前失败，未发送；Main/Ohm沿实际解释器和同源消费者返修，不重授权、不发送测试通知。Dots原两条接续保持，自动化正文仍NOT_WRITTEN，不能写成均已更新。Obsidian仅摘要与必要索引已核回，02受拒目标保持停止，03不晋升未验证经验。本增量新经济结果0、无新增Provider调用；实际费用UNKNOWN部分继续占用，不能当退款。暂无必要Owner动作，未部署研究后继不称Mac离线自转。
+
 ## 2026-10-11 05:20：176真实回传限定接受；治理R2按新反例返修
 
 - Worker176已04:57发布并自然激活，唯一metadata任务于05:09:41完成，7230登记→7232领取→7233结果/完成。非作者已核到7238，仍只有一次领取与结果；见[实际原件和限定裁决](../evidence/worker176-native-metadata-20261011/README.md)。175失败保留，不重派。Host现在为 `origin_Host_path_changed/UNKNOWN`，不是旧argv解析错误；Ohm核实际路径身份，Main不猜因放行。
