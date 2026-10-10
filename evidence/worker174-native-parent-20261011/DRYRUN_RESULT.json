@@ -1,0 +1,12 @@
+{
+  "task_id": "qf-r10r2-worker-parent-chain-20261011-001",
+  "mode": "dryrun",
+  "review_sha256": "dfcc0bad74f5067154fda7cc2aebd2e218015c6493e5b8920ce20bdd039ef29f",
+  "intent_sha256": "5b353d593408f4fb8b4763da11342b3e2e0f3ca99ae340df90095f04a4d2d6fd",
+  "state": "RETURNED_CONFIRMED",
+  "commit_seq": null,
+  "returncode": 0,
+  "stdout_sha256": "d580239345b440b9ce24d62960adef136cd939df3a28e402b86c87f744560160",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "finished_utc": "2026-10-10T19:33:41.620520+00:00"
+}

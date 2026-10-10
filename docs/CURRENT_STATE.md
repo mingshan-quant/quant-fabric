@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 03:38：174实际回传定位Windows父链；确定性研究接入在原Cloud施工
+
+- Worker174于03:26:03北京时间经原双锁/CAS发布，03:27:56已自然激活generation `fb1a8643153d4e669ba48d82be46fb46`。只读任务 `qf-r10r2-worker-parent-chain-20261011-001` 经7164登记、7166领取、7168返回唯一success、7170同result终结；result `ca0e797bbe8d49f5e13775b5c6b6bd60aacdcfac39037af1683d71af534f6117`。完整限定原件见[174实际父链](../evidence/worker174-native-parent-20261011/README.md)。
+- 实测链为base Python进程→venv Python启动器→固定系统PowerShell，两次样本的PID、创建时间和路径摘要一致。旧Host检查只接受直接PowerShell父进程，是已证不匹配；诊断不代Host/config绑定资格。Ohm接原Host模块窄修，Laplace限定独核，Main唯一现场发布。Windows正式Freqtrade仍2026.8，D2026.9候选未因174发布自动切换；新经济结果本轮仍0。
+- 原Cloud已实际读入[现装Hub源](../evidence/deterministic-grant-intake-20261011/README.md)及[174执行/存储原字节](../evidence/worker174-execution-source-20261011/MANIFEST.json)，在原供给、claim/重放/续租及Worker执行前实现零外部付费程序研究接入。19个program引用中仅1个enabled且已过期，尚无本轮有效新grant；不得用enabled或源代码测试代运行许可。旧消耗、HELD及UNKNOWN费用保留，不以SDK付费诊断成功作确定性研究的前置。
+- R4现场原拒绝已收窄到 `sdk_home_dependency_module_owner`；本轮SDK构造、HTTPX发送、Provider均0。HTTPX-only只读元数据检查132模块未复现，历史失败模块仍未知，不能扩大白名单或宣布恢复通过。原Cloud持SDK源码；此支线不阻塞无依赖研究接入施工。
+- Dots已全文核对[03:15原件](https://drive.google.com/file/d/1-hx-ih1YJdhotbTc73KSz2jfyh4X78rK/view)和十件小型回证包，并报告原两条接续任务原位更新、读回一致。该覆盖截至03:15，不冒充覆盖本节稍后事实；Obsidian是摘要和必要索引，不是全量备份。未部署研究后继不称Mac离线自转，暂无新必要Owner动作。
+
 ## 2026-10-10 17:54：内部补件解除；171真实终态；日报版本读取已采用
 
 - 普通缺源由Main向原Cloud无损补齐，Cloud与Dots均实际采用内部交接规则。Dots已全文读回[本轮01回证](https://drive.google.com/file/d/11PX3rQLzJ7SAbItrBfiIdJudUXEdJPLA/view)4942B，SHA256 `1ce1b758ac8f5541dc49785f7a5df87cd5afeca1969d2256bdc7a65af573c35c`。旧提问无可用关闭接口，仅保留UI残留，不需要Owner填写/跳过；真实审批边界不变。

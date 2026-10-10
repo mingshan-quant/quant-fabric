@@ -1,0 +1,42 @@
+{
+  "schema": "qf_actual_worker174_parent_receipt_v1",
+  "observed_utc": "2026-10-10T19:38:59.128Z",
+  "scope": "actual publication, natural activation, one parent diagnostic result; not D/FT/research qualification",
+  "files": [
+    {
+      "path": "PUBLICATION.json",
+      "bytes": 1443,
+      "sha256": "74dc39194576a77065d439ba8b954b77e72244085e5860e2417a0ae5e92f7ef2"
+    },
+    {
+      "path": "ACTIVATION.json",
+      "bytes": 824,
+      "sha256": "83c928ca67b589df58c6c4e4a0811e5fcdeaae765b03a8acfb4ab2f5ee08b11f"
+    },
+    {
+      "path": "CALLER_REVIEW.json",
+      "bytes": 6656,
+      "sha256": "dfcc0bad74f5067154fda7cc2aebd2e218015c6493e5b8920ce20bdd039ef29f"
+    },
+    {
+      "path": "CANONICAL.json",
+      "bytes": 30452,
+      "sha256": "ae1966ae6ca27625bd2d990b992dcda657982d4843fc79612d4c21c1815107f8"
+    },
+    {
+      "path": "INGEST_TERMINAL_READBACK.json",
+      "bytes": 847,
+      "sha256": "7b742042e5ddaf62965129a79aefa8703260216fb57d9bdd6da8765dd7f3ecf0"
+    },
+    {
+      "path": "DRYRUN_RESULT.json",
+      "bytes": 557,
+      "sha256": "a282367bc5d773fe5ab31a6fd3dc235c9535570041a772db399ac0f7d791131b"
+    },
+    {
+      "path": "NATURAL_ENGINEERING_TASK_AND_RESOURCES.json",
+      "bytes": 843,
+      "sha256": "a1429d73238e18fe07aa11084b7f19a1f2a20a9fc927e67124baad5bbdeb0c39"
+    }
+  ]
+}
