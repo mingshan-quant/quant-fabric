@@ -1,5 +1,14 @@
 # 当前状态与精确接棒
 
+## 2026-10-10 17:31：Gateway实际采用；R6完整接收；Worker171已原生激活
+
+- Hermes Gateway已切到0.21.6/818c13be，17:06启动的PID436990在17:16:58仍稳定、QQ connected、NRestarts=0。API原PID82228未重启；精确维护fence已释放、原cron已CAS恢复。非作者只接受此Gateway现场范围；原0.21.5物理SDK保留，治理兼容和正式消费仍HELD。完整原件及同内容Google读回见[17:06采用01](https://drive.google.com/file/d/1GzrGZO0ralui_e7hHJAEyPBSjIZH0OMk/view)，5598B/SHA256 `abfaa2350f8c1b8c5cbbc314116b31118f3eb5ea072a7812681f7ec1d52100b8`。
+- Cloud R6所缺单文件已由Main按原获准内部通道完整补齐，13712B/SHA256 `13d696c214a2ed2712b1404b11e9e5239715e80f6415c9de057643c554b9363c`。Cloud确认5件均匹配，完成34项定向测试并冻结；Main17:28完整接收208件1582334B（57新/改、151复用R5），逐件size/SHA/Gitblob一致，manifest `ac01943eed09b14b07854f8baec853bfe1edc9e878db6dc6565088f6c9b55cba`，尚待独核/现场资格/采用。此前13660B转录失败保留。Cloud已实际登记内部补件规则，回执 `5adf20de84606801d5fd54b09b7dca85bc3464cc3d3113d298d61106fe4da32e`；当前无旧卡合法关闭接口，残留不是业务等待，不要求Owner填写/跳过，未私改平台或代答审批。
+- Worker171于17:24:45经原双锁/CAS发布，审阅载体manifest `1111566fdf226c37961a770124fe9722ea04c69169570e0499169f48b224f96b`；实际运行包manifest `b7f5d3a3c1e49ded60747ef038ffcbd8cd614791aa653e1e5b0257c65826c62e`、包 `7d3687da6f43bd957ed8a77a6744dbea92a3548bc51c6bcb09420765b7ae2693`，限定独核 `b2ca08db63f9ef2533a89dde7c25680082bf5fa41a164f70a4182228b103df7a`。原Host自然激活generation `65d626afc30e406c940f33d95136e513`，实际身份捕获SHA `b0f83cbcc5eab2f32c816ab167695f4f8ea77c5264688c833e486aaffd2fb576`。仅metadata-first包资格；metadata回传、D首次采用及FT切换分别待证，不用原生版本采用代研究资格。
+- G1新经济结果仍0；旧seq36 NO_SEND和17.760256元风险保留，实付UNKNOWN。Cloud独占R6源码，Main现场集成，原Hermes资源/研究职责不转移。日报版本查询候选的两个副作用/旧代反例已退回修复，未部署且不阻塞无依赖研究。
+
+以上覆盖对应较早状态，不改历史冻结。Mac工作、Hub健康运行与Cloud实际在途分别记，不把“已发消息”写成全部后台自治。
+
 ## 2026-10-10 16:16：Worker170实际回传；业务日额度已登记，治理NO_SEND待修
 
 本节是PR9工程分支接棒，不代表main已合并、整批接受或新经济结果。完整运行原件由Main保管于既有 `r10-r2-business-continuation-20261010`，云端与工蜂写面不变。
