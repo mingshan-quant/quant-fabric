@@ -1,0 +1,46 @@
+{
+  "schema": "qf_worker174_execution_source_custody_v1",
+  "observed_utc": "2026-10-10T19:28:08.896Z",
+  "source": "accepted release174 exact bytes",
+  "package_sha256": "98eea5a7b4d8a4aab1ddef314da6d6d2bfded286fcf753b453bc5093ba44e2ff",
+  "published_utc": "2026-10-10T19:26:03.611622+00:00",
+  "native_activation": "NOT_YET_PROVEN",
+  "not_production_configuration": true,
+  "files": [
+    {
+      "path": "runtime/local_worker_client.py",
+      "bytes": 685047,
+      "sha256": "a1370ce396e8a2eb57f1dee308271de715470c84dc5dca45f7abb7d591596ef3"
+    },
+    {
+      "path": "runtime/qf_research_d_forward.py",
+      "bytes": 14351,
+      "sha256": "44c91ae4a31818b10d7c399ae5361a74be77e7d8011210620d5ffa4a39d8c373"
+    },
+    {
+      "path": "runtime/qf_research_d_io.py",
+      "bytes": 21727,
+      "sha256": "2bc3798c0b12d4fb7dbddb646efcd8acf6d7302333c98ec2ccb753f14e06c49e"
+    },
+    {
+      "path": "runtime/qf_research_d_live.py",
+      "bytes": 21082,
+      "sha256": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca"
+    },
+    {
+      "path": "runtime/qf_research_d_owner.py",
+      "bytes": 10853,
+      "sha256": "0ca4b873be03ec624c1ed4c4e22e48da0746c81928f2c116a9f0733086e404d9"
+    },
+    {
+      "path": "runtime/qf_freqtrade_cost_consumer.py",
+      "bytes": 42088,
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d"
+    },
+    {
+      "path": "RELEASE_IDENTITY.json",
+      "bytes": 1253,
+      "sha256": "b9878e589fd38213c1d6803915091904c81362df9631e77a5b2d87269987058a"
+    }
+  ]
+}
