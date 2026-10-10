@@ -1,0 +1,107 @@
+{
+  "schema": "cloud_r1_minimal_independent_counterexamples_handoff_v1",
+  "disposition": "RETURN_FOR_REPAIR_AFFECTED_SOURCE_ONLY",
+  "candidate_manifest_sha256": "f930719576080db2a6789b1068020514fb741e10e78036cfbdfa8406f40a4fc1",
+  "original_review_manifest_sha256": "91ee456e1bd2c9baa570260047682a5001259ed3fb53e61f8c31dcf6b5433b46",
+  "original_receipt_sha256": "a15ec245dabec9349f66772401a7fd5f01c923ebf4e928fe6bc64ad04317b27a",
+  "files": [
+    {
+      "path": "CLOUD_R1_FINDINGS.txt",
+      "bytes": 8652,
+      "sha256": "280f50a6f8a28f664dbc0d5c6ce228170c78868b143d2f351cb5fdf539d898fb",
+      "origin": "unchanged_review_original"
+    },
+    {
+      "path": "README.txt",
+      "bytes": 2094,
+      "sha256": "c5738cba7c33bc00d179149e434888dfac1f3c3cc183694e4da21f7ca97ca0ef",
+      "origin": "new_packaging_notes"
+    },
+    {
+      "path": "REVIEW_RECEIPT.json",
+      "bytes": 8741,
+      "sha256": "a15ec245dabec9349f66772401a7fd5f01c923ebf4e928fe6bc64ad04317b27a",
+      "origin": "unchanged_review_original"
+    },
+    {
+      "path": "counterexamples/RESULTS.json",
+      "bytes": 2907,
+      "sha256": "f2fafde82ba7abfa0eb40de6a78cc7ccef4baff390fc23cbf78606e3dbee074f",
+      "origin": "unchanged_review_original"
+    },
+    {
+      "path": "offline-v2.sb",
+      "bytes": 980,
+      "sha256": "abb01c708f4157a5e05223c93b7a48b66fef38803e8e6c14643e0afeb1f79075",
+      "origin": "unchanged_review_original"
+    },
+    {
+      "path": "probe_counterexamples.py",
+      "bytes": 5838,
+      "sha256": "db3b250f6b50cb27e1679ab8b76cac0d528844c7c2ea2d2ee5ab4b5e50e05a91",
+      "origin": "unchanged_review_original"
+    }
+  ],
+  "payload_bytes": 29212,
+  "secret_review": {
+    "method": "explicit allowlist; original human review plus bounded byte-pattern scan",
+    "result": "NO_SECRET_OR_RESTRICTED_DB_BODY_IDENTIFIED_IN_SELECTED_TEXT",
+    "scan": [
+      {
+        "path": "probe_counterexamples.py",
+        "secret_pattern_hits": [],
+        "utf8_text": true
+      },
+      {
+        "path": "counterexamples/RESULTS.json",
+        "secret_pattern_hits": [],
+        "utf8_text": true
+      },
+      {
+        "path": "REVIEW_RECEIPT.json",
+        "secret_pattern_hits": [],
+        "utf8_text": true
+      },
+      {
+        "path": "CLOUD_R1_FINDINGS.txt",
+        "secret_pattern_hits": [],
+        "utf8_text": true
+      },
+      {
+        "path": "offline-v2.sb",
+        "secret_pattern_hits": [],
+        "utf8_text": true
+      },
+      {
+        "path": "README.txt",
+        "secret_pattern_hits": [],
+        "utf8_text": true
+      }
+    ],
+    "caveat": "pattern scan is not a universal secret detector; source contents were separately reviewed",
+    "retained_nonsecret_metadata": [
+      "source filesystem paths",
+      "SHA256 identities",
+      "synthetic claim IDs",
+      "guard reason strings"
+    ],
+    "excluded": [
+      "candidate source bundle",
+      "production DB or export",
+      "credentials or private keys",
+      "production HOME",
+      "production token values",
+      "large stdout",
+      "author49 transcripts"
+    ]
+  },
+  "packaging_effects": {
+    "tests_run": 0,
+    "SDK": 0,
+    "network": 0,
+    "DB": 0,
+    "Git_writes": 0,
+    "production_writes": 0,
+    "original_overwrites": 0
+  }
+}

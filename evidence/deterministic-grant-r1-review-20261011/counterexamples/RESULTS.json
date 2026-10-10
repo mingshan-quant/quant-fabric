@@ -1,0 +1,71 @@
+{
+  "candidate_manifest_sha256": "f930719576080db2a6789b1068020514fb741e10e78036cfbdfa8406f40a4fc1",
+  "findings": [
+    {
+      "id": "CE_DG_R1_01",
+      "priority": "P1",
+      "name": "lost_initial_claim_reply_cannot_be_replayed",
+      "original_reply_lost": true,
+      "original_cache_valid": true,
+      "canonical_status": "running",
+      "lease_unexpired": true,
+      "worker_outstanding_before_receiving": [],
+      "direct_guard_exception": "ValueError:deterministic_grant:cross_day_unknown_inventory",
+      "replay_result": {
+        "status": "no_task",
+        "message": "active_claim_reply_unavailable",
+        "can_claim_task": false,
+        "new_claim_created": false,
+        "reason": "deterministic_grant_denied"
+      },
+      "control_worker_already_knows_id": {
+        "status": "claimed",
+        "replayed": true,
+        "new_claim_created": false
+      },
+      "no_new_task_or_claim_side_effect": true,
+      "reproduced": true,
+      "fixture_limits": "Canonical tasks, resources, clock, issuer process/delegation are stated author doubles; original API helper, grant guard and private reply cache are executed."
+    },
+    {
+      "id": "CE_DG_R1_02",
+      "priority": "P2",
+      "name": "preengine_readonly_reply_follows_projection_writes",
+      "reply": {
+        "schema_version": "deterministic_preengine_readback_v1",
+        "allowed": true,
+        "task_id": "det-test-1",
+        "claim_id": "7c5017aace38424aa292fbc3e3fcc3e4",
+        "worker_generation": "generation-test",
+        "params_sha256": "28465677321cc0cf2f72193d300720ac6f8e8cdf9f9f5195c4d3e51b6e682648",
+        "grant": {
+          "path": "11_packages/research_supply/economic-loop-c01-finite-det-fixture-1/policy.json",
+          "sha256": "14452a162984d91f34904300515d9e923de4177bcc6cc5d0df266c9202802a96"
+        },
+        "lease_expires_at": "2030-01-01T22:00:30+00:00",
+        "checked_at": "2030-01-01T21:59:30+00:00",
+        "new_lease": false,
+        "new_grant": false,
+        "canonical_write": false
+      },
+      "scratch_ledger_bytes_written": 219,
+      "scratch_ledger_sha256": "e5a149985433abf37c642a49444a816243b2a57f722d6804105658802391fc20",
+      "sql_operations_requested_from_fake_connection": [
+        "SELECT o.*, c.command_id",
+        "BEGIN IMMEDIATE",
+        "UPDATE outbox",
+        "SELECT COUNT(*) AS count FROM outbox WHERE commit_seq=? AND projected_at IS NULL",
+        "UPDATE commands",
+        "COMMIT"
+      ],
+      "reproduced": true,
+      "fixture_limits": "Original project_pending and _append_projection execute under OS sandbox on scratch files. _connect alone returns an in-memory fake; no SQLite connection or real DB exists. Initial grant/claim uses author fixture."
+    }
+  ],
+  "all_reproduced": true,
+  "blocked_actual_operations": [],
+  "real_DB_connections": 0,
+  "SDK_calls": 0,
+  "network_calls": 0,
+  "production_writes": 0
+}

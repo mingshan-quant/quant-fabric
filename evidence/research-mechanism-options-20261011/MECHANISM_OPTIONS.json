@@ -1,0 +1,582 @@
+{
+  "schema": "qf_mechanism_options_preparation_v1",
+  "status": "SOURCE_BACKED_RESEARCH_OPTIONS_NOT_CLOUD_CATALOG_OR_GRANT",
+  "generated_utc": "2026-10-10T20:09:46Z",
+  "scope": {
+    "writes": [
+      "MECHANISM_OPTIONS.md",
+      "MECHANISM_OPTIONS.json"
+    ],
+    "remote_probes": 0,
+    "sdk_provider_calls": 0,
+    "economic_trials": 0,
+    "new_tasks": 0,
+    "cloud_source_modified": false,
+    "old_evidence_modified": false,
+    "market_data_read_or_copied": false,
+    "web_scope": "Official/public primary research pages only; no market API or provider call."
+  },
+  "authority": {
+    "source_id": "owner",
+    "lines": "53-59",
+    "minimum_mechanism_families": 3,
+    "planned_semantic_families": 3,
+    "qualified_or_economically_executed_family_count_this_packet": 0,
+    "not_statistically_independent": true,
+    "no_issuer_parent_grant_or_resource_fabrication": true,
+    "ordinary_gaps_owner": "Cloud original source/issuer and Main integration, not a new Owner input request"
+  },
+  "sources": [
+    {
+      "id": "owner",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/OWNER_SOURCE.txt",
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99"
+    },
+    {
+      "id": "ready_matrix",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/hermes-upgrade/zero-model-research-ready-r1/READY_MATRIX.json",
+      "sha256": "bc8ae176661b99acf59c001114646cf6f8b95ddb57a709dec4e328c2611204a9"
+    },
+    {
+      "id": "main_consumer_readback",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/hermes-upgrade/zero-model-research-ready-r1/CURRENT_CONSUMER_METADATA_0405.json",
+      "sha256": "201137558a95e7a8773f8f16def99ec57fba8054e6d6fb8b06de49b1d65eb782",
+      "actual_observed_utc": "2026-10-10T20:04:01.805712+00:00"
+    },
+    {
+      "id": "data_readback",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/hermes-upgrade/zero-model-research-ready-r1/corrected-read-r1/READY_MATRIX_ADDENDUM.json",
+      "sha256": "4c71f9616e8b495395ab538121febbdc160f680ce11868a2360137982f2b37e4",
+      "actual_observed_utc": "2026-10-10T19:55:50.570416+00:00"
+    },
+    {
+      "id": "market_manifest",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/research-parent-context-candidate/inputs/market-manifest.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "git_commit": "7cdadd7b717cd6104cc787affb0ff394ddff0938",
+      "git_path": "handoffs/source24-frozen-inputs-20261003/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json"
+    },
+    {
+      "id": "cost_baseline",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/handoffs/source24-frozen-inputs-20261003/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "git_commit": "7cdadd7b717cd6104cc787affb0ff394ddff0938",
+      "git_path": "handoffs/source24-frozen-inputs-20261003/throttle12.identity-r1.task.json"
+    },
+    {
+      "id": "basis_strategy",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/fixtures/rendered-strategy.py",
+      "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+      "git_commit": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+      "git_path": "evidence/g1-full-material-consumer-r2-20261007/fixtures/rendered-strategy.py",
+      "lines": "71-159"
+    },
+    {
+      "id": "basis_contract",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/execution-contract.json",
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "git_commit": "f514328c42ba35bd17f1c8d22ec1bcad53877352",
+      "git_path": "evidence/g1-full-material-consumer-r2-20261007/execution-contract.json"
+    },
+    {
+      "id": "basis_actual_feature_run",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/attempt01-private-view/ACTUAL_CONSUMPTION.json",
+      "sha256": "d28b8682ecba295559bbedaba195d8a1cdbf2c573e9607805f1e5190806105fd",
+      "actual_observed_utc": "2026-10-07T03:04:55.385466+00:00"
+    },
+    {
+      "id": "dsl_local_source",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "lines": "21-50,136-154,217-347,456-492",
+      "status": "Local source capability, not newly qualified installed runtime"
+    }
+  ],
+  "consumer_gap_update": {
+    "source": "main_consumer_readback",
+    "supersedes_current_unknown_only": true,
+    "native": {
+      "hub_path": "/opt/quant-fabric/10_scripts/native_execution_result_custody.py",
+      "size_bytes": 6883,
+      "sha256": "4c3ef320179caabfd2c19c18ffdbedac996e4202331344f7fbf0816199926607",
+      "matches_prior_git": true,
+      "regular": true,
+      "symlink": false,
+      "stable_read": true
+    },
+    "economic": {
+      "hub_path": "/opt/quant-fabric/10_scripts/development_economic_interpretation.py",
+      "size_bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "matches_fixed_source": true,
+      "regular": true,
+      "symlink": false,
+      "stable_read": true
+    },
+    "conclusion": "Main closed the old probe's 7152B size assumption: current native file is the 6883B old-Git generation. Historical SOURCE_SIZE remains; no re-run/member rehash needed. This is source identity, not new result consumption or grant."
+  },
+  "common_input": {
+    "zip_path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+    "zip_size_bytes": 458020,
+    "zip_sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+    "manifest_size_bytes": 9958,
+    "manifest_sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+    "pair": "BTC/USDT:USDT",
+    "timeframe": "1h",
+    "research_timerange": "20250601-20260712",
+    "futures_rows": 9984,
+    "mark_rows": 9984,
+    "funding_rows": 1248,
+    "warmup_rows": 240,
+    "evaluation_rows": 9744,
+    "historical_components": [
+      {
+        "member": "data/futures/BTC_USDT_USDT-1h-futures.json",
+        "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f"
+      },
+      {
+        "member": "data/futures/BTC_USDT_USDT-1h-mark.json",
+        "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091"
+      },
+      {
+        "member": "data/futures/BTC_USDT_USDT-1h-funding_rate.json",
+        "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8"
+      }
+    ],
+    "quality": "Historical manifest: complete grid, duplicates/gaps reject, no fill. Fresh ZIP equality retained; no new member/data-quality computation.",
+    "exposure": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS for ALL options, including newly written mechanisms; new rule != new sample.",
+    "unknowns": [
+      "Historical first-publication/availability and later revision history are not proven by retained-file hashes.",
+      "No spot/index executable leg, L2 quotes/trades, OI, pre-settlement funding forecasts, multi-symbol point-in-time universe or untouched holdout is proven in this closure."
+    ],
+    "binding_warning": "The manifest research_identity is old throttle12. Reuse its fixed data bytes through the original consumer's admitted new identity/binding; do not overwrite the manifest or pretend its old strategy hash binds F2/F3."
+  },
+  "shared_expression_and_time": {
+    "expression_status": "STATIC_SOURCE_EXPRESSIBILITY_ONLY; new fragments below are not full validated contracts or rendered strategies.",
+    "compiler": "deterministic_hypothesis_dsl_v3",
+    "max_window": 4096,
+    "source_lag_min": 1,
+    "rolling_z_baseline_lag_min": 1,
+    "proven_primitives": [
+      "pct_change(fill_method=None)",
+      "rolling_z with prior baseline",
+      "difference",
+      "divide with zero->missing",
+      "fresh_true",
+      "all/any",
+      "numeric comparisons",
+      "finite guard"
+    ],
+    "time_definition": "At dataframe row t (UTC bar-open label), p_t=close[t-1]. A signal on row t is finalized at row-t close and only eligible for the engine's next-candle fill. Preserve the extra existing lag; never reprice at the known prior close.",
+    "required_audit_fields": [
+      "bar_open_utc",
+      "bar_close_utc",
+      "source_event_utc",
+      "available_at_utc or explicit not-proven flag",
+      "feature_lag",
+      "signal_finalized_utc",
+      "order_eligible_utc",
+      "actual_fill_utc",
+      "funding_settlement_utc"
+    ],
+    "data_gates": "Only completed bars. No backfill/zero-fill or future merge. Volume>0 in generated entry/exit uses the signal row's CLOSED volume, not a pre-close feature.",
+    "mark_merge": "F1 requires real same-timeframe informative merge check; prior full-feature merge is not proof of actual engine merge.",
+    "funding_time": "These rows are settlements, not forecasts. Manifest aligns funding timestamps within 1000ms to expected grid; boundary positions require original settlement timing/qualified policy, not silently choosing the favorable side. Do not forward-fill a future settlement as a predictor.",
+    "proposed_common_risk": "Use existing 1x, one-position, stake100USDT, starting balance10000USDT and stoploss=-0.05/minimal_roi={'0':0.05} as an explicitly bound comparability proposal, not deployed risk changes. F2/F3 still need full render/source qualification; ROI/stop/exit collisions and terminal positions follow the fixed engine and are recorded.",
+    "stateful_features_not_assumed": [
+      "Calendar rebalancing",
+      "order-age/max-holding timeout",
+      "portfolio ranking",
+      "two-leg hedging",
+      "order-book fill simulation"
+    ]
+  },
+  "shared_cost": {
+    "source": "cost_baseline",
+    "assumptions_not_exchange_fee_schedule": {
+      "fee_per_side": 0.0005,
+      "slippage_per_side": 0.0005,
+      "stake_usdt": 100,
+      "leverage": 1
+    },
+    "funding": "Original signed realized settlements for actual holding/notional; long positive-rate funding is a debit, short is a credit. No funding=0 default; do not add funding again if native PnL already includes it.",
+    "no_fill_at_mark": true,
+    "comparison_outputs": [
+      "price_pnl",
+      "fees",
+      "signed_funding",
+      "slippage",
+      "trading_net",
+      "turnover",
+      "position_time",
+      "long_short_split",
+      "signal_to_fill_delay",
+      "measured_compute_usage",
+      "project_cost_unknown_fields"
+    ],
+    "latest_owner_stress_gap": "Old contract doubles slippage only and has additional_fee_rate=0/adverse_funding_rate_once=0. That is not automatically the latest Owner double-adverse-cost strict test.",
+    "proposed_stress_for_original_consumer_to_bind": "Freeze a distinct development stress: 2x both leg fees and slippage; for signed funding cashflow f, 2*min(f,0)+max(f,0), never doubling a credit into a benefit. This proposal is NOT an accepted cost contract; original cost-consumer expressibility/qualification must be checked. Preserve old cost contract.",
+    "actual_fees": null,
+    "actual_funding": null,
+    "actual_slippage": null,
+    "actual_compute_cost": null,
+    "actual_data_cost": null,
+    "actual_operating_cost": null,
+    "actual_project_net": null
+  },
+  "ordering": {
+    "basis": "Readiness first, then marginal information and expected execution burden; not expected profitability or dispatch priority.",
+    "ranked_options": [
+      "F1",
+      "F2",
+      "F3"
+    ],
+    "parallel_family_diversity": "F2/F3 must not wait for F1 to become profitable; unchanged data/authority gaps are shared, mark-merge is F1-specific.",
+    "not_extra_families": [
+      "Basis lag/threshold variants",
+      "Moving-average and breakout versions of F2",
+      "Sign-reversed baselines and risk overlays"
+    ],
+    "interpretation": "Three distinct falsifiable mechanism hypotheses, not three proven advantages, independent return streams, accepted catalog entries or completed strict evaluations."
+  },
+  "options": [
+    {
+      "label": "F1",
+      "rank": 1,
+      "family": "RELATIVE_REFERENCE_GAP_CONVERGENCE",
+      "name_zh": "合约成交价/标记价偏离收敛",
+      "relation_to_existing_basis": "SAME_FAMILY_EXACT_PREPARED_CANDIDATE",
+      "mechanism_zh": "检验成交价相对mark的暂时偏离收敛，加入滞后价格方向确认；mark是估值参考而非可交易现货，不称cash-and-carry或无风险套利。",
+      "references": [
+        "basis_strategy",
+        "basis_contract",
+        "basis_actual_feature_run",
+        "EXT_MARK"
+      ],
+      "readiness": "Existing fixed rendered source and full feature run; engine merge/order/cashflow never executed.",
+      "strategy_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+      "formula": "p_t=close[t-1], m_t=mark_close[t-1], b_t=p_t/m_t-1, db_t=b_t-b_(t-1), r_t=p_t/p_(t-1)-1.",
+      "entry": "fresh_true(b<0 AND db>0 AND r>0) long; fresh_true(b>0 AND db<0 AND r<0) short.",
+      "exit": "long: b>=0 OR r<0; short: b<=0 OR r>0; original ROI/stop remain.",
+      "required_fields": [
+        "futures OHLCV/time",
+        "same-pair mark_close/time",
+        "actual holding funding settlements",
+        "same original cost/engine fields"
+      ],
+      "parameter_status": "Exact existing source, not retuned. Threshold=0 and lag1 are historical candidate choices.",
+      "timing_specific": "Mark and trade bars must both be available before signal finalization; use actual engine merged column identity, no mark-price fills.",
+      "decision_changed_zh": "mark偏离及其收敛是否提供超出纯价格方向的增量；若无，不再因旧basis族现成而持续给它优先资源。",
+      "falsifiable_baselines": [
+        "Existing original baseline result only when canonical identity permits reuse, not replay old task.",
+        "New price-direction-only ablation with same lag/risk/cost; register/count as its own comparison, not a fourth family.",
+        "No-position control and one extra bar delay sensitivity."
+      ],
+      "reject_or_hold_zh": "净结果或对纯价格方向的增量不支持、成本吞噬、仅依赖mark不可成交价时否证或降权；区间跨0为证据不足，不改阈值追正。",
+      "missing_internal": [
+        "Real parent/evidence + semantic dedup binding through original consumer.",
+        "Actual engine informative merge and cashflow qualification.",
+        "New explicit adverse-cost contract if strict evaluation is attempted."
+      ],
+      "economic_result": null
+    },
+    {
+      "label": "F2",
+      "rank": 2,
+      "family": "TIME_SERIES_DIRECTIONAL_PERSISTENCE",
+      "name_zh": "纯价格时序动量",
+      "relation_to_existing_basis": "DIFFERENT_HYPOTHESIS_FAMILY_NO_MARK_OR_BASIS_INPUT",
+      "mechanism_zh": "价格信息逐步吸收或持仓延续可能使自身过去收益方向持续；检验7日方向在该BTC永续开发样本上是否有扣成本后的可重复预测价值。",
+      "references": [
+        "EXT_MOMENTUM",
+        "dsl_local_source",
+        "basis_strategy"
+      ],
+      "readiness": "Fields and compiler primitives exist; no exact new contract/rendered source or economic run exists.",
+      "formula": "p_t=close[t-1]; R_t=p_t/p_(t-168)-1. Base lookback 168h is a proposed calendar-scale choice, not an optimized or paper-replicating estimate.",
+      "new_dsl_fragment": {
+        "features": [
+          {
+            "name": "close_lag1",
+            "source": {
+              "kind": "candle",
+              "column": "close",
+              "lag_buckets": 1
+            },
+            "transforms": []
+          },
+          {
+            "name": "return_168h",
+            "source": {
+              "kind": "feature",
+              "feature": "close_lag1"
+            },
+            "transforms": [
+              {
+                "op": "pct_change",
+                "periods": 168
+              }
+            ]
+          }
+        ],
+        "signals": {
+          "enter_long": {
+            "op": "fresh_true",
+            "arg": {
+              "feature": "return_168h",
+              "op": "gt",
+              "value": 0
+            }
+          },
+          "enter_short": {
+            "op": "fresh_true",
+            "arg": {
+              "feature": "return_168h",
+              "op": "lt",
+              "value": 0
+            }
+          },
+          "exit_long": {
+            "feature": "return_168h",
+            "op": "lte",
+            "value": 0
+          },
+          "exit_short": {
+            "feature": "return_168h",
+            "op": "gte",
+            "value": 0
+          }
+        }
+      },
+      "entry_exit": "Fresh positive sign enters long, fresh negative sign enters short; exit on nonpositive/nonnegative respectively or common ROI/stop. No assumed automatic same-bar reversal.",
+      "required_fields": [
+        "futures close/volume/time",
+        "futures OHLC for execution",
+        "actual holding funding/mark for accounting if engine needs them"
+      ],
+      "parameter_status": "One proposed base (168h, threshold0); a predeclared neighborhood {120,168,216}h fits existing 240 warmup, but every tested variant counts and must be admitted before execution. No best-variant claim.",
+      "timing_specific": "Source lag1 plus engine next-bar execution; this is hourly rolling weekly-lookback, not the literature's exact weekly/monthly portfolio. No need for new mark signal merge.",
+      "decision_changed_zh": "不依赖basis的方向延续是否值得供给；若优于F1且F1无增量，应减少对复杂mark条件的偏好；若不支持则保留负证而非换名复试。",
+      "falsifiable_baselines": [
+        "No-position control; long-only same-notional/cost reference to distinguish market drift.",
+        "Sign-reversed 168h rule with same execution/risk as directional falsification, not an extra family.",
+        "Original signal delayed one more bar; report turnover and long/short PnL rather than only aggregate."
+      ],
+      "reject_or_hold_zh": "仅long市场上涨解释、换手/资金费吃掉、邻域或延迟不稳定均不晋级；不预设动量应正。",
+      "missing_internal": [
+        "Cloud original compiler renders and pins full new contract/source; program generates IDs and original semantic dedup.",
+        "Bind correct current source and admitted data research identity, finite resources and real Host.",
+        "Fresh holdout/forward for independence; old sample cannot be relabeled OOS."
+      ],
+      "economic_result": null
+    },
+    {
+      "label": "F3",
+      "rank": 3,
+      "family": "SHORT_HORIZON_SHOCK_REVERSAL",
+      "name_zh": "短时价格冲击反转",
+      "relation_to_existing_basis": "DIFFERENT_HYPOTHESIS_FAMILY_PRICE_SHOCK_NOT_MARK_GAP; not simply inverse F2 at same horizon",
+      "mechanism_zh": "极端短时价格变化可能含暂时价格压力，随后反转；没有订单簿/逐笔和盘口价差，只能测试OHLCV反转预测，不能声称已识别流动性供给收益。",
+      "references": [
+        "EXT_REVERSAL",
+        "dsl_local_source",
+        "basis_strategy"
+      ],
+      "readiness": "Required bar fields and rolling-z primitive exist; new expression only, no rendered/validated economic implementation.",
+      "formula": "r_t=close[t-1]/close[t-2]-1; z_t=(r_t-mean(r_(t-168)..r_(t-1)))/sd(r_(t-168)..r_(t-1)); zero/invalid sd -> missing.",
+      "new_dsl_fragment": {
+        "features": [
+          {
+            "name": "close_lag1",
+            "source": {
+              "kind": "candle",
+              "column": "close",
+              "lag_buckets": 1
+            },
+            "transforms": []
+          },
+          {
+            "name": "return_1h",
+            "source": {
+              "kind": "feature",
+              "feature": "close_lag1"
+            },
+            "transforms": [
+              {
+                "op": "pct_change",
+                "periods": 1
+              }
+            ]
+          },
+          {
+            "name": "shock_z",
+            "source": {
+              "kind": "feature",
+              "feature": "return_1h"
+            },
+            "transforms": [
+              {
+                "op": "rolling_z",
+                "window": 168,
+                "min_periods": 168,
+                "baseline_lag": 1
+              }
+            ]
+          }
+        ],
+        "signals": {
+          "enter_long": {
+            "op": "fresh_true",
+            "arg": {
+              "feature": "shock_z",
+              "op": "lt",
+              "value": -2
+            }
+          },
+          "enter_short": {
+            "op": "fresh_true",
+            "arg": {
+              "feature": "shock_z",
+              "op": "gt",
+              "value": 2
+            }
+          },
+          "exit_long": {
+            "feature": "return_1h",
+            "op": "gte",
+            "value": 0
+          },
+          "exit_short": {
+            "feature": "return_1h",
+            "op": "lte",
+            "value": 0
+          }
+        }
+      },
+      "entry_exit": "Fresh z<-2 enters long, fresh z>2 enters short; long exits after nonnegative lagged one-hour return, short after nonpositive, or common ROI/stop. No unsupported fixed holding-time promise.",
+      "required_fields": [
+        "futures OHLCV/time",
+        "prior 168 lagged hourly returns",
+        "same actual funding and cost fields"
+      ],
+      "parameter_status": "Base 168h prior baseline, |z|>2 chosen as explicit exploratory threshold, not estimated advantage. At most predeclared {1.5,2,2.5} threshold neighborhood with fixed window; all variants counted.",
+      "timing_specific": "Shock and reference mean/std exclude future bars; baseline_lag=1. Minimum required history under 240 bars. Next-bar timing may remove an apparent instantaneous bounce and must be preserved.",
+      "decision_changed_zh": "短期冲击是延续还是衰减，以及可见反弹能否覆盖双边成本；若只在不可成交同根收盘价下成立，淘汰该解释，不补造maker成交。",
+      "falsifiable_baselines": [
+        "No-position control.",
+        "Same shock-event, same threshold/risk, opposite-direction continuation control; if continuation is stronger, reversal explanation is weakened.",
+        "One extra bar delay and explicit fee/slippage stress; compare pre-cost and post-cost to distinguish price pattern from tradable result."
+      ],
+      "reject_or_hold_zh": "反转净效应不支持、只靠忽略spread/资金费或假定maker返佣、事件不足均不晋级；OHLCV无法区分bid-ask bounce与真实流动性机制，保持归因缺项。",
+      "missing_internal": [
+        "Cloud render/source qualification of new fragment and original resource/parent/data binding.",
+        "No L2/quotes/order-flow history or realized spread: needed only for causal liquidity/maker claims, not fabricated to make this bar-level test executable.",
+        "New untouched forward sample/adequate events before strict claims."
+      ],
+      "economic_result": null
+    }
+  ],
+  "deferred_not_counted_as_ready_families": [
+    {
+      "name": "Spot-perpetual funding/carry",
+      "relation": "Related broad premium/carry family; not an automatic fourth independent family.",
+      "reason": "Only settled funding and mark are present. No executable spot/borrow/two-leg ledger or point-in-time predicted funding. Do not pretend short-perp alone is delta-neutral; settlements can be costs without being forward signals."
+    },
+    {
+      "name": "Order-flow/liquidation-pressure or cross-sectional relative value",
+      "relation": "Potential genuinely new families after sourced inputs exist.",
+      "reason": "No L2/taker/true liquidation/OI history, or point-in-time multi-symbol listing/delisting universe in this packet. Total candle volume is not buy/sell imbalance; one BTC series is not a cross-section. No acquisition/task started."
+    }
+  ],
+  "original_cloud_handoff": {
+    "repository": "aba415319ming/quant-fabric",
+    "source_read_example": [
+      "git",
+      "show",
+      "f514328c42ba35bd17f1c8d22ec1bcad53877352:evidence/g1-full-material-consumer-r2-20261007/execution-contract.json"
+    ],
+    "required_material_fields": [
+      "program-generated candidate identity",
+      "family and information_source refs",
+      "mechanism_relation",
+      "canonical parent/evidence or original-source no-parent classification as allowed by existing schema",
+      "fresh_reason and prior semantic execution keys",
+      "full execution_contract + rendered source SHA",
+      "artifact/symbol/window/availability binding",
+      "original cost and proposed strict-stress applicability",
+      "source/runtime/engine/Host qualification",
+      "finite real grant/epoch/claim/lease and D/RAM bounds"
+    ],
+    "no_schema_bypass": "This packet is not validate_catalog input. Cloud maps it through original schema/issuer; no invented issuer/HMAC/reviewed_by/canonical parent. Normal missing fields are resolved internally.",
+    "canonical_result_fields": [
+      "task/claim/source/data/engine hashes",
+      "signal and fill UTC",
+      "side/amount/open and close notional",
+      "actual signed funding events and fees",
+      "slippage/base and stress net",
+      "dedup and all-variant counts",
+      "engineering failure vs economic rejection",
+      "resource usage and missing project-cost fields"
+    ],
+    "decision_consumption": "Bind each negative/insufficient/positive observation to original result and next-selection consumer. Zero trades is a result/insufficient-information outcome, never automatic success.",
+    "strict_evaluation": "Owner section6 still requires >=5 time-series walk-forward folds with boundary positions/labels isolated, complete costs plus adverse stress, neighborhood and lookahead/recursive checks, untouched holdout, all trials and cross-batch alpha<=0.05, dependence-aware 95% net-advantage lower bound>0, normally>=100 trades or preregistered >=80% power equivalence. Prior exposed sample cannot satisfy independence by refolding.",
+    "independent_recomputation": "For strict batch sample max(1,ceil(10%)) and every promotion candidate: genuinely different implementation of cashflow/cost and signal replay. Same code another machine is reproduction only.",
+    "economics_not_assumed": "No positive result, no three-family execution claim, no profit/live readiness.",
+    "run_argv": null,
+    "issuer": null,
+    "grant": null,
+    "resource_reservation": null
+  },
+  "external_sources": [
+    {
+      "id": "EXT_MARK",
+      "title": "Binance: What Are Mark Price and Price Index in USD-M Futures?",
+      "url": "https://www.binance.com/en/support/faq/detail/360033525071",
+      "verification": "Official page opened this turn; updated 2026-09-25. Current definitions, not historical formula reconstruction.",
+      "supports": "Mark is a derived valuation reference, realized PnL uses executed prices; mark/last gap is not a spot leg or guaranteed convergence profit.",
+      "does_not_prove": "This sample's signal effectiveness or historical exact mark-method version."
+    },
+    {
+      "id": "EXT_FUNDING",
+      "title": "Binance Developer Docs: Get Funding Rate History",
+      "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+      "verification": "Official docs opened this turn; no API call.",
+      "supports": "Funding-history schema distinguishes fundingRate, fundingTime and associated markPrice; historical settlement is not a pre-event forecast.",
+      "does_not_prove": "Predictor availability or fixed-artifact row mapping; local manifest supplies that mapping."
+    },
+    {
+      "id": "EXT_FT",
+      "title": "Freqtrade: Strategy Customization",
+      "url": "https://www.freqtrade.io/en/stable/strategy-customization/",
+      "verification": "Official docs opened this turn; installed 2026.8 behavior still needs exact qualification.",
+      "supports": "Closed-candle signals, next-candle backtest fills; lookahead/recursive checks are useful but do not prove all leakage absent.",
+      "does_not_prove": "Actual renderer/engine merge, slippage/funding implementation or qualification."
+    },
+    {
+      "id": "EXT_MOMENTUM",
+      "title": "Liu and Tsyvinski, Risks and Returns of Cryptocurrency, NBER WP24877 (2018)",
+      "url": "https://www.nber.org/papers/w24877",
+      "doi": "10.3386/w24877",
+      "verification": "Official primary-source indexed abstract read this turn; direct page/PDF open failed, not a full-text reproduction.",
+      "supports": "Authors report cryptocurrency time-series momentum in their historical study. It motivates testing an own-return hypothesis.",
+      "does_not_prove": "BTCUSDT perpetual 168h signal, 2025-26 net performance, exact proposed parameters or profitability."
+    },
+    {
+      "id": "EXT_REVERSAL",
+      "title": "Nagel, Evaporating Liquidity, NBER WP17653 (2011), RFS publication 2012",
+      "url": "https://www.nber.org/papers/w17653",
+      "doi": "10.3386/w17653",
+      "verification": "Official primary-source indexed abstract read this turn; direct page/PDF open failed, not a full-text reproduction.",
+      "supports": "Equity short-term reversal can proxy liquidity-provision returns under the studied conditions; a motivation, not identification for this data.",
+      "does_not_prove": "Hourly BTC reversal, maker execution, order-flow cause, this threshold or net advantage."
+    }
+  ],
+  "verification": {
+    "method": "Read-only source inspection and document consistency checks only.",
+    "new_contract_validation": false,
+    "new_strategy_render": false,
+    "signal_or_cashflow_calculation": false,
+    "economic_trial_count": 0,
+    "remote_probe_count": 0
+  }
+}

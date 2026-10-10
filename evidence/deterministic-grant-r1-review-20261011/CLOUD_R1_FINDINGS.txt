@@ -1,0 +1,59 @@
+Cloud R1 窄独核回执
+结论：RETURN_FOR_REPAIR；仅拒绝当前受影响 source candidate 的直接采用，不撤销原主线资格，不阻止零外付费授权工程。
+对象 manifest f930719576080db2a6789b1068020514fb741e10e78036cfbdfa8406f40a4fc1
+ZIP cf053fc55f1d5ac1e94849d274e6bb1562578adeac73be70e3363a996020a314，677184B。
+79件 / 2884936B 已逐件重算。候选正文只读，未参与实现。
+
+1. P1 CE_DG_R1_01：初次 claim 回复丢失后，原合法回复无法恢复
+源：candidate/runtime/research_deterministic_grant.py:334-339、:666-681；candidate/api/main.py:2493-2508。
+初次 claim 已提交 running + 原私有回复缓存，但 HTTP 回复丢失；Worker 尚未得到 task_id，新鲜 heartbeat 的 outstanding_task_ids=[] 合法。guard 强求此列表与 Hub 已 running 行完全相等，先于 recover 拒绝原回复重放。
+实跑：原 cache 有效、lease 未过期、同 generation，报 ValueError:deterministic_grant:cross_day_unknown_inventory；API 返回 no_task/active_claim_reply_unavailable/deterministic_grant_denied/new_claim_created=false。
+正对照：只令 Worker 已知该 task_id，原 cache 原 token 重放成功，不建新 claim。恢复依赖丢失回复内才有的知识。
+影响：断连可把唯一有限执行留在 Hub 已占位但 Worker 未得任务状态；这不是安全地新派一次。须区分 Hub 已提交待送达与 Worker 已认领在途，保留资源/UNKNOWN/撤销/期限保护，允许仅原 claim/cache/generation 的相同回复，不退款、不增加执行、不全局跳过 inventory guard。
+原件：counterexamples/RESULTS.json，probe_counterexamples.py。
+夹具限制：issuer/时钟/资源/任务账为明确 synthetic doubles；执行原 candidate API、grant guard、原 cache。不是现场故障声明。
+
+2. P2 CE_DG_R1_02：声明只读的 preengine 会先写原 projection
+源：candidate/api/main.py:2513-2517、:2548；candidate/runtime/v8_canonical_kernel.py:325-415。
+在核 claim/token 之前调用 v8_project_pending(root)，不限定命名任务。原 kernel 会 append+fsync ledger，BEGIN IMMEDIATE、UPDATE outbox、UPDATE commands、COMMIT；成功回复却是 canonical_write=false。
+实跑原 project_pending/_append_projection：scratch ledger 新增219B，SHA e5a149985433abf37c642a49444a816243b2a57f722d6804105658802391fc20；返回 allowed=true、canonical_write=false。SQL连接为明示 fake，只记录请求；没有打开真实SQLite/DB。
+作者 preengine 测试把 project_pending stub 成空操作，因此49通过未覆盖此边界。
+最低修复：将只读准入与原授权 reconciliation writer 分开；只读端使用有界、原一致性语义的 snapshot，状态未知就拒绝对应执行。不能只改 false 文案却保留只读路由中的写操作。
+原件：同一 counterexamples/RESULTS.json。
+
+3. INTAKE_DG_R1_03：真实 issuer 新委托接入未交付；不是已证的新 grant 资格循环
+最新 Owner 原件4acbb2e7...、14122B第3/5节是本次持续委托来源。工厂代码走 Cloud建造/另一任务独核/Mac发布，不自动变成 Main 可自签资源。
+R1 authenticated_scope:110-157、delegation:180-222 必须读取真实 signed_hub_acceptance_v3 所签 manifest 内 deterministic_issuer_delegation 和已消费原 Registry event；issue:448-499 在其之后。此校验是消费权威，不能创造权威。
+可指认的原低层入口：
+- 原 /opt/quant-fabric/10_scripts/hub_canonical_accept.py:182 main，接受 manifest、P0/P1/P2、decision、适用冻结criteria/attestation，使用原根及私密HMAC写15_hub_acceptance。对应本地已核源SHA b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d，现场同字节依据此前02:52只读CHECKS，不冒称本刻loaded module。
+- 原 canonical_delivery_registry.py:1043 consume_acceptances / :1256 refresh 实核并消费原签名；不是资源发行者。
+- 新 scope 指针09_configs/deterministic_research_issuer.json -> exact receipt(signature+registry_readback) -> 已受委托的 research_deterministic_grant.py --operation issue -> register -> 原 observer/API/Worker。
+以上签署/消费源没有读取尚未产生的新 grant，也没有把旧 supply 未过期作为签委托前提。新字段位于签署manifest，签名绑定其全文SHA；不是向签名JSON任意增字段绕schema。代码独核也无须先发新grant。
+旧到期子票不封死本次新授权：issue:481-483、registration_plan:520-522 允许从已过期 legacy predecessor 前向epoch1；旧票仅作准确前代/CAS，不继承其过期权限，不重置旧消耗。
+
+精确缺能力：
+R1 CLI只有 issue/register/verify/observe/revoke，没有 Owner intake/delegate/enroll 操作；没有实际原 issuer 调用 adapter/服务入口及其受控 actor provenance。README也明确这点。因此“现已可由真实有权主体完成整条链”尚未证实；但不能说语法上必须先得到新grant才能启动委托审阅。
+原 signer 的 reviewed_by 是代码常量；root/argv/源码hash和持有HMAC只证明技术条件，不证明实际 Hermes 治理行为。不得由Main直接填该署名/receipt，不能把本独核回执当Hermes决定。
+最小退作者事项：补受原治理权限控制、零模型的新委托接入接口，输入本次Owner原件、独立源审阅、精确源/目录/资源边界和新有限授权窗口；形成真实原issuer决定与调用证据，沿原适用签署/Registry消费及精确readback建立scope指针。若复用既有低层signer，须明确真正调用主体和委托scope语义，而非以root存在替代。需的是真实有权入口实现，不是再向Owner要同范围新表，也不是等paid SDK先恢复。
+顺序应为：修源并独核 -> Mac串行发布受验接口 -> 原issuer办理新委托及原消费 -> 受委托程序issue/register -> 原入口逐任务准入。
+此顺序不要求未来运行receipt先存在，也不要求逐次LLM签署。尚未交付持续epoch生成器与资源producer是单列后继工程，不掩称R1已完整落实持续研究。
+
+4. 有限正证及未上线边界
+- OS sandbox + Python audit 下作者49/49通过，2.9899秒；首次49项中30项因OS拒绝祖先目录metadata而报环境错误，原记录保留。只修sandbox元数据读规则后重跑，未改候选；不是隐藏失败，也不是50+真实运行。
+- 独立旧普通任务对照：无research/grant绑定，claim -> 原token相同回复重放 -> 未过期renew全通过；新delegation函数设为抛错仍未调用。夹具只证明此受影响分支，未重验全API。
+- 作者现有测试涵盖撤销/过期/06:00跨日UNKNOWN、CAS、注册/撤销恢复、post-submit UNKNOWN与Worker一次preengine；本核复用其范围，不把合成测试当现场资源/引擎/D行为证明。
+- Main新增15件现场文件hash逐项与固定R1 base相符，包括API 3d7b30de...及observer c6e06a5d...；现场文件身份限制保留，不推成running module。SOURCE_ENTRY_CHECKS.json留程序比对及精确hash。
+- Worker174原7件固定输入用于接口/AST相容检查；旧execute_task与D-owner路径不改。运行前仍须资源producer实际输出、原source bootstrap装载身份、冻结material适用原gate、真实D/RAM/引擎及新grant登记/实际消费。
+- R1是一槽/静态有限catalog；不能宣称Owner两槽目标或持续新epoch已实现。各后继只补受影响接口，不要求全库/全历史总审。
+- typed零模型支路与旧paid gate分开；旧17.760256风险保留。此处的SDK/Provider=0仅指本次离线审核动作，不代表历史实际账单为0。
+
+5. 最小复现与产物
+macOS原sandbox-exec命令见AUTHOR_RUN_V2.json。独立反例：
+  sandbox-exec -f offline-v2.sb /opt/homebrew/bin/python3 -I -B probe_counterexamples.py
+旧普通任务对照：
+  sandbox-exec -f offline-v2.sb /opt/homebrew/bin/python3 -I -B probe_legacy.py
+脚本输出create-only；在新授权独立scratch放同字节脚本并将sandbox输出白名单绑定该scratch后运行，不删除或覆盖此处已冻结结果。C候选路径固定，仅读。
+其他平台使用等价零网、仅scratch可写的OS沙箱，不以Python audit替代OS边界。
+所有可移交材料是受验源码路径/hash、合成反例和非秘密元数据；不附生产DB、key、token、生产HOME或私有正文。不得将测试生成的合成授权载荷登记生产。
+本次无SSH、Hub读取、SDK、付费、任务派发、生产/候选/Git写入，未对生产调用signer/Registry/issue/register。测试中的原函数只作用于明示合成夹具。仅本授权独核目录写入。
+

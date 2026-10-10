@@ -1,0 +1,10 @@
+(version 1)
+(allow default)
+(deny network*)
+(deny process-fork)
+(deny file-write*)
+(allow file-write* (subpath "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review"))
+(deny file-read* (subpath "/Users") (subpath "/opt/quant-fabric") (subpath "/root"))
+(allow file-read-metadata (subpath "/Users"))
+(allow file-read* (subpath "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-r1/unpacked/closure") (subpath "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review"))
+

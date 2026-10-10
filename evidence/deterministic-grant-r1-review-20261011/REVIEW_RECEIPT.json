@@ -1,0 +1,162 @@
+{
+  "schema": "independent_cloud_deterministic_r1_review_v1",
+  "frozen_utc": "2026-10-10T20:14:24.810146+00:00",
+  "disposition": "RETURN_FOR_REPAIR_AFFECTED_SOURCE_ONLY",
+  "candidate_manifest": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-r1/unpacked/manifest.json",
+    "bytes": 19682,
+    "sha256": "f930719576080db2a6789b1068020514fb741e10e78036cfbdfa8406f40a4fc1"
+  },
+  "payload": {
+    "files": 79,
+    "bytes": 2884936,
+    "all_hashes_reverified_at_close": true
+  },
+  "findings": [
+    {
+      "id": "CE_DG_R1_01",
+      "priority": "P1",
+      "reproduced": true,
+      "name": "lost_initial_claim_reply_cannot_be_replayed"
+    },
+    {
+      "id": "CE_DG_R1_02",
+      "priority": "P2",
+      "reproduced": true,
+      "name": "preengine_readonly_reply_follows_projection_writes"
+    }
+  ],
+  "issuer_intake": {
+    "id": "INTAKE_DG_R1_03",
+    "classification": "missing_authority_intake_adapter_not_demonstrated_grant_cycle",
+    "new_grant_required_by_original_signer_or_registry_consumer": false,
+    "old_supply_expiry_required_by_those_two_entrypoints": false,
+    "new_v3_manifest_field_requires_original_signed_consumed_delegation": true,
+    "candidate_delegate_or_enroll_operation_present": false,
+    "uid_argv_or_hmac_key_access_proves_actual_Hermes_actor": false,
+    "runtime_issuer_service_adoption_proven": false,
+    "method": "static source/control-flow review; no signer, registry, issue or register execution"
+  },
+  "legal_order": [
+    "independent affected code qualification",
+    "Main serial source publication",
+    "actual original authorized issuer delegation via qualified non-model intake",
+    "original acceptance and canonical Registry consumption for delegation",
+    "delegated bounded grant issue/register",
+    "original consumer admission/claim/accounting"
+  ],
+  "not_prerequisites_for_source_engineering": [
+    "future grant existence",
+    "old paid SDK recovery",
+    "repeat Owner authorization for same scope",
+    "all-history or whole-project review"
+  ],
+  "positive_checks": {
+    "author_synthetic_tests": 49,
+    "independent_legacy_workflow": {
+      "scope": "one synthetic ordinary task without research/grant binding",
+      "claim_pass": true,
+      "same_reply_same_token_replayed": true,
+      "unexpired_renewal_pass": true,
+      "new_delegation_called": false,
+      "canonical_task_count": 1,
+      "commits": 2,
+      "real_db_connections": 0,
+      "network_calls": 0,
+      "SDK_calls": 0,
+      "production_writes": 0,
+      "limits": "Exact candidate API helpers and original private cache; author synthetic gates/ledger/node. Not full production API qualification."
+    },
+    "current_files_match_fixed_bases": 15,
+    "source_identity_is_not_loaded_module_attestation": true
+  },
+  "declared_not_yet_delivered": [
+    "actual issuer intake/service adoption",
+    "Worker deterministic_resources native producer",
+    "continuous new-epoch/catalog generation",
+    "two-slot concurrency"
+  ],
+  "future_adoption_evidence_not_falsely_required_now": [
+    "actual original issuer invocation and exact Registry receipt",
+    "installed source and loaded closure identities",
+    "native resource observations and original material/engine/D qualification"
+  ],
+  "preserved": {
+    "initial_author_environment_errors": "AUTHOR_RUN.json and author49/",
+    "old_risk_cny": "17.760256",
+    "old_actual_charge": "UNKNOWN/not re-audited here",
+    "candidate_unchanged": true,
+    "Main_only_production_operator": true
+  },
+  "effects": {
+    "ssh": 0,
+    "network": 0,
+    "SDK": 0,
+    "Provider": 0,
+    "real_DB_connections": 0,
+    "production_writes": 0,
+    "candidate_writes": 0,
+    "Git_writes": 0,
+    "dispatch": 0,
+    "production_grant_or_signature": 0
+  },
+  "isolation": {
+    "os": "macOS sandbox-exec offline-v2.sb",
+    "python_audit": "explicit network/process/SDK/DB/write guards",
+    "file_read_metadata_exception": "ancestor metadata only; private file data denied",
+    "write_scope": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review",
+    "fixtures_not_production_evidence": true
+  },
+  "primary_evidence": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/CLOUD_R1_FINDINGS.txt",
+      "bytes": 8652,
+      "sha256": "280f50a6f8a28f664dbc0d5c6ce228170c78868b143d2f351cb5fdf539d898fb"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/counterexamples/RESULTS.json",
+      "bytes": 2907,
+      "sha256": "f2fafde82ba7abfa0eb40de6a78cc7ccef4baff390fc23cbf78606e3dbee074f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/probe_counterexamples.py",
+      "bytes": 5838,
+      "sha256": "db3b250f6b50cb27e1679ab8b76cac0d528844c7c2ea2d2ee5ab4b5e50e05a91"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/legacy-control/RESULTS.json",
+      "bytes": 493,
+      "sha256": "ca7fcbdff4d78731c3d13701a4b5022d2f12d8ee2d1d195617b5fbae1830fe03"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/probe_legacy.py",
+      "bytes": 3168,
+      "sha256": "1ab2c0b1ed81d803886bc97084ad5c12a43c4d4b9870472e015c9fa94ec3f1d0"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/SOURCE_ENTRY_CHECKS.json",
+      "bytes": 21417,
+      "sha256": "5a782b851eb8bec531a80555ed8f9399ca511fbfba2e2f63c5f7a8f066900c57"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/check_source_entries.py",
+      "bytes": 4650,
+      "sha256": "67911f80af52279d6cb6e6cedb310c582a61f069b70c48dbe2597d97b8231b7c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/AUTHOR_RUN_V2.json",
+      "bytes": 1194,
+      "sha256": "ad97923d5aef6448d12f0d34ce853058249f700c5acfc304fc792587a6fa63e8"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/author49-v2/RESULTS.json",
+      "bytes": 542,
+      "sha256": "60e1dde32c4d12277221a247feee33fe28aab025056b9e07de703416194366bb"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/cloud-r1-review/offline-v2.sb",
+      "bytes": 980,
+      "sha256": "abb01c708f4157a5e05223c93b7a48b66fef38803e8e6c14643e0afeb1f79075"
+    }
+  ]
+}
