@@ -1,0 +1,138 @@
+{
+  "schema": "qf_worker174_d_source_custody_v1",
+  "created_utc": "2026-10-10T19:56:26.484Z",
+  "original_package_sha256": "98eea5a7b4d8a4aab1ddef314da6d6d2bfded286fcf753b453bc5093ba44e2ff",
+  "original_manifest_sha256": "2b4d49971d3839f88e7e94fd553b804fd23b4146ae1f45551846aae0c72e12a2",
+  "files": [
+    {
+      "path": "runtime/qf_d_config_origin.py",
+      "bytes": 26110,
+      "sha256": "30c7564f2c54c5827470362fe01b31781a9006f92a060f7b36657f16a83bb03e"
+    },
+    {
+      "path": "runtime/qf_d_first_adopt.py",
+      "bytes": 30670,
+      "sha256": "238442849d9bb00ac2495776b9389028abd3e26c6b086c23b6c7b66f7d56c5f8"
+    },
+    {
+      "path": "runtime/qf_d_forward_maintenance.py",
+      "bytes": 10363,
+      "sha256": "bfa3278505666f2983b002aedf25dfc817bff16d9508237b8f156fd30bc764b6"
+    },
+    {
+      "path": "runtime/qf_d_native_pages.py",
+      "bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c"
+    },
+    {
+      "path": "runtime/qf_d_paged_sampling.py",
+      "bytes": 14884,
+      "sha256": "2c5d4fc1e311d41006a1cd70420c361d54d9e6a5937e1540be01bba9e4d01a30"
+    },
+    {
+      "path": "runtime/qf_d_process_observation.py",
+      "bytes": 5514,
+      "sha256": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0"
+    },
+    {
+      "path": "runtime/qf_d_readonly_bootstrap.py",
+      "bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658"
+    },
+    {
+      "path": "runtime/qf_d_scope_extension.py",
+      "bytes": 5852,
+      "sha256": "d51237229e89180dd7b25132e799393fb84f46bfa6d55bd2e94df80ae949ed69"
+    },
+    {
+      "path": "runtime/qf_d_scope_forward.py",
+      "bytes": 12114,
+      "sha256": "06728cf9b702c5786786c14af109776c73e155075d1d8636a2be7c2e647ca327"
+    },
+    {
+      "path": "runtime/qf_d_storage/THIRD_PARTY_TZDATA.txt",
+      "bytes": 958,
+      "sha256": "8f5a1c932ecacc58b2f9c521a5d10939f0e0b40e864eb172f4cfb6dc8e52682e"
+    },
+    {
+      "path": "runtime/qf_d_storage/__init__.py",
+      "bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8"
+    },
+    {
+      "path": "runtime/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000"
+    },
+    {
+      "path": "runtime/qf_d_storage/consumer.py",
+      "bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9"
+    },
+    {
+      "path": "runtime/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    },
+    {
+      "path": "runtime/qf_d_storage/shanghai_zone.py",
+      "bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866"
+    },
+    {
+      "path": "runtime/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789"
+    },
+    {
+      "path": "runtime/qf_d_temp_init.py",
+      "bytes": 25737,
+      "sha256": "65bbb307159082703a85e53f208462b16a3a687ee65878d505b1d50a66b8e942"
+    },
+    {
+      "path": "runtime/qf_d_temp_native.py",
+      "bytes": 10250,
+      "sha256": "ff564d8be801845644fefc2e5b5429453b8ca5db23f9b09c639b67c910586771"
+    },
+    {
+      "path": "runtime/qf_d_terminal_metadata.py",
+      "bytes": 7028,
+      "sha256": "224bb8b266cd4b703db3180c33f532b1a8a4720e2eb4f8c9def7c59c1a7bf616"
+    },
+    {
+      "path": "runtime/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "runtime/qf_system_executable_custody.py",
+      "bytes": 42481,
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01"
+    },
+    {
+      "path": "runtime/qf_worker_host_observability.py",
+      "bytes": 13550,
+      "sha256": "539bac8c3de8b1c7912a93594a1a2a8983718ad68af72e88cfedefe6d7bd5bd0"
+    },
+    {
+      "path": "RESEARCH_READINESS.json",
+      "bytes": 38314,
+      "sha256": "bc8ae176661b99acf59c001114646cf6f8b95ddb57a709dec4e328c2611204a9"
+    }
+  ],
+  "excluded_binary": [
+    {
+      "path": "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl",
+      "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+      "size_bytes": 347494
+    }
+  ],
+  "qualification": "actual published174 source bytes; candidate fixes and grants not accepted; readiness matrix is source evidence only",
+  "write_ownership": {
+    "Cloud": "local_worker_client/resources and deterministic grant adapter",
+    "Ohm": "qf_d_config_origin.py / qf_d_first_adopt.py candidate; originals here must not be overwritten",
+    "Main": "production integration only"
+  },
+  "secrets_exported": false,
+  "raw_market_exported": false
+}

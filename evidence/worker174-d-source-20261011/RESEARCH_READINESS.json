@@ -1,0 +1,657 @@
+{
+  "schema": "qf_zero_model_research_source_ready_matrix_v1",
+  "generated_utc": "2026-10-10T19:51:15.603288+00:00",
+  "scope": "SOURCE_READINESS_ONLY_NOT_GRANT_NOT_HOST_ACCEPTANCE_NOT_RESEARCH_EXECUTION",
+  "summary_zh": "已定位可复用的完整固定数据、旧基线、新候选与原成本/结果消费路由。材料与代码可继续接线；仅grant和Host解除尚不能自动证明新父系任务绑定、D/引擎及结果消费均已成立。不得把本矩阵当issuer、资源、签署或派发。",
+  "proposed_first_study": {
+    "question_zh": "在同一已暴露BTC/USDT:USDT 1h样本与显式成本口径下，现成basis收敛+滞后futures价格方向确认候选，首次真实引擎成交后的净结果如何；沿旧原始结果作有源对照，不重复计算旧基线凑研究数。",
+    "candidate_source_id": "candidate_strategy",
+    "candidate_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+    "contract_source_id": "candidate_contract",
+    "contract_file_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+    "contract_semantic_sha256": "3d8f9e15ff2a88b8010e871947d229bafff33d51e46226557ef8e73c2bbb9093",
+    "semantic_hash_scope": "validated_execution_contract_sorted_ascii_compact_json; not file SHA",
+    "mechanism_relation": "SAME_BASIS_FAMILY_MECHANISM_IMPROVEMENT_NOT_INDEPENDENT_MECHANISM",
+    "new_model_generation_required": false,
+    "zero_model_is_execution_scope_not_historical_strategy_provenance": true,
+    "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+    "no_profit_or_oos_or_live_promotion": true,
+    "issued_task_id": null,
+    "issuer": null,
+    "grant_id": null,
+    "resource_reservation": null,
+    "automatic_execution": false
+  },
+  "ready_matrix": [
+    {
+      "id": "DATA",
+      "status": "FIXED_FULL_INPUT_AVAILABLE_IN_PRIOR_ACTUAL_HUB_EVIDENCE_NOT_FRESH_REMOTE_REHASH",
+      "source_ids": [
+        "market_manifest",
+        "full_actual",
+        "full_isolation",
+        "full_postcheck",
+        "full_audit",
+        "export_facts",
+        "export_review"
+      ],
+      "remote_bundle": {
+        "path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+        "sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+        "size_bytes": 458020
+      },
+      "remote_manifest": {
+        "path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.json",
+        "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+        "size_bytes": 9958
+      },
+      "local_archive_status": "NOT_IN_SELECTED_RECEIVED_MIRROR; no new copy requested or made",
+      "components": [
+        {
+          "member": "data/futures/BTC_USDT_USDT-1h-futures.json",
+          "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f",
+          "size_bytes": 586272,
+          "rows": 9984,
+          "first_ms": 1747872000000,
+          "last_ms": 1783810800000,
+          "cadence_ms": 3600000,
+          "missing_policy": "no_fill_fail_closed"
+        },
+        {
+          "member": "data/futures/BTC_USDT_USDT-1h-mark.json",
+          "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091",
+          "size_bytes": 670536,
+          "rows": 9984,
+          "first_ms": 1747872000000,
+          "last_ms": 1783810800000,
+          "cadence_ms": 3600000,
+          "missing_policy": "no_fill_fail_closed"
+        },
+        {
+          "member": "data/futures/BTC_USDT_USDT-1h-funding_rate.json",
+          "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8",
+          "size_bytes": 51993,
+          "rows": 1248,
+          "first_ms": 1747872000000,
+          "last_ms": 1783785600000,
+          "cadence_ms": 28800000,
+          "missing_policy": "no_fill_fail_closed"
+        }
+      ],
+      "evaluation": {
+        "pair": "BTC/USDT:USDT",
+        "timeframe": "1h",
+        "timerange": "20250601-20260712",
+        "full_rows": 9984,
+        "warmup_rows": 240,
+        "evaluation_rows": 9744,
+        "preview48_is_full_input": false
+      },
+      "verification": {
+        "last_precisely_timed_actual_hub_consumption_run_utc": "2026-10-07T03:04:55.385466+00:00",
+        "actual_pid": 3612762,
+        "run_result_source": "full_actual",
+        "later_local_member_verification_source": "export_review",
+        "later_local_exact_member_read_utc": null,
+        "unknown_timestamp_not_inferred_from_file_mtime": true,
+        "local_manifest_and_receipt_rehashed_utc": "2026-10-10T19:51:15.603288+00:00",
+        "actual_values_quality_or_historical_revision_availability_fully_proven": false
+      },
+      "still_missing": [
+        "执行前由原消费者按既有artifact pins校验取得同字节数据；本轮唯一SSH未完成新鲜读取。",
+        "此固定窗口不能作为未调优样本或前向观察。"
+      ]
+    },
+    {
+      "id": "BASELINE",
+      "status": "REAL_OLD_TASK_AND_STRATEGY_REUSABLE_AS_EXPOSED_REFERENCE_NOT_REISSUED",
+      "source_ids": [
+        "baseline_task",
+        "full_actual",
+        "full_audit"
+      ],
+      "task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+      "remote_task_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/research-input/correction-r1/package/11_packages/research_programs/economic-loop-btc-turnover-20260919/throttle12.identity-r1.task.json",
+      "task_sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "strategy": {
+        "json_pointer": "/params/strategy_file_content",
+        "filename": "QFBTCBasisThrottle12.py",
+        "sha256": "ce3fe7fda3092591baa1b704ab4c764e46f2d6996f3ece70f14545af05af45a6",
+        "verified_embedded_utf8_hash": true
+      },
+      "exposure": {
+        "exposed_before_design": true,
+        "external_literature_claimed": false,
+        "new_independent_evidence": false,
+        "parent_result_details_sha256": "cbeef2e1ce8f9da7d16581ffd5a1fd945c3b95d9461d44803b818f1ae7ef33f8",
+        "parent_source_sha256": "9f928aecb9f43a792eae4ce05336ef733a44c732cdc831a2b734259b238e7112",
+        "parent_task_id": "observer-organ-bnb_strategy_family_-btc_usdt_usd-20260915-lay074207",
+        "source_bundle_sha256": "f6b8116b9e24a78a956013d2822820bd81fa453bd286cb71e6966aaeadcb8ff2",
+        "type": "model_authored_development_hypothesis_from_existing_code_and_failure"
+      },
+      "original_parent_lineage": "mechanism_c455219decb555dbfe27",
+      "evidence_grade": "development; historical/model-authored lineage retained; not new independent mechanism",
+      "last_actual_source_read_run_utc": "2026-10-07T03:04:55.385466+00:00",
+      "still_missing": [
+        "旧任务和已耗资源不可复活；真实新parent trial/evidence由原消费者绑定。",
+        "旧结果应按原task/result身份复用，不以新名字重置暴露或重复执行。"
+      ]
+    },
+    {
+      "id": "CANDIDATE",
+      "status": "FULL_FEATURE_EXECUTION_PROVEN_NOT_ECONOMICALLY_EXECUTED",
+      "source_ids": [
+        "candidate_contract",
+        "candidate_strategy",
+        "full_consumer",
+        "full_delivery",
+        "full_input_job",
+        "full_actual",
+        "full_isolation"
+      ],
+      "strategy_sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+      "last_actual_execution_run_utc": "2026-10-07T03:04:55.385466+00:00",
+      "proof": {
+        "input_rows": 9984,
+        "after_warmup_rows": 9744,
+        "long_entry_predicate_events": 800,
+        "short_entry_predicate_events": 106,
+        "events_are_not_trades": true,
+        "real_Freqtrade_informative_merge": false,
+        "actual_orders": false,
+        "actual_cashflow_funding": "NOT_RUN",
+        "pnl": null
+      },
+      "inherited_missing_parent_contract": {
+        "actual_context_parent_evidence_refs": [],
+        "actual_context_parent_lineage": null,
+        "actual_context_parent_trial": null,
+        "construction_requires_own_future_signature": false,
+        "dispatch_action": "NOT_CREATED_OR_CLAIMED",
+        "missing_actual_parent_binding": true,
+        "original_data_task_id": "economic-loop-btc-turnover-20260919-throttle12-001",
+        "owner_text_or_template_is_grant": false,
+        "relation": "SAME_BASIS_FAMILY_MECHANISM_IMPROVEMENT_NOT_INDEPENDENT_MECHANISM",
+        "required_followup_fields": [
+          "execution_contract",
+          "experiment_kind",
+          "fresh_reason",
+          "parent_lineage",
+          "information_source",
+          "mechanism_relation"
+        ],
+        "required_real_bindings": [
+          "Actual canonical parent trial and source/evidence relation from original consumer",
+          "Original normalize_proposal prior execution keys/semantic duplicate decision",
+          "Applicable current Source24 code/runtime/independent acceptance",
+          "Original for_admission=True consumer with actual resources/current Root/Registry/admission switches",
+          "Actual Freqtrade informative merge and execution qualification"
+        ],
+        "status": "FORMAL_FOLLOWUP_NOT_CONSTRUCTED_NOT_ADMITTED",
+        "template_lineage": "mechanism_c455219decb555dbfe27"
+      },
+      "fixture_not_for_dispatch": {
+        "source_id": "fixture_task",
+        "task_id": "fixture-throttle12-parent-improvement-trial-001",
+        "strategy_sha256": "f333d4adba61dab8b8a3572ad988d4049e9adbe2e58268eb03bf1dedda986b89",
+        "not_same_full_rendered_source_sha": true,
+        "reason": "fixture identity and engineering export input, not issued canonical parent or new grant"
+      },
+      "still_missing": [
+        "真实canonical父trial/证据、原去重键和新task/contract绑定；fixture不代。",
+        "在Host/资源/D与引擎条件成立后，首次真实informative merge、交易执行及原始现金流。",
+        "不得把全量特征验证再记作经济研究结果。"
+      ]
+    },
+    {
+      "id": "COST_INPUT",
+      "status": "EXPLICIT_OLD_DEVELOPMENT_ASSUMPTIONS_AVAILABLE_NEW_ACTUAL_COSTS_UNKNOWN",
+      "source_ids": [
+        "baseline_task",
+        "candidate_contract",
+        "legacy_economic_consumer",
+        "worker_cashflow"
+      ],
+      "original_cost_model": {
+        "fee_per_side": 0.0005,
+        "funding": "native_actual_settlements_signed",
+        "leverage": 1,
+        "slippage_per_side": 0.0005,
+        "stake_amount_usdt": 100,
+        "stress_slippage_per_side": 0.001,
+        "version": "actual-notional-fee-funding-slippage-v1"
+      },
+      "original_cashflow_evidence_contract": {
+        "amount_semantics": "freqtrade_base_currency",
+        "evidence_class": "development",
+        "fee_rate_per_leg": "0.0005",
+        "freqtrade_version": "2026.8",
+        "market_type": "futures",
+        "max_trades": 1000,
+        "position_model": "single_entry_single_exit",
+        "preregistered_stress": {
+          "additional_fee_rate": "0",
+          "adverse_funding_rate_once": "0",
+          "close_slippage_rate": "0.001",
+          "open_slippage_rate": "0.001",
+          "registration_id": "economic-loop-btc-turnover-20260919-throttle12"
+        },
+        "schema": "cashflow_evidence_v1",
+        "slippage": {
+          "close_rate": "0.0005",
+          "open_rate": "0.0005"
+        },
+        "stake_currency": "USDT"
+      },
+      "initial_balance_usdt": 10000,
+      "max_open_trades": 1,
+      "known_zero_fields_are_original_predeclared_stress_only": [
+        "preregistered_stress.additional_fee_rate",
+        "preregistered_stress.adverse_funding_rate_once"
+      ],
+      "not_zero_filled": {
+        "new_trade_fees": null,
+        "new_position_funding": null,
+        "new_slippage_cost": null,
+        "new_compute_cost": null,
+        "new_data_cost": null,
+        "new_operating_cost": null,
+        "new_project_net_contribution": null,
+        "historical_model_bill": "UNKNOWN_NOT_RESET"
+      },
+      "relation_zh": "原fee/slippage是每边0.0005，stress slippage每边0.001；funding必须按真实持仓与原settlement归属。新候选执行合同本身不带完整成本合同，须在真实新task/program中显式有源绑定同口径，不能默默继承fixture。",
+      "required_actual_fields": [
+        "entry/exit time, amount/base-currency, direction, actual leg notional",
+        "original fees and signed funding settlements for held positions",
+        "native_profit_abs, net_after_slippage, stress_net with exact task contract",
+        "engine/export/claim/result/custody identity; measured compute usage and sourced project cost where available"
+      ],
+      "no_funding_double_count": true,
+      "result_semantics": "native_profit_abs=price_pnl+funding_pnl-fees; net_after_slippage=native_profit_abs-slippage_cost. Trading net != project net. Missing costs stay null/UNKNOWN or original consumer refusal, never zero.",
+      "still_missing": [
+        "新真实成交和持仓不存在，故新费用/资金费/净结果不可计算。",
+        "项目级计算、数据、运营与旧API实付未由这些行情/策略原件证明，不宣称项目净贡献。"
+      ]
+    },
+    {
+      "id": "ENGINE_WORKER",
+      "status": "EXISTING_ZERO_MODEL_ENTRY_IDENTIFIED_HOST_D_RUNTIME_APPLICABILITY_HELD",
+      "source_ids": [
+        "worker",
+        "worker_cashflow",
+        "worker_native",
+        "worker_launcher",
+        "current_progress"
+      ],
+      "last_local_control_snapshot_utc": "2026-10-10T19:51:15.603288+00:00",
+      "inherited_Main_state": {
+        "worker_version": "1.1.23.174",
+        "generation": "fb1a8643153d4e669ba48d82be46fb46",
+        "package_sha256": "98eea5a7b4d8a4aab1ddef314da6d6d2bfded286fcf753b453bc5093ba44e2ff",
+        "formal_freqtrade": "2026.8",
+        "candidate_freqtrade": "2026.9",
+        "Host": "PYTHON_INTERMEDIARY_OBSERVED_NOT_VERIFIED",
+        "qualification": "EXACT174_PARENT_DIAGNOSTIC_SINGLE_RESULT_CHAIN_ACCEPTED_HOST_D_FT_UNPROVEN"
+      },
+      "call_chain": [
+        "original authenticated claim -> LocalWorker.execute_task (local_worker_client.py:2982)",
+        "freqtrade_min_backtest branch :3051 -> _execute_freqtrade_min_backtest :10708",
+        "_run_structured_backtest :9441 -> original offline launcher + fixed actual engine",
+        "build_cashflow_evidence (qf_research_cashflow.py:532) and native execution conformance -> original result/evidence upload"
+      ],
+      "authority_note": "这些是实际源中可调用的方法，不提供跳过claim/Host/D的手工worker实例或直接FT命令。",
+      "preferred_minimal_compatibility": "现役2026.8/cashflow_evidence_v1原路由先按适用范围核；2026.9不是所有零模型研究的共同前置，也不能用2026.8来源预签2026.9。",
+      "still_missing": [
+        "Ohm/Main解除真实Host身份/原D预算及总写入边界，不自行放行。",
+        "执行前实际profile/interpreter/engine和cashflow worker source pins需匹配新任务；174工程源码哈希不是Windows完整研究运行资格。",
+        "新grant/epoch/claim/lease、RAM/D余量和预留仍由原链真实办理。"
+      ]
+    },
+    {
+      "id": "RESULT_CONSUMER_V1",
+      "status": "ACTUAL_DEPLOYED_CONTROLLER_ROUTE_EXISTS_DEPENDENT_RUNTIME_APPLICABILITY_NOT_NEWLY_REVERIFIED",
+      "source_ids": [
+        "deployed_controller",
+        "deployed_bootstrap",
+        "remote_current_receipt",
+        "legacy_economic_consumer",
+        "legacy_native_custody"
+      ],
+      "last_actual_deployed_controller_and_bootstrap_bytes_utc": "2026-10-10T18:57:38.902390+00:00",
+      "actual_controller": {
+        "path": "/opt/quant-fabric/10_scripts/research_program_controller.py",
+        "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+      },
+      "actual_bootstrap": {
+        "path": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+        "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+      },
+      "dependent_source_proof": "legacy_economic_consumer/native_custody在本地原repo核字节；本次未fresh证明这两件现场加载身份。",
+      "call_chain": [
+        "research_program_controller._program_runtime :533 consumes canonical task/claim/result/evidence",
+        "validates cashflow task strategy/contract, artifact, window, validator and external_fetch=false at :674-687",
+        "require_native_execution_contract_v1 -> native_execution_result_custody.recompute_received :690",
+        "development_economic_interpretation.validated_cashflow / cashflow_branch / interpretation -> original state_evidence_projection and select_trial / observer_candidate"
+      ],
+      "still_missing": [
+        "原结果回传后真实幂等接收、同claim/task/result校验和下一选择；当前候选没有该经济结果。",
+        "新零模型grant adapter须接回该消费链，不将只有stdout/测试输出说成canonical消费。"
+      ]
+    },
+    {
+      "id": "RESULT_CONSUMER_V2_OPTIONAL",
+      "status": "ENGINEERING_CANDIDATE_NOT_PRODUCTION_NOT_LEGACY_RESEARCH_PREREQUISITE",
+      "source_ids": [
+        "v2_candidate_controller",
+        "v2_candidate_bridge",
+        "v2_candidate_child",
+        "v2_candidate_binding",
+        "v2_candidate_source_index",
+        "v2_candidate_migration"
+      ],
+      "candidate_call_chain": "mapped research_program_controller.program_runtime -> cost_program_bridge.program_results -> same qualified interpreter -I -B fixed cost_program_child.py --program-results ORIGINAL_ACTIVE_PROGRAM_ID -> native_cost_result_custody.program_results",
+      "scope": "2026.9 native cost v2; do not route 2026.8/v1 fixture into it",
+      "still_missing": [
+        "R4 namespace42件实际materialization、受验新wrapper/当前resource及原serialized observer真实绑定、protected derived receipt store与实际读回；托管不是采用。"
+      ],
+      "not_a_requirement_for_legacy_v1_route": true
+    },
+    {
+      "id": "OUTPUT_AND_D",
+      "status": "BOUNDED_EXPORT_SOURCE_CANDIDATE_ONLY_WHOLE_TASK_D_NOT_PROVEN",
+      "source_ids": [
+        "export_facts",
+        "export_review",
+        "fixture_task",
+        "current_progress"
+      ],
+      "known_export_logical_cap_bytes": 34615296,
+      "cap_is_not_whole_task_or_NTFS_allocation": true,
+      "native_codecs_or_parent_hook_actual_adoption_proven": false,
+      "still_missing": [
+        "fixed_export原父入口carrier/claim/D RESERVED/STARTED接线与真实Windows引擎适用，不把fixture技术GO作执行许可。",
+        "日志、缓存、控制/证据、目录分配、旧风险、实际业务日净增仍按原D消费者计；不以文件小计代2GB门。"
+      ]
+    },
+    {
+      "id": "GRANT_AND_RESOURCE",
+      "status": "ORIGINAL_ISSUER_ADAPTER_WORK_SEPARATE_NOT_SELF_ISSUED",
+      "source_ids": [
+        "current_owner",
+        "grant_findings",
+        "current_progress"
+      ],
+      "no_new_owner_authorization_requested": true,
+      "R4_SDK_diagnosis_is_not_precondition": true,
+      "user_scope_zero_models_no_paid_no_real_funds": true,
+      "current_source_fact": "已有委托不是已登记/加载机器grant；旧successor12的2026-10-07到期票不能复活。此窄材料表不审计全部Registry，也不推全项目无资源。",
+      "still_missing": [
+        "Cloud原owner的零模型受验issuer入口、原有权有限新grant/epoch及Registry实际消费；Main唯一现场集成。",
+        "所选真实task的父系、去重、引擎、成本与资源边界，不能由本矩阵伪造reviewed_by/HMAC/issuer。"
+      ]
+    }
+  ],
+  "entrypoints": {
+    "existing_engineering_only_already_run": {
+      "source_id": "full_consumer",
+      "remote_candidate_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/consume_full_material.py",
+      "prior_actual_interpreter": "/opt/quant-fabric/06_services/freqtrade/venv-2026.8-20260902T001001+0800/bin/python",
+      "argv": [
+        "/opt/quant-fabric/06_services/freqtrade/venv-2026.8-20260902T001001+0800/bin/python",
+        "-B",
+        "consume_full_material.py",
+        "--root",
+        "/opt/quant-fabric",
+        "--input",
+        "input-job.json"
+      ],
+      "must_retain_prior_isolation_and_input_pins": true,
+      "rerun_needed_now": false,
+      "not_backtest_or_grant": true
+    },
+    "actual_research": "Use original registered program -> observer/task ingestion -> authenticated Worker claim -> LocalWorker.execute_task task_type=freqtrade_min_backtest. No new issued task/program argv exists in this scoped evidence; do not invent one.",
+    "immediate_after_original_gates": "Bind the existing 8a4e7269 candidate to actual parent/new task and cost contract through Cloud's deterministic path; use existing fixed artifact and qualified Worker/engine; persist and consume original result once. Do not regenerate strategy via model or replay old trial."
+  },
+  "local_verification": {
+    "method": "stdlib read/hash/JSON only; checked embedded baseline strategy UTF8 SHA and pinned full rendered strategy SHA against actual receipt",
+    "sources_read": 34,
+    "present_sources_rehashed": 33,
+    "local_market_zip_absent": true,
+    "engine_imports": 0,
+    "SDK_calls": 0,
+    "model_calls": 0,
+    "tests_rerun": 0,
+    "data_copied": false,
+    "local_validated_utc": "2026-10-10T19:51:15.603288+00:00"
+  },
+  "one_remote_attempt": {
+    "limit": 1,
+    "attempts": 1,
+    "retries": 0,
+    "command": "ssh -o BatchMode=yes -o ConnectTimeout=8 -p 443 cloud-hub-01 'timeout 20s python3 -I -B -' (fixed readonly script via stdin)",
+    "exit_code": 1,
+    "raw_error": "Traceback (most recent call last):\n  File \"<stdin>\", line 24, in <module>\nAttributeError: module 'sys' has no attribute 'addaudithook'\n",
+    "stage": "sys.addaudithook(audit), before the target-file loop",
+    "cause": "AttributeError: default remote python3 has no sys.addaudithook; interpreter version not established",
+    "target_files_read": 0,
+    "remote_file_writes": 0,
+    "live_SQLite_connections": 0,
+    "no_fresh_remote_identity_claim": true,
+    "action": "Preserved failure; no second SSH. Reuse clearly timed original receipts; ordinary Main admission rechecks pins later."
+  },
+  "sources": {
+    "market_manifest": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/research-parent-context-candidate/inputs/market-manifest.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "size_bytes": 9958,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "market_bundle": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/research-parent-context-candidate/inputs/market-bundle.zip",
+      "status": "NOT_IN_THIS_LOCAL_MIRROR",
+      "observed_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "baseline_task": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/handoffs/source24-frozen-inputs-20261003/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "size_bytes": 34657,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_consumer": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/consume_full_material.py",
+      "sha256": "0c62a8849d722e683b914728097bcc0a5a22bdd3066602228673dd42630a6a99",
+      "size_bytes": 20803,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "candidate_contract": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/execution-contract.json",
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "size_bytes": 3587,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "candidate_strategy": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/fixtures/rendered-strategy.py",
+      "sha256": "8a4e72696b9ef3857bb7fda1ca3f7e567117a1006b80e99a51d40ccdce9f60de",
+      "size_bytes": 10709,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_input_job": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/input-job.json",
+      "sha256": "0d5346fc85047582db4ffdbd5310a0e5faf6d1ec5dc5ce30ccc1bd6fdbfa4393",
+      "size_bytes": 1355,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_delivery": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/delivery-manifest.json",
+      "sha256": "0bd98c017a336f4164285fff3b27b64d72e94964d7cc30bcacb61427508acc7a",
+      "size_bytes": 11772,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_actual": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/attempt01-private-view/ACTUAL_CONSUMPTION.json",
+      "sha256": "d28b8682ecba295559bbedaba195d8a1cdbf2c573e9607805f1e5190806105fd",
+      "size_bytes": 24151,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_isolation": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/attempt01-private-view/ACTUAL_ISOLATION.json",
+      "sha256": "b33b57231920b4608b2c9bb5a8353c74a733f7286b326b3bcde9aaa279c7d1aa",
+      "size_bytes": 585,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_postcheck": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/attempt01-private-view/ORIGINALS_AFTER.json",
+      "sha256": "00031fdc58cfb2e78078720cf4d84498ae5471176e3d9c4c9d6c86732420f7ca",
+      "size_bytes": 2263,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "fixture_task": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/research-parent-context-candidate/fixture-package/11_packages/research_programs/fixture-throttle12-parent-improvement/trial.task.json",
+      "sha256": "4d4426b767c04f1e1bfd69fb26f961d87d30b615797a8cabd5b308a352b204bd",
+      "size_bytes": 25326,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "export_facts": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/storage-ft-fixed-output-r1/FIXED_INPUT_FACTS.json",
+      "sha256": "6ce567026e29b1fd4aa46d0f40af1378858dfcb5199a0dbe8b62ac90a210713c",
+      "size_bytes": 4357,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "export_review": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/review/REVIEW.txt",
+      "sha256": "f5baa10797e8f7ef36966a022d06d3d416006926bf31308680034a37049a9e97",
+      "size_bytes": 8525,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "full_audit": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/onsite-integration-20261007/resource-research-audit/SOURCE_INDEX.json",
+      "sha256": "43fdb945ba2b0605f393f6ad80a6757487eba516937ac24c48e7f30f70f5b865",
+      "size_bytes": 18854,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "remote_snapshot": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/REMOTE.stdout.json",
+      "sha256": "428d2dcf9e63ee2f7b2e4954f8b0da80552082e128a2e9b817abee0461d10318",
+      "size_bytes": 59179,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "remote_current_receipt": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/CURRENT_THREE_RECEIPT.json",
+      "sha256": "ea20448e35de2008d008814e910b5e6be057f78f3fcf531a68c645dd1af93d0f",
+      "size_bytes": 1859,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "deployed_controller": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_program_controller.py",
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "size_bytes": 49239,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "deployed_bootstrap": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_consumer_bootstrap.py",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "size_bytes": 5362,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "legacy_economic_consumer": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/development_economic_interpretation.py",
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "size_bytes": 20938,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "legacy_native_custody": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/native_execution_result_custody.py",
+      "sha256": "060e7067724c69cc272ce504bad0b0f2eef58e252299346e6ad05bcc48c839d0",
+      "size_bytes": 7152,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "worker": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/release174/runtime/local_worker_client.py",
+      "sha256": "a1370ce396e8a2eb57f1dee308271de715470c84dc5dca45f7abb7d591596ef3",
+      "size_bytes": 685047,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "worker_cashflow": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/release174/runtime/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "size_bytes": 29493,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "worker_native": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/release174/runtime/qf_native_execution_contract.py",
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "size_bytes": 11851,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "worker_launcher": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/release174/runtime/qf_freqtrade_offline_launcher.py",
+      "sha256": "1b4cc33852b8ed5fee07bfabd91f0d8adb0fcae14755365ce2e54a768e713d94",
+      "size_bytes": 517,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "current_progress": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/ACTUAL_PROGRESS.json",
+      "sha256": "25559a0a69fad13594b45a59eba39e2e4530b4b190c2bc8fd64e2b56c7a50767",
+      "size_bytes": 26230,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "current_owner": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/OWNER_SOURCE.txt",
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+      "size_bytes": 14122,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "grant_findings": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/CLOUD_DETERMINISTIC_GRANT_FINDINGS.txt",
+      "sha256": "2e0d239077796720ebee463c16e4953eae7cfe8c1726bac2b00ca4dabf5c2124",
+      "size_bytes": 13266,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "v2_candidate_controller": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-program-seam-staging/delivery/research_program_controller.py",
+      "sha256": "a6b7d002ea991e9d23a73e94aa40e6fe3c860e88b8782f3f65990af26dc96871",
+      "size_bytes": 54504,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "v2_candidate_bridge": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-program-seam-staging/delivery/cost_program_bridge.py",
+      "sha256": "7e75c7f998e9c3a5ff709f6a4c3e3577263464fef959ce0f91735b20d3edbebb",
+      "size_bytes": 5973,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "v2_candidate_child": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-program-seam-staging/delivery/cost_program_child.py",
+      "sha256": "8182146b73769a705beff6192520ecfb4f1cee17912ff18fde946219fc57277d",
+      "size_bytes": 14168,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "v2_candidate_binding": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-program-seam-staging/delivery/cost_binding.json",
+      "sha256": "8fb09f40b36a8df583dc6aa01b00bb3f1a7e1cec8ed5572ce48731a9c98d25e4",
+      "size_bytes": 9193,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "v2_candidate_source_index": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-program-seam-staging/delivery/SOURCE_INDEX.json",
+      "sha256": "d92e31485cfb128037245bda6495596b61fcafde9ef79667b990770173269dd2",
+      "size_bytes": 5417,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    },
+    "v2_candidate_migration": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/cost-program-seam-staging/delivery/MIGRATION.md",
+      "sha256": "bd00685bdd2c53e072f77f069b59667b134102394e9d9647605267a739714a92",
+      "size_bytes": 8746,
+      "local_verified_utc": "2026-10-10T19:51:15.603288+00:00"
+    }
+  },
+  "boundaries": {
+    "production_changes": false,
+    "dispatch": false,
+    "new_tasks_created": false,
+    "new_signatures": false,
+    "resources_issued": false,
+    "Cloud_source_modified": false,
+    "old_claim_reused": false,
+    "missing_costs_filled_zero": false
+  }
+}
