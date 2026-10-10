@@ -1,0 +1,23 @@
+{
+  "review_sha256": "d4d591261554aa49e54e8c20c12a9e9b3d2452109a2f811792e914977eeb265c",
+  "source_review_sha256": "31de6ee979bdec0e8aa769df01b4b323c6f2ec1cfa67abcb889462f9616e6f8b",
+  "publisher_sha256": "925119e9275c55ee41ec5f0c93dd40438cfb339935145a0bfa273f333a2bfe06",
+  "binding_delta_manifest_sha256": "bed724120e424f9a263f3050fcfde3896095ecdc2406d99eb3c242937df9f86b",
+  "package_sha256": "2f3774bb431335b828b12fc7d4e8a56375945d46dbe7e74c2aeb6bbdebd329ef",
+  "manifest_sha256": "90691105d808671df4bfbbc1e9cf1c005d989bf0243ef8a1383f7e90d0a891b0",
+  "source_hash": "b51d81c92994b902d9cad40339c8fbd14a8c978162b3bc85b5078cdc5b7236d7",
+  "manifest_identity_hash": "52e9df66fe27c1e77b9c2ea2c370737d860918bc1e06572bb5d30862c8a4da77",
+  "preimage_package_sha256": "98eea5a7b4d8a4aab1ddef314da6d6d2bfded286fcf753b453bc5093ba44e2ff",
+  "preimage_manifest_sha256": "2b4d49971d3839f88e7e94fd553b804fd23b4146ae1f45551846aae0c72e12a2",
+  "scope": "worker175_Host_R2_metadata_only_no_D_adoption_or_FT_switch",
+  "formal_hermes_acceptance": false,
+  "research_default_switched": false,
+  "model_execution_authorized": false,
+  "freqtrade_switched": false,
+  "new_economic_results": 0,
+  "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+  "started_utc": "2026-10-10T20:19:00.431352+00:00",
+  "baseline_generation": "fb1a8643153d4e669ba48d82be46fb46",
+  "baseline_heartbeat": "2026-10-10T20:17:59.584555+00:00",
+  "finished_utc": "2026-10-10T20:19:00.612189+00:00"
+}

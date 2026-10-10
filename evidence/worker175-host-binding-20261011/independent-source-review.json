@@ -1,0 +1,86 @@
+{
+  "schema": "independent_Host_binding_delta_review_v2",
+  "reviewer": "Laplace",
+  "verdict": "GO_FIXED_HOST_SOURCE_DELTA_FOR_MAIN_COMPOSITION_ONLY_NATIVE_HOST_UNPROVEN",
+  "candidate": {
+    "manifest": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host-binding-r2/REVIEW_MANIFEST.json",
+    "sha256": "d47f1f798becadff498b667bf4aa78637f4acccaa4de37f8363dcd21585f5896",
+    "bytes": 2930,
+    "fixed_files": 18,
+    "source_files": {
+      "candidate/qf_d_config_origin.py": "cfbf793ed46cfa88c4806b252b1ca93eddb4622a5c7ee20652953252b93633bc",
+      "candidate/qf_d_first_adopt.py": "98bf6bb8bc6dcc97caa2e60f30e869f59601932149327936ee6e661babf76504"
+    }
+  },
+  "blocking_P1_P2": [],
+  "closed_findings": [
+    {
+      "id": "P2-01",
+      "previous_candidate_manifest_sha256": "60b055b98bb93ea3c4c66492dafe00cb820936a5d2a89f18fb377d77fb717f32",
+      "source_file": "candidate/qf_d_config_origin.py",
+      "line": 243,
+      "resolution": "Removed only exited.value==0. All other runtime bytes preserved from R1, including successful GetProcessTimes, positive creation time, both same-handle nonblocking liveness waits, exact chain and original Host/config/claim gates.",
+      "evidence": "repair-results.json",
+      "proof_level": "FIXED_SOURCE_AND_NATIVE_API_DOUBLES_NOT_WINDOWS_EXECUTION"
+    }
+  ],
+  "independent_evidence": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/host-binding-r2/repair-results.json",
+      "sha256": "f33f86f921631af26ad74c390e31ac7540b7f3865e4384b5671b42c0e9544175",
+      "passed": 15,
+      "failed": 0
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/host-binding-r2/review_repair.py",
+      "sha256": "b335b5573caa4730db766a85ae69f843676529615e42560f37d2a95107d89c37"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/host-binding-r1/REVIEW_DECISION.json",
+      "sha256": "9ba5ab0044d04273a4335111c745f7ee6a0ce6d586c697a36870fd4c6f3ed961",
+      "reuse": "Retain original R1 NO_GO and counterexample; reuse unaffected checks only. This R2 record closes P2-01 for its new exact identity, not for R1."
+    }
+  ],
+  "tests": {
+    "new": "3 alive positives exit0/1/UINT64_MAX;6 pre/post wait negatives dead/WAIT_FAILED/other non-WAIT_TIMEOUT;6 creation/API/PID/ABI/image negatives.",
+    "reused": "R1 scoped shape/held identity/close/query/original Host gate/prewrite refusal/source delta and selected config-afterwrite crash/recovery checks. Initial review assertion naming error retained and corrected by one static supplement.",
+    "author_56_suite_rerun": false,
+    "prior174_tests_or_task_replayed": false
+  },
+  "applicable_qualification": {
+    "Main_composition": "The exact two files are qualified as the reviewed Host repair input to Main's existing composition. This folder is not itself a releasable Worker package.",
+    "future_metadata": "After Main's original publish/natural activation and exact generation caller binding, the existing single metadata action can cover real native handles/ABI/images plus original fixed Host command/task/source checks. No added diagnostic firmware or per-ancestor task required.",
+    "future_native_receipt_required_before_source_composition": false,
+    "actual_Windows_Host": "UNPROVEN_NOT_PRE_SIGNED",
+    "D_first_adoption_or_write": "NOT_QUALIFIED_BY_THIS_REVIEW",
+    "FT_switch_or_execution": "NOT_QUALIFIED",
+    "research_resource_cost_Hermes": "NOT_QUALIFIED",
+    "unchanged_dependencies": "Existing actual scoped writer/config exclusion, complete pending/index, sourced control reservation and original same-intent recovery gates remain. No new Owner form, whole-repo review, historical revalidation or full-natural-day prerequisite introduced."
+  },
+  "recovery_boundary": "A late identity/liveness failure may follow durable writes. Preserve original config staging/backup, binding, pending/head, charges and UNKNOWN history; use the unchanged original guarded recover/rollback contract. No empty fallback ledger, refund, original-task replay or production stop authorized.",
+  "preserved_chain": {
+    "review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/final174-native-parent/RESULT_QUALIFICATION.json",
+    "sha256": "cd299cdf6d7c37ff6046af264a5fe038adafea179d8fb4902238109aa940cd96",
+    "verdict": "ACCEPT_EXACT174_PARENT_DIAGNOSTIC_SINGLE_RESULT_CHAIN_ONLY_HOST_UNPROVEN",
+    "sequence": [
+      7164,
+      7166,
+      7167,
+      7168,
+      7170
+    ],
+    "status": "UNCHANGED_ACCEPTED_NOT_RETESTED"
+  },
+  "effects": {
+    "actual_Windows_calls": 0,
+    "Hub_requests": 0,
+    "production_writes": 0,
+    "Provider_calls": 0,
+    "dispatches": 0,
+    "candidate_edits": 0
+  },
+  "limitations": [
+    "Darwin local API doubles do not prove actual Windows native API, permissions or parent liveness.",
+    "This review does not qualify a future composed package, Cloud branch, publication or new generation caller."
+  ]
+}

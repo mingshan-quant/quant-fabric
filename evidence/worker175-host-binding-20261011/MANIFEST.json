@@ -1,0 +1,57 @@
+{
+  "schema": "qf_actual_worker175_host_delta_v1",
+  "observed_utc": "2026-10-10T20:24:19.715Z",
+  "scope": "Actual175 Host source delta for Cloud forward D-resource integration. Not Host runtime, D, Freqtrade, resource or research acceptance.",
+  "worker_version": "1.1.23.175",
+  "version_origin": "RELEASE_IDENTITY.json",
+  "package_sha256": "2f3774bb431335b828b12fc7d4e8a56375945d46dbe7e74c2aeb6bbdebd329ef",
+  "generation": "7381bea48dbb47faa85406fca87c54e8",
+  "packaging_history": {
+    "partial_commit": "9b40ca1",
+    "reason": "Two source bytes copied before nonexistent standalone runtime/VERSION path discovered; no source mutation. Current manifest completes metadata closure; no VERSION file invented."
+  },
+  "files": [
+    {
+      "path": "source/qf_d_config_origin.py",
+      "bytes": 33658,
+      "sha256": "cfbf793ed46cfa88c4806b252b1ca93eddb4622a5c7ee20652953252b93633bc",
+      "local_origin": "windows-adoption/release175/runtime/qf_d_config_origin.py"
+    },
+    {
+      "path": "source/qf_d_first_adopt.py",
+      "bytes": 31438,
+      "sha256": "98bf6bb8bc6dcc97caa2e60f30e869f59601932149327936ee6e661babf76504",
+      "local_origin": "windows-adoption/release175/runtime/qf_d_first_adopt.py"
+    },
+    {
+      "path": "RELEASE_IDENTITY.json",
+      "bytes": 1259,
+      "sha256": "f44d072a9c0f027682570240c76483858cfe794deb98f523d94e365f28a2207b",
+      "local_origin": "windows-adoption/release175/RELEASE_IDENTITY.json"
+    },
+    {
+      "path": "PUBLICATION.json",
+      "bytes": 1455,
+      "sha256": "4933e452f782b822484647f7de68f962c384686da94c2438e08b70aeea591241",
+      "local_origin": "windows-adoption/stage175-minimal/readback/publication/publication.json"
+    },
+    {
+      "path": "ACTIVATION.json",
+      "bytes": 824,
+      "sha256": "4d520527926d2ad4a70a4e157b2333be6ec981bdcdd3879827d7e0adf2208795",
+      "local_origin": "windows-adoption/stage175-minimal/readback/activation/metadata/ACTIVATION.json"
+    },
+    {
+      "path": "independent-package-review.json",
+      "bytes": 2431,
+      "sha256": "d4d591261554aa49e54e8c20c12a9e9b3d2452109a2f811792e914977eeb265c",
+      "local_origin": "windows-adoption-independent-review/final175/review/results.json"
+    },
+    {
+      "path": "independent-source-review.json",
+      "bytes": 5689,
+      "sha256": "31de6ee979bdec0e8aa769df01b4b323c6f2ec1cfa67abcb889462f9616e6f8b",
+      "local_origin": "windows-adoption-independent-review/final175/review/source-results.json"
+    }
+  ]
+}
