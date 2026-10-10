@@ -1,5 +1,16 @@
 # 当前状态与精确接棒
 
+## 2026-10-10 16:16：Worker170实际回传；业务日额度已登记，治理NO_SEND待修
+
+本节是PR9工程分支接棒，不代表main已合并、整批接受或新经济结果。完整运行原件由Main保管于既有 `r10-r2-business-continuation-20261010`，云端与工蜂写面不变。
+
+- O1.2：15:51:57原账本追加DAY_AUTHORITY seq34，100元/北京时间06:00业务日仅启用已绑定Main-Hub review/governance。旧33行、7次物理调用及原消耗保留。16:04一次新调用以NO_SEND/HELD关闭，0 DAY_WIRE，累计预留风险17.760256元不是实付账单；没有自动重试、签署、Registry接受或研究grant。`FileNotFoundError`是收尾缺少Provider回证，原发送前失败尚在定位；脱敏debug dump不能替代真实wire或原消息身份。
+- G2.3：Worker1.1.23.170自然激活，generation `5c3955fabc75442bbe8e2da5c87d2d4e`。新任务 `qf-r10r2-D-forward-inspect170-20261010-001` 经7025登记、7027领取、7028回传完成；result `2f22ba1de36165ce4b053df6d3a7c2f9479962c9d29ea505f957ae7a50d09d1f`。这是metadata inspect：运行配置无DIO binding，未读checkpoint，不能声称D盘预算或FT切换通过。
+- G1：Windows正式Freqtrade仍2026.8，D盘2026.9候选；Hermes现役0.21.5保持，0.21.6恢复候选未切换。新经济结果0，旧开发负结果不改级；真实研究须有资源、成本及适用D写入资格。首次DIO采用缺口由原Ohm/Main处理、Laplace限定独核，不伪造既存旧账或全天零增长。
+- O1.1/O1.3：Cloud R4的140件1,284,106B已完整实收，manifest `9ee9a04f7339b4bc3de69c14be6d8acade70d4d0294081744e40f643e967eb4c`；两原SDK反例由Nietzsche独核，尚非生产采用。Dots已全文读回[15:52新01](https://drive.google.com/file/d/1CKoSZ5Om_mvt9nwGY8DAnRYXlwc-rJAt/view)并报告更新原两条接续任务；该文4434B/SHA256 `82d286c209c22055be019e13b28ccdc098ce3d16ab09b28e59578e084b03cc8b`，不覆盖16:04以后原件。协调接收不等于新研究已执行。
+
+Main仍是唯一现场集成者。尚未部署的后继不能宣称Mac离线自转；此前受拒02及Git操作维持原处置，不以此文绕行。后续更晚实际回证覆盖对应范围，下方历史不回写。
+
 ## 2026-10-10 06:27：Worker168原生回传已成，真实D路径差异已定位
 
 原更新链已将Worker168自然激活，唯一D只读任务6947登记、6949领取、6950success/completed，身份与原包相符。采样仍PARTIAL：八根仅temp打开，五个Freqtrade根及evidence/cache在固定组件返回缺失状态；D可用330474864640B，不是容量不足，也不据此报日增长0。见[本次原生结果及限定独核](../evidence/worker168-native-and-carrier-20261010/README.md)。原163/010不重做。
