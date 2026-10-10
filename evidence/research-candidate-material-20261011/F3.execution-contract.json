@@ -1,0 +1,93 @@
+{
+  "can_short": true,
+  "deploy_forbidden": true,
+  "dry_run_forbidden": true,
+  "features": [
+    {
+      "name": "close_lag1",
+      "source": {
+        "column": "close",
+        "kind": "candle",
+        "lag_buckets": 1
+      },
+      "transforms": []
+    },
+    {
+      "name": "return_1h",
+      "source": {
+        "feature": "close_lag1",
+        "kind": "feature"
+      },
+      "transforms": [
+        {
+          "op": "pct_change",
+          "periods": 1
+        }
+      ]
+    },
+    {
+      "name": "shock_z",
+      "source": {
+        "feature": "return_1h",
+        "kind": "feature"
+      },
+      "transforms": [
+        {
+          "baseline_lag": 1,
+          "min_periods": 168,
+          "op": "rolling_z",
+          "window": 168
+        }
+      ]
+    }
+  ],
+  "live_forbidden": true,
+  "research_only": true,
+  "risk": {
+    "minimal_roi": {
+      "0": 0.05
+    },
+    "stoploss": -0.05
+  },
+  "runtime_inputs": {
+    "data_quality": {
+      "missing_value_policy": "propagate_missing_no_fill",
+      "schema_version": "feature_sidecar_data_quality_v2",
+      "sidecar_payload_schema": "quant_fabric_feature_sidecar_v2"
+    },
+    "informative_columns": [],
+    "informative_pairs": [],
+    "sidecar_fields": []
+  },
+  "schema_version": "deterministic_hypothesis_dsl_v3",
+  "signals": {
+    "enter_long": {
+      "arg": {
+        "feature": "shock_z",
+        "op": "lt",
+        "value": -2
+      },
+      "op": "fresh_true"
+    },
+    "enter_short": {
+      "arg": {
+        "feature": "shock_z",
+        "op": "gt",
+        "value": 2
+      },
+      "op": "fresh_true"
+    },
+    "exit_long": {
+      "feature": "return_1h",
+      "op": "gte",
+      "value": 0
+    },
+    "exit_short": {
+      "feature": "return_1h",
+      "op": "lte",
+      "value": 0
+    }
+  },
+  "startup_candle_count": 240,
+  "timeframe": "1h"
+}

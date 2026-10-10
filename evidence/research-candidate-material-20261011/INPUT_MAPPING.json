@@ -1,0 +1,208 @@
+{
+  "economic_result": null,
+  "grant": null,
+  "input_columns": {
+    "accounting": [
+      "actual held-position funding settlements",
+      "engine-required mark"
+    ],
+    "closed_signal_gate": [
+      "futures.volume"
+    ],
+    "engine_fills": [
+      "futures.open",
+      "futures.high",
+      "futures.low",
+      "futures.close"
+    ],
+    "feature": [
+      "futures.close"
+    ]
+  },
+  "input_time": {
+    "compiler": "deterministic_hypothesis_dsl_v3",
+    "data_gates": "Only completed bars. No backfill/zero-fill or future merge. Volume>0 in generated entry/exit uses the signal row's CLOSED volume, not a pre-close feature.",
+    "expression_status": "STATIC_SOURCE_EXPRESSIBILITY_ONLY; new fragments below are not full validated contracts or rendered strategies.",
+    "funding_time": "These rows are settlements, not forecasts. Manifest aligns funding timestamps within 1000ms to expected grid; boundary positions require original settlement timing/qualified policy, not silently choosing the favorable side. Do not forward-fill a future settlement as a predictor.",
+    "mark_merge": "F1 requires real same-timeframe informative merge check; prior full-feature merge is not proof of actual engine merge.",
+    "max_window": 4096,
+    "proposed_common_risk": "Use existing 1x, one-position, stake100USDT, starting balance10000USDT and stoploss=-0.05/minimal_roi={'0':0.05} as an explicitly bound comparability proposal, not deployed risk changes. F2/F3 still need full render/source qualification; ROI/stop/exit collisions and terminal positions follow the fixed engine and are recorded.",
+    "proven_primitives": [
+      "pct_change(fill_method=None)",
+      "rolling_z with prior baseline",
+      "difference",
+      "divide with zero->missing",
+      "fresh_true",
+      "all/any",
+      "numeric comparisons",
+      "finite guard"
+    ],
+    "required_audit_fields": [
+      "bar_open_utc",
+      "bar_close_utc",
+      "source_event_utc",
+      "available_at_utc or explicit not-proven flag",
+      "feature_lag",
+      "signal_finalized_utc",
+      "order_eligible_utc",
+      "actual_fill_utc",
+      "funding_settlement_utc"
+    ],
+    "rolling_z_baseline_lag_min": 1,
+    "source_lag_min": 1,
+    "stateful_features_not_assumed": [
+      "Calendar rebalancing",
+      "order-age/max-holding timeout",
+      "portfolio ranking",
+      "two-leg hedging",
+      "order-book fill simulation"
+    ],
+    "time_definition": "At dataframe row t (UTC bar-open label), p_t=close[t-1]. A signal on row t is finalized at row-t close and only eligible for the engine's next-candle fill. Preserve the extra existing lag; never reprice at the known prior close."
+  },
+  "issuer": null,
+  "market_manifest_source": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/research-parent-context-candidate/inputs/market-manifest.json",
+    "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0"
+  },
+  "materials": {
+    "F2": {
+      "actual_new_policy_bound": false,
+      "complete_new_contract_generated": true,
+      "contract_semantic_sha256": "f8dfcc9633325797b63db8b0e9d67e097b58808bc9bec5cfeeab36b12c63fa92",
+      "economic_result": null,
+      "execution_contract_file": "F2.execution-contract.json",
+      "feasibility": "NOT_PROVEN_IMPOSSIBLE_NOT_ECONOMIC_PROOF",
+      "feature_ages_bars": {
+        "close_lag1": 1,
+        "return_168h": 169
+      },
+      "generated_source_imported": false,
+      "minimum_required_policy_max_lookback_bars": 169,
+      "semantic_hash_scope": "original_dsl.stable_hash normalized sorted compact UTF8 JSON",
+      "strategy_class": "QFPriceMomentum168R1",
+      "strategy_file": "QFPriceMomentum168R1.py",
+      "strict_validate_with_new_policy": "NOT_RUN_NO_NEW_POLICY"
+    },
+    "F3": {
+      "actual_new_policy_bound": false,
+      "complete_new_contract_generated": true,
+      "contract_semantic_sha256": "ce075df70cc566b5e23ff6e52580f37043bdfb1101a47c1ed8e6140ace78f632",
+      "economic_result": null,
+      "execution_contract_file": "F3.execution-contract.json",
+      "feasibility": "NOT_PROVEN_IMPOSSIBLE_NOT_ECONOMIC_PROOF",
+      "feature_ages_bars": {
+        "close_lag1": 1,
+        "return_1h": 2,
+        "shock_z": 170
+      },
+      "generated_source_imported": false,
+      "minimum_required_policy_max_lookback_bars": 170,
+      "semantic_hash_scope": "original_dsl.stable_hash normalized sorted compact UTF8 JSON",
+      "strategy_class": "QFShockReversal168R1",
+      "strategy_file": "QFShockReversal168R1.py",
+      "strict_validate_with_new_policy": "NOT_RUN_NO_NEW_POLICY"
+    }
+  },
+  "missing_not_fabricated": [
+    "new policy and risk_limits",
+    "canonical parent or allowed new-mechanism lineage",
+    "data-to-new-task binding",
+    "accepted catalog/task identity",
+    "real grant/epoch/claim/lease and resources",
+    "actual engine/Host/D qualification",
+    "new full-cost stress applicability"
+  ],
+  "not_a_prerequisite_for_other_research": true,
+  "old_cost_source": {
+    "cashflow_evidence_contract": {
+      "amount_semantics": "freqtrade_base_currency",
+      "evidence_class": "development",
+      "fee_rate_per_leg": "0.0005",
+      "freqtrade_version": "2026.8",
+      "market_type": "futures",
+      "max_trades": 1000,
+      "position_model": "single_entry_single_exit",
+      "preregistered_stress": {
+        "additional_fee_rate": "0",
+        "adverse_funding_rate_once": "0",
+        "close_slippage_rate": "0.001",
+        "open_slippage_rate": "0.001",
+        "registration_id": "economic-loop-btc-turnover-20260919-throttle12"
+      },
+      "schema": "cashflow_evidence_v1",
+      "slippage": {
+        "close_rate": "0.0005",
+        "open_rate": "0.0005"
+      },
+      "stake_currency": "USDT"
+    },
+    "cost_model": {
+      "fee_per_side": 0.0005,
+      "funding": "native_actual_settlements_signed",
+      "leverage": 1.0,
+      "slippage_per_side": 0.0005,
+      "stake_amount_usdt": 100.0,
+      "stress_slippage_per_side": 0.001,
+      "version": "actual-notional-fee-funding-slippage-v1"
+    },
+    "json_pointers": [
+      "/params/cost_model",
+      "/params/cashflow_evidence_contract"
+    ],
+    "not_new_policy_or_grant": true,
+    "reference": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/handoffs/source24-frozen-inputs-20261003/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff"
+    }
+  },
+  "parent": null,
+  "required_original_consumers": [
+    "research_proposal_interface.strict_validate with real new policy/template/manifest",
+    "original feature scope and data rebinding, semantic dedup and parent/new-mechanism classification",
+    "original catalog/issuer/Registry and task gate after actual policy/resource applicability",
+    "original engine/Host/D/claim and result/cashflow consumers"
+  ],
+  "risks": "Risk fields copied from exact F1 proposal for comparison only; no deployment change.",
+  "sample_class": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS",
+  "source_options_sha256": "07903de284943410b123fbbba8900e08997c137541a8e12d8ea3ecabf8927e41",
+  "status": "MATERIAL_ONLY_NOT_TASK_OR_CATALOG",
+  "strict_stress_not_bound": "Old contract doubles slippage only and has additional_fee_rate=0/adverse_funding_rate_once=0. That is not automatically the latest Owner double-adverse-cost strict test.",
+  "task": null,
+  "task_gate_not_called": "hypothesis_execution_gate.validate_task -> load_or_refresh may build registries",
+  "unchanged_artifact": {
+    "binding_warning": "The manifest research_identity is old throttle12. Reuse its fixed data bytes through the original consumer's admitted new identity/binding; do not overwrite the manifest or pretend its old strategy hash binds F2/F3.",
+    "evaluation_rows": 9744,
+    "exposure": "DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS for ALL options, including newly written mechanisms; new rule != new sample.",
+    "funding_rows": 1248,
+    "futures_rows": 9984,
+    "historical_components": [
+      {
+        "member": "data/futures/BTC_USDT_USDT-1h-futures.json",
+        "sha256": "0bf3b00e2905db4db6e3060b1ab77901194974acf4d24d75350bd2ee2af6e57f"
+      },
+      {
+        "member": "data/futures/BTC_USDT_USDT-1h-mark.json",
+        "sha256": "45607443897aadc7a5c98f28e831c25ab2584d98517fc4c0d86c9c037c389091"
+      },
+      {
+        "member": "data/futures/BTC_USDT_USDT-1h-funding_rate.json",
+        "sha256": "b7f6471034fe145bada1b1220739ad7602d597217b93a9897488b9d964ae43a8"
+      }
+    ],
+    "manifest_sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+    "manifest_size_bytes": 9958,
+    "mark_rows": 9984,
+    "pair": "BTC/USDT:USDT",
+    "quality": "Historical manifest: complete grid, duplicates/gaps reject, no fill. Fresh ZIP equality retained; no new member/data-quality computation.",
+    "research_timerange": "20250601-20260712",
+    "timeframe": "1h",
+    "unknowns": [
+      "Historical first-publication/availability and later revision history are not proven by retained-file hashes.",
+      "No spot/index executable leg, L2 quotes/trades, OI, pre-settlement funding forecasts, multi-symbol point-in-time universe or untouched holdout is proven in this closure."
+    ],
+    "warmup_rows": 240,
+    "zip_path": "/opt/quant-fabric/11_packages/research_artifacts/qf_research_artifact_economic-loop-btc-turnover-20260919-throttle12_v1.zip",
+    "zip_sha256": "382d91bee752b346c177807f99294f1829f24c4064bd55ae8826f9ae81022284",
+    "zip_size_bytes": 458020
+  }
+}

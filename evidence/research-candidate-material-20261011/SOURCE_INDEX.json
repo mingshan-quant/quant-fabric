@@ -1,0 +1,70 @@
+{
+  "helper_sha256": "0458eebe3df8add84751ce890ad9236250c0619635b13ee3e0a7bc03d7ec3f3e",
+  "inputs_sha256": "fe6694f92b63f935d9273d92a09a26a3224b9df1dfe118bf231400e1a4189930",
+  "sandbox_profile_sha256": "c6454a618a6b83accd19cb48be0946b580aa93cee9c0661c20f8f6386a2bfe18",
+  "source_receipts": [
+    {
+      "executed": false,
+      "label": "options",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/hermes-upgrade/zero-model-research-ready-r1/MECHANISM_OPTIONS.json",
+      "sha256": "07903de284943410b123fbbba8900e08997c137541a8e12d8ea3ecabf8927e41",
+      "size_bytes": 31318
+    },
+    {
+      "executed": false,
+      "label": "base_contract",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/full-material-r2/candidate/execution-contract.json",
+      "sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "size_bytes": 3587
+    },
+    {
+      "executed": true,
+      "label": "dsl",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    },
+    {
+      "executed": true,
+      "label": "feasibility",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_proposal_feasibility.py",
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f",
+      "size_bytes": 8292
+    },
+    {
+      "executed": false,
+      "label": "interface",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_proposal_interface.py",
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "size_bytes": 19941
+    },
+    {
+      "executed": false,
+      "label": "materializer",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_materializer.py",
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "size_bytes": 33930
+    },
+    {
+      "executed": false,
+      "label": "task_gate",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/hypothesis_execution_gate.py",
+      "sha256": "76c54972f189588b8c36a427bef054ac485f26bd90e0c84499edf4f98b61eb05",
+      "size_bytes": 31193
+    },
+    {
+      "executed": false,
+      "label": "manifest",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/evidence/fixed-export-and-reception-20261010/closure/research-parent-context-candidate/inputs/market-manifest.json",
+      "sha256": "bb1dc25042422a169d36f1b15268e5a0fbb200785a97350e0ceb1765e1c647d0",
+      "size_bytes": 9958
+    },
+    {
+      "executed": false,
+      "label": "old_cost_task",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/handoffs/source24-frozen-inputs-20261003/throttle12.identity-r1.task.json",
+      "sha256": "96a119fd3c6220fd7e3962782ebf5d59510464a8603ce8a1325a84b4821220ff",
+      "size_bytes": 34657
+    }
+  ]
+}

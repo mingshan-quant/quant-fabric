@@ -1,0 +1,342 @@
+{
+  "audit": {
+    "blocked": 0
+  },
+  "authority": "NONE_CREATED",
+  "economic_trials": 0,
+  "executed_original_modules": [
+    "deterministic_hypothesis_dsl.py",
+    "research_proposal_feasibility.py"
+  ],
+  "feasibility_proofs": {
+    "F2": {
+      "active_entries": {
+        "enter_long": {
+          "possible_truth_values": [
+            false,
+            true
+          ],
+          "proven_impossible": false
+        },
+        "enter_short": {
+          "possible_truth_values": [
+            false,
+            true
+          ],
+          "proven_impossible": false
+        }
+      },
+      "atomic_witnesses": [],
+      "contract": "research_entry_impossibility_v1",
+      "execution_contract_sha256": "f8dfcc9633325797b63db8b0e9d67e097b58808bc9bec5cfeeab36b12c63fa92",
+      "features": {
+        "close_lag1": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "source_range_unknown"
+            }
+          ]
+        },
+        "return_168h": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "prior_feature_range"
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:pct_change",
+              "transform_index": 0
+            }
+          ]
+        }
+      },
+      "hash_scope": "validated_execution_contract_sorted_ascii_compact_json",
+      "independent_mechanism_or_economic_claim": false,
+      "no_outcome_or_observed_hit_rate_used": true,
+      "reject": false,
+      "status": "NOT_PROVEN_IMPOSSIBLE"
+    },
+    "F3": {
+      "active_entries": {
+        "enter_long": {
+          "possible_truth_values": [
+            false,
+            true
+          ],
+          "proven_impossible": false
+        },
+        "enter_short": {
+          "possible_truth_values": [
+            false,
+            true
+          ],
+          "proven_impossible": false
+        }
+      },
+      "atomic_witnesses": [],
+      "contract": "research_entry_impossibility_v1",
+      "execution_contract_sha256": "ce075df70cc566b5e23ff6e52580f37043bdfb1101a47c1ed8e6140ace78f632",
+      "features": {
+        "close_lag1": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "source_range_unknown"
+            }
+          ]
+        },
+        "return_1h": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "prior_feature_range"
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:pct_change",
+              "transform_index": 0
+            }
+          ]
+        },
+        "shock_z": {
+          "bound": {
+            "lower": null,
+            "missing_possible": true,
+            "upper": null
+          },
+          "derivation": [
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "prior_feature_range"
+            },
+            {
+              "bound": {
+                "lower": null,
+                "missing_possible": true,
+                "upper": null
+              },
+              "rule": "unknown_transform_range:rolling_z",
+              "transform_index": 0
+            }
+          ]
+        }
+      },
+      "hash_scope": "validated_execution_contract_sorted_ascii_compact_json",
+      "independent_mechanism_or_economic_claim": false,
+      "no_outcome_or_observed_hit_rate_used": true,
+      "reject": false,
+      "status": "NOT_PROVEN_IMPOSSIBLE"
+    }
+  },
+  "interpreter": "/opt/homebrew/opt/python@3.13/bin/python3.13",
+  "market_data_reads": 0,
+  "materials": {
+    "F2": {
+      "actual_new_policy_bound": false,
+      "complete_new_contract_generated": true,
+      "contract_semantic_sha256": "f8dfcc9633325797b63db8b0e9d67e097b58808bc9bec5cfeeab36b12c63fa92",
+      "economic_result": null,
+      "execution_contract_file": "F2.execution-contract.json",
+      "feasibility": "NOT_PROVEN_IMPOSSIBLE_NOT_ECONOMIC_PROOF",
+      "feature_ages_bars": {
+        "close_lag1": 1,
+        "return_168h": 169
+      },
+      "generated_source_imported": false,
+      "minimum_required_policy_max_lookback_bars": 169,
+      "semantic_hash_scope": "original_dsl.stable_hash normalized sorted compact UTF8 JSON",
+      "strategy_class": "QFPriceMomentum168R1",
+      "strategy_file": "QFPriceMomentum168R1.py",
+      "strict_validate_with_new_policy": "NOT_RUN_NO_NEW_POLICY"
+    },
+    "F3": {
+      "actual_new_policy_bound": false,
+      "complete_new_contract_generated": true,
+      "contract_semantic_sha256": "ce075df70cc566b5e23ff6e52580f37043bdfb1101a47c1ed8e6140ace78f632",
+      "economic_result": null,
+      "execution_contract_file": "F3.execution-contract.json",
+      "feasibility": "NOT_PROVEN_IMPOSSIBLE_NOT_ECONOMIC_PROOF",
+      "feature_ages_bars": {
+        "close_lag1": 1,
+        "return_1h": 2,
+        "shock_z": 170
+      },
+      "generated_source_imported": false,
+      "minimum_required_policy_max_lookback_bars": 170,
+      "semantic_hash_scope": "original_dsl.stable_hash normalized sorted compact UTF8 JSON",
+      "strategy_class": "QFShockReversal168R1",
+      "strategy_file": "QFShockReversal168R1.py",
+      "strict_validate_with_new_policy": "NOT_RUN_NO_NEW_POLICY"
+    }
+  },
+  "not_executed": [
+    "generated strategies",
+    "strict policy/materializer gate",
+    "full task gate",
+    "SDK",
+    "DB",
+    "engine",
+    "network/Provider",
+    "dispatch"
+  ],
+  "observed_utc": "2026-10-10T20:37:03.315418+00:00",
+  "os_boundary": {
+    "method": "sandbox_check policy queries only; no socket or outside write attempted",
+    "network_inbound_denied": true,
+    "network_outbound_denied": true,
+    "parent_file_write_denied": true,
+    "process_fork_denied": true,
+    "scratch_file_write_allowed": true
+  },
+  "pid": 65582,
+  "python": "3.13.3",
+  "status": "COMPILED_LOCAL_MATERIAL_ONLY",
+  "test_count": 22,
+  "tests": [
+    {
+      "name": "F2_original_interface_root_keys",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_original_dsl_validation_exact",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_render_determinism",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_generated_class_syntax",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_embedded_contract_exact",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_not_proven_impossible",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_existing_240_warmup_coverage",
+      "status": "PASS"
+    },
+    {
+      "name": "F2_live_scope_rejected",
+      "reason": "live_forbidden_must_be_true",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "F2_unlagged_source_rejected",
+      "reason": "feature_close_lag1.lag_buckets_out_of_range",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "F3_original_interface_root_keys",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_original_dsl_validation_exact",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_render_determinism",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_generated_class_syntax",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_embedded_contract_exact",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_not_proven_impossible",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_existing_240_warmup_coverage",
+      "status": "PASS"
+    },
+    {
+      "name": "F3_live_scope_rejected",
+      "reason": "live_forbidden_must_be_true",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "F3_unlagged_source_rejected",
+      "reason": "feature_close_lag1.lag_buckets_out_of_range",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "F3_current_sample_rolling_baseline_rejected",
+      "reason": "feature_shock_z.transform_0.rolling_z_baseline_must_be_prior",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "unsafe_class_name_rejected",
+      "reason": "strategy_class_invalid",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "original_feasibility_proves_abs_lt_zero_impossible",
+      "reason": "proposal_provably_impossible_entries:{\"active_entries\":{\"enter_long\":{\"possible_truth_values\":[false],\"proven_impossible\":true}},\"atomic_witnesses\":[{\"bound\":{\"lower\":0.0,\"missing_possible\":true,\"upper\":null},\"feature\":\"nonnegative\",\"op\":\"l",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "no_generated_runtime_or_sdk_import",
+      "status": "PASS"
+    }
+  ]
+}

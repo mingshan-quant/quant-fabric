@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "path": "F2.execution-contract.json",
+      "sha256": "ea0262bf6955d3b13aeead4737809991ab2ef987f16c3f32bb2f98c795a76f57",
+      "size_bytes": 1576
+    },
+    {
+      "path": "QFPriceMomentum168R1.py",
+      "sha256": "389117c14cbefe077dc79cea8d64a818f2de997bb0e61400c9c2848ab722dfd3",
+      "size_bytes": 9513
+    },
+    {
+      "path": "F3.execution-contract.json",
+      "sha256": "4f29d08e12b732797e1d7cb3f353a83fda42146198068dc195f47b5d744894d3",
+      "size_bytes": 1846
+    },
+    {
+      "path": "QFShockReversal168R1.py",
+      "sha256": "6191963149a964b501ae058b70788b5cc96dbd022dd20971b659a9e4348a3fc3",
+      "size_bytes": 9649
+    },
+    {
+      "path": "deterministic_hypothesis_dsl.py",
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "size_bytes": 25486
+    },
+    {
+      "path": "research_proposal_feasibility.py",
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f",
+      "size_bytes": 8292
+    },
+    {
+      "path": "SOURCE_INDEX.json",
+      "sha256": "d5819b73bb3e7340c986c67fa261a8ec72a3b5ab989634d1676b45314e1e6d34",
+      "size_bytes": 4406
+    },
+    {
+      "path": "INPUT_MAPPING.json",
+      "sha256": "2a3030170d2eceb2953fa6e6f7cb9a9849ae72f7179d511b87887d84716d9464",
+      "size_bytes": 9903
+    },
+    {
+      "path": "VALIDATION.json",
+      "sha256": "922bf4115091915a602ad4839241b3b426cfd0e44270b94479fac7ad0d9bcd5d",
+      "size_bytes": 9740
+    }
+  ],
+  "no_new_authority_or_economic_result": true,
+  "schema": "candidate_material_manifest_v1",
+  "source_options_sha256": "07903de284943410b123fbbba8900e08997c137541a8e12d8ea3ecabf8927e41",
+  "total_payload_bytes": 80411
+}
