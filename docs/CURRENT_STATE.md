@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-10 17:54：内部补件解除；171真实终态；日报版本读取已采用
+
+- 普通缺源由Main向原Cloud无损补齐，Cloud与Dots均实际采用内部交接规则。Dots已全文读回[本轮01回证](https://drive.google.com/file/d/11PX3rQLzJ7SAbItrBfiIdJudUXEdJPLA/view)4942B，SHA256 `1ce1b758ac8f5541dc49785f7a5df87cd5afeca1969d2256bdc7a65af573c35c`。旧提问无可用关闭接口，仅保留UI残留，不需要Owner填写/跳过；真实审批边界不变。
+- Worker171只读任务 `qf-r10r2-D-first-metadata171-20261010-001` 已经7066登记、7068领取、7069成功回传，17:36:20北京时间完成，result `295e81007c06c079da4a1bef7bb22559d74467b7deef4d72c01170e52eb32d79`。非作者仅接受metadata身份链；Host_binding仍UNKNOWN/ValueError，不能签D首次采用或FT切换。原Ohm/Main接窄修，Laplace复核；不重派本任务。
+- 日报 `hermes_runtime_version` 于17:51:05北京时间实际替换为无CLI/SDK调用的限定源元数据探测，目标SHA256 `8e2f7c02999f2c46d2692a88ec6be7ef536136a3c0209cf0a4d7529f639348c2`，旧前像保全。限定独核及采用读回已完成，尚未观察下一06:00/06:05自然日报；没有主动发送报告或测试通知。源码和可重建隔离测试见 `runtime/hub/daily_report_v6.py` 与 `tests/daily_report_metadata_0216/`。
+- Cloud R6首次raw读取131072B误挡451861B请求的CE_R6_01已回原作者窄修。R6-R2已在Main/Hub实收226件1604310B，manifest `9ed391e6bf918f78cbc9b7acff0650056b4c9a86810ea865a0064692690e7360`，所有size/SHA/Gitblob相符；仅19新变、207复用。独核与实际旧SDK隔离资格接续，尚非正式接受、资源裁决或研究grant。
+- 本阶段新经济结果仍0，旧NO_SEND/HELD和已耗资源保留，实付UNKNOWN。没有新的必要Owner动作；未部署的研究自动后继不宣称后台运行。本段只覆盖明确列出的新事实，原失败和更早冻结保留。
+
 ## 2026-10-10 17:31：Gateway实际采用；R6完整接收；Worker171已原生激活
 
 - Hermes Gateway已切到0.21.6/818c13be，17:06启动的PID436990在17:16:58仍稳定、QQ connected、NRestarts=0。API原PID82228未重启；精确维护fence已释放、原cron已CAS恢复。非作者只接受此Gateway现场范围；原0.21.5物理SDK保留，治理兼容和正式消费仍HELD。完整原件及同内容Google读回见[17:06采用01](https://drive.google.com/file/d/1GzrGZO0ralui_e7hHJAEyPBSjIZH0OMk/view)，5598B/SHA256 `abfaa2350f8c1b8c5cbbc314116b31118f3eb5ea072a7812681f7ec1d52100b8`。

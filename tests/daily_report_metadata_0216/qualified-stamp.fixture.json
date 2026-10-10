@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 2,
+  "commit": "818c13be1dc4fd28987e1e881a9408224afd4535",
+  "commitDate": null,
+  "branch": null,
+  "builtAt": "2026-10-08T23:54:58.014037+00:00",
+  "dirty": false,
+  "source": "local",
+  "distribution": "quant-fabric-source",
+  "updateMechanism": "external",
+  "baseVersion": "0.21.6",
+  "displayVersion": "0.21.6",
+  "distance": 0,
+  "payload": "bootstrap",
+  "tag": null,
+  "runtimeDir": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/tools"
+}

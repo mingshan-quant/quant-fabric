@@ -1,0 +1,12 @@
+{
+  "physical_source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent",
+  "stamp_sha256": "fa7a6a033db896ed4658eafe5795a2dd752b43e96522e69adda8c0f2829db1a5",
+  "stamp_bytes": 572,
+  "commit": "818c13be1dc4fd28987e1e881a9408224afd4535",
+  "version": "0.21.6",
+  "reconstruction": "json.dumps(final-install.json.stamp, indent=2)+LF; exact match to prior final-launcher-validation stamp hash",
+  "final_install_sha256": "2f3cb859fca8e45d39921c70d67a0742d2ce08e50c306d096fb0da694d0a6b33",
+  "post_cron_projection_sha256": "1755776bf12dc0d3bae420816a5477d3855c4ab168fa7442f4285d77a08d487c",
+  "popper_receipt_sha256": "f190b3925cda7490e0429bdc26903165611a50c8ef1b535f5c7cbcf62c2daab0",
+  "no_fresh_Hub_read": true
+}

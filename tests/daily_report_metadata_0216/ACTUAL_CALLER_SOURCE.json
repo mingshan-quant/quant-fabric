@@ -1,0 +1,39 @@
+{
+  "path": "/opt/quant-fabric/10_scripts/daily_report_v6.py",
+  "sha256": "5625da72bd146f171c5e78d8f8d7849fa42617fa44944a98bdc8c8e8ae9e6474",
+  "bytes": 69839,
+  "mtime_ns": 1789012292165014800,
+  "observed_epoch": 1791623325.9508884,
+  "hostname": "cloud-hub-01",
+  "uid": 0,
+  "observer_pid": 438008,
+  "function_start": 83,
+  "function_end": 104,
+  "function": "def hermes_runtime_version() -> str:\n    \"\"\"Read the active symlink's runtime identity instead of a stale snapshot.\"\"\"\n    entry = ROOT / \"06_services\" / \"hermes\" / \"hermes-agent\" / \"venv\" / \"bin\" / \"hermes\"\n    if not entry.exists():\n        return \"UNKNOWN\"\n    env = os.environ.copy()\n    env[\"HERMES_HOME\"] = str(ROOT / \"09_configs\" / \"hermes\")\n    try:\n        result = subprocess.run(\n            [str(entry), \"--version\"],\n            check=False,\n            capture_output=True,\n            text=True,\n            timeout=10,\n            env=env,\n        )\n    except (OSError, subprocess.SubprocessError):\n        return \"UNKNOWN\"\n    for line in result.stdout.splitlines():\n        if line.strip().startswith(\"Hermes Agent \"):\n            return line.strip().removeprefix(\"Hermes Agent \").split()[0]\n    return \"UNKNOWN\"\n",
+  "function_sha256": "9d8ee3e67e508b1d6171e87e0ad0ddd62e5b74933497f3bf62a503ceec49cef7",
+  "imports": [
+    "from __future__ import annotations",
+    "import argparse",
+    "import hashlib",
+    "import json",
+    "import os",
+    "import re",
+    "import sys",
+    "import statistics",
+    "import subprocess",
+    "from datetime import datetime, timedelta, timezone",
+    "from pathlib import Path",
+    "from typing import Any",
+    "from zoneinfo import ZoneInfo",
+    "from jsonl_safe_reader import iter_jsonl_stream",
+    "from topology_policy import active_worker_nodes, load_topology",
+    "from research_lifecycle_truth import project as project_research_lifecycle_truth"
+  ],
+  "root_assignments": [
+    "ROOT = Path(os.environ.get(\"QF_ROOT\", \"/opt/quant-fabric\"))"
+  ],
+  "sqlite_opened": false,
+  "sdk_imported": false,
+  "remote_writes": false,
+  "cli_executed": false
+}
