@@ -1,0 +1,405 @@
+{
+  "Host_binding": {
+    "conclusion": "UNKNOWN, not true. Exact failure is ValueError / PROJECT_ARGUMENTS / host_argv_bound; raw argv and error text are not exported. No narrower root cause or passed Host ancestry/script/scheduled-task/config/principal binding is asserted.",
+    "observed": {
+      "diagnostic_code": "origin_Host_query_unproven",
+      "diagnostic_only_not_qualification": true,
+      "error_text_exported": false,
+      "exception_class": "ValueError",
+      "qualification": "UNKNOWN_NOT_AN_ADOPTION_PRECONDITION_PASS",
+      "query_diagnostic": {
+        "code": "host_argv_bound",
+        "phase": "PROJECT_ARGUMENTS"
+      }
+    },
+    "qualified": false,
+    "source_frame": [
+      7202,
+      0
+    ],
+    "source_json_pointer": "/records/4/body/details/report/Host_binding"
+  },
+  "Hub_reads": 0,
+  "Hub_writes": 0,
+  "Provider_calls": 0,
+  "Worker_dispatches": 0,
+  "accepted174_unchanged_not_retested": true,
+  "activation_sha256": "4d520527926d2ad4a70a4e157b2333be6ec981bdcdd3879827d7e0adf2208795",
+  "actual_generation": "7381bea48dbb47faa85406fca87c54e8",
+  "attestation_sha256": "d2659844b8477e7cfb9dd56d12baf0b907b33a85fa98b35909cd08988757b11a",
+  "attestation_status": "VERIFIED",
+  "blocking_findings_for_readonly_receipt": [],
+  "call_results": {
+    "dryrun": {
+      "commit_seq": null,
+      "finished_utc": "2026-10-10T20:27:56.232901+00:00",
+      "intent_sha256": "7d5ec94bb395b76e70e5a5c97534fa0bbe8243badb532c97dd5221f53d0df5c5",
+      "state": "RETURNED_CONFIRMED"
+    },
+    "ingest": {
+      "commit_seq": 7198,
+      "finished_utc": "2026-10-10T20:28:34.697506+00:00",
+      "intent_sha256": "a42a80d1592d50a30763960bdd1e36829d58abe9dcb0e2dd50a19c6639871b29",
+      "state": "RETURNED_CONFIRMED"
+    }
+  },
+  "caller_review_sha256": "7175ac312ad0375269219280f97e87be86040e5b9705e3b230cb4ff8d2818972",
+  "candidate_logic_executed": false,
+  "chain": {
+    "7204_meaning": "Same claim/generation/result terminal residual cleanup, not a second execution, claim, result or worker_state_reset.",
+    "cleanup_owner": "results_first_recovery_guard",
+    "frames": [
+      [
+        7198,
+        0,
+        "pending"
+      ],
+      [
+        7200,
+        0,
+        "claimed"
+      ],
+      [
+        7200,
+        1,
+        "running"
+      ],
+      [
+        7201,
+        0,
+        "running"
+      ],
+      [
+        7202,
+        0,
+        "success"
+      ],
+      [
+        7202,
+        1,
+        "completed"
+      ],
+      [
+        7204,
+        0,
+        "completed"
+      ]
+    ],
+    "initial_expiry": "2026-10-10T20:43:45.439722+00:00",
+    "lease_seconds": 900,
+    "lease_token_sha256": "c218503d262fad62d65b365aabd2900f659935dd17ac6399bd0bb99040461dd7",
+    "one_result_record": true,
+    "released_at": "2026-10-10T20:29:02.644737+00:00",
+    "renewed_expiry": "2026-10-10T20:43:47.818256+00:00",
+    "result_fence_status": "lease_fence_match",
+    "result_timestamp": "2026-10-10T20:28:53.937629+00:00",
+    "result_timestamp_BJT": "2026-10-11T04:28:53.937629+08:00",
+    "same_result_across_both_completed_rows": true,
+    "single_claim": true,
+    "single_registration": true
+  },
+  "checks": [
+    "fixed_canonical_REVIEW_INPUT_publication_activation_identity",
+    "same_review_dryrun_then_single7198_ingest_and_three_byte_exact_readback_receipts",
+    "seven_payload_hashes_one_registration_claim_result_and_900sec_renewal_fence",
+    "7204_same_completed_result_residual_cleanup_not_second_execution",
+    "VERIFIED_attestation_rehash_and_actual175_identity_not_Host_or_D_grant",
+    "actual_Host_UNKNOWN_PROJECT_ARGUMENTS_host_argv_bound_and_bounded_metadata_observations",
+    "all_read_originals_unchanged_no_code_or_task_execution"
+  ],
+  "claim_id": "82ffc079f90c4c91b6832042dd4e092e",
+  "details_sha256": "8b217ceca7f1f8645482905cbfcfae84c49c0571166955555e2152b7fd6be9e8",
+  "evidence": {
+    "bytes": 29960,
+    "canonical_ceiling": 7204,
+    "floor_exclusive": 7170,
+    "observed_utc": "2026-10-10T20:29:11.130479+00:00",
+    "origin": "Main-provided local originals only; no direct Hub/Windows query",
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage175-minimal/readback/canonical/metadata/CANONICAL.json",
+    "rows": 7,
+    "sha256": "fa435ef9c54530132bba45a4c83fa103ca511401791d40711bca689c5dd36c90"
+  },
+  "hash_boundary": "All7 _v8_payload hashes, details and attestation hashes recomputed. Lifecycle payload reconstruction retains the recorded prior projection metadata. Row raw_sha256, commit hashes, envelope artifact hash, reported config/native file hashes remain source references; raw Hub database and native Windows files were not independently reread. Stdout/stderr hashes match finite readback receipts; stdout bytes were intentionally not exported.",
+  "input_sha256": "11df51455cd455bd43dba2ecae2b1674521144ed19dd86496ddf0966e37d3975",
+  "mismatches": 0,
+  "next_dependency": "This metadata receipt closes without more tasks. For any later Host-dependent operation, the existing Host binding remains unproven at PROJECT_ARGUMENTS/host_argv_bound; local scoped repair may address that fact without replaying this consumed task. Existing D/FT write prerequisites stay separate and unqualified, not retroactive receipt gates.",
+  "payload_hash_reconstruction": [
+    {
+      "frame": [
+        7198,
+        0
+      ],
+      "prior_metadata_frame": null
+    },
+    {
+      "frame": [
+        7200,
+        0
+      ],
+      "prior_metadata_frame": [
+        7198,
+        0
+      ]
+    },
+    {
+      "frame": [
+        7200,
+        1
+      ],
+      "prior_metadata_frame": [
+        7198,
+        0
+      ]
+    },
+    {
+      "frame": [
+        7201,
+        0
+      ],
+      "prior_metadata_frame": [
+        7200,
+        1
+      ]
+    },
+    {
+      "frame": [
+        7202,
+        0
+      ],
+      "prior_metadata_frame": null
+    },
+    {
+      "frame": [
+        7202,
+        1
+      ],
+      "prior_metadata_frame": [
+        7201,
+        0
+      ]
+    },
+    {
+      "frame": [
+        7204,
+        0
+      ],
+      "prior_metadata_frame": [
+        7202,
+        1
+      ]
+    }
+  ],
+  "publication_sha256": "4933e452f782b822484647f7de68f962c384686da94c2438e08b70aeea591241",
+  "qualification": {
+    "DIO_or_full_forward": false,
+    "D_2GB_admission": false,
+    "D_all_writer_fence": false,
+    "D_first_adopt": false,
+    "D_write": false,
+    "FT_adoption_or_switch": false,
+    "Hermes_signature": false,
+    "Host_binding": false,
+    "Host_parent_proven": false,
+    "Provider_authorized": false,
+    "actual_native_metadata_received": true,
+    "new_economic_result": false,
+    "research": false,
+    "resource_grant": false,
+    "single_result_transport_chain_received": true
+  },
+  "reconciled_groups": 7,
+  "reconciliation_script_sha256": "9467a4de90efa2e621fcb8e1bec90f9d57f5ddf8dc42cdca140ff7136a1ce674",
+  "rejection_boundaries": [
+    "Host UNKNOWN does not block acceptance of this successfully delivered read-only metadata result.",
+    "Future D all-writer/Owner fence or future task receipt is not a prerequisite for this receipt closure.",
+    "Generic can_continue_without_human, next_action, five_dimension_score, self_improvement and success labels issue no economic/Host/D/FT qualification.",
+    "One accepted execution chain is evidenced inside7170..7204; no duplicate claim/result is present. This is not a universal OS/network exactly-once claim.",
+    "The task is consumed: this receipt grants no replay, new ingest, Worker run/reset or future dispatch. Main remains sole production writer."
+  ],
+  "result_id": "result:94d9e4e066d7635783cbde7a4564d6ae6a044cdb82fb253919b8f03ca7f2ed12",
+  "result_payload_sha256": "2277e7f3a7a129dc397294fe6507338d23679ebbdf9fc7860250d5c099e51eac",
+  "reviewer_thread_id": "01a1244f-472e-7a71-92da-6f32e85130cd",
+  "schema": "independent_actual175_metadata_result_qualification_v1",
+  "source_specific_conclusions": [
+    {
+      "conclusion": "Exact authorized metadata payload reached the one7198 registration under the reviewed actual175 generation; not a D write grant.",
+      "source": "REVIEW + activation/publication + dryrun/ingest originals"
+    },
+    {
+      "conclusion": "Node/runtime/claim result custody and lease fence agree. VERIFIED authenticates this returned envelope and runtime attribution, not Host_binding or business qualification.",
+      "source": "canonical7200/7201/7202/7204 + producer_attestation"
+    },
+    {
+      "conclusion": "Host remains UNKNOWN with the precise bounded diagnostic above; metadata success is not Host pass.",
+      "source": "canonical7202 details.report.Host_binding"
+    },
+    {
+      "conclusion": "Returned native config snapshot reports disk/memory agreement and absent D binding keys. No config was newly adopted by this observation.",
+      "observed": {
+        "actual_config_path": "C:\\quant-fabric\\workers\\local-01\\worker_config.local-01.json",
+        "binding_keys_equal": true,
+        "config_sha256": "345a900f746ebd8446e5548eccb11a57fa66af7397224972bba5b701f49fd693",
+        "disk": {
+          "research_d_io_binding_ref": {
+            "is_null": true,
+            "present": false
+          },
+          "research_d_io_required": {
+            "is_null": true,
+            "present": false,
+            "valid_type": true,
+            "value": null
+          }
+        },
+        "memory": {
+          "research_d_io_binding_ref": {
+            "is_null": true,
+            "present": false
+          },
+          "research_d_io_required": {
+            "is_null": true,
+            "present": false,
+            "valid_type": true,
+            "value": null
+          }
+        }
+      },
+      "source": "canonical7202 details.report.metadata"
+    },
+    {
+      "conclusion": "No known references and proposed root absent are bounded observations, explicitly not disk-wide absence, empty historical books, or permission to initialize over unknown state.",
+      "source": "canonical7202 known_references/known_head/known_pending/proposed_control_root"
+    },
+    {
+      "conclusion": "Native NTFS/journal-head and4210688-byte initial bound were observed; no reservation issued, no daily/all-writer accounting or2GB admission accepted.",
+      "observed": {
+        "allocation_unit_source": "actual_native_NTFS_volume",
+        "initial_required_bound_bytes": 4210688,
+        "native_journal_head": {
+          "first": 478150656,
+          "journal_id": 133713091434877937,
+          "lowest_valid": 0,
+          "next": 520027608,
+          "volume": {
+            "allocation_unit_bytes": 4096,
+            "capacity_bytes": 366389227520,
+            "drive_type": 3,
+            "filesystem": "NTFS",
+            "free_bytes": 330465460224,
+            "physical_volume_not_backup": true,
+            "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\"
+          }
+        },
+        "reservation_issued": false
+      },
+      "source": "canonical7202 control_growth_observation"
+    },
+    {
+      "conclusion": "Original python and2026.8 __init__ bytes/hash observed; no execution, runtime acceptance, PATH/default switch or FT adoption.",
+      "observed": {
+        "records": [
+          {
+            "bytes": 262144,
+            "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+            "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6",
+            "source": "actual_native_read_only_bytes_not_runtime_execution"
+          },
+          {
+            "bytes": 972,
+            "literal_versions": [
+              "2026.8"
+            ],
+            "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable\\freqtrade\\__init__.py",
+            "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+            "source": "actual_native_read_only_bytes_not_runtime_execution"
+          }
+        ],
+        "status": "OBSERVED_NOT_RUNTIME_ACCEPTANCE"
+      },
+      "source": "canonical7202 original_recovery_runtime"
+    }
+  ],
+  "source_writes": 0,
+  "sources_index_sha256": "8a3720e2456564dac7af548ca75a56003ad83a95f2e72112aea8cb719494a352",
+  "task_id": "qf-r10r2-D-first-metadata175-20261011-001",
+  "tests_rerun": false,
+  "transport": {
+    "canonical": {
+      "files": [
+        {
+          "bytes": 29960,
+          "path": "metadata/CANONICAL.json",
+          "present": true,
+          "sha256": "fa435ef9c54530132bba45a4c83fa103ca511401791d40711bca689c5dd36c90"
+        }
+      ],
+      "receipt_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage175-minimal/READBACK_canonical.json",
+      "receipt_sha256": "3196d067983627bd244ce85f5d37f13759cd5f127c60d83f4fe4be45ef4dbd7d"
+    },
+    "dryrun": {
+      "files": [
+        {
+          "bytes": 3966,
+          "path": "metadata/dryrun.intent.json",
+          "present": true,
+          "sha256": "7d5ec94bb395b76e70e5a5c97534fa0bbe8243badb532c97dd5221f53d0df5c5"
+        },
+        {
+          "bytes": 557,
+          "path": "metadata/dryrun.result.json",
+          "present": true,
+          "sha256": "3abbc9e602390c0aa23cef4a2244c6b83534575ba2613c286d9eb11714b687c3"
+        },
+        {
+          "bytes": 2361,
+          "contents_exported": false,
+          "path": "metadata/dryrun.stdout",
+          "present": true,
+          "sha256": "d8efee4ab0bac99325c45089200a24f4964ad86d94f61c380d212fa98c5ff7fb"
+        },
+        {
+          "bytes": 0,
+          "contents_exported": false,
+          "path": "metadata/dryrun.stderr",
+          "present": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "receipt_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage175-minimal/READBACK_dryrun.json",
+      "receipt_sha256": "81fc420878a7d7d3914aa5cfa3e4c0104c5466449d4d51ad2492e2448f4923a9"
+    },
+    "ingest": {
+      "files": [
+        {
+          "bytes": 3965,
+          "path": "metadata/ingest.intent.json",
+          "present": true,
+          "sha256": "a42a80d1592d50a30763960bdd1e36829d58abe9dcb0e2dd50a19c6639871b29"
+        },
+        {
+          "bytes": 557,
+          "path": "metadata/ingest.result.json",
+          "present": true,
+          "sha256": "bed303a381f2534c39fca746474be3811fe370dc6d7dd5c99bfc895a1fd23cc2"
+        },
+        {
+          "bytes": 3110,
+          "contents_exported": false,
+          "path": "metadata/ingest.stdout",
+          "present": true,
+          "sha256": "68e2fba7d4812152120445017c093a25f0760bd0ac63f3d531fb96b6f4e0da60"
+        },
+        {
+          "bytes": 0,
+          "contents_exported": false,
+          "path": "metadata/ingest.stderr",
+          "present": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "receipt_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage175-minimal/READBACK_ingest.json",
+      "receipt_sha256": "5beedd34ec5c7d44adfa9d31b403c1c8f7b57de61894bbf01589491066155f4d"
+    }
+  },
+  "verdict": "ACCEPT_EXACT175_METADATA_SINGLE_RESULT_CHAIN_ONLY_HOST_UNPROVEN"
+}
