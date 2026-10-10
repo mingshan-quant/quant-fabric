@@ -1,0 +1,131 @@
+{
+  "schema": "original-hermes-entry-source-custody/v1",
+  "observed_utc": "2026-10-10T21:18:56.154934+00:00",
+  "installed_version": {
+    "baseVersion": "0.21.6",
+    "commit": "818c13be1dc4fd28987e1e881a9408224afd4535"
+  },
+  "installed_source_root": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent",
+  "upstream_local_root": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target",
+  "remote_evidence_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/REMOTE.stdout.json",
+  "remote_evidence_sha256": "f93edf9d756952e9699384b319f6b87de36ae8ba7a73c6708bd39a1505904db3",
+  "local_index_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/LOCAL_SOURCE_INDEX.json",
+  "local_index_sha256": "4ed9bc9116ef186f9d007e33311f2c77f9b8b779950d98d7593dde95157a4f3e",
+  "source_matches": {
+    "cron/jobs.py": {
+      "actual_bytes": 161337,
+      "local_bytes": 161337,
+      "matches_local": true,
+      "sha256": "68caf3f639bcae54eb3d88cf6fcbe7c58e88aba2410197f57e3c3e20ac5f0a01"
+    },
+    "cron/lifecycle_guard.py": {
+      "actual_bytes": 66318,
+      "local_bytes": 66318,
+      "matches_local": true,
+      "sha256": "51ed71dabfce52948373715af1f4684849b54d6ab8907311a6c17b404451e8c9"
+    },
+    "cron/scheduler.py": {
+      "actual_bytes": 218536,
+      "local_bytes": 218536,
+      "matches_local": true,
+      "sha256": "9fc6f48862ba58ff50fa9af3ab767c8f7beb1692bf7065cba274a87e446708aa"
+    },
+    "cron/scheduler_detached_worker.py": {
+      "actual_bytes": 3025,
+      "local_bytes": 3025,
+      "matches_local": true,
+      "sha256": "1a313f22d9e38e3c020976810e1ea5557c21c425f1a218b3a09a17f6b5a0ccf5"
+    },
+    "cron/scheduler_provider.py": {
+      "actual_bytes": 33457,
+      "local_bytes": 33457,
+      "matches_local": true,
+      "sha256": "f840688b99f1b444db9ccf21a631424ecebb6d8dc5fd38f7cfd1912d03387171"
+    },
+    "cron/scheduler_script.py": {
+      "actual_bytes": 29470,
+      "local_bytes": 29470,
+      "matches_local": true,
+      "sha256": "0dc3ef4e5c4b56491a9a21a07ac28d10a498a242a88fdd92a7d49ad7efce5286"
+    },
+    "gateway/hooks.py": {
+      "actual_bytes": 8203,
+      "local_bytes": 8203,
+      "matches_local": true,
+      "sha256": "07c0fcbb5e07aa4b853adbf21982bc8a0b7e29c32707c10c6ab04b62e1746a7d"
+    },
+    "gateway/run.py": {
+      "actual_bytes": 326667,
+      "local_bytes": 326667,
+      "matches_local": true,
+      "sha256": "a3f05d3b91ed23fdab2946c050619cce822b8c483e6f5dde75cf17c11e8a5ffe"
+    },
+    "gateway/run_plugin_rewire.py": {
+      "actual_bytes": 6641,
+      "local_bytes": 6641,
+      "matches_local": true,
+      "sha256": "b56ecc5118f7ff2666b56d928d6951b0efa58d1469b8b83ad91009892fddd16b"
+    },
+    "hermes_cli/__init__.py": {
+      "actual_bytes": 3600,
+      "local_bytes": 3600,
+      "matches_local": true,
+      "sha256": "6a4ab05b8621ec1cd66a5abbe30fa32ed5bddddea95903036da01f0af1af94ce"
+    },
+    "hermes_cli/cron.py": {
+      "actual_bytes": 51150,
+      "local_bytes": 51150,
+      "matches_local": true,
+      "sha256": "9706cf125988374e0c0e57f7bba3a79493a9ccf036be5506133a3a4652b93b8a"
+    },
+    "hermes_cli/plugins.py": {
+      "actual_bytes": 129188,
+      "local_bytes": 129188,
+      "matches_local": true,
+      "sha256": "b0f09d0004890ff0b2c07d17ee7c5688709162da4fd43d404cabbe13f1d9f59d"
+    },
+    "hermes_cli/plugins_discovery.py": {
+      "actual_bytes": 16438,
+      "local_bytes": 16438,
+      "matches_local": true,
+      "sha256": "4abc9492d07b5c1ea6d8ee2f174bf95e21fcc39950d4c3ab3aade652f07b3280"
+    },
+    "hermes_cli/plugins_loader.py": {
+      "actual_bytes": 40706,
+      "local_bytes": 40706,
+      "matches_local": true,
+      "sha256": "072fe348e2c2a5cfbda59ea09620a68b53a1a0b3c43ac74229a500a9b5c696d1"
+    },
+    "hermes_cli/plugins_state.py": {
+      "actual_bytes": 8812,
+      "local_bytes": 8812,
+      "matches_local": true,
+      "sha256": "4fa42e69f4cba25d6b876ebf3d993e2b7b97f6960d9eede2eefed8c282aeb20e"
+    },
+    "hermes_cli/subcommands/cron.py": {
+      "actual_bytes": 12734,
+      "local_bytes": 12734,
+      "matches_local": true,
+      "sha256": "c07a27db9575afd77dfd7e1e0f0051241262706c11998d92f8b26369536f3222"
+    },
+    "tools/process_registry.py": {
+      "actual_bytes": 150456,
+      "local_bytes": 150456,
+      "matches_local": true,
+      "sha256": "4dacd3f6753d7b81e4ab338f7612624ec1f11c074cc969db49024a967a3b625e"
+    }
+  },
+  "method": "Byte copies of local originals, each matched to prior installed SHA256/size; no new SSH.",
+  "this_packaging_application_imports": 0,
+  "this_packaging_provider_calls": 0,
+  "this_packaging_remote_calls": 0,
+  "new_launcher_written": false,
+  "configuration_or_deployment_approved": false,
+  "execution_or_authority_qualified": false,
+  "excludes": [
+    "keys, .env, process environ, runtime prompt or secret payload",
+    "production DB, authority documents, grants and decisions",
+    "unverified replacement governance source",
+    "Cloud's new launcher implementation"
+  ]
+}

@@ -1,0 +1,110 @@
+HERMES 0.21.6 ORIGINAL ENTRY SOURCE PACKET
+Installed commit: 818c13be1dc4fd28987e1e881a9408224afd4535
+Installed-file observation: 2026-10-10T21:18:56.154934+00:00
+Purpose: unblock Cloud's implementation with original, installed-hash-matched
+entry source. This packet adds NO launcher, handler, grant, signature or policy.
+
+SOURCE IDENTITY
+17 original files are copied without edits or newline conversion under source/.
+SOURCE_INDEX.json gives each local absolute path, actual Hub source path, size,
+SHA256 and relevant AST function line numbers. PROVENANCE.json carries the prior
+one-SSH source match evidence. Originals remain in their original local tree.
+The public Hub tree /opt/quant-fabric/06_services/hermes/hermes-agent resolves to:
+/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent
+
+This is a bounded source-reading set, NOT a complete runnable import closure.
+No Hermes modules are imported by the packet builder. Only stdlib AST/hash/archive
+operations run. No new SSH, Provider, SDK, Gateway, model or remote write occurs.
+Matching installed files does NOT attest the entire running process's loaded code.
+
+READ FIRST: THE ACTUAL NATIVE HANDLERS
+A. source/cron/scheduler.py
+   run_one_job (2772) -> possible _launch_external_cron_worker (2794) ->
+   _run_one_job_body -> run_job (2526) -> _prepare_job_prompt (2224).
+   At 2242 the no_agent path returns _run_no_agent_job (1517), before run_job
+   imports AIAgent. This is the original zero-model script handler, not a
+   new issuer-specific handler. Its wrapper still reloads dotenv; no_agent
+   does NOT mean the surrounding process never reads credentials.
+
+B. source/cron/scheduler_script.py
+   _resolve_script_path (323) confines scripts to real HOME/scripts.
+   _posix_cron_script_argv (141), _script_argv (400), _run_job_script (432);
+   actual subprocess.Popen at 487.
+   _run_job_script_with_claim_heartbeat (553) keeps native claim heartbeat.
+   Direct /opt/quant-fabric/10_scripts entry or a symlink escape is rejected.
+   An extra spawned wrapper changes the consumer's direct parent. An in-process
+   call must preserve the compiled-entry/argv/identity contract; merely naming a
+   root shell process Hermes does not satisfy the intake's kernel parent facts.
+
+C. source/gateway/hooks.py
+   _load_hook_dir (43) loads HOME/hooks/<name>/HOOK.yaml and handler.py, obtains
+   handle(event_type, context); HookRegistry.discover_and_load (89) registers it.
+   HookRegistry.emit_collect (125) directly calls the handle function in the
+   same process and awaits a coroutine if returned.
+   ProfileHookRegistries lazily caches a registry per HOME. Existing registry
+   initialization does not prove a newly copied handler is loaded.
+   source/gateway/run.py:3686-3690 creates ProfileHookRegistries.
+   This is the actual original generic hook loader/dispatcher. There is NO
+   issuer-specific handler.py in this packet; none was observed in the empty
+   inspected HOME/hooks directory. Do not invent such an original.
+   Hook errors are logged and swallowed by the generic dispatcher. A future
+   authority-sensitive handler needs its own explicit failure/readback contract
+   and must not log secret-bearing context or dynamic exception content.
+
+IN-PROCESS PLUGIN LOADING IS A SEPARATE NATIVE OPTION
+source/hermes_cli/plugins.py:633 register_cli_command, :933 register_hook,
+:984 emit. A CLI command runs in that CLI process; it is not automatically the
+live Gateway. Plugin registration is not a grant or a consumer decision.
+source/hermes_cli/plugins_loader.py:453 _load_plugin, :458 _load_plugin_scoped,
+:502-515 resolves module.register and calls register_fn(ctx).
+source/gateway/run_plugin_rewire.py:81 reload_plugins_verb returns an existing
+control-socket handler that force-discovers plugins under a served HOME.
+source/gateway/run.py:5557 imports it; :5612 registers reload-plugins.
+The original files are included to show the real extension contract. No reload,
+plugin install/enable, control command, restart or deployment is authorized by
+this packet. Loaded plugin/handler identity and an exact bounded zero-model
+trigger have NOT been qualified by this source packet.
+
+EXISTING CRON / EXTERNAL-WORKER CALL RELATIONSHIP
+source/gateway/run.py:5623 _start_gateway_start_cron_and_housekeeping starts
+the native cron provider/ticker; source/cron/scheduler_provider.py:387
+resolve_cron_scheduler defaults to InProcessCronScheduler for the observed
+selected config. No second persistent scheduler is needed.
+source/cron/scheduler.py:3626 _launch_external_cron_worker can use
+[sys.executable, -m, cron.scheduler, --external-worker-file, ..., --ack-file, ...].
+source/tools/process_registry.py:414 restart_safe_gateway_child_argv selects
+the managed worker mode; the actual future runtime branch was NOT dispatched
+or inferred by reading process environment.
+source/cron/scheduler.py:3867 _run_external_worker_payload adopts the durable
+execution, acknowledges PID/execution identity, and calls run_one_job at3961.
+It also discovers plugins/hydrates secret sources; do not describe this as an
+isolated secret-free runtime. A real script parent may be the Hermes cron worker
+rather than the long-lived Gateway PID.
+
+TASK PUBLICATION IS NOT AUTHORITY OR EXECUTION
+source/hermes_cli/subcommands/cron.py:14 build_cron_parser;
+source/hermes_cli/cron.py:787 cron_create; :855 _job_action; :901 cron_resume.
+source/cron/jobs.py provides the original finite/paused/repeat job schema.
+Main root CLI create/resume can publish configuration, but is not proof the
+actual Hermes ticker consumed a new authorized request. Do not replace that
+evidence with Main's synchronous cron run/tick.
+The historical HOME/scripts + exec suggestion is only a candidate, NOT an
+approved design or permission to deploy/execute. Cloud's in-process launcher
+remains Cloud-owned implementation; this packet provides source facts only.
+
+OBSERVED / NOT QUALIFIED
+The earlier single bounded read-only collection found active ticker/Gateway,
+and empty user HOME/hooks and HOME/plugins. Bundled/runtime plugins were not
+fully inventoried. 17 source hashes match 0.21.6 installed files, not a new
+issuer already registered. No actual new issuer intake was dispatched.
+Cloud writes implementation; Popper reviews its source; Main remains unique
+production integrator/executor. No actual SDK/HOME business qualification,
+Owner decision, original Registry consumption or grant is issued here.
+Original 7/7 entry evidence and previous SDK review scope remain unchanged.
+
+REPLAY PACKET INTEGRITY ONLY
+python3 -I -S -B freeze_original_source.py
+This rereads local frozen provenance, checks all original byte hashes, makes
+idempotent same-byte copies/archive, and refuses to replace differing output.
+It never imports or runs any of the copied Hermes files.
+

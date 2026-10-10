@@ -1,0 +1,402 @@
+{
+  "schema": "original-hermes-entry-source-index/v1",
+  "version": {
+    "baseVersion": "0.21.6",
+    "commit": "818c13be1dc4fd28987e1e881a9408224afd4535"
+  },
+  "source_count": 17,
+  "source_bytes": 1266738,
+  "scope": "Original source evidence, not a runnable complete import closure.",
+  "files": [
+    {
+      "path": "source/cron/jobs.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/cron/jobs.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/cron/jobs.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/cron/jobs.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/cron/jobs.py",
+      "bytes": 161337,
+      "sha256": "68caf3f639bcae54eb3d88cf6fcbe7c58e88aba2410197f57e3c3e20ac5f0a01",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "create_job",
+          "line": 1818,
+          "end_line": 1948
+        }
+      ]
+    },
+    {
+      "path": "source/cron/lifecycle_guard.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/cron/lifecycle_guard.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/cron/lifecycle_guard.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/cron/lifecycle_guard.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/cron/lifecycle_guard.py",
+      "bytes": 66318,
+      "sha256": "51ed71dabfce52948373715af1f4684849b54d6ab8907311a6c17b404451e8c9",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "_resolve_script_path",
+          "line": 836,
+          "end_line": 851
+        }
+      ]
+    },
+    {
+      "path": "source/cron/scheduler.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/cron/scheduler.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/cron/scheduler.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/cron/scheduler.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/cron/scheduler.py",
+      "bytes": 218536,
+      "sha256": "9fc6f48862ba58ff50fa9af3ab767c8f7beb1692bf7065cba274a87e446708aa",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "_run_no_agent_job",
+          "line": 1517,
+          "end_line": 1569
+        },
+        {
+          "symbol": "_prepare_job_prompt",
+          "line": 2224,
+          "end_line": 2311
+        },
+        {
+          "symbol": "run_job",
+          "line": 2526,
+          "end_line": 2657
+        },
+        {
+          "symbol": "run_one_job",
+          "line": 2772,
+          "end_line": 2874
+        },
+        {
+          "symbol": "_run_one_job_body",
+          "line": 3304,
+          "end_line": 3517
+        },
+        {
+          "symbol": "_launch_external_cron_worker",
+          "line": 3626,
+          "end_line": 3864
+        },
+        {
+          "symbol": "_run_external_worker_payload",
+          "line": 3867,
+          "end_line": 3977
+        }
+      ]
+    },
+    {
+      "path": "source/cron/scheduler_detached_worker.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/cron/scheduler_detached_worker.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/cron/scheduler_detached_worker.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/cron/scheduler_detached_worker.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/cron/scheduler_detached_worker.py",
+      "bytes": 3025,
+      "sha256": "1a313f22d9e38e3c020976810e1ea5557c21c425f1a218b3a09a17f6b5a0ccf5",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": []
+    },
+    {
+      "path": "source/cron/scheduler_provider.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/cron/scheduler_provider.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/cron/scheduler_provider.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/cron/scheduler_provider.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/cron/scheduler_provider.py",
+      "bytes": 33457,
+      "sha256": "f840688b99f1b444db9ccf21a631424ecebb6d8dc5fd38f7cfd1912d03387171",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "resolve_cron_scheduler",
+          "line": 387,
+          "end_line": 413
+        }
+      ]
+    },
+    {
+      "path": "source/cron/scheduler_script.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/cron/scheduler_script.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/cron/scheduler_script.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/cron/scheduler_script.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/cron/scheduler_script.py",
+      "bytes": 29470,
+      "sha256": "0dc3ef4e5c4b56491a9a21a07ac28d10a498a242a88fdd92a7d49ad7efce5286",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "_posix_cron_script_argv",
+          "line": 141,
+          "end_line": 163
+        },
+        {
+          "symbol": "_resolve_script_path",
+          "line": 323,
+          "end_line": 366
+        },
+        {
+          "symbol": "_script_argv",
+          "line": 400,
+          "end_line": 429
+        },
+        {
+          "symbol": "_run_job_script",
+          "line": 432,
+          "end_line": 536
+        },
+        {
+          "symbol": "_run_job_script_with_claim_heartbeat",
+          "line": 553,
+          "end_line": 594
+        }
+      ]
+    },
+    {
+      "path": "source/gateway/hooks.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/gateway/hooks.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/hooks.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/gateway/hooks.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/gateway/hooks.py",
+      "bytes": 8203,
+      "sha256": "07c0fcbb5e07aa4b853adbf21982bc8a0b7e29c32707c10c6ab04b62e1746a7d",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "_load_hook_dir",
+          "line": 43,
+          "end_line": 72
+        },
+        {
+          "symbol": "HookRegistry.discover_and_load",
+          "line": 89,
+          "end_line": 111
+        },
+        {
+          "symbol": "HookRegistry.emit",
+          "line": 121,
+          "end_line": 123
+        },
+        {
+          "symbol": "HookRegistry.emit_collect",
+          "line": 125,
+          "end_line": 139
+        },
+        {
+          "symbol": "ProfileHookRegistries._active",
+          "line": 157,
+          "end_line": 167
+        },
+        {
+          "symbol": "ProfileHookRegistries.discover_and_load",
+          "line": 173,
+          "end_line": 175
+        },
+        {
+          "symbol": "ProfileHookRegistries.emit",
+          "line": 177,
+          "end_line": 178
+        },
+        {
+          "symbol": "ProfileHookRegistries.emit_collect",
+          "line": 180,
+          "end_line": 181
+        }
+      ]
+    },
+    {
+      "path": "source/gateway/run.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/gateway/run.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/run.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/gateway/run.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/gateway/run.py",
+      "bytes": 326667,
+      "sha256": "a3f05d3b91ed23fdab2946c050619cce822b8c483e6f5dde75cf17c11e8a5ffe",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "_start_gateway_start_cron_and_housekeeping",
+          "line": 5623,
+          "end_line": 5697
+        }
+      ]
+    },
+    {
+      "path": "source/gateway/run_plugin_rewire.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/gateway/run_plugin_rewire.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/run_plugin_rewire.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/gateway/run_plugin_rewire.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/gateway/run_plugin_rewire.py",
+      "bytes": 6641,
+      "sha256": "b56ecc5118f7ff2666b56d928d6951b0efa58d1469b8b83ad91009892fddd16b",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "reload_plugins_verb",
+          "line": 81,
+          "end_line": 119
+        }
+      ]
+    },
+    {
+      "path": "source/hermes_cli/__init__.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/__init__.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/__init__.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/__init__.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/__init__.py",
+      "bytes": 3600,
+      "sha256": "6a4ab05b8621ec1cd66a5abbe30fa32ed5bddddea95903036da01f0af1af94ce",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": []
+    },
+    {
+      "path": "source/hermes_cli/cron.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/cron.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/cron.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/cron.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/cron.py",
+      "bytes": 51150,
+      "sha256": "9706cf125988374e0c0e57f7bba3a79493a9ccf036be5506133a3a4652b93b8a",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "cron_create",
+          "line": 787,
+          "end_line": 811
+        },
+        {
+          "symbol": "_job_action",
+          "line": 855,
+          "end_line": 883
+        },
+        {
+          "symbol": "cron_resume",
+          "line": 901,
+          "end_line": 921
+        }
+      ]
+    },
+    {
+      "path": "source/hermes_cli/plugins.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/plugins.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/plugins.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/plugins.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/plugins.py",
+      "bytes": 129188,
+      "sha256": "b0f09d0004890ff0b2c07d17ee7c5688709162da4fd43d404cabbe13f1d9f59d",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "PluginContext.register_cli_command",
+          "line": 633,
+          "end_line": 644
+        },
+        {
+          "symbol": "PluginContext.register_hook",
+          "line": 933,
+          "end_line": 935
+        },
+        {
+          "symbol": "PluginContext.emit",
+          "line": 984,
+          "end_line": 1003
+        },
+        {
+          "symbol": "PluginManager.discover_and_load",
+          "line": 1279,
+          "end_line": 1327
+        },
+        {
+          "symbol": "discover_plugins",
+          "line": 1757,
+          "end_line": 1761
+        }
+      ]
+    },
+    {
+      "path": "source/hermes_cli/plugins_discovery.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/plugins_discovery.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/plugins_discovery.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/plugins_discovery.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/plugins_discovery.py",
+      "bytes": 16438,
+      "sha256": "4abc9492d07b5c1ea6d8ee2f174bf95e21fcc39950d4c3ab3aade652f07b3280",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": []
+    },
+    {
+      "path": "source/hermes_cli/plugins_loader.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/plugins_loader.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/plugins_loader.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/plugins_loader.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/plugins_loader.py",
+      "bytes": 40706,
+      "sha256": "072fe348e2c2a5cfbda59ea09620a68b53a1a0b3c43ac74229a500a9b5c696d1",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "PluginLoaderMixin.on_plugin_loaded",
+          "line": 203,
+          "end_line": 227
+        },
+        {
+          "symbol": "PluginLoaderMixin._load_plugin",
+          "line": 453,
+          "end_line": 456
+        },
+        {
+          "symbol": "PluginLoaderMixin._load_plugin_scoped",
+          "line": 458,
+          "end_line": 545
+        }
+      ]
+    },
+    {
+      "path": "source/hermes_cli/plugins_state.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/plugins_state.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/plugins_state.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/plugins_state.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/plugins_state.py",
+      "bytes": 8812,
+      "sha256": "4fa42e69f4cba25d6b876ebf3d993e2b7b97f6960d9eede2eefed8c282aeb20e",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": []
+    },
+    {
+      "path": "source/hermes_cli/subcommands/cron.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/hermes_cli/subcommands/cron.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/subcommands/cron.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/subcommands/cron.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/hermes_cli/subcommands/cron.py",
+      "bytes": 12734,
+      "sha256": "c07a27db9575afd77dfd7e1e0f0051241262706c11998d92f8b26369536f3222",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "build_cron_parser",
+          "line": 14,
+          "end_line": 205
+        }
+      ]
+    },
+    {
+      "path": "source/tools/process_registry.py",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/issuer-entry-readonly/original-entry-source-r1/source/tools/process_registry.py",
+      "upstream_local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/tools/process_registry.py",
+      "installed_source_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/tools/process_registry.py",
+      "public_source_path": "/opt/quant-fabric/06_services/hermes/hermes-agent/tools/process_registry.py",
+      "bytes": 150456,
+      "sha256": "4dacd3f6753d7b81e4ab338f7612624ec1f11c074cc969db49024a967a3b625e",
+      "installed_hash_verified_at": "2026-10-10T21:18:56.154934+00:00",
+      "source_locations": [
+        {
+          "symbol": "restart_safe_gateway_child_argv",
+          "line": 414,
+          "end_line": 467
+        }
+      ]
+    }
+  ]
+}
