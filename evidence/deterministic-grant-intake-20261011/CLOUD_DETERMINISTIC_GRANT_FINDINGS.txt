@@ -1,0 +1,86 @@
+独立只读收口：持续确定性研究 grant / t_6d3eba11
+范围：Owner 第5/7节；工程入口判断，不是研究 grant、Hermes签署或经济接受。
+Owner原文：/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/OWNER_SOURCE.txt
+SHA256 4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99，14122B。
+
+一、结论与当前可办
+工程可立即办理，不等 R4/旧 paid-review SDK 恢复，不要求 Owner 重复同范围授权。
+现装链尚不能原样表达本次零模型持续供给；不得仅改 JSON 为 model_calls=0、放宽 transport gate 或把 Main 的 root/key 当 issuer。
+新委托是合法授权来源，不是已经登记/加载的机器 grant。本回执允许推进前向版本化契约实现及独验，不授权本审核者派发/登记/签署。
+已注册且仍有效的确定性 program 与 paid proposal 是不同入口；旧 paid SDK 失败不能推出所有研究禁止。反之，当前未证明有可直接再跑的有效 program，不能复活旧票。
+
+二、原 issuer 与可用入口，不混淆角色
+原角色是 cloud-hub-01 / Hermes；有限资源决定使用 OPERATIONAL_GOVERNANCE_NOT_ACCEPTOR。
+原链：有权治理者形成 decision/resource/receiving -> 适用独验、原签署及 canonical Registry 实际消费 -> finite.register -> research Registry 指针 -> 实际 runtime 每次准入/claim/记账。
+research_development_finite_allocation.py:64/116/176/390 是消费及登记器，不是创造权限的 issuer。
+research_proposal_interface.py:102 实核 qualification、原 15_hub_acceptance 签名、精确 manifest 范围、原 Registry event；本地 receipt 不代原消费。
+hub_canonical_accept.py:182 是原接受签署 CLI；需既有角色权限、独验材料/适用冻结 criteria、P0/P1/P2、root与HMAC。它自己没有模型调用，但仅存在此 CLI 或 root 可执行，不赋 Main 冒充 Hermes 签署的权限；也不能把接受签署当研究资源发行。
+canonical_delivery_registry.py 的 refresh/consume 是写入消费者，不是 grant issuer；本次未调用。
+本次未证一个已部署的“把新 Owner 委托自动转零模型 grant”的现成服务/API。可复用原权限链，但必须补下面的版本化接入；不是等待旧模型终于给出 grant。
+
+三、最低实施边界，交 Cloud 原源码 owner
+1. 增加一个受原 issuer 控制的、无模型调用的委托接入/有限 grant adapter；绑定本次 Owner原件 hash、mission/root、issuer角色、独验/接受引用、grant ID/epoch、前代及 Registry preimage。原有权服务生成决定，不能接受任意调用者自填“我是Hermes”作为权限。
+2. 增加明确的 deterministic proposal/program 类型，而非伪造 model_response/usage_records。绑定冻结 template/grammar、输入数据/策略/引擎 identity、参数/窗口/成本、去重键、消费目的；模型调用=0、外部付费=0、无真钱/无生产配置改变由入口限制，不只写声明。
+3. 复用原 finite intent + spent claim + Registry CAS + admission lock 与原 canonical 账；新 epoch 资源真实保留，撤销/过期 fail-closed，不退款/重置旧消耗，不恢复已撤销指针。有限租约续签需显式条件，不把“持续委托”编码为无限旧票。
+4. 在实际准入、claim及续租/恢复受影响处检查该 grant/epoch、撤销、scope和资源。复用 Hub API/Worker/Freqtrade/results 链；不建 Kanban 研究总线、第二 scheduler 或第二事实账。
+5. 仅为 deterministic 类型分支拆开 proposal/model 预算与 transport qualification；旧付费/旧 proposal 所有 gate 保留。现装 supply 的新增 initial_transport/transport_admission 保护不得删除。付费插件继续单独走100元共享日帽，不能因 deterministic grant 被打开。
+6. source loader/publication 的现装 source pin 必须更新为新受验闭包；当前 bootstrap 是32件上限，不是仓库36件版。除确需新增文件超限，不顺手扩大边界。controller 当前仍是旧 cashflow 消费体，不能拿仓库未部署 v2 成本分支充现场。
+
+四、谁做哪个有效动作
+Cloud：以 deployed-sources 三件为现场基线，其他同hash源用原Git；提交上述窄契约/adapter/consumer变更与受影响测试，不签发生产 grant。
+独立审核者：核有权输入、零模型正例、越范围/伪造issuer/已撤销/旧epoch/过期/跨日/重复claim与恢复等反例；其 receipt 是独验材料，不冒充原Hermes决定。
+Main：继续唯一集成者，冻结新旧源、排他、恢复、实际部署并沿原授权入口调用；不得自己伪造 decision、reviewed_by 或直接写HMAC/Registry制造通过。
+原 Hermes 有权 issuer（可为其受验程序入口，不要求逐任务LLM）：实际产生新的有限 decision/resource/receiving；适用独验/原签署和 Registry消费后，由既有 register/消费者装载。若现有入口没有这个可调用能力，Cloud新增入口、独验、Main受控部署是本次必要工程，不是要求 Owner 再授权或要求 paid SDK 先修好。
+Worker：只执行已准入的原任务；资源/租约不足只拒对应执行，不能自行授票。
+
+五、已复验的确定性契约反例
+本次只 AST 抽取原纯 validate_policy 与 resource 函数，不导入生产模块。
+原 policy 在其历史 not_before 的纯校验通过；以本次时钟拒绝 supply_policy_outside_window。
+max_model_seconds=0 -> supply_budget:max_model_seconds；max_concurrent_executions=2 -> supply_one_worker_slot。
+原 resource 的 max_model_calls=0（proposal数仍2）-> resource_policy_caps。原上限算式 2*300+1*1800=2400 秒，程序精确计算；这是保留上限，不是实耗/剩余额度。
+resource 单元检查的引用读取为 stub，仅证明字段/算式约束，绝不证明签名/原Registry真实性。
+现有 controller 的有界零模型执行可复用：validate_program_contract/validate_program/validate_registered_task/observer_candidate；现装与原Git e566f40同字节，所审四函数与当前repo AST一致。
+repo API main.py:2351 当前代码还限制单节点有一个 claimed/running；因此把 supply JSON 改为2不能证明子进程合计并发2。全链2-slot需要受影响占位/fence检查，不能把本次 grant修复扩成无边界并发重构；保守单槽仍不能宣称已达Owner两槽目标。
+
+六、grant必须补齐的具体资源/生命周期字段
+可作为新版本字段契约设计，不是说已存在：Owner/source/root/issuer/独验引用；grant_id、epoch、parent、not_before、expires_at、revocation_generation、renewal条件/上限/原子receipt；允许task/模板/数据/引擎/节点/操作集合。
+模型/外部paid均0；计算并发上限2且计子进程；RAM余量>=25%；D余量>=max(20GiB,2*临时峰值)；D项目净增每业务日<=2,000,000,000B，实际业务日/时区边界应复用原已采用规则，不由本审核另造规则。
+max_execution/task_seconds/bytes/runtime峰值、已用/预留/UNKNOWN占位、lease/claim/generation/fence及结果幂等消费。旧耗账/旧过期票只保留，不carryover/refund。
+每次claim前需新鲜资源事实；跨日未知占位须保留并对账。没有新鲜容量证明不派发对应重计算，但不取消纯工程修复。
+
+七、现场资源与消费证据（不夸大时效）
+独核02:52:44BJT：research Registry development_supply -> successor-12，policy SHA cd29b64e4d4f4a1831650bc809f5407481ae3dfc70c61ef1e37a1600ee43821c。
+expires_at=2026-10-07T13:49:29Z，原mission_source SHA056b640e...（9月22日来源），不是本次Owner SHA4acbb2...。
+publication 原件状态 REGISTERED_READ_BACK_NOT_ACCEPTANCE，registered_at=10月1日；bounds 2 proposals/2 model calls/1 economic/并发1/2400保留秒。
+当前磁盘上的 supply state 生成于10月1日，PROPOSAL_REJECTED；program state生成于10月6日，successor-10-run-02 BUDGET_COMPLETE。它们是旧状态的今日读取，不是今日新消费。不得从中算出可用新预算。
+Main原始 windows-adoption/LIVE_20261010T184420Z.json：02:44采集、heartbeat02:43:30；Worker1.1.23.173，generation915d07657a4e44b48ccd6a8c2d831ecc，当前task空/claim absent，canonical max7139。未证明所有历史partial/stale行等于在途，也未证明当前D/RAM余量与日耗。
+付费风险17.760256来自旧ACTUAL_PROGRESS历史保留说明，不是本次重新审计账单；不重置，不报告实际bill=0。
+尚缺执行前资源事实：当前D剩余/业务日净增及预留、临时峰值、RAM余量、子进程总并发、要使用的实际data/engine pins；Main现有Worker链补此范围即可，不要求整库导出。
+
+八、t_6d3eba11当前已收窄，不再使用旧快照作current
+Main新原件 /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/../MAIN_CURRENT_KANBAN.json，observed 2026-10-10T18:59:29.369651Z（10月11日02:59:29BJT）。
+已读对应read_current_kanban.py：SQLite mode=ro、query_only=ON、BEGIN、5秒progress deadline、仅命名卡/关联边及索引；没有appimport/Provider/dispatch/immutable/fullDB export。
+task现态 blocked，assignee/current_run_id/worker_pid均null，max_runtime_seconds=300；links=[]、runs=[]，最近12项event均commented。
+body4701B SHA cd3842c3eb7cba65cbff7e7943d0482a5816afe32540b292ed9c4ac2759ae5c7；无secret正文导出。不能称卡已启动，也不把“当前未指派”扩大成所有profile不存在。
+自己的02:52 bwrap probe仅报 OperationalError: unable to open database file，未保留SQLite数值errorcode。该失败只属于严格只读挂载探测，不证明生产DB损坏；Main新原件补齐命名卡当前状态。
+
+九、原生真实API/DB/dispatcher
+现装0.21.6的6件Kanban相关源与本地候选同hash。DB实际路径 /opt/quant-fabric/09_configs/hermes/kanban.db。
+API代码 plugins/kanban/dashboard/plugin_api.py 的 GET /api/plugins/kanban/tasks/{task_id} 是原生路径；_conn 调 init_db，不能因GET就当零写。实际dashboard service inactive，本次没有请求API。
+gateway/kanban_watchers.py:209 在Gateway启动时读dispatch_in_gateway（当前配置true），环境无false覆盖；机器级 kanban/.dispatcher.lock。Gateway PID436990在运行，但未独核dispatcher线程/锁实际持有，不能由配置推出已调度。
+dispatcher _lane_rows 取ready/review且未claim；blocked不选。default_assignee为空，注释并不转ready；_default_spawn会启Hermes profile chat，可能调用模型，不是零模型Worker通道。
+Worker通道源码为 /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/api/main.py：/api/task/claim、/api/node/heartbeat续租、/api/task/result、/api/evidence/upload；认证绑定node，claim/generation/lease/result幂等在原canonical链。该API全文件现场identity本次未取，只作仓库实现边界参考，不能当本次部署证明。
+
+十、保留的狭窄证据限制及处理
+第一次collector把program refs截为first12、正文first8，不能据此断言无active program；这是取证覆盖缺陷，不是系统状态。后继只需对原Registry先筛enabled is True，再限4项及返回active总数/截断标记；main_narrow_read.py已备好，未代执行。Kanban部分已由Main新原件解决，无需再读。
+development_governance本身是path/hash ref，旧collector未正确跟该ref；若拟复用父grant，才需读这一精确原件；新确定性契约实现不等它。
+原canonical registry state >本次1MiB读限，未导出；不等于missing source。新grant最终消费须精确原event读回，不以全历史查完作工程前置。
+三件源码漂移已按最新授权02:57:38BJT补取当前原字节，全部与02:52 hash相同，原缺正文结论被此新证解决；其余16件现装原Git同hash。
+current_three只读根挂载+独立netns，3件共122936B，无DB读取。私有本地deployed-sources供精确变更，不附DB或秘密。
+CHECKS.json保留17项原结果16通过/1源身份不一致；不涂成17全通过。SOURCE_IDENTITY_ADDENDUM及CURRENT_THREE_RECEIPT解释旧原件别名与真实现装差异。
+
+十一、最小验证/采用闭环
+正例：新Owner/有权新epoch/零模型模板 -> 原Registry消费 -> 原准入与新鲜资源 -> 原claim/固定FT -> 原结果幂等消费 ->程序下一选择；独验阶段用隔离固定输入，不代做生产派发。
+反例仅受影响：伪造issuer或未接受代码、旧票/撤销/过期、跨业务日UNKNOWN、超scope/paid调用、两入口CAS/重放、进程含子进程超限、资源不足、claim续租后的epoch撤销/终态重放。
+原 paid/research transport 失败仅影响其分支；不要求其成功才开始上述实现/独验。真正生产执行仍须新有权grant实际登记/加载、真实资源门成立。
+

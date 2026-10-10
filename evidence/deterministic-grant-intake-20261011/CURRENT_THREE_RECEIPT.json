@@ -1,0 +1,53 @@
+{
+  "command": [
+    "ssh",
+    "-p",
+    "443",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "StrictHostKeyChecking=yes",
+    "-o",
+    "UpdateHostKeys=no",
+    "cloud-hub-01",
+    "/usr/bin/bwrap --die-with-parent --unshare-net --ro-bind / / --dev /dev --tmpfs /tmp --setenv HOME /nonexistent /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -"
+  ],
+  "exit": 0,
+  "elapsed": 2.4065768718719482,
+  "collector_sha256": "5fdd92695709f7522b783be5a799d3f8208bb950f192fa2ea4de5756a8d88e83",
+  "stdout_bytes": 164747,
+  "stdout_sha256": "5ff574834ded1bedfd4654d223540f19a7c914848ad2e30ce0aa946fa74a11e3",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "authorization": "Explicit later user request: only three current drifted source bodies; no historical or DB expansion.",
+  "observation": {
+    "observed_utc": "2026-10-10T18:57:38.902390+00:00",
+    "files": [
+      {
+        "path": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+        "bytes": 5362,
+        "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+      },
+      {
+        "path": "/opt/quant-fabric/10_scripts/research_development_supply.py",
+        "bytes": 68335,
+        "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+      },
+      {
+        "path": "/opt/quant-fabric/10_scripts/research_program_controller.py",
+        "bytes": 49239,
+        "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+      }
+    ],
+    "netns": "net:[4026532230]",
+    "host_netns": "net:[4026531994]",
+    "root_mount": [
+      "310 272 253:3 / / ro,nosuid,nodev,relatime master:1 - ext4 /dev/vda3 rw"
+    ],
+    "db_read": false,
+    "app_import": false,
+    "remote_file_write": false
+  }
+}

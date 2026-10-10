@@ -1,0 +1,57 @@
+{
+  "schema": "qf_nonsecret_engineering_handoff_v1",
+  "source_commit": "537eb56193a50ce0b69f732c8f80898e2b078a58",
+  "production_grant": false,
+  "files": [
+    {
+      "path": "CLOUD_DETERMINISTIC_GRANT_FINDINGS.txt",
+      "bytes": 13266,
+      "sha256": "2e0d239077796720ebee463c16e4953eae7cfe8c1726bac2b00ca4dabf5c2124"
+    },
+    {
+      "path": "CURRENT_THREE_RECEIPT.json",
+      "bytes": 1859,
+      "sha256": "ea20448e35de2008d008814e910b5e6be057f78f3fcf531a68c645dd1af93d0f"
+    },
+    {
+      "path": "SOURCE_IDENTITY_ADDENDUM.json",
+      "bytes": 2143,
+      "sha256": "6e995104747e6abd58c0e37f612bdeab21e33d99aa294f4e3247a006169c632f"
+    },
+    {
+      "path": "FINAL_RECEIPT.json",
+      "bytes": 6932,
+      "sha256": "7393d82809b28200dd849a0d3bff57f00f74676e2af980c335ee42359f671eff"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 46261,
+      "sha256": "13af0e8cd83dbbec02a729b2c36c11a7e20bd08619d7b905512392d93adb616b"
+    },
+    {
+      "path": "deployed-sources/research_consumer_bootstrap.py",
+      "bytes": 5362,
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "path": "deployed-sources/research_development_supply.py",
+      "bytes": 68335,
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "path": "deployed-sources/research_program_controller.py",
+      "bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    },
+    {
+      "path": "OWNER_SOURCE.txt",
+      "bytes": 14122,
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99"
+    },
+    {
+      "path": "MAIN_CURRENT_KANBAN.json",
+      "bytes": 2004,
+      "sha256": "0ad1293bbf22681a0e35195ef2db8aaaf8867c984bc5636c8c28431e8b7b1e67"
+    }
+  ]
+}

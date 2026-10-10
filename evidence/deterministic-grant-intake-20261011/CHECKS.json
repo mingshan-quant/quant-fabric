@@ -1,0 +1,897 @@
+{
+  "schema": "independent_deterministic_grant_checks_v1",
+  "checks": [
+    {
+      "name": "exact_owner_source",
+      "pass": true,
+      "detail": 14122
+    },
+    {
+      "name": "source_identity_comparison",
+      "pass": false,
+      "detail": [
+        {
+          "remote": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/gateway/kanban_watchers.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/kanban_watchers.py",
+          "remote_sha256": "72136d069a558ebfed19a795c168b66590c5926e7535f446c04edebd70bc1915",
+          "local_sha256": "72136d069a558ebfed19a795c168b66590c5926e7535f446c04edebd70bc1915",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/gateway/kanban_watchers_dispatcher.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/kanban_watchers_dispatcher.py",
+          "remote_sha256": "dfa9da24d2e632eef4863206a1eed530f7c09078ddb69eeea27715ecbbf4cf21",
+          "local_sha256": "dfa9da24d2e632eef4863206a1eed530f7c09078ddb69eeea27715ecbbf4cf21",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/kanban_db.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/kanban_db.py",
+          "remote_sha256": "8e54462807e997d6b235ff12cfc9dc17a8b4238017c6ced640f9c1ab89a5f8dc",
+          "local_sha256": "8e54462807e997d6b235ff12cfc9dc17a8b4238017c6ced640f9c1ab89a5f8dc",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/kanban_db_connect.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/kanban_db_connect.py",
+          "remote_sha256": "473b36d496d6ee41e211d35822a067bb5e5d7e0de44d326eed2b826670b7299f",
+          "local_sha256": "473b36d496d6ee41e211d35822a067bb5e5d7e0de44d326eed2b826670b7299f",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/kanban_db_dispatch.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/kanban_db_dispatch.py",
+          "remote_sha256": "0fb9d75d5d242cd9ea06bc0c9cec40658e6b1f21da56bd773767a9598f7843a6",
+          "local_sha256": "0fb9d75d5d242cd9ea06bc0c9cec40658e6b1f21da56bd773767a9598f7843a6",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/plugins/kanban/dashboard/plugin_api.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/plugins/kanban/dashboard/plugin_api.py",
+          "remote_sha256": "e4efe40689ced5a96a044e99ae4c0db86b53f94dc9bc86c7767dde50f09d8b33",
+          "local_sha256": "e4efe40689ced5a96a044e99ae4c0db86b53f94dc9bc86c7767dde50f09d8b33",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/active_root_contract.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/active_root_contract.py",
+          "remote_sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+          "local_sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/canonical_delivery_registry.py",
+          "remote_sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+          "local_sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/hub_canonical_accept.py",
+          "remote_sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+          "local_sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_consumer_bootstrap.py",
+          "remote_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+          "local_sha256": "83e98da61bfce4d7e84e4134831c128c97f41354bd8d823ead81deedc5be87bc",
+          "match": false
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_development_finite_allocation.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_finite_allocation.py",
+          "remote_sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+          "local_sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_development_governance.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_governance.py",
+          "remote_sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+          "local_sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_development_operational_allocation.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_operational_allocation.py",
+          "remote_sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+          "local_sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_development_supply.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_supply.py",
+          "remote_sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+          "local_sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884",
+          "match": false
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_development_supply_contract.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_supply_contract.py",
+          "remote_sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+          "local_sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_program_controller.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_program_controller.py",
+          "remote_sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+          "local_sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d",
+          "match": false
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/research_proposal_interface.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_proposal_interface.py",
+          "remote_sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+          "local_sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/safe_task_ingestion.py",
+          "remote_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+          "local_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+          "match": true
+        },
+        {
+          "remote": "/opt/quant-fabric/10_scripts/worker_dispatch_gate.py",
+          "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/worker_dispatch_gate.py",
+          "remote_sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+          "local_sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+          "match": true
+        }
+      ]
+    },
+    {
+      "name": "remote_mount_readonly",
+      "pass": true,
+      "detail": {
+        "netns": "net:[4026532230]",
+        "production_pid1_netns": "net:[4026531994]",
+        "root_mount": [
+          "310 272 253:3 / / ro,nosuid,nodev,relatime master:1 - ext4 /dev/vda3 rw"
+        ],
+        "uid": 0
+      }
+    },
+    {
+      "name": "remote_netns_distinct",
+      "pass": true,
+      "detail": {
+        "netns": "net:[4026532230]",
+        "production_pid1_netns": "net:[4026531994]",
+        "root_mount": [
+          "310 272 253:3 / / ro,nosuid,nodev,relatime master:1 - ext4 /dev/vda3 rw"
+        ],
+        "uid": 0
+      }
+    },
+    {
+      "name": "bounded_collection",
+      "pass": true,
+      "detail": {
+        "application_imports": false,
+        "bytes_read": 1065811,
+        "database_export": false,
+        "dispatch_calls": 0,
+        "file_limit_bytes": 4194304,
+        "provider_calls": 0,
+        "readonly_mount_expected": true,
+        "remote_file_writes": false,
+        "task_id": "t_6d3eba11"
+      }
+    },
+    {
+      "name": "exact_references_read_match",
+      "pass": true,
+      "detail": "Only references actually read, not unseen original Registry events."
+    },
+    {
+      "name": "file_read_stability",
+      "pass": true,
+      "detail": "Per-file stability only; collection is not an atomic cross-file snapshot."
+    },
+    {
+      "name": "old_policy_expired",
+      "pass": true,
+      "detail": "2026-10-07T13:49:29Z"
+    },
+    {
+      "name": "new_owner_not_current_policy",
+      "pass": true,
+      "detail": {
+        "path": "04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/economic-loop-ascent-20260919/continuation-01/successor-allocation-01/OWNER.2026-09-22.received.txt",
+        "sha256": "056b640e970e9bc683280bbdb15ef6db27f94f99510ce6ff6c56ae0e349a3c11"
+      }
+    },
+    {
+      "name": "original_reservation_arithmetic",
+      "pass": true,
+      "detail": {
+        "formula": "2*300+1*1800",
+        "computed": 2400,
+        "kind": "reservation_not_actual_usage"
+      }
+    },
+    {
+      "name": "pure_original_baseline_at_historical_start",
+      "pass": true,
+      "detail": "PASS"
+    },
+    {
+      "name": "pure_original_expiry_guard",
+      "pass": true,
+      "detail": "ValueError:supply_policy_outside_window"
+    },
+    {
+      "name": "zero_model_budget_rejected_by_original",
+      "pass": true,
+      "detail": "ValueError:supply_budget:max_model_seconds"
+    },
+    {
+      "name": "two_slots_rejected_by_original",
+      "pass": true,
+      "detail": "ValueError:supply_one_worker_slot"
+    },
+    {
+      "name": "resource_original_arithmetic_unit_baseline",
+      "pass": true,
+      "detail": {
+        "outcome": "PASS",
+        "reference_validation_stubbed": true
+      }
+    },
+    {
+      "name": "model_call_proposal_coupling_counterexample",
+      "pass": true,
+      "detail": {
+        "outcome": "ValueError:resource_policy_caps",
+        "reference_validation_stubbed": true,
+        "no_authentication_claim": true
+      }
+    },
+    {
+      "name": "main_existing_fresh_worker_receipt",
+      "pass": true,
+      "detail": {
+        "provenance": "Main raw local receipt, not own latest-node projection",
+        "observed_utc": "2026-10-10T18:44:23.268426+00:00",
+        "worker": {
+          "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+          "sha256": "dcb8efff129c89dfee2acbf9f192dc891b06abd1e4bdb1782cb27bfa893cad00",
+          "generated_at": "2026-10-10T18:43:30.850430+00:00",
+          "worker": {
+            "last_seen": "2026-10-10T18:43:30.037249+00:00",
+            "timestamp": "2026-10-10T18:43:30.843441+00:00",
+            "worker_version": "1.1.23.173",
+            "package_hash": "965e076929e22328e301b4215a7f107abf04d2cdea53def8f3737c261002f530",
+            "runtime_source_hash": "90f7d3f2a8a241354b975f2ecdf391caf6185c5971c2aa3acbd733ceef73f064",
+            "manifest_identity_hash": "f1a7fb117b93b0a11157a8b372197c3c4ef57822769dc35996634affdf4798c6",
+            "runtime_instance_id": "915d07657a4e44b48ccd6a8c2d831ecc",
+            "worker_generation": "915d07657a4e44b48ccd6a8c2d831ecc",
+            "runtime_pid": 18588,
+            "process_started_at": "2026-10-10T10:54:57.074177+00:00",
+            "startup_owner": "task_scheduler_worker_host",
+            "current_task": "",
+            "canonical_authoritative": true,
+            "identity_conflict": false,
+            "blockers": null,
+            "worker_status": null
+          },
+          "current_claim_present": false
+        },
+        "nonterminal_tasks": [
+          {
+            "seq": 347,
+            "task_id": "codex-current-network-p0-local-01-v65-20260821-001",
+            "timestamp": "2026-08-21T04:30:40.696052+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "network_endpoint_p0_probe",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "1.1.23.65"
+          },
+          {
+            "seq": 648,
+            "task_id": "codex-current-network-p0-local-01-v73-20260821-001",
+            "timestamp": "2026-08-21T12:46:46.515998+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "network_endpoint_p0_probe",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "1.1.23.73"
+          },
+          {
+            "seq": 1110,
+            "task_id": "auto-local-01-local-01-freshness-recovery-202608240700-001",
+            "timestamp": "2026-08-24T12:50:30.098467+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_evidence_freshness_probe",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 1231,
+            "task_id": "observer-organ-bnb_strategy_family_-bnb_usdt_usd-20260830-071851",
+            "timestamp": "2026-08-30T07:19:47.815415+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_download_sample_data",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:3b7db2dda4365532818f4ed1b7de29367c489690b84bbd4d0559b75bc36099ad",
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 1331,
+            "task_id": "observer-organ-bnb_strategy_family_-bnb_usdt_usd-20260830-175735",
+            "timestamp": "2026-08-30T17:59:47.745412+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_futures_data_continuity",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:1a407dae7875e0bb562058b81ec31c14c370abeaf18639c4a58c6ca940c715c3",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.36"
+          },
+          {
+            "seq": 1360,
+            "task_id": "codex-cross-node-n1-artifact-continuity-20260831-406b9052",
+            "timestamp": "2026-08-31T02:11:42.885661+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_futures_data_continuity",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:8be8f70392a7ed8521e46a7a7059f6bf8ae3bb704b65320d02fb2ce4fd1cf592",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.36"
+          },
+          {
+            "seq": 1438,
+            "task_id": "observer-organ-bnb_strategy_family_-btc_usdt_usd-20260902-054510",
+            "timestamp": "2026-09-02T06:00:50.027983+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_min_backtest",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.39"
+          },
+          {
+            "seq": 1688,
+            "task_id": "durable-autonomy-f4efe198660581df-fc79c296e9dc4950-governance-local-01",
+            "timestamp": "2026-09-02T16:33:58.776339+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_startup_governance_check",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 1701,
+            "task_id": "codex-discovery-artifact-metadata-destination-substage-worker-v93-20260903-001",
+            "timestamp": "2026-09-02T16:58:13.900859+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_self_update",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.92"
+          },
+          {
+            "seq": 1769,
+            "task_id": "durable-autonomy-3fa13d4e43304b0a-fc79c296e9dc4950-governance-local-01",
+            "timestamp": "2026-09-02T17:57:48.461855+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_startup_governance_check",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 1959,
+            "task_id": "observer-organ-bnb_strategy_family_-btc_usdt_usd-20260906-023509",
+            "timestamp": "2026-09-06T02:51:52.861663+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_min_backtest",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.84"
+          },
+          {
+            "seq": 1981,
+            "task_id": "auto-local-01-strategy-audit-current-202609060919-001",
+            "timestamp": "2026-09-06T09:35:52.690900+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_list_strategies",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 1982,
+            "task_id": "auto-local-01-local01-doctor-light-202609060919-001",
+            "timestamp": "2026-09-06T09:36:00.425070+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_basic_doctor",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2032,
+            "task_id": "observer-organ-v7_asset_data_covera-btc_usdt_usd-20260907-000514",
+            "timestamp": "2026-09-07T00:21:20.871259+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_download_sample_data",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2177,
+            "task_id": "auto-local-01-strategy-audit-current-202609071004-001",
+            "timestamp": "2026-09-07T10:20:19.643314+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_list_strategies",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2179,
+            "task_id": "auto-local-01-local01-doctor-light-202609071004-001",
+            "timestamp": "2026-09-07T10:20:20.495880+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_basic_doctor",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2190,
+            "task_id": "codex-single-relay-worker-v99-update-20260907-001",
+            "timestamp": "2026-09-07T10:41:10.574541+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_self_update",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.98"
+          },
+          {
+            "seq": 2355,
+            "task_id": "auto-local-01-strategy-audit-current-202609071623-001",
+            "timestamp": "2026-09-07T16:44:40.554478+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_list_strategies",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2459,
+            "task_id": "auto-local-01-strategy-audit-current-202609090503-001",
+            "timestamp": "2026-09-09T05:19:43.295485+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_list_strategies",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2690,
+            "task_id": "worker-self-update-local-01-001-081",
+            "timestamp": "2026-09-09T13:30:40.339398+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_self_update",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2728,
+            "task_id": "worker-self-update-local-01-001-086",
+            "timestamp": "2026-09-09T16:21:03.650432+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "worker_self_update",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2825,
+            "task_id": "auto-local-01-strategy-audit-current-202609092323-001",
+            "timestamp": "2026-09-09T23:39:18.204712+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_list_strategies",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 2850,
+            "task_id": "auto-local-01-local01-doctor-light-202609100653-001",
+            "timestamp": "2026-09-10T07:09:17.692744+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_claim",
+            "task_type": "freqtrade_basic_doctor",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          },
+          {
+            "seq": 3550,
+            "task_id": "observer-organ-bnb_strategy_family_-btc_usdt_usd-20260915-042351",
+            "timestamp": "2026-09-15T04:26:44.759104+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_futures_data_continuity",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:3971984556fd0a25e019df66098c829463aa76fedd30669454c4aca6f69d633f",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.36"
+          },
+          {
+            "seq": 3557,
+            "task_id": "observer-organ-bnb_strategy_family_-eth_usdt_usd-20260915-042351",
+            "timestamp": "2026-09-15T04:28:41.759282+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_futures_data_continuity",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:d4bc24d2450c65b253b1d8ac66a0c65c6addf9a8715bd6b8ce0990a464518952",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.36"
+          },
+          {
+            "seq": 3566,
+            "task_id": "observer-organ-bnb_strategy_family_-btc_usdt_usd-g220260915-043408",
+            "timestamp": "2026-09-15T04:37:07.271522+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_futures_data_continuity",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:91bc7c95ec254d03ca90244baca1c2c2a21f462a68c930341473198801d90342",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.36"
+          },
+          {
+            "seq": 3573,
+            "task_id": "observer-organ-bnb_strategy_family_-eth_usdt_usd-g220260915-043408",
+            "timestamp": "2026-09-15T04:38:33.728709+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_futures_data_continuity",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:a93753d8390acecef28a2099aef7c7c4e89048c559a9b0805eacb93f621a4bc9",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.36"
+          },
+          {
+            "seq": 4374,
+            "task_id": "economic-loop-c01-governed-r9-child-01-run-01-trial-001",
+            "timestamp": "2026-09-20T05:26:53.068034+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_min_backtest",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": "1.1.23.130"
+          },
+          {
+            "seq": 4638,
+            "task_id": "economic-loop-c01-governed-r10-child-06-run-02-trial-001",
+            "timestamp": "2026-09-21T12:37:19.021337+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_min_backtest",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:410594f6a65a80372ed37c390e0a57475a309af06f6e600276638b656b3ee6c5",
+            "details_hash": null,
+            "require_worker_version": "1.1.23.132"
+          },
+          {
+            "seq": 4651,
+            "task_id": "normal-source-recovery-recover-95f375af02d582345931f98a938b5fb2b147f8d2233919a1513b210dd12a84e0",
+            "timestamp": "2026-09-21T16:02:34.815143+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_original_export_recovery",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:d055d21eb129755784ccf6b34ddd21d85d41f4fc23dfbbdb1140005a4dbfef36",
+            "details_hash": null,
+            "require_worker_version": "V1.1.23.132"
+          },
+          {
+            "seq": 5381,
+            "task_id": "economic-loop-c01-finite-governed-successor-10-run-02-trial-001",
+            "timestamp": "2026-09-30T20:07:09.014164+00:00",
+            "event": "task_lifecycle",
+            "status": "partial",
+            "task_type": "freqtrade_min_backtest",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": "result:2efb9c5ba72edf0a6aed16aa7b24341f0564b342afd41d9d15be49a5ba290c82",
+            "details_hash": null,
+            "require_worker_version": "1.1.23.132"
+          },
+          {
+            "seq": 5970,
+            "task_id": "qf-ft-upgrade-capacity-20261007-candidate-install-001",
+            "timestamp": "2026-10-07T10:07:35.504483+00:00",
+            "event": "task_lifecycle",
+            "status": "stale_current_task",
+            "task_type": "install_freqtrade_native_windows",
+            "target_node": "local-01",
+            "activation_state": null,
+            "activation_target_version": null,
+            "result_id": null,
+            "details_hash": null,
+            "require_worker_version": null
+          }
+        ],
+        "canonical_max": 7139
+      }
+    }
+  ],
+  "all_checks_pass": false,
+  "local_indices": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/OWNER_SOURCE.txt",
+      "bytes": 14122,
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/kanban_watchers.py",
+      "bytes": 16361,
+      "sha256": "72136d069a558ebfed19a795c168b66590c5926e7535f446c04edebd70bc1915"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/gateway/kanban_watchers_dispatcher.py",
+      "bytes": 15619,
+      "sha256": "dfa9da24d2e632eef4863206a1eed530f7c09078ddb69eeea27715ecbbf4cf21"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/kanban_db.py",
+      "bytes": 194598,
+      "sha256": "8e54462807e997d6b235ff12cfc9dc17a8b4238017c6ced640f9c1ab89a5f8dc"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/kanban_db_connect.py",
+      "bytes": 58995,
+      "sha256": "473b36d496d6ee41e211d35822a067bb5e5d7e0de44d326eed2b826670b7299f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/hermes_cli/kanban_db_dispatch.py",
+      "bytes": 137882,
+      "sha256": "0fb9d75d5d242cd9ea06bc0c9cec40658e6b1f21da56bd773767a9598f7843a6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/../factory-governance-sop219-20261009/hermes-upgrade-candidate/sources/target/plugins/kanban/dashboard/plugin_api.py",
+      "bytes": 87046,
+      "sha256": "e4efe40689ced5a96a044e99ae4c0db86b53f94dc9bc86c7767dde50f09d8b33"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/active_root_contract.py",
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/canonical_delivery_registry.py",
+      "bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/hub_canonical_accept.py",
+      "bytes": 13617,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_consumer_bootstrap.py",
+      "bytes": 5662,
+      "sha256": "83e98da61bfce4d7e84e4134831c128c97f41354bd8d823ead81deedc5be87bc"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_finite_allocation.py",
+      "bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_governance.py",
+      "bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_operational_allocation.py",
+      "bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_supply.py",
+      "bytes": 66995,
+      "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_program_controller.py",
+      "bytes": 50100,
+      "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/research_proposal_interface.py",
+      "bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/safe_task_ingestion.py",
+      "bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/worker_dispatch_gate.py",
+      "bytes": 18013,
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/CURRENT_20261010T071601Z.json",
+      "bytes": 6487,
+      "sha256": "b27f617f7c64ebb7ab0a5413cb74084436c1376d508691c4664d9fdb09c9afb7"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/LIVE_20261010T184420Z.json",
+      "bytes": 187099,
+      "sha256": "b9f67d919a5cb1d2d1252879803fd61546ba4ace90f2837e775ce9eefe51d790"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/runtime/hub/observer_candidate_bridge.py",
+      "bytes": 260981,
+      "sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/AGENTS.md",
+      "bytes": 6268,
+      "sha256": "a9a725e1727deb416170f71b2bb879513939cdff77409e84dfc262aaadab667e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/docs/OPERATING_BOUNDARIES.md",
+      "bytes": 1735,
+      "sha256": "6cf29431c0f6d259e66abf5c24a41460ad113d109feeec34f23dcdf5fe8f3d89"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/ACTUAL_PROGRESS.json",
+      "bytes": 12923,
+      "sha256": "4ed075b8157adf5d033fca50445cc7b84eb36894db9675c0dedf8a669eebb709"
+    }
+  ],
+  "coverage_limitations": [
+    "Research Registry program projection contains only first 12 refs and only first 8 program bodies; active tail not collected. Cannot infer no active program.",
+    "latest_node_state was hashed but collector omitted workers.local-01; use separately identified Main 02:44 receipt, not own 02:52 resource attestation.",
+    "Kanban DB mode=ro failed within read-only filesystem; no current task/dependency/run SQL rows obtained. No immutable fallback, export or second SSH.",
+    "development_governance is itself a path/hash ref; collector expected nested envelope keys and did not fetch body.",
+    "canonical_delivery_registry_state.json rejected by 1 MiB file bound; no claim that original missing. Exact adapter signature and event bodies not collected.",
+    "Resource limit 2400 worker-seconds is reservation, not measured consumption or free budget.",
+    "No current RAM/D-day-net-growth/process-count proof; no paid ledger reread or billing-zero assertion."
+  ],
+  "historical_kanban": {
+    "observed_utc": "2026-10-10T07:16:01.533756+00:00",
+    "projection": {
+      "kind": "task",
+      "task": {
+        "id": "t_6d3eba11",
+        "status": "blocked",
+        "created_at": 1791491007,
+        "max_retries": 1
+      }
+    },
+    "not_current": true
+  },
+  "no_network_or_runtime_import_in_offline_checks": true,
+  "not_a_grant_or_signature": true
+}

@@ -1,0 +1,123 @@
+{
+  "schema": "independent_deterministic_grant_intake_receipt_v1",
+  "created_utc": "2026-10-10T19:02:16.147558+00:00",
+  "result": "ENGINEERING_PROCEED_WITH_VERSIONED_ORIGINAL_AUTHORITY_ADAPTER; NO_PRODUCTION_GRANT_OR_DISPATCH",
+  "owner_sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+  "repo_commit": "537eb56193a50ce0b69f732c8f80898e2b078a58",
+  "provider_or_sdk_calls": 0,
+  "grant_signed_or_registered": false,
+  "hub_writes": false,
+  "git_writes": false,
+  "ssh_scope": {
+    "first_bounded_probe": 1,
+    "later_explicitly_authorized_current_three_source_read": 1,
+    "no_automatic_retry": true,
+    "no_further_history_scan": true
+  },
+  "current_source_bodies": [
+    {
+      "name": "research_consumer_bootstrap.py",
+      "exact_current_body": true,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_consumer_bootstrap.py",
+      "bytes": 5362,
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "name": "research_development_supply.py",
+      "exact_current_body": true,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_development_supply.py",
+      "bytes": 68335,
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "name": "research_program_controller.py",
+      "exact_current_body": true,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_program_controller.py",
+      "bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    }
+  ],
+  "supply_model_coupling_functions_same_ast": {
+    "policy_from_registry": true,
+    "received_proposal": true,
+    "completion_requirement": true,
+    "completion_usage": true,
+    "verify_completion_proof": true
+  },
+  "current_source_delta": "Deployed supply additionally gates initial_transport and transport_admission; preserve paid route and introduce typed deterministic route.",
+  "kanban_current": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/MAIN_CURRENT_KANBAN.json",
+    "bytes": 2004,
+    "sha256": "0ad1293bbf22681a0e35195ef2db8aaaf8867c984bc5636c8c28431e8b7b1e67",
+    "source": "Main original legal read-only entry, independently read locally",
+    "observed_utc": "2026-10-10T18:59:29.369651+00:00",
+    "task": {
+      "id": "t_6d3eba11",
+      "title": "Factory B Cloud R3 / Worker155 blocked-only engineering receiving",
+      "assignee": null,
+      "status": "blocked",
+      "priority": 0,
+      "created_by": "Main-authorized Codex receiving agent",
+      "created_at": 1791491007,
+      "started_at": null,
+      "completed_at": null,
+      "claim_expires": null,
+      "worker_pid": null,
+      "worker_started_at": null,
+      "current_run_id": null,
+      "last_heartbeat_at": null,
+      "consecutive_failures": 0,
+      "max_runtime_seconds": 300,
+      "workflow_template_id": null,
+      "current_step_key": null
+    },
+    "links": [],
+    "runs": [],
+    "all_12_recent_events_commented": true,
+    "body_identity": {
+      "bytes": 4701,
+      "sha256": "cd3842c3eb7cba65cbff7e7943d0482a5816afe32540b292ed9c4ac2759ae5c7"
+    },
+    "read_source": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read_current_kanban.py",
+      "bytes": 2912,
+      "sha256": "1fdcbf44892523b90a3ad2d8b80c64ce2822fc7220d4fe8902afe7940ba8027c"
+    }
+  },
+  "resolved_prior_holes": [
+    "Current three source bodies obtained exact and no drift across two samples.",
+    "Current named Kanban row, links and runs resolved by Main new original readback; not by old snapshot."
+  ],
+  "remaining_bounded_holes": [
+    "Active research Registry tail not collected correctly in initial probe; filter enabled before limit. This is not evidence of no active program.",
+    "Fresh D/RAM/process-count/day-consumption and data/engine identity for a future compute claim.",
+    "Original issuer zero-model callable adapter not demonstrated as installed; versioned implementation and authority-bound adoption required."
+  ],
+  "not_prerequisites_for_engineering": [
+    "Paid SDK R4 success",
+    "Full historical ledger review",
+    "New Owner repeated same-scope permission",
+    "Future signature from this independent reviewer"
+  ],
+  "source_privacy_check": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_consumer_bootstrap.py",
+      "private_key_or_common_api_key_pattern_found": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_development_supply.py",
+      "private_key_or_common_api_key_pattern_found": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/deployed-sources/research_program_controller.py",
+      "private_key_or_common_api_key_pattern_found": false
+    }
+  ],
+  "privacy_limits": "Source syntax plus private-key/common-API-key pattern check; original sources only, no DB body/export, no key content, no raw env exported.",
+  "findings": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/CLOUD_DETERMINISTIC_GRANT_FINDINGS.txt",
+    "bytes": 13266,
+    "sha256": "2e0d239077796720ebee463c16e4953eae7cfe8c1726bac2b00ca4dabf5c2124"
+  },
+  "prior_checks_kept": "CHECKS.json retains 16/17, source-comparison mismatch resolved with exact current captures/known Git aliases, not silently rewritten."
+}
