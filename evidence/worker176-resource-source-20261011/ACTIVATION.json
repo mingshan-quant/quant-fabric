@@ -1,0 +1,16 @@
+{
+  "worker": {
+    "timestamp": "2026-10-10T20:59:44.106092+00:00",
+    "worker_version": "1.1.23.176",
+    "package_hash": "4dd798e2d355cd7a9e14978ea6387af9bab3fdde74f51ed4d433cf5c1a21bfe1",
+    "runtime_source_hash": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+    "manifest_identity_hash": "33e5b06e11d335438def35f974490921869acfd36482194ca86f0d59741feceb",
+    "runtime_instance_id": "9a72206efe2747f2a1e00ed263462ef2",
+    "startup_owner": "task_scheduler_worker_host",
+    "canonical_authoritative": true,
+    "identity_conflict": false
+  },
+  "actual_source": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+  "source_sha256": "7f442b2295238f928b51417c5fc6ed668637a34d16de9cb288a6c63602a6ec6c",
+  "manifest_sha256": "09c0460ab9e18a3a7d0e54006a00108f7f36c3db98ed72c18805a2b78b066154"
+}

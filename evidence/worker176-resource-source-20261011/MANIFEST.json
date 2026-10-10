@@ -1,0 +1,49 @@
+{
+  "schema": "qf_fixed_worker176_resource_sources_v1",
+  "observed_utc": "2026-10-10T21:02:22.439Z",
+  "files": [
+    {
+      "path": "published_manifest.json",
+      "bytes": 109737,
+      "sha256": "09c0460ab9e18a3a7d0e54006a00108f7f36c3db98ed72c18805a2b78b066154",
+      "source": "windows-adoption/release176/local-worker-client_windows_v1.1.23.176_manifest.json"
+    },
+    {
+      "path": "D_readonly_binding.local-01.json",
+      "bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589",
+      "source": "windows-adoption/release176/runtime/D_readonly_binding.local-01.json"
+    },
+    {
+      "path": "d_drive_storage_policy.readonly.json",
+      "bytes": 2552,
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+      "source": "windows-adoption/release176/runtime/d_drive_storage_policy.readonly.json"
+    },
+    {
+      "path": "ACTIVATION.json",
+      "bytes": 824,
+      "sha256": "3f9db6f30aa4dd34f8aa39c05d1cb0a24eb90d594c22fdd7be437a4619eb77d7",
+      "source": "windows-adoption/stage176-minimal/readback/activation/metadata/ACTIVATION.json"
+    },
+    {
+      "path": "publication.json",
+      "bytes": 1457,
+      "sha256": "ebd75c64027e5b7c3c65519262593fbc42ed8a1b2cf46494510b78c545dee329",
+      "source": "windows-adoption/stage176-minimal/readback/publication/publication.json"
+    }
+  ],
+  "worker_source_reconstruction": {
+    "base_commit": "2b33953f67c73555944229bbcf87aa3eef0d5b01",
+    "base_path": "evidence/worker174-execution-source-20261011/runtime/local_worker_client.py",
+    "base_sha256": "a1370ce396e8a2eb57f1dee308271de715470c84dc5dca45f7abb7d591596ef3",
+    "one_literal_delta": {
+      "from": "VERSION = \"1.1.23.174\"",
+      "to": "VERSION = \"1.1.23.176\""
+    },
+    "complete_result_sha256": "72f5a15e516e66f5dab7151fc0a0f8a26ff7a994b77e0cb231826686f3f2783d",
+    "byte_equal_to_published_package_member": true
+  },
+  "runtime_manifest_note": "Updater writes worker_release_manifest.json via atomic_write_json from the parsed published manifest (source line12424); raw bytes of installed serialization not exported or claimed equal to published_manifest.json.",
+  "resource_status": "Host result pending; these are exact package/source definitions, not proof of D checkpoint/reservations or active grant."
+}
