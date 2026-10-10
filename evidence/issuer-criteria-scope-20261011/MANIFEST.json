@@ -1,0 +1,56 @@
+{
+  "schema": "qf_issuer_criteria_live_source_readback_v1",
+  "observed_utc": "2026-10-10T22:31:22.908Z",
+  "main_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "scope": "Five exact nonsecret source originals; no execution or permission change",
+  "sources": [
+    {
+      "path": "originals/00_root_seed/current_root_package.json",
+      "source": "/opt/quant-fabric/00_root_seed/current_root_package.json",
+      "bytes": 3236,
+      "sha256": "ba8287dca5d3f4484cd346f03f601cad05e0884a5e67f1c63957eb6213c94f8d"
+    },
+    {
+      "path": "originals/04_reports/v9_r2_compatibility_repair_criteria_20260825.json",
+      "source": "/opt/quant-fabric/04_reports/v9_r2_compatibility_repair_criteria_20260825.json",
+      "bytes": 1914,
+      "sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956"
+    },
+    {
+      "path": "originals/09_configs/v9_r2_compatibility_contract.json",
+      "source": "/opt/quant-fabric/09_configs/v9_r2_compatibility_contract.json",
+      "bytes": 1846,
+      "sha256": "f775c767d80e4ab008bb6cc5067b32992c6c26ad48262f2111a1048eedd6a1e6"
+    },
+    {
+      "path": "originals/10_scripts/canonical_delivery_registry.py",
+      "source": "/opt/quant-fabric/10_scripts/canonical_delivery_registry.py",
+      "bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "originals/10_scripts/hub_canonical_accept.py",
+      "source": "/opt/quant-fabric/10_scripts/hub_canonical_accept.py",
+      "bytes": 13617,
+      "sha256": "b8c2b871aabb7d056b78613704c1a62817ea30af94f7a64035b62e809118318d"
+    }
+  ],
+  "source_receipts": [
+    {
+      "file": "MAIN_MINIMAL_INPUTS.raw.json",
+      "sha256": "1cce4235adfaf2b97488a617363adbfac3e5ba41228f763a5a9b1a7b452d4af8"
+    },
+    {
+      "file": "MAIN_SIGNER_POLICY.raw.json",
+      "sha256": "64af283ebbea33b987f37196b4f4d0262a4524599db815e8d994284d7f2da042"
+    }
+  ],
+  "actual_scope_pointer": {
+    "path": "/opt/quant-fabric/09_configs/deterministic_research_issuer.json",
+    "status": "ABSENT"
+  },
+  "qualification": "SOURCE_EVIDENCE_ONLY_NOT_NEW_CRITERIA_OR_SIGNATURE_OR_GRANT",
+  "new_production_writes": 0,
+  "new_provider_calls": 0,
+  "preserve_old_contract": true
+}

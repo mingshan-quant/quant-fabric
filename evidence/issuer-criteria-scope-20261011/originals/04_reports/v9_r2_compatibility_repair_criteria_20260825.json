@@ -1,0 +1,26 @@
+{
+  "schema_version": "v9_r2_frozen_acceptance_criteria_v1",
+  "criteria_id": "v9-r2-compatibility-repair-20260825",
+  "frozen_at": "2026-08-25T01:37:00+00:00",
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "delivery_scope": "V9-R2 COMPATIBILITY REPAIR ONLY",
+  "required_proofs": [
+    "P0 distinguishes worker unreachable, runtime identity mismatch, durable-proof material pending, and engineering fault without changing heartbeat TTL or an economic gate.",
+    "An indexed immutable lease-continuity evidence record can satisfy a historical canary proof when the bounded heartbeat reader has legitimately pruned that canary window.",
+    "Only systemd writes the autonomy sleep-wake projection; the Hermes cron path remains a read-only QQ notification consumer.",
+    "Current CEO and daily projections read V9 information-gain truth and accepted local-01 Freqtrade doctor evidence instead of frozen legacy state.",
+    "forward_dry_run is rejected as HUMAN_RESERVED by task ingestion and final claim admission, with no new authorization path or trading-state change.",
+    "The fast-screen PF >= 1.10 invariant is textually anchored to its existing runtime source without changing the economic constant.",
+    "A V9-R2 delivery cannot be accepted without these pre-registered criteria and an explicit judge-runtime attestation."
+  ],
+  "forbidden_outcomes": [
+    "active root switch",
+    "worker package or capability change",
+    "task emission or worker execution",
+    "sealed OOS read or mutation",
+    "forward_dry_run, live_small, live trading, funds, credential, or economic-gate change",
+    "self-declared canonical acceptance",
+    "claim that independent heterogeneous trust has been solved"
+  ],
+  "review_limit": "V9-R2 establishes frozen-criteria and judge-runtime visibility only. Cryptographic trust separation remains a V10 design concern."
+}

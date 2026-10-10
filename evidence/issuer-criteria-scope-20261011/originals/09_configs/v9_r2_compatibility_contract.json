@@ -1,0 +1,44 @@
+{
+  "schema_version": "v9_r2_compatibility_contract_v1",
+  "delivery_scope": "V9-R2 COMPATIBILITY REPAIR ONLY",
+  "active_root": {
+    "version": "V9",
+    "revision": "V9-R1-20260824",
+    "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+  },
+  "human_reserved_authority": {
+    "forward_dry_run": {
+      "status": "HUMAN_RESERVED",
+      "automatic_task_creation_forbidden": true,
+      "automatic_claim_forbidden": true,
+      "current_hub_task_chain_may_not_mint_authorization": true,
+      "reopen_condition": "separately governed human authorization outside this V9-R2 engineering delivery"
+    },
+    "live_small": "HUMAN_RESERVED",
+    "live_trading": "HUMAN_RESERVED",
+    "funding": "HUMAN_RESERVED",
+    "withdrawal": "HUMAN_RESERVED",
+    "credential_expansion": "HUMAN_RESERVED"
+  },
+  "economic_invariant_anchor": {
+    "fast_screen_profit_factor_minimum": 1.1,
+    "expression": "profit_factor >= 1.10",
+    "runtime_source": "/opt/quant-fabric/10_scripts/v81_information_gain_controller.py",
+    "scope": "textual anchor only; V9-R2 does not modify economic constants or gates"
+  },
+  "acceptance_review": {
+    "frozen_criteria_required": true,
+    "criteria_id": "v9-r2-compatibility-repair-20260825",
+    "criteria_path": "/opt/quant-fabric/04_reports/v9_r2_compatibility_repair_criteria_20260825.json",
+    "criteria_sha256": "4a52042c9e874e595f5b5ee678aa5c1867c9723d3a44b435452f744c84f62956",
+    "judge_runtime_attestation_required": true,
+    "independence_statement": "V9 frozen criteria and judge-runtime visibility do not establish heterogeneous trust or cryptographic separation; those remain V10 scope."
+  },
+  "non_goals": [
+    "active root change",
+    "worker package change",
+    "trading authorization change",
+    "economic gate or threshold change",
+    "V10 implementation"
+  ]
+}
