@@ -1,12 +1,12 @@
 # 当前状态与精确接棒
 
-## 2026-10-11 03:38：174实际回传定位Windows父链；确定性研究接入在原Cloud施工
+## 2026-10-11 04:52：175原生回传限定接受；Host参数与确定性治理按反例返修
 
-- Worker174于03:26:03北京时间经原双锁/CAS发布，03:27:56已自然激活generation `fb1a8643153d4e669ba48d82be46fb46`。只读任务 `qf-r10r2-worker-parent-chain-20261011-001` 经7164登记、7166领取、7168返回唯一success、7170同result终结；result `ca0e797bbe8d49f5e13775b5c6b6bd60aacdcfac39037af1683d71af534f6117`。完整限定原件见[174实际父链](../evidence/worker174-native-parent-20261011/README.md)。
-- 实测链为base Python进程→venv Python启动器→固定系统PowerShell，两次样本的PID、创建时间和路径摘要一致。旧Host检查只接受直接PowerShell父进程，是已证不匹配；诊断不代Host/config绑定资格。Ohm接原Host模块窄修，Laplace限定独核，Main唯一现场发布。Windows正式Freqtrade仍2026.8，D2026.9候选未因174发布自动切换；新经济结果本轮仍0。
-- 原Cloud已实际读入[现装Hub源](../evidence/deterministic-grant-intake-20261011/README.md)及[174执行/存储原字节](../evidence/worker174-execution-source-20261011/MANIFEST.json)，在原供给、claim/重放/续租及Worker执行前实现零外部付费程序研究接入。19个program引用中仅1个enabled且已过期，尚无本轮有效新grant；不得用enabled或源代码测试代运行许可。旧消耗、HELD及UNKNOWN费用保留，不以SDK付费诊断成功作确定性研究的前置。
-- R4现场原拒绝已收窄到 `sdk_home_dependency_module_owner`；本轮SDK构造、HTTPX发送、Provider均0。HTTPX-only只读元数据检查132模块未复现，历史失败模块仍未知，不能扩大白名单或宣布恢复通过。原Cloud持SDK源码；此支线不阻塞无依赖研究接入施工。
-- Dots已全文核对[03:15原件](https://drive.google.com/file/d/1-hx-ih1YJdhotbTc73KSz2jfyh4X78rK/view)和十件小型回证包，并报告原两条接续任务原位更新、读回一致。该覆盖截至03:15，不冒充覆盖本节稍后事实；Obsidian是摘要和必要索引，不是全量备份。未部署研究后继不称Mac离线自转，暂无新必要Owner动作。
+- Worker175经原双锁/CAS于04:19发布、04:21自然激活。唯一任务 `qf-r10r2-D-first-metadata175-20261011-001` 经7198登记、7200领取、7202成功返回、7204同结果清理终态；result `94d9e4e066d7635783cbde7a4564d6ae6a044cdb82fb253919b8f03ca7f2ed12`。非作者只接受[175原生metadata单结果身份链](../evidence/worker175-native-metadata-20261011/README.md)，不是Host、D预算、Freqtrade或经济资格；不重复派发174/175。
+- Host仍为 `UNKNOWN/ValueError/PROJECT_ARGUMENTS/host_argv_bound`。已证旧PowerShell脚本解析器不适用于原生启动参数；Ohm窄修已获限定源码独核，176只读载体正在组装，Main唯一现场发布。新原生结果尚未取得。Windows正式Freqtrade仍2026.8、D盘2026.9候选，新经济结果0。
+- 原Cloud确定性grant R1因[丢失claim回包重放及只读入口实际写入反例](../evidence/deterministic-grant-r1-review-20261011/MANIFEST.json)退回；原消耗和失败保留。Main现场数据库为435683328B，Cloud已撤回不适用的整库内存候选，改做有界查询与活WAL验证。R2尚未冻结、接受或部署，原有权issuer及新grant仍待真实办理，不以模型答案或代码通过代资源。
+- 两份有源、可由原DSL编译的[新机制材料](../evidence/research-candidate-material-20261011/README.md)已固定在 `a28bc069c7153b9c89fad4024487388d7ee80115`，9件80411B；仅表达/材料资格，未运行引擎、未取得研究额度，同一已暴露样本不算独立样本外。原Cloud已获固定入口，完整读入及生产后继尚待实际回证。SDK旧失败仍在原Cloud源码线，不作零付费研究前置。
+- Dots于04:43确认全文读回[175限定独核原件](https://drive.google.com/file/d/16sVN8uqs0j1n_luHK_9LaJPiJuwgq8W5/view)，15767B/SHA256 `372e22e1705d07f9fe6de31116e564032e1928997c1f8775f8b66ba1de67a0a6`。其原两小时任务更新读回成功，Git事件任务更新返回服务错误、未写入，不能概括为两条都采用；两任务原身份保留。Google同内容读回已证，Obsidian仅摘要/必要索引，未部署后继不称Mac离线自转。无新增必要Owner动作。
 
 ## 2026-10-10 17:54：内部补件解除；171真实终态；日报版本读取已采用
 
