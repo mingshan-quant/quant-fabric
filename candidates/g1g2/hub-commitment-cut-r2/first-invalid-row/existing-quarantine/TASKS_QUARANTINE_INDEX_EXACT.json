@@ -1,0 +1,18 @@
+{
+  "event": "jsonl_quarantine_index",
+  "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+  "quarantined_lines": [
+    {
+      "error": "Extra data: line 1 column 12 (char 11)",
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "line_number": null,
+      "line_sha256": "a73664da902e87f5c68eebdd798f4c664f74e9c9a1fabf8aaa8db7e28f4c7cd8",
+      "quarantined_at": "2026-07-09T14:36:10.862511+00:00",
+      "quarantined_by": "fast_fail_precheck_v2",
+      "recovered_object_classification": "malformed_task_ledger",
+      "tail_line": 1266
+    }
+  ],
+  "updated_at": "2026-07-09T14:36:10.862511+00:00",
+  "updated_by": "fast_fail_precheck_v2"
+}
