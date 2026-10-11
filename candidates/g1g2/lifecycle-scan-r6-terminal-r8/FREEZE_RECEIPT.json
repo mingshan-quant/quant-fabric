@@ -1,0 +1,79 @@
+{
+  "namespace": "deterministic-lifecycle-scan-r6-terminal-r8-minimal-r2",
+  "base_manifest_sha256": "475ddf523b9148e39d96d9c6b761ccab89b154981cd4b2ea190965e6d7a5f2a6",
+  "base_commit": "b257a0e47590a98755ca35fc3ef11db9c621a36e",
+  "files": 242,
+  "payload_bytes": 3474670,
+  "full_files": 128,
+  "reuse_files": 114,
+  "manifest_bytes": 81411,
+  "manifest_sha256": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+  "raw_bytes": 973356,
+  "raw_sha256": "e1349ce99be9777e2ef26e688d8de814cd2de94b72944b9bdb19b30188d6ba56",
+  "xz_bytes": 88156,
+  "xz_sha256": "70fd14befd90f01f7997b7dbc23c1bbf11a80c8c4862d2c7505c8ea3f95da05f",
+  "xz_decoder_memory_limit_bytes": 134217728,
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "c0d9d72273a93f1d68b5d617f27e8b7f986a3de7fcf06b6fe01f54b8d5c094ca"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "144a12fac308533152eddb0718d2b3dec313a85affc8ecaf51265da2ce135782"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "9081cfb38f798b4ac81f1ae1dcb8e3210d03c420f9b6ebd9ca47469d4fd0e515"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "b86de55445bf4ef9af2bd8dcc3f2b0e71d2192b7fbb6e5bdd524a7c07de1db9b"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "a7bb389e61c2b175b9f5c3d9dc2703e2a369d2028b7c2993595733975819dff0"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 12000,
+      "sha256": "41e1094e7373fcd598e493e35d0d621ab811c1f9793feef9fc5cd52d039562ec"
+    },
+    {
+      "file": "chunk-007.b64",
+      "len": 12000,
+      "sha256": "7cb6a83c350f51b47e3d1b670419a6649d07ab196086abf9fae5ca142d06d19e"
+    },
+    {
+      "file": "chunk-008.b64",
+      "len": 12000,
+      "sha256": "e018c6178c495402363617aa7fc14691a31019343a0e7d6864076bccc8b63ea6"
+    },
+    {
+      "file": "chunk-009.b64",
+      "len": 12000,
+      "sha256": "0e11386ea05f635893cafe2ed0d0451d8862fe14c0340ebd28dba56b1fc91f4b"
+    },
+    {
+      "file": "chunk-010.b64",
+      "len": 9544,
+      "sha256": "c42f50fded3ce83bef233b8966d1b3330541611a16946f769cf7c8908f73296a"
+    }
+  ],
+  "API_sha256": "e9fc4b019f21a271fe9e2aa8ae122194256a2e11b48dbf1531a28fab713193d9",
+  "profile_sha256": "0a4b6f2321a73c958c43eee68c457eb950967483bf9d93b758073e5d61ca6f91",
+  "source_review_sha256": "5639f1457d4e5e310d4a4d9a8ff3bf4732cbe48d9ec97b989ae8cb473a379eea",
+  "API_assembly_review_sha256": "5c5e236e6bdbbbe60fb237a82b387d4cd6607fc1140bf4b670aa46e2881c9653",
+  "terminal_review_sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+  "active_scan_contract": "metadata/scan-r6/FINAL_CONTRACT_R2.json",
+  "source_only": true,
+  "Main_sole_production_writer": true,
+  "fullD": false,
+  "admission": false,
+  "no_retry": true
+}
