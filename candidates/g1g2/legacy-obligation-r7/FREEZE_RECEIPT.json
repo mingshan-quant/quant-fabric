@@ -1,0 +1,107 @@
+{
+  "namespace": "deterministic-legacy-obligation-r7-minimal-r1",
+  "files": 314,
+  "payload_bytes": 6751478,
+  "full_files": 106,
+  "reuse_files": 208,
+  "base_commit": "f2a665be77576d57a8f4abef01e704d5e34eb409",
+  "base_manifest_sha256": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+  "manifest_bytes": 129113,
+  "manifest_sha256": "b9bd94b3b8fb9c679804ae35983fdde51b7572b96700665222c4a46981e5583f",
+  "raw_bytes": 2117706,
+  "raw_sha256": "e9039158baf59f4f19d60bbf2f92c411cfcca946b2482d0c148e4838bacaadf6",
+  "xz_bytes": 131684,
+  "xz_sha256": "791af8c6283c25b7f44efff44c5af8c6e345128832e0162a07de476ae223629c",
+  "xz_decoder_memory_limit_bytes": 134217728,
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "5b586f79892817d0a8b35e4e78a9ef20ce07d16d1075e92fd21e1e08f64466b9"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "8cfe4cb22aff1f6a38b1674c56d0e0b472222ecf1dfd1038c9c6b74524dfb706"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "d3a0a7bf3532aa750caf70daf5c1a38fd53e2aeb6e77ef9a7c5688579defda11"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "fd5f69885febb260bfaea0f0d61702b3caf5b96fcbcfbade3487e99a6a6153c8"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "6798d1310b0c3c3d92b0ef9a9cae6d96c52eb226946447fbfca0b7263cd7fd4c"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 12000,
+      "sha256": "a61e3b53b2309bb38b3c74d30fdfd7ebb70da86db397b983ccc15baae1e4b109"
+    },
+    {
+      "file": "chunk-007.b64",
+      "len": 12000,
+      "sha256": "49ea4bb3c809795649f259f8358abde843efbf2a3f373797cc1a16590d83b391"
+    },
+    {
+      "file": "chunk-008.b64",
+      "len": 12000,
+      "sha256": "3974bb1236c3280a3c36d2802e4edc8aec6cd96209130e2cca7a0e71158a9651"
+    },
+    {
+      "file": "chunk-009.b64",
+      "len": 12000,
+      "sha256": "2af575e519cfdb6b41e02c5f6b142e9b533ea6303ff7c3d80a90cabc264d52a5"
+    },
+    {
+      "file": "chunk-010.b64",
+      "len": 12000,
+      "sha256": "92cfac811a6ad6df9abe07c49a0f292150cd48358c8ebb1b7d2613be2ee6c204"
+    },
+    {
+      "file": "chunk-011.b64",
+      "len": 12000,
+      "sha256": "89b8458af75cae714d9f9c4cb27899e9d4d806f7a569fa07cf0c1e033abac798"
+    },
+    {
+      "file": "chunk-012.b64",
+      "len": 12000,
+      "sha256": "fe1528dbc5cca4ea4ad2bcd0609268187e86a5a4d1d0eb1fab94476788861de1"
+    },
+    {
+      "file": "chunk-013.b64",
+      "len": 12000,
+      "sha256": "0ca681dc0b3ca8442026092d17ec85777186ea63d68aa9d3991ffc4ef7ae1b21"
+    },
+    {
+      "file": "chunk-014.b64",
+      "len": 12000,
+      "sha256": "cfeec3865033364ac9e51e817a92e6cddbe94c1ae475449b23760dfa0a7cb07c"
+    },
+    {
+      "file": "chunk-015.b64",
+      "len": 7580,
+      "sha256": "8ad5b461a3be595ba6a67c07e238046b9e8ec4247d0a11e7175f8dda1ac0928b"
+    }
+  ],
+  "Hub_entry": "candidate/runtime/d_hub_legacy_obligation_r7/collect_D_Hub_commitment_cut_r7.py",
+  "Hub_projection_schema": "original_Hub_D_commitment_cut_v4",
+  "API_wire": "canonical_D_lifecycle_task_inventory_readback_v4",
+  "API_source_sha256": "d22420030644e66a8fa7f0f288cd8e61320fb2850cb6b2b842e26411aa786614",
+  "profile_sha256": "0a4b6f2321a73c958c43eee68c457eb950967483bf9d93b758073e5d61ca6f91",
+  "runtime_exact_R6_reuse": 84,
+  "Hub_source_review_sha256": "89ca3c393e7ec814ce37707bb53e1fb8e3610ee329f79812f0bb7e2a6f3a72b8",
+  "API_source_review_sha256": "1fc545314e2109402b6a9d08b55fbf20cd45ec6ee4cfdb0df59ef80a9cf9cf04",
+  "source_only": true,
+  "Main_sole_production_writer": true,
+  "actual_Hub_R7_read_performed": false,
+  "fullD": false,
+  "admission": false,
+  "automatic_retry": false
+}

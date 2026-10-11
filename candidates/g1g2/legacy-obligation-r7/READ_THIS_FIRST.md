@@ -1,0 +1,11 @@
+# Fixed Hub/API legacy-obligation R7 source handoff
+
+Reconstruct ORIGINAL_TEXT_FILES.json mechanically. Remove only each chunk file's framing LF, verify its receipt digest, concatenate base64, decode XZ with 128 MiB decoder memory, and verify raw/manifest/file bytes, SHA256 and Git blob identities. Exact reuse resolves against the already received f2a665be77576d57a8f4abef01e704d5e34eb409 R6 carrier; do not reserialize frozen originals.
+
+The independent readonly Hub entry is candidate/runtime/d_hub_legacy_obligation_r7/collect_D_Hub_commitment_cut_r7.py with its four sibling modules. It supports Main's actual Linux CPython 3.11.15. Invoke the original --worker-generation and --worker-source-sha256 arguments using a fresh authenticated source binding, plus only genuinely sourced retained task IDs. Its installed original RUN dependencies and exact paths are pinned inside the collector and FINAL_CONTRACT. stdout is the only collector output. This source handoff does not perform a Hub read or authorize redispatch.
+
+The API counterpart changes only canonical_d_task_inventory. Profile and all 84 R6 runtime members are exact reuse. New wire v4 requires the paired qf_d_canonical_inventory v4 consumer and its exact propagated source identities; this is a future method-preserving composition, not an overlay onto live Worker185/186. Main must obtain fresh actual production preimage/CAS and applicable adoption review. No production transaction replay or publisher is included.
+
+Missing legacy command identity remains UNKNOWN_RETAINED with null numeric bounds. Non-retained canonical terminal selection is not storage release. Existing retirement and stale obligations, old charge, malformed quarantine evidence, resource guards and all finite bounds remain. Full external P, actual Hub EOF/adoption, FullD and research authorization are not established.
+
+Independent replay sources are included under the two D-*-readonly-r7 directories, with explicit scratch/protocol seams. Author verification files and preserved failures are archival supporting evidence; their original reusable fixture dependencies remain in the existing workspace. Source tests never substitute for actual Windows/Hub outcomes.
