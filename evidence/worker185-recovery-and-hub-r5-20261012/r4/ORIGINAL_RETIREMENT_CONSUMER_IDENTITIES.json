@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-10-11T21:34:04.848Z",
+  "finished_utc": "2026-10-11T21:34:07.019Z",
+  "returncode": 0,
+  "signal": null,
+  "killed": false,
+  "error_code": null,
+  "stdin_error": null,
+  "stdout": "{\"readonly\": true, \"sources\": [{\"path\": \"/opt/quant-fabric/10_scripts/task_lifecycle_closure_audit.py\", \"bytes\": 4818, \"sha256\": \"be0e651f7c146e4d4d7c6c5e63930d9939b9d6c2ef1a57b1af12327dcd0af9ca\"}, {\"path\": \"/opt/quant-fabric/10_scripts/autonomy_sleep_wake.py\", \"bytes\": 24106, \"sha256\": \"c156d51b0f0f824eb87b0f43c97861175df1824053e78f10a3446f12142c3e74\"}, {\"path\": \"/opt/quant-fabric/10_scripts/pool_health_clean.py\", \"bytes\": 6646, \"sha256\": \"0484957b8a08ca3319ec92f359d7744da9dd9a38cbbc3bdb6c308cd0478e56bd\"}, {\"path\": \"/opt/quant-fabric/10_scripts/hub_unique_entrypoint_reconciliation.py\", \"bytes\": 9663, \"sha256\": \"ad0e09eede46a591dbfc076572443170b435ae273cc2d7b7a6d66af7cad94435\"}]}\n",
+  "stdout_bytes": 689,
+  "stdout_sha256": "6c10c1e144662cff447bce3c4ca462f16575b1748519fba003157824d1ef90cd",
+  "stderr_observed_bytes": 222,
+  "stderr_observed_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_raw_exported": false,
+  "maxBuffer_per_stream": 65536,
+  "transport_timeout_ms": 20000,
+  "full_streams_proven": true,
+  "automatic_retry": false,
+  "remote_exit_proven": false
+}

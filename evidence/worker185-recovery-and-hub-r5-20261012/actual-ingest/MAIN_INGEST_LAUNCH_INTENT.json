@@ -1,0 +1,30 @@
+{
+  "started_utc": "2026-10-11T21:42:28.373Z",
+  "task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+  "unit": "qf185-ingest-20261012-001.service",
+  "argv": [
+    "systemd-run",
+    "--no-block",
+    "--unit=qf185-ingest-20261012-001.service",
+    "--property=Type=oneshot",
+    "--property=RemainAfterExit=yes",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=210",
+    "--property=TimeoutStopSec=5",
+    "--property=KillMode=control-group",
+    "--property=UMask=0077",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/run_bounded185.py",
+    "ingest",
+    "--attempt",
+    "1",
+    "--review-sha256",
+    "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358"
+  ],
+  "original_review_sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+  "qualification": "original_unused_readonly_diagnostic_ingest_only",
+  "research": false,
+  "Provider": false,
+  "automatic_retry": false
+}

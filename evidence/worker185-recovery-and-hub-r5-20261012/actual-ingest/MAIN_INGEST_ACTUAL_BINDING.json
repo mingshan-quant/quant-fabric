@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-10-11T21:43:19.282Z",
+  "finished_utc": "2026-10-11T21:43:21.691Z",
+  "returncode": 0,
+  "signal": null,
+  "killed": false,
+  "error_code": null,
+  "stdin_error": null,
+  "stdout": "{\"intent_sha256\": \"94a9a063ac1edd4bbd1ad764a9a2cf4150066a80b157a2c71ec2c2c15058379f\", \"floor\": 7560, \"task_id\": \"qf-r10r2-claimed-preflight185-v7-20261012-001\", \"started_utc\": \"2026-10-11T21:42:34.020432+00:00\", \"result_sha256\": \"2d52c3bbeab7792ad9863dfa50e1ca0b33d23aad0ec1e5ea04811e4e7befecd2\", \"result\": {\"task_id\": \"qf-r10r2-claimed-preflight185-v7-20261012-001\", \"mode\": \"ingest\", \"review_sha256\": \"8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358\", \"intent_sha256\": \"94a9a063ac1edd4bbd1ad764a9a2cf4150066a80b157a2c71ec2c2c15058379f\", \"state\": \"RETURNED_CONFIRMED\", \"commit_seq\": 7561, \"returncode\": 0, \"stdout_sha256\": \"8a5e85e5577d64cc64d57ded1ee450bfaf5efd67979ea15c177c557ee100fbd1\", \"stderr_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\", \"finished_utc\": \"2026-10-11T21:43:02.984870+00:00\"}}\n",
+  "stdout_bytes": 847,
+  "stdout_sha256": "c9a40342b7f2ad84d1b213a51c07026bcad95556ec02a5e4e47faf9a27a997a7",
+  "stderr_observed_bytes": 222,
+  "stderr_observed_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_raw_exported": false,
+  "maxBuffer_per_stream": 65536,
+  "transport_timeout_ms": 15000,
+  "full_streams_proven": true,
+  "automatic_retry": false,
+  "remote_exit_proven": false
+}

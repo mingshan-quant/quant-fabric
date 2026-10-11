@@ -1,0 +1,104 @@
+{
+  "schema": "popper185_actual_dryrun_recovery_closeout_v1",
+  "verdict": "ACCEPT_ACTUAL_CONFIRMED_DRYRUN_PRIOR_INGEST_CONTRACT_RETAINED",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "evidence": {
+    "status": "PASS",
+    "readback": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_RECOVERY_ACTUAL_READBACK.json",
+      "bytes": 10068,
+      "sha256": "d751a587cb923fc02e1e3532eeca6c474ec5aca591c4a81101b45761ae9e4f18",
+      "read_started_utc": "2026-10-11T21:41:03.218Z",
+      "read_finished_utc": "2026-10-11T21:41:05.354Z"
+    },
+    "stdout": {
+      "bytes": 8865,
+      "sha256": "d99985515ff2fe1f8e46fc025fb0f5964d059ad3f8e1b26d4ca11f515665a419"
+    },
+    "exact_rows": [
+      {
+        "path": "preintent-recovery-r1/RECOVERY_INTENT.json",
+        "bytes": 1447,
+        "sha256": "6d578361053ea6d512a1f3f5202a1d44c6de39c445a66cf41c114d0640cc74fb",
+        "writer_format_exact": true
+      },
+      {
+        "path": "preintent-recovery-r1/RECOVERY_RESULT.json",
+        "bytes": 1458,
+        "sha256": "264ce9457ea9969ddeac342090546c619005028fad7bac99317a1df37798fcf5",
+        "writer_format_exact": true
+      },
+      {
+        "path": "runlogs/dryrun-recovery-1/LAUNCH_INTENT.json",
+        "bytes": 574,
+        "sha256": "a20990e3415fed3558a85ea5325b0dac015edcf914ec0d2141c96293f0c74740",
+        "writer_format_exact": true
+      },
+      {
+        "path": "runlogs/dryrun-recovery-1/RETURN.json",
+        "bytes": 654,
+        "sha256": "fc62ff4b06de2155db1b5ad558978d37d1b7404e6b3014957b91bf4da2182b75",
+        "writer_format_exact": true
+      },
+      {
+        "path": "preflight/dryrun.intent.json",
+        "bytes": 3970,
+        "sha256": "aa819017cfb3a9cb3ea4cb63a636adf35e7ee062a0a29a84cd29b1962299a545",
+        "writer_format_exact": true
+      },
+      {
+        "path": "preflight/dryrun.result.json",
+        "bytes": 561,
+        "sha256": "9bbbd907f7d749320870cd3e615bd0f7b86792a1d1ddfd0bb7b58c3897577fcf",
+        "writer_format_exact": true
+      }
+    ],
+    "derived_child_stdout": {
+      "bytes": 539,
+      "sha256": "1505b5ae92851c065ecf19ff9382706276ef4b66d4b55487c75488199b046a53"
+    },
+    "original_business_stdout_sha256": "1ee6891197e0e53ed886a893818e845ed13ecf67136a925116604a7f3b267a98",
+    "all_identity_and_result_links_match": true,
+    "recovery_started_utc": "2026-10-11T21:37:53.408273+00:00",
+    "recovery_finished_utc": "2026-10-11T21:38:00.819300+00:00",
+    "child_elapsed_seconds": 7.3991979959537275,
+    "dryrun_canonical_floor": 7560,
+    "commit_seq": null,
+    "owned_child_exit_proven": true,
+    "systemd_final_properties_in_this_readback": false,
+    "ingest_unused_slot_status_in_this_readback": false,
+    "remote_transport_exit_proven_field": false
+  },
+  "recovery_review_sha256": "6f0621a62cb2edd19e42f1240032936878ea24da300b4af612799c9fdaad8edd",
+  "original_review_sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+  "task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+  "generation": "a6cf12455c2547ca9fb3e850ae122f63",
+  "findings": [
+    "All six projected bodies independently reproduce their reported original byte lengths and SHA using the frozen writers' JSON encoding. The outer stdout length/hash also matches.",
+    "Recovery intent/result bind exact old RETURN, public trace, independent classification, original review and recovery review. The original caller argv is dryrun only.",
+    "Bounded child exited0 with owned_child_exit_proven=true, no timeout/runner error and empty stderr. Its 539-byte printed original result is reproducible and hash-matched.",
+    "Original dryrun.result is RETURNED_CONFIRMED, returncode0, commit_seq null, with exact original task/review/intent. Intent binds unchanged INPUT, generation and package/source/semantic identities.",
+    "The observed original gate was ALLOW with no blockers and OBSERVABILITY_READ_ONLY; this is the recovery-time sample, not a future reservation.",
+    "diagnostic.classification=UNKNOWN_HASH_RETAINED is the controller's error-fingerprint default on a successful child; it does not override the separately verified DRYRUN_RETURNED_CONFIRMED_NO_INGEST_AUTHORIZATION state."
+  ],
+  "successor": {
+    "dryrun_precondition_satisfied": true,
+    "existing_unused_ingest_contract_retained": true,
+    "new_ingest_permission_issued": false,
+    "controller_auto_ingest_authorized": false,
+    "entry": "Original run_bounded185.py ingest --attempt 1 --review-sha256 8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+    "conditions": "Main retains original unused ingest slot/O_EXCL, live same-generation identity/fresh idle/durable, original task-absence reader, API/source pins, flock, response/stream validation, bounded lifecycle and UNKNOWN reconciliation. Do not use the recovery review SHA as the original ingest review.",
+    "residual_readback_scope": "This file does not include final recovery systemd properties or a fresh absence check of ingest slots. Main's original lifecycle/pre-execution checks still own these facts; no new software, grant or independent whole-project review is required.",
+    "native_diagnostic_or_ingest_success_claimed": false
+  },
+  "blockers": [],
+  "authority_limits": [
+    "No new budget/model/resource/research grant or Hermes signature.",
+    "No old attempt deletion, fee/history reset or automatic retry.",
+    "No native/fullD/economic acceptance; this is actual dryrun receipt closeout only."
+  ],
+  "original_business_stdout": "The actual business stdout is referenced by hash, not exported here. Fixed original caller already validated it before RETURNED_CONFIRMED; original ingest revalidates its pinned bytes through the unchanged contract.",
+  "reviewer_remote_calls": 0,
+  "production_writes": 0,
+  "source_changes": 0
+}

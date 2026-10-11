@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-10-11T21:18:32.701Z",
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r4/runtime/collect_D_Hub_commitment_cut_r4.py",
+    "--worker-generation",
+    "a6cf12455c2547ca9fb3e850ae122f63",
+    "--worker-source-sha256",
+    "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b"
+  ],
+  "source_review_sha256": "c028f5863d59a11272b49cdf89c93c0124cb49c3738ca91712ffecb9b771d78a",
+  "onsite_reviewer": "01a1244c-5737-7570-824f-de5329d49165",
+  "onsite_review_actual_received": "one limited readonly R4 sample, query/sandbox unchanged; fixed-fields v2 NOT full task/execution consumer; no fullD",
+  "automatic_retry": false,
+  "retained_task_ids": [],
+  "retained_empty_means_no_release": true,
+  "production_API_changed": false,
+  "limit_seconds_transport": 25
+}

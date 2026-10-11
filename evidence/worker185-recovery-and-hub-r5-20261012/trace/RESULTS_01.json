@@ -1,0 +1,316 @@
+{
+  "schema": "finite_public_traceback_comparison_v1",
+  "renderer_python": "3.12.14 (main, Aug 25 2026, 13:50:33) [Clang 22.1.3 ]",
+  "renderer_executable": "/Users/dengmingshan/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+  "target_python_major_minor": "3.11 (Main supplied)",
+  "target_exact_micro_and_debug_flags_verified": false,
+  "project_code_executed": false,
+  "production_or_database_calls": 0,
+  "expected_bytes": 1532,
+  "expected_sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+  "exact_matches": [
+    {
+      "public_candidate": "durable_not_converged_idle",
+      "debug_ranges": true,
+      "bytes": 1532,
+      "sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+      "exact_match": true
+    }
+  ],
+  "candidates": [
+    {
+      "public_candidate": "sampling_changed",
+      "debug_ranges": true,
+      "bytes": 1536,
+      "sha256": "ed48cdff8d531d229bbc2bacfda021ddce756a92eb3519157e8f85769cae5f0a",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "sampling_changed",
+      "debug_ranges": false,
+      "bytes": 1372,
+      "sha256": "95f9dffe636db35d09fddcdd0ca5af317cb2982c510bdeaf5f38bf5535a049de",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "durable_not_fresh",
+      "debug_ranges": true,
+      "bytes": 1566,
+      "sha256": "ffd65d24edbb9826e2dfa65aba55aebde3e1e87fa2565f9aa9118d0b60ba3409",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "durable_not_fresh",
+      "debug_ranges": false,
+      "bytes": 1402,
+      "sha256": "2e42c23bca038fbb8c9ab31a1646cbdcee556b2847bd511876db615ef62968f4",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "original_pool_refuses",
+      "debug_ranges": true,
+      "bytes": 1583,
+      "sha256": "0e3bf62642fdfc56ee21344e61267503c5136953b3e1f26f1fe4b28d408d441b",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "original_pool_refuses",
+      "debug_ranges": false,
+      "bytes": 1419,
+      "sha256": "0dfd4c804f823558f4a359b1679bfd37d654fe68c3105c29abdc5253d112ed75",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "published_manifest_drift",
+      "debug_ranges": true,
+      "bytes": 1549,
+      "sha256": "874ace23ae0033aa7168e75a465031d72b4b209ddc89ec19084f024f565caa02",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "published_manifest_drift",
+      "debug_ranges": false,
+      "bytes": 1385,
+      "sha256": "eea8dbe72f67b9276fa6c51c56ebb2cb9d4fff7751cedd61e81aab2390f3bccd",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "startup_owner",
+      "debug_ranges": true,
+      "bytes": 1548,
+      "sha256": "e3d008d2b63cbba6e483bb4ebb7e8ba6a167620473fa2f814d6d5832a5fd93d0",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "startup_owner",
+      "debug_ranges": false,
+      "bytes": 1384,
+      "sha256": "0cc296da576ea701059b0e381a2415ab51bbd7bb05e3ebf21909f3964cc18ff0",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "durable_not_converged_idle",
+      "debug_ranges": true,
+      "bytes": 1532,
+      "sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+      "exact_match": true
+    },
+    {
+      "public_candidate": "durable_not_converged_idle",
+      "debug_ranges": false,
+      "bytes": 1368,
+      "sha256": "a1d8d3523a89cbd6515f6bf9dbdd27ad8d8fefaf832be8ce0df1573874388690",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker_not_fresh",
+      "debug_ranges": true,
+      "bytes": 1784,
+      "sha256": "d0122a50b9286dd5accba895be3e71a2c3fa8b89bb3ccbf717e5aad5364b75cc",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker_not_fresh",
+      "debug_ranges": false,
+      "bytes": 1593,
+      "sha256": "39fa1b49bf7ff0cf282e80d7a93e65d3698b0a65e0e48081e34293b6a5974cd5",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker169_identity",
+      "debug_ranges": true,
+      "bytes": 1777,
+      "sha256": "6bf3a9a65545e3743dfdd8b6801d73f197ab8b087b056b7f1b4ab645fc73b508",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker169_identity",
+      "debug_ranges": false,
+      "bytes": 1586,
+      "sha256": "5bc5f741f44134180ff20796e9d774982d388059444d35e8c87e9b125baaaf8d",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker_manifest_identity",
+      "debug_ranges": true,
+      "bytes": 1784,
+      "sha256": "21a77c7213b9dfe67cb078e01664fe0aeced8b086c914a25dc5669ad63ee3a36",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker_manifest_identity",
+      "debug_ranges": false,
+      "bytes": 1593,
+      "sha256": "0f5cd8fdc5d511fcaa0c386bd30d47ca56cf6417944603b436b0c9f61018582f",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "fixed_generation_required",
+      "debug_ranges": true,
+      "bytes": 1753,
+      "sha256": "bcc0fbde06a65215d6c5f7764813d5579693fd297bd234165bc2b49a7f7756cb",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "fixed_generation_required",
+      "debug_ranges": false,
+      "bytes": 1562,
+      "sha256": "c16c71aded936c5c572358358770e76d429359f34dd770c718fc802a6f9fb9de",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "canonical_worker_required",
+      "debug_ranges": true,
+      "bytes": 1781,
+      "sha256": "65e5512c5f780d5571c35b719cc2d67348c5548a5bed329c1520f3af6419ac70",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "canonical_worker_required",
+      "debug_ranges": false,
+      "bytes": 1590,
+      "sha256": "f40a6263b26f92c25d3962a7aa579cb5fdac842ee04b41539e59a908c75044f1",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker_busy_no_intent",
+      "debug_ranges": true,
+      "bytes": 1795,
+      "sha256": "4f30c39d3714db5ffaf22b7512ad7ae73ffc1eb04f179c75d2b994e4c923c858",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "worker_busy_no_intent",
+      "debug_ranges": false,
+      "bytes": 1604,
+      "sha256": "59c6e58c07597b8f4afcbf8e1470b6e5602f78a9258af2ed8c8840ea099b5c5f",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "flock_EAGAIN",
+      "debug_ranges": true,
+      "bytes": 556,
+      "sha256": "cd08992d8bd300f142d1b4c47c453425856c932acd6c464591058bfa3ea3439d",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "flock_EAGAIN",
+      "debug_ranges": false,
+      "bytes": 528,
+      "sha256": "fd702134bbc1d64977f4f82bce37e68bb2b0d74ec1ff82fb9851b10720a949c4",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_unable_to_open_database_file",
+      "debug_ranges": true,
+      "bytes": 1238,
+      "sha256": "515882e5b40ed8c175a8f3c8f6ae2822390cf9f71a5cce040223b91601ddf910",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_unable_to_open_database_file",
+      "debug_ranges": false,
+      "bytes": 1028,
+      "sha256": "ab44fe103305ffc96cc7f6b8e2cd2e4d7ea5107220b09563c2874eb46419ce3b",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_database_is_locked",
+      "debug_ranges": true,
+      "bytes": 1228,
+      "sha256": "700d49e241fb1fc9e6663bacf00ebcad00f2d33c3c5db7735630b8da95c0fe33",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_database_is_locked",
+      "debug_ranges": false,
+      "bytes": 1018,
+      "sha256": "309c3d570e7fca8af60f880d94bc247d2667de4badc76c3d316b22462f0059f1",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_no_such_table:_commits",
+      "debug_ranges": true,
+      "bytes": 1232,
+      "sha256": "7d4b10855e959c553134d93217fc36f436d58ab503a18f3b491651c7e3d11355",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_no_such_table:_commits",
+      "debug_ranges": false,
+      "bytes": 1022,
+      "sha256": "ecbdfa9fafcdf5a3f2e01fe3868439ed14610428a5e9ec18889bfefcf620b574",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_interrupted",
+      "debug_ranges": true,
+      "bytes": 1221,
+      "sha256": "31360d9e0b89e3539ca37b93a5f9b00d2ff0d5769c4219c4bd3e764f7c9571de",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "ceiling_interrupted",
+      "debug_ranges": false,
+      "bytes": 1011,
+      "sha256": "1c68c21fcedb94e624c4e302e2ee8ad22ade93873051057c4249d7fe146ceffb",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "database_CANTOPEN",
+      "debug_ranges": true,
+      "bytes": 1293,
+      "sha256": "f3acb0f252ddc097ffa277cc680cfc7dcc402f4992b34455faec1fb11b16a41f",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "database_CANTOPEN",
+      "debug_ranges": false,
+      "bytes": 1049,
+      "sha256": "98aaa38c753a978dc35061aec9230bfa5dbe5bc985f4950daaf9f1f82a563e65",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "task_history_page_budget_exhausted",
+      "debug_ranges": true,
+      "bytes": 1150,
+      "sha256": "fdbfaf2f7f426a05831bd54423bd9304dcd2d111dd70b6286ca4def7e8e718f3",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "task_history_page_budget_exhausted",
+      "debug_ranges": false,
+      "bytes": 1013,
+      "sha256": "955c0f10113d3c5880670ee42d001c16ab7e0e4ea4fd12ee4d37abd1531187fd",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "task_history_index_contract",
+      "debug_ranges": true,
+      "bytes": 1378,
+      "sha256": "1b637ed5d70e2aa697b829c71275a2e8d14168718b1bb0730a507d5bc147da38",
+      "exact_match": false
+    },
+    {
+      "public_candidate": "task_history_index_contract",
+      "debug_ranges": false,
+      "bytes": 1241,
+      "sha256": "50750277c6f85e25b69214aec5c07e022d580d8065063539e624a77031cc655d",
+      "exact_match": false
+    }
+  ],
+  "no_match_does_not_exclude_candidate_on_other_formatter": true,
+  "historical_classification": {
+    "classification": "EXACT_PUBLIC_TRACEBACK_FINGERPRINT_MATCH",
+    "fixed_candidate": "durable_not_converged_idle",
+    "stage": "SNAPSHOT",
+    "pre_intent": true,
+    "raw_dynamic_stderr_recovered": false,
+    "retry_authorized": false,
+    "source_pins": {
+      "caller": "23eaafad4c55fca13b9457ef15eedb0e0de23d31b3d2c6f415cc1d91658ed165",
+      "once": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "common": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb"
+    }
+  }
+}

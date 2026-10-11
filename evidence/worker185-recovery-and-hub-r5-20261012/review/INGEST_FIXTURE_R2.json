@@ -1,0 +1,15 @@
+{
+  "tests": 1,
+  "failures": 0,
+  "errors": 0,
+  "output": "test_06_confirmed_result_and_original_ingest_contract (__main__.Checks.test_06_confirmed_result_and_original_ingest_contract) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.018s\n\nOK\n",
+  "details": {
+    "ingest_contract": "Original prior-result/intent/streams consumed; response validator stubbed; stopped before fresh snapshot/DB/business. No ingest executed."
+  },
+  "source_sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+  "manifest_sha256": "f3f5e6a392df3ec03606c85aca067cd6cb40dd4ac0ea0a2866bcf1486fd2c450",
+  "native_Hub_Windows_calls": 0,
+  "business_child_calls": 0,
+  "synthetic_review_never_issued": true,
+  "source_files_modified": false
+}

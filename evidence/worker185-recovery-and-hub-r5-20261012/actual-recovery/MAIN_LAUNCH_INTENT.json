@@ -1,0 +1,26 @@
+{
+  "recorded_utc": "2026-10-11T21:37:51.440Z",
+  "argv": [
+    "systemd-run",
+    "--no-block",
+    "--unit=qf185-dryrun-recovery-20261012-001",
+    "--property=Type=oneshot",
+    "--property=RemainAfterExit=yes",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=210",
+    "--property=TimeoutStopSec=5",
+    "--property=KillMode=control-group",
+    "--property=UMask=0077",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/recover_dryrun185_once.py",
+    "--recovery-review-sha256",
+    "6f0621a62cb2edd19e42f1240032936878ea24da300b4af612799c9fdaad8edd"
+  ],
+  "review_sha256": "6f0621a62cb2edd19e42f1240032936878ea24da300b4af612799c9fdaad8edd",
+  "original_task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+  "automatic_retry": false,
+  "source_sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20"
+}

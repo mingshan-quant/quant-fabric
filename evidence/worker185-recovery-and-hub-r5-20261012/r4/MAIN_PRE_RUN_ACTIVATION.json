@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-10-11T21:18:19.671Z",
+  "finished_utc": "2026-10-11T21:18:21.974Z",
+  "returncode": 0,
+  "signal": null,
+  "killed": false,
+  "error_code": null,
+  "stdin_error": null,
+  "stdout": "{\n  \"DB_opened\": false,\n  \"Host_qualification_proven\": false,\n  \"Provider_calls\": 0,\n  \"SDK_calls\": 0,\n  \"admission_qualified\": false,\n  \"capability_contract\": {\n    \"Host_qualification_required\": false,\n    \"canonical_nonempty\": true,\n    \"required_capabilities\": [],\n    \"task_type\": \"system_observability\"\n  },\n  \"durable\": {\n    \"blockers\": [],\n    \"generated_at\": \"2026-10-11T21:18:02.051950+00:00\",\n    \"idle_observed\": true,\n    \"same_generation\": true\n  },\n  \"explicit_filesystem_writes\": false,\n  \"fullD_or_grant_proven\": false,\n  \"manifest_sha256\": \"d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730\",\n  \"observed_utc\": \"2026-10-11T21:18:21.874255+00:00\",\n  \"readonly\": true,\n  \"schema\": \"fixed185_actual_activation_projection_v1\",\n  \"sources\": {\n    \"canonical_manifest\": {\n      \"bytes\": 128743,\n      \"path\": \"/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json\",\n      \"sha256\": \"d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730\"\n    },\n    \"durable\": {\n      \"bytes\": 6690,\n      \"path\": \"/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json\",\n      \"sha256\": \"611d3fd9af7ce4362b6efcab46ffd1b8d52f0d8d8a24f3bf75ce3812d90542cf\"\n    },\n    \"identity\": {\n      \"bytes\": 1059,\n      \"path\": \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/RELEASE_IDENTITY.json\",\n      \"sha256\": \"424b4adf0312eaa9949f9139755bf38e94633900970588fce947a0208d1f11ab\"\n    },\n    \"node\": {\n      \"bytes\": 16548,\n      \"path\": \"/opt/quant-fabric/14_ledgers/latest_node_state.json\",\n      \"sha256\": \"fd3938814ac49a3e67ec47bf84f9ef780e4af73c8bc13730cd58d854728b2be9\"\n    }\n  },\n  \"status\": \"NATIVE_185_IDENTITY_CAPTURED_NOT_CALLER_GO\",\n  \"task_calls\": 0,\n  \"worker\": {\n    \"canonical_authoritative\": true,\n    \"current_claim_id\": null,\n    \"current_task\": null,\n    \"identity_conflict\": false,\n    \"manifest_identity_hash\": \"95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c\",\n    \"package_hash\": \"0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc\",\n    \"runtime_instance_id\": \"a6cf12455c2547ca9fb3e850ae122f63\",\n    \"runtime_source_hash\": \"95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b\",\n    \"startup_owner\": \"task_scheduler_worker_host\",\n    \"timestamp\": \"2026-10-11T21:18:07.534817+00:00\",\n    \"worker_generation\": \"a6cf12455c2547ca9fb3e850ae122f63\",\n    \"worker_version\": \"1.1.23.185\"\n  }\n}\n",
+  "stdout_bytes": 2471,
+  "stdout_sha256": "2f506c1692fa8a60da56407b2ead5cfd4fb180d7ba30c20833a1c95aa1ef8e79",
+  "stderr_observed_bytes": 222,
+  "stderr_observed_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_raw_exported": false,
+  "maxBuffer_per_stream": 65536,
+  "transport_timeout_ms": 25000,
+  "full_streams_proven": true,
+  "automatic_retry": false,
+  "remote_exit_proven": false
+}

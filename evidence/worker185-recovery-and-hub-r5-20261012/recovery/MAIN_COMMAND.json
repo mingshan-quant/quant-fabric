@@ -1,0 +1,51 @@
+{
+  "schema": "exact185_recovery_main_command_v1",
+  "state": "AWAIT_REAL_RECOVERY_REVIEW_SHA_NO_EXECUTION_YET",
+  "stage_directory": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1",
+  "stage_files": [
+    "recover_dryrun185_once.py",
+    "CLASSIFICATION.json",
+    "CLASSIFICATION_REVIEW.json",
+    "OLD_FAILURE_TRACE.txt",
+    "PUBLIC_ERROR_FINGERPRINTS.json"
+  ],
+  "extra_required_file": "RECOVERY_REVIEW.json: actual Popper delta review; absent until independently issued",
+  "argv": [
+    "systemd-run",
+    "--no-block",
+    "--unit=qf185-dryrun-recovery-20261012-001",
+    "--property=Type=oneshot",
+    "--property=RemainAfterExit=yes",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=210",
+    "--property=TimeoutStopSec=5",
+    "--property=KillMode=control-group",
+    "--property=UMask=0077",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/recover_dryrun185_once.py",
+    "--recovery-review-sha256",
+    "<ACTUAL_POPPER_RECOVERY_REVIEW_SHA256>"
+  ],
+  "binding_note": "Replace only the SHA placeholder with the SHA of the staged original RECOVERY_REVIEW.json. Never synthesize a review.",
+  "runtime_limits": {
+    "controller_alarm_seconds": 200,
+    "original_bounded_child_seconds": 180,
+    "stdout_and_stderr_original_runner_each_bytes": 2097152,
+    "controller_stdout_bytes": 16384
+  },
+  "semantics": "One reviewed business dryrun continuation in the original caller environment, NOT another readonly observer. No observer mount/sandbox changed. Original caller owns live freshness/durable/canonical-absence/flock and business intent.",
+  "final_readback": [
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/RECOVERY_INTENT.json",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/RECOVERY_RESULT.json",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/runlogs/dryrun-recovery-1/LAUNCH_INTENT.json",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/runlogs/dryrun-recovery-1/RETURN.json",
+    "original preflight/dryrun.intent.json and dryrun.result.json if produced",
+    "same transient unit lifecycle"
+  ],
+  "failure_rule": "launch0 is not business success; missing/failed final readback remains consumed UNKNOWN. Never delete receipts, change attempt numbering, auto-ingest or rerun.",
+  "source_sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+  "production_calls_by_author": 0
+}

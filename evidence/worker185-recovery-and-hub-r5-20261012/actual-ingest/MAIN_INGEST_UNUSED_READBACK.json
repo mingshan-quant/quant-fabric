@@ -1,0 +1,20 @@
+{
+  "started_utc": "2026-10-11T21:42:13.942Z",
+  "finished_utc": "2026-10-11T21:42:16.313Z",
+  "returncode": 0,
+  "signal": null,
+  "killed": false,
+  "error_code": null,
+  "stdin_error": null,
+  "stdout": "{\"all_unused\": true, \"unused\": {\"runlogs/ingest-1\": true, \"preflight/ingest.intent.json\": true, \"preflight/ingest.result.json\": true, \"preflight/ingest.stdout\": true, \"preflight/ingest.stderr\": true}, \"stream_pins_match\": true, \"dryrun_stdout\": {\"manifest\": {\"event\": \"safe_task_ingestion\", \"timestamp\": \"2026-10-11T21:38:00.735999+00:00\", \"source\": \"main-fixed185-readonly-stock-v7\", \"payload\": \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preflight/INPUT.json\", \"dry_run\": true, \"ingested\": [{\"task_id\": \"qf-r10r2-claimed-preflight185-v7-20261012-001\", \"priority\": 30, \"protected\": false, \"target_node\": \"local-01\"}], \"skipped\": [], \"errors\": [], \"post_write_confirmations\": [], \"post_write_confirmation_errors\": [], \"canonical_transaction\": null, \"task_ledger_owner\": \"v8_canonical_kernel\", \"task_ledger_projection\": \"14_ledgers/tasks.jsonl\", \"legacy_task_ledger\": \"cold_audit_read_only\", \"live_forbidden\": true, \"capacity_admission\": {\"pressure\": \"OK\", \"admission_allowed\": true, \"blockers\": [], \"usage_percent\": 44.83071430542695, \"inode_usage_percent\": 7.975233229403682, \"sample\": {\"at\": 1791754680.735638, \"device\": 64771, \"total_bytes\": 105285210112, \"used_bytes\": 45178511360, \"available_bytes\": 55597289472, \"inodes\": 6532624, \"free_inodes\": 6011632, \"recovery_floor_bytes\": 4294967296}, \"available_bytes\": 55597289472, \"free_inodes\": 6011632, \"recovery_floor_bytes\": 4294967296, \"inode_floor\": 653263, \"growth\": {\"status\": \"CALIBRATED_HOURLY_MEDIAN\", \"sustained_bytes_per_second\": 4817.951129785179, \"forecast_72h_bytes\": 1248812933, \"hour_intervals\": 23, \"sampled_peak_used_bytes\": 45306155008}, \"requested_bytes\": null, \"requested_inodes\": null, \"pending_bytes\": 0, \"pending_inodes\": 0, \"after_budget_bytes\": 55597289472, \"after_budget_inodes\": 6011632, \"headroom_to_85_bytes\": 40480919347, \"headroom_to_90_bytes\": 45519709388, \"work_class\": \"UNBOUNDED\", \"maintenance_required\": false, \"existing_state_and_returns_preserved\": true, \"automatic_deletion_authorized\": false, \"budget_authority\": \"trusted_caller_batch_peak_not_payload_or_atomic_filesystem_quota\", \"history_read_status\": \"AVAILABLE\"}}, \"evidence_path\": null}, \"review_sha256\": \"8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358\"}\n",
+  "stdout_bytes": 2301,
+  "stdout_sha256": "933d5acc7c008bcca3f78d1547d1f12d068c7323b8ebe9717b7752ff83690f49",
+  "stderr_observed_bytes": 222,
+  "stderr_observed_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_raw_exported": false,
+  "maxBuffer_per_stream": 65536,
+  "transport_timeout_ms": 20000,
+  "full_streams_proven": true,
+  "automatic_retry": false,
+  "remote_exit_proven": false
+}

@@ -1,0 +1,29 @@
+{
+  "started_utc": "2026-10-11T21:20:10.404Z",
+  "argv": [
+    "systemd-run",
+    "--wait",
+    "--pipe",
+    "--quiet",
+    "--unit=qf-r4-status-readonly-20261012-001",
+    "--property=Type=oneshot",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=20s",
+    "--property=TimeoutStopSec=5s",
+    "--property=KillMode=control-group",
+    "--property=UMask=0077",
+    "--property=PrivateNetwork=yes",
+    "--property=ProtectSystem=strict",
+    "--property=ReadOnlyPaths=/opt/quant-fabric",
+    "--property=NoNewPrivileges=yes",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "-"
+  ],
+  "source_bytes": 4581,
+  "source_sha256": "bf385964e847539c1e66a1befe4df1394a3834ee33abd9ad3be384067357a268",
+  "automatic_retry": false,
+  "production_write": false
+}

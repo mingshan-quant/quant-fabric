@@ -1,0 +1,82 @@
+{
+  "verdict": "QUALIFIED_EXACT185_PREINTENT_DRYRUN_RECOVERY_ONCE",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "blocking_findings": [],
+  "phase": "dryrun",
+  "task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+  "generation": "a6cf12455c2547ca9fb3e850ae122f63",
+  "original_review_sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+  "old_return_sha256": "7687473f57a7b5a47bdd4a1f85c0ca3ffc1a2c19a5447bd36ddf7c2354d1998a",
+  "trace_sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+  "classification_sha256": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+  "classification_review_sha256": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+  "recovery_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/runlogs/dryrun-recovery-1",
+  "files": {
+    "recover_dryrun185_once.py": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+    "CLASSIFICATION.json": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+    "CLASSIFICATION_REVIEW.json": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+    "OLD_FAILURE_TRACE.txt": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+    "PUBLIC_ERROR_FINGERPRINTS.json": "c6fe857d15223580ea7c268568c96b4f2f6d531ce05a5ae39b2022bfbe13c890"
+  },
+  "automatic_ingest": false,
+  "automatic_retry": false,
+  "Provider_authorized": false,
+  "research_grant": false,
+  "resource_grant": false,
+  "Hermes_signature": false,
+  "worker_reinstall": false,
+  "schema": "popper_exact185_single_dryrun_recovery_review_v1",
+  "scope": "Nonauthor engineering delta qualification of one same-task dryrun recovery controller; unchanged original caller/runner/INPUT and 32+5 prior closure reused.",
+  "candidate_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1",
+  "candidate_manifest_sha256": "f3f5e6a392df3ec03606c85aca067cd6cb40dd4ac0ea0a2866bcf1486fd2c450",
+  "review_contract_sha256": "43fde0b3cb8c67e8d3fc44924cc9460bd2752b0bcec966fa75a01e1b980c2ead",
+  "main_command_sha256": "b0d25443fd7a7a1292976098837df7e4239727db51b6f756782a24fa75ac9eb1",
+  "independent_verification": {
+    "effective_passed_groups": 14,
+    "initial_attempt": "13 PASS, one independent fixture NameError because extracted original invoke lacked TASK in its synthetic namespace; preserved in CHECKS_ATTEMPT1.json.",
+    "affected_recheck": "Only test_06 rerun with TASK supplied: PASS in INGEST_FIXTURE_R2.json. Candidate source never changed.",
+    "checks": "Exact 16-file freeze and 6 original pins; old failure/review/task/generation bindings; no broadened scope; create-only duplicate/race; parent-fsync failure before child; unknown exit and timeout remain UNKNOWN; original result/intent hashes and commit_seq null; wrong generation/commit refusal; final-receipt failure no retry; consumed business artifact/hardlink rejection; finite real original runner with a synthetic local child; ancestor trust; deadline handler cleanup.",
+    "ingest_test_limit": "Original invoke prior-result/intent/stream checks executed on synthetic files; accepted-response validator stubbed; stopped before fresh snapshot/DB/business. Existing accepted validator/source scope reused, not retested or bypassed on production.",
+    "Linux_runtime_and_live_fresh_gate_executed": false,
+    "author_26_tests_not_counted_as_independent": true,
+    "reuse_original_32_plus_5": true
+  },
+  "runtime_interpretation": {
+    "intended_action": "Only frozen runner.reviewed_launch(OLD_REVIEW), command('dryrun', OLD_REVIEW), and run(argv, fixed recovery DEST, deadline=180). No ingest subprocess or new task generation.",
+    "outer_limits": "MAIN_COMMAND exact systemd --no-block, unique unit, Restart=no, TimeoutStartSec=210, TimeoutStopSec=5, KillMode=control-group. Controller alarm200, original child180, bounded stdout/stderr2MiB each, controller stdout16KiB.",
+    "environment": "This is the original business dryrun continuation, not the readonly observer. Do not add the observer's incompatible mount or relax any original business guard. No SDK/provider/research grant is introduced.",
+    "persistence": "Root-owned non-group/world-writable ancestors; regular single-link bounded pinned files; O_EXCL/O_NOFOLLOW recovery intent plus file/parent fsync before child. Final receipt failures and incomplete child exit remain UNKNOWN/consumed.",
+    "statement_scope": "Controller ingest_authorized=false and NO_INGEST_AUTHORIZATION mean this controller creates no new ingest permission and does not auto-ingest. They do not revoke prior unused original ticket authority."
+  },
+  "original_unused_ingest_relation": {
+    "retained_under_original_review": true,
+    "original_review_sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+    "original_entry": "run_bounded185.py ingest --attempt 1 --review-sha256 8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+    "source_basis": [
+      "Original REVIEW.json execution_conditions already permits exact RETURNED_CONFIRMED dryrun -> unused ingest --attempt 1.",
+      "reuse/d_once.py:219-226 consumes the same original dryrun result/intent/review/task/generation, accepted stdout and pinned stderr; then current snapshot, DB/task absence and original intent gates execute.",
+      "Recovery confirmed_dryrun:142-158 verifies the original result, exact intent and INPUT identity; it creates no alternate business result format."
+    ],
+    "conditions": [
+      "Main confirms actual recovery unit exit and durable RECOVERY_RESULT/RETURN plus original dryrun.result/intent/streams, not mere launch0 or a controller label.",
+      "Actual original dryrun.result must be RETURNED_CONFIRMED, returncode0, commit_seq null with unchanged task/old review and exact intent/input/generation; original response validation must pass.",
+      "Original ingest must remain unused, including create-only runlogs/ingest-1 and business intent state. Use the old review SHA, never this recovery review SHA, for the original ingest entry.",
+      "Preserve the original live identity/source/API pins, current same-generation fresh idle/durable, canonical task-absence, invocation flock, O_EXCL intent, limits and unknown-reconciliation gates.",
+      "Any new UNKNOWN, identity drift, occupied slot or contradictory receipt requires same-task reconciliation; no automatic retry or reinterpretation as unused."
+    ],
+    "new_ingest_authority_issued": false,
+    "all_future_ingest_permanently_blocked": false,
+    "must_fix_for_this_relationship": [],
+    "qualification_not_actual_ingest_success": true
+  },
+  "execution_conditions": [
+    "Main alone stages exact 5 runtime files plus this RECOVERY_REVIEW.json into fixed preintent-recovery-r1; do not overwrite original caller/runner/review or old UNKNOWN/log/lock/nonce/cost records.",
+    "Use MAIN_COMMAND unchanged except its actual recovery-review SHA placeholder; unique unit and distinct create-only recovery paths only. If occupied or uncertain, reconcile, do not delete or renumber.",
+    "Frozen original caller remains responsible for contemporaneous identity/freshness/durable/canonical absence and flock; previous samples are not reservations.",
+    "Any intent/fsync/launch/return/final-write uncertainty consumes this recovery and must be reconciled. No automatic dryrun retry and no automatic ingest.",
+    "Read back actual unit and receipts. Source qualification does not assert future business success, native Windows acceptance, fullD, economic success or a grant."
+  ],
+  "must_fix": [],
+  "reviewer_Hub_Windows_DB_Provider_calls": 0,
+  "original_sources_modified": false
+}

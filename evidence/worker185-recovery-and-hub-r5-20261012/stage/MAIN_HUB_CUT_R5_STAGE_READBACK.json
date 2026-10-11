@@ -1,0 +1,52 @@
+{
+  "returncode": 0,
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport",
+  "packet_sha256": "19918508af680474d081cb69c90eed2d35876a6bea49287389828613762c33c7",
+  "remote_code_sha256": "6116de9a04c3b2891b21971234d7f7c3551019f41ee749ee999a6e852d50b9a9",
+  "publication": false,
+  "dispatch": false,
+  "automatic_retry": false,
+  "state": "TRANSPORT_READBACK_CONFIRMED_NOT_DEPLOYMENT",
+  "full_readback_equal": true,
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stdout_bytes": 1997,
+  "stdout_sha256": "1f40395a447da70b89a409f819e28b68e471585e258a8324b0f15938156350f8",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/runtime/collect_D_Hub_commitment_cut_r5.py",
+      "sha256": "92a4f5291cc8ffffb607ba1c4808ab6a2f30c366dd94db6a8e7e4648dc1a3437",
+      "bytes": 10977
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/runtime/deterministic_preengine_snapshot.py",
+      "sha256": "2ce7929d520c0622744bf9fae7619398bfc7b4b4e13b63167c75f731a5012623",
+      "bytes": 28999
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/runtime/deterministic_snapshot_query.py",
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "bytes": 5580
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/runtime/deterministic_snapshot_sandbox.py",
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "bytes": 2453
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/runtime/qf_d_hub_commitment_cut_v3.py",
+      "sha256": "c096c1421bc645905386e87baa921775dbed099a0fd3f908b73af5d27a0055de",
+      "bytes": 8263
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/REVIEW.json",
+      "sha256": "2fbba91764d65ce2cab934458d527137f611d66db6f2043dd6a690fb248ab31c",
+      "bytes": 9587
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/readonly-hub-cut-r5/READONLY_DEFINITION.json",
+      "sha256": "7a6f39a0c40f4ac382cf5db642191ba562c23701634a562107d47fb3b63913e5",
+      "bytes": 2640
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "returncode": 0,
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport",
+  "packet_sha256": "4d2d2ce692c8bbb2f0076ba5632bb8f3396a70b28305b5e01c368d9325ad14e0",
+  "remote_code_sha256": "6116de9a04c3b2891b21971234d7f7c3551019f41ee749ee999a6e852d50b9a9",
+  "publication": false,
+  "dispatch": false,
+  "automatic_retry": false,
+  "state": "TRANSPORT_READBACK_CONFIRMED_NOT_DEPLOYMENT",
+  "full_readback_equal": true,
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stdout_bytes": 274,
+  "stdout_sha256": "947260b115c244dbdac62aef8496545b38d85e3c7da7d8acc13d587c7698b2e1",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/RECOVERY_REVIEW.json",
+      "sha256": "6f0621a62cb2edd19e42f1240032936878ea24da300b4af612799c9fdaad8edd",
+      "bytes": 8103
+    }
+  ]
+}

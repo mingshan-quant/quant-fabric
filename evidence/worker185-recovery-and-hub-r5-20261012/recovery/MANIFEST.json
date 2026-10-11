@@ -1,0 +1,116 @@
+{
+  "schema": "exact185_dryrun_recovery_candidate_manifest_v1",
+  "state": "FROZEN_WAIT_INDEPENDENT_DELTA_REVIEW",
+  "runtime_files": [
+    "recover_dryrun185_once.py",
+    "CLASSIFICATION.json",
+    "CLASSIFICATION_REVIEW.json",
+    "OLD_FAILURE_TRACE.txt",
+    "PUBLIC_ERROR_FINGERPRINTS.json"
+  ],
+  "files": [
+    {
+      "path": "CLASSIFICATION.json",
+      "bytes": 5957,
+      "sha256": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120"
+    },
+    {
+      "path": "CLASSIFICATION_REVIEW.json",
+      "bytes": 5478,
+      "sha256": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b"
+    },
+    {
+      "path": "MAIN_COMMAND.json",
+      "bytes": 3011,
+      "sha256": "b0d25443fd7a7a1292976098837df7e4239727db51b6f756782a24fa75ac9eb1"
+    },
+    {
+      "path": "OLD_FAILURE_TRACE.txt",
+      "bytes": 1532,
+      "sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921"
+    },
+    {
+      "path": "PUBLIC_ERROR_FINGERPRINTS.json",
+      "bytes": 8047,
+      "sha256": "c6fe857d15223580ea7c268568c96b4f2f6d531ce05a5ae39b2022bfbe13c890"
+    },
+    {
+      "path": "REVIEW_CONTRACT.json",
+      "bytes": 2697,
+      "sha256": "43fde0b3cb8c67e8d3fc44924cc9460bd2752b0bcec966fa75a01e1b980c2ead"
+    },
+    {
+      "path": "SYNTHETIC_RUNNER_01.json",
+      "bytes": 682,
+      "sha256": "76d7d8c7a90aefdc0132ecf6bd75eec8480e8cf9b235febec9884be37c4e5363"
+    },
+    {
+      "path": "SYNTHETIC_RUNNER_02.json",
+      "bytes": 638,
+      "sha256": "ae240f625552929a322c3c5253a1b05d5de8f734cb019c155a0f2a34cf14c3d2"
+    },
+    {
+      "path": "SYNTHETIC_RUNNER_03.json",
+      "bytes": 638,
+      "sha256": "376874124ea3ef717244b43fbe6bf30712ed806539fa820b6ea7b79b15b81bd7"
+    },
+    {
+      "path": "TEST_RESULTS_01.json",
+      "bytes": 3788,
+      "sha256": "c79dbf755309ccf027125eed2dee085d9d62e32e6de4e02a010404690a301e92"
+    },
+    {
+      "path": "TEST_RESULTS_02.json",
+      "bytes": 3788,
+      "sha256": "0d452711a23203f72f737f2d6e67f7d57f962bfb9a4021af6e58d5557788615c"
+    },
+    {
+      "path": "TEST_RESULTS_03.json",
+      "bytes": 2876,
+      "sha256": "9d66549c58e4d5e4f21e54a3fd72ef791f1ee18ad63e65b0b2f651c5b67ef8dd"
+    },
+    {
+      "path": "TEST_RESULTS_04.json",
+      "bytes": 3244,
+      "sha256": "8da2ff48cce98c62464156521e37cd8f395576634a61021d5afda2094f3e3514"
+    },
+    {
+      "path": "offline.sb",
+      "bytes": 504,
+      "sha256": "07812011c2c6f327b273bdff0d5fb8c1286b88704aed08d9ceab9222c027e79d"
+    },
+    {
+      "path": "recover_dryrun185_once.py",
+      "bytes": 13350,
+      "sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20"
+    },
+    {
+      "path": "test_recovery185.py",
+      "bytes": 14699,
+      "sha256": "2b0f1364e3034a10f486972d2330c7d2fbeffdfdd0eeac2bd68aa544b4cc4c26"
+    }
+  ],
+  "file_count": 16,
+  "bytes": 70929,
+  "source_sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+  "tests": {
+    "count": 26,
+    "failures": 0,
+    "errors": 0,
+    "result": "TEST_RESULTS_04.json"
+  },
+  "preserved_initial_failures": {
+    "files": [
+      "TEST_RESULTS_01.json",
+      "TEST_RESULTS_02.json",
+      "SYNTHETIC_RUNNER_01.json"
+    ],
+    "reason": "Local deny-all-file-write sandbox refused original Popen DEVNULL setup. Final offline.sb permits only /dev/null plus candidate scratch/output, still denies network. Same controller source passed; prior failures not erased."
+  },
+  "remaining_input": "Real Popper RECOVERY_REVIEW.json and SHA; no author substitute created",
+  "implementation_blockers": [],
+  "production_calls": 0,
+  "frozen_caller_runner_modified": false,
+  "automatic_ingest": false,
+  "automatic_retry": false
+}

@@ -1,0 +1,41 @@
+{
+  "effective_passed_groups": 14,
+  "attempt1": "CHECKS_ATTEMPT1.json",
+  "affected_recheck": "INGEST_FIXTURE_R2.json",
+  "freeze": {
+    "required_exact": {
+      "verdict": "QUALIFIED_EXACT185_PREINTENT_DRYRUN_RECOVERY_ONCE",
+      "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+      "blocking_findings": [],
+      "phase": "dryrun",
+      "task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+      "generation": "a6cf12455c2547ca9fb3e850ae122f63",
+      "original_review_sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+      "old_return_sha256": "7687473f57a7b5a47bdd4a1f85c0ca3ffc1a2c19a5447bd36ddf7c2354d1998a",
+      "trace_sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+      "classification_sha256": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+      "classification_review_sha256": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+      "recovery_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/runlogs/dryrun-recovery-1",
+      "files": {
+        "recover_dryrun185_once.py": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+        "CLASSIFICATION.json": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+        "CLASSIFICATION_REVIEW.json": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+        "OLD_FAILURE_TRACE.txt": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+        "PUBLIC_ERROR_FINGERPRINTS.json": "c6fe857d15223580ea7c268568c96b4f2f6d531ce05a5ae39b2022bfbe13c890"
+      },
+      "automatic_ingest": false,
+      "automatic_retry": false,
+      "Provider_authorized": false,
+      "research_grant": false,
+      "resource_grant": false,
+      "Hermes_signature": false,
+      "worker_reinstall": false
+    },
+    "manifest_16_verified": true,
+    "original_6_pins_verified": true,
+    "contract_sha256": "43fde0b3cb8c67e8d3fc44924cc9460bd2752b0bcec966fa75a01e1b980c2ead"
+  },
+  "source_sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+  "network_production_calls": 0,
+  "author_source_modified": false
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "fixed185_historical_preintent_classification_v1",
+  "verdict": "EXACT_OLD_STDERR_MATCH_PRE_INTENT_DURABLE_GUARD_REFUSAL",
+  "matched_trace": {
+    "path": "MATCHED_PUBLIC_TRACE_3.12.14.txt",
+    "bytes": 1532,
+    "sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+    "method": "finite public fixed-source frame rendering; no project code, DB, SDK or business command executed",
+    "renderer": "local CPython3.12.14; target3.11 supplied by Main, exact microversion not independently verified; whole rendered byte stream nevertheless matches actual stored length and SHA"
+  },
+  "historical": {
+    "unit": "qf185-dryrun-20261012-001",
+    "first_failure_code": "durable_not_converged_idle",
+    "stage": "SNAPSHOT",
+    "source_local_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+    "source_lines": [
+      126,
+      127,
+      128,
+      129
+    ],
+    "source_sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+    "condition": "canonical_authoritative is True AND worker_generation equals fixed generation AND current_task empty AND current_claim_id empty AND blockers == []",
+    "individual_false_operand_not_recovered": true,
+    "flock_returned_successfully": true,
+    "database_open_reached": false,
+    "canonical_ceiling_reached": false,
+    "existing_task_reached": false,
+    "business_intent_write_reached": false,
+    "business_command_reached": false,
+    "original_UNKNOWN_receipt_preserved": true,
+    "derived_classification": "CONFIRMED_PRE_INTENT_GUARD_REFUSAL_NOT_BUSINESS_EXECUTION_UNKNOWN"
+  },
+  "observer": {
+    "unit": "qf185-preintent-readonly-20261012-001",
+    "unit_native_exit_status": 2,
+    "unit_finished": true,
+    "root_readonly": true,
+    "ProtectSystem": "strict",
+    "ReadOnlyPaths": "/opt/quant-fabric",
+    "PrivateNetwork": "yes",
+    "first_failure_stage": "CANONICAL_CEILING",
+    "public_error_literal": "unable to open database file",
+    "current_DB_bytes": 446754816,
+    "current_DB_mode": "0600",
+    "current_DB_nlink": 1,
+    "current_wal_shm_journal_absent": true,
+    "old_unit_ProtectSystem": "no",
+    "old_unit_ReadOnlyPaths": "",
+    "old_unit_PrivateNetwork": "no",
+    "relationship": "NOT_SAME_FIRST_FAILURE: old trace stopped before database; current observer first DB read is a different path in a different filesystem namespace.",
+    "WAL_attribution_boundary": "Auxiliary files absent and namespace readonly fit the synthetic reproduction. The supplied lstat evidence does not itself establish journal mode/header or historical sidecar state. Do not label the exact failing auxiliary object as proven."
+  },
+  "defect": {
+    "scope": "transport diagnostic observability, not Worker source or durable guard",
+    "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/run_bounded185.py",
+    "detail": "stderr is hashed and discarded; child exits before business intent do not retain a typed stage. Preserve hash-only privacy but attach a finite exact-public-trace fingerprint classification sidecar.",
+    "minimal_delivered_remedy": "classify_fingerprint(info, report) in classify_fixed_tracebacks.py; exact length+hash yields fixed public stage/code, all unmatched or malformed input remains UNCLASSIFIED_REDACTED. This handles existing records without any rerun or frozen-source edit.",
+    "tests": "7/7 focused classification checks pass; 40 finite render variants, one exact match.",
+    "not_changed": [
+      "durable idle guard",
+      "frozen caller/review/runtime/package",
+      "observer namespace",
+      "common database mode=ro",
+      "Worker185",
+      "original receipts"
+    ]
+  },
+  "recovery_contract_proposal": {
+    "status": "REVIEWABLE_PROPOSAL_NOT_EXECUTE_AUTHORIZATION",
+    "purpose": "The consumed outer attempt is a proven pre-intent guard refusal, not evidence that a business operation ran. It need not permanently block the mission.",
+    "requirements": [
+      "Main preserves old LAUNCH_INTENT/RETURN/invocation.lock and exact hash-matched trace; never rewrite old state as PASS.",
+      "Independently review this classification and any minimal new recovery runner identity/one-shot receipt path. Do not edit or delete old runlogs to reuse attempt1, and do not silently relax the frozen runner's attempt gate.",
+      "Before an approved business continuation, recheck actual185 identity, full original freshness/durable-idle gate, no original business intent/result/stdout/stderr, and canonical absence of this exact task through the original guarded reader. No stale observer result substitutes for these current guards.",
+      "A specifically reviewed recovery controller may retain the unchanged original caller, task/INPUT and review closure, with a distinct durable one-shot recovery receipt bound to the old failure and new independent recovery decision; Main alone operates it.",
+      "Acquire the original invocation lock normally for an approved continuation; retain UNKNOWN/no automatic retry if the new attempt crosses or cannot prove its business boundary.",
+      "No Worker186, reinstall, new grant or resource, guard weakening, broad source audit, writable observer fallback or paid diagnostic call is needed."
+    ],
+    "no_actual_recovery_runner_written": true,
+    "business_retry_authorized_by_this_file": false
+  }
+}

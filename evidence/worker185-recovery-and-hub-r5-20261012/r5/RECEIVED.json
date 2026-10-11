@@ -1,0 +1,9 @@
+{
+  "received_utc": "2026-10-11T21:46:25.323Z",
+  "commit": "d3ea5e937a2ca105a0ee9ac44eb77b5d4bd0b352",
+  "carrier_sha256": "52ca516107791d9f12347cbdbc8e2935894aed766766eff14bf4ca1795da705f",
+  "manifest_sha256": "9650d94e2c0e9ac038272a765571dee40588c755ea4fec5a1f96d9ace41ccfba",
+  "files": 47,
+  "bytes": 315265,
+  "qualification": "exact_receiving_not_onsite_acceptance"
+}

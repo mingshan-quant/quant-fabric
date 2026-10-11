@@ -1,0 +1,7 @@
+{
+  "returncode": 2,
+  "signal": null,
+  "stdout": "{\"admission_issued\":false,\"arbitrary_error_text_exported\":false,\"automatic_retry\":false,\"diagnostic_schema\":\"bounded_Hub_commitment_first_failure_v2\",\"diagnostic_sources_sha256\":{\"deterministic_preengine_snapshot.py\":\"2ce7929d520c0622744bf9fae7619398bfc7b4b4e13b63167c75f731a5012623\",\"deterministic_snapshot_query.py\":\"24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5\",\"deterministic_snapshot_sandbox.py\":\"0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e\"},\"execution_eligible\":false,\"external_pending_growth_bytes\":null,\"external_pending_peak_bytes\":null,\"field_context\":null,\"first_failure_preserved\":true,\"full_external_pending_coverage\":false,\"predicate\":\"STREAM_SCAN_TIME_BOUND\",\"query_process\":null,\"schema\":\"original_Hub_D_commitment_cut_v3\",\"source_dependencies_sha256\":{\"deterministic_preengine_snapshot.py\":\"d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc\",\"deterministic_snapshot_query.py\":\"50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b\",\"deterministic_snapshot_sandbox.py\":\"0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e\"},\"stage\":\"CANONICAL_LEDGER\",\"status\":\"UNKNOWN_NO_WRITE_NO_RETRY\"}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

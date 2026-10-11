@@ -1,0 +1,42 @@
+{
+  "returncode": 0,
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport",
+  "packet_sha256": "03aec91f1e9c6f2ea92dfb68f6eff833e5468f39fbd7b7e785ad294ac84ef168",
+  "remote_code_sha256": "6116de9a04c3b2891b21971234d7f7c3551019f41ee749ee999a6e852d50b9a9",
+  "publication": false,
+  "dispatch": false,
+  "automatic_retry": false,
+  "state": "TRANSPORT_READBACK_CONFIRMED_NOT_DEPLOYMENT",
+  "full_readback_equal": true,
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stdout_bytes": 1388,
+  "stdout_sha256": "48cdf0044053948d702dcd17e98fb31ca410c41d50d89f8efb06548a07e7b36e",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/recover_dryrun185_once.py",
+      "sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+      "bytes": 13350
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/CLASSIFICATION.json",
+      "sha256": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+      "bytes": 5957
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/CLASSIFICATION_REVIEW.json",
+      "sha256": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+      "bytes": 5478
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/OLD_FAILURE_TRACE.txt",
+      "sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+      "bytes": 1532
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1/PUBLIC_ERROR_FINGERPRINTS.json",
+      "sha256": "c6fe857d15223580ea7c268568c96b4f2f6d531ce05a5ae39b2022bfbe13c890",
+      "bytes": 8047
+    }
+  ]
+}

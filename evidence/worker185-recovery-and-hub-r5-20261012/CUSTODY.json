@@ -1,0 +1,303 @@
+{
+  "schema": "Main_phase_custody_v1",
+  "created_utc": "2026-10-11T21:52:02.086Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "source_index_sha256": "f5ff38fe6bf25192295c35d3b114c204fe6b60f97e84fa7d9156821be7174c28",
+  "fixed_Cloud_Hub_R5": "d3ea5e937a2ca105a0ee9ac44eb77b5d4bd0b352",
+  "fixed_Cloud_API_R5": "b257a0e47590a98755ca35fc3ef11db9c621a36e",
+  "files": [
+    {
+      "path": "r3/MAIN_ONCE_INTENT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-quarantine-r3-20261012/MAIN_ONCE_INTENT.json",
+      "bytes": 861,
+      "sha256": "3da22bae9e5e08e25cb7489083f8e7a61c6ef2299be236d5b7af36ddadfca1bb"
+    },
+    {
+      "path": "r3/MAIN_ACTUAL_RETURN.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-quarantine-r3-20261012/MAIN_ACTUAL_RETURN.json",
+      "bytes": 1402,
+      "sha256": "4b923ff0f94fb44be29434b7c15f229bf968ec5484f45237a956202a0c91fab5"
+    },
+    {
+      "path": "r3/MAIN_PRE_RUN_ACTIVATION.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-quarantine-r3-20261012/MAIN_PRE_RUN_ACTIVATION.json",
+      "bytes": 2850,
+      "sha256": "b8aced480d13caf65af61c115f692f9cd94b633fc3c2191ab0d530653e1e29ee"
+    },
+    {
+      "path": "r4/MAIN_ONCE_INTENT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/MAIN_ONCE_INTENT.json",
+      "bytes": 979,
+      "sha256": "29cb1c1d928e42b200f0a2e60fd972238c1376f91e28b903616609b2d6cc61bd"
+    },
+    {
+      "path": "r4/MAIN_ACTUAL_RETURN.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/MAIN_ACTUAL_RETURN.json",
+      "bytes": 1389,
+      "sha256": "44f0737d45a18ca71fddae816564e017881d3788c323310c4e6b95a97196ee73"
+    },
+    {
+      "path": "r4/MAIN_PRE_RUN_ACTIVATION.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/MAIN_PRE_RUN_ACTIVATION.json",
+      "bytes": 3322,
+      "sha256": "dbb3b52e57c610feeacc66f8e14985821b97fe601f862698b8bc6493b18d9d1d"
+    },
+    {
+      "path": "r4/inspect_status_metadata.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/inspect_status_metadata.py",
+      "bytes": 4581,
+      "sha256": "bf385964e847539c1e66a1befe4df1394a3834ee33abd9ad3be384067357a268"
+    },
+    {
+      "path": "r4/STATUS_ONCE_INTENT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/STATUS_ONCE_INTENT.json",
+      "bytes": 817,
+      "sha256": "c5e403a848e54123d72166f49a747f6d48648b37a48ae60656ff4310d2ee87cf"
+    },
+    {
+      "path": "r4/STATUS_METADATA_RETURN.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/STATUS_METADATA_RETURN.json",
+      "bytes": 5928,
+      "sha256": "cb3208cc63f9611390600e5f806652f28b306e541a42c34660878b427314762d"
+    },
+    {
+      "path": "r4/ORIGINAL_RETIREMENT_CONSUMER_IDENTITIES.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-commitment-r4-20261012/ORIGINAL_RETIREMENT_CONSUMER_IDENTITIES.json",
+      "bytes": 1371,
+      "sha256": "be0559a9541a173e315ed0d5249c6e734978b9465cd1851f56be53fd3e068bc2"
+    },
+    {
+      "path": "stage/MAIN_HUB_CUT_R3_STAGE_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_HUB_CUT_R3_STAGE_READBACK.json",
+      "bytes": 2949,
+      "sha256": "e4b20876dba33e1d71fbd087b51e257ec158ce3bade61a20f508f2ffa35c013d"
+    },
+    {
+      "path": "stage/MAIN_HUB_CUT_R4_STAGE_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_HUB_CUT_R4_STAGE_READBACK.json",
+      "bytes": 2950,
+      "sha256": "cf1c937b6f2e79ebd96fc481742f4461b2d409db3aba74871e40e0359edc36a7"
+    },
+    {
+      "path": "stage/MAIN_RECOVERY_STAGE_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_RECOVERY_STAGE_READBACK.json",
+      "bytes": 2267,
+      "sha256": "5c8e1bed1be9d84e9986adb850da73e99c2d4116428c90e040f693527f13ed01"
+    },
+    {
+      "path": "stage/MAIN_RECOVERY_REVIEW_STAGE_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_RECOVERY_REVIEW_STAGE_READBACK.json",
+      "bytes": 1040,
+      "sha256": "4f4da8f9b7555427d9be203dfabba5fcad1920a6a81dbf89c636f8e5f11926dd"
+    },
+    {
+      "path": "trace/classify_fixed_tracebacks.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/traceback-classification-r1/classify_fixed_tracebacks.py",
+      "bytes": 7733,
+      "sha256": "f82ac948a447127f4549bbe1b4556d7a7e2754bd61f00b9c076d51b1988c5039"
+    },
+    {
+      "path": "trace/test_fingerprint_classifier.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/traceback-classification-r1/test_fingerprint_classifier.py",
+      "bytes": 3033,
+      "sha256": "62ac905eb42b41a311622a7fcbaa9b1f6445379e9080594aed5fcf6de3692c0c"
+    },
+    {
+      "path": "trace/TEST_RESULTS.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/traceback-classification-r1/TEST_RESULTS.json",
+      "bytes": 954,
+      "sha256": "33e8faa19bce9e716c72ec0b09c222bda06639e0a9ef65b8c2b668d88148bde0"
+    },
+    {
+      "path": "trace/RESULTS_01.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/traceback-classification-r1/RESULTS_01.json",
+      "bytes": 10483,
+      "sha256": "e105f4508460d4a2651a86928956955508f3119ea1dbc107378e4079856d14dd"
+    },
+    {
+      "path": "recovery/CLASSIFICATION.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/CLASSIFICATION.json",
+      "bytes": 5957,
+      "sha256": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120"
+    },
+    {
+      "path": "recovery/CLASSIFICATION_REVIEW.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/CLASSIFICATION_REVIEW.json",
+      "bytes": 5478,
+      "sha256": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b"
+    },
+    {
+      "path": "recovery/recover_dryrun185_once.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/recover_dryrun185_once.py",
+      "bytes": 13350,
+      "sha256": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20"
+    },
+    {
+      "path": "recovery/test_recovery185.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/test_recovery185.py",
+      "bytes": 14699,
+      "sha256": "2b0f1364e3034a10f486972d2330c7d2fbeffdfdd0eeac2bd68aa544b4cc4c26"
+    },
+    {
+      "path": "recovery/offline.sb",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/offline.sb",
+      "bytes": 504,
+      "sha256": "07812011c2c6f327b273bdff0d5fb8c1286b88704aed08d9ceab9222c027e79d"
+    },
+    {
+      "path": "recovery/PUBLIC_ERROR_FINGERPRINTS.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/PUBLIC_ERROR_FINGERPRINTS.json",
+      "bytes": 8047,
+      "sha256": "c6fe857d15223580ea7c268568c96b4f2f6d531ce05a5ae39b2022bfbe13c890"
+    },
+    {
+      "path": "recovery/MAIN_COMMAND.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_COMMAND.json",
+      "bytes": 3011,
+      "sha256": "b0d25443fd7a7a1292976098837df7e4239727db51b6f756782a24fa75ac9eb1"
+    },
+    {
+      "path": "recovery/REVIEW_CONTRACT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/REVIEW_CONTRACT.json",
+      "bytes": 2697,
+      "sha256": "43fde0b3cb8c67e8d3fc44924cc9460bd2752b0bcec966fa75a01e1b980c2ead"
+    },
+    {
+      "path": "recovery/MANIFEST.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MANIFEST.json",
+      "bytes": 3694,
+      "sha256": "f3f5e6a392df3ec03606c85aca067cd6cb40dd4ac0ea0a2866bcf1486fd2c450"
+    },
+    {
+      "path": "recovery/TEST_RESULTS_04.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/TEST_RESULTS_04.json",
+      "bytes": 3244,
+      "sha256": "8da2ff48cce98c62464156521e37cd8f395576634a61021d5afda2094f3e3514"
+    },
+    {
+      "path": "actual-recovery/MAIN_LAUNCH_INTENT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_LAUNCH_INTENT.json",
+      "bytes": 1045,
+      "sha256": "26d119a461caaf9abe66fef7ff61fddae8a10354f8baaa75fd45bbd61ccefada"
+    },
+    {
+      "path": "actual-recovery/MAIN_LAUNCH_RETURN.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_LAUNCH_RETURN.json",
+      "bytes": 166,
+      "sha256": "cac735fa241f84c71fb667c6d1009fe51390247213716433d223a6cd5c20fad2"
+    },
+    {
+      "path": "actual-recovery/MAIN_RECOVERY_ACTUAL_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_RECOVERY_ACTUAL_READBACK.json",
+      "bytes": 10068,
+      "sha256": "d751a587cb923fc02e1e3532eeca6c474ec5aca591c4a81101b45761ae9e4f18"
+    },
+    {
+      "path": "review/RECOVERY_REVIEW.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/RECOVERY_REVIEW.json",
+      "bytes": 8103,
+      "sha256": "6f0621a62cb2edd19e42f1240032936878ea24da300b4af612799c9fdaad8edd"
+    },
+    {
+      "path": "review/ACTUAL_RECOVERY_REVIEW.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/ACTUAL_RECOVERY_REVIEW.json",
+      "bytes": 6150,
+      "sha256": "85446325f8777f22508be908d862b356798d54ad55bbb1036e1f40e2e15a6103"
+    },
+    {
+      "path": "review/CHECKS.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/CHECKS.json",
+      "bytes": 2245,
+      "sha256": "905cded607d603af601331b53b8e5d5c67a4e4b233dc3314ee7c3724dbba03d3"
+    },
+    {
+      "path": "review/INGEST_FIXTURE_R2.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/INGEST_FIXTURE_R2.json",
+      "bytes": 797,
+      "sha256": "7c7dd3aa8b77d6a54d2bbc06f19abf7801cffa9a65cd0246d50e51b0e5563d99"
+    },
+    {
+      "path": "review/probe_recovery.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/probe_recovery.py",
+      "bytes": 14114,
+      "sha256": "dc11c6732cc718fe84084b79988a5e9581e1a20370bbbc4f824b07667a9e5b0f"
+    },
+    {
+      "path": "review/recheck_ingest_fixture.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/recheck_ingest_fixture.py",
+      "bytes": 595,
+      "sha256": "efcb51bf978a6deb76e0c71ee86d50407eefc017d13125c13eb20c160246e025"
+    },
+    {
+      "path": "review/offline.sb",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/preintent-observer-review-r1/recovery-controller-review-r1/offline.sb",
+      "bytes": 488,
+      "sha256": "08cd2765cdf471660346681fbbe63016ddd35ebf26913fce09c42459eae1eec2"
+    },
+    {
+      "path": "actual-ingest/MAIN_INGEST_LAUNCH_INTENT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_INGEST_LAUNCH_INTENT.json",
+      "bytes": 1096,
+      "sha256": "90f64ebef645f07f9c454d8ff2dbf286d13c65d3c07f13e665158292fdf4e535"
+    },
+    {
+      "path": "actual-ingest/MAIN_INGEST_LAUNCH_RETURN.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_INGEST_LAUNCH_RETURN.json",
+      "bytes": 166,
+      "sha256": "45adfb637729aba1feaa2df050145c3b109917f0fd8a7c6d578f2edf53a4ad96"
+    },
+    {
+      "path": "actual-ingest/MAIN_INGEST_UNUSED_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_INGEST_UNUSED_READBACK.json",
+      "bytes": 3110,
+      "sha256": "d51c91df9301b1ac75ba409299ac5c0ca4271e9ca63ecb69ff37cf4752f287c0"
+    },
+    {
+      "path": "actual-ingest/MAIN_INGEST_ACTUAL_BINDING.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/MAIN_INGEST_ACTUAL_BINDING.json",
+      "bytes": 1541,
+      "sha256": "1cac70820e7243f6d9cb459189be0497b35484f52bdb859c107f8ba596824caf"
+    },
+    {
+      "path": "actual-ingest/CANONICAL_CAPTURE_2.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/CANONICAL_CAPTURE_2.json",
+      "bytes": 18110,
+      "sha256": "55b5ff1838987a335f8b6ee354995b3466b94f85623beba465a534f66df1e2af"
+    },
+    {
+      "path": "r5/RECEIVED.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-lifecycle-r5-20261012/RECEIVED.json",
+      "bytes": 376,
+      "sha256": "2e05058c10cbc5fbd13c3604762a509ad0aa1a655c77dfb1b2a935203509a677"
+    },
+    {
+      "path": "r5/MAIN_ONCE_INTENT.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-lifecycle-r5-20261012/MAIN_ONCE_INTENT.json",
+      "bytes": 864,
+      "sha256": "bce91fe08650f5b71d53748bd2897ab0e3787fc75eaab6b3377b0bb6d5ba581f"
+    },
+    {
+      "path": "r5/MAIN_ACTUAL_RETURN.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-hub-lifecycle-r5-20261012/MAIN_ACTUAL_RETURN.json",
+      "bytes": 1421,
+      "sha256": "7ec630c23621acf0eecf68424a67be176b7369c1313a118a50909a335b72e721"
+    },
+    {
+      "path": "api-r5/RECEIVED.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-api-lifecycle-r5-20261012/RECEIVED.json",
+      "bytes": 59844,
+      "sha256": "02ce2b11b5eb7d165454a69e0774700019a4fe52f99dfe958545eaa0652b9734"
+    },
+    {
+      "path": "stage/MAIN_HUB_CUT_R5_STAGE_READBACK.json",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_HUB_CUT_R5_STAGE_READBACK.json",
+      "bytes": 2932,
+      "sha256": "30bd765a4218eb6a370b3288580f7f396e25f0a6f0dd4a62a4e0d043add6515b"
+    }
+  ],
+  "total_bytes": 248821,
+  "new_research_results": 0,
+  "fullD": false,
+  "production_API_R5": false,
+  "old_UNKNOWN_and_costs_preserved": true
+}

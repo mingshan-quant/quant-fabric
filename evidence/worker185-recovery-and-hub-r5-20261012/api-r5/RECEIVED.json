@@ -1,0 +1,508 @@
+{
+  "utc": "2026-10-11T21:51:02.300Z",
+  "commit": "b257a0e47590a98755ca35fc3ef11db9c621a36e",
+  "carrier_sha256": "3c2c0233d42688eecb5b263bf789e03ef49164a87a84060f2077dd40c37a3113",
+  "manifest_sha256": "475ddf523b9148e39d96d9c6b761ccab89b154981cd4b2ea190965e6d7a5f2a6",
+  "files": 148,
+  "bytes": 2997144,
+  "reused_files": 82,
+  "new_files": 66,
+  "base_manifest_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/manifest.json",
+  "base_manifest_sha256": "d9535e77f1ff9b447d0336b6009824420abaf91189452ef978f825be665142c3",
+  "qualification": "EXACT_RECEPTION_NOT_PRODUCTION_ACCEPTANCE",
+  "Hub_R5_failure": "STREAM_SCAN_TIME_BOUND",
+  "reused": [
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/active_root_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/active_root_contract.py",
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/artifact_rebind_template.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/artifact_rebind_template.py",
+      "bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/binance_rate_limit_guard.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/binance_rate_limit_guard.py",
+      "bytes": 58125,
+      "sha256": "003647623763590c3728090e905bd51f1b54a2463923e47bdab19d8d5a0ad497"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/blind_hypothesis_admission.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/blind_hypothesis_admission.py",
+      "bytes": 9663,
+      "sha256": "b76979fc6b6b471e455254949fa56edf396f967c176de7fcd1f6a2f02ff54281"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/canonical_delivery_registry.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/canonical_delivery_registry.py",
+      "bytes": 55178,
+      "sha256": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/canonical_research_evidence.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/canonical_research_evidence.py",
+      "bytes": 15312,
+      "sha256": "6d6b44c03e19fe447ed67a0a41fcb1d8eb6a2c293f7e5aa3a42408a94f141fac"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/capacity_guard.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/capacity_guard.py",
+      "bytes": 9351,
+      "sha256": "13c87d0c79559af8363125ad83d23b22d5432bfdb5232d555d6e14c7eb6a2103"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/deterministic_delegation_review.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-readonly-r1/source-v5/deterministic_delegation_review.py",
+      "bytes": 9355,
+      "sha256": "b0eeff2a461020f3eb56550d3f3c5c8c6983ebea3a9e840eb82c623875b02b4e"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/deterministic_hypothesis_dsl.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/deterministic_hypothesis_dsl.py",
+      "bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/deterministic_intake_sources.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/deterministic_intake_sources.py",
+      "bytes": 2640,
+      "sha256": "c815953ba872279b8b48aa8586858640623661b2e5beed351abd1c924a861afe"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/deterministic_snapshot_sandbox.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/deterministic_validator_metadata_artifact_producer.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/deterministic_validator_metadata_artifact_producer.py",
+      "bytes": 30318,
+      "sha256": "ad093a6feb2667e880228ea98f5b615f58baa84332c7dbca09b4358a19730c5b"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/development_economic_interpretation.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/development_economic_interpretation.py",
+      "bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/evidence_index_bnb_min_backtest_absorber.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/evidence_index_bnb_min_backtest_absorber.py",
+      "bytes": 55253,
+      "sha256": "e8daca45455d7000d212da2ddd8888bff6149b684e2b6796eb8aec401857815a"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/fresh_behavior_identity.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/fresh_behavior_identity.py",
+      "bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/futures_data_continuity_absorber.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/futures_data_continuity_absorber.py",
+      "bytes": 12347,
+      "sha256": "8b4ca4f4be8844cfa4448124ab9351eda47665f81d05aaa479aebe6e4840441d"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/hermes_deterministic_intake.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/hermes_deterministic_intake.py",
+      "bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/hub_canonical_accept.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/hub_canonical_accept.py",
+      "bytes": 16668,
+      "sha256": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/hypothesis_execution_gate.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/hypothesis_execution_gate.py",
+      "bytes": 31193,
+      "sha256": "76c54972f189588b8c36a427bef054ac485f26bd90e0c84499edf4f98b61eb05"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/jsonl_safe_reader.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/jsonl_safe_reader.py",
+      "bytes": 10626,
+      "sha256": "606094b64ef344a7693f2f7816345ed504c553cff6e5a717fa4188f2d606c876"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/metadata_preflight_observability_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/metadata_preflight_observability_contract.py",
+      "bytes": 4838,
+      "sha256": "8ecc3fe6a2fc5306d38d5990a2981138aa0c88e75afc20c4ed84beaa557163fa"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/native_execution_result_custody.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/native_execution_result_custody.py",
+      "bytes": 6883,
+      "sha256": "4c3ef320179caabfd2c19c18ffdbedac996e4202331344f7fbf0816199926607"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/normal_run_recovered_consumer.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/normal_run_recovered_consumer.py",
+      "bytes": 10919,
+      "sha256": "55688842bee8e2926b66387cad811d452351f0b801a2b9e4c62f5a4b5e7d26e7"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/normal_run_recovery_custody.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/normal_run_recovery_custody.py",
+      "bytes": 12691,
+      "sha256": "bb57dfd3885e195bef03c57d10193f80a67a2c0bf378b9131a083e685b101fcd"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/observer_candidate_bridge.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/observer_candidate_bridge.py",
+      "bytes": 261294,
+      "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/original_export_consumer.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/original_export_consumer.py",
+      "bytes": 13221,
+      "sha256": "77876edb1e695453e5f997a0961b5e421130325d06965f743b1c0c9bccff3c27"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/original_export_custody.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/original_export_custody.py",
+      "bytes": 11959,
+      "sha256": "4a8de1391c1859d21938dbe38a4fceaa8a0ed0d7135a04e752c76918d1bb9b14"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/paired_program_runtime.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/paired_program_runtime.py",
+      "bytes": 14807,
+      "sha256": "97e98f13ff9f9058929a474bd274b76d20051094fc53b8eacbdd21b3afc8b443"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/paired_research_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/paired_research_contract.py",
+      "bytes": 24967,
+      "sha256": "c167d6e6e02c970a4084a917afd66cb3f54ec1602f938d6aef830db1958dac90"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/private_paired_artifact.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/private_paired_artifact.py",
+      "bytes": 4893,
+      "sha256": "596996812679528b7ff477b7e841f9541994547eb355c9d664b8f529adeafd70"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/producer_attestation.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/producer_attestation.py",
+      "bytes": 10246,
+      "sha256": "c963999025039424b9528c732d062f8d15eb39f6629be5d07fdfd9694ce47567"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/profit_evidence_orchestrator.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/profit_evidence_orchestrator.py",
+      "bytes": 47342,
+      "sha256": "e2b35d31405e2b895f859aa37bce125cfe62a343c0738f809efee6ae9ed9d2e4"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_claim_reply_cache.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_claim_reply_cache.py",
+      "bytes": 4072,
+      "sha256": "507ca3007ac18bed1a71a6cc7c2c2e7e2c71332bbcfa6cdd90f445571f7549df"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_knowledge_publication/__init__.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_knowledge_publication/__init__.py",
+      "bytes": 77,
+      "sha256": "d54628fcb81435a253f1a2a7645b17e0e2c687c07dcc52f745c828fff9e6bc50"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_knowledge_publication/runtime.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_knowledge_publication/runtime.py",
+      "bytes": 1250,
+      "sha256": "570dc65a5f6454a43ebdf358abf3f1be13bce5c03e06d1809de0b21ac510d187"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_native_execution_artifact.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_native_execution_artifact.py",
+      "bytes": 13027,
+      "sha256": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_native_execution_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_native_execution_contract.py",
+      "bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_normal_run_source_recovery.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_normal_run_source_recovery.py",
+      "bytes": 15929,
+      "sha256": "935235ec103e77b612a25540101c9da2de5b1d11efe2f8657f16ffbd606f6684"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_paired_calibration.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_paired_calibration.py",
+      "bytes": 35505,
+      "sha256": "0eb8096a9294799efe720b1502db8a68d601b553aa1ba8ced7081c326e1c8a05"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/qf_research_cashflow.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_artifact_revision_producer.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_artifact_revision_producer.py",
+      "bytes": 35209,
+      "sha256": "30acc08c5be279f2b641895a839307645a9ccee4dd825687a3e3ccb1a74fe658"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_consumer_bootstrap.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_consumer_bootstrap.py",
+      "bytes": 8290,
+      "sha256": "709d92005fd941357552082598d43b1020606cfcb581a3fc20a472015afcf066"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_data_time_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_data_time_contract.py",
+      "bytes": 7832,
+      "sha256": "8c2fa849575fcb139942839fe4d5d6ceb782b4e87170e574cc45971a3a168c52"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_deterministic_grant.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-readonly-r1/source-v5/research_deterministic_grant.py",
+      "bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_feedback.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_feedback.py",
+      "bytes": 8347,
+      "sha256": "d1d0793e446e39a4e2525975e92931f65d9358473106d0ca5d7df4db7a5188de"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_finite_allocation.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_finite_allocation.py",
+      "bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_governance.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_governance.py",
+      "bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_material_reopen.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_material_reopen.py",
+      "bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_materializer.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_materializer.py",
+      "bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_operational_allocation.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_operational_allocation.py",
+      "bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_publication.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_publication.py",
+      "bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_successor07.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_development_successor07.py",
+      "bytes": 13131,
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_supply.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_development_supply.py",
+      "bytes": 68671,
+      "sha256": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_development_supply_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_identity_v7.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_identity_v7.py",
+      "bytes": 17697,
+      "sha256": "e1f310728e07b27556794e4122120622794295a0f927d70b8f96655e8c3902e8"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_lifecycle_truth.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_lifecycle_truth.py",
+      "bytes": 14299,
+      "sha256": "4a7514467a18e71f9f71f82bd849edf523eb81094df1a5632b62010ff7e401ae"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_material_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_material_contract.py",
+      "bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_material_projection.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_material_projection.py",
+      "bytes": 50324,
+      "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_program_controller.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_program_controller.py",
+      "bytes": 50155,
+      "sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_program_recovery.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_program_recovery.py",
+      "bytes": 8824,
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_program_review.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_program_review.py",
+      "bytes": 9256,
+      "sha256": "9a476034fb4d0df1dc0217d1c08252f5d4d844cf4e1d310c9db6134dbace3b32"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_abstention.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_abstention.py",
+      "bytes": 19898,
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_feasibility.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_feasibility.py",
+      "bytes": 8292,
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_guidance.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_guidance.py",
+      "bytes": 3822,
+      "sha256": "dadb3c63cacdcee41351d3d9211ab26c768790d7ece29116d53d06dc74d56615"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_interface.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_interface.py",
+      "bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_layout_derivation.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_layout_derivation.py",
+      "bytes": 3073,
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_layout_resume.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_layout_resume.py",
+      "bytes": 7808,
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_proposal_rejection.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_proposal_rejection.py",
+      "bytes": 13411,
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_run_bootstrap.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/verification/RUN-native-entry-readonly-r3/limited-r1/tmpzm1phxx_/runtime/research_run_bootstrap.py",
+      "bytes": 4605,
+      "sha256": "ddcc171f35c53513182e6dd0693204af29cafefbb32ec0b5ff6d2bd73c0fad17"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_run_profile.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/verification/RUN-native-entry-readonly-r3/limited-r1/research_run_profile.py",
+      "bytes": 12140,
+      "sha256": "3b9711c5483493811f3682f60e4b385456188aaf21ba1749461d3bd2eacf0391"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_settlement_relay.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_settlement_relay.py",
+      "bytes": 60128,
+      "sha256": "db40b2db3240dfd10f179ce8581ff7976a3b702fb42009feb36ae3b4b97eea22"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_supply_migration.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_supply_migration.py",
+      "bytes": 23752,
+      "sha256": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/research_supply_versions.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/research_supply_versions.py",
+      "bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/safe_task_ingestion.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/safe_task_ingestion.py",
+      "bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/strategy_compatibility.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/strategy_compatibility.py",
+      "bytes": 9523,
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/topology_policy.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/topology_policy.py",
+      "bytes": 1599,
+      "sha256": "bc690eb19d8c0bb264149be2386c3d267fad8750b9635c7243fcc8895b95d140"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/v7_market_opportunity_engine.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/v7_market_opportunity_engine.py",
+      "bytes": 87979,
+      "sha256": "5386647c92da7c3a5b1bff07e09ca1dc056a65dd5bd31187d87fffe161716e31"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/v81_information_gain_controller.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/v81_information_gain_controller.py",
+      "bytes": 73358,
+      "sha256": "346ff2a4302d42ee8fd7602f06a513b72bdc4fc739045da35c7193b945e4293d"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/v8_canonical_kernel.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/v8_canonical_kernel.py",
+      "bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/worker_dispatch_gate.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/worker_dispatch_gate.py",
+      "bytes": 18013,
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/worker_paired_readiness_contract.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/worker_paired_readiness_contract.py",
+      "bytes": 4656,
+      "sha256": "b3784df4ccaf684e55ce00a8b824e1a6aeef850494fdf4a53b9634043293e533"
+    },
+    {
+      "path": "11_packages/research_supply/run-source-a24672811396304178a064b2858795bb651dcc59bd39e4117d0e272c9f4bf412/runtime/worker_release_preflight_check.py",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/full-RUN-profile-r1/assembly-v5/11_packages/research_supply/run-source-c6aa3c5162db3e2b69b4f4d46560ae09ff0e0c0e610623b5bf878d3ff1f24dff/runtime/worker_release_preflight_check.py",
+      "bytes": 4528,
+      "sha256": "a683805a1e2a79561883d4bc85b132117ffae8cafaa89e96e751997ef4d52536"
+    }
+  ]
+}

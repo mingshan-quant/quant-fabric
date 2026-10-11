@@ -1,0 +1,43 @@
+{
+  "schema": "exact185_recovery_review_contract_v1",
+  "not_a_review": true,
+  "review_output_filename": "RECOVERY_REVIEW.json",
+  "required_exact": {
+    "verdict": "QUALIFIED_EXACT185_PREINTENT_DRYRUN_RECOVERY_ONCE",
+    "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+    "blocking_findings": [],
+    "phase": "dryrun",
+    "task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+    "generation": "a6cf12455c2547ca9fb3e850ae122f63",
+    "original_review_sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+    "old_return_sha256": "7687473f57a7b5a47bdd4a1f85c0ca3ffc1a2c19a5447bd36ddf7c2354d1998a",
+    "trace_sha256": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+    "classification_sha256": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+    "classification_review_sha256": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+    "recovery_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/runlogs/dryrun-recovery-1",
+    "files": {
+      "recover_dryrun185_once.py": "f2568fc1a83141b55efa7a8bcaa4981832f4e95233141b4cd0fa719b5ad2ed20",
+      "CLASSIFICATION.json": "c040be7092d88e099b5bea8be4860723d6585473a1776364a750a7ddb8e28120",
+      "CLASSIFICATION_REVIEW.json": "b78a7a34330ee94209a7a7f8393aaae80f299a89926958c1f67e54d10d0dd75b",
+      "OLD_FAILURE_TRACE.txt": "c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921",
+      "PUBLIC_ERROR_FINGERPRINTS.json": "c6fe857d15223580ea7c268568c96b4f2f6d531ce05a5ae39b2022bfbe13c890"
+    },
+    "automatic_ingest": false,
+    "automatic_retry": false,
+    "Provider_authorized": false,
+    "research_grant": false,
+    "resource_grant": false,
+    "Hermes_signature": false,
+    "worker_reinstall": false
+  },
+  "fixed_stage_directory": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/preintent-recovery-r1",
+  "original_unchanged_source_pins": {
+    "run_bounded185.py": "4ad2ebb0296b3a70d6e854c511b735be68a47d3cc345efafe8dc39c8b9644cbd",
+    "preflight185_once.py": "23eaafad4c55fca13b9457ef15eedb0e0de23d31b3d2c6f415cc1d91658ed165",
+    "reuse/d_once.py": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+    "preflight/CALLER_BINDING.json": "e60795081809b9fc5a626bc0635381f59af69e9602c381440f16d1e9aa273e74",
+    "preflight/INPUT.json": "f48500ed980e25c3128c22f5b00b05928104918df994318e4e36a3e560f6012e",
+    "preflight/ACTIVATION.json": "a31d996cb7f5af31a1f3ccccf9fec17189e2ed3cd63ef869103572a4439b77b9"
+  },
+  "tests": "TEST_RESULTS_04.json"
+}
