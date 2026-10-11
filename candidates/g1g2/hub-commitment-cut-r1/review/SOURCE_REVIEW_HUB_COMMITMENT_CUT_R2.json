@@ -1,0 +1,133 @@
+{
+  "schema": "independent_source_review_Hub_commitment_cut_r2",
+  "verdict": "LIMITED_READONLY_SOURCE_GO",
+  "must_fix": [],
+  "sources": [
+    {
+      "path": "candidate/runtime/qf_d_hub_commitment_cut_v1.py",
+      "size_bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a"
+    },
+    {
+      "path": "candidate/runtime/collect_D_Hub_commitment_cut_r1.py",
+      "size_bytes": 6557,
+      "sha256": "5269cfe287104b962ecada4b37266a5bea4921af3a1298d166ec73a9921d2b6b"
+    },
+    {
+      "path": "verification/test_hub_commitment_cut_r1.py",
+      "size_bytes": 4803,
+      "sha256": "4367bf7b67dcd2a4f9c0a6b979cb8021fe82daac212a81640b0138b02352d035"
+    }
+  ],
+  "exact_dependency_sources": [
+    {
+      "path": "verification/d-first-adopt-paged-streams-source-snapshot-r2/candidate/runtime/deterministic_preengine_snapshot.py",
+      "size_bytes": 7626,
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc"
+    },
+    {
+      "path": "verification/d-first-adopt-paged-streams-source-snapshot-r2/candidate/runtime/deterministic_snapshot_query.py",
+      "size_bytes": 3809,
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b"
+    },
+    {
+      "path": "verification/d-first-adopt-paged-streams-source-snapshot-r2/candidate/runtime/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+    }
+  ],
+  "source_unchanged_after_review": true,
+  "resolved": [
+    {
+      "id": "CE_D_HUB_CUT_RETAINED_UNKNOWN_01",
+      "finding": "Every selected row with absent or non-exact-integer request bounds now remains unknown, including explicitly retained terminal rows. Nonselected historical terminal rows remain excluded."
+    },
+    {
+      "id": "CE_D_HUB_CUT_FINAL_HEARTBEAT_01",
+      "finding": "check_node rechecks exact generation/source and heartbeat90 after all snapshot/source reads, complete payload metadata and compact encoding. Original89-to93 wall-clock CE now refuses."
+    },
+    {
+      "id": "CE_D_HUB_CUT_STDOUT_BOUND_01",
+      "finding": "collect returns compact bytes after complete metadata plus one LF fits1MiB; main writes those exact bytes plus LF without repeated JSON serialization. Post-encoding clock rejects delayed completion."
+    }
+  ],
+  "independent_execution": {
+    "results": {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r1/r2/RESULTS.json",
+      "size_bytes": 561,
+      "sha256": "a9433604d21537654ba71c7add9dba4ccf82eb3fc49bcf4d5996185bf00712fb"
+    },
+    "runner": {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r1/r2/run.py",
+      "size_bytes": 9033,
+      "sha256": "2195b5f939da83f725eb3bb04e4c4895c18399a6a468d8b6a234168cfb430809"
+    },
+    "log": {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r1/r2/unittest.txt",
+      "size_bytes": 1218,
+      "sha256": "6e37b99a1685cdaf073c6f0c8eb0471418c5af33418d8334eaf061fb609208b0"
+    },
+    "unique_cases": 8,
+    "passed": 8,
+    "failures": 0,
+    "errors": 0,
+    "blocked_effects": 0,
+    "classification": "4 affected original cases +4 new output/metadata-cap/postencoding-time/safe-UNKNOWN controls. Not author15 rerun; old output CE statement updated for bytes interface; original failing probe retained.",
+    "fixture": "Actual reviewed leaf, full collect body and successful main body. Pinned original reader bytes compiled, reader exec seam supplies explicit task/node facts; original lock uses real scratch SH flock. Wall/monotonic clock fixtures and BytesIO output. No actual reader query/SQLite/Hub/native child executed."
+  },
+  "source_findings": [
+    {
+      "function": "qf_d_hub_commitment_cut_v1.project",
+      "purpose": "Finite potential-node nonterminal plus explicit retained evidence; prior generations remain included; raw params never emitted; full externalP and global fence remain absent."
+    },
+    {
+      "function": "collect_D_Hub_commitment_cut_r1.collect",
+      "purpose": "Same-directory exact cut SHA and three fixed installed reader SHA; stable bounded regular file identities; original task-claim SH|NB spans two snapshots and final return. Original reader additionally uses project SH|NB and pending=False from readonly seccomp child. Missing legacy ledger/source/native state refuses."
+    },
+    {
+      "function": "collect_D_Hub_commitment_cut_r1.main",
+      "purpose": "Finite known predicate UNKNOWN envelope on collection error; successful output has exactly one LF and no reserialization."
+    }
+  ],
+  "limitations": [
+    "Actual Main installed RUN sources, lock/source ownership and native SQLite pending protocol were not independently executed or authenticated here. This report approves the reviewed source delta only.",
+    "Original task_snapshot returns latest task state from both append ledgers; this is not complete per-input history, local CP reservations, other owner queues, all externalP/index or all-writer census.",
+    "Retained records must be supplied from actual guarded local source authority by the caller; arbitrary retained-task IDs and source hashes alone confer no authority or budget clearance.",
+    "No charge/refund, canonical write, new lock/ledger, grant, claim, admission or eligibility is issued. FullD, all11/RAM/physical future writer coverage, native/Windows and deployment qualifications remain false or unknown.",
+    "sampling_finished_at denotes source-read completion; checked_at denotes the original observation. Final guards bound return by monotonic10s, observation-age5s and heartbeat90, after encoding. Synchronous I/O is checked after completion, not forcibly interrupted.",
+    "Final return does not prove bytes delivered: unlocking/stream output can fail or block after sampling. A partial/failed/stale output is not successful evidence; receiver must recheck timestamp/identity at use. No stdout-delivery or hard interrupt guarantee.",
+    "Source pins protect declared file inputs under existing protection assumptions; arbitrary trusted interpreter/stdlib memory mutation is outside this narrow review."
+  ],
+  "preserved_history": [
+    {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r1/SOURCE_REVIEW_R1_RETURN.json",
+      "size_bytes": 2419,
+      "sha256": "5debfb8f0367f81f520a3b051407b1037d87d3f9b9a63dd77820c8eb081578f0"
+    },
+    {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r1/RESULTS.json",
+      "size_bytes": 435,
+      "sha256": "9c7abc5eb1859c5d75a8a3ca43bbe2d6bf4a6b96d2aeabd0333e0d21751b20a8"
+    },
+    {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r1/stdout-bound-ce-r1/RESULTS.json",
+      "size_bytes": 435,
+      "sha256": "c3ac219d7d8232017f587a7f8bcca59eaa68ef420d5624c58f95bce5b8573be1"
+    }
+  ],
+  "activity": {
+    "engineering_model_activity": "NOT_ZERO",
+    "usage": "UNKNOWN",
+    "fee": "UNKNOWN",
+    "requested_reviewer_model": "gpt-6.1-sol",
+    "requested_reasoning": "high",
+    "actual_backend_authenticated": false,
+    "validator_network": 0,
+    "Provider": 0,
+    "DB": 0,
+    "actual_child": 0,
+    "production": 0,
+    "actual_Hub": false,
+    "Windows": false
+  }
+}

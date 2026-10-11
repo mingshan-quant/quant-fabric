@@ -1,0 +1,38 @@
+{
+  "schema": "actual_native_object_guard_decomposition_source_v1",
+  "files": [
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98"
+    },
+    {
+      "path": "inputs/worker174-d/runtime/qf_d_native_pages.py",
+      "size_bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c"
+    },
+    {
+      "path": "inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+      "size_bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    },
+    {
+      "path": "inputs/worker174-d/runtime/qf_d_storage/consumer.py",
+      "size_bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9"
+    },
+    {
+      "path": "candidate/worker/qf_d_project_allocation.py",
+      "size_bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1"
+    }
+  ],
+  "source_count": 6,
+  "whole_modules_not_imported_or_qualified": true,
+  "extraction": "Compile unchanged named AST function/class bodies. Only declared bottom native transport fixtures."
+}

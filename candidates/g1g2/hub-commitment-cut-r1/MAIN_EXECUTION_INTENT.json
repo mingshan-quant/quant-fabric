@@ -1,0 +1,18 @@
+{
+  "observed_utc": "2026-10-11T18:27:30.290Z",
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/D-Hub-commitment-cut-r1/runtime/collect_D_Hub_commitment_cut_r1.py",
+    "--worker-generation",
+    "0c15271dce8f4956b667ffbe1c45e46c",
+    "--worker-source-sha256",
+    "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b"
+  ],
+  "source_manifest_sha256": "f9fc661ef5b23da1db9c6c515a50159c0b03086e29fbe8cb5d3890d560b692d7",
+  "retained_task_ids": [],
+  "reason_no_retained": "No actual local storage obligation source was supplied for a terminal task. This does not release historical obligations or prove complete external P.",
+  "write_policy": "collector source read only; stdout captured on Main",
+  "attempt": 1,
+  "automatic_retry": false
+}

@@ -1,0 +1,16 @@
+{
+  "tests_run": 1,
+  "passed": 1,
+  "failures": 0,
+  "errors": 0,
+  "blocked": [],
+  "network": 0,
+  "Provider": 0,
+  "DB": 0,
+  "actual_child": 0,
+  "Windows": false,
+  "production": 0,
+  "actual_source_AST": true,
+  "fixture": "Selected unchanged actual function/class/branch AST bodies; bottom DLL/open/enumeration/volume fixtures; parent _run raises an explicit native failure while actual first-error and insertion bodies execute. Application modules not imported; no native ABI/child/complete parent run qualification.",
+  "matrix_rows": 72
+}

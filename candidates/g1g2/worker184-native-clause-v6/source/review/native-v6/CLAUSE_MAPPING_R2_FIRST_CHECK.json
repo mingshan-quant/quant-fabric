@@ -1,0 +1,6 @@
+{
+  "stage": "metadata-only verification",
+  "classification": "Reviewer expectation error, not source/contract CE.",
+  "error": "Initial assertion expected only native_provider to change; actual valid versioned schema also gains_r2. Original inline tool failure preserved; no original review/runtime altered.",
+  "source_mutation": false
+}

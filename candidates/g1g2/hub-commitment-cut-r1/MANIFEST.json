@@ -1,0 +1,90 @@
+[
+  {
+    "path": "metadata/AUTHOR_RESULTS.json",
+    "size_bytes": 542,
+    "sha256": "452c1f0b65d4fa698bff217d5e8cd3de1f34448aedf7dd7ce72bdaaf6a968458",
+    "git_blob_sha1": "8783f1262d6754e700c924cc2c1cd71f030eb6a2",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "metadata/MAIN_READ_DEFINITION.json",
+    "size_bytes": 2338,
+    "sha256": "158d9c0e0de6a28e3256b2f96cf6d7dae81dfdadf2ace54a27cb22b7a6653199",
+    "git_blob_sha1": "c778fc1a36804d79400604efa31b14bee8cca13a",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "review/RESULTS.json",
+    "size_bytes": 561,
+    "sha256": "a9433604d21537654ba71c7add9dba4ccf82eb3fc49bcf4d5996185bf00712fb",
+    "git_blob_sha1": "95ce4c1ed85a0b6a5cfd6b94c4a3e8b19333af89",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "review/SOURCE_REVIEW_HUB_COMMITMENT_CUT_R2.json",
+    "size_bytes": 7166,
+    "sha256": "636a0f638c2ecdb61ea88d6f05bb09d03a63e78fff0bbc67f0408b8d475866d3",
+    "git_blob_sha1": "5fd69901dfcab8b3215453de3c9022f7aa5265c7",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "review/SOURCE_REVIEW_HUB_COMMITMENT_CUT_R2.md",
+    "size_bytes": 1780,
+    "sha256": "155e7aed3e9f0ebc0e8f89de6a2df6a1abc535a983a338848f49864b1151e387",
+    "git_blob_sha1": "b852dc0775f7a3acee1a791b72a2edb7eb3db5d7",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "review/SOURCE_SNAPSHOT.json",
+    "size_bytes": 583,
+    "sha256": "a78b6c5aea332e9ce21256ba4248a7814850e69f14d2c40d6709767a452eb996",
+    "git_blob_sha1": "6954f4071e89c7eb2eb64e4f5566beecb46ed9d4",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "review/run.py",
+    "size_bytes": 9033,
+    "sha256": "2195b5f939da83f725eb3bb04e4c4895c18399a6a468d8b6a234168cfb430809",
+    "git_blob_sha1": "b6b2df1c03b36faf658e47c8fbb2b5027d8562af",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "review/unittest.txt",
+    "size_bytes": 1218,
+    "sha256": "6e37b99a1685cdaf073c6f0c8eb0471418c5af33418d8334eaf061fb609208b0",
+    "git_blob_sha1": "f40ddfeb443ba97525305a016bab0634e32fa1ca",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "runtime/collect_D_Hub_commitment_cut_r1.py",
+    "size_bytes": 6557,
+    "sha256": "5269cfe287104b962ecada4b37266a5bea4921af3a1298d166ec73a9921d2b6b",
+    "git_blob_sha1": "f3891150c0fa5180a5c369f80b6ca22d6f11b6cc",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+    "size_bytes": 6305,
+    "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+    "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  },
+  {
+    "path": "verification/test_hub_commitment_cut_r1.py",
+    "size_bytes": 4803,
+    "sha256": "4367bf7b67dcd2a4f9c0a6b979cb8021fe82daac212a81640b0138b02352d035",
+    "git_blob_sha1": "58200e1a0eac686e7e3f7ba8d028516194f5cc38",
+    "role": "FULL_FIXED_NEW",
+    "action": "FULL"
+  }
+]

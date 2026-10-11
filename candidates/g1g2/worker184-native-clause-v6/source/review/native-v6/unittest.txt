@@ -1,0 +1,24 @@
+test_actual_directory_chain_original_raw_info_and_cleanup_boundary (__main__.Independent.test_actual_directory_chain_original_raw_info_and_cleanup_boundary) ... ok
+test_actual_parent_first_error_no_retry_and_worker_bounded_projection (__main__.Independent.test_actual_parent_first_error_no_retry_and_worker_bounded_projection) ... FAIL
+test_complete_native_class_ast_only_guard_changed_and_stream_exact (__main__.Independent.test_complete_native_class_ast_only_guard_changed_and_stream_exact) ... ok
+test_exact_prior_expression_over_native_abi_domain (__main__.Independent.test_exact_prior_expression_over_native_abi_domain) ... ok
+test_finite_child_envelope_never_formats_private_error (__main__.Independent.test_finite_child_envelope_never_formats_private_error) ... ok
+test_shape_strict_types_and_precedence_finite_no_raw_values (__main__.Independent.test_shape_strict_types_and_precedence_finite_no_raw_values) ... ok
+test_versioned_imports_selector_contract_enums_pins_consistent (__main__.Independent.test_versioned_imports_selector_contract_enums_pins_consistent) ... ok
+
+======================================================================
+FAIL: test_actual_parent_first_error_no_retry_and_worker_bounded_projection (__main__.Independent.test_actual_parent_first_error_no_retry_and_worker_bounded_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-native-object-clause-v6-readonly-r1/run.py", line 289, in test_actual_parent_first_error_no_retry_and_worker_bounded_projection
+    self.assertEqual(result['details']['D_preflight_failure']['predicate'],'UNAVAILABLE');self.assertIsNone(result['details']['D_preflight_failure']['native_child'])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'UNMAPPED' != 'UNAVAILABLE'
+- UNMAPPED
++ UNAVAILABLE
+
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.054s
+
+FAILED (failures=1)

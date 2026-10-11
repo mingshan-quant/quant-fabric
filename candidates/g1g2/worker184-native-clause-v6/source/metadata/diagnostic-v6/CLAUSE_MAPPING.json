@@ -1,0 +1,78 @@
+{
+  "schema": "native_object_complete_clause_mapping_v6",
+  "native_source_sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+  "actual183_clause": "UNOBSERVED",
+  "root_ordinal": 10,
+  "root_ordinal_base": 0,
+  "original_predicate": "not reparse and not delete_pending and (directory or links==1) and type(allocated_bytes) is int and allocated_bytes>=0",
+  "original_valid_native_field_acceptance_equivalent": true,
+  "preserved_order": [
+    "reparse",
+    "delete_pending",
+    "directory_or_single_link",
+    "allocation_type",
+    "allocation_nonnegative"
+  ],
+  "new_conditions": [
+    {
+      "field": "reparse",
+      "codes": [
+        "native_object_DIRECTORY_reparse_FORBIDDEN",
+        "native_object_NON_DIRECTORY_reparse_FORBIDDEN"
+      ]
+    },
+    {
+      "field": "delete_pending",
+      "codes": [
+        "native_object_DIRECTORY_delete_pending_FORBIDDEN",
+        "native_object_NON_DIRECTORY_delete_pending_FORBIDDEN"
+      ]
+    },
+    {
+      "field": "links for NON_DIRECTORY only",
+      "codes": [
+        "native_object_NON_DIRECTORY_links_ZERO_UNQUALIFIED",
+        "native_object_NON_DIRECTORY_links_MULTIPLE_FORBIDDEN"
+      ],
+      "negative_is_unknown": "native_object_NON_DIRECTORY_links_negative_UNKNOWN",
+      "directory_exemption_retained": true,
+      "alias_proven": false
+    },
+    {
+      "field": "allocated_bytes strict int excludes bool",
+      "codes": [
+        "native_object_DIRECTORY_allocation_type_UNKNOWN",
+        "native_object_NON_DIRECTORY_allocation_type_UNKNOWN"
+      ]
+    },
+    {
+      "field": "allocated_bytes >=0",
+      "codes": [
+        "native_object_DIRECTORY_allocation_negative_UNKNOWN",
+        "native_object_NON_DIRECTORY_allocation_negative_UNKNOWN"
+      ]
+    }
+  ],
+  "shape_unknowns": [
+    "native_object_info_shape_UNKNOWN",
+    "native_object_required_field_MISSING",
+    "native_object_directory_type_UNKNOWN",
+    "native_object_reparse_type_UNKNOWN",
+    "native_object_delete_pending_type_UNKNOWN",
+    "native_object_NON_DIRECTORY_links_type_UNKNOWN",
+    "native_object_NON_DIRECTORY_links_negative_UNKNOWN"
+  ],
+  "native_provider": "Original WindowsHandles.raw_info emits bool native flags/int DWORD links/int signed allocation. Original info() rejects delete_pending and cross-volume before these child guards. compressed/sparse original AllocationSize branch retained. Only DLL results in offline tests are doubled.",
+  "no_new_authority": {
+    "unsupported_shape_accepted": false,
+    "scope_expanded": false,
+    "new_path_whitelist": false,
+    "raw_info_exported": false,
+    "all_roots_complete_claimed": false,
+    "admission_issued": false,
+    "automatic_retry": false
+  },
+  "first_error": "Original first condition and exception preserved. Multiple subsequent false conditions do not replace it. Shapes not provided by original native producer refuse before clause checks.",
+  "author_result": "verification/d-native-object-clause-v6-author-r1/RESULTS.json",
+  "independent_actual_body_probe": "metadata/D-native-object-allocation-decomposition-r1/INDEX.json"
+}

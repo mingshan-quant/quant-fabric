@@ -1,0 +1,50 @@
+{
+  "namespace": "deterministic-d-native-object-clause-v6-r1",
+  "compression": "xz",
+  "base_manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "manifest_bytes": 56020,
+  "manifest_sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+  "files": 176,
+  "payload_bytes": 1606220,
+  "full_files": 46,
+  "reuse_files": 130,
+  "xz_bytes": 49924,
+  "xz_sha256": "37b29aba45876ccca2d96ae3769530547fa89edd977e3d06be2ab3ee5ffaf5c5",
+  "raw_bytes": 448027,
+  "raw_sha256": "48f45e671659179264b52c9989bca0eca42ae4255971b5803eced437ab95a02d",
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "730826f4271a4390565f400fe2685a08e00420595e6b63d6bbc748d203b0e1b0"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "0dc8bc8a50a57f7aff24ba551455b01df5264d2dd6806a02b01188bc2d79c0d0"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "7a02fb186048062ddbfa47a4e29c395f96a4c03b96316135491d8b7628c59155"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "9a0bda5a1b56c8b3b3195521895070b4e346d2793696fe4169bc919cb4708a37"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "e2e1f169fc7746999b0c699d1d28946a283211d7f8a655d5283cbcb57130a3e1"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 6568,
+      "sha256": "3c61cd6f1fd23a579ef2b7bdb47832d9cd5c4486d0fd404d79cc53f2bf52537e"
+    }
+  ],
+  "source_review_sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+  "metadata_supplement_sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d",
+  "scope": "Source-only clause diagnostics; actual183 cause UNKNOWN. No native execution/deployment/fullD/admission/grant/retry; preserve shared180 and actual183 methods."
+}

@@ -1,0 +1,47 @@
+{
+  "observed_utc": "2026-10-11T18:26:52.610531+00:00",
+  "python": "3.11.15 (main, Jul 23 2026, 14:43:45) [Clang 22.1.3 ]",
+  "executable": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+  "physical_python": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+  "machine": "x86_64",
+  "pins": [
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/deterministic_preengine_snapshot.py",
+      "bytes": 7626,
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+      "uid": 0,
+      "mode": "0o600",
+      "nlink": 1,
+      "physical": true,
+      "match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/deterministic_snapshot_query.py",
+      "bytes": 3809,
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+      "uid": 0,
+      "mode": "0o600",
+      "nlink": 1,
+      "physical": true,
+      "match": true
+    },
+    {
+      "path": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "uid": 0,
+      "mode": "0o600",
+      "nlink": 1,
+      "physical": true,
+      "match": true
+    }
+  ],
+  "lock": {
+    "path": "/opt/quant-fabric/14_ledgers/task_claim.lock",
+    "bytes": 0,
+    "uid": 0,
+    "mode": "0o644",
+    "nlink": 1,
+    "physical": true
+  }
+}

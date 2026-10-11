@@ -1,5 +1,14 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 02:42增量：v6实收，Hub当前承诺读取暴露有源不兼容
+
+- [v6完整源码接收](../candidates/g1g2/worker184-native-clause-v6/README.md)：176件1606220B，manifest `9e5c6563...`逐件核SHA/大小/Git内容身份；仓库用精确重建索引复用相同原件，新增唯一内容34件190827B。它细分183原复合拒绝，不放宽接受域；Worker184组包、运输及组合独核在途，尚未发布。
+- [Hub承诺读取实际原件](../candidates/g1g2/hub-commitment-cut-r1/README.md)：三份安装源码核同，原CPython3.11.15单次执行返回UNKNOWN/exit2，未换解释器或原样重试。02:34只读stat另证任务账本57428236B超过原整文件16777216B上限；这证明后续读取不兼容，但不冒认已定位最早异常。原Cloud已接收并在原写面修有限错误路由及有界完整折叠，未知预留仍为null。
+- 183实际失败7493及独核已在[Google01](https://drive.google.com/file/d/1Mx579jNzHYqZc0VvNMcvYZyykLGlhBPR/view)全文核同：43618B/`17887850...`；Hub相同内容和Obsidian摘要已读回。PR4评论6112140911已发布并读回，不代表Dots已消费。该包不覆盖随后v6及Hub读取器新件。
+- 新研究grant尚未成立，新经济结果0，Windows正式Freqtrade2026.8、2026.9候选，旧HELD/消耗保留。Main唯一现场写入；Cloud保留Hub/fullD/typed源码，Ohm组包、Nietzsche运输、Popper独核，当前无需Owner补材料。
+
+以下为对应历史时点记录；不将源码接收、失败链接受或健康心跳当研究资格。
+
 ## 2026-10-12 02:14增量：183已真实回传新失败，原Cloud已接修
 
 - [183实际执行链](../candidates/g1g2/worker183-directory-stream-v5/actual-diagnostic183/README.md)：7490登记、7492领取、7493回传FAILED，claim到结果11.883170秒；同Worker183/generation，producer和lease fence匹配。登记外层连接返回超时只对账原unit，未重复提交。

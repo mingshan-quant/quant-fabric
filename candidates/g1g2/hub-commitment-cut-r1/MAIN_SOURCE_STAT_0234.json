@@ -1,0 +1,90 @@
+{
+  "observed_utc": "2026-10-11T18:34:27.780199+00:00",
+  "stat_only": true,
+  "rows": [
+    {
+      "path": "02_tasks/tasks.jsonl",
+      "bytes": 16034275,
+      "mtime_ns": 1783903203740149200,
+      "inode": 658243,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/tasks.jsonl",
+      "bytes": 57428236,
+      "mtime_ns": 1791742025503193300,
+      "inode": 658205,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/latest_node_state.json",
+      "bytes": 16549,
+      "mtime_ns": 1791743632423385900,
+      "inode": 708510,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/nodes.jsonl",
+      "bytes": 3748684,
+      "mtime_ns": 1791741094065364000,
+      "inode": 690070,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/heartbeats.jsonl",
+      "bytes": 1413457771,
+      "mtime_ns": 1791743632419385900,
+      "inode": 695709,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/task_claim.lock",
+      "bytes": 0,
+      "mtime_ns": 1785267753156602600,
+      "inode": 682495,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/v8_canonical_core.project.lock",
+      "bytes": 0,
+      "mtime_ns": 1787204660293377800,
+      "inode": 680999,
+      "links": 1,
+      "mode": "0o100644",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/v8_canonical_core.sqlite3",
+      "bytes": 446033920,
+      "mtime_ns": 1791742025508193500,
+      "inode": 673138,
+      "links": 1,
+      "mode": "0o100600",
+      "physical": true
+    },
+    {
+      "path": "14_ledgers/v8_canonical_core.sqlite3-wal",
+      "status": "MISSING"
+    },
+    {
+      "path": "14_ledgers/v8_canonical_core.sqlite3-shm",
+      "status": "MISSING"
+    },
+    {
+      "path": "14_ledgers/v8_canonical_core.sqlite3-journal",
+      "status": "MISSING"
+    }
+  ]
+}

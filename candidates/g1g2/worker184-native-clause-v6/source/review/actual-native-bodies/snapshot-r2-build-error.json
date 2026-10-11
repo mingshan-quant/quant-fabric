@@ -1,0 +1,6 @@
+{
+  "tests": 0,
+  "error": 1,
+  "classification": "PROBE_SNAPSHOT_SELECTOR_ERROR",
+  "detail": "Snapshot builder matched /r6/ instead of d_claimed_shared_preserving_r6/; frozen old b891 source was copied then expected ba984 rejected. No runtime/test case executed. Partial snapshot-r2 retained; new snapshot-r3 corrects selector."
+}

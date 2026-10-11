@@ -1,0 +1,29 @@
+{
+  "namespace": "deterministic-D-Hub-commitment-cut-r1",
+  "compression": "xz",
+  "base_manifest_sha256": null,
+  "manifest_bytes": 3070,
+  "manifest_sha256": "f9fc661ef5b23da1db9c6c515a50159c0b03086e29fbe8cb5d3890d560b692d7",
+  "files": 11,
+  "payload_bytes": 40886,
+  "full_files": 11,
+  "reuse_files": 0,
+  "xz_bytes": 12620,
+  "xz_sha256": "589533dc0bf46cf5d5bd581b43747b0edf8ec770621dff18401310cefc1b080a",
+  "raw_bytes": 46719,
+  "raw_sha256": "536bed78c43cf62bf96d802a13f87111a67515ef941bf45087773273135e7c8a",
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "8880dca782807d9c2099cfd0eb9c227f09570b87c9840e725db537325c161424"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 4828,
+      "sha256": "2637d3f152f6edd13b391cb41b3cb5128820855034741ce1cd0820f848a8d079"
+    }
+  ],
+  "source_qualification_sha256": "636a0f638c2ecdb61ea88d6f05bb09d03a63e78fff0bbc67f0408b8d475866d3",
+  "scope": "Main-only bounded canonical local-01 and explicitly retained task read. Not complete externalP, all-writer fence, old-charge release, fullD, admission or dispatch. Source-only qualification; real Hub read not performed here."
+}

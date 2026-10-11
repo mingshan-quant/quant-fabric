@@ -1,0 +1,104 @@
+{
+  "files": [
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "size_bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_readonly_diagnostic_v6.py",
+      "size_bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "size_bytes": 6389,
+      "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120"
+    },
+    {
+      "path": "metadata/d-native-object-clause-v6-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "size_bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12"
+    },
+    {
+      "path": "metadata/d-native-object-clause-v6-r1/INSTALL_DELTA.json",
+      "size_bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b"
+    },
+    {
+      "path": "metadata/D-native-object-allocation-decomposition-r1/INDEX.json",
+      "size_bytes": 2033,
+      "sha256": "c1fbda554da1b4d83626fa4021e4ca68a42bc5db11a7bbdf5ca9276e13da2ec8"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "size_bytes": 18888,
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_project_readonly_diagnostic_v5.py",
+      "size_bytes": 23149,
+      "sha256": "41d19c3d444e8d8c4dad892e29fdb7ebea4580406fc41bdd2535b74bc4b50095"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "size_bytes": 6389,
+      "sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6"
+    },
+    {
+      "path": "inputs/worker174-d/runtime/qf_d_native_pages.py",
+      "size_bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c"
+    },
+    {
+      "path": "inputs/worker174-d/runtime/qf_d_storage/consumer.py",
+      "size_bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9"
+    },
+    {
+      "path": "inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+      "size_bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    },
+    {
+      "path": "candidate/worker/qf_d_project_allocation.py",
+      "size_bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1"
+    },
+    {
+      "path": "verification/d-claimed-shared-preserving-source-snapshot-r3/install/qf_d_readonly_bootstrap.py",
+      "size_bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658"
+    },
+    {
+      "path": "metadata/D-native-object-allocation-decomposition-r1/run-r3.py",
+      "size_bytes": 14086,
+      "sha256": "9ccbbcb29deb08c1202e7d2d5a19ef61a4ba1a05b8f64b28e0220bccaa1bf601"
+    },
+    {
+      "path": "metadata/D-native-object-allocation-decomposition-r1/RESULTS-r3.json",
+      "size_bytes": 435,
+      "sha256": "6d5f6cb0375ac3faf31cb6fdbbf0e3598978da2c41990775c35f64c4a9e4dfd3"
+    },
+    {
+      "path": "verification/d-native-object-clause-v6-author-r1/run.py",
+      "size_bytes": 6136,
+      "sha256": "f38602971b00b71d67ddb6792b341d033364f2c9245e7dff20c15b13ba0baf48"
+    },
+    {
+      "path": "verification/d-native-object-clause-v6-author-r1/RESULTS.json",
+      "size_bytes": 439,
+      "sha256": "dbc205780f95f2c888c77a0496ab05879de064df479272a3167f592121569620"
+    }
+  ]
+}

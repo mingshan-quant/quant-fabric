@@ -1,0 +1,14 @@
+test_directory_original_link_exemption_and_zero_current_allocation (__main__.Cases.test_directory_original_link_exemption_and_zero_current_allocation) ... ok
+test_first_guard_preserved_not_later_derived_alias (__main__.Cases.test_first_guard_preserved_not_later_derived_alias) ... ok
+test_missing_required_original_field_still_refuses (__main__.Cases.test_missing_required_original_field_still_refuses) ... ok
+test_native_field_unknown_types_are_finite_refusals (__main__.Cases.test_native_field_unknown_types_are_finite_refusals) ... ok
+test_non_directory_links_zero_or_two_refused_neither_proven_alias (__main__.Cases.test_non_directory_links_zero_or_two_refused_neither_proven_alias) ... ok
+test_private_text_not_new_fixed_code (__main__.Cases.test_private_text_not_new_fixed_code) ... ok
+test_same_acceptance_over_all_five_clause_combinations (__main__.Cases.test_same_acceptance_over_all_five_clause_combinations) ... ok
+test_ten_specific_first_clause_codes_and_original_wire (__main__.Cases.test_ten_specific_first_clause_codes_and_original_wire) ... ok
+test_three_new_runtime_imports_and_insert_selector_match (__main__.Cases.test_three_new_runtime_imports_and_insert_selector_match) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.054s
+
+OK

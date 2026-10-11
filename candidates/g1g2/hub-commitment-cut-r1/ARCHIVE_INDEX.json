@@ -1,0 +1,126 @@
+{
+  "observed_utc": "2026-10-11T18:41:36.045Z",
+  "scope": "Original bounded current-commitment collector, actual UNKNOWN first execution and source stat counterexample; no DB or ledger contents, no grant.",
+  "rows": [
+    {
+      "path": "ACTUAL_STDOUT.json",
+      "bytes": 383,
+      "sha256": "988a86a7f4e0c77a3d829a1f8ae6a0caf10c269cc6867801b796d684798e5a1a"
+    },
+    {
+      "path": "FREEZE_RECEIPT.json",
+      "bytes": 1171,
+      "sha256": "7d1294114b7634fff4f7ad93da5c4c219409dc59ec19d69d8fb03303a46d1fa0"
+    },
+    {
+      "path": "MAIN_ACTUAL_NODE_BINDING.json",
+      "bytes": 3671,
+      "sha256": "779a0b4893040c3209448962fbb8f8b6404d6724445309e7f9e97f523770b800"
+    },
+    {
+      "path": "MAIN_EXECUTION_INTENT.json",
+      "bytes": 881,
+      "sha256": "73bb5c166d5a11ea0c811cba01aefeb74193bcc6d109bb8019f7b81976de33cc"
+    },
+    {
+      "path": "MAIN_EXECUTION_RETURN.json",
+      "bytes": 1443,
+      "sha256": "22874a1567fbd8316075a23764172c7cdbf949451d983b65696d53431571b478"
+    },
+    {
+      "path": "MAIN_INSTALLED_PREFLIGHT.json",
+      "bytes": 1728,
+      "sha256": "04e9dc3b0e5bf7d8e7ca0739cafeacfc74444e0620d14f7e2b2e9d59f164183d"
+    },
+    {
+      "path": "MAIN_RECEPTION.json",
+      "bytes": 676,
+      "sha256": "b4b8d699bfa18b758e040ec651b41dc30d836d6ec55e76a95199272fb1f91771"
+    },
+    {
+      "path": "MAIN_SOURCE_STAT_0234.json",
+      "bytes": 2081,
+      "sha256": "754297d34ca362f13508b611149cfe6fa2b51299448e73712fa87839b5aaa1bf"
+    },
+    {
+      "path": "MAIN_STAGE_READBACK.json",
+      "bytes": 2334,
+      "sha256": "d6db4076d1d88009c360bcc2bab6d23c34224c324fb5b7a0db1381df401a5879"
+    },
+    {
+      "path": "MANIFEST.json",
+      "bytes": 3070,
+      "sha256": "f9fc661ef5b23da1db9c6c515a50159c0b03086e29fbe8cb5d3890d560b692d7"
+    },
+    {
+      "path": "metadata/AUTHOR_RESULTS.json",
+      "bytes": 542,
+      "sha256": "452c1f0b65d4fa698bff217d5e8cd3de1f34448aedf7dd7ce72bdaaf6a968458"
+    },
+    {
+      "path": "metadata/MAIN_READ_DEFINITION.json",
+      "bytes": 2338,
+      "sha256": "158d9c0e0de6a28e3256b2f96cf6d7dae81dfdadf2ace54a27cb22b7a6653199"
+    },
+    {
+      "path": "review/RESULTS.json",
+      "bytes": 561,
+      "sha256": "a9433604d21537654ba71c7add9dba4ccf82eb3fc49bcf4d5996185bf00712fb"
+    },
+    {
+      "path": "review/SOURCE_REVIEW_HUB_COMMITMENT_CUT_R2.json",
+      "bytes": 7166,
+      "sha256": "636a0f638c2ecdb61ea88d6f05bb09d03a63e78fff0bbc67f0408b8d475866d3"
+    },
+    {
+      "path": "review/SOURCE_REVIEW_HUB_COMMITMENT_CUT_R2.md",
+      "bytes": 1780,
+      "sha256": "155e7aed3e9f0ebc0e8f89de6a2df6a1abc535a983a338848f49864b1151e387"
+    },
+    {
+      "path": "review/SOURCE_SNAPSHOT.json",
+      "bytes": 583,
+      "sha256": "a78b6c5aea332e9ce21256ba4248a7814850e69f14d2c40d6709767a452eb996"
+    },
+    {
+      "path": "review/run.py",
+      "bytes": 9033,
+      "sha256": "2195b5f939da83f725eb3bb04e4c4895c18399a6a468d8b6a234168cfb430809"
+    },
+    {
+      "path": "review/unittest.txt",
+      "bytes": 1218,
+      "sha256": "6e37b99a1685cdaf073c6f0c8eb0471418c5af33418d8334eaf061fb609208b0"
+    },
+    {
+      "path": "runtime/collect_D_Hub_commitment_cut_r1.py",
+      "bytes": 6557,
+      "sha256": "5269cfe287104b962ecada4b37266a5bea4921af3a1298d166ec73a9921d2b6b"
+    },
+    {
+      "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+      "bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a"
+    },
+    {
+      "path": "verification/test_hub_commitment_cut_r1.py",
+      "bytes": 4803,
+      "sha256": "4367bf7b67dcd2a4f9c0a6b979cb8021fe82daac212a81640b0138b02352d035"
+    },
+    {
+      "path": "installed-source-readback/deterministic_preengine_snapshot.py",
+      "bytes": 7626,
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc"
+    },
+    {
+      "path": "installed-source-readback/deterministic_snapshot_query.py",
+      "bytes": 3809,
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b"
+    },
+    {
+      "path": "installed-source-readback/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+    }
+  ]
+}

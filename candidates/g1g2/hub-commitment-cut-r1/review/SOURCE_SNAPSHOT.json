@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "path": "candidate/runtime/qf_d_hub_commitment_cut_v1.py",
+      "size_bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a"
+    },
+    {
+      "path": "candidate/runtime/collect_D_Hub_commitment_cut_r1.py",
+      "size_bytes": 6557,
+      "sha256": "5269cfe287104b962ecada4b37266a5bea4921af3a1298d166ec73a9921d2b6b"
+    },
+    {
+      "path": "verification/test_hub_commitment_cut_r1.py",
+      "size_bytes": 4803,
+      "sha256": "4367bf7b67dcd2a4f9c0a6b979cb8021fe82daac212a81640b0138b02352d035"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "versioned_native_object_clause_delta_v6",
+  "base_manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "corrected_v5_caller_contract_sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+  "new_members": [
+    {
+      "source": "runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "install_path": "qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "size_bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9"
+    },
+    {
+      "source": "runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "install_path": "qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98"
+    },
+    {
+      "source": "runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "install_path": "qf_d_project_readonly_diagnostic_v6.py",
+      "size_bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a"
+    }
+  ],
+  "insertion": {
+    "source": "runtime/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+    "install_path": "qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+    "size_bytes": 6389,
+    "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120"
+  },
+  "preserve": "Actual183 methods/parent/lifecycle, all old selectors and immutable members, shared180 health/process/cost/core. Insert exact v6 branch before retained v5; no whole Worker overlay.",
+  "shared_modules_replaced": [],
+  "new_subject_identities": "Main composition outputs, not old183 identities",
+  "dispatch_authorized": false,
+  "admission_issued": false,
+  "engine_started": false
+}

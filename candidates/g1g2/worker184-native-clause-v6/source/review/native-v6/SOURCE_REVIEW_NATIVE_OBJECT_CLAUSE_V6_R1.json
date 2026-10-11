@@ -1,0 +1,193 @@
+{
+  "schema": "independent_native_object_clause_v6_source_review_r1",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "source_scope": "Fixed v6 object-conjunction decomposition and caller/diagnostic contract only; no complete Worker/native package or execution qualification.",
+  "sources": [
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "size_bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_readonly_diagnostic_v6.py",
+      "size_bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r6/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "size_bytes": 6389,
+      "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120"
+    }
+  ],
+  "contract": {
+    "path": "metadata/d-native-object-clause-v6-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "size_bytes": 18784,
+    "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12"
+  },
+  "install_delta": {
+    "path": "metadata/d-native-object-clause-v6-r1/INSTALL_DELTA.json",
+    "size_bytes": 1722,
+    "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b"
+  },
+  "corrected_v5_contract": {
+    "path": "verification/d-native-directory-eof-v5-caller-contract-source-snapshot-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "size_bytes": 16549,
+    "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6"
+  },
+  "all_read_source_identities": {
+    "path": "metadata/D-native-object-clause-v6-readonly-r1/original-fixed/MANIFEST.json",
+    "size_bytes": 4273,
+    "sha256": "f1de3056f538ed3c5ca0d481811451693a5781fe6d1d15c637c3c2579a8b30be"
+  },
+  "source_unchanged_after_review": true,
+  "findings": [
+    {
+      "function": "qf_d_project_native_pages_diagnostic_v6.object_allocation_guard",
+      "conclusion": "Same accept/refuse conjunction on actual native bool flags, nonnegative DWORD links and strict int allocation. Directory link counts remain exempt; non-directory links0 unqualified and >1 forbidden; reparse/deletion/type/negative guards remain. 7 additional shape codes reject non-native malformed values; equivalence is not claimed for arbitrary malformed dictionaries previously accepted by Python truthiness."
+    },
+    {
+      "function": "Native.directory",
+      "conclusion": "Complete class AST is identical after substituting the one new guard call with its exact old require expression. Existing file-ID V2 check precedes it. Own directory allocation, child directory pagination, held-handle rechecks and close paths remain unchanged."
+    },
+    {
+      "function": "directory_stream_query",
+      "conclusion": "AST byte-source unchanged from v5: fixed65536 buffer, immediate last-error capture, only failed native query error38 accepted as documented EOF; first/final same-held-handle equality and own allocation preserved. No Windows behavior inferred."
+    },
+    {
+      "function": "safe_child_failure/NativePages.call/native_failure_projection",
+      "conclusion": "Only static17 additional native tokens plus versioned sealed attribute; same seven-field child/process schema, bounded output, source/operation/stage/class match and source recheck retained. Unknown text never formatted or emitted."
+    },
+    {
+      "function": "unadopted_preflight_v6/readonly_diagnostic_v6/insertion_v6",
+      "conclusion": "Each full AST matches corresponding v5 after exact version-name normalization. Original custody/lease,8pages×bounded rounds/shared75s,full11,source/CP/final90s and occupied first-error semantics remain. Actual original insertion branch denies a child-source mismatch to finite fallback."
+    },
+    {
+      "function": "DIAGNOSTIC_CONTRACT_FINAL/INSTALL_DELTA",
+      "conclusion": "Three runtime identities, insert hash, caller selector, observer mode-source pin, native/parent enums and fields match actual fixed sources. v5 corrected caller17722 is the retained origin. Install adds3 versioned runtime files plus method insertion, preserves old selectors/shared180; no whole Worker overlay."
+    }
+  ],
+  "independent_tests": {
+    "unique_cases": 7,
+    "passed_current": 7,
+    "initial": {
+      "tests": 7,
+      "passed": 6,
+      "failures": 1,
+      "errors": 0,
+      "result": {
+        "path": "metadata/D-native-object-clause-v6-readonly-r1/RESULTS.json",
+        "size_bytes": 550,
+        "sha256": "d943a99394e12499fdc3b015ac7f51a29ece0a9fb162b2ef5d7ec8348a584d8e"
+      }
+    },
+    "targeted_fixture_forward": {
+      "tests": 1,
+      "passed": 1,
+      "failures": 0,
+      "errors": 0,
+      "result": {
+        "path": "metadata/D-native-object-clause-v6-readonly-r1/fixture-forward-r2/RESULTS.json",
+        "size_bytes": 550,
+        "sha256": "8fc3df982001a1f362f01b1cc50386fc4e1ac1516febcdc01dedd835b46d1ca7"
+      }
+    },
+    "initial_failure_classification": "Fixture replaced NativePageFailure.receipt top-level child after actual FailureReceipt had captured its shallow copy. The original captured child remained valid and correctly stayed UNMAPPED, not fallback UNAVAILABLE. New runner mutates the actual captured wire under test; only this case was re-run. Original failing script/result preserved; no candidate change.",
+    "runner": {
+      "path": "metadata/D-native-object-clause-v6-readonly-r1/run.py",
+      "size_bytes": 18468,
+      "sha256": "fa7763567d7cfd1ff54b81f9f5a1533bb5a718e5fd3a33f7c7a6f11f4ffb6528"
+    },
+    "corrected_runner": {
+      "path": "metadata/D-native-object-clause-v6-readonly-r1/fixture-forward-r2/run.py",
+      "size_bytes": 18565,
+      "sha256": "a8be5a99bc1a18ffc582d57d74f4a1a19fd07efaaa4407e40d3a201c692c2480"
+    },
+    "log": {
+      "path": "metadata/D-native-object-clause-v6-readonly-r1/unittest.txt",
+      "size_bytes": 2063,
+      "sha256": "7fe9afdaa1151749dd1bf1f061bdeb8a56111524ce09c5ba9fb1fc7758ea489b"
+    },
+    "corrected_log": {
+      "path": "metadata/D-native-object-clause-v6-readonly-r1/fixture-forward-r2/unittest.txt",
+      "size_bytes": 267,
+      "sha256": "e15951c0436b8fda6f4842bb0fc58eec53560dd29cd4c7fe9cb97e93e861f4f3"
+    },
+    "matrix_rows": 72,
+    "actual_body_scope": "Exact AST-selected guard/class/directory_stream_query, original Native.chain, WindowsHandles.query/raw_info/info/verify_unchanged/close, no-secret matcher, parent FailureReceipt/run/failure_projection and original insertion branch.",
+    "fixtures": "Bottom DLL/open/enumeration/volume and parent _run exception facts explicitly doubled. Native ABI/process/real Worker imports/full preflight not executed. Diagnostics malformed wire controls are validation tests, not a trusted-interpreter attack requirement."
+  },
+  "author_evidence_only": [
+    {
+      "path": "verification/d-native-object-clause-v6-author-r1/RESULTS.json",
+      "size_bytes": 439,
+      "sha256": "dbc205780f95f2c888c77a0496ab05879de064df479272a3167f592121569620"
+    },
+    {
+      "path": "metadata/D-native-object-allocation-decomposition-r1/INDEX.json",
+      "size_bytes": 2033,
+      "sha256": "c1fbda554da1b4d83626fa4021e4ca68a42bc5db11a7bbdf5ca9276e13da2ec8"
+    },
+    {
+      "path": "metadata/D-native-object-allocation-decomposition-r1/RESULTS-r3.json",
+      "size_bytes": 435,
+      "sha256": "6d5f6cb0375ac3faf31cb6fdbbf0e3598978da2c41990775c35f64c4a9e4dfd3"
+    }
+  ],
+  "qualification": {
+    "actual_Windows": false,
+    "actual_native_child": false,
+    "actual183_condition": "UNOBSERVED",
+    "actual183_failures_retained": [
+      7490,
+      7492,
+      7493
+    ],
+    "root_ordinal": 10,
+    "root_ordinal_base": 0,
+    "other_roots_complete_proven": false,
+    "new_task_or_dispatch_authorized": false,
+    "admission_issued": false,
+    "fullD": false,
+    "actual_final_Main_package": false,
+    "original183_reported_identities_not_new_subject": true,
+    "shared180_replaced": false
+  },
+  "shared_180_expected_identity_sources": [
+    {
+      "path": "verification/d-claimed-shared-preserving-source-snapshot-r3/install/qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f"
+    },
+    {
+      "path": "verification/d-claimed-shared-preserving-source-snapshot-r3/install/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    }
+  ],
+  "remaining_boundaries": [
+    "Source diagnostics cannot identify the actual failed183 subcondition retroactively. Root ordinal10 is a request-scope index, not an object name/kind or proof other roots completed.",
+    "Main must compose exact versioned runtime/selector/method insertion into actual current release, recalculate package/manifest/Worker source identity and read it back; old183 reported identities are only preimages.",
+    "Actual guarded Windows child/Job/source/installation and full11/RAM/P/index/physical writer coverage remain unqualified. Existing UNKNOWN values/old charges are not cleared or reset.",
+    "Directory flag NON_DIRECTORY is not proof of an ordinary file; zero/multiple links are refusal conditions, not an observed alias. Type-shape diagnostics do not justify loosening allocation.",
+    "Declared source/code-used-call checks are not OS sandbox or protection against arbitrary trusted interpreter memory changes."
+  ],
+  "activity": {
+    "engineering_models": "NOT_ZERO",
+    "usage": "UNKNOWN",
+    "fee": "UNKNOWN",
+    "requested_reviewer_model": "gpt-6.1-sol/high",
+    "actual_backend_authenticated": false,
+    "validator_network": 0,
+    "Provider": 0,
+    "DB": 0,
+    "actual_child": 0,
+    "production": 0,
+    "blocked_effects": 0
+  }
+}

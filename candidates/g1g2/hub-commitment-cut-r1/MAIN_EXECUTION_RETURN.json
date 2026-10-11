@@ -1,0 +1,9 @@
+{
+  "error": {
+    "message": "Command failed: ssh -o BatchMode=yes -o ConnectionAttempts=1 -o ConnectTimeout=10 -p 443 cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python' '-B' '/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/D-Hub-commitment-cut-r1/runtime/collect_D_Hub_commitment_cut_r1.py' '--worker-generation' '0c15271dce8f4956b667ffbe1c45e46c' '--worker-source-sha256' '3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b'\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n",
+    "code": 2,
+    "killed": false
+  },
+  "stdout": "{\"schema\": \"original_Hub_D_commitment_cut_v1\", \"status\": \"UNKNOWN_NO_WRITE_NO_RETRY\", \"predicate\": \"ORIGINAL_READER_OR_NATIVE_SOURCE_UNPROVEN\", \"external_pending_growth_bytes\": null, \"external_pending_peak_bytes\": null, \"full_external_pending_coverage\": false, \"arbitrary_error_text_exported\": false, \"admission_issued\": false, \"execution_eligible\": false, \"automatic_retry\": false}\n",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+}

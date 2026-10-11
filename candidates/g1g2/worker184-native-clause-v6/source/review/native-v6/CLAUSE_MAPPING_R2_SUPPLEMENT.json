@@ -1,0 +1,50 @@
+{
+  "schema": "native_object_clause_mapping_metadata_supplement_r2",
+  "verdict": "LIMITED_METADATA_SOURCE_AGREEMENT",
+  "must_fix": [],
+  "mapping": {
+    "path": "metadata/d-native-object-clause-v6-r1/CLAUSE_MAPPING_R2.json",
+    "size_bytes": 3149,
+    "sha256": "6b25a147b2efb7e455028edd8b91ef3a1a4591c183141613b66c665c5329a694"
+  },
+  "changed_fields": [
+    "native_provider",
+    "schema"
+  ],
+  "actual_statement": "Original WindowsHandles.raw_info emits bool native flags/int DWORD links/int signed allocation. Original info() rejects delete_pending and cross-volume before these child guards. Original attrs&0xa00 selects Compression.Size; otherwise Standard.AllocationSize. That selection is retained. Only DLL results in offline tests are doubled.",
+  "actual_original_source": {
+    "path": "inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+    "size_bytes": 21963,
+    "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+    "function": "WindowsHandles.raw_info"
+  },
+  "prior_mapping_preserved": {
+    "path": "metadata/d-native-object-clause-v6-r1/CLAUSE_MAPPING.json",
+    "size_bytes": 3095,
+    "sha256": "42d07c6dbe1bdff7d7c48c59d57b98e0358d719d93bfa03ccee5f528cd4a321b"
+  },
+  "formal_review_unchanged": {
+    "path": "metadata/D-native-object-clause-v6-readonly-r1/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+    "size_bytes": 10174,
+    "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81"
+  },
+  "checks": "Exact metadata bytes/hash; only native_provider wording and versioned schema differ. Original raw_info Compression.Size versus Standard.AllocationSize branch agrees; all17 codes and remaining fields unchanged.",
+  "reviewer_initial_error": {
+    "path": "metadata/D-native-object-clause-v6-readonly-r1/CLAUSE_MAPPING_R2_FIRST_CHECK.json",
+    "size_bytes": 341,
+    "sha256": "2d3de30148d09f5fdc436047c32fc5b6a6f99165075d0473bd7c48f9e75993a4"
+  },
+  "tests_re_run": 0,
+  "runtime_re_reviewed": false,
+  "qualification": "No actual183 cause, native/Windows/fullD/deployment or dispatch qualification added.",
+  "activity": {
+    "engineering_models": "NOT_ZERO",
+    "usage": "UNKNOWN",
+    "fee": "UNKNOWN",
+    "validator_network": 0,
+    "Provider": 0,
+    "DB": 0,
+    "actual_child": 0,
+    "production": 0
+  }
+}

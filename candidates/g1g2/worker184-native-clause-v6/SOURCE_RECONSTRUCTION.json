@@ -1,0 +1,1768 @@
+{
+  "schema": "exact_source_repository_reconstruction_v1",
+  "source_manifest_sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+  "all_count": 176,
+  "all_bytes": 1606220,
+  "entries": [
+    {
+      "path": "SOURCE_SNAPSHOT_MANIFEST.json",
+      "size_bytes": 20026,
+      "sha256": "54b1f373dcf6beb071d3556598acf7cea8d69f336999f7738541d3cb5fea8a31",
+      "git_blob_sha1": "f339623eaa5d8e9f1fffcec396945270b4ae4b7f",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/SOURCE_SNAPSHOT_MANIFEST.json",
+      "repository_reused": true
+    },
+    {
+      "path": "V5_SOURCE_SNAPSHOT_MANIFEST.json",
+      "size_bytes": 31704,
+      "sha256": "7aedad9a79b4ec8e0f83c39ceaa1e44644309d5029fd7e3526988265f19893ef",
+      "git_blob_sha1": "dd5eba95e97d2487aead56f60b8e610d5e434b61",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/V5_SOURCE_SNAPSHOT_MANIFEST.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/RECEPTION.json",
+      "size_bytes": 824,
+      "sha256": "79a04f48ea8f212d1c947e2a0236bd4ae9a8a972b5c6d290e715bc3607bd1c79",
+      "git_blob_sha1": "4d4ca2f894a863bb1d0de59d723e170522159709",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/RECEPTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/REPRO_RESULTS.b64",
+      "size_bytes": 4529,
+      "sha256": "21797cc4a92ea40740b66468445da95413aa419f280fe9db62eefb66e90187bb",
+      "git_blob_sha1": "2906ac9d986734ce06e98dc95beb53bd574c83d4",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/REPRO_RESULTS.b64",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/REPRO_RESULTS.json",
+      "size_bytes": 3394,
+      "sha256": "3edf4a1349850536105f7de6d3fca501df32f9332d39ee311e67501b0ab59d07",
+      "git_blob_sha1": "27fbb9f02694ea0c064b27ae22a8604a2dd3e8fe",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/REPRO_RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/CONTINUATION_NOTE.json",
+      "size_bytes": 164,
+      "sha256": "650dcb3ee3d20a97c1f7fc060e082674c6c486411cf0999b8efe0884e9103348",
+      "git_blob_sha1": "0bf0b0e9a3bc70605599f7259c871fd2cb3e275a",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/CONTINUATION_NOTE.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/RESULTS.json",
+      "size_bytes": 417,
+      "sha256": "82f80a8bb3909d28371756528c05bee291eefb91cb9d497d6403314ea49e78d6",
+      "git_blob_sha1": "0b514026425a8a52d62f1e79ae4d2888a9954f12",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/run.py",
+      "size_bytes": 6735,
+      "sha256": "d785025f6e4c8ed1f08705069e8ba3cb6ad20458760a342fda32b9981f01546b",
+      "git_blob_sha1": "4b455799f77f4ce8f66dde8bcf61fae0686be87b",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/unittest.txt",
+      "size_bytes": 1056,
+      "sha256": "1ef3a91cd999c6b81932874bc2950e72a29d843515e6f521f91da0df50821f7b",
+      "git_blob_sha1": "b9fecd5af670b66aec67052d80b1afdcdd6e6a65",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.first-fixture-error.json",
+      "size_bytes": 417,
+      "sha256": "62db0f833392e48373fe49add6c926fbbb91bd8872b6e5cc3d411c4daf275389",
+      "git_blob_sha1": "8a4d8c9cdd5cf2dd63a9ca82910b4e351ba1b02a",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.first-fixture-error.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.json",
+      "size_bytes": 417,
+      "sha256": "fc18334d1782e21d14138407f086fad3a95f235b799e0a1194fa0f20d517ef03",
+      "git_blob_sha1": "38c8e14d9d1f8170ce40f3a051d264727b786742",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/run.py",
+      "size_bytes": 7083,
+      "sha256": "8de5482ad60db397605be30f377e69ef1e9581bac6c5b56d2c4f6d20ee647974",
+      "git_blob_sha1": "2266ed68e977b7343623e87db2789e5912e1d4f3",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.first-fixture-error.txt",
+      "size_bytes": 2377,
+      "sha256": "9daee38680096d9e264e45b18ae9c15b268051ad70d03b06cfb43f5380ff3d3e",
+      "git_blob_sha1": "77116a231a7998ea88a39f88f905eef81a85ff50",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.first-fixture-error.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.txt",
+      "size_bytes": 237,
+      "sha256": "c5e034a3bb0cc6154e0a2268f797ea065ffca3746b0501e8712ce9321c463b10",
+      "git_blob_sha1": "a52aaf51b5fe59bf892291a6f319369c271ab454",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/RESULTS.json",
+      "size_bytes": 619,
+      "sha256": "11e6f63d6c763043f155aa83e1d65fddc32bae43c0a11ac777bb7971cec64417",
+      "git_blob_sha1": "1d784a4458365d614aaa9927fb272be12fddeab4",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/run.py",
+      "size_bytes": 7367,
+      "sha256": "9d9fe771461a753cca6093e729239954a06a43c7eab40eecf73b62e06926c576",
+      "git_blob_sha1": "620a7e046ca5dbfd11d2922b5721b29a47e4f227",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/unittest.txt",
+      "size_bytes": 980,
+      "sha256": "7fce687eaefd8a3b4d25cf292efaab9ff5f23533c935a1b1e6ec59eb8de8ed54",
+      "git_blob_sha1": "2abbeeaa3dc3c66cfeeeb91c95b3e8a3146e6e70",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/author-r4/unittest.txt",
+      "size_bytes": 1590,
+      "sha256": "94da2bfeb00aa44979aa59ea355ccb9a548f39b9cb4d754777cee7aff52b8ff5",
+      "git_blob_sha1": "ac041cadc7c6856bd5aaebbd8a96375e2c516a75",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/author-r4/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/RESULTS.json",
+      "size_bytes": 348,
+      "sha256": "76a85e9a4e2a7f5497dd936aea6f0e749a344241ac8d57a2cce3c3c4fa9d7b46",
+      "git_blob_sha1": "c1144ca06f94a0bd6020ca97f06bd6221a463cd2",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/run.py",
+      "size_bytes": 6785,
+      "sha256": "f62a81292e6b27b66f529365d72b4ea8ee42aca7a51230c27a4d2b3791402448",
+      "git_blob_sha1": "b54cd9f6a4b7de01827ad49e127575ff7addbba9",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/unittest.txt",
+      "size_bytes": 1371,
+      "sha256": "f08e45a20e34e72e2bb6387b39ef734f7c4ba09908f12dc6f6ec004a57c83184",
+      "git_blob_sha1": "4005e8063845949f4420d85b9aff9daa15ae6528",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "diagnostic-evidence/worker-entry-test.py",
+      "size_bytes": 8390,
+      "sha256": "1f14332e2c3bc3a10044b39c3573293ad932c3e8cbc50c28475f785db367a79f",
+      "git_blob_sha1": "82087fdc1c714a4af924fa64370b949f32da6b33",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/worker-entry-test.py",
+      "repository_reused": true
+    },
+    {
+      "path": "evidence/candidate/tests/test_D_ft2026_8_absence_preflight.py",
+      "size_bytes": 7788,
+      "sha256": "4d0d2283bc975d84c08bf9bc470670d60a2657779cd7d25ad8449dabc94c30b4",
+      "git_blob_sha1": "0993f9943c3dd7ec1fd829fd6b2c55b7c72adc82",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/evidence/candidate/tests/test_D_ft2026_8_absence_preflight.py",
+      "repository_reused": true
+    },
+    {
+      "path": "evidence/candidate/tests/test_engine_consumer_pin_composition.py",
+      "size_bytes": 20219,
+      "sha256": "b8c19e7b31a8a0ad2c51f0780e43fca5822528bbd91f2674c8fe2834fa044a2b",
+      "git_blob_sha1": "6c18d8fe9e7196a812e484a458fe5486d1300a9a",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/evidence/candidate/tests/test_engine_consumer_pin_composition.py",
+      "repository_reused": true
+    },
+    {
+      "path": "evidence/metadata/engine-consumer-pin-r2/qf_freqtrade_core_maintenance.before.py",
+      "size_bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "git_blob_sha1": "96b67309d6c7789e098079aa9176e8ee50fe6bb9",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker181-preflight-20261011/counterexample/consumers/qf_freqtrade_core_maintenance.py",
+      "repository_reused": true
+    },
+    {
+      "path": "evidence/metadata/engine-consumer-pin-r2/qf_freqtrade_cost_consumer.before.py",
+      "size_bytes": 42458,
+      "sha256": "4e106106e0dadeb6eb484751f1e220a346945df13ebd61bc9d236d8e7d7bc89b",
+      "git_blob_sha1": "9989603fb0a552bfdda3be3806cf31587271845c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/evidence/metadata/engine-consumer-pin-r2/qf_freqtrade_cost_consumer.before.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/D_readonly_binding.local-01.json",
+      "size_bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589",
+      "git_blob_sha1": "e53a378d5e318a4aa9e142592960cd8359720649",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker164-native-D-20261009/runtime/D_readonly_binding.local-01.json",
+      "repository_reused": true
+    },
+    {
+      "path": "install/d_drive_storage_policy.readonly.json",
+      "size_bytes": 2552,
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+      "git_blob_sha1": "08e6937cb0145c8b969af43563a60cfb8ad91ead",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker164-native-D-20261009/runtime/d_drive_storage_policy.readonly.json",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_current_job_unavailable_v1.py",
+      "size_bytes": 1639,
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248",
+      "git_blob_sha1": "fd13141794d93a4a5c812e389078957bfc2a7295",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_current_job_unavailable_v1.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_day_charge.py",
+      "size_bytes": 22339,
+      "sha256": "fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8",
+      "git_blob_sha1": "9844b68d3d966814908f28bd18b6c7b6e9035795",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_day_charge.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "size_bytes": 13876,
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971",
+      "git_blob_sha1": "3bab9c9cb1ec36468f3c37ee3410e123bf12ec7f",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_native_pages.py",
+      "size_bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+      "git_blob_sha1": "36f5ce8ebb344090a52da958231dcb67955bb451",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_native_pages.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_owned_file_producer.py",
+      "size_bytes": 12722,
+      "sha256": "2f93558f662028f2eabe23bbe9b025bad98b71bea639a6b266f778a6dc26ffa1",
+      "git_blob_sha1": "a6ab1c825f46df91233e28784ade295779b7b983",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_owned_file_producer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_paged_sampling.py",
+      "size_bytes": 14884,
+      "sha256": "2c5d4fc1e311d41006a1cd70420c361d54d9e6a5937e1540be01bba9e4d01a30",
+      "git_blob_sha1": "cb2b3094c9a4b1c7f61503574fb9626778f71703",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_paged_sampling.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_process_observation.py",
+      "size_bytes": 5514,
+      "sha256": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0",
+      "git_blob_sha1": "6a7b85fdaa81300b08631ba0bc2cd8664f41db5d",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker164-native-D-20261009/runtime/qf_d_process_observation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_project_allocation.py",
+      "size_bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+      "git_blob_sha1": "1e48b044c70773e3de76c95ee683f377cac41954",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_allocation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_project_native_pages_absence.py",
+      "size_bytes": 6045,
+      "sha256": "c63c3f4f9653775bbdf47550d3fa062785e755c866ca71dc6a6dbdef9145c7cb",
+      "git_blob_sha1": "6ba19c92bc5e87ec6b5add5cc0c9b4843eb80bb0",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_native_pages_absence.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_project_observer.py",
+      "size_bytes": 8830,
+      "sha256": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+      "git_blob_sha1": "8bc6d476e83401cdb4d188857b700a200cda6a88",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_observer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_project_readonly_absence.py",
+      "size_bytes": 23119,
+      "sha256": "28950ec72e594a4670c847ea1521603eea7ad1bd97e0b2ebe3412404224338d3",
+      "git_blob_sha1": "570246c66e38d2aba35046bc462d61f7ea416fca",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_readonly_absence.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_readonly_bootstrap.py",
+      "size_bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658",
+      "git_blob_sha1": "f26f78bd5bb2fd0f750c2709daea71073b35419c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_readonly_bootstrap.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_resource_producer.py",
+      "size_bytes": 11300,
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c",
+      "git_blob_sha1": "3ceb25b3195d1c8017c51a141474609c22d10f7c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_resource_producer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_scope_extension.py",
+      "size_bytes": 5852,
+      "sha256": "d51237229e89180dd7b25132e799393fb84f46bfa6d55bd2e94df80ae949ed69",
+      "git_blob_sha1": "00c5091819c22e3c01c4c8f5a12e307520788e10",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_scope_extension.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_storage/__init__.py",
+      "size_bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8",
+      "git_blob_sha1": "49af9ea825c2d9e57acce3eabbac43fb8b629732",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/__init__.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_storage/checkpoint.py",
+      "size_bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000",
+      "git_blob_sha1": "b672f3bdba88500518854bbebb63b067d730cc09",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/checkpoint.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_storage/consumer.py",
+      "size_bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+      "git_blob_sha1": "91d9add272d3c379fd6a21aeffba41af252a1413",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker165-timezone-native-20261009/candidate/runtime/qf_d_storage/consumer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_storage/sampler.py",
+      "size_bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "git_blob_sha1": "81cef43896ad177bb40ee2a2662b08e255d14f04",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_storage/shanghai_zone.py",
+      "size_bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866",
+      "git_blob_sha1": "91e7c1dc2ff8aecf11da26a13ceb301167659c79",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/shanghai_zone.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_d_storage/storage_v2.py",
+      "size_bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789",
+      "git_blob_sha1": "74a911a6b991bb1deacbd0ac52289faab33f3fb7",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/storage_v2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_deterministic_preengine.py",
+      "size_bytes": 10611,
+      "sha256": "5cd3b517e87d36e9d2fc7b6d5b7f2a9b44b26062bb38defbe057a363079a3429",
+      "git_blob_sha1": "1bb16f5e99a9dea80162865a6d706c8e2566c9ca",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_deterministic_preengine.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "git_blob_sha1": "453fab84899f1d166089f4def66b82a83bb5bd4d",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker181-preflight-20261011/counterexample/helpers180/qf_freqtrade_candidate_health.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_candidate_observation.py",
+      "size_bytes": 22088,
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "git_blob_sha1": "c0c4edda208668143cebcdfe7b57297f44e026eb",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "runtime/worker/qf_freqtrade_candidate_observation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_runtime_binding.py",
+      "size_bytes": 17830,
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "git_blob_sha1": "ef4428dc54d05c398b9d46b0d553121513610503",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "runtime/worker/qf_freqtrade_runtime_binding.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_staged_upgrade.py",
+      "size_bytes": 55603,
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "git_blob_sha1": "3f6e7d1b18b0144fb123417c2680cc204e0deb2c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "runtime/worker/qf_freqtrade_staged_upgrade.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "git_blob_sha1": "752fc26355bfac22d248c0084780040fee662a5f",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_process_scope.py",
+      "repository_reused": true
+    },
+    {
+      "path": "install/qf_worker_lifecycle.py",
+      "size_bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "git_blob_sha1": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "runtime/worker/qf_worker_lifecycle.py",
+      "repository_reused": true
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "size_bytes": 6389,
+      "sha256": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6",
+      "git_blob_sha1": "0d413313c11ed9a4a90128d28799b58c90e3587b",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "repository_reused": true
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "size_bytes": 6389,
+      "sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6",
+      "git_blob_sha1": "4bd7dd330094e3346e0c1e2cc589470997aa0452",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "main-original/RECEPTION.json",
+      "size_bytes": 869,
+      "sha256": "3f15d0ab81bdf1b25d42c4d486b7a1757077ac4ee47e315b4e313b525438a9a0",
+      "git_blob_sha1": "cf737e8d6bf12a566c06290bd5a4b4209bed045d",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/main-original/RECEPTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "main-original/REPRO_RESULTS.json",
+      "size_bytes": 3394,
+      "sha256": "3edf4a1349850536105f7de6d3fca501df32f9332d39ee311e67501b0ab59d07",
+      "git_blob_sha1": "27fbb9f02694ea0c064b27ae22a8604a2dd3e8fe",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/REPRO_RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "main-original/RETURN_TO_MAIN.md",
+      "size_bytes": 9321,
+      "sha256": "aefd7caec42e0c3512dc7bef210d8a41579aaf1d56b16bc9afa822a46f94c2ed",
+      "git_blob_sha1": "75338e643eee6a158701aa98f311652df331c170",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/RETURN_TO_MAIN.md",
+      "repository_reused": true
+    },
+    {
+      "path": "main-original/reproduce.py",
+      "size_bytes": 13347,
+      "sha256": "c75b8c2b8776d411a1dfd46c376310081aa5ffcdd39e0a205dff80c2bb8f6c72",
+      "git_blob_sha1": "6ec07d404d660f05c3390ba3420325e68f5f228c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/reproduce.py",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/ADOPTION_AND_REMAINING.json",
+      "size_bytes": 2653,
+      "sha256": "8f995936252fa12b51637a61e40ca17943d0299163f05e4a6f563a7723f9ecec",
+      "git_blob_sha1": "e80b66b816104de9684f1abdd7a9d20bad848b6c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/ADOPTION_AND_REMAINING.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/EXECUTE_TASK_INSERT_BRANCH.py",
+      "size_bytes": 552,
+      "sha256": "922dd133a1b5c010762315eb0de80c04ee45c447b8f12e645ca3d22b83a69979",
+      "git_blob_sha1": "f33cf0cfd9c604642bd876fb8ed7cd049e9c1596",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/EXECUTE_TASK_INSERT_BRANCH.py",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/FIXED_CONFIG.json",
+      "size_bytes": 2516,
+      "sha256": "e1afcc9292a4e53c51a4f5e8dfd37174a5247bf18b8c7f21879cff4fdf7c0ac9",
+      "git_blob_sha1": "11aa40274b9e51a0faabc32c5f072bbc95bbed93",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/FIXED_CONFIG.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/INSTALL_CLOSURE.json",
+      "size_bytes": 12993,
+      "sha256": "52f3c21cb9ac842ec88cea4c58f9e14a4833916ba8ca17a38fe400dc65fe2c41",
+      "git_blob_sha1": "7fd8c8b555850881adf7c153aab3c65033c9e399",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/INSTALL_CLOSURE.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT.json",
+      "size_bytes": 12379,
+      "sha256": "73fb88fa953498d0c6ee6ece62610ae63fee8f235137c52876fd330548b45714",
+      "git_blob_sha1": "28fb1a8d30f7849006c921ca3d645aa1253cbb33",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "size_bytes": 14559,
+      "sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+      "git_blob_sha1": "157f1ad82ca7b8655d51ed6f50aced72005d19e7",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v4/INSTALL_DELTA.json",
+      "size_bytes": 2817,
+      "sha256": "2a23c5dc99c6254ae93a2e4eb3659fa2236728e655fc46eec3239ae5942b3c68",
+      "git_blob_sha1": "a3bf11b2792bf1e72417295923ba5ed472b6b6f6",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/metadata/diagnostic-v4/INSTALL_DELTA.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "size_bytes": 16549,
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+      "git_blob_sha1": "ea9cce6f9396e6e2e62a1668100cb84d8ddeb8f3",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v5/INSTALL_DELTA.json",
+      "size_bytes": 3027,
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af",
+      "git_blob_sha1": "0194e68b812bb0f2685384acef7c34f30352d37a",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/INSTALL_DELTA.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v5/SOURCE_QUALIFICATION_FINAL.json",
+      "size_bytes": 3016,
+      "sha256": "f2353cec26236a50ecae15cf52e285db52a2553d6d4fae75309d2ea606b03771",
+      "git_blob_sha1": "068ba8fafa1e6274d1d3419b8b8253d1c70dcb5b",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/SOURCE_QUALIFICATION_FINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/freeze-bounded-source-r3.py",
+      "size_bytes": 1734,
+      "sha256": "d42f54110c32f359461a556ee29d7e19e77424189b9e64f6631cce4357d57d8e",
+      "git_blob_sha1": "da20861a696b5cada3797baba2982b60c0846fcd",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/freeze-bounded-source-r3.py",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/freeze.py",
+      "size_bytes": 1734,
+      "sha256": "84be7b7aa9efb9783b50e00599eb3c28f229ca315f6d66d5f883b518cf53bf59",
+      "git_blob_sha1": "fbaa851f32017a4d0e38fbfb7f63e8076ac1d8f6",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/freeze.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+      "size_bytes": 12085,
+      "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+      "git_blob_sha1": "cc018bcd6cfbf75833337f0230063e7b10234fe0",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.md",
+      "size_bytes": 989,
+      "sha256": "d04cd42ae19bb1eb72aa5bb223b565cd9083ff1b79009784d45bc17d6c6fba12",
+      "git_blob_sha1": "851d9af5421dbd9052b337625aa9b34fd7e1f839",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.md",
+      "repository_reused": true
+    },
+    {
+      "path": "review-v5/verification/RESULTS.json",
+      "size_bytes": 383,
+      "sha256": "fa78728d36e43922a33e38f42553e9aa5a49c0c0eeb6d4f9439d45b8933445d0",
+      "git_blob_sha1": "2ba55812cf730a838c2282e979d4b048780e6db6",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/verification/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review-v5/verification/run.py",
+      "size_bytes": 11396,
+      "sha256": "7a01340c2557bd8113ac338dbdcd2edf0df2352e036ee6addde5e399d8965852",
+      "git_blob_sha1": "bcb3aaef671ab6820c0e8523df592c3f36d451fa",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/verification/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review-v5/verification/unittest.txt",
+      "size_bytes": 1831,
+      "sha256": "5c236bbb2f4aeeb9d08d8b3adbdf515ffd6a58781a76a22ccc05f2e6e48c5d5e",
+      "git_blob_sha1": "32afd91052a56b1b45114acc88463423866a9751",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/verification/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.json",
+      "size_bytes": 10738,
+      "sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+      "git_blob_sha1": "c8856edd3d2b64ff9bd71704e6f625c6a544cdfb",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.md",
+      "size_bytes": 1015,
+      "sha256": "0d126675f2ff12acfa1ad45fbf002e7f452c0bf20b632877f1c191d30bdd727b",
+      "git_blob_sha1": "b88c05d25c8093b7a33a3831e1438918039898da",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.md",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/RESULTS.json",
+      "size_bytes": 360,
+      "sha256": "da8c0d6e90ddec81beb8b752dc1ede9ffa726eacd3a6c608720f5d491b2fdfaa",
+      "git_blob_sha1": "a508f4d57b18e5ac8ff34efe758a21f3ef336919",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/STATIC_CHECKS.json",
+      "size_bytes": 463,
+      "sha256": "e3b203b300d9472dba281a8cf5af922698531b2e093d020b7a16d1abf1ce00a2",
+      "git_blob_sha1": "6d3af13b4fac65186319883cfe1c65402ef2c850",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/STATIC_CHECKS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/native-fixture-forward-r2/RESULTS.json",
+      "size_bytes": 360,
+      "sha256": "9c854b3f81a8aa831f610ecf663c755152137b85a30136d3dfe7b393f191db4d",
+      "git_blob_sha1": "74495991dd596faabb17d712a78ebcf2284aac90",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/native-fixture-forward-r2/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/native-fixture-forward-r2/run.py",
+      "size_bytes": 7430,
+      "sha256": "3fab833fca3fb36cec28e58d4b8d07eac835b12dab6d2e9f984f4489288ac279",
+      "git_blob_sha1": "c70f19efe347744faa4a14e658886ea154758762",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/native-fixture-forward-r2/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/native-fixture-forward-r2/unittest.txt",
+      "size_bytes": 550,
+      "sha256": "0bbd06b48533cd4ce5424fcdaf44e3d3516f586a609ff4de9deaa319d17608b5",
+      "git_blob_sha1": "46266e14f8b2b14a9d9b5eb0e92e16d09401bb96",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/native-fixture-forward-r2/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/run.py",
+      "size_bytes": 7176,
+      "sha256": "14154f70c0fee994b5114cc887bff70627fd8a299e5a92e0ab102b99086aa156",
+      "git_blob_sha1": "81abf8a052c71f8d88c923e34879d843a67397be",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/verification/unittest.txt",
+      "size_bytes": 4357,
+      "sha256": "898abda80458b71e22950d04863777cacfe26cad367eb71dbd7884f0bde21d53",
+      "git_blob_sha1": "87d7907235f34823e21a124458a37d2555e57d39",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "size_bytes": 18888,
+      "sha256": "0536e55dd83cd104fff848a3351258d70e5033d010547f085fc87b7f6c6479dd",
+      "git_blob_sha1": "ee7fe3a6209f840afd22afa87506a9bff4f842b0",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "size_bytes": 18888,
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194",
+      "git_blob_sha1": "ed23cb55d0b6d187ebe6a4a04775f80f499743b3",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v4.py",
+      "size_bytes": 12449,
+      "sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+      "git_blob_sha1": "0af6cf1636074542c909bc9eca00700df31afce6",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/runtime/qf_d_project_native_pages_diagnostic_v4.py",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+      "git_blob_sha1": "834b5d1acccf34d2990f990547de6c02076e7378",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_project_native_pages_diagnostic_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v4.py",
+      "size_bytes": 23149,
+      "sha256": "eac1e34a2f33869e27e76dc3648627550ce4ec9200fc0db5039421b5f6af0448",
+      "git_blob_sha1": "135609514f2231f717244215fa693be7c801d35c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/runtime/qf_d_project_readonly_diagnostic_v4.py",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v5.py",
+      "size_bytes": 23149,
+      "sha256": "41d19c3d444e8d8c4dad892e29fdb7ebea4580406fc41bdd2535b74bc4b50095",
+      "git_blob_sha1": "4f9079ccf39181d5b58c83ec266416d88337f3e0",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_project_readonly_diagnostic_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/MAIN_NATIVE_COUNTEREXAMPLE.json",
+      "size_bytes": 3693,
+      "sha256": "e6816645b2ef823c048b9b3fe3ff37dcdb59999d1e9822949b4dbea2f813cdde",
+      "git_blob_sha1": "a51523d5ec87e5967ea78168c959d69b723d4ab3",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/MAIN_NATIVE_COUNTEREXAMPLE.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/READ_THIS_FIRST.md",
+      "size_bytes": 2585,
+      "sha256": "a936bb16fce5c88e67348b0b245164d58e303da7f8878d79976cfbfd00a78ef3",
+      "git_blob_sha1": "6b155d53a42c7011d5c0cd93b35dbe5e6df6e23b",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/READ_THIS_FIRST.md",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/RECEPTION.json",
+      "size_bytes": 2621,
+      "sha256": "25d732d279f0bf2b2aabcef28abd1115ad46cc8737a72f0ddc7557c51cd5858b",
+      "git_blob_sha1": "bdcb46373945ba1fb2263ffc254da89d093aacc7",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/RECEPTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/SAFE_CAPTURE_ORIGINAL.json",
+      "size_bytes": 13860,
+      "sha256": "2d524e7e4ba89bfd613995adf7e4b081ecf677cff7342bc84d46c6cde0b9a0cf",
+      "git_blob_sha1": "9265b01707bc403c41d438ba90e5463a5819b2ac",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/SAFE_CAPTURE_ORIGINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/actual-caller/RECONSTRUCTION.json",
+      "size_bytes": 15899,
+      "sha256": "383fe412d5522f46f0c22e522204efb21adc179e6929e462dd74ef38232969fe",
+      "git_blob_sha1": "dbc68260ef306d54295d77ae988dbdc51d9009c2",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/RECONSTRUCTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/review/actual-terminal-r1/REVIEW.json",
+      "size_bytes": 17457,
+      "sha256": "b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2",
+      "git_blob_sha1": "19a4658622f6eca0c0d899b72643f8941ac84cbe",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/actual-terminal-r1/REVIEW.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-claimed-preflight-diagnostic-v5-full-forward-r2/RESULTS.json",
+      "size_bytes": 417,
+      "sha256": "24f48a8a94e33279bdf7c6b4f1b968bd93cacff5b95a3e891dd9dd0e6d6970ba",
+      "git_blob_sha1": "7870a6eb24f8bd23f8ca3c720bcbbb1a92897142",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-claimed-preflight-diagnostic-v5-full-forward-r2/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-claimed-preflight-diagnostic-v5-full-forward-r2/run.py",
+      "size_bytes": 7027,
+      "sha256": "f9201a5c3dd6f726b58adc3893c876de11a3c2d4d02c5fb5980df588eba33490",
+      "git_blob_sha1": "2ffc887a1fa63eb0cecd38f34879c2f78f2677a8",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-claimed-preflight-diagnostic-v5-full-forward-r2/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-claimed-preflight-diagnostic-v5-full-forward-r2/unittest.txt",
+      "size_bytes": 1056,
+      "sha256": "605114f61e5b8f94111750014fac74e32c3ee6061755ba99fc1201ed4d490db4",
+      "git_blob_sha1": "b565179adaf4c814183ffc9130c1da4836b2c4d3",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-claimed-preflight-diagnostic-v5-full-forward-r2/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-v5-r1/actual-runtime-r1/RESULTS.json",
+      "size_bytes": 619,
+      "sha256": "3d266208b46eaa23b9c2a3b71f17fa0e15ef75595cf369ffd83230bc94ef01b9",
+      "git_blob_sha1": "e4f303e5135b591663be9b74c87b266fb12c82c4",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-v5-r1/actual-runtime-r1/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-v5-r1/actual-runtime-r1/run.py",
+      "size_bytes": 8981,
+      "sha256": "5ea554175e6351b5fc856d229774ed3b8bbbf55d8622d3a44f8bbf7f8ff7471e",
+      "git_blob_sha1": "bdc4e0b63e39cbf5e1cf99bd1caef16ab78a006b",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-v5-r1/actual-runtime-r1/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-v5-r1/actual-runtime-r1/unittest.txt",
+      "size_bytes": 1152,
+      "sha256": "b24b3837811ae7b8110fd490172532072f6d2c5a180ae557482741e3c855d049",
+      "git_blob_sha1": "b7d83d091913bfafa4a0f900884e7bfc580bcbce",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-v5-r1/actual-runtime-r1/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-directory-eof-v5-author-r1/RESULTS.first-fixture-failure.json",
+      "size_bytes": 496,
+      "sha256": "7a5cf050c1c4d1a7fe28ed43313dd17514da7c64cab817870e49ade4ef439f5d",
+      "git_blob_sha1": "769877c6933b5e53ebad1a74aa36a8afdbcf25ff",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-directory-eof-v5-author-r1/RESULTS.first-fixture-failure.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-directory-eof-v5-author-r1/RESULTS.json",
+      "size_bytes": 496,
+      "sha256": "05321e533d0ef4f096535e5aeb79e19a8c666e28fb3dd902784f5854084d282e",
+      "git_blob_sha1": "21b0696227c4af86739601e03099b536aa5fba23",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-directory-eof-v5-author-r1/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-directory-eof-v5-author-r1/run.py",
+      "size_bytes": 6852,
+      "sha256": "6e8e5763f8e82bfa6ad53bd05fe1a83da83bc74c9b8f105291ea2d7249dd38f0",
+      "git_blob_sha1": "215b6ac1939b93c0e40c94e40e5ba013741bbd72",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-directory-eof-v5-author-r1/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-directory-eof-v5-author-r1/unittest.first-fixture-failure.txt",
+      "size_bytes": 2462,
+      "sha256": "6faca2a8f0cdc827556addadc2684637ec2bdab5b42ca64ff3aba750bd2cf2bc",
+      "git_blob_sha1": "44efc1ec7ac5a0966fdac68b273e558463478193",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-directory-eof-v5-author-r1/unittest.first-fixture-failure.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-directory-eof-v5-author-r1/unittest.txt",
+      "size_bytes": 1511,
+      "sha256": "6a460123bd2e34196313de20db92a0d64d14749c8404d8b4a29a146dcad30a0b",
+      "git_blob_sha1": "ff676e6ab83e74adc39e0a10472275f26a747637",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-directory-eof-v5-author-r1/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-page-diagnostic-v5-forward-r1/RESULTS.json",
+      "size_bytes": 347,
+      "sha256": "967127c378b1a617a7301127441687470d72657435a7a5dac5e6431c00be9669",
+      "git_blob_sha1": "9a73b4e3603e6cc98b21c393807da809f40c6fcc",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-page-diagnostic-v5-forward-r1/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-page-diagnostic-v5-forward-r1/run.py",
+      "size_bytes": 6051,
+      "sha256": "20ea3f73934c00d7471c3bd8198b590d5c9170d632348a7b04859b6207bbb9de",
+      "git_blob_sha1": "698b75728ba76d863bfeb5f58cca5ff943cbe304",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-page-diagnostic-v5-forward-r1/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "v5-evidence/verification/d-native-page-diagnostic-v5-forward-r1/unittest.txt",
+      "size_bytes": 1228,
+      "sha256": "3c5db8d9a6f09ff16cdaa53f5c3da89a7ebcadddb7f2abd32a849d697503c6a6",
+      "git_blob_sha1": "d0f798ad59604e5adab0a65eeed6dd8ef5c2e201",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/v5-evidence/verification/d-native-page-diagnostic-v5-forward-r1/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "verification/RESULTS.json",
+      "size_bytes": 679,
+      "sha256": "6d51c27426462cfbcf6988a54d5cfd9d09a874b8c6b687e92531602f681e4bb4",
+      "git_blob_sha1": "b5668138f2394941badccc91200b3e64ce05f595",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/verification/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "verification/run.py",
+      "size_bytes": 9096,
+      "sha256": "7ab1858a09ba5e9edb56b018ab18485e00530a19d0f6675fd8b97eb33b489dea",
+      "git_blob_sha1": "a01c08aabb85d10cc14af929ce20b2797005c22c",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/verification/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "verification/unittest.txt",
+      "size_bytes": 1789,
+      "sha256": "8314f8bd3dce217d5651c6a68f130f2a27cd6db647231284b19a28bfd0cc35eb",
+      "git_blob_sha1": "2d190c9cc43b649615098fc14b1892fd52237487",
+      "role": "EXACT_116_V5_BASE_REUSE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/verification/unittest.txt",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "size_bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9",
+      "git_blob_sha1": "fc940ad4e88a963ed9608e0ed9ed02c895412011",
+      "role": "NEW_VERSIONED_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "repository_reused": false
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "size_bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a",
+      "git_blob_sha1": "f3bf575cd4b3e89613a672d212549103ac12b417",
+      "role": "NEW_VERSIONED_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "repository_reused": false
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+      "git_blob_sha1": "806151a974de55decd3e2297b833c179ad9846f7",
+      "role": "NEW_VERSIONED_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "repository_reused": false
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "size_bytes": 6389,
+      "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120",
+      "git_blob_sha1": "1c46dadeb56b53e4f2de602f4cc9cd7cffa78d87",
+      "role": "EXACT_METHOD_INSERT_NOT_WORKER_OVERLAY",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v6/ASSEMBLY_AND_REMAINING.json",
+      "size_bytes": 2497,
+      "sha256": "5eeaa5392e36605029a65f206c411e0b086260077e4bf01f291f23a36e4a7d36",
+      "git_blob_sha1": "a45b83cca1310d6b631401757a3047809e9bc3a9",
+      "role": "FIXED_V6_CONTRACT",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/ASSEMBLY_AND_REMAINING.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v6/CLAUSE_MAPPING.json",
+      "size_bytes": 3095,
+      "sha256": "42d07c6dbe1bdff7d7c48c59d57b98e0358d719d93bfa03ccee5f528cd4a321b",
+      "git_blob_sha1": "6bf826df23294b337e6709a32ff5e82c25b79c5d",
+      "role": "FIXED_V6_CONTRACT",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/CLAUSE_MAPPING.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v6/CLAUSE_MAPPING_R2.json",
+      "size_bytes": 3149,
+      "sha256": "6b25a147b2efb7e455028edd8b91ef3a1a4591c183141613b66c665c5329a694",
+      "git_blob_sha1": "9e00b73d7d021cc4d729d4f42d507ace53f3be6c",
+      "role": "FIXED_V6_CONTRACT",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/CLAUSE_MAPPING_R2.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "size_bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+      "git_blob_sha1": "786324213bfbe59bcd47ea8d79e5326cef1fce33",
+      "role": "FIXED_V6_CONTRACT",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v6/INSTALL_DELTA.json",
+      "size_bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+      "git_blob_sha1": "11a656cf2a46ff0c91cbcb8048992b34caf7a27f",
+      "role": "FIXED_V6_CONTRACT",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/INSTALL_DELTA.json",
+      "repository_reused": false
+    },
+    {
+      "path": "main-original-183/RECEPTION.json",
+      "size_bytes": 1522,
+      "sha256": "4ed0f50bdd94ce03e74cd5e379a02241bb059c18d26f1d2754a8b5fb83be18a8",
+      "git_blob_sha1": "f79d69fcea90ac07f514c8f600b155de174c997b",
+      "role": "SEMANTIC_RECEIPT_NOT_BYTE_VERIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/main-original-183/RECEPTION.json",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/author-v6/RESULTS.json",
+      "size_bytes": 439,
+      "sha256": "dbc205780f95f2c888c77a0496ab05879de064df479272a3167f592121569620",
+      "git_blob_sha1": "e9dc77cd1a71e11264feb29d9b26a757b43aacfd",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/verification/author-v6/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/author-v6/run.py",
+      "size_bytes": 6136,
+      "sha256": "f38602971b00b71d67ddb6792b341d033364f2c9245e7dff20c15b13ba0baf48",
+      "git_blob_sha1": "2f6aeb53f5e80c50c0aa243d5b6c31cd62c03e5c",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/verification/author-v6/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/author-v6/unittest.txt",
+      "size_bytes": 1296,
+      "sha256": "532960e32a910896550d869f122e65d09f3565bf52c14257fcb96d7786fadccd",
+      "git_blob_sha1": "0a31bf6d7179f3f356bfdeabf6cf907d493174f5",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/verification/author-v6/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/CLAUSE_MAPPING_R2_FIRST_CHECK.json",
+      "size_bytes": 341,
+      "sha256": "2d3de30148d09f5fdc436047c32fc5b6a6f99165075d0473bd7c48f9e75993a4",
+      "git_blob_sha1": "488b8f0c6d53dbd22de1eb9bb787449fe28915ea",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/CLAUSE_MAPPING_R2_FIRST_CHECK.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "size_bytes": 2306,
+      "sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d",
+      "git_blob_sha1": "df76f75885ae8eea37328292a6f10ae09f2b53ac",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/RESULTS.json",
+      "size_bytes": 550,
+      "sha256": "d943a99394e12499fdc3b015ac7f51a29ece0a9fb162b2ef5d7ec8348a584d8e",
+      "git_blob_sha1": "7ebc302d62641abaea4011d445579212d75f9823",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+      "size_bytes": 10174,
+      "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+      "git_blob_sha1": "ad7bf7930e12421f690b8d36995e861a6a77c1bf",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.md",
+      "size_bytes": 1872,
+      "sha256": "cc9144d7b2254688249aaca8d396cbb631277a7d5b91abc2662b10439273c59f",
+      "git_blob_sha1": "5294a4aa3aa8706b5fe4de75d91166393a15459e",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.md",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/fixture-forward-r2/RESULTS.json",
+      "size_bytes": 550,
+      "sha256": "8fc3df982001a1f362f01b1cc50386fc4e1ac1516febcdc01dedd835b46d1ca7",
+      "git_blob_sha1": "b791111e794848f1b66d029d7d6283387164fa0c",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/fixture-forward-r2/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/fixture-forward-r2/run.py",
+      "size_bytes": 18565,
+      "sha256": "a8be5a99bc1a18ffc582d57d74f4a1a19fd07efaaa4407e40d3a201c692c2480",
+      "git_blob_sha1": "2cb3ff6e2cf29c3d29e914724a32c78f060dd3e6",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/fixture-forward-r2/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/fixture-forward-r2/unittest.txt",
+      "size_bytes": 267,
+      "sha256": "e15951c0436b8fda6f4842bb0fc58eec53560dd29cd4c7fe9cb97e93e861f4f3",
+      "git_blob_sha1": "e8c6eeb59c22b693266edc89f2cf214c4e658778",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/fixture-forward-r2/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/original-fixed/MANIFEST.json",
+      "size_bytes": 4273,
+      "sha256": "f1de3056f538ed3c5ca0d481811451693a5781fe6d1d15c637c3c2579a8b30be",
+      "git_blob_sha1": "f2c1b2d3b36258ae41a878e57b78687ae39f0f0b",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/MANIFEST.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r5/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "size_bytes": 6389,
+      "sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6",
+      "git_blob_sha1": "4bd7dd330094e3346e0c1e2cc589470997aa0452",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r5/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "size_bytes": 18888,
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194",
+      "git_blob_sha1": "ed23cb55d0b6d187ebe6a4a04775f80f499743b3",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r5/qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+      "git_blob_sha1": "834b5d1acccf34d2990f990547de6c02076e7378",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_project_native_pages_diagnostic_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r5/qf_d_project_readonly_diagnostic_v5.py",
+      "size_bytes": 23149,
+      "sha256": "41d19c3d444e8d8c4dad892e29fdb7ebea4580406fc41bdd2535b74bc4b50095",
+      "git_blob_sha1": "4f9079ccf39181d5b58c83ec266416d88337f3e0",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_project_readonly_diagnostic_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r6/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "size_bytes": 6389,
+      "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120",
+      "git_blob_sha1": "1c46dadeb56b53e4f2de602f4cc9cd7cffa78d87",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r6/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "size_bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9",
+      "git_blob_sha1": "fc940ad4e88a963ed9608e0ed9ed02c895412011",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+      "git_blob_sha1": "806151a974de55decd3e2297b833c179ad9846f7",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_readonly_diagnostic_v6.py",
+      "size_bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a",
+      "git_blob_sha1": "f3bf575cd4b3e89613a672d212549103ac12b417",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/candidate/worker/qf_d_project_allocation.py",
+      "size_bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+      "git_blob_sha1": "1e48b044c70773e3de76c95ee683f377cac41954",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_allocation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/inputs/worker174-d/runtime/qf_d_native_pages.py",
+      "size_bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+      "git_blob_sha1": "36f5ce8ebb344090a52da958231dcb67955bb451",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_native_pages.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/inputs/worker174-d/runtime/qf_d_storage/consumer.py",
+      "size_bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+      "git_blob_sha1": "91d9add272d3c379fd6a21aeffba41af252a1413",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker165-timezone-native-20261009/candidate/runtime/qf_d_storage/consumer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+      "size_bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "git_blob_sha1": "81cef43896ad177bb40ee2a2662b08e255d14f04",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/INDEX.json",
+      "size_bytes": 2033,
+      "sha256": "c1fbda554da1b4d83626fa4021e4ca68a42bc5db11a7bbdf5ca9276e13da2ec8",
+      "git_blob_sha1": "a457aeaf859d9ab17d677b8bbfb17418ef6cce85",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/INDEX.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/RESULTS-r3.json",
+      "size_bytes": 435,
+      "sha256": "6d5f6cb0375ac3faf31cb6fdbbf0e3598978da2c41990775c35f64c4a9e4dfd3",
+      "git_blob_sha1": "2fef0bef50680b6ce79bd011829c3a04c223af9f",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/RESULTS-r3.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/run-r3.py",
+      "size_bytes": 14086,
+      "sha256": "9ccbbcb29deb08c1202e7d2d5a19ef61a4ba1a05b8f64b28e0220bccaa1bf601",
+      "git_blob_sha1": "fe4fba01d730571cd893062cb40978bfa1dc6705",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/run-r3.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/original-fixed/metadata/d-native-object-clause-v6-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "size_bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+      "git_blob_sha1": "786324213bfbe59bcd47ea8d79e5326cef1fce33",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/metadata/d-native-object-clause-v6-r1/INSTALL_DELTA.json",
+      "size_bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+      "git_blob_sha1": "11a656cf2a46ff0c91cbcb8048992b34caf7a27f",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/INSTALL_DELTA.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/verification/d-claimed-shared-preserving-source-snapshot-r3/install/qf_d_readonly_bootstrap.py",
+      "size_bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658",
+      "git_blob_sha1": "f26f78bd5bb2fd0f750c2709daea71073b35419c",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_readonly_bootstrap.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/verification/d-native-object-clause-v6-author-r1/RESULTS.json",
+      "size_bytes": 439,
+      "sha256": "dbc205780f95f2c888c77a0496ab05879de064df479272a3167f592121569620",
+      "git_blob_sha1": "e9dc77cd1a71e11264feb29d9b26a757b43aacfd",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/verification/author-v6/RESULTS.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/original-fixed/verification/d-native-object-clause-v6-author-r1/run.py",
+      "size_bytes": 6136,
+      "sha256": "f38602971b00b71d67ddb6792b341d033364f2c9245e7dff20c15b13ba0baf48",
+      "git_blob_sha1": "2f6aeb53f5e80c50c0aa243d5b6c31cd62c03e5c",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/verification/author-v6/run.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/native-v6/run.py",
+      "size_bytes": 18468,
+      "sha256": "fa7763567d7cfd1ff54b81f9f5a1533bb5a718e5fd3a33f7c7a6f11f4ffb6528",
+      "git_blob_sha1": "72705cdf88bca7116d2f154fc9e02677d79891bd",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/native-v6/unittest.txt",
+      "size_bytes": 2063,
+      "sha256": "7fe9afdaa1151749dd1bf1f061bdeb8a56111524ce09c5ba9fb1fc7758ea489b",
+      "git_blob_sha1": "d02266ff0b7663f72ad6c7f3d900b2b9d1623c67",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/INDEX.json",
+      "size_bytes": 2033,
+      "sha256": "c1fbda554da1b4d83626fa4021e4ca68a42bc5db11a7bbdf5ca9276e13da2ec8",
+      "git_blob_sha1": "a457aeaf859d9ab17d677b8bbfb17418ef6cce85",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/INDEX.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/FINDINGS.json",
+      "size_bytes": 6598,
+      "sha256": "97a0f396924fd523a7b9a1336630f06354ddd39a44459693a0304bc382da75b2",
+      "git_blob_sha1": "a10fe4b62001964b4f1699653c79327bd508b81c",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/FINDINGS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/RESULTS-r3.json",
+      "size_bytes": 435,
+      "sha256": "6d5f6cb0375ac3faf31cb6fdbbf0e3598978da2c41990775c35f64c4a9e4dfd3",
+      "git_blob_sha1": "2fef0bef50680b6ce79bd011829c3a04c223af9f",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/RESULTS-r3.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/run-r3.py",
+      "size_bytes": 14086,
+      "sha256": "9ccbbcb29deb08c1202e7d2d5a19ef61a4ba1a05b8f64b28e0220bccaa1bf601",
+      "git_blob_sha1": "fe4fba01d730571cd893062cb40978bfa1dc6705",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/original-fixed/metadata/D-native-object-allocation-decomposition-r1/run-r3.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/unittest-r3.txt",
+      "size_bytes": 904,
+      "sha256": "6b365f09ec7d851c51d67e1ea13a70091f415211b52a6899dc5cd38a55941b86",
+      "git_blob_sha1": "25a96ef23ddffb99e5e1cd5fdb3acd7433159c9c",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/unittest-r3.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/SOURCE_AST_AUDIT.json",
+      "size_bytes": 508,
+      "sha256": "664513f612753bc6b5c018bc61b9aa87f8dba12567698945bc09637d2d026748",
+      "git_blob_sha1": "5ea4c95c1884236999d99c192b0a6ab3f41528a6",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/SOURCE_AST_AUDIT.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/ENVELOPE_CODE_AUDIT.json",
+      "size_bytes": 388,
+      "sha256": "d9b4c6d8b10eb6f38345de44e761a8e92125e7691a264480c08b2e07fd152e40",
+      "git_blob_sha1": "7bac15f9100bfd5b59f895410224fca8246f2d8f",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/ENVELOPE_CODE_AUDIT.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/RESULTS.json",
+      "size_bytes": 389,
+      "sha256": "1d3a0c91c2938cc9249761150d3fbad5aa3c3e418153f36de77536047078d230",
+      "git_blob_sha1": "a81d12f0f5f9d6ba8273c816852e6371f459a560",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/snapshot-r2-build-error.json",
+      "size_bytes": 333,
+      "sha256": "40c1daa662a2f521353cccae58374c9aaf0fd1bdbb711e29ebc0fefbfcf3f4d1",
+      "git_blob_sha1": "dc15e441a603260ff72a673d9299a87fe5754f32",
+      "role": "ACTUAL_SOURCE_BODY_PROBE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/snapshot-r2-build-error.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/MANIFEST.json",
+      "size_bytes": 1495,
+      "sha256": "e458c77052d34f98539567354224c01e74a23568ed1053f6c7682060503b1835",
+      "git_blob_sha1": "201d5d1b49041bc20f9f1051b2455c055266a18a",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/actual-native-bodies/source-snapshot-r3/MANIFEST.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/candidate/runtime/d_claimed_shared_preserving_r5/qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+      "git_blob_sha1": "834b5d1acccf34d2990f990547de6c02076e7378",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/runtime/qf_d_project_native_pages_diagnostic_v5.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/candidate/runtime/d_claimed_shared_preserving_r6/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+      "git_blob_sha1": "806151a974de55decd3e2297b833c179ad9846f7",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/candidate/worker/qf_d_project_allocation.py",
+      "size_bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+      "git_blob_sha1": "1e48b044c70773e3de76c95ee683f377cac41954",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_allocation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/inputs/worker174-d/runtime/qf_d_native_pages.py",
+      "size_bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+      "git_blob_sha1": "36f5ce8ebb344090a52da958231dcb67955bb451",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_native_pages.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/inputs/worker174-d/runtime/qf_d_storage/consumer.py",
+      "size_bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+      "git_blob_sha1": "91d9add272d3c379fd6a21aeffba41af252a1413",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/worker165-timezone-native-20261009/candidate/runtime/qf_d_storage/consumer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/actual-native-bodies/source-snapshot-r3/inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+      "size_bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "git_blob_sha1": "81cef43896ad177bb40ee2a2662b08e255d14f04",
+      "role": "FIXED_V6_SOURCE_OR_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py",
+      "repository_reused": true
+    }
+  ]
+}

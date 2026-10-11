@@ -1,0 +1,9 @@
+{
+  "schema": "native_v6_finite_diagnostic_envelope_audit_v1",
+  "all17finite_codes_in_actual_NativeFailureCodes": true,
+  "safe_child_failure_AST_unchanged": true,
+  "child_receipt_fields_unchanged": true,
+  "raw_error_paths_names_ids_added": false,
+  "old_compound_predicate_retained": true,
+  "qualification": "Source AST only; no native child or complete projection call executed."
+}

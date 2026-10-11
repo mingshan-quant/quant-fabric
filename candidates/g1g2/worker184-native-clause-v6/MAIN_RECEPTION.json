@@ -1,0 +1,21 @@
+{
+  "observed_utc": "2026-10-11T18:37:17.667Z",
+  "source_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "manifest_sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+  "files": 176,
+  "bytes": 1606220,
+  "reused": 130,
+  "new": 46,
+  "all_size_sha256_gitblob_verified": true,
+  "carrier_sha256": "48f45e671659179264b52c9989bca0eca42ae4255971b5803eced437ab95a02d",
+  "installed_or_accepted": false,
+  "scope": "Source-only clause diagnostics; actual183 cause UNKNOWN. No native execution/deployment/fullD/admission/grant/retry; preserve shared180 and actual183 methods.",
+  "native_output_ids": [
+    "exec-3bbe95cd-0455-4e73-9a0f-4b43b79cb66b",
+    "exec-0e35b442-60f6-4729-a914-8bbd3835a442",
+    "exec-43128929-cc2a-462b-8dc0-264418738f48",
+    "exec-e41b0cba-5607-4ef8-a722-c7e9a46c48d7",
+    "exec-0082ee30-16bc-4c24-ae20-05633a794ca6",
+    "exec-991a9704-3eab-43d3-9764-b29a359dac21"
+  ]
+}

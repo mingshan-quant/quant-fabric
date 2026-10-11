@@ -1,0 +1,49 @@
+{
+  "schema": "native_object_guard_decomposition_index_v1",
+  "snapshot": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/source-snapshot-r3/MANIFEST.json",
+    "size_bytes": 1495,
+    "sha256": "e458c77052d34f98539567354224c01e74a23568ed1053f6c7682060503b1835"
+  },
+  "runner": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/run-r3.py",
+    "size_bytes": 14086,
+    "sha256": "9ccbbcb29deb08c1202e7d2d5a19ef61a4ba1a05b8f64b28e0220bccaa1bf601"
+  },
+  "results": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/RESULTS-r3.json",
+    "size_bytes": 435,
+    "sha256": "6d5f6cb0375ac3faf31cb6fdbbf0e3598978da2c41990775c35f64c4a9e4dfd3"
+  },
+  "ast_audit": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/SOURCE_AST_AUDIT.json",
+    "size_bytes": 508,
+    "sha256": "664513f612753bc6b5c018bc61b9aa87f8dba12567698945bc09637d2d026748"
+  },
+  "findings": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/FINDINGS.json",
+    "size_bytes": 6598,
+    "sha256": "97a0f396924fd523a7b9a1336630f06354ddd39a44459693a0304bc382da75b2"
+  },
+  "prior_probe": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/RESULTS.json",
+    "size_bytes": 389,
+    "sha256": "1d3a0c91c2938cc9249761150d3fbad5aa3c3e418153f36de77536047078d230"
+  },
+  "prior_snapshot_build_error": {
+    "path": "metadata/D-native-object-allocation-decomposition-r1/snapshot-r2-build-error.json",
+    "size_bytes": 333,
+    "sha256": "40c1daa662a2f521353cccae58374c9aaf0fd1bdbb711e29ebc0fefbfcf3f4d1"
+  },
+  "final_native_sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+  "unique_current_cases": 5,
+  "pass": 5,
+  "error": 0,
+  "predicate_matrix_rows": 224,
+  "forbidden_external_effects": 0,
+  "review_scope": "Actual-source guarded field decomposition only; parent sole reader performs final source review.",
+  "new_runtime_install_members": [],
+  "old128inventory_unchanged": true,
+  "actual183_cause": "UNOBSERVED",
+  "fullD": false
+}

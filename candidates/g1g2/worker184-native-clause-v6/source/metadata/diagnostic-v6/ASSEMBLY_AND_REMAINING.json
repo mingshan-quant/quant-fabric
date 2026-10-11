@@ -1,0 +1,51 @@
+{
+  "schema": "native_object_clause_v6_source_adoption_definition_v1",
+  "scope": "Three versioned readonly diagnostic runtime modules and one exact method insertion. No shared180 upgrade, research engine, D adoption, config write or grant.",
+  "base_manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "corrected_v5_contract_sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+  "source_review_sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+  "install": [
+    "qf_d_ft2026_8_unadopted_preflight_v6.py",
+    "qf_d_project_native_pages_diagnostic_v6.py",
+    "qf_d_project_readonly_diagnostic_v6.py"
+  ],
+  "method_insertion": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+  "selector": "original_ft2026_8_claimed_source_preflight_v6_shared180",
+  "preserve": "Use actual183 Worker method/parent/lifecycle preimage, all old branches/members including v5, shared180 health/process/cost/core. Main builds new actual source/ZIP/raw+semantic manifest; do not use old183 identities as new.",
+  "caller": "metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json; mechanically linked new preflight source SHA/native enum/insertion SHA. Do not use old v5 caller contract for new selector.",
+  "wire": "Exact v4 parent/process/child envelopes remain; 17 fixed predicates added, no raw fields/values/paths/errors.",
+  "actual183": {
+    "commits": [
+      7490,
+      7492,
+      7493
+    ],
+    "failed": true,
+    "root_ordinal": 10,
+    "zero_based": true,
+    "precise_business_root_name_not_assigned": true,
+    "actual_subcondition": "UNOBSERVED",
+    "failure_retained": true,
+    "other_roots_complete_proven": false
+  },
+  "tests": {
+    "author_cases": 9,
+    "author_native_combinations": 144,
+    "worker_author_readonly_probe_cases": 5,
+    "probe_combinations": 224,
+    "formal_independent_cases": 7,
+    "Windows": false,
+    "native_child_executed": false
+  },
+  "remaining": [
+    "Main package method-preserving composition and new identities",
+    "Applicable package/caller/native qualification before any new action",
+    "Actual183 cause remains unknown until finite native predicate is observed",
+    "fullD pending/day/control physical growth, first-adopt and typed engine qualification remain separate"
+  ],
+  "dispatch_authorized": false,
+  "automatic_retry": false,
+  "admission_issued": false,
+  "engine_started": false,
+  "old_failed_claims_and_charges_unchanged": true
+}

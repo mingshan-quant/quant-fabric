@@ -1,0 +1,37 @@
+{
+  "schema": "delegated_Main_actual183_first_failure_reception_v1",
+  "source_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "source_transport": "Main ordinary assistant delegation JSON; semantic fields consumed; original byte serialization not recreated",
+  "safe_original_reported_bytes": 13750,
+  "safe_original_reported_sha256": "14f84b18c570e1829c669144a43429f1f9e0c18d127a59ec0a8c1270b705ebfb",
+  "original_bytes_locally_verified": false,
+  "task_id": "qf-r10r2-claimed-preflight183-v5-20261012-001",
+  "commits": [
+    7490,
+    7492,
+    7493
+  ],
+  "claim_id": "f024fcebb55d418f890ab41b485359a4",
+  "generation": "0c15271dce8f4956b667ffbe1c45e46c",
+  "status": "failed",
+  "elapsed_seconds": 11.88317,
+  "first_failure": {
+    "parent_stage": "NATIVE_PAGES",
+    "parent_predicate": "UNMAPPED",
+    "child_stage": "CHILD_NATIVE",
+    "operation": "directory",
+    "root_ordinal": 10,
+    "predicate": "native_object_allocation_or_alias",
+    "source_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+    "returncode": 1,
+    "timeout": false,
+    "tree_exit_confirmed": true,
+    "source_recheck": "MATCH"
+  },
+  "interpretation": "Returned failed readonly diagnostic. Cannot distinguish compound clauses, identify actual alias or assert all preceding roots complete. No new native action authorized. Original failures remain.",
+  "private_result_received": false,
+  "admission_issued": false,
+  "engine_started": false,
+  "automatic_retry": false,
+  "fullD_qualified": false
+}

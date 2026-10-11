@@ -1,0 +1,95 @@
+{
+  "schema": "source_attribution_native_object_allocation_or_alias_v1",
+  "actual183_evidence": {
+    "path": "metadata/MAIN_WORKER183_NATIVE_FAILURE_0207/RECEPTION.json",
+    "size_bytes": 1522,
+    "sha256": "4ed0f50bdd94ce03e74cd5e379a02241bb059c18d26f1d2754a8b5fb83be18a8"
+  },
+  "evidence_status": "Main semantic reception; original 13750B report bytes locally UNVERIFIED. Task7490/7492/7493 returned root_ordinal10 directory compound code, non-timeout, tree exit confirmed, producer source MATCH. No native rerun by this probe.",
+  "compound_order": [
+    {
+      "ordinal": 1,
+      "expression": "not info['reparse']",
+      "actual_type": "bool",
+      "origin": "WindowsHandles.raw_info: bool(Basic.Attributes & 0x400)",
+      "failure_purpose": "Prevent reparse targets escaping declared NTFS ancestry/scope or double-counting alias targets. Reject is not evidence of the actual183 object kind."
+    },
+    {
+      "ordinal": 2,
+      "expression": "not info.get('delete_pending',False)",
+      "actual_type": "bool",
+      "origin": "bool(Standard.DeletePending)",
+      "failure_purpose": "Exclude unstable/deleting objects. Actual WindowsHandles.info already rejects deleted_object_rejected before returning this value; repeated clause is defensive, not a claim that the field caused this failure."
+    },
+    {
+      "ordinal": 3,
+      "expression": "info['directory'] or info['links']==1",
+      "actual_type": "directory:bool; links:Python int from DWORD NumberOfLinks",
+      "failure_purpose": "Non-directory requires single link to avoid ambiguous/aliased allocation counting. Directory link counts are deliberately exempt; no inferred normal-directory link count is required.",
+      "new_split": "NON_DIRECTORY links0=>ZERO_UNQUALIFIED, >1=>MULTIPLE_FORBIDDEN; negative/noninteger are malformed UNKNOWN. Neither the old generic name nor zero alone proves an actual alias."
+    },
+    {
+      "ordinal": 4,
+      "expression": "type(info['allocated_bytes']) is int",
+      "actual_type": "Python int from signed64 ctypes field",
+      "origin": "FileStandardInformation.AllocationSize, or FileCompressionInformation.Size if Basic.Attributes & 0xa00",
+      "failure_purpose": "Do not accept None/float/string/bool as a known byte count. Actual loaded raw_info fields normally produce int; the diagnostic retains this guard rather than guessing missing values."
+    },
+    {
+      "ordinal": 5,
+      "expression": "info['allocated_bytes']>=0",
+      "actual_type": "signed64-source Python int",
+      "failure_purpose": "A negative native byte value is unknown, not zero. The source has no clamp; actual cause remains unobserved."
+    }
+  ],
+  "field_semantics": {
+    "directory_flag": "bool(Standard.Directory). NON_DIRECTORY labels this original flag only; it is not an additional regular-file type proof.",
+    "links_type": "Standard.NumberOfLinks is DWORD, returned as Python int/nonnegative under the declared native ABI; fixtures verify actual query/raw_info output conversion. Windows ABI execution not claimed.",
+    "allocation": "Own allocation is retained for the current directory. Child non-directory allocations add to this page; child directories are returned in children for bounded recursive pagination, rather than being guessed zero or removed from scope.",
+    "compression_selection": "Basic.Attributes & 0xa00 selects original Compression.Size. No new logical-size or volume-free surrogate.",
+    "earlier_checks": "raw_info validates named-stream metadata for non-directory objects. info enforces same-volume and non-deleted state. file-id V2 representability is checked before this compound. Earlier failure codes remain distinct; no condition is disabled."
+  },
+  "equivalence_scope": {
+    "matrix_rows": 224,
+    "acceptance_identical": true,
+    "matrix": "2 directory flags ×2 reparse flags ×2 delete flags ×4 nonnegative integer link counts ×7 allocation values. Includes bad allocation representations already refused by the old conjunction.",
+    "malformed_info": "New 7 shape UNKNOWN codes add explicit refusal of shapes that actual raw_info/info does not emit. This is not asserted as identical exception-class behavior for arbitrary malformed dictionaries.",
+    "actual_directory_chain": "Original Native.chain and WindowsHandles.query/raw_info/info/verify_unchanged/close bodies executed with only bottom transport/open/enumeration/volume fixtures. v5/v6 directory links0/2 accepted; non-directory links2 rejected; all handles closed.",
+    "class_AST": "One original require-expression replaced with object_allocation_guard(info); complete Native class AST otherwise unchanged. directory_stream_query AST unchanged.",
+    "guards_never_weakened": true
+  },
+  "finite_new_codes": {
+    "clause": [
+      "native_object_DIRECTORY_reparse_FORBIDDEN",
+      "native_object_NON_DIRECTORY_reparse_FORBIDDEN",
+      "native_object_DIRECTORY_delete_pending_FORBIDDEN",
+      "native_object_NON_DIRECTORY_delete_pending_FORBIDDEN",
+      "native_object_NON_DIRECTORY_links_ZERO_UNQUALIFIED",
+      "native_object_NON_DIRECTORY_links_MULTIPLE_FORBIDDEN",
+      "native_object_DIRECTORY_allocation_type_UNKNOWN",
+      "native_object_NON_DIRECTORY_allocation_type_UNKNOWN",
+      "native_object_DIRECTORY_allocation_negative_UNKNOWN",
+      "native_object_NON_DIRECTORY_allocation_negative_UNKNOWN"
+    ],
+    "shape_unknown": [
+      "native_object_info_shape_UNKNOWN",
+      "native_object_required_field_MISSING",
+      "native_object_directory_type_UNKNOWN",
+      "native_object_reparse_type_UNKNOWN",
+      "native_object_delete_pending_type_UNKNOWN",
+      "native_object_NON_DIRECTORY_links_type_UNKNOWN",
+      "native_object_NON_DIRECTORY_links_negative_UNKNOWN"
+    ]
+  },
+  "actual183_cause": "UNOBSERVED: the old seven-field child projection exports only compound predicate. Root ordinal selects request scope; it does not identify a child object, one failed clause, all prior roots complete, or an actual alias.",
+  "compatibility_verdict": "No source-supported directory-links compatibility failure found: old code already exempts directories. New diagnostic separates the existing conjunction without changing accepted actual native field combinations. No permission to allow a new object based on this report.",
+  "limits": {
+    "Windows_native_executed": false,
+    "child_started": false,
+    "actual183_retried": false,
+    "root_runtime_or_shared180_modified": false,
+    "actual183_condition_determined": false,
+    "fullD_or_entire_package_qualified": false,
+    "native_output_paths_names_ids_exported": false
+  }
+}

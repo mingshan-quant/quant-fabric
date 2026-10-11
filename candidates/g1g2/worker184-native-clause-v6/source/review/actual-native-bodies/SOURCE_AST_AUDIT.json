@@ -1,0 +1,9 @@
+{
+  "schema": "native_object_diagnostic_only_AST_delta_v1",
+  "old_native_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+  "new_native_sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+  "Native_class_AST_equal_after_one_guard_call_replacement": true,
+  "replacement_count": 1,
+  "directory_stream_query_AST_unchanged": true,
+  "actual_code_only": "This is a function body identity check, not Windows/native/source-package execution qualification."
+}

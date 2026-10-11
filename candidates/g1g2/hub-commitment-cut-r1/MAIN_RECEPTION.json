@@ -1,0 +1,14 @@
+{
+  "observed_utc": "2026-10-11T18:25:56.637Z",
+  "source_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "native_ids": [
+    "exec-3faa5636-11f9-4aee-90e5-9406944e6acf",
+    "exec-d0208d5e-b054-4b97-8bb1-e7d94b7093ad",
+    "exec-931b2756-47e6-4473-bfb9-7c090fe1192d"
+  ],
+  "files": 11,
+  "bytes": 40886,
+  "all_sha_size_gitblob_match": true,
+  "manifest_sha256": "f9fc661ef5b23da1db9c6c515a50159c0b03086e29fbe8cb5d3890d560b692d7",
+  "scope": "Main-only bounded canonical local-01 and explicitly retained task read. Not complete externalP, all-writer fence, old-charge release, fullD, admission or dispatch. Source-only qualification; real Hub read not performed here."
+}

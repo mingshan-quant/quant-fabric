@@ -1,0 +1,6 @@
+test_actual_parent_first_error_no_retry_and_worker_bounded_projection (__main__.Independent.test_actual_parent_first_error_no_retry_and_worker_bounded_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK

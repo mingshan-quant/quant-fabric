@@ -1,0 +1,13 @@
+test_terminal_retained_unknown_is_not_all_bounds_known (__main__.Independent.test_terminal_retained_unknown_is_not_all_bounds_known) ... ok
+test_collector_final_native_and_source_IO_must_recheck_heartbeat90 (__main__.Independent.test_collector_final_native_and_source_IO_must_recheck_heartbeat90) ... ok
+test_foreign_and_missing_retained_never_promote_coverage (__main__.Independent.test_foreign_and_missing_retained_never_promote_coverage) ... ok
+test_bool_request_and_exact_age_boundary (__main__.Independent.test_bool_request_and_exact_age_boundary) ... ok
+test_actual_full_collect_and_main_complete_wire_cap (__main__.OutputAndTerminal.test_actual_full_collect_and_main_complete_wire_cap) ... ok
+test_complete_metadata_and_LF_must_fit_cap (__main__.OutputAndTerminal.test_complete_metadata_and_LF_must_fit_cap) ... ok
+test_clock_after_payload_encoding_refuses_late_time (__main__.OutputAndTerminal.test_clock_after_payload_encoding_refuses_late_time) ... ok
+test_unknown_response_has_finite_predicate_no_exception_text (__main__.OutputAndTerminal.test_unknown_response_has_finite_predicate_no_exception_text) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.420s
+
+OK

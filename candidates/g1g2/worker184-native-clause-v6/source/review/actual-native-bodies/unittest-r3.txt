@@ -1,0 +1,10 @@
+test_actual_directory_bodies_accept_directory_links_and_reject_file_alias (__main__.ObjectDecomposition.test_actual_directory_bodies_accept_directory_links_and_reject_file_alias) ... ok
+test_actual_info_rejects_deleted_and_cross_volume_before_compound (__main__.ObjectDecomposition.test_actual_info_rejects_deleted_and_cross_volume_before_compound) ... ok
+test_exact_expression_matches_new_ten_codes_on_224_cases (__main__.ObjectDecomposition.test_exact_expression_matches_new_ten_codes_on_224_cases) ... ok
+test_new_seven_shape_unknown_codes_reject_non_native_shapes (__main__.ObjectDecomposition.test_new_seven_shape_unknown_codes_reject_non_native_shapes) ... ok
+test_real_raw_info_types_and_compression_selection (__main__.ObjectDecomposition.test_real_raw_info_types_and_compression_selection) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.008s
+
+OK

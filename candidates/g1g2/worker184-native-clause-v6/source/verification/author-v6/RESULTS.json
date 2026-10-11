@@ -1,0 +1,16 @@
+{
+  "schema": "native_object_clause_v6_author_r1",
+  "tests_run": 9,
+  "failures": 0,
+  "errors": 0,
+  "native_source_sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+  "blocked": [],
+  "Windows": false,
+  "real_child_executed": false,
+  "actual183_cause_proven": false,
+  "Provider_calls": 0,
+  "network_calls": 0,
+  "guard_acceptance_combinations": 144,
+  "new_clause_codes": 10,
+  "unknown_shape_codes": 7
+}

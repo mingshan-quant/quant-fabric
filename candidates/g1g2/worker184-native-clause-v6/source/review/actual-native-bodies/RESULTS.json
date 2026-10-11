@@ -1,0 +1,15 @@
+{
+  "schema": "native_object_allocation_decomposition_test_v1",
+  "tests": 4,
+  "passed": 4,
+  "fail": 0,
+  "error": 0,
+  "predicate_matrix_rows": 224,
+  "finite_predicate_count": 9,
+  "external_effects": [],
+  "Windows_native_executed": false,
+  "child_started": false,
+  "actual183_condition_determined": false,
+  "actual_function_AST_bodies": true,
+  "whole_runtime_qualified": false
+}
