@@ -1,0 +1,88 @@
+{
+  "status": "READ_ONLY_SOURCE_BOUNDARY_FINITE_FIRST_BATCH_NOT_CONTINUOUS_RUN_ACCEPTANCE",
+  "date": "2026-10-11",
+  "base": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011",
+  "source_roots": {
+    "runtime": "main-finite-supply-preparation/assembly-external-owner-r2/fixed-run-source/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime",
+    "native": "cloud-native-epoch-once-minimal-r3/closure/candidate"
+  },
+  "path_rule": "source root is relative to base; omitted root means base; line anchors apply only to listed exact source hashes",
+  "sources": {
+    "assembler": {"path": "main-finite-supply-preparation/assembly-external-owner-r2/assemble.py", "sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533"},
+    "grant": {"root": "runtime", "path": "research_deterministic_grant.py", "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"},
+    "observer": {"root": "runtime", "path": "observer_candidate_bridge.py", "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8"},
+    "controller": {"root": "runtime", "path": "research_program_controller.py", "sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"},
+    "legacy_supply": {"root": "runtime", "path": "research_development_supply.py", "sha256": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374"},
+    "legacy_contract": {"root": "runtime", "path": "research_development_supply_contract.py", "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"},
+    "relay": {"root": "runtime", "path": "research_settlement_relay.py", "sha256": "db40b2db3240dfd10f179ce8581ff7976a3b702fb42009feb36ae3b4b97eea22"},
+    "once": {"root": "native", "path": "hermes_entry/finite_epoch_native_once.py", "sha256": "e810c455300acf97b261bcb35c1584d51f79abd6243805a1dd3cea01252247a5"},
+    "config_builder": {"root": "native", "path": "runtime/build_native_finite_epoch_config.py", "sha256": "a79fca5345d65a4657d417abbe053213f98837b7d3eb66abd62f7d5683048390"},
+    "api": {"path": "cloud-RUN-role-profile-r1/closure/candidate/api/main.py", "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"},
+    "cron": {"path": "cloud-RUN-observer-cron-minimal-r1/closure/metadata/RUN-observer-cli-r1/quant-fabric-research-observer", "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5"}
+  },
+  "fixed_batch": {
+    "max_epochs": 1,
+    "max_total_executions": 3,
+    "mechanisms_in_one_epoch": 3,
+    "refs": ["assembler:337-354"],
+    "qualification": "Capacity for one preassembled finite batch only. This read does not assert any task, grant or native job actually succeeded."
+  },
+  "actual_consumer_chain": [
+    {
+      "event": "Worker result and evidence accepted",
+      "consumer": "API task_result canonical result/task_lifecycle publication; observer later reads original program/result custody",
+      "trigger": "POST /api/task/result; then the existing cron at minutes 04,14,24,34,44,54 under original flock, subject to hot_lane/dry_run and original gates",
+      "effect": "No new hypothesis or epoch grant from the result endpoint itself. A terminal status alone does not establish consumed result custody.",
+      "refs": ["api:4520-4541", "api:4667-4686", "cron:1", "observer:5584-5620", "controller:145-160"]
+    },
+    {
+      "event": "Current program reaches a permitted quiescent state before grant expiry",
+      "consumer": "observer main -> is_current -> observe -> activate_next; then controller.observer_candidate -> build_task -> admission -> original safe ingestion",
+      "effect": "Publishes the next unused member of the SAME signed policy.catalog via original locks/CAS, preserving prior consumed evidence. Does not generate another catalog or delegate new authority.",
+      "refs": ["grant:1087-1141", "grant:1249-1260", "controller:812-858", "observer:5584-5620"]
+    },
+    {
+      "event": "All three catalog publications and program results have been consumed",
+      "consumer": "activate_next exhausts its for-loop and returns None; controller reports BUDGET_COMPLETE/PROGRAM_COMPLETE and returns no task",
+      "effect": "No finite-batch-settled event, receiver invocation, successor catalog, job, grant or automatic refill is emitted by this branch. review_consumer is projected text, not an invocation. The assembler currently supplies Main offline source assembly; native authority remains separate.",
+      "refs": ["grant:1101-1141", "controller:213-234", "controller:834-858", "assembler:332"]
+    },
+    {
+      "event": "Policy/scope/program window expires, with or without all three executions",
+      "consumer": "is_current still selects deterministic supply while its Registry pointer remains enabled; verify_policy/signed_grant/delegation or program validation then holds",
+      "effect": "is_current has no time/exhaustion test. Observer records research_development_supply_fail_closed and/or research_program_fail_closed; expiration is not a refund, settlement, replenishment or fallback to legacy supply.",
+      "refs": ["grant:1182-1192", "grant:1093", "grant:765-785", "grant:334-335", "controller:138-141", "controller:831-832", "observer:5607-5620"]
+    }
+  ],
+  "native_epoch_boundary": {
+    "implemented": "advance_epoch can only select the next immutable, pre-reviewed row in the SAME signed epoch_plan after epoch_predecessor validates original publications, terminal task identities and consumed result refs. General plan supports up to 32 epochs, but that is not this one-row delegation.",
+    "exhausted": "When the scope remains valid and predecessor checks pass, prior.epoch+1=2 exceeds len(plan.epochs)=1: FINITE_EPOCH_PLAN_EXHAUSTED, new_grant=false, task_write=false. If the scope has expired, delegation fails earlier.",
+    "once_adapter": "Only one config-bound epoch: original Hermes once/no-agent HOME/scripts/finite_epoch_native_once.py, no argv, precise actual parent activation. It calls advance once in E-300..E, then register for the exact same grant at E, and exits. Its occupied native-epoch-once-<configSHA> directory refuses implicit replay. No result listener or automatic next-job producer.",
+    "parameters": "Existing build_native_finite_epoch_config.py --root ROOT --request ACTUAL_REQUEST --adapter EXACT_ADAPTER --output NEW_FILE accepts home/python/bootstrap/profile/owner_scope/issuer_entry/manifest/delegation/epoch/wait_seconds. For this plan only epoch=1 is valid; epoch=2 fails epoch_binding/finite_plan. Future grant is not a builder input. Actual native custody/resource requirements remain unchanged.",
+    "refs": ["grant:368-425", "grant:440-550", "once:83-114", "once:124-135", "once:222-279", "config_builder:51-89"]
+  },
+  "legacy_receiver_not_a_ready_bridge": {
+    "observer_routing": "research_settlement_relay.reconcile is inside the else branch of is_current; deterministic supply does not call it. research_development_supply.observer_candidate independently makes the same early deterministic return.",
+    "schema_mismatch": "relay legacy_event and epoch_current_event require finite_allocation.schema_version=research_finite_allocation_v1, projected WAIT_BOUNDED_ALLOCATION_REVIEW, bounded decision.json proposal rounds and receiver authority. The new deterministic policy has catalog/limits, not that finite_allocation/budget/decision protocol. Calling the relay directly is not a supported adapter.",
+    "original_dynamic_lane": "Legacy supply can build_request from governed context and an existing bounded policy, then return IDEA_REQUEST_READY; it deduplicates observed execution DSL. Its own exhausted allocation still returns WAIT_BOUNDED_ALLOCATION_REVIEW/no_refund_or_automatic_budget_refill. None of this establishes an authorized post-deterministic-batch producer.",
+    "refs": ["observer:5587-5606", "legacy_supply:855-859", "relay:683-704", "relay:820-868", "legacy_contract:60-85", "legacy_supply:751-769", "legacy_supply:1018-1038"]
+  },
+  "cross_delegation_gap": {
+    "finding": "A new scope enrollment alone does not complete renewal after this deterministic batch. advance_epoch requires prior.delegation==current scope_ref and enabled pointer at 505-507. epoch_predecessor repeats exact delegation/generation at 448-450. issue uses that same gate for deterministic predecessors and also requires epoch=prior.epoch+1 plus carried total_reserved_executions. Thus a fresh scope/epoch1 or merely choosing generation=1 cannot renew this chain.",
+    "not_workarounds": "Do not reset the Registry predecessor, clear consumed markers, disable/relabel supply to enter legacy code, edit signed plan/window, replay the same semantic task under another ID, or reuse the once job. No such operation was performed or proposed as authorized.",
+    "refs": ["grant:505-521", "grant:448-450", "grant:815-833", "grant:855-879"]
+  },
+  "minimal_followup_after_Cloud_slots_release": [
+    "Use the original observer/controller's exact consumed publications/results to provide a bounded, deduplicated finite-batch settlement/expiry handoff to existing governance; expiration and UNKNOWN outstanding work must remain distinct from settled evidence.",
+    "Bind a genuinely new, source-backed mechanism/execution contract or new admissible material increment to original assembly/review/intake. Existing assembler is a material builder, not an unattended hypothesis producer. Do not rename or rerun the three exposed samples, or invent Owner questions/new paid calls.",
+    "Add/review the missing original issuer transition from an exhausted deterministic delegation to a newly accepted finite delegation, retaining predecessor signature/publications/CAS, historical reservation and consumption, no-refund and fresh D/RAM/pending gates. No new grant, scope or quota is supplied by this note.",
+    "Reuse original native once advance/register and original observer admission once that exact successor authority exists. Today there is no existing parameter-only wiring that turns this max_epochs=1 batch into continuous RUN."
+  ],
+  "acceptance_and_scope": {
+    "current_label": "FINITE_FIRST_BATCH_WITH_INTRA_CATALOG_CONTINUATION",
+    "continuous_RUN_complete": false,
+    "blocks_first_batch_or_D_work": false,
+    "owner_documents_required": false,
+    "verification": "Read only previously indexed assembler, pinned RUN runtime, native once adapter/config builder, API result handler and cron definition; checked 11 source hashes. No full repository/ledger scan, old suite rerun, application execution, model call, SSH, production/Cloud source edit, job, signature or grant. Installed current cron/receiver configuration was not re-probed; source definitions are not a new live readback."
+  }
+}
