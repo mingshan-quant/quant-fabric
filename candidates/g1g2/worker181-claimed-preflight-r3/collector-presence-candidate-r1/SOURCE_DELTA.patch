@@ -1,0 +1,69 @@
+--- frozen-r1/collect_preflight181.py
++++ presence-candidate/collect_preflight181.py
+@@ -87,6 +87,24 @@
+     raw = json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
+     return {"json_utf8_bytes": len(raw), "json_sha256": sha(raw), "raw_exported": False}
+ 
++def present_object(source, key, allowed, target):
++    if key not in source:
++        return
++    value = source[key]
++    if value is None:
++        target[key] = None
++        return
++    if isinstance(value, dict):
++        target[key] = scalar(value, allowed)
++        if len(target[key]) == len(value):
++            return
++        state = {"input_kind": "object", "input_members": len(value),
++                 "projected_members": len(target[key]), "complete": False}
++    else:
++        state = {"input_kind": "non_object", "projected": False, "complete": False}
++    # Collector metadata, not native values; filtered/non-object input is not empty evidence.
++    target.setdefault("collector_projection", {})[key] = {**state, "identity": diagnostic(value)}
++
+ def facts(value):
+     if not isinstance(value, dict):
+         return None
+@@ -112,8 +130,9 @@
+             "USN_covers_completed_page_interval","native_absent_root_count",
+             "full_business_day_journal_coverage","measured_day_net_growth_bytes",
+             "historical_usage","execution_eligible","checkpoint_written"))
+-        out["all11_page_observation"]["volume"] = scalar(sample.get("volume"), (
+-            "volume_id","serial","capacity_bytes","allocation_unit_bytes","filesystem"))
++        present_object(sample, "volume", (
++            "volume_id","serial","capacity_bytes","allocation_unit_bytes","filesystem"),
++            out["all11_page_observation"])
+         # Exact proofs stay in canonical storage; no arbitrary file names/error text are exported.
+         out["all11_page_observation"]["unprojected_proofs"] = diagnostic(sample)
+     for field in ("physical_native_resources","current_relevant_compute"):
+@@ -122,23 +141,25 @@
+             continue
+         part = scalar(holder, ("status","started_at","finished_at"))
+         nested = holder.get("value")
+-        part["value"] = None if nested is None else scalar(nested, (
++        present_object(holder, "value", (
+             "schema","status","ram_total_bytes","ram_available_bytes","d_capacity_bytes","d_free_bytes",
+             "worker_generation","runtime_source_sha256","process_scope_source_sha256","source_sha256",
+             "current_owned_prepared_slots","active_compute_processes","relevant_PID_interval_complete",
+             "full_D_writer_coverage","current_owned_registry_complete","Windows_qualification",
+-            "execution_eligible","refund"))
++            "execution_eligible","refund"), part)
+         if isinstance(nested, dict) and "reason" in nested:
+             part["value"]["reason"] = (nested["reason"] if nested["reason"] ==
+                 "ORIGINAL180_HAS_NO_LIVE_JOB_REGISTRY" else diagnostic(nested["reason"]))
++            if "value" in part.get("collector_projection", {}):
++                part["collector_projection"]["value"]["projected_members"] = len(part["value"])
+         if holder.get("exception_class") is not None:
+             part["exception_class"] = facts({"exception_class":holder["exception_class"]})["exception_class"]
+         out[field] = part
+-    out["source_predicates"] = scalar(value.get("source_predicates"), (
++    present_object(value, "source_predicates", (
+         "all11_directory_page_interval_complete","native_current_RAM_and_same_D_volume_observed",
+         "current_all11_allocated_upper_bytes","sufficient_stock_below_day_cap_before_pending_and_request",
+         "current_original_checkpoint_known","external_pending_complete","external_input_replay_complete",
+-        "parent_physical_writer_window_complete"))
++        "parent_physical_writer_window_complete"), out)
+     checkpoint = value.get("original_checkpoint")
+     if isinstance(checkpoint, dict):
+         out["original_checkpoint"] = scalar(checkpoint, (

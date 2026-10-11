@@ -1,0 +1,18 @@
+test_absent_empty_and_null_are_three_distinct_states (__main__.PresenceTests.test_absent_empty_and_null_are_three_distinct_states) ... ok
+test_actual7427_original_and_projection_complete_and_one_field_fixed (__main__.PresenceTests.test_actual7427_original_and_projection_complete_and_one_field_fixed) ... ok
+test_existing_supported_values_and_redaction_preserved (__main__.PresenceTests.test_existing_supported_values_and_redaction_preserved) ... ok
+test_filtered_nonempty_is_explicitly_not_original_empty (__main__.PresenceTests.test_filtered_nonempty_is_explicitly_not_original_empty) ... ok
+test_frozen_manifest_and_private_file_unchanged (__main__.PresenceTests.test_frozen_manifest_and_private_file_unchanged) ... ok
+test_future_diagnostics_not_whitelisted_in_advance (__main__.PresenceTests.test_future_diagnostics_not_whitelisted_in_advance) ... ok
+test_known_false_zero_and_null_leafs_not_coerced (__main__.PresenceTests.test_known_false_zero_and_null_leafs_not_coerced) ... ok
+test_nonobject_not_coerced_to_empty_or_null (__main__.PresenceTests.test_nonobject_not_coerced_to_empty_or_null) ... ok
+test_only_facts_and_new_presence_helper_AST_change (__main__.PresenceTests.test_only_facts_and_new_presence_helper_AST_change) ... ok
+test_original_counterexample_preserved (__main__.PresenceTests.test_original_counterexample_preserved) ... ok
+test_resource_value_missing_empty_null_for_both_holders (__main__.PresenceTests.test_resource_value_missing_empty_null_for_both_holders) ... ok
+test_unknown_nulls_and_partial_not_promoted (__main__.PresenceTests.test_unknown_nulls_and_partial_not_promoted) ... ok
+test_volume_missing_empty_null_preserved (__main__.PresenceTests.test_volume_missing_empty_null_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.032s
+
+OK

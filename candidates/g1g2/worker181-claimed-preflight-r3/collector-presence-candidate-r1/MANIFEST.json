@@ -1,0 +1,88 @@
+{
+  "Hub": 0,
+  "Provider": 0,
+  "SDK": 0,
+  "Windows": 0,
+  "author_tests": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 13,
+    "run": 13
+  },
+  "base_collector_sha256": "4a225852b865eb4754b05151db09c2ccc16294bf3eb11a8cddd0930bb47f78e1",
+  "candidate_collector_sha256": "b37c785d3db566ffba0019cad363b1caa205cbb49a9d4af7dda2487381f3be0f",
+  "deployment_qualified": false,
+  "dispatches": 0,
+  "file_count": 10,
+  "files": [
+    {
+      "bytes": 50470,
+      "git_blob_sha1": "fa4064608c17dc9aad7455e494398527868f8667",
+      "path": "ACTUAL_FIELD_FIDELITY.json",
+      "sha256": "9f8df3da630c15f9a8de56028886848b8f34b5b78601927413e74046f6ac9268"
+    },
+    {
+      "bytes": 1827,
+      "git_blob_sha1": "e915d40cf748dbc0fb65bf9b8159c67a4bad35db",
+      "path": "AUTHOR_TEST_1.stderr",
+      "sha256": "869f45484d0a3cf4d57150a178bd5797d52e52dabb8c9ae3939e518be1cd6223"
+    },
+    {
+      "bytes": 421,
+      "git_blob_sha1": "d39cefe28bd4e1e42b9bc51b0afdbd832aa26e12",
+      "path": "AUTHOR_TEST_1.stdout",
+      "sha256": "d84275131341452f2008f53558996cb42908b3e73676e568b255277a3ea0b644"
+    },
+    {
+      "bytes": 5648,
+      "git_blob_sha1": "f80e49fe1151dc8e892bf1fe8cddc0dc09682c1b",
+      "path": "FINDINGS_AND_SCOPE.txt",
+      "sha256": "36837ad74ac1e19e15fbe85a704af7ecc7dedb8615e8fb393c9170672ea12409"
+    },
+    {
+      "bytes": 4051,
+      "git_blob_sha1": "21725ba720e65721a07115037294c42c7bfb74e2",
+      "path": "SOURCE_DELTA.patch",
+      "sha256": "1de39503795dc83ca080b1b306c921d23f04f4738dd6897fa3832c587383f041"
+    },
+    {
+      "bytes": 15474,
+      "git_blob_sha1": "ad97109b060ec69fc080a7f38d9f9b437a694d6c",
+      "path": "collect_preflight181.py",
+      "sha256": "b37c785d3db566ffba0019cad363b1caa205cbb49a9d4af7dda2487381f3be0f"
+    },
+    {
+      "bytes": 2483,
+      "git_blob_sha1": "67f462bc6e9a6a2f6ec20cca863b67b8be42473b",
+      "path": "freeze.py",
+      "sha256": "c18a144cd973e5e9bd95f2fa50e82990015ef377543c06cdc1dd44c944aca6b9"
+    },
+    {
+      "bytes": 8477,
+      "git_blob_sha1": "ac142fe7638a6398c24ce25c767d6acbc0932aa3",
+      "path": "inspect_actual.py",
+      "sha256": "ff23cf7de3a2201e1a7f97279d812a296e18611041fcf95056004df08afc216b"
+    },
+    {
+      "bytes": 583,
+      "git_blob_sha1": "9bfe102bf6544035ce80b37d9294d43d2903b038",
+      "path": "local.sb",
+      "sha256": "d0b5fb20ce92889df755ec1d63cddfc60fbd52b79422490e21f218279cc92242"
+    },
+    {
+      "bytes": 8521,
+      "git_blob_sha1": "fb266d21ea4c062c053afcf80b3f2dc785e97e51",
+      "path": "test_presence.py",
+      "sha256": "0834ecbe755d96f055c9eb8cdb0beb84bc7c60930681b1547c9dc2daf79b0ad5"
+    }
+  ],
+  "frozen_utc": "2026-10-11T15:04:28.281424+00:00",
+  "future_Cloud_diagnostic_schema_qualified": false,
+  "independent_review_issued": false,
+  "private_raw_included": false,
+  "private_raw_values_exported": false,
+  "production_writes": 0,
+  "schema": "collector181_presence_only_candidate_v1",
+  "status": "PRESENCE_DELTA_FROZEN_WAIT_FIXED_CLOUD_DIAGNOSTIC_SCHEMA",
+  "total_bytes": 97955
+}

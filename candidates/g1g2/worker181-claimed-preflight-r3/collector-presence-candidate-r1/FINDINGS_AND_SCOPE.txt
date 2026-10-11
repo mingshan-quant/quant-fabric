@@ -1,0 +1,71 @@
+STATUS: LOCAL PRESENCE-ONLY CANDIDATE; CLOUD DIAGNOSTIC COMPATIBILITY PENDING.
+This is author work, not an independent deployment review. No production replacement is authorized.
+
+Actual failure7427 and fidelity
+1. Exact private original: ../actual-capture1/PRIVATE_RESULT.json,3448B,
+   SHA108593e5ad653b41b31a68f6cf3106c3d873d659fae790ad2efea17284505c0d.
+   Its length and SHA match both the captured canonical results.jsonl commit7427/ordinal0
+   and the private archive reference. It remains0600 and unchanged; no raw copy or raw-value
+   export has been made into this candidate.
+2. Actual public capture: ../actual-capture1/runlogs/capture-1/stdout,11901B,
+   SHA556b750699bedfd3d34202771829df820172e94d50edf1cc50ed464e95d79fc7.
+   Stored and observed runner length/SHA match; runner exit0, no truncation/overflow found.
+3. The collector source actually staged by Main is14598B/SHA4a225852b865eb4754b05151db09c2ccc16294bf3eb11a8cddd0930bb47f78e1.
+   This matches ../bundle/collect_preflight181.py and the frozen manifest. Evidence source:
+   ../MAIN_CALLER_STAGE_RECEIPT.json. No new Hub inspection was performed, so this is the
+   identity evidenced for that actual capture, not a claim about unobserved later Hub state.
+4. Deterministically replaying the exact old project/facts functions over the private result
+   reproduces its actual public result projection exactly. Therefore the observed difference
+   is collector projection semantics, not a partial transfer or loss of original raw bytes.
+5. P2: old collect_preflight181.py:137 unconditionally calls scalar(value.get("source_predicates"),...).
+   scalar(None) returns{}, turning an absent native field into a synthetic empty object.
+   This does not prove native predicates were evaluated, returned empty, returned null or failed.
+   The original failed outcome remains failed; this presentation defect does not explain the
+   native exception root cause and is not permission to repeat the consumed task.
+
+Complete difference artifact
+- ACTUAL_FIELD_FIDELITY.json has96 recursive field/container rows, no raw values:
+  31 exact retained,50 omitted by allowlist but intact in raw,4 filtered containers,
+  10 collector-derived metadata nodes and1 synthetic empty source_predicates.
+  Nested rows are not counts of independent native diagnostics.
+- Native details contains14 fields. Public literals retained: admission_issued,
+  automatic_retry,engine_started,error_text_exported,exception_class.
+- Nine details fields omitted from public projection, but retained in the exact private raw:
+  can_continue_without_human,failure_reason,five_dimension_score,lesson_learned,
+  needs_codex,needs_master_resource,next_action,resource_request,self_improvement.
+- The whole native details canonical-JSON identity equals the existing full_details_identity.
+  Other top-level/attestation omissions and derived comparison fields are individually listed
+  with existence/type/count/hash in the96-row artifact. No arbitrary summary/error/attestation
+  text was exported. Transport fidelity cannot prove that unavailable upstream error state,
+  native child output or producer-side fields ever existed.
+
+Candidate-only change
+- collect_preflight181.py SHA b37c785d3db566ffba0019cad363b1caa205cbb49a9d4af7dda2487381f3be0f.
+- New present_object helper and three existing facts projection call sites only:
+  source_predicates,all11_page_observation.volume,and the existing physical_native_resources/
+  current_relevant_compute.value slots. Missing means omitted; explicit null stays null;
+  genuine empty object stays{}. Nonempty filtered or unsupported non-object input gets
+  collector-origin presence/filter metadata with only shape/count/hash, never arbitrary values.
+- This fixes the same get-default conflation at the other two existing sites without adding
+  native fields or changing allowed native scalar keys. It does not redesign unrelated optional
+  object/type handling. Exact7427 replay differs only by removing /details/source_predicates.
+- AST proves every old module statement/function/class except facts is unchanged; the only
+  added function is present_object. All original tuples of allowed facts keys are unchanged.
+  Raw archive,old reader/query hooks,review pins,DB readonly boundary,task binding,timeout,
+  UNKNOWN/no-retry behavior and private result custody are unchanged.
+- No Cloud stage/code/native-child diagnostic whitelist is guessed or added. On receipt of
+  the original fixed Cloud schema/source, compare its actual field types, fixed codes,
+  source/child identity and redaction requirements in a further exact delta. Until then this
+  candidate must not be described as compatible with or sufficient for that future delivery.
+
+Verification and adoption boundary
+-13 targeted author tests PASS,0 failure/error; raw tests are AUTHOR_TEST_1.stdout/stderr.
+  macOS arm64/Python3.13.3, OS deny-network and own-directory-write sandbox, audit rejects
+  subprocess/network/DB/project application imports. No real Hub/Windows/SDK/Provider operation.
+- Frozen caller-final-r1 manifest46 files was verified unchanged. Actual private3448B,
+  captured stdout and original failure were read-only. No old input/claim/nonce was reset;
+  no task,caller,review,grant,source-profile or production config was created or modified.
+- This directory is not a runnable drop-in stage bundle: old review pins the old collector,
+  and no new caller review has been issued. Main alone may arrange a later exact reviewed
+  combination. This author candidate alone authorizes no staging overwrite, dispatch,
+  replay of7427,D adoption,engine,grant,FT switch,paid call or native Windows PASS.

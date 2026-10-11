@@ -1,0 +1,1385 @@
+{
+  "all_other_actual_projection_fields_unchanged": true,
+  "candidate_actual_change_only": "Omit /details/source_predicates because absent in private original",
+  "classification_counts": {
+    "COLLECTOR_DERIVED_METADATA": 10,
+    "EXACT_VALUE_RETAINED": 31,
+    "FILTERED_CONTAINER": 4,
+    "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW": 50,
+    "SYNTHETIC_EMPTY_FROM_ABSENT": 1
+  },
+  "details_actual_field_count": 14,
+  "details_filtered_fields": [
+    "can_continue_without_human",
+    "failure_reason",
+    "five_dimension_score",
+    "lesson_learned",
+    "needs_codex",
+    "needs_master_resource",
+    "next_action",
+    "resource_request",
+    "self_improvement"
+  ],
+  "details_public_literal_fields": [
+    "admission_issued",
+    "automatic_retry",
+    "engine_started",
+    "error_text_exported",
+    "exception_class"
+  ],
+  "field_differences": [
+    {
+      "classification": "FILTERED_CONTAINER",
+      "field": "/",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 1945,
+        "canonical_json_sha256": "38a67c53ec362f79ba18e410ee142900f848e7f0ff08796da64f590ce5ff17f8",
+        "kind": "object",
+        "members": 10
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 3599,
+        "canonical_json_sha256": "e6bbd30045d9550c7b194682d73c00617499902a3f901c25081aad5386b09146",
+        "kind": "object",
+        "members": 17
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/_v8_command_id",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 140,
+        "canonical_json_sha256": "861213910436c1638ec58ff21609e30ccb69c8cb059c794e755047bc450f8f5e",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/_v8_commit_seq",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 4,
+        "canonical_json_sha256": "fcb55bd7a875b7f3b000d0a39e3b55d802fe7844a3a37bfad5f32cbf9eaf7e0a",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/_v8_commit_sha256",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "1fdb3291cfc2c5ee051d420d7e3d2cec8b7e12b6857390233d7d25612c3b25a4",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/_v8_payload_sha256",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "47fe911a2c3be3766a89442704eaf6918a46a91b065aae4a8f1f9e0388e3a16d",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/_v8_projection_ordinal",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1,
+        "canonical_json_sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/_v8_writer_epoch",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "6c60091625206721df2a77dfff656a0e1e2fab6129ea059f477a91012505105f",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "FILTERED_CONTAINER",
+      "field": "/details",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 323,
+        "canonical_json_sha256": "6d3ada6646c692d9602a8496ec712aeba0361758e13de08e34686e24e61ccfa0",
+        "kind": "object",
+        "members": 7
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 791,
+        "canonical_json_sha256": "20fd09664b1f9a2cf0882fd869c1f1e889368b1503efbffb5346204b4bf1fba8",
+        "kind": "object",
+        "members": 14
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/details/admission_issued",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/details/automatic_retry",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/can_continue_without_human",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/details/engine_started",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/details/error_text_exported",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/details/exception_class",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 12,
+        "canonical_json_sha256": "aedbd4afd2977a291063bee1272366e7411eec87998693fac977fabbd76f1c00",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 12,
+        "canonical_json_sha256": "aedbd4afd2977a291063bee1272366e7411eec87998693fac977fabbd76f1c00",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/failure_reason",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/five_dimension_score",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 100,
+        "canonical_json_sha256": "c8543bda2360172dc4d907394cde7148ad99577e8b81a225627577f07a10f961",
+        "kind": "object",
+        "members": 5
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/five_dimension_score/efficiency",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1,
+        "canonical_json_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/five_dimension_score/evidence_quality",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1,
+        "canonical_json_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/five_dimension_score/evolution_gain",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1,
+        "canonical_json_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/five_dimension_score/profit_relevance",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1,
+        "canonical_json_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/five_dimension_score/stability",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1,
+        "canonical_json_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+        "kind": "integer"
+      }
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/details/full_details_identity",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 130,
+        "canonical_json_sha256": "313d7809a9b4ae96717fae4e0e5c8728ce5abacfcdc109528fb9c28a8e344b21",
+        "kind": "object",
+        "members": 3
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/details/full_details_identity/json_sha256",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "fe97672377f4790d7ca8e71f8b5b9425c8e8a8722143ad5967c20fb42585f903",
+        "kind": "string"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/details/full_details_identity/json_utf8_bytes",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 3,
+        "canonical_json_sha256": "0b0fc3be2ee8d1d33518036b0f38402ee7bc022380a0b9653886019d38acd128",
+        "kind": "integer"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/details/full_details_identity/raw_exported",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/lesson_learned",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 70,
+        "canonical_json_sha256": "52d7f2a82c9e6057e97b1d37bef3afbecf5913c304fd0949b5adfbcd4d5cf427",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/needs_codex",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/needs_master_resource",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 5,
+        "canonical_json_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/next_action",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 27,
+        "canonical_json_sha256": "5f56fa4c6070d758f9edd9309195f4fb3cfa107ee68f1a5fc64650786b037cc1",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/resource_request",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 75,
+        "canonical_json_sha256": "39301fa586d2ffaf2bbadafd71a3f144fb7e4c90040470707ebbecf80cd2e599",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/details/self_improvement",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 158,
+        "canonical_json_sha256": "75b92bf25b51cdf8f8748afd30bc4a2e5e97fa58ba427ba5868666cd283cb68e",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "SYNTHETIC_EMPTY_FROM_ABSENT",
+      "field": "/details/source_predicates",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "kind": "object",
+        "members": 0
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/details_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "fe97672377f4790d7ca8e71f8b5b9425c8e8a8722143ad5967c20fb42585f903",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "fe97672377f4790d7ca8e71f8b5b9425c8e8a8722143ad5967c20fb42585f903",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/event",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 13,
+        "canonical_json_sha256": "5347e0df0f170e89fab97a1b7262cf854175d856e3bfe17cacef3e4ee0afc57e",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 13,
+        "canonical_json_sha256": "5347e0df0f170e89fab97a1b7262cf854175d856e3bfe17cacef3e4ee0afc57e",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/node_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "ee7a448f55305330fc26dd42b817dae0c0f551c7f43c14cc6042ec17d89f1c2c",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "ee7a448f55305330fc26dd42b817dae0c0f551c7f43c14cc6042ec17d89f1c2c",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "FILTERED_CONTAINER",
+      "field": "/producer_attestation",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 1192,
+        "canonical_json_sha256": "bcdefe9283bfae79273eff7458505a7fb235147adb8b8cbaffebcd541f4f957c",
+        "kind": "object",
+        "members": 10
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 1884,
+        "canonical_json_sha256": "99586287dab43b2da2c6e660bfd638f8c0800c399cc6901273c251c11fe88e89",
+        "kind": "object",
+        "members": 15
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 403,
+        "canonical_json_sha256": "eb9aa61ec54c549cb2060d06c9e0310851fdecce4fe4d09b0198c61e4c556f5d",
+        "kind": "object",
+        "members": 7
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/artifact_id",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 89,
+        "canonical_json_sha256": "5e376ee63a123f695a729f4bff962703dbfc525fc76f70a1369431b477bb9234",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/artifact_sha256",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "f46d2a4cefd67b5d6d648959c20fa672f2d55cfea7552356710a47c42924c4fc",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/bound",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 4,
+        "canonical_json_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/expected_registration",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 42,
+        "canonical_json_sha256": "d4c94c83b12a0dd16da5f86996fe17b96b76a0935c0005c18a86fea5cd9f6a27",
+        "kind": "object",
+        "members": 2
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/expected_registration/artifact_id",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/expected_registration/artifact_sha256",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/hub_computed",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 4,
+        "canonical_json_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/producer_claim",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 42,
+        "canonical_json_sha256": "d4c94c83b12a0dd16da5f86996fe17b96b76a0935c0005c18a86fea5cd9f6a27",
+        "kind": "object",
+        "members": 2
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/producer_claim/artifact_id",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/producer_claim/artifact_sha256",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/artifact_binding/source",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 30,
+        "canonical_json_sha256": "63239c1758070fcbe9e3f5aac942b9d9d1da6139f6454052a904377d8558d539",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/attestation_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "7798929eb5f5dc5b79693f3d5095541264a38a72985c1db132cc160b0e783070",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "7798929eb5f5dc5b79693f3d5095541264a38a72985c1db132cc160b0e783070",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/attestation_status",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "c0ea28df48673d3a9957864d4ce5f3963522a14f280fd7d74a98489fdf837cd4",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "c0ea28df48673d3a9957864d4ce5f3963522a14f280fd7d74a98489fdf837cd4",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/authenticated_scope",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 12,
+        "canonical_json_sha256": "309e975e85f808579b23870821c606bc0c8e2602148d401b6164c0b40fbed2a1",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 12,
+        "canonical_json_sha256": "309e975e85f808579b23870821c606bc0c8e2602148d401b6164c0b40fbed2a1",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/conflicts",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "kind": "array",
+        "members": 0
+      }
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/producer_attestation/expected_release_identity_comparison",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 151,
+        "canonical_json_sha256": "dea48978a619d48b53f0b8b050334569968202332c79835bfe40922c19266180",
+        "kind": "object",
+        "members": 5
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/producer_attestation/expected_release_identity_comparison/manifest_identity_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 7,
+        "canonical_json_sha256": "674c6d3eb20458e9baaf1e2a900d1dd16cbcc7235e2b17f3ad735617997f10cd",
+        "kind": "string"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/producer_attestation/expected_release_identity_comparison/package_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 7,
+        "canonical_json_sha256": "674c6d3eb20458e9baaf1e2a900d1dd16cbcc7235e2b17f3ad735617997f10cd",
+        "kind": "string"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/producer_attestation/expected_release_identity_comparison/runtime_instance_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 7,
+        "canonical_json_sha256": "674c6d3eb20458e9baaf1e2a900d1dd16cbcc7235e2b17f3ad735617997f10cd",
+        "kind": "string"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/producer_attestation/expected_release_identity_comparison/runtime_source_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 7,
+        "canonical_json_sha256": "674c6d3eb20458e9baaf1e2a900d1dd16cbcc7235e2b17f3ad735617997f10cd",
+        "kind": "string"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "COLLECTOR_DERIVED_METADATA",
+      "field": "/producer_attestation/expected_release_identity_comparison/worker_version",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 7,
+        "canonical_json_sha256": "674c6d3eb20458e9baaf1e2a900d1dd16cbcc7235e2b17f3ad735617997f10cd",
+        "kind": "string"
+      },
+      "raw_present": false,
+      "raw_shape": null
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/lineage",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 196,
+        "canonical_json_sha256": "2d83c958068be59a9205a059576cd28571d1ddf2bd864fdcac555902e9a06938",
+        "kind": "object",
+        "members": 3
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 196,
+        "canonical_json_sha256": "2d83c958068be59a9205a059576cd28571d1ddf2bd864fdcac555902e9a06938",
+        "kind": "object",
+        "members": 3
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/lineage/claim_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "9ce85cb621d51574ed05c9c04aad4c50000fb51c37e68883f0cf6e69d878108d",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "9ce85cb621d51574ed05c9c04aad4c50000fb51c37e68883f0cf6e69d878108d",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/lineage/result_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 73,
+        "canonical_json_sha256": "85401cea9328e6e66106763285ecd6a6238c7073381eff55fb6a61de90b72fea",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 73,
+        "canonical_json_sha256": "85401cea9328e6e66106763285ecd6a6238c7073381eff55fb6a61de90b72fea",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/lineage/task_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 47,
+        "canonical_json_sha256": "fe0a87923636e827d25f627841eadde5b4c702cecb24841787cb83eedd19587a",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 47,
+        "canonical_json_sha256": "fe0a87923636e827d25f627841eadde5b4c702cecb24841787cb83eedd19587a",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/model",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 54,
+        "canonical_json_sha256": "84fa5c6f36438e37730e13e86bb1ad998c57cc496552f3d7069444c1b0fedc27",
+        "kind": "object",
+        "members": 3
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/model/id",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/model/source",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 9,
+        "canonical_json_sha256": "4b62d186290abd5651b6ca8a99670b9e820692e11ed5ff8b5e786d6c59475917",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/model/strength",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 9,
+        "canonical_json_sha256": "0f15dc23249e5ae41849d7f070b24f8aea5d052fe3d20972b004e8b9e07349ba",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/node_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "ee7a448f55305330fc26dd42b817dae0c0f551c7f43c14cc6042ec17d89f1c2c",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "ee7a448f55305330fc26dd42b817dae0c0f551c7f43c14cc6042ec17d89f1c2c",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/producer_role",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 18,
+        "canonical_json_sha256": "c49e8dd1670e4c06e0ba0993d3db1525983fe3431748563738f9092d0de70e3e",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 18,
+        "canonical_json_sha256": "c49e8dd1670e4c06e0ba0993d3db1525983fe3431748563738f9092d0de70e3e",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/provider",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 54,
+        "canonical_json_sha256": "84fa5c6f36438e37730e13e86bb1ad998c57cc496552f3d7069444c1b0fedc27",
+        "kind": "object",
+        "members": 3
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/provider/id",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/provider/source",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 9,
+        "canonical_json_sha256": "4b62d186290abd5651b6ca8a99670b9e820692e11ed5ff8b5e786d6c59475917",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/provider/strength",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 9,
+        "canonical_json_sha256": "0f15dc23249e5ae41849d7f070b24f8aea5d052fe3d20972b004e8b9e07349ba",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "FILTERED_CONTAINER",
+      "field": "/producer_attestation/runtime_identity",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 464,
+        "canonical_json_sha256": "9bd8d75d9357ac7927f2ed1c9fa2cc99dc55d1defd3c5b02fda4f5d0451f3111",
+        "kind": "object",
+        "members": 7
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 547,
+        "canonical_json_sha256": "8695af8a7c179c2ec17c69553186eac49301b033bc7b7b242590dd2187fff6a2",
+        "kind": "object",
+        "members": 8
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/manifest_identity_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "f7376abdedb44001b0a0412cdbfa0a7e239187ae347ce835476f5cb09a47103e",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "f7376abdedb44001b0a0412cdbfa0a7e239187ae347ce835476f5cb09a47103e",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/package_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "cf1bd2195464fed5714c46aaeda26079226620de1a92a2ba12c9134ac41eae26",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "cf1bd2195464fed5714c46aaeda26079226620de1a92a2ba12c9134ac41eae26",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/runtime_instance_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "642578227cf97811856f882fc3a200521df464e16caf02451b40f8bf8c277bfd",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "642578227cf97811856f882fc3a200521df464e16caf02451b40f8bf8c277bfd",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/runtime_source_hash",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "71822a1a2d6be584b04d62294a62c452a49c4a9441cdf467ac9952c5d9cc5069",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "71822a1a2d6be584b04d62294a62c452a49c4a9441cdf467ac9952c5d9cc5069",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/runtime_identity/source_hash",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 66,
+        "canonical_json_sha256": "71822a1a2d6be584b04d62294a62c452a49c4a9441cdf467ac9952c5d9cc5069",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/startup_owner",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 28,
+        "canonical_json_sha256": "4c7018334fca99f26ef982548152975b8d333723a2eff6b65d90b6a6dde38936",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 28,
+        "canonical_json_sha256": "4c7018334fca99f26ef982548152975b8d333723a2eff6b65d90b6a6dde38936",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/worker_generation",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "642578227cf97811856f882fc3a200521df464e16caf02451b40f8bf8c277bfd",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "642578227cf97811856f882fc3a200521df464e16caf02451b40f8bf8c277bfd",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity/worker_version",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 12,
+        "canonical_json_sha256": "9006efefb24179719b19399f439d91a88a2ca28dc9fd6185ae650d7f35e87860",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 12,
+        "canonical_json_sha256": "9006efefb24179719b19399f439d91a88a2ca28dc9fd6185ae650d7f35e87860",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/runtime_identity_claim",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 2,
+        "canonical_json_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "kind": "object",
+        "members": 0
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/runtime_identity_match",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 4,
+        "canonical_json_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+        "kind": "boolean"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 4,
+        "canonical_json_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+        "kind": "boolean"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation/schema_version",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 33,
+        "canonical_json_sha256": "0bb707c40f81464c266f48a04a17052f7f2a51eb1e10e205dd199baf34c37568",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 33,
+        "canonical_json_sha256": "0bb707c40f81464c266f48a04a17052f7f2a51eb1e10e205dd199baf34c37568",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/verification_basis",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 173,
+        "canonical_json_sha256": "65da5da6b01c0f7425dfd6165da45b150922ffa1129aa08237b6fa2c890f17a3",
+        "kind": "array",
+        "members": 5
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/verification_basis/0",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 31,
+        "canonical_json_sha256": "a56067acb856868b029b497c41321fab4ceadb8b6f1edfe86b79b6f7544d3342",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/verification_basis/1",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "18601ea3dc4abc43d6a64345d08cc927e36b9fa0c9fd9d4e280ed9b40ee499ce",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/verification_basis/2",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 37,
+        "canonical_json_sha256": "8fa907178550b83961dac564aa657255591403e97ef46d75a1d6bbc24aeff83d",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/verification_basis/3",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 30,
+        "canonical_json_sha256": "63239c1758070fcbe9e3f5aac942b9d9d1da6139f6454052a904377d8558d539",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/producer_attestation/verification_basis/4",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 31,
+        "canonical_json_sha256": "21d27e48f74d02c16c1c02b415eb499e8622f3cbd66c88ad1a5311651b3fd52f",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/producer_attestation_status",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "c0ea28df48673d3a9957864d4ce5f3963522a14f280fd7d74a98489fdf837cd4",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 10,
+        "canonical_json_sha256": "c0ea28df48673d3a9957864d4ce5f3963522a14f280fd7d74a98489fdf837cd4",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/result_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 73,
+        "canonical_json_sha256": "85401cea9328e6e66106763285ecd6a6238c7073381eff55fb6a61de90b72fea",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 73,
+        "canonical_json_sha256": "85401cea9328e6e66106763285ecd6a6238c7073381eff55fb6a61de90b72fea",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/status",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 8,
+        "canonical_json_sha256": "33d04bd775e7b6c6436742508b41fa693a15bd2c902fcd994253392abd717740",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 8,
+        "canonical_json_sha256": "33d04bd775e7b6c6436742508b41fa693a15bd2c902fcd994253392abd717740",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "OMITTED_FROM_PUBLIC_PROJECTION_NOT_LOST_FROM_PRIVATE_RAW",
+      "field": "/summary",
+      "projection_present": false,
+      "projection_shape": null,
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 33,
+        "canonical_json_sha256": "5e9ed36a9a21928d6d8c822d6ccb97b001c9439885784fd7fc70770f5e814e4c",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/task_id",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 47,
+        "canonical_json_sha256": "fe0a87923636e827d25f627841eadde5b4c702cecb24841787cb83eedd19587a",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 47,
+        "canonical_json_sha256": "fe0a87923636e827d25f627841eadde5b4c702cecb24841787cb83eedd19587a",
+        "kind": "string"
+      }
+    },
+    {
+      "classification": "EXACT_VALUE_RETAINED",
+      "field": "/timestamp",
+      "projection_present": true,
+      "projection_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "98b252f371a8ce3a5d35281db12dbf5879d6ebca2434aded10c679da2aaad0cd",
+        "kind": "string"
+      },
+      "raw_present": true,
+      "raw_shape": {
+        "canonical_json_bytes": 34,
+        "canonical_json_sha256": "98b252f371a8ce3a5d35281db12dbf5879d6ebca2434aded10c679da2aaad0cd",
+        "kind": "string"
+      }
+    }
+  ],
+  "frozen_collector_reproduces_actual_projection_exactly": true,
+  "full_details_identity_matches": true,
+  "inputs": [
+    {
+      "bytes": 3448,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-capture1/PRIVATE_RESULT.json",
+      "sha256": "108593e5ad653b41b31a68f6cf3106c3d873d659fae790ad2efea17284505c0d"
+    },
+    {
+      "bytes": 11901,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-capture1/runlogs/capture-1/stdout",
+      "sha256": "556b750699bedfd3d34202771829df820172e94d50edf1cc50ed464e95d79fc7"
+    },
+    {
+      "bytes": 14598,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/bundle/collect_preflight181.py",
+      "sha256": "4a225852b865eb4754b05151db09c2ccc16294bf3eb11a8cddd0930bb47f78e1"
+    },
+    {
+      "bytes": 3019,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/MAIN_CALLER_STAGE_RECEIPT.json",
+      "sha256": "3aef2de29c5f67ada7f8e8afc59542209b9f021ba32c0a92e09f99e4d8a6a884"
+    }
+  ],
+  "limits": [
+    "Full fidelity comparison covers this exact3448B result and its matching captured row, not unseen upstream exception state.",
+    "No upstream error message, stage, code or native-child diagnostic is reconstructed or invented.",
+    "No new Hub/Windows call; no retry; no deployment/caller review from this author artifact."
+  ],
+  "native_source_predicates_state": "ABSENT_NOT_NULL_NOT_EMPTY",
+  "old_projection_source_predicates_state": "SYNTHETIC_EMPTY_OBJECT",
+  "private_original_unchanged": true,
+  "private_raw_matches_canonical_and_archive_length_sha": true,
+  "raw_values_exported": false,
+  "result_commit": 7427,
+  "result_ordinal": 0,
+  "schema": "actual7427_private_field_fidelity_audit_v1",
+  "stdout_matches_runner_length_sha": true,
+  "transport_truncation_found": false
+}

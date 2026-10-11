@@ -1,0 +1,97 @@
+{
+  "schema": "independent_collector181_presence_only_review_v1",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewed_utc": "2026-10-11T15:09:10Z",
+  "verdict": "LIMITED_LOCAL_PRESENCE_SOURCE_GO_NOT_DEPLOYMENT",
+  "blocking_findings": [],
+  "candidate": {
+    "directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-next-r1",
+    "manifest_sha256": "552b3e9407287fca59c81792dc008f29c2bb152e35312ef5942cc86ee6a7cde3",
+    "files": 10,
+    "bytes": 97955,
+    "base_collector_sha256": "4a225852b865eb4754b05151db09c2ccc16294bf3eb11a8cddd0930bb47f78e1",
+    "candidate_collector_sha256": "b37c785d3db566ffba0019cad363b1caa205cbb49a9d4af7dda2487381f3be0f",
+    "source_delta_sha256": "1de39503795dc83ca080b1b306c921d23f04f4738dd6897fa3832c587383f041"
+  },
+  "affected_scope": [
+    "facts.source_predicates",
+    "facts.all11_page_observation.volume",
+    "facts.physical_native_resources.value",
+    "facts.current_relevant_compute.value",
+    "new present_object helper"
+  ],
+  "checks": {
+    "author_tests_replayed": 13,
+    "author_replay_passed": 13,
+    "independent_groups": 7,
+    "independent_passed": 7,
+    "failures": 0,
+    "errors": 0,
+    "script": "review_presence.py",
+    "script_sha256": "078ed827ad6328207d30497f1d10f54ae97c78563c4ce08c9dccf93a7cac0e71",
+    "results": "CHECKS.json",
+    "results_sha256": "0766a87b7fdf4b4b2b4a6eca0a53261344601f379daa1896b2dc44e0564e4452",
+    "independent_stdout_sha256": "806a0568c88c7e20654c4fd8bdb6e48076d229b4b0cba152232dfad9f7278844",
+    "author_replay_sha256": "41dd612a0f6ca34580bec65035664f40fc6721c7ecc6fffbf37abfb5f5322a9a",
+    "sandbox_sha256": "5202fd0ac73752e79c21f13c417e0ae65c6fc104de65ce8fe159bf77b8a7b706",
+    "environment": "Darwin27.0.0 arm64 / Python3.13.3; OS deny-network/write-only-independent-review plus audit guard denying subprocess, DB and application imports."
+  },
+  "findings": [
+    "Exact10 manifest size/SHA256/gitblob and exact unified patch verified. Candidate edits only facts plus new present_object. Every other module AST statement/class/function unchanged; all old allowlist tuples in facts unchanged.",
+    "At all four affected slots absence omits key, explicit null stays null, genuine empty object stays empty. False/0 accepted leaf scalars retain exact bool/int types without truthiness coercion.",
+    "Unsupported object-slot false/0 are not promoted into native values: presence metadata marks non_object/projected=false/complete=false with distinct JSON byte counts/hashes. They remain distinguishable from absence/null/empty and from each other.",
+    "Nonempty objects reduced by filtering carry collector-origin incomplete metadata and original value identity. Empty filtered projection therefore is not represented as a genuine native empty object.",
+    "Allowed scalars and512-character limit unchanged; over-limit/unknown/nested disallowed fields remain filtered with identity, no arbitrary private/error text added. Existing fixed reason literal remains the sole direct reason exception.",
+    "UNKNOWN/PARTIAL/null, false refund and retained positive charge preserve original semantics. Future Cloud stage/code/child fields remain unallowlisted; input cannot spoof collector_projection metadata.",
+    "Actual3448B result SHA108593... and11901B stdout SHA556b... verified read-only. Independent old projector reproduces actual result projection exactly. New projector differs solely by removing /details/source_predicates; no other values/details identity change.",
+    "Original raw archive class, bounded SQLite reader loading and hook, mode=ro/WAL path, review/file pins, limits, main and UNKNOWN/no-retry branches are AST-identical. No new DB/Hub query or raw-body export added.",
+    "Frozen caller review still requires old collector SHA4a225..., not candidate b37c.... This is intentionally not a drop-in deployment or new caller review."
+  ],
+  "nonblocking_precision": [
+    "complete=false metadata is conservative for resource.value containing the specially preserved reason: projected_members is updated, but no claim of a complete native diagnostic is inferred.",
+    "Same-byte/AST checks establish unchanged bounded paths; no production DB, Linux/Windows call, native sample or full original suite rerun is represented as performed."
+  ],
+  "actual_failure_preserved": {
+    "task_id": "qf-r10r2-claimed-preflight181-r3-20261011-001",
+    "result_commit": 7427,
+    "status": "failed",
+    "exception_class": "ValueError",
+    "failure_reason": "Field exists but empty string in private raw; no concrete root cause",
+    "source_predicates": "ABSENT in raw, not null/empty/false/zero",
+    "root_cause": "UNKNOWN",
+    "private_raw_bytes": 3448,
+    "private_raw_sha256": "108593e5ad653b41b31a68f6cf3106c3d873d659fae790ad2efea17284505c0d",
+    "private_mode": "0600 unchanged",
+    "private_body_in_review": false,
+    "body_copy": false
+  },
+  "qualification": {
+    "local_presence_delta": true,
+    "deployment": false,
+    "new_caller_or_INPUT": false,
+    "future_Cloud_diagnostic_schema": false,
+    "Windows_native": false,
+    "fullD": false,
+    "all11_stock_sufficiency": false,
+    "engine": false,
+    "research_grant": false,
+    "resource_grant": false,
+    "Hermes_signature": false,
+    "Registry_signature": false,
+    "paid_call": false,
+    "old_task_replay": false
+  },
+  "effects": {
+    "Hub": 0,
+    "Windows": 0,
+    "SDK": 0,
+    "Provider": 0,
+    "DB": 0,
+    "subprocesses": 0,
+    "production_writes": 0,
+    "author_file_edits": 0,
+    "private_raw_edits": 0
+  },
+  "integration_boundary": "Main sole integrator. Preserve frozen caller/publication and failed7427; any later exact combination needs its own affected identity binding, not a fabricated future result or grant. This receipt itself does not authorize staging overwrite/dispatch/retry.",
+  "old_failures_preserved": true
+}
