@@ -1,0 +1,97 @@
+{
+  "observed_utc": "2026-10-11T14:30:49.169387+00:00",
+  "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport",
+  "members": [
+    {
+      "path": "api28_binding.py",
+      "bytes": 3034,
+      "sha256": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "state": "CREATED"
+    },
+    {
+      "path": "collect_preflight181.py",
+      "bytes": 14598,
+      "sha256": "4a225852b865eb4754b05151db09c2ccc16294bf3eb11a8cddd0930bb47f78e1",
+      "state": "CREATED"
+    },
+    {
+      "path": "consumer_owner_scope.json",
+      "bytes": 2775,
+      "sha256": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight/ACTIVATION.json",
+      "bytes": 5358,
+      "sha256": "30e94330b4a674ae6f293d91876e5fd263d7171be0881554badde81cf26e811c",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight/CALLER_BINDING.json",
+      "bytes": 553,
+      "sha256": "225802324b3ca883ba4ead15afad7621f865a7f4b34e00af2ca1ddd7c4d521f9",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight/INPUT.json",
+      "bytes": 1506,
+      "sha256": "cafdbad0bfb13a1c67ab9fa6c36ecaa850360799d014475c7aef7fa199e0be14",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight/REVIEW_CONTRACT.json",
+      "bytes": 2673,
+      "sha256": "7c91699a7693ab30c2e9508ed7cecc4bc93cefb066f6773cea5cf5e64f114735",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight181_once.py",
+      "bytes": 9006,
+      "sha256": "12bdfc870952f2ec52b129eac5db78d40d60c3b2f698909c423580609247da2d",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/collect_metadata180.py",
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "state": "CREATED"
+    },
+    {
+      "path": "run_bounded181.py",
+      "bytes": 7554,
+      "sha256": "7a554de1397f90f0ef1c0abb068547c0d6f9bc67118d6df8d3ae28461175e4d9",
+      "state": "CREATED"
+    },
+    {
+      "path": "preflight/REVIEW.json",
+      "bytes": 8543,
+      "sha256": "8954c2badb9d2e12bf164381885ba07d20670c1e7824eb99f53e76149b249dae",
+      "state": "CREATED"
+    }
+  ],
+  "published": false
+}

@@ -1,0 +1,31 @@
+{
+  "Provider": 0,
+  "SDK": 0,
+  "Windows": 0,
+  "activation_dispatch_readiness": false,
+  "actual_Hub_readonly_calls": 1,
+  "author_review_issued": false,
+  "dispatches": 0,
+  "errors": 0,
+  "failures": 0,
+  "generation": "a7a8bc970939433883f6b39a81654ad9",
+  "original_publication15_unchanged": true,
+  "pass": 33,
+  "production_writes": 0,
+  "schema": "author181_actual_bound_caller_collector_results_v1",
+  "scope": "Exact readonly preflight caller and bounded result capture; no D adopt/engine/grant/FT switch",
+  "status": "FROZEN_CANDIDATE_AWAITING_POPPER_NONAUTHOR_REVIEW",
+  "test_stderr": {
+    "bytes": 4699,
+    "git_blob_sha1": "aa0844f7ba1038f566afa36d2c6de92bb2fcffa4",
+    "path": "AUTHOR_TEST_1.stderr",
+    "sha256": "27459609013435aea6bf32873455634c8039d8fdda9213c36bd97853c5622d37"
+  },
+  "test_stdout": {
+    "bytes": 426,
+    "git_blob_sha1": "6536f02b974bd4f4e81399e33d110924bf3e04eb",
+    "path": "AUTHOR_TEST_1.stdout",
+    "sha256": "c3896e8ab63272108781c57539923b99ed2537d6a00b9179fd495398a2657d23"
+  },
+  "tests": 33
+}

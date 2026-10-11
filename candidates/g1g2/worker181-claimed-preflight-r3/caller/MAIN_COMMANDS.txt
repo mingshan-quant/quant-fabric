@@ -1,0 +1,18 @@
+SCOPE: Main only; no commands executed by reviewer.
+Stage the exact REVIEW.json (8543 bytes, SHA256 8954c2badb9d2e12bf164381885ba07d20670c1e7824eb99f53e76149b249dae) as:
+/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport/preflight/REVIEW.json
+Use STAGE_INDEX.json: verify existing17, create-only new14; never overwrite publication15.
+Original runtime guards remain mandatory; historical heartbeat is not reservation.
+
+One dryrun:
+/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport/run_bounded181.py is not executed directly; use:
+/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport/run_bounded181.py dryrun --attempt 1 --review-sha256 8954c2badb9d2e12bf164381885ba07d20670c1e7824eb99f53e76149b249dae
+
+Only after the original stored dryrun is RETURNED_CONFIRMED:
+/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport/run_bounded181.py ingest --attempt 1 --review-sha256 8954c2badb9d2e12bf164381885ba07d20670c1e7824eb99f53e76149b249dae
+
+Capture command shape, NOT a ready command and not an invented intent/floor:
+/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport/run_bounded181.py capture --attempt <unused-1-to-20> --review-sha256 8954c2badb9d2e12bf164381885ba07d20670c1e7824eb99f53e76149b249dae --intent-sha256 <actual-ingest-intent-SHA256> --floor-exclusive <actual-intent-pre_call_canonical_ceiling>
+Append --reconcile-unknown only for explicit read-only UNKNOWN reconciliation.
+Capture is finite readback, not permission for ingest retry, task cancellation or new task.
+No future grant/result is required for this technical scope; none is granted or predicted.

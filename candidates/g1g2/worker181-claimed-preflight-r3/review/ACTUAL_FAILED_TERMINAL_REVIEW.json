@@ -1,0 +1,222 @@
+{
+  "schema": "independent181_r3_actual_failed_preflight_terminal_review_v1",
+  "reviewed_utc": "2026-10-11T14:40:34.647530+00:00",
+  "verdict": "ACCEPT_AUTHENTIC_FAILED_TERMINAL_AND_CUSTODY_NOT_PREFLIGHT_QUALIFICATION",
+  "task_id": "qf-r10r2-claimed-preflight181-r3-20261011-001",
+  "review_sha256": "8954c2badb9d2e12bf164381885ba07d20670c1e7824eb99f53e76149b249dae",
+  "input_sha256": "cafdbad0bfb13a1c67ab9fa6c36ecaa850360799d014475c7aef7fa199e0be14",
+  "canonical_chain": [
+    7422,
+    7426,
+    7427
+  ],
+  "claim_to_result_seconds": 4.576442,
+  "claimed_utc": "2026-10-11T14:33:05.179731+00:00",
+  "result_utc": "2026-10-11T14:33:09.756173+00:00",
+  "terminal_completed_utc": "2026-10-11T14:33:09.756427+00:00",
+  "checks": [
+    {
+      "name": "dryrun_exact_intent_input_review_response",
+      "pass": true
+    },
+    {
+      "name": "dryrun_runner_return_is_not_business_pass",
+      "pass": true
+    },
+    {
+      "name": "dryrun_exact_CLI_task_response",
+      "pass": true
+    },
+    {
+      "name": "dryrun_recorded_fresh_gate_ALLOW",
+      "pass": true
+    },
+    {
+      "name": "ingest_exact_intent_input_review_response",
+      "pass": true
+    },
+    {
+      "name": "ingest_runner_return_is_not_business_pass",
+      "pass": true
+    },
+    {
+      "name": "ingest_exact_CLI_task_response",
+      "pass": true
+    },
+    {
+      "name": "ingest_recorded_fresh_gate_ALLOW",
+      "pass": true
+    },
+    {
+      "name": "dryrun_no_commit_then_registration7422",
+      "pass": true
+    },
+    {
+      "name": "capture_and_private_exact_hash_size",
+      "pass": true
+    },
+    {
+      "name": "capture_runner_exact_completed_not_task_pass",
+      "pass": true
+    },
+    {
+      "name": "same_ingest_actual_floor_bounded_read",
+      "pass": true
+    },
+    {
+      "name": "registration_claim_running_result_terminal_exact_chain",
+      "pass": true
+    },
+    {
+      "name": "private_raw_matches_canonical_result_and_archive",
+      "pass": true
+    },
+    {
+      "name": "producer_full181_identity_and_claim_fence",
+      "pass": true
+    },
+    {
+      "name": "details_hash_original_and_projected_equal",
+      "pass": true
+    },
+    {
+      "name": "failure_class_only_no_concrete_reason_or_source_predicates",
+      "pass": true
+    },
+    {
+      "name": "no_error_text_export_and_no_false_success_authority",
+      "pass": true
+    },
+    {
+      "name": "claim_before_result_before_lease_expiry",
+      "pass": true
+    }
+  ],
+  "source_index": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-dryrun/preflight/dryrun.intent.json",
+      "bytes": 3970,
+      "sha256": "b9819a73090ea260b4093420145b796ae00f7385f2ce73637938cdf187e6cd74",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-dryrun/preflight/dryrun.result.json",
+      "bytes": 561,
+      "sha256": "c2a65bcd681fe11feb25a3b11c2c35b321927ab42966b923df84b4e565eaa761",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-dryrun/preflight/dryrun.stdout",
+      "bytes": 2399,
+      "sha256": "b691c68fc0b7a33acf72bb8965e5420855db9715ae4f63261d5b3af25e56d5c3",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-dryrun/runlogs/dryrun-1/stdout",
+      "bytes": 539,
+      "sha256": "a3684614d807086b0fe20819e304c0017e2afa2c4e0196cac1277182e086d2a9",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-dryrun/runlogs/dryrun-1/RETURN.json",
+      "bytes": 653,
+      "sha256": "519c95f5d0ed5b81a803c3bcafad7a33b2f771571f5aa6b6646f7b3f856ed1b0",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-ingest/preflight/ingest.intent.json",
+      "bytes": 3969,
+      "sha256": "1ffb68003272cebff8347efb03f7244bebe380d9e23f1ba8814200fda6cbb4ee",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-ingest/preflight/ingest.result.json",
+      "bytes": 561,
+      "sha256": "3c109452cef8eb920d00a1186b0424aaad4d8ff9eceb64895c4885a852fc8f7f",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-ingest/preflight/ingest.stdout",
+      "bytes": 3152,
+      "sha256": "a034ad52e9d70ad3b0dab1e47ffc6786583a64e9110b3c3007c26e9dc553df0a",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-ingest/runlogs/ingest-1/stdout",
+      "bytes": 539,
+      "sha256": "c565388e53bc704bb41c6215c107af6710e28feb3af513a6aca22ad0a6b51438",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-ingest/runlogs/ingest-1/RETURN.json",
+      "bytes": 654,
+      "sha256": "4f14673157602fc3cf852822fe1d67fc4898be9a7333da02efe5e71d8b9dac83",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-capture1/runlogs/capture-1/stdout",
+      "bytes": 11901,
+      "sha256": "556b750699bedfd3d34202771829df820172e94d50edf1cc50ed464e95d79fc7",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-capture1/runlogs/capture-1/RETURN.json",
+      "bytes": 658,
+      "sha256": "cc59dff18c53bcac4687c2c4b34abfbc8ab4ba19703cc0929d04c1a07927f054",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/MAIN_CAPTURE1_LAUNCH_INTENT.json",
+      "bytes": 928,
+      "sha256": "ca3eae4258bf0126aac09f63ee3e1b703c623aaa2f1d886510d8ec3eb48df61b",
+      "private_body_not_exported": false
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-capture1/PRIVATE_RESULT.json",
+      "bytes": 3448,
+      "sha256": "108593e5ad653b41b31a68f6cf3106c3d873d659fae790ad2efea17284505c0d",
+      "private_body_not_exported": true
+    }
+  ],
+  "limited_findings": {
+    "transport_and_registration": "RETURNED_CONFIRMED; actual7422 registration, not a simulated/dryrun result",
+    "Worker_execution": "Actual181 authenticated claim/running and failed result/fence matched; not no-send/not-executed",
+    "terminal": "FAILED. Canonical failed result and task terminal, not bounded absence or collection failure",
+    "failure_reason_precision": "Private raw field exists as empty string; projected stdout omits it. No concrete failure reason",
+    "source_predicates_precision": "Private raw field absent; collector emits empty object. Not observed false predicates or measured zero",
+    "root_cause": "UNKNOWN. ValueError class does not distinguish expected protective refusal from implementation/environment defect",
+    "not_qualified": [
+      "successful source preflight",
+      "all11 stock/allocated upper bound",
+      "<=2GB stock feasibility",
+      "fullD/first-adopt/resource admission",
+      "engine/research/economic qualification"
+    ],
+    "reported_flags_only": {
+      "engine_started": false,
+      "admission_issued": false,
+      "automatic_retry": false
+    },
+    "flag_evidence_limit": "Authenticated payload flags are not an independent all-process audit or total billing proof",
+    "generic_advice_fields": "Not promoted to reviewer next-step/retry/resource authority; body values not exported",
+    "upstream_reviews": "Publisher/source/package/caller static scope retained; this failed runtime task supplies no native pass",
+    "costs": "No zero-bill/refund inference. Preserve old HELD and historical consumption",
+    "retry": "Forbidden for this terminated task. No task/caller/nonce/lease reset or replay authorized",
+    "raw_custody": "3448B original UTF8 hash matches canonical row/archive and local0600 private file; raw body not copied"
+  },
+  "evidence_level": "Independent local consistency/hash audit of Main actual originals; producer VERIFIED/fence are authenticated Hub attestations in those originals, not a new remote cryptographic/provider/native probe.",
+  "local_missing_but_not_terminal_blocker": [
+    "Original phase .stderr files not separately present in supplied subdirectories; their empty SHA is recorded in result receipts. Runner stderr0 is observed, not a reread of those original stderr files."
+  ],
+  "effects": {
+    "Hub_calls": 0,
+    "Windows_calls": 0,
+    "Provider_calls": 0,
+    "production_writes": 0,
+    "source_tests_rerun": 0,
+    "DB_opened": 0,
+    "application_imports": 0,
+    "raw_private_body_exported": false
+  },
+  "prior_artifacts_unchanged": true
+}

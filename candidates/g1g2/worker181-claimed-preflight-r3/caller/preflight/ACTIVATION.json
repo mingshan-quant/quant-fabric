@@ -1,0 +1,107 @@
+{
+  "actual_claim_in_worker_is_unrelated_original_autonomy": true,
+  "current_preflight_claim_created": false,
+  "derivation_source": {
+    "bytes": 19993,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/ACTUAL_HUB_PROBE.stdout.json",
+    "sha256": "8dd30fbfa13d85487fe245e9a999094530aa3062c3c3e77a49c0fd29ed908429"
+  },
+  "dispatch_readiness_claimed": false,
+  "durable_generated_at": "2026-10-11T14:06:01.883438+00:00",
+  "durable_worker": {
+    "blockers": [],
+    "canonical_authoritative": true,
+    "current_claim_id": "27ed0ea83738456dae94112ebc471cf4",
+    "current_task": "durable-autonomy-b62ba1d5b2c2d7b9-4ea46e194968a568-phase-a-lease-local-01",
+    "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+    "package_hash": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+    "runtime_instance_id": "a7a8bc970939433883f6b39a81654ad9",
+    "runtime_source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+    "startup_owner": "task_scheduler_worker_host",
+    "worker_version": "1.1.23.181"
+  },
+  "future_original_fresh_idle_gate_required": true,
+  "manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+  "no_issuer_or_economic_authority": true,
+  "observed_utc": "2026-10-11T14:06:35.236169+00:00",
+  "persistent_sources": {
+    "durable": {
+      "bytes": 6536,
+      "path": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+      "sha256": "684ee3eb0a0cba53277bef8e0d8c25bb93231ef3cb05758264204d15c8d06f88"
+    },
+    "latest": {
+      "bytes": 16675,
+      "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+      "sha256": "37b2424aaa2d12feac4ce41fbebb0d1113a5af29bbed46edc55220f7e7da244e"
+    }
+  },
+  "pin_sources": [
+    {
+      "bytes": 1955990,
+      "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1.zip",
+      "sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82"
+    },
+    {
+      "bytes": 116904,
+      "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+      "sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b"
+    },
+    {
+      "bytes": 5362,
+      "path": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "bytes": 67443,
+      "path": "/opt/quant-fabric/10_scripts/safe_task_ingestion.py",
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+    },
+    {
+      "bytes": 18013,
+      "path": "/opt/quant-fabric/10_scripts/worker_dispatch_gate.py",
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+    },
+    {
+      "bytes": 231917,
+      "path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+      "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"
+    },
+    {
+      "bytes": 2648,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+      "sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c"
+    },
+    {
+      "bytes": 3804,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_migration_scope.json",
+      "sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616"
+    },
+    {
+      "bytes": 6912,
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/maintenance010_common.py",
+      "sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb"
+    }
+  ],
+  "runtime": {
+    "api_python_resolved": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+    "executable": "/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11",
+    "version": "3.11.15 (main, Jul 23 2026, 14:43:45) [Clang 22.1.3 ]"
+  },
+  "schema": "actual181_r3_identity_activation_not_dispatch_readiness_v1",
+  "worker": {
+    "canonical_authoritative": true,
+    "current_claim_id": "27ed0ea83738456dae94112ebc471cf4",
+    "current_task": "durable-autonomy-b62ba1d5b2c2d7b9-4ea46e194968a568-phase-a-lease-local-01",
+    "identity_conflict": false,
+    "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+    "package_hash": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+    "runtime_instance_id": "a7a8bc970939433883f6b39a81654ad9",
+    "runtime_source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+    "startup_owner": "task_scheduler_worker_host",
+    "status": "medium",
+    "timestamp": "2026-10-11T14:06:18.278809+00:00",
+    "worker_generation": "a7a8bc970939433883f6b39a81654ad9",
+    "worker_version": "1.1.23.181"
+  }
+}

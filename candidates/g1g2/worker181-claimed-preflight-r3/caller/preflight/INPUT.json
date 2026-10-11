@@ -1,0 +1,36 @@
+{
+  "params": {
+    "D_project_observer": "original_all11_readonly_observer_v1",
+    "D_project_observer_action": "restart_pages",
+    "D_readonly_bundle_ref": {
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+      "package_hash": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      },
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "scope_extension": {
+        "member": "D-scope-r10/scope-extension.json",
+        "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+      },
+      "source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+      "worker_version": "1.1.23.181"
+    },
+    "D_source_preflight": "original_ft2026_8_claimed_source_preflight_v3_shared180",
+    "D_storage_readonly": "worker_D_local_facts_r2",
+    "deploy_forbidden": true,
+    "live_forbidden": true,
+    "no_model_call": true,
+    "read_only": true
+  },
+  "priority": 30,
+  "require_worker_version": "1.1.23.181",
+  "target_node": "local-01",
+  "task_id": "qf-r10r2-claimed-preflight181-r3-20261011-001",
+  "task_type": "system_observability"
+}

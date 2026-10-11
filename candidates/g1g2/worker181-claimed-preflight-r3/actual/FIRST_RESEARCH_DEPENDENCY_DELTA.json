@@ -1,0 +1,182 @@
+{
+  "status": "READ_ONLY_DEPENDENCY_DELTA_AFTER_ACTUAL181_NOT_ADMISSION_OR_GRANT",
+  "date": "2026-10-11",
+  "roots": {
+    "work": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010",
+    "grant": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011",
+    "runtime": "main-finite-supply-preparation/assembly-external-owner-r2/fixed-run-source/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime",
+    "control": "cloud-RUN-mp-stop-r3/closure/metadata/full-RUN-profile-r1/intake-publication/11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime"
+  },
+  "path_rule": "work/grant are absolute; runtime/control relative to grant; source root + path is exact. W line refs are ZIP members, not another checkout.",
+  "actual181": {
+    "ref": "live181",
+    "sampled_utc": "2026-10-11T14:03:08.145Z",
+    "heartbeat_utc": "2026-10-11T14:02:35.011948+00:00",
+    "version": "1.1.23.181",
+    "generation": "a7a8bc970939433883f6b39a81654ad9",
+    "source_sha256": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+    "package_sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+    "raw_manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+    "canonical_manifest_sha256": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+    "sampled_current_task": "",
+    "sampled_current_claim": "",
+    "qualification": "Natural activation and exact source/package/manifest resolved for the readonly diagnostic carrier. Historical publication phase does not override this later heartbeat. Idle is not pending=0, complete D or research admission.",
+    "zip_path": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/local-worker-client_windows_v1.1.23.181.zip"
+  },
+  "minimal_first_run_cuts": [
+    {
+      "id": "A_READONLY_VS_D",
+      "phase": "BEFORE_RESOURCE_ADMISSION",
+      "observed": "181 preflight is deployable readonly observation, not D adoption. No actual181 preflight result was among the originals read in this bounded check; not a disk-wide absence claim.",
+      "exact": "W/qf_d_ft2026_8_unadopted_preflight_v3.py:167-179: external_pending_complete, external_input_replay_complete and parent_physical_writer_window_complete=false; historical usage UNKNOWN; execution_eligible/admission_issued/first_adoption_performed=false.",
+      "missing": "Real all11 allocation coverage, conservative same-day growth/history or supported replay, actual external pending/reservations, current relevant compute and mediated parent heartbeat/log/renewal growth. D binding/checkpoint and per-task admission must come from real supported adoption, not empty roots/head or a new parallel ledger.",
+      "gate": "grant:636-699 requires node-bound canonical/source/same generation, heartbeat and resource <=90s, current06:00 business day, complete v1 not partial_v2, integer resource facts, exact outstanding claim inventory, canonical reservations, one compute slot, RAM remaining>=25%, Dfree>=max(20GiB,2*peak), netgrowth+reserved+additional<=original day cap.",
+      "next": "Main may use original CLAIMED maintenance selector W:2993-2998 with the fixed v3 binding for observation only. Cloud's original producer/consumer work must close remaining source cuts; do not expand scope or invent zeros. No requirement to wait a full day is introduced here."
+    },
+    {
+      "id": "B_FINAL_RESEARCH_RUNTIME",
+      "phase": "FINAL_SUBJECT_BEFORE_ASSEMBLY; ACTUAL_GENERATION_BEFORE_LIVE_START",
+      "observed": "181 preserves actual180 research methods and shared health/process/cost/core. qf_deterministic_preengine.py and qf_d_resource_producer.py exist, but local_worker_client.py has zero references to deterministic_grant, deterministic_resources, qf_d_resource or prepare_launch_guard. Presence is not wiring. Earlier cutset's missing-helper description is not current package inventory.",
+      "missing": "Final research-capable Worker identity with typed preengine/API contract, sealed RAM/Job launch guard and compatible D/basename consumer/producer actually connected. W/_run_process:3777-3824 remains old runner; W/execute_task:3057-3066 only wraps original DIO. DIO:187-202 still forbids strategy_file_name; forward:170-175 sends these FT2026.8 contracts to that parent. Existing 3 tasks use that field.",
+      "not_allowed": "Do not sign this diagnostic package as a future engine, strip strategy_file_name/grant, disable research_d_io_required, overlay an entire Cloud context Worker, or replace180 shared helper pins with the rejected181R1 variants.",
+      "next": "Use reviewed Cloud engine/RAM/live-job and D increments in Main's final method-preserving composition. Freeze source/ZIP/raw+canonical manifest before 39-material rebinding; actual native generation and matching authenticated resource producer are only needed at live phase. No forced version number or FT2026.9 switch."
+    },
+    {
+      "id": "C_MATERIALS_AND_REAL_REVIEW",
+      "phase": "CAN_PREPARE_NOW; FINAL_SUBJECT_REQUIRED_TO_FREEZE",
+      "ready": "Original three mechanisms, data/registry/source refs, Owner/Root evidence, static criteria, external observer f657/cac82 scope binding and existing finite limits are reusable. Proposed revocation_generation=1 is explicit proposal, not derived absence or authority.",
+      "missing": "39 refs bound to final research package plus an actual finite window; exact scope/catalog/epoch manifest; genuine criteria/selector freeze before manifest construction, constructed_by/start, actual runtime attestation, new-subject P0/P1/P2 by >=2 reviewers with P2 != constructor and raw activity refs; fresh current-scope CAS.",
+      "entry": "assembler:271-381 --worker-manifest --manifest-sha256 --worker-package --package-sha256 --scope-refs --scope-refs-sha256 --output; --assemble --not-before --expires-at only with real chosen window. Existing scope source is source:scope. No command executed.",
+      "boundary": "grant:339-363 validate_intake_delegation uses live=False: final package may be frozen before D deployment/acceptance. Reviews are engineering source reviews, not future native signing receipts. Old source GO cannot be renamed new-subject PASS. Keep prior numerical budget unchanged."
+    },
+    {
+      "id": "D_NATIVE_ISSUER_REGISTRY",
+      "phase": "AFTER_REAL_REVIEW; BEFORE_EPOCH_GRANT",
+      "stored_fact": "prior_fields sampled09:56Z had four exact configs ABSENT and zero jobs for the two exact scripts. This is NOT a current22:03 absence/CAS result. RUN API/observer adoption is separate from enrolling this delegation.",
+      "missing": "Actual request/READY config and once/no-agent job identity, native activation/attestation, real signer Registry readback + delegation receipt + enabled current-scope pointer matching original CAS. No new signed receipt was read here.",
+      "entry": "control.inputs:240-267 and enroll:299-419; review.native_intake:72-94, criteria:96-142. Reuse native_commands:115-155: exact zero_model_intake_ready.py paused once/no-agent cron, verify then resume once, actual READY then bounded original activation. Signer/Registry/receipt/scope CAS are enrollment outputs.",
+      "refresh": "Main can reuse live-input-collector-r1 fixed collector for four configs/currentRoot/physical314/exact jobs before write. Keep absent distinct from unknown and refresh scope_before_sha256. Do not replay signer from a shell or retry an ambiguous signed intent."
+    },
+    {
+      "id": "E_GRANT_REGISTER_ADMISSION",
+      "phase": "AFTER_DELEGATION; REQUIRES_ACTUAL_D_AND_RUNTIME",
+      "missing": "Actual receipt -> epoch config -> real native issuer advance/issue -> signed finite grant -> register original catalog -> observer task admission -> same claim/lease preengine and D/Job guard. Healthy heartbeat, source-review GO or a diagnostic success is none of these.",
+      "entry": "epoch_builder:51-89 --root --request --adapter --output; receipt is a real input, future grant is not. Original finite_epoch_native_once.py:222-281 runs one config-bound native once job: advance in E-300..E then register at E. No direct Main shell grant invocation.",
+      "predicates": "grant:528 and814 gate issue on runtime resources; register:890-940 and admission:962-1027 recheck policy/window/source/task/dependencies/reservation/resource/semantic custody. Original API preengine returns grant-derived limits, not new authority.",
+      "old_lane": "Existing FT2026.8 remains a valid version choice; host177_native_qualification/E badge and FT2026.9 switch are not grant predicates. Actual Host/config binding can still be required by the D first-adopt consumer. No currently effective independent old grant is established by the exact retained records; no global ledger scan or disabling an expired program proposed."
+    },
+    {
+      "id": "F_REAL_EVALUATION",
+      "phase": "AFTER_FIRST_REAL_EXECUTION_NOT_INTAKE_PREREQUISITE",
+      "missing": "Native offline FT run result plus accepted node/task/claim evidence custody, real cashflows and original evaluation projection. Do not supply a future economic evaluation to unlock enrollment.",
+      "entry": "Original POST /api/task/result -> canonical evidence/result -> observer/controller. controller.evidence_outcome:145-160 requires status_ok, development scope, VALID/complete cashflow, canonical digest and validated_cashflow; select_trial:176-213 otherwise WAIT_IN_FLIGHT or WAIT_RESULT_CUSTODY_OR_REPAIR.",
+      "economic": "evaluation.validated_cashflow:157-245 and interpretation:302-344 recheck original price/funding/fee/slippage arithmetic and continuity/sample. Zero/thin sample and invalid cashflow retain corresponding DEVELOPMENT classification. No strict/OOS/promotion/live-trading acceptance.",
+      "reuse": "value already checked static formula reachability/timing/cost semantics; no new blocker or repeated market test added. These exposed three mechanisms can produce useful DEVELOPMENT evidence, not independent advantage merely because Worker identity changed."
+    }
+  ],
+  "shortest_supported_order": [
+    "NOW: reuse Owner/Root/material/criteria sources; Main fresh bounded config/current-scope/job facts. No D badge/future grant wait for this preparation.",
+    "FINAL RESEARCH PACKAGE FROZEN: rebuild39 plus real-window scope; freeze criteria before manifest; real reviews/attestation; native enrollment. Live D deployment is not a live=False intake prerequisite.",
+    "BEFORE FIRST TASK: actual final generation/source/package alignment, real D binding and complete fresh canonical resources; native once advance/register; original observer/admission/typed engine gates.",
+    "AFTER RESULT: original evidence custody and DEVELOPMENT evaluation. First diagnostic/task terminal is not an economic result by itself."
+  ],
+  "later_not_first_run_gate": {
+    "fixed_batch": "max_epochs=1, max_total_executions=3; same-catalog continuation only.",
+    "gap": "Exhausted/expired batch has no accepted automatic new hypothesis/catalog/delegation transition. Prior CE is already delivered to Cloud; source:later retained, not reinvestigated.",
+    "deferred": "Later-batch renewal/new source hypothesis and strict independent/double-adverse qualification are not invented preconditions for these first DEVELOPMENT trials. No resource increase."
+  },
+  "boundaries": {
+    "work_done": "Local targeted JSON/source/ZIP inspection only; one new report, no application imports/test reruns, SSH, Provider calls, task/grant/scope/config, production/repository edits or outbound messages.",
+    "immutable": "181/R1/R3 packages and prior receipts unchanged. Cloud retains source implementation; Main unique production writer.",
+    "inference_cost": "UNKNOWN; no external Provider invocation in this check.",
+    "new_economic_results": 0,
+    "acceptance": "No current readiness/admission/signature or fullD PASS claimed. Stored readbacks have explicit timestamps; unexamined later state is unknown."
+  },
+  "sources": {
+    "live181": {
+      "root": "work",
+      "path": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/MAIN_PUBLICATION_ACTUAL_READBACK.json",
+      "sha256": "f81f61f84d7325e4eb9541943d75e20b44d577095e05391e03615befa111d86b"
+    },
+    "adoption": {
+      "root": "grant",
+      "path": "cloud-d-claimed-shared180-preserving-r3/metadata/ADOPTION_AND_REMAINING.json",
+      "sha256": "8f995936252fa12b51637a61e40ca17943d0299163f05e4a6f563a7723f9ecec"
+    },
+    "assembler": {
+      "root": "grant",
+      "path": "main-finite-supply-preparation/assembly-external-owner-r2/assemble.py",
+      "sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533"
+    },
+    "scope": {
+      "root": "grant",
+      "path": "main-finite-supply-preparation/assembly-external-owner-r2/SCOPE_SOURCES_RUN_AD4A_EXTERNAL.json",
+      "sha256": "5a5be70368205d63e4ca5b2a1ac53490f723075f775628263cfc01ea4a2f7ffa"
+    },
+    "grant": {
+      "root": "runtime",
+      "path": "research_deterministic_grant.py",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    "control": {
+      "root": "control",
+      "path": "hermes_deterministic_intake.py",
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    },
+    "review": {
+      "root": "control",
+      "path": "deterministic_delegation_review.py",
+      "sha256": "b0eeff2a461020f3eb56550d3f3c5c8c6983ebea3a9e840eb82c623875b02b4e"
+    },
+    "epoch_builder": {
+      "root": "grant",
+      "path": "cloud-native-epoch-once-minimal-r3/closure/candidate/runtime/build_native_finite_epoch_config.py",
+      "sha256": "a79fca5345d65a4657d417abbe053213f98837b7d3eb66abd62f7d5683048390"
+    },
+    "epoch": {
+      "root": "grant",
+      "path": "cloud-native-epoch-once-minimal-r3/closure/candidate/hermes_entry/finite_epoch_native_once.py",
+      "sha256": "e810c455300acf97b261bcb35c1584d51f79abd6243805a1dd3cea01252247a5"
+    },
+    "controller": {
+      "root": "runtime",
+      "path": "research_program_controller.py",
+      "sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"
+    },
+    "evaluation": {
+      "root": "runtime",
+      "path": "development_economic_interpretation.py",
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6"
+    },
+    "prior_fields": {
+      "root": "grant",
+      "path": "read-only/run-role-live-preparation/live-input-collector-r1/MAIN_ACTUAL_READBACK_1.json",
+      "sha256": "a32f443b7a01b6deb4a9a906ace1539aaeea93ede89f8b002d650deb670d5b1c"
+    },
+    "post39": {
+      "root": "grant",
+      "path": "read-only/run-role-live-preparation/POST39_GOVERNANCE_ENTRY_INDEX.json",
+      "sha256": "ff5d5accc7e3e0fad471e77bc2d987c20c99b725e75a92804ad79fae462ca236"
+    },
+    "native_commands": {
+      "root": "grant",
+      "path": "read-only/run-role-live-preparation/CONTROL10_NOW.md",
+      "sha256": "859bd9582ebb9633709b2f8ec01ac4294046c37c3452ebfdb7fbe5321dcc2fe2"
+    },
+    "value": {
+      "root": "grant",
+      "path": "read-only/run-role-live-preparation/FIRST3_RESEARCH_VALUE_R1.json",
+      "sha256": "4acb09b6395ad446bb86ebff7a848e94c02dabdb695c289935f362c542b547e5"
+    },
+    "later": {
+      "root": "grant",
+      "path": "read-only/run-role-live-preparation/FINITE_BATCH_CONTINUATION_BOUNDARY_R1.json",
+      "sha256": "2c3e02750cdfbe1fdcb609b1894f0c1fedeea2ae47ddf44f0775818cdd748cca"
+    },
+    "revocation": {
+      "root": "grant",
+      "path": "read-only/run-role-live-preparation/pre-scope-prerequisites-r1/REVOCATION_GENERATION_PROPOSAL.json",
+      "sha256": "f354d5fa4cc9e9cfa20f0552facc10aeaf6542291ba46f8a1d86dd37a81a2014"
+    }
+  }
+}

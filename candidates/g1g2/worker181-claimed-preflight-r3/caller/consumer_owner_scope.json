@@ -1,0 +1,26 @@
+{
+  "entrypoints": {
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/layout-resume-r24/runtime_probe.py": "47339a8d26c7f3afc8b3d0fa3ddf3ed5e73c46c9abaafef9be42e90a3305d453",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/rollout-r18/runtime_probe.py": "d30020a594c553e8c3eab74582b133623c1626d38e515c2b03c3fd46679a5f47",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/deployment/runtime_probe.py": "6b5c0ec9d6980b047913ef9ef4bd5317f432dff38dab620e01b74f043c6ca2d1",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/pending-consumer-r8/deployment/runtime_probe.py": "87cc8bf171d0e0dd12dc66c18ed63b0ccf4a3472c1a8a34d7b5d493c775bb5e9",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/candidate/pending_decision_adapter.py": "0cea5afbedff40a48238d0b0ee1ddc80d502e2ffefe5df6845f5416ab6d9f17c",
+    "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/finite-migration-r13/runtime_probe.py": "35fa3ad235f7fefe7ecf6ba1ae4fc26895eac0b6142d6c8d013bc84b8583a892",
+    "/opt/quant-fabric/06_services/cloud-hub-api/main.py": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn": "27e58982f23346c854871e44fb55603fea8ba60d17db3ca8fc195a96850766b2",
+    "/opt/quant-fabric/10_scripts/observer_candidate_bridge.py": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+    "/opt/quant-fabric/10_scripts/safe_task_ingestion.py": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+    "/opt/quant-fabric/10_scripts/self_operating_daemon.py": "b0253199c1f6b63d905e8954403512bfe9242e4abf07924bdba06ecf582b5c39"
+  },
+  "import_modules": {
+    "main": {
+      "path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+      "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"
+    },
+    "uvicorn": {
+      "path": "/opt/quant-fabric/06_services/cloud-hub-api/venv/lib/python3.11/site-packages/uvicorn/__init__.py",
+      "sha256": "1589f969d372512541ba3173adb6e01fa8098517a42dc3ec56a3670b94cf4d2e"
+    }
+  },
+  "schema_version": "research_consumer_owner_scope_v1"
+}

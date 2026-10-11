@@ -1,6 +1,6 @@
 # Worker181 R3: Claimed Readonly Preflight
 
-Observed: 2026-10-11 22:03:07 Asia/Shanghai (14:03:07 UTC).
+Latest result: 2026-10-11 22:33:09 Asia/Shanghai (14:33:09 UTC).
 
 This is the original Cloud's shared-180-preserving R3 source, assembled by
 Ohm, with the publication adapter by Nietzsche and scoped independent checks
@@ -14,8 +14,21 @@ unchanged and was not deployed.
 - Package: `b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82`.
 - Semantic manifest: `b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb`.
 - The sampled worker was idle, generation `a7a8bc970939433883f6b39a81654ad9`.
-- The actual claimed request and its result require their own bound evidence.
-  Publication and heartbeat are not proof of that execution.
+- The separately qualified readonly request was registered once at canonical
+  commit 7422, claimed at 7426 and returned FAILED at 7427. The bound Worker181
+  identity and producer attestation matched; the original lease fence matched.
+- The 22:33:05 claim returned at 22:33:09 with `ValueError`, not a timeout.
+  The returned diagnostic omitted the failing predicate. Its cause must not be
+  inferred from the exception class alone. There was no automatic redispatch.
+- `actual/MAIN_NATIVE_FAILURE_COUNTEREXAMPLE.json` contains the exact nonsecret
+  request and allowlisted result projection. The original 3448-byte result is
+  preserved in the indexed private Main/Hub custody and is not copied to Git.
+- Original Cloud owns source repair. Main owns onsite integration; Popper
+  checks the actual terminal evidence and Ohm checks the source counterexample.
+
+`caller/` preserves the exact input-bound limited review and once/collection
+tools. Its technical GO did not predict a Windows PASS. Do not invoke the frozen
+task again, reset an intent, or reinterpret this failure as D qualification.
 
 No research grant, engine run, D first-adopt, Freqtrade switch, Hermes signature,
 or new economic result is asserted by this delivery. Formal Freqtrade remains

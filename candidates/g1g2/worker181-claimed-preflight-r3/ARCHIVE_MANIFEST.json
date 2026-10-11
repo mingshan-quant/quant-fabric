@@ -133,11 +133,48 @@
       "bytes": 703,
       "sha256": "b62eb023dc1560fa301837e7d92952181c77d892d642f96e70226d49ad693238",
       "local_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-shared180-preserving-r3/CLOUD_ACTUAL181_RECEPTION.json"
+    },
+    {
+      "path": "actual/FIRST_RESEARCH_DEPENDENCY_DELTA.json",
+      "bytes": 16081,
+      "sha256": "583c6956742dbd74e79c8e4f397b63885bd0315131b666b6656d1b88f86ab31d"
+    },
+    {
+      "path": "actual/MAIN_NATIVE_FAILURE_COUNTEREXAMPLE.json",
+      "bytes": 20542,
+      "sha256": "99a6324c898f27f3593238f07108619f6ecb132efe5ee771b726e73671add2f8"
+    },
+    {
+      "path": "actual/CLAIM_RESULT_PROJECTION.json",
+      "bytes": 11901,
+      "sha256": "556b750699bedfd3d34202771829df820172e94d50edf1cc50ed464e95d79fc7"
+    },
+    {
+      "path": "actual/DRYRUN_RESULT.json",
+      "bytes": 561,
+      "sha256": "c2a65bcd681fe11feb25a3b11c2c35b321927ab42966b923df84b4e565eaa761"
+    },
+    {
+      "path": "actual/INGEST_RESULT.json",
+      "bytes": 561,
+      "sha256": "3c109452cef8eb920d00a1186b0424aaad4d8ff9eceb64895c4885a852fc8f7f"
+    },
+    {
+      "path": "actual/CAPTURE_RETURN.json",
+      "bytes": 658,
+      "sha256": "cc59dff18c53bcac4687c2c4b34abfbc8ab4ba19703cc0929d04c1a07927f054"
+    },
+    {
+      "path": "review/ACTUAL_FAILED_TERMINAL_REVIEW.json",
+      "bytes": 12320,
+      "sha256": "fb9cd6790b4785a6ed4d03bb5f546a70558671ecd00158656d119d5f57b884f2"
     }
   ],
   "source_index": "SOURCE_RECONSTRUCTION.json",
   "binary_zip_external_only": {
     "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/publication-final/local-worker-client_windows_v1.1.23.181.zip",
     "sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82"
-  }
+  },
+  "caller_archive": "caller/ARCHIVE_MANIFEST.json",
+  "latest_status": "REAL_NATIVE_FAILED_NO_REDISPATCH; chain captured and independently reviewed; root cause unproven"
 }
