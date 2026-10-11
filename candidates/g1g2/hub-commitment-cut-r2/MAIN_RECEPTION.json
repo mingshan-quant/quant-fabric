@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-10-11T19:07:13.453Z",
+  "files": 61,
+  "bytes": 328246,
+  "manifest_sha256": "481d4753c2ec08f6dd73aa7ecbae2ebde81ce85f9a4e8f1f1105d17f6581b98f",
+  "all_sha_size_gitblob": true,
+  "local_decode_first_path_failure": "usr_bin_xz_missing_no_remote_call",
+  "correct_decoder": "/opt/homebrew/bin/xz",
+  "source_qualification": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+  "actual_Hub": false
+}

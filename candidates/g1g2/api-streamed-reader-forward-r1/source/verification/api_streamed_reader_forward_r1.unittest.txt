@@ -1,0 +1,13 @@
+test_exact_API_inventory_reads_57mib_and_preserves_unknown (__main__.Cases.test_exact_API_inventory_reads_57mib_and_preserves_unknown) ... ok
+test_exact_preengine_reaches_claim_fence_after_real_reader (__main__.Cases.test_exact_preengine_reaches_claim_fence_after_real_reader) ... ok
+test_old_primary_pins_reject_new_profile (__main__.Cases.test_old_primary_pins_reject_new_profile) ... ok
+test_real_original_loader_imports_canonical_reader (__main__.Cases.test_real_original_loader_imports_canonical_reader) ... ok
+test_truncated_ledger_still_unknown_in_real_API (__main__.Cases.test_truncated_ledger_still_unknown_in_real_API) ... ok
+test_two_source_identity_forward_only (__main__.Cases.test_two_source_identity_forward_only) ... ok
+test_unprojected_SQL_still_unknown_in_real_API (__main__.Cases.test_unprojected_SQL_still_unknown_in_real_API) ... ok
+test_wrong_runtime_generation_still_unknown (__main__.Cases.test_wrong_runtime_generation_still_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.177s
+
+OK

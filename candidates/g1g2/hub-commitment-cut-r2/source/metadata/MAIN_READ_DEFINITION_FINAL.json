@@ -1,0 +1,135 @@
+{
+  "schema": "Main_bounded_Hub_commitment_read_definition_v2",
+  "purpose": "Current canonical local-01 commitments and explicitly retained prior task bounds. Not full externalP or admission.",
+  "entry": "runtime/collect_D_Hub_commitment_cut_r2.py",
+  "companion": "runtime/qf_d_hub_commitment_cut_v1.py",
+  "argv": [
+    "python3",
+    "-B",
+    "<create-only fixed stage>/runtime/collect_D_Hub_commitment_cut_r2.py",
+    "--worker-generation",
+    "<fresh actual generation>",
+    "--worker-source-sha256",
+    "<fresh actual source SHA>",
+    "--retained-task-id",
+    "<one exact local checkpoint task; repeat only when applicable>"
+  ],
+  "retained_option_optional": true,
+  "actual183_last_reported": {
+    "generation": "0c15271dce8f4956b667ffbe1c45e46c",
+    "source_sha256": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+    "fresh_read_required": true
+  },
+  "inputs": [
+    "/opt/quant-fabric/14_ledgers/task_claim.lock",
+    "Original canonical + legacy task projection via pinned RUN task_snapshot(include_legacy=True)",
+    "Original canonical node projection via pinned RUN node_snapshot(local-01)"
+  ],
+  "pins": {
+    "runtime": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime",
+    "reader": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+    "query": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+    "sandbox": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+  },
+  "bounds": {
+    "total_seconds": 10,
+    "source_sample_seconds": 5,
+    "heartbeat_age_seconds": 90,
+    "task_count": 65536,
+    "retained_tasks": 256,
+    "reply_bytes_including_LF": 1048576,
+    "history_scan_bytes_per_ledger": 134217728,
+    "current_retained_task_row_bytes": 16777216,
+    "row_bytes": 262144,
+    "rows_per_ledger": 65536,
+    "scan_seconds_per_ledger": 2,
+    "terminal_complete_rescan": true,
+    "scan_deadline_checked_after_EOF_and_descriptor_and_path_stat": true,
+    "deadline_interrupt_guarantee": false
+  },
+  "locking": "Existing task_claim.lock shared nonblocking; no lock creation. Original projection lock/query retained.",
+  "missing_or_changed": "Finite stage/predicate UNKNOWN refusal. No raw error text, paths, argv, tokens or stderr; child process projection only finite codes and returncode/timeout/stderr-present. No truncation or empty substitute.",
+  "full_external_pending_complete": false,
+  "external_pending_growth_bytes": null,
+  "global_writer_fence_proven": false,
+  "old_charge_release": false,
+  "first_adopt_dependency": false,
+  "production_write": false,
+  "dispatch": false,
+  "source_qualification": "review/final/SOURCE_REVIEW.json",
+  "source_dependencies": [
+    {
+      "path": "runtime/collect_D_Hub_commitment_cut_r2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/collect_D_Hub_commitment_cut_r2.py",
+      "bytes": 9774,
+      "sha256": "24ba2747db66cab500d4cbf8b0bcd265446141cf9a7a59e1ff0312264fdb8e52",
+      "git_blob_sha1": "3801ccfff8896f4b65a88ee46b16e437606b4bdb"
+    },
+    {
+      "path": "runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "bytes": 14460,
+      "sha256": "a07cf805a463e1aa0d745618ba95a647104f9d33728bf67a9b3cd0cf6dc92964",
+      "git_blob_sha1": "ed4a351073a1914328e7a8c9c5c9d09d131b890a"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_query_diagnostic_v2.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_sandbox.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5"
+    },
+    {
+      "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/qf_d_hub_commitment_cut_v1.py",
+      "bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932"
+    }
+  ],
+  "diagnostic_schema": "bounded_Hub_commitment_first_failure_v2",
+  "query_child_schema": "bounded_Hub_query_failure_v2",
+  "route": "Complete EOF streamed latest-state fold, legacy then canonical exactly as original source; no DB-only coverage assumption",
+  "remaining": "Canonical commitments only. No externalP completeness; retained terminal IDs require actual local charge/CP obligation source. Unknown bound stays null.",
+  "python_support": {
+    "minimum": "3.11",
+    "actual_API_reported": "3.11.15",
+    "local_test": "3.12.14",
+    "original3_sources_untouched": true
+  },
+  "transport_rule": "Create-only new stage. Never overlay installed RUN reader/query/sandbox or reuse old r1 execution intent.",
+  "diagnostic_stages": [
+    "COLLECTOR_SOURCE",
+    "INSTALLED_ORIGINAL_SOURCE",
+    "DIAGNOSTIC_SOURCE",
+    "CLAIM_LOCK_SOURCE",
+    "CLAIM_LOCK",
+    "TASK_SNAPSHOT",
+    "PROJECTION_LOCK_SOURCE",
+    "SQLITE_SOURCE",
+    "PROJECTION_LOCK",
+    "QUERY_PROCESS",
+    "TASK_PROJECTION",
+    "LEGACY_LEDGER",
+    "CANONICAL_LEDGER",
+    "NODE_PROJECTION",
+    "COMMITMENT_PROJECT",
+    "TERMINAL_SNAPSHOT",
+    "TERMINAL_SOURCE",
+    "REPLY_ENCODING",
+    "TERMINAL_CLOCK"
+  ],
+  "query_child_stages": [
+    "QUERY_SOURCE",
+    "SANDBOX_INSTALL",
+    "SQLITE_OPEN",
+    "SQLITE_READONLY_QUERY"
+  ]
+}

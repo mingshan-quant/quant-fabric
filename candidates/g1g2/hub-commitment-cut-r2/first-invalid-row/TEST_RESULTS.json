@@ -1,0 +1,48 @@
+{
+  "qualification": "AUTHOR_SYNTHETIC_TESTS_NOT_ACTUAL_LEDGER_OR_LINUX_EXECUTION",
+  "source": {
+    "path": "diagnose_canonical_json.py",
+    "bytes": 14922,
+    "sha256": "2f88761c492be1e9e5f416c0e8f014c29269b7667b06dc5037567d127dc71522"
+  },
+  "test": {
+    "path": "test_diagnose_canonical_json.py",
+    "bytes": 8502,
+    "sha256": "8da7b938f4d300407de29c3fab399bd3fcc5f986f215b930ce3a33769afb526f"
+  },
+  "argv": [
+    "python3",
+    "-B",
+    "test_diagnose_canonical_json.py"
+  ],
+  "exit_code": 0,
+  "tests": 11,
+  "passed": 11,
+  "failures": 0,
+  "errors": 0,
+  "fixtures": "Temporary files beneath this directory, removed by unittest cleanup. Source/lock/ledger fixtures are inert. No production main() invoked.",
+  "cases": [
+    "valid/empty/blank/CRLF history; no path/key/value leakage",
+    "first malformed line offset/hash/parser positions",
+    "valid or malformed unterminated tail distinguished as PARTIAL",
+    "exact262144B valid row; larger row bounded prefix only",
+    "65536 line bound semantics using smaller injected fixture cap",
+    "128MiB+1 stat-only sparse file refusal, no body read",
+    "invalid UTF8, literal NUL/C0 and numeric Unicode categories",
+    "UTF8 BOM default json.loads(bytes) behavior",
+    "exclusive lock prevents shared acquisition",
+    "symlink and concurrent source identity refusal",
+    "timeout cannot become complete PASS"
+  ],
+  "platform_limit": "Local macOS fixtures use noatime=False explicitly; production CLI has no override, requires Linux O_NOATIME and SIGALRM. Live Linux timer/permissions and actual ledger are not tested here.",
+  "actions_performed": {
+    "SSH": false,
+    "actual_ledger_read": false,
+    "SDK": false,
+    "Provider": false,
+    "Hub_task": false,
+    "Cloud_source_edit": false,
+    "production_write": false
+  },
+  "old184_unchanged": true
+}

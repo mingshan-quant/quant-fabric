@@ -1,0 +1,15 @@
+{
+  "kind": "reviewer_extract_newline_fixture_error",
+  "source_ce": false,
+  "initial_result": "AssertionError before pure loader execution",
+  "ast_and_full_API_identity_matched": true,
+  "first_segment_lengths": [
+    6289,
+    8060
+  ],
+  "author_LF_lengths": [
+    6290,
+    8061
+  ],
+  "correction": "Exact source extract plus one canonical LF matches both author SHA; candidate unchanged."
+}

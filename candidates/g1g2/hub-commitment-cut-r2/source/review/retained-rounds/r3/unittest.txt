@@ -1,0 +1,8 @@
+test_projection_lock_source_absence_has_exact_route (__main__.RoutedSource.test_projection_lock_source_absence_has_exact_route) ... ok
+test_SQLite_source_absence_has_distinct_route (__main__.RoutedSource.test_SQLite_source_absence_has_distinct_route) ... ok
+test_actual_pending_projection_not_empty_and_specific_route (__main__.RoutedSource.test_actual_pending_projection_not_empty_and_specific_route) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.078s
+
+OK

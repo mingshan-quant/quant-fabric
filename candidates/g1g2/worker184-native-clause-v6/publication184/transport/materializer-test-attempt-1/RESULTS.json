@@ -1,0 +1,20 @@
+{
+  "Hub": 0,
+  "Provider": 0,
+  "Windows": 0,
+  "actual_INPUT_created": false,
+  "dispatch": 0,
+  "errors": 0,
+  "executable": "/opt/homebrew/Cellar/python@3.13/3.13.3_1/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python",
+  "failures": 0,
+  "old7493_rerun": false,
+  "package": "ACTUAL_OHM_FIXED184_BYTES",
+  "passed": 13,
+  "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "real_children": 0,
+  "review_and_activation_fixtures": "SYNTHETIC_TEMPORARY_DELETED_NEVER_AUTHORITY",
+  "schema": "author184_actual_package_transport_tests_v1",
+  "source_suite_rerun": false,
+  "tests_run": 13,
+  "unittest_sha256": "34d7ecf1ae96bb087899abbaf8bcd1bf8e5746a06f828300128d04050341e41d"
+}

@@ -1,0 +1,25 @@
+test_57mib_history_complete_without_materialization (__main__.Cases.test_57mib_history_complete_without_materialization) ... ok
+test_bound_and_invalid_reply (__main__.Cases.test_bound_and_invalid_reply) ... ok
+test_collector_schema_and_no_raw (__main__.Cases.test_collector_schema_and_no_raw) ... ok
+test_distinct_child_failures (__main__.Cases.test_distinct_child_failures) ... ok
+test_fold_equivalent_original_latest_order (__main__.Cases.test_fold_equivalent_original_latest_order) ... ok
+test_legacy_absent_distinct (__main__.Cases.test_legacy_absent_distinct) ... ok
+test_local_readonly_child (__main__.Cases.test_local_readonly_child) ... ok
+test_lock_and_database_source_failures_are_distinct (__main__.Cases.test_lock_and_database_source_failures_are_distinct) ... ok
+test_pending_projection_still_denies (__main__.Cases.test_pending_projection_still_denies) ... ok
+test_python311_grammar_and_query_source_binding (__main__.Cases.test_python311_grammar_and_query_source_binding) ... ok
+test_query_sql_unchanged (__main__.Cases.test_query_sql_unchanged) ... ok
+test_reader_codes_preserved (__main__.Cases.test_reader_codes_preserved) ... ok
+test_real_sqlite_error_has_code (__main__.Cases.test_real_sqlite_error_has_code) ... ok
+test_real_streamed_task_snapshot_keeps_db_and_ledgers (__main__.Cases.test_real_streamed_task_snapshot_keeps_db_and_ledgers) ... ok
+test_stderr_never_exported (__main__.Cases.test_stderr_never_exported) ... ok
+test_stream_missing_and_malformed_never_empty (__main__.Cases.test_stream_missing_and_malformed_never_empty) ... ok
+test_stream_resource_bounds_never_truncated_pass (__main__.Cases.test_stream_resource_bounds_never_truncated_pass) ... ok
+test_terminal_eof_or_stat_time_must_refuse (__main__.Cases.test_terminal_eof_or_stat_time_must_refuse) ... ok
+test_timeout_separate (__main__.Cases.test_timeout_separate) ... ok
+test_untrusted_child_fields (__main__.Cases.test_untrusted_child_fields) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.468s
+
+OK

@@ -1,0 +1,8 @@
+test_actual_complete_collector_over57MB_and_original_order (__main__.Independent.test_actual_complete_collector_over57MB_and_original_order) ... ok
+test_actual_scratch_pending_query_never_clear_pending_or_DB_error (__main__.Independent.test_actual_scratch_pending_query_never_clear_pending_or_DB_error) ... ok
+test_actual_terminal_pathstat_stall_and_clock_rollback_refuse (__main__.Independent.test_actual_terminal_pathstat_stall_and_clock_rollback_refuse) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.004s
+
+OK

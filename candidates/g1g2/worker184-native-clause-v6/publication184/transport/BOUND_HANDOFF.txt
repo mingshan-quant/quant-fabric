@@ -1,0 +1,69 @@
+184 BOUND PUBLICATION HANDOFF
+Status: fixed original materials for Popper independent publication review.
+This note and requirement contracts are not review/results.json.
+
+Actual package review:
+6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b
+was read/pinned and consumed by the already-frozen prepare_transport184.py.
+Its real worker184 schema/identity paths matched. No review or existing
+author tool was changed; no synthetic review remains in bound-r1.
+
+Fixed runtime:
+bound-r1/MANIFEST.json
+576b426e44dbfcc6e9455d304a87c6157fedc44c37241e0cd05b94ec947aca71
+bound-r1/PUBLICATION_SUBSET_MANIFEST.json
+70d5842d8f54855223f93a3e1ef83bbbc23c3f2f698bfb8b7edc70b65c224fb4
+17 publication core files,2360109B.
+Publisher bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3.
+Supervisor31176ffe72fb806a32030d3ea0d704210c7cce0c8be4c23fa9f063a40c6b978c.
+Together18 runtime stage files. STAGE_PLAN.json is exact source/destination
+and SHA/size/Gitblob inventory; existing different bytes must stop.
+
+Review priority:
+1. Popper final publication+supervisor only, reusing original169/170/183
+   mechanism scope and actual184 source/package tickets.
+2. The one original composite review/results.json must satisfy BOTH
+   bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json and
+   bound-r1/REVIEW_EXTENSION_CONTRACT.json. No author-created review.
+3. Source review3426..., source applicability2c3038..., contract0c3a... and
+   package6fd3... are source/package only, not this publication ticket.
+
+Main execution:
+- Main fresh actual183 idle/source/package/semantic/generation and named184
+  occupancy, followed by original dual-lock/pair-CAS/receipt transaction.
+- Exact argv is in bound-r1/MAIN_FLOW.json, API venv Python, original bounded
+  supervisor180s/2s normal wait/5s owned reap/2MiB per stream.
+- outer_launch184.py prints a plan only. Use Main's actual planned unit and
+  original O_EXCL launch-intent custody, systemd-run --no-block,
+  Type=oneshot,RemainAfterExit=yes,Restart=no,TimeoutStartSec=210,UMask=0077.
+  It neither executes nor replaces custody. No whole-process LimitFSIZE.
+- Submission0 is not exec or business success. Same unit final properties
+  plus inner intent/RETURN/stdout hashes and publication.json readback are
+  required. Ambiguity means reconcile only, no new unit/intent or retry.
+- No Host/Worker stop and no diagnostic dispatch during publication.
+
+Caller continuation is implemented but not activated:
+bound-r1/caller-static contains exact caller/collector and dependencies.
+After natural184 activation, Main gives real activation/publication receipt/
+publication review plus a new task_id and source. Existing local entry:
+prepare_transport184.py caller --request <actual request>
+  --output bound-r1/caller-static/actual-bound-r1
+This verifies static manifest, produces actual INPUT+EXACT_CALLER_MANIFEST
+and requirement-only caller contract. Popper exact caller review follows;
+Main once same-review dryrun/ingest only. Claim is original API-generated.
+Capture requires real intent SHA and floor; missing/null/empty are preserved,
+17 finite v6 predicates and original source/terminal/private-raw guards stay.
+Actual activation/generation/claim/INPUT and native PASS are NOT present now,
+and are not prerequisites for the current publication review.
+
+Evidence and preservation:
+Author40 affected tests (27 consumer/template +13 actual-package materializer)
+are reused; FINAL_BINDING_CHECKS records only final actual-ticket identity
+consumption. No source/full project suite rerun.
+Old preparation/test failures and original7493 failure are retained. No
+unchanged183 replay; v6 code does not retroactively identify7493's subcondition.
+All old shared180/182/183 bytes, NoSend/ordinary Worker and unrelated
+D/grant/engine/FT scopes remain outside this transport qualification.
+Tools frozen under handoff-freeze-r1 remain unchanged. New bound files are
+frozen here; later changes need a new named revision and applicable review.
+Hub/Windows/Provider/dispatch actions by this author:0.

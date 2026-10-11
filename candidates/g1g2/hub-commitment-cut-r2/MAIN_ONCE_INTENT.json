@@ -1,0 +1,15 @@
+{
+  "recorded_utc": "2026-10-11T19:08:17.640Z",
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/D-Hub-commitment-cut-r2/runtime/collect_D_Hub_commitment_cut_r2.py",
+    "--worker-generation",
+    "a05a6480e8d64275a63e9d6dcb55203f",
+    "--worker-source-sha256",
+    "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2"
+  ],
+  "source_review_sha256": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+  "automatic_retry": false,
+  "no_history_refund": true
+}

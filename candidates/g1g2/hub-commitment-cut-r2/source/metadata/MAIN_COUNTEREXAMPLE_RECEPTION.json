@@ -1,0 +1,30 @@
+{
+  "schema": "Main_Hub_cut_r1_failure_and_scale_reception_v1",
+  "original_stdout": {
+    "path": "MAIN_R1_STDOUT_ORIGINAL.txt",
+    "bytes": 383,
+    "sha256": "988a86a7f4e0c77a3d829a1f8ae6a0caf10c269cc6867801b796d684798e5a1a",
+    "mechanical_byte_verification": true
+  },
+  "actual_platform_reported": "Linux x86_64 CPython3.11.15",
+  "actual_exit": 2,
+  "actual_timeout": false,
+  "actual_automatic_retry": false,
+  "first_inner_failure": "UNIDENTIFIED_IN_ORIGINAL_GENERIC_ENVELOPE",
+  "scale_facts_from_Main_readonly_stat": {
+    "canonical_task_bytes": 57428236,
+    "legacy_task_bytes": 16034275,
+    "sqlite_bytes": 446033920,
+    "wal": "MISSING",
+    "shm": "MISSING",
+    "journal": "MISSING",
+    "node_snapshot_bytes": 16549,
+    "heartbeat_bytes_stat_only": 1413457771
+  },
+  "source_pins_again_match_reported": true,
+  "canonical_full_rows_bound_rejection_proven_independently": true,
+  "canonical_size_not_proof_of_original_first_failure": true,
+  "Hub_executed_by_Cloud": false,
+  "old_failure_preserved": true,
+  "full_externalP_proven": false
+}

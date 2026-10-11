@@ -1,0 +1,41 @@
+{
+  "namespace": "deterministic-D-Hub-commitment-cut-r2",
+  "compression": "xz",
+  "base_manifest_sha256": "f9fc661ef5b23da1db9c6c515a50159c0b03086e29fbe8cb5d3890d560b692d7",
+  "manifest_bytes": 19645,
+  "manifest_sha256": "481d4753c2ec08f6dd73aa7ecbae2ebde81ce85f9a4e8f1f1105d17f6581b98f",
+  "files": 61,
+  "payload_bytes": 328246,
+  "full_files": 57,
+  "reuse_files": 4,
+  "xz_bytes": 27620,
+  "xz_sha256": "3e5cd3ebb42a9fd92fc060c2bea07004b82b09888ec5af15cf74333989daa736",
+  "raw_bytes": 341672,
+  "raw_sha256": "f4f3040f7a7615d021eb10ea0027a8e61a299dd08aa254420406347a4d4f9aea",
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "5eca2bfc1c81e70e177dfc04a0fb8a63ed19530b449225f2150585f3d3e9c820"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "6208332fbc7a3ff731fcc3f5954a939716c7cc3a9e8dc7281891487e0f2306d9"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "26164c428ca555d2bfe7b564a64b50c31385158583ede951714ccab9d2fa86da"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 828,
+      "sha256": "a58d5724e3d5bb3c8ceffe881f983d5c81d3bb4383fb0c0f64c348cfd4ac3802"
+    }
+  ],
+  "source_qualification_sha256": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+  "entry": "runtime/collect_D_Hub_commitment_cut_r2.py",
+  "minimum_python": "3.11",
+  "scope": "Create-only bounded canonical commitment read. Original installed RUN/profile unchanged. Not full external P, native Hub success, admission, fullD, signing or dispatch."
+}

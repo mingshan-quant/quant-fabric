@@ -1,0 +1,66 @@
+{
+  "scope": "OFFLINE_184_REBUILD_AND_REVIEW_INPUTS_NO_HISTORY_COPY",
+  "source_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1",
+  "source_manifest": {
+    "path": "MANIFEST.json",
+    "sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+    "members": 176,
+    "bytes": 1606220
+  },
+  "reception": {
+    "path": "MAIN_RECEPTION.json",
+    "sha256": "e300dacf36e022b6b621eb3db102d9bffcef702a6015e308af39d6cbc7e66e43"
+  },
+  "exact_install": {
+    "path": "metadata/diagnostic-v6/INSTALL_DELTA.json",
+    "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b"
+  },
+  "source_review": {
+    "path": "review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+    "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+    "qualification": "LIMITED_SOURCE_GO_ONLY",
+    "source_tests": "7 unique independent cases accepted with the preserved fixture-forward result; reused, not re-executed here"
+  },
+  "original_builder_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff",
+  "helpers": [
+    {
+      "path": "release183-preflight-diagnostic-v5-r1/build_release183.py",
+      "sha256": "d42362773dff9ef0c0e24d9b902b2e3a648f63302c35796d77fe771b027a01d0",
+      "use": "Direct helpers/import; original compose/main NOT called"
+    },
+    {
+      "path": "release182-preflight-diagnostic-v4-r1/build_release182.py",
+      "sha256": "9ed103911cc9306164d6dd0ef4acf2dab6047fcf613b45d70ffcd44a58579c2e",
+      "use": "Pinned transitive helpers only"
+    },
+    {
+      "path": "release181-preflight-preparation-r3/build_release181.py",
+      "sha256": "bfd645a2fa78771b795d53e894e25fdde3460b5bb34fac76109ea782c448a19f",
+      "use": "Pinned transitive pure helpers only"
+    },
+    {
+      "path": "release181-preflight-preparation-r3/test_release181.py",
+      "sha256": "973ac836e7b1c57d5c26ce27996bf589cfd32c37aba268d361e07fe68d626250",
+      "use": "Original extracted-route WorkerDouble test helpers; no original tests/main called"
+    }
+  ],
+  "review_files": [
+    "BUILD_IDENTITY.json",
+    "PRESERVATION.json",
+    "INSTALL_MAP.json",
+    "SOURCE_PATH_MAPPING.json",
+    "FIXED_CONFIG_RELEASE_BOUND.json",
+    "FROM_183.patch",
+    "BUILDER_DELTA.patch",
+    "TEST_DELTA.patch",
+    "SELFTEST.json",
+    "SELFTEST.log",
+    "PREIMAGE_INDEX.json"
+  ],
+  "rebuild_command": "python3 -B \"/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/build_release184.py\" --verify-only",
+  "rebuild_behavior": "Read original pinned183 pair + received176 members + inherited helper source; recreate17 generated artifacts in memory and compare exact bytes. No old build invocation, native process, state migration or output write.",
+  "test_behavior": "test_release184.py was executed once with15 tests. Existing SELFTEST outputs are create-only. An independent rerun must preserve these originals/use its own test output surface; do not delete frozen records.",
+  "no_duplicate_zip": true,
+  "no_transport_files": true,
+  "no_source_implementation_changes": true
+}

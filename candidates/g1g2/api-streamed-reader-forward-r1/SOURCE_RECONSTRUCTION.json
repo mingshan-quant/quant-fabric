@@ -1,0 +1,999 @@
+{
+  "schema": "exact_api_streamed_reader_reconstruction_v1",
+  "manifest_sha256": "3e75556f60dfce4929a69c0b4c7197675bc8392c5b04e12ba9dc6393ff7d9703",
+  "source_only": true,
+  "production_adopted": false,
+  "unresolved": "ACTUAL_HUB_CANONICAL_JSON_INVALID",
+  "files": [
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/active_root_contract.py",
+      "size_bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "git_blob_sha1": "466c8274501679fcb200e0def8a18dea59cd6ab5",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/active_root_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/artifact_rebind_template.py",
+      "size_bytes": 10225,
+      "sha256": "e70a30c81969c6a48cccd04d2a79573b76ad498a68c5aea2f8cfb6f705d9d6d6",
+      "git_blob_sha1": "2d2c40d0cb1a0b53f23a8a3c278f948f1295c44c",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/artifact_rebind_template.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/binance_rate_limit_guard.py",
+      "size_bytes": 58125,
+      "sha256": "003647623763590c3728090e905bd51f1b54a2463923e47bdab19d8d5a0ad497",
+      "git_blob_sha1": "07b95effbec0e5f198c216592e1e6ea1a9cfc43e",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/binance_rate_limit_guard.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/blind_hypothesis_admission.py",
+      "size_bytes": 9663,
+      "sha256": "b76979fc6b6b471e455254949fa56edf396f967c176de7fcd1f6a2f02ff54281",
+      "git_blob_sha1": "9b3be67c571191b9069edabe5a73284cbd882f55",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/blind_hypothesis_admission.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/canonical_delivery_registry.py",
+      "size_bytes": 55178,
+      "sha256": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a",
+      "git_blob_sha1": "1a8c550f1c493476605e2f3514827a2aa61ee06d",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/canonical_delivery_registry.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/canonical_research_evidence.py",
+      "size_bytes": 15312,
+      "sha256": "6d6b44c03e19fe447ed67a0a41fcb1d8eb6a2c293f7e5aa3a42408a94f141fac",
+      "git_blob_sha1": "f026e05a6073f82825e2b99a459a4aae5d327e13",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/canonical_research_evidence.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/capacity_guard.py",
+      "size_bytes": 9351,
+      "sha256": "13c87d0c79559af8363125ad83d23b22d5432bfdb5232d555d6e14c7eb6a2103",
+      "git_blob_sha1": "3d98ccfaef663033c501b811d91f19b0d5ea6e04",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/capacity_guard.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_delegation_review.py",
+      "size_bytes": 9355,
+      "sha256": "b0eeff2a461020f3eb56550d3f3c5c8c6983ebea3a9e840eb82c623875b02b4e",
+      "git_blob_sha1": "a0e556325f823b7329801ba5cf4bc9781f50f0c8",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_delegation_review.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "git_blob_sha1": "1416202d2f0a2b1ccbd967f957817a969561a027",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "evidence/research-candidate-material-20261011/deterministic_hypothesis_dsl.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_intake_sources.py",
+      "size_bytes": 2640,
+      "sha256": "c815953ba872279b8b48aa8586858640623661b2e5beed351abd1c924a861afe",
+      "git_blob_sha1": "d1046736f75172900e60e1cd0e7928ee91002d51",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_intake_sources.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_preengine_snapshot.py",
+      "size_bytes": 14390,
+      "sha256": "9a7e19df2efd2f90b68a9c775c9bcd017489875c9eadcf0375546d34af3aab56",
+      "git_blob_sha1": "023c935ed8212ccdd7cbadbee8c279e298d7b419",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_preengine_snapshot.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_snapshot_query.py",
+      "size_bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_sandbox.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_validator_metadata_artifact_producer.py",
+      "size_bytes": 30318,
+      "sha256": "ad093a6feb2667e880228ea98f5b615f58baa84332c7dbca09b4358a19730c5b",
+      "git_blob_sha1": "4ac3aadb9cbddc51a85d3f68b9fb85ef69f08901",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/deterministic_validator_metadata_artifact_producer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/development_economic_interpretation.py",
+      "size_bytes": 20938,
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "git_blob_sha1": "bcbd5881fbfa08ffda18d9fd7934af2d45dc8e07",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/development_economic_interpretation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/evidence_index_bnb_min_backtest_absorber.py",
+      "size_bytes": 55253,
+      "sha256": "e8daca45455d7000d212da2ddd8888bff6149b684e2b6796eb8aec401857815a",
+      "git_blob_sha1": "f4682cf88b6a0a9cd104f46f35f4e9f583611b16",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/evidence_index_bnb_min_backtest_absorber.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/fresh_behavior_identity.py",
+      "size_bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "git_blob_sha1": "e48e77c57d9c9e19afc3399833668d57fc7ca4ca",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/fresh_behavior_identity.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/futures_data_continuity_absorber.py",
+      "size_bytes": 12347,
+      "sha256": "8b4ca4f4be8844cfa4448124ab9351eda47665f81d05aaa479aebe6e4840441d",
+      "git_blob_sha1": "8e6b0dcc946eab9e048f24683325ce96e1b88d2e",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/futures_data_continuity_absorber.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/hermes_deterministic_intake.py",
+      "size_bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+      "git_blob_sha1": "3c318030569acde39cbc86a81dd3a1b0840a93cb",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/hermes_deterministic_intake.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/hub_canonical_accept.py",
+      "size_bytes": 16668,
+      "sha256": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170",
+      "git_blob_sha1": "153eb8e8653b33dfab392dd0deb8dc506e4dc2b5",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/hub_canonical_accept.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/hypothesis_execution_gate.py",
+      "size_bytes": 31193,
+      "sha256": "76c54972f189588b8c36a427bef054ac485f26bd90e0c84499edf4f98b61eb05",
+      "git_blob_sha1": "290e9d173d8a1fce658d0d89fc94b69e60337f86",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/hypothesis_execution_gate.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/jsonl_safe_reader.py",
+      "size_bytes": 10626,
+      "sha256": "606094b64ef344a7693f2f7816345ed504c553cff6e5a717fa4188f2d606c876",
+      "git_blob_sha1": "956f75b9593a878b37b97149d232ced27bb2e9d7",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/jsonl_safe_reader.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/metadata_preflight_observability_contract.py",
+      "size_bytes": 4838,
+      "sha256": "8ecc3fe6a2fc5306d38d5990a2981138aa0c88e75afc20c4ed84beaa557163fa",
+      "git_blob_sha1": "1ad6ce69a68c862dcbc470479a364bf500c940dd",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/metadata_preflight_observability_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/native_execution_result_custody.py",
+      "size_bytes": 6883,
+      "sha256": "4c3ef320179caabfd2c19c18ffdbedac996e4202331344f7fbf0816199926607",
+      "git_blob_sha1": "41248d7cda73a31d8acaa479328efc55859526dc",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/native_execution_result_custody.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/normal_run_recovered_consumer.py",
+      "size_bytes": 10919,
+      "sha256": "55688842bee8e2926b66387cad811d452351f0b801a2b9e4c62f5a4b5e7d26e7",
+      "git_blob_sha1": "c45e605c61787e21444f3b21e8809baf4eca68ed",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/normal_run_recovered_consumer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/normal_run_recovery_custody.py",
+      "size_bytes": 12691,
+      "sha256": "bb57dfd3885e195bef03c57d10193f80a67a2c0bf378b9131a083e685b101fcd",
+      "git_blob_sha1": "6ac7f3f4b6c96327d861e02b825cf7ea49bf4b77",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/normal_run_recovery_custody.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/observer_candidate_bridge.py",
+      "size_bytes": 261294,
+      "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8",
+      "git_blob_sha1": "af26e04502acf1493ebe91ecf6f9d2da0a8e8146",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/daily-native-runtime-20261011/standing-recheck-r4/source/observer_candidate_bridge.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/original_export_consumer.py",
+      "size_bytes": 13221,
+      "sha256": "77876edb1e695453e5f997a0961b5e421130325d06965f743b1c0c9bccff3c27",
+      "git_blob_sha1": "92a21088a78119e4bad90f734e4a93ed5b9fd3dd",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/original_export_consumer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/original_export_custody.py",
+      "size_bytes": 11959,
+      "sha256": "4a8de1391c1859d21938dbe38a4fceaa8a0ed0d7135a04e752c76918d1bb9b14",
+      "git_blob_sha1": "ae10c14a64954bd117410882f8a16210c37887f3",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/original_export_custody.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/paired_program_runtime.py",
+      "size_bytes": 14807,
+      "sha256": "97e98f13ff9f9058929a474bd274b76d20051094fc53b8eacbdd21b3afc8b443",
+      "git_blob_sha1": "a9ae6f8ec396eff4db0560d0f0d1119ce6ad2663",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/paired_program_runtime.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/paired_research_contract.py",
+      "size_bytes": 24967,
+      "sha256": "c167d6e6e02c970a4084a917afd66cb3f54ec1602f938d6aef830db1958dac90",
+      "git_blob_sha1": "c2813ade44895a5b775ee5282c6d90bab04ea9f5",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/paired_research_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/private_paired_artifact.py",
+      "size_bytes": 4893,
+      "sha256": "596996812679528b7ff477b7e841f9541994547eb355c9d664b8f529adeafd70",
+      "git_blob_sha1": "78f4ac05c27338d1dccb8a0bea6e590cb19dab43",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/private_paired_artifact.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/producer_attestation.py",
+      "size_bytes": 10246,
+      "sha256": "c963999025039424b9528c732d062f8d15eb39f6629be5d07fdfd9694ce47567",
+      "git_blob_sha1": "dc56d4046c0f8689fc1fe5fd92ccf12345b2654d",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/producer_attestation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/profit_evidence_orchestrator.py",
+      "size_bytes": 47342,
+      "sha256": "e2b35d31405e2b895f859aa37bce125cfe62a343c0738f809efee6ae9ed9d2e4",
+      "git_blob_sha1": "7581b80043c3372459ca895e6f858d84bda56d6e",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/profit_evidence_orchestrator.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_claim_reply_cache.py",
+      "size_bytes": 4072,
+      "sha256": "507ca3007ac18bed1a71a6cc7c2c2e7e2c71332bbcfa6cdd90f445571f7549df",
+      "git_blob_sha1": "d9e64078d67024d125db82d32cf0e40eb18022f1",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/api/qf_claim_reply_cache.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_knowledge_publication/__init__.py",
+      "size_bytes": 77,
+      "sha256": "d54628fcb81435a253f1a2a7645b17e0e2c687c07dcc52f745c828fff9e6bc50",
+      "git_blob_sha1": "fda14e1b1edb19ed73aca51a1af10477f9296223",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/qf_knowledge_publication/__init__.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_knowledge_publication/runtime.py",
+      "size_bytes": 1250,
+      "sha256": "570dc65a5f6454a43ebdf358abf3f1be13bce5c03e06d1809de0b21ac510d187",
+      "git_blob_sha1": "90cb85ab28247bf42901ff497b693885ff0705bb",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/qf_knowledge_publication/runtime.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_native_execution_artifact.py",
+      "size_bytes": 13027,
+      "sha256": "8651304c8cb57b61ed1d8ba7b03e3e064eeff988673e8bd7d86307887c0d56a4",
+      "git_blob_sha1": "4db94d9a56133bb6e1362d557e667d78c4fe1013",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_native_execution_artifact.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_native_execution_contract.py",
+      "size_bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "git_blob_sha1": "e08b87f5861d6cd770e8f92012fd40a58cd9a4b9",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/qf_native_execution_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_normal_run_source_recovery.py",
+      "size_bytes": 15929,
+      "sha256": "935235ec103e77b612a25540101c9da2de5b1d11efe2f8657f16ffbd606f6684",
+      "git_blob_sha1": "285bea254aec1017f1c91fccba31376f21c1ecfa",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/qf_normal_run_source_recovery.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_paired_calibration.py",
+      "size_bytes": 35505,
+      "sha256": "0eb8096a9294799efe720b1502db8a68d601b553aa1ba8ced7081c326e1c8a05",
+      "git_blob_sha1": "2c1e6a7da07617a40cec4ba3cbf49ba44cc84a8c",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/qf_paired_calibration.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/qf_research_cashflow.py",
+      "size_bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/qf_research_cashflow.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_artifact_revision_producer.py",
+      "size_bytes": 35209,
+      "sha256": "30acc08c5be279f2b641895a839307645a9ccee4dd825687a3e3ccb1a74fe658",
+      "git_blob_sha1": "1bc12ec5912f1d381b5ec4a8925789cb03f6c3fb",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_artifact_revision_producer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_consumer_bootstrap.py",
+      "size_bytes": 8290,
+      "sha256": "709d92005fd941357552082598d43b1020606cfcb581a3fc20a472015afcf066",
+      "git_blob_sha1": "7331fba05700eea14931c6468fc3c9bddd42686a",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_consumer_bootstrap.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_data_time_contract.py",
+      "size_bytes": 7832,
+      "sha256": "8c2fa849575fcb139942839fe4d5d6ceb782b4e87170e574cc45971a3a168c52",
+      "git_blob_sha1": "a22f1d4cfedbb2a15771d7fd4bdf02231cc8d872",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_data_time_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_deterministic_grant.py",
+      "size_bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+      "git_blob_sha1": "e3b10dd1b074f3e064d2e9ef31c0e6b8fc6f4f3b",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_deterministic_grant.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_feedback.py",
+      "size_bytes": 8347,
+      "sha256": "d1d0793e446e39a4e2525975e92931f65d9358473106d0ca5d7df4db7a5188de",
+      "git_blob_sha1": "bfb0e08eafe804389841042cbc58d44843cf09a1",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_feedback.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_finite_allocation.py",
+      "size_bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "git_blob_sha1": "6499b18bcd406c2800ebc03ab6647525ba6d5ba3",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_finite_allocation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_governance.py",
+      "size_bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "git_blob_sha1": "cd8cc4b469579121c711f8607b22c3a198f25d4b",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_governance.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "git_blob_sha1": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_material_reopen.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "git_blob_sha1": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_materializer.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_operational_allocation.py",
+      "size_bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "git_blob_sha1": "7a1c193455bd85a07461cb4793f889b3cbf5698d",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_operational_allocation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_publication.py",
+      "size_bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "git_blob_sha1": "141b0a0b6218f5d0ca51860ee6ad12f86b88f903",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_publication.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_successor07.py",
+      "size_bytes": 13131,
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "git_blob_sha1": "f7fc4363de89346e06259f5163900dd371cbaa15",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_successor07.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_supply.py",
+      "size_bytes": 68671,
+      "sha256": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374",
+      "git_blob_sha1": "f6a2eebcab38223fb1c875b0855793f320b7cc90",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_supply.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "git_blob_sha1": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_development_supply_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_identity_v7.py",
+      "size_bytes": 17697,
+      "sha256": "e1f310728e07b27556794e4122120622794295a0f927d70b8f96655e8c3902e8",
+      "git_blob_sha1": "af151bdea6edfc7813b3adaf9378219c4703872a",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_identity_v7.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_lifecycle_truth.py",
+      "size_bytes": 14299,
+      "sha256": "4a7514467a18e71f9f71f82bd849edf523eb81094df1a5632b62010ff7e401ae",
+      "git_blob_sha1": "b43fd920fb21331faa38bef9657f27ab10332f74",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_lifecycle_truth.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_material_contract.py",
+      "size_bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "git_blob_sha1": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_material_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_material_projection.py",
+      "size_bytes": 50324,
+      "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5",
+      "git_blob_sha1": "55ef44c18c192486776b1fb404420a57bb012cc1",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_material_projection.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_program_controller.py",
+      "size_bytes": 50155,
+      "sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298",
+      "git_blob_sha1": "31c394e045bd647ba23ae089c2a8db94649e6da0",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_program_controller.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_program_recovery.py",
+      "size_bytes": 8824,
+      "sha256": "7f0ecb195c52d8ac3759fa4659102016450a589a2f804e7f348777a9625e42b4",
+      "git_blob_sha1": "6ee221814f8e599bf78954164a3528dd4fe89812",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_program_recovery.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_program_review.py",
+      "size_bytes": 9256,
+      "sha256": "9a476034fb4d0df1dc0217d1c08252f5d4d844cf4e1d310c9db6134dbace3b32",
+      "git_blob_sha1": "be374b4474ceeaf75a679c52be3b37f776f136b9",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_program_review.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_abstention.py",
+      "size_bytes": 19898,
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "git_blob_sha1": "ab0da41c609fbcdcfb1c8319d6c6b12cbadb82c9",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_proposal_abstention.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_feasibility.py",
+      "size_bytes": 8292,
+      "sha256": "615c6256415870839f35a421892de85b32b6bbb0362b4e8a1f72a29b0f471c0f",
+      "git_blob_sha1": "4b38b13755f5ffc6c291aee673c9203510696d13",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "evidence/research-candidate-material-20261011/research_proposal_feasibility.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_guidance.py",
+      "size_bytes": 3822,
+      "sha256": "dadb3c63cacdcee41351d3d9211ab26c768790d7ece29116d53d06dc74d56615",
+      "git_blob_sha1": "2aa44cb8439552917c312edb55ff2c77f175beab",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_proposal_guidance.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "git_blob_sha1": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_proposal_interface.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_layout_derivation.py",
+      "size_bytes": 3073,
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "git_blob_sha1": "1d8a701a32de17b601c82038e67c1017ee19291b",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_proposal_layout_derivation.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_layout_resume.py",
+      "size_bytes": 7808,
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "git_blob_sha1": "83c80fd4ce943bb1d118f5c1d775b1590e03f36d",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_proposal_layout_resume.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_proposal_rejection.py",
+      "size_bytes": 13411,
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "git_blob_sha1": "0ff2c09ecb7d525fb5712eeedbc0a10c10de7a79",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_proposal_rejection.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_run_bootstrap.py",
+      "size_bytes": 4605,
+      "sha256": "ddcc171f35c53513182e6dd0693204af29cafefbb32ec0b5ff6d2bd73c0fad17",
+      "git_blob_sha1": "42f42260209fec8da8eb5c08d03072254887ca74",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/daily-native-runtime-20261011/standing-recheck-r4/source/research_run_bootstrap.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_run_profile.py",
+      "size_bytes": 12140,
+      "sha256": "3b9711c5483493811f3682f60e4b385456188aaf21ba1749461d3bd2eacf0391",
+      "git_blob_sha1": "a82ee6f126a59eff0623585615a6e812ceb3dd58",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_run_profile.py",
+      "repository_reused": false
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_settlement_relay.py",
+      "size_bytes": 60128,
+      "sha256": "db40b2db3240dfd10f179ce8581ff7976a3b702fb42009feb36ae3b4b97eea22",
+      "git_blob_sha1": "6ba16ae77103e3482eb2a76abdd5c31d30b43e6e",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_settlement_relay.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_supply_migration.py",
+      "size_bytes": 23752,
+      "sha256": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c",
+      "git_blob_sha1": "6d0320a5f7a11cdf2983cb707b848a1a20d25b5e",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/research_supply_migration.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_supply_versions.py",
+      "size_bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "git_blob_sha1": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "evidence/freqtrade-worker153-maintenance-20261008/live-source-inputs/research_supply_versions.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/safe_task_ingestion.py",
+      "size_bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "git_blob_sha1": "d2a5f97dcf5fe0b48ca1dcf746e746f9cdfb7465",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "evidence/worker165-timezone-native-20261009/caller/sources/safe_task_ingestion.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/strategy_compatibility.py",
+      "size_bytes": 9523,
+      "sha256": "beeb8d74a18b4ef53ff0439e70ab3516fdf36c5caa08ae23919f5714915f4326",
+      "git_blob_sha1": "5174818e731bac08b390aa10f291ce1cf970ff60",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/strategy_compatibility.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/topology_policy.py",
+      "size_bytes": 1599,
+      "sha256": "bc690eb19d8c0bb264149be2386c3d267fad8750b9635c7243fcc8895b95d140",
+      "git_blob_sha1": "23fb6ce98a6ae78e32b89db37787e776788fdd9a",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/topology_policy.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/v7_market_opportunity_engine.py",
+      "size_bytes": 87979,
+      "sha256": "5386647c92da7c3a5b1bff07e09ca1dc056a65dd5bd31187d87fffe161716e31",
+      "git_blob_sha1": "77f46968e29aa78debc50165e6ae180733c666ab",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/v7_market_opportunity_engine.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/v81_information_gain_controller.py",
+      "size_bytes": 73358,
+      "sha256": "346ff2a4302d42ee8fd7602f06a513b72bdc4fc739045da35c7193b945e4293d",
+      "git_blob_sha1": "50c059979c0f7c91ff09ebb52bd15513a74d37af",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/v81_information_gain_controller.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/v8_canonical_kernel.py",
+      "size_bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "git_blob_sha1": "76d902722541e461536539b0cc31f0c37502196d",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/v8_canonical_kernel.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/worker_dispatch_gate.py",
+      "size_bytes": 18013,
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+      "git_blob_sha1": "12970352fdc8e1d87e5d9e9f2895c7fdab4d1cf7",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "evidence/factory-recovery-20261009/worker163/tests-fixtures/worker_dispatch_gate.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/worker_paired_readiness_contract.py",
+      "size_bytes": 4656,
+      "sha256": "b3784df4ccaf684e55ce00a8b824e1a6aeef850494fdf4a53b9634043293e533",
+      "git_blob_sha1": "69004fb328743e399fcc0b26c31cc36df75b014d",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/worker_paired_readiness_contract.py",
+      "repository_reused": true
+    },
+    {
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/worker_release_preflight_check.py",
+      "size_bytes": 4528,
+      "sha256": "a683805a1e2a79561883d4bc85b132117ffae8cafaa89e96e751997ef4d52536",
+      "git_blob_sha1": "e5b0b8b057027aaa6ac3c84a84f0dd5b3d410eca",
+      "role": "NEW_RUN_DIRECTORY_SOURCE_EXACT_82_REUSE_2_FULL",
+      "action": "REUSE",
+      "repository_path": "runtime/hub/worker_release_preflight_check.py",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/profile.json",
+      "size_bytes": 21941,
+      "sha256": "c74412e10480f7a5a2df197ef79f4c9cdc316156cc8d37ae00858c4d10770ae2",
+      "git_blob_sha1": "41e41f803d0a0ca7668bd408680d7fc6f055f5b7",
+      "role": "FORWARD_SOURCE_AND_CONSUMER_BINDING_DEFINITION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/profile.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/SOURCE_COPY_PLAN.json",
+      "size_bytes": 49928,
+      "sha256": "95d1531b5a16f5f5911e47402f569f7dbc49a1584ecec084d11649251ff27fcf",
+      "git_blob_sha1": "d6b6a78b9ab5f19a12e72f630b36625b06139570",
+      "role": "FORWARD_SOURCE_AND_CONSUMER_BINDING_DEFINITION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/SOURCE_COPY_PLAN.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/ADOPTION_CUT.json",
+      "size_bytes": 3296,
+      "sha256": "f093ee1a00206f2f1ac921d3414d8733b367d619c879222d2bb9457833b65af6",
+      "git_blob_sha1": "bbed5ee11aa16532fc8c43297cbaf350da32942a",
+      "role": "FORWARD_SOURCE_AND_CONSUMER_BINDING_DEFINITION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/ADOPTION_CUT.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/AUTHOR_RESULTS.json",
+      "size_bytes": 2987,
+      "sha256": "4883f4f97384c5fc187a0b37c3a4761097f1f5b63aaf63eeca7214db9d70f433",
+      "git_blob_sha1": "816e3b61350fd7ff8dbdfe83d59688af21f1c087",
+      "role": "FIXED_API_METHOD_REFERENCE_OR_CONSTRUCTION_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/AUTHOR_RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/deterministic_preengine_check.py",
+      "size_bytes": 6290,
+      "sha256": "b50b7349adf80eb17d9b47f9a3d0f3aacf3bc874555289a3b0ff014685df5a1c",
+      "git_blob_sha1": "b1de382ed4517650fd3ba257235e76a17782f55d",
+      "role": "FIXED_API_METHOD_REFERENCE_OR_CONSTRUCTION_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/deterministic_preengine_check.py",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/canonical_d_task_inventory.py",
+      "size_bytes": 8061,
+      "sha256": "df6145e451b24d6947c38e514cf2915ca08212f289540f5910292797581674ae",
+      "git_blob_sha1": "c4273558f92221775cc6b0e8e1a432b70f329563",
+      "role": "FIXED_API_METHOD_REFERENCE_OR_CONSTRUCTION_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/canonical_d_task_inventory.py",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/build.py",
+      "size_bytes": 5191,
+      "sha256": "4579ff1fc46902878b7bf972ef8826ab24eeed6de12dd31cc3201867abc9fb84",
+      "git_blob_sha1": "b524065116ee6233e151f0428c2e5cb534e41de7",
+      "role": "FIXED_API_METHOD_REFERENCE_OR_CONSTRUCTION_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/build.py",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/test_api_streamed_reader_forward_r1.py",
+      "size_bytes": 9213,
+      "sha256": "4c920a5f5fa1cd0f6a8f366077f10defc915b1e20b4d723398c38fa35e757170",
+      "git_blob_sha1": "4a49387b9f033137b9e7c049153cfde13130804e",
+      "role": "AUTHOR_ACTUAL_METHOD_AND_LOADER_COUPLING",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/verification/test_api_streamed_reader_forward_r1.py",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/api_streamed_reader_forward_r1.unittest.txt",
+      "size_bytes": 1064,
+      "sha256": "c3c3bbb26c41ab3f05f77c98028c00271e6ab7a7933736db909c3ba4cab4d141",
+      "git_blob_sha1": "cabb8d1dc9d699a5175ab836b2dc634498487ea1",
+      "role": "AUTHOR_ACTUAL_METHOD_AND_LOADER_COUPLING",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/verification/api_streamed_reader_forward_r1.unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/SOURCE_REVIEW.json",
+      "size_bytes": 8787,
+      "sha256": "603b45ef691f5e364d360adcbeba2b1c426eba02f01b21f783acddc7ea50ecae",
+      "git_blob_sha1": "7706071c03f73adcb6d432a3a8c58c65a6617a0c",
+      "role": "INDEPENDENT_AFFECTED_SOURCE_QUALIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/review/SOURCE_REVIEW.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/RESULTS.json",
+      "size_bytes": 1840,
+      "sha256": "d5fafa51aeef3a8e4e0b646b928b9fe30b27397375d6094f520dd2ae90eab67a",
+      "git_blob_sha1": "363384f768c14daf20a47dcdce611a7090c97e86",
+      "role": "INDEPENDENT_AFFECTED_SOURCE_QUALIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/review/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/FIRST_CHECK_FAILURE.json",
+      "size_bytes": 399,
+      "sha256": "6dd6e4c9fb4d8f8a29294a6a0fd1673d3df5925ff733fb82dbaa086f9cdf1b18",
+      "git_blob_sha1": "ab9b5782bed87ed616581537fed6f2c07d264d58",
+      "role": "INDEPENDENT_AFFECTED_SOURCE_QUALIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/review/FIRST_CHECK_FAILURE.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/run.py",
+      "size_bytes": 8631,
+      "sha256": "7e5778cf888f8f107690cc6a1c439b5dbbdcf634dae0b56e3e10d046730d9067",
+      "git_blob_sha1": "094c05b34606006532be1b206df0f39644b99c6b",
+      "role": "INDEPENDENT_AFFECTED_SOURCE_QUALIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/review/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "reference/QUALIFIED_HUB_R2_READER_REVIEW.json",
+      "size_bytes": 12177,
+      "sha256": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+      "git_blob_sha1": "025c1e9c0339a0d278441a3d0b4fe04c619dc12e",
+      "role": "QUALIFIED_READER_REFERENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/final/SOURCE_REVIEW.json",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/MAIN_JSON_INVALID_RECEPTION_0308.json",
+      "size_bytes": 745,
+      "sha256": "037669db53b5dfbe546b33ed91861d1ad264d4abae1c3ca5827904e54c05f125",
+      "git_blob_sha1": "3e8d40b34e5cdf1a4b3ff61e29072d65c2471a89",
+      "role": "ACTUAL_HUB_FAILURE_NOT_RESOLVED_BY_SOURCE_COUPLING_TEST",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/api-streamed-reader-forward-r1/source/metadata/MAIN_JSON_INVALID_RECEPTION_0308.json",
+      "repository_reused": false
+    }
+  ]
+}

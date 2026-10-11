@@ -1,0 +1,618 @@
+{
+  "schema": "exact_source_repository_reconstruction_v1",
+  "source_manifest_sha256": "481d4753c2ec08f6dd73aa7ecbae2ebde81ce85f9a4e8f1f1105d17f6581b98f",
+  "files": 61,
+  "payload_bytes": 328246,
+  "entries": [
+    {
+      "path": "runtime/collect_D_Hub_commitment_cut_r2.py",
+      "size_bytes": 9774,
+      "sha256": "24ba2747db66cab500d4cbf8b0bcd265446141cf9a7a59e1ff0312264fdb8e52",
+      "git_blob_sha1": "3801ccfff8896f4b65a88ee46b16e437606b4bdb",
+      "role": "VERSIONED_BOUNDED_READ_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/collect_D_Hub_commitment_cut_r2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "size_bytes": 14460,
+      "sha256": "a07cf805a463e1aa0d745618ba95a647104f9d33728bf67a9b3cd0cf6dc92964",
+      "git_blob_sha1": "ed4a351073a1914328e7a8c9c5c9d09d131b890a",
+      "role": "VERSIONED_BOUNDED_READ_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "size_bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0",
+      "role": "VERSIONED_BOUNDED_READ_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "runtime/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "role": "VERSIONED_BOUNDED_READ_RUNTIME",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_sandbox.py",
+      "repository_reused": true
+    },
+    {
+      "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+      "size_bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932",
+      "role": "VERSIONED_BOUNDED_READ_RUNTIME",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/runtime/qf_d_hub_commitment_cut_v1.py",
+      "repository_reused": true
+    },
+    {
+      "path": "metadata/MAIN_READ_DEFINITION_FINAL.json",
+      "size_bytes": 5877,
+      "sha256": "1bdab19502f8ac701877b8fc69c6c4f7fa361b551f57e7ad94f3cfb3fc0b28d1",
+      "git_blob_sha1": "a057c8af987b7f9ecfd9ef151251fc7e056eb934",
+      "role": "FINAL_DEFINITION_OR_ACTUAL_R1_FAILURE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/MAIN_READ_DEFINITION_FINAL.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/AUTHOR_RESULTS_FINAL.json",
+      "size_bytes": 981,
+      "sha256": "2c97a9d6703a485e0975ff88d559834ec61516d77157e3b163065c17f30ac8a3",
+      "git_blob_sha1": "4785ed8cbddcf36a6f73e02bf31722f2d951925e",
+      "role": "FINAL_DEFINITION_OR_ACTUAL_R1_FAILURE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/AUTHOR_RESULTS_FINAL.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/SOURCE_SNAPSHOT_R3.json",
+      "size_bytes": 2217,
+      "sha256": "2e578495b8aee15c00843a5800e831761019e5d47847e9082054d0e83acf580a",
+      "git_blob_sha1": "3551e67660d5f0798b700860c87431d58ec568a3",
+      "role": "FINAL_DEFINITION_OR_ACTUAL_R1_FAILURE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/SOURCE_SNAPSHOT_R3.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "size_bytes": 1065,
+      "sha256": "4161272cc101f3ab7ba6eb024cbc0f456bf5c3e156a19c1973cf56bdfd05cbad",
+      "git_blob_sha1": "6e64e573c89348c6071847d92e1289c4fe79d8c5",
+      "role": "FINAL_DEFINITION_OR_ACTUAL_R1_FAILURE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "repository_reused": false
+    },
+    {
+      "path": "metadata/MAIN_R1_STDOUT_ORIGINAL.txt",
+      "size_bytes": 383,
+      "sha256": "988a86a7f4e0c77a3d829a1f8ae6a0caf10c269cc6867801b796d684798e5a1a",
+      "git_blob_sha1": "4ac7bb818afb8a99272c86a3a86f210a00bd9b12",
+      "role": "FINAL_DEFINITION_OR_ACTUAL_R1_FAILURE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/ACTUAL_STDOUT.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/final/SOURCE_REVIEW.json",
+      "size_bytes": 12177,
+      "sha256": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+      "git_blob_sha1": "025c1e9c0339a0d278441a3d0b4fe04c619dc12e",
+      "role": "LIMITED_SOURCE_QUALIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/final/SOURCE_REVIEW.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/final/SOURCE_REVIEW.md",
+      "size_bytes": 2369,
+      "sha256": "955ca129eb852fc60c4913703238935586bfeace621b7d12bf4d4ec09ae5aade",
+      "git_blob_sha1": "d36237085468929ca2012370dd50ea3fb170e276",
+      "role": "LIMITED_SOURCE_QUALIFICATION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/final/SOURCE_REVIEW.md",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/RESULTS.json",
+      "size_bytes": 451,
+      "sha256": "faf5b560ffe94be106eb185d09a1b6d4ac35e3bf1e4fbad71a6e377cddf989ed",
+      "git_blob_sha1": "b793233b9cb5963ccb4ee730ebe1aace424f42f8",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/SOURCE_REVIEW.json",
+      "size_bytes": 12177,
+      "sha256": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+      "git_blob_sha1": "025c1e9c0339a0d278441a3d0b4fe04c619dc12e",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/final/SOURCE_REVIEW.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/SOURCE_REVIEW.md",
+      "size_bytes": 2369,
+      "sha256": "955ca129eb852fc60c4913703238935586bfeace621b7d12bf4d4ec09ae5aade",
+      "git_blob_sha1": "d36237085468929ca2012370dd50ea3fb170e276",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/final/SOURCE_REVIEW.md",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/SOURCE_REVIEW_R1_RETURN.json",
+      "size_bytes": 4235,
+      "sha256": "0c91e702242e83af13388e75283eebb169e9d5bcf48fd40e94bc6ecf029d6e93",
+      "git_blob_sha1": "021ab914176dcbc0a23287a6ffbe5edc6685a3f3",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/SOURCE_REVIEW_R1_RETURN.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/AUTHOR_RESULTS.json",
+      "size_bytes": 743,
+      "sha256": "4d66c392d42ccffeaff53a387061952c474e972fb89481012346e62620903d45",
+      "git_blob_sha1": "eb67584e5d6946175a3d9d8f3fa06c9e1a300dd4",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/original-fixed/AUTHOR_RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "size_bytes": 1065,
+      "sha256": "4161272cc101f3ab7ba6eb024cbc0f456bf5c3e156a19c1973cf56bdfd05cbad",
+      "git_blob_sha1": "6e64e573c89348c6071847d92e1289c4fe79d8c5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/MAIN_READ_DEFINITION.json",
+      "size_bytes": 5189,
+      "sha256": "e2907b4c5a1323b7757768bc94c22c2c878ac36d5e73ef9f7e1a5326325ee7eb",
+      "git_blob_sha1": "ac387e4d1e533f21f5a1c45d86426e8be9a97a97",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/original-fixed/MAIN_READ_DEFINITION.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/SOURCE_SNAPSHOT.json",
+      "size_bytes": 1857,
+      "sha256": "e7c23d8cf75da6e079aa453542194693b0ae3c750e7734ca6eb5add8c81672f2",
+      "git_blob_sha1": "72141287c0803b4c8c902b6d7616b54c2c7907b3",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/original-fixed/SOURCE_SNAPSHOT.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/collect_D_Hub_commitment_cut_r2.py",
+      "size_bytes": 9774,
+      "sha256": "0439c4d2ca3f51e2a68491c4e2d7741a6194d960a0101c810b846348e6d7b777",
+      "git_blob_sha1": "12d786764efb2b0126842f3e7bc4301e11bd01a8",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/original-fixed/collect_D_Hub_commitment_cut_r2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "size_bytes": 14078,
+      "sha256": "d58ac1d3489d78b260e6a71076312d4fe9ed1d9886883ca728c78835651c0524",
+      "git_blob_sha1": "959568edc83992a13a53f6bf13d8ccdfb3abe3b5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/deterministic_snapshot_query_diagnostic_v2.py",
+      "size_bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_sandbox.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/original-fixed/qf_d_hub_commitment_cut_v1.py",
+      "size_bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/runtime/qf_d_hub_commitment_cut_v1.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r2/RESULTS.json",
+      "size_bytes": 477,
+      "sha256": "400b86a258565d7eb144b0a40de2fc4b29334d27245073b553dbfd80898f02f5",
+      "git_blob_sha1": "8b35b8170fe15320a40d546c58c6484fd656cd88",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/fixture-forward-r3/RESULTS.json",
+      "size_bytes": 451,
+      "sha256": "e566a80825d57b55248d70311786d68682771967b06ae6083fbc62a6da65fe9a",
+      "git_blob_sha1": "e50943c101b600866c013ac5f036098d526c9436",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/fixture-forward-r3/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/fixture-forward-r3/run.py",
+      "size_bytes": 13636,
+      "sha256": "3660da67a87e6c707b3709dbe2b288a81a935819782e1b264ee574bb4fc72a9b",
+      "git_blob_sha1": "6139f189823fc8406cbefcb28af057b28ccf8b87",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/fixture-forward-r3/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/fixture-forward-r3/unittest.txt",
+      "size_bytes": 562,
+      "sha256": "c996859c2201963a58822d7e481a8409edfdd07c640911f080b2e9bcc6d89ef5",
+      "git_blob_sha1": "1c15082e0feadeea88e18aaeb439eef1227d45c5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/fixture-forward-r3/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/AUTHOR_RESULTS_FINAL.json",
+      "size_bytes": 933,
+      "sha256": "1fca2ba3acccb70649319aa8656e55a4323089cfc05c21174030d028ecf346ff",
+      "git_blob_sha1": "08fa726e5191211e1ea6920b9d0b9bea3cf1bed3",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/original-fixed/AUTHOR_RESULTS_FINAL.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "size_bytes": 1065,
+      "sha256": "4161272cc101f3ab7ba6eb024cbc0f456bf5c3e156a19c1973cf56bdfd05cbad",
+      "git_blob_sha1": "6e64e573c89348c6071847d92e1289c4fe79d8c5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/MAIN_READ_DEFINITION_FINAL.json",
+      "size_bytes": 5306,
+      "sha256": "2b3c52dfed6eec164599a5efa6ab8f7021505f3d44ee7a4ec6e478a49e3e6d23",
+      "git_blob_sha1": "498f8d045ccbf8d6e987f305988a69ff9748ea57",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/original-fixed/MAIN_READ_DEFINITION_FINAL.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/SOURCE_SNAPSHOT.json",
+      "size_bytes": 2044,
+      "sha256": "8bada1fd32483fd29736cfd5d61e742a99b620e5db5423729b5f3d544ad6aa62",
+      "git_blob_sha1": "22ebd5ca473b0086a79ffa774c70c8534b7acec2",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/original-fixed/SOURCE_SNAPSHOT.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/collect_D_Hub_commitment_cut_r2.py",
+      "size_bytes": 9774,
+      "sha256": "184794653895b196f42382a746f4f76c99aa1f317d6d6289915b1f706845ebbc",
+      "git_blob_sha1": "b775b79a3558ff6c954c85871d70c8538f18d46e",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/original-fixed/collect_D_Hub_commitment_cut_r2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "size_bytes": 14212,
+      "sha256": "2315d98f5f6d6e92584ecb766505600030031408080f7df360e8e235c4c2c484",
+      "git_blob_sha1": "243729fe2b825ac94cdc256258f8cd49c3808e22",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/deterministic_snapshot_query_diagnostic_v2.py",
+      "size_bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_sandbox.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r2/original-fixed/qf_d_hub_commitment_cut_v1.py",
+      "size_bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/runtime/qf_d_hub_commitment_cut_v1.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r2/run.py",
+      "size_bytes": 12249,
+      "sha256": "fb3cbb7c4109c4279e03dcdd07a20260b10783a134ffa363fb27a51e2302e059",
+      "git_blob_sha1": "9b4ce6afa9cc6342871815fdd0f0db9867d2c0a9",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r2/unittest.txt",
+      "size_bytes": 6774,
+      "sha256": "6bc1783bff2ae17e742fc52bc3a3c54639018848fb92d9e0695751c4878a6f00",
+      "git_blob_sha1": "4da2f9e0d1d2938e523b62b4b24b5e9860f8cc6f",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r2/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r3/RESULTS.json",
+      "size_bytes": 451,
+      "sha256": "7ad8230e3b33b900b3367a2de7405ada085b3bf27c93b812bc781419915397fd",
+      "git_blob_sha1": "0a9e6b3c7e55acaf96fe256bfdd3b66fb122e45e",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r3/RESULTS.json",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/AUTHOR_RESULTS_FINAL.json",
+      "size_bytes": 981,
+      "sha256": "2c97a9d6703a485e0975ff88d559834ec61516d77157e3b163065c17f30ac8a3",
+      "git_blob_sha1": "4785ed8cbddcf36a6f73e02bf31722f2d951925e",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/AUTHOR_RESULTS_FINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "size_bytes": 1065,
+      "sha256": "4161272cc101f3ab7ba6eb024cbc0f456bf5c3e156a19c1973cf56bdfd05cbad",
+      "git_blob_sha1": "6e64e573c89348c6071847d92e1289c4fe79d8c5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/MAIN_READ_DEFINITION_FINAL.json",
+      "size_bytes": 5877,
+      "sha256": "1bdab19502f8ac701877b8fc69c6c4f7fa361b551f57e7ad94f3cfb3fc0b28d1",
+      "git_blob_sha1": "a057c8af987b7f9ecfd9ef151251fc7e056eb934",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/MAIN_READ_DEFINITION_FINAL.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/SOURCE_SNAPSHOT.json",
+      "size_bytes": 2217,
+      "sha256": "2e578495b8aee15c00843a5800e831761019e5d47847e9082054d0e83acf580a",
+      "git_blob_sha1": "3551e67660d5f0798b700860c87431d58ec568a3",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/metadata/SOURCE_SNAPSHOT_R3.json",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/collect_D_Hub_commitment_cut_r2.py",
+      "size_bytes": 9774,
+      "sha256": "24ba2747db66cab500d4cbf8b0bcd265446141cf9a7a59e1ff0312264fdb8e52",
+      "git_blob_sha1": "3801ccfff8896f4b65a88ee46b16e437606b4bdb",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/collect_D_Hub_commitment_cut_r2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "size_bytes": 14460,
+      "sha256": "a07cf805a463e1aa0d745618ba95a647104f9d33728bf67a9b3cd0cf6dc92964",
+      "git_blob_sha1": "ed4a351073a1914328e7a8c9c5c9d09d131b890a",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/deterministic_snapshot_query_diagnostic_v2.py",
+      "size_bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_sandbox.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/original-fixed/qf_d_hub_commitment_cut_v1.py",
+      "size_bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "REUSE",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/runtime/qf_d_hub_commitment_cut_v1.py",
+      "repository_reused": true
+    },
+    {
+      "path": "review/retained-rounds/r3/run.py",
+      "size_bytes": 15397,
+      "sha256": "4a2a99ec15917e2979f6f9281cc0d14d2e12907385ce19e379a0be3124cee6cd",
+      "git_blob_sha1": "9435dfe49d4c1cdd100ea3ebf9272e2136af53ec",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r3/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/r3/unittest.txt",
+      "size_bytes": 507,
+      "sha256": "397e2ef365a635c290c6fc36af535c15b02e671f7eaa07356b8b7dc3e93fa063",
+      "git_blob_sha1": "45ed951401b406a051f674e79f3b290a64ee341e",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/r3/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/run.py",
+      "size_bytes": 3587,
+      "sha256": "20e9829dabcee51759ecf2c0843b37806d76b90b3c87174a51a2c9200e0c3e30",
+      "git_blob_sha1": "f3cb71dd17529783055706a1942b4cf2f1c0a03a",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/run.py",
+      "repository_reused": false
+    },
+    {
+      "path": "review/retained-rounds/unittest.txt",
+      "size_bytes": 895,
+      "sha256": "a088dbb9f9e12e9b83915dc35a65a0491053dbd74d2549fe685112cfc555dc07",
+      "git_blob_sha1": "2249e9cd8ed36e8a61506bff201640a490de78df",
+      "role": "FIXED_SOURCE_OR_RETAINED_EVIDENCE",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/review/retained-rounds/unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/test_hub_commitment_cut_r2.py",
+      "size_bytes": 11917,
+      "sha256": "5cd35028b82445c395d925f0ac6a900fab22d15d67e716ff47b8fac8108121c1",
+      "git_blob_sha1": "f7b06bcef0f8219d2b3c8a4389bf54fdc15d310c",
+      "role": "AUTHOR_BOUNDED_REGRESSION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/verification/test_hub_commitment_cut_r2.py",
+      "repository_reused": false
+    },
+    {
+      "path": "verification/hub_commitment_cut_r2.unittest.txt",
+      "size_bytes": 2041,
+      "sha256": "433b3dd1fd7c685777512a7df023ed7fa83c75fcd5cba41b4a73f00d1baad1eb",
+      "git_blob_sha1": "ce3fc2d5e2422f49e8132be8c4140114e3a45d63",
+      "role": "AUTHOR_BOUNDED_REGRESSION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/verification/hub_commitment_cut_r2.unittest.txt",
+      "repository_reused": false
+    },
+    {
+      "path": "reference/installed-original/deterministic_preengine_snapshot.py",
+      "size_bytes": 7626,
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+      "git_blob_sha1": "d854e48d31a2b2827cd067d0feb34d126cdb4dc9",
+      "role": "ORIGINAL_AST_AND_SOURCE_PIN_REFERENCE_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_preengine_snapshot.py",
+      "repository_reused": true
+    },
+    {
+      "path": "reference/installed-original/deterministic_snapshot_query.py",
+      "size_bytes": 3809,
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+      "git_blob_sha1": "2a072c43d5da28cc7057a02d2b319cb2be32937c",
+      "role": "ORIGINAL_AST_AND_SOURCE_PIN_REFERENCE_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_query.py",
+      "repository_reused": true
+    },
+    {
+      "path": "reference/installed-original/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "role": "ORIGINAL_AST_AND_SOURCE_PIN_REFERENCE_NOT_INSTALL",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r1/installed-source-readback/deterministic_snapshot_sandbox.py",
+      "repository_reused": true
+    },
+    {
+      "path": "construction/build-source.py",
+      "size_bytes": 16472,
+      "sha256": "228fd7b5d675557c79f6c52fb09263f1304efb205278a0177fcd8ab64762d772",
+      "git_blob_sha1": "d892129a7fc556ff76d3882069436be8108194cc",
+      "role": "MECHANICAL_SOURCE_CONSTRUCTION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/construction/build-source.py",
+      "repository_reused": false
+    },
+    {
+      "path": "construction/stream-fold-source.txt",
+      "size_bytes": 2641,
+      "sha256": "4ec2c85f965624118eda6e570ef63f4f323313344012712eccee8ed1de7a12d7",
+      "git_blob_sha1": "7e97810e30fe282e27aab2b8ad8ddfb0c6a5e719",
+      "role": "MECHANICAL_SOURCE_CONSTRUCTION",
+      "action": "FULL",
+      "repository_path": "candidates/g1g2/hub-commitment-cut-r2/source/construction/stream-fold-source.txt",
+      "repository_reused": false
+    }
+  ]
+}

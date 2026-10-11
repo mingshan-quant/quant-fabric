@@ -1,0 +1,50 @@
+MAX_HISTORY_SCAN_BYTES = 134217728
+MAX_CURRENT_STATE_BYTES = MAX_LEDGER_BYTES
+MAX_LEDGER_SCAN_SECONDS = 2.0
+
+def fold_current_stream(path, states, state_sizes):
+    """Complete EOF fold, bounded history I/O and latest-state retention.
+
+    This does not certify DB-only history or truncate a ledger. Original legacy
+    then canonical order and last occurrence wins remain exact. The former
+    materialized history list is never created; the original 16MiB bound now
+    applies to retained latest row bytes, independently of historical scan I/O.
+    """
+    path=regular(path)
+    before=path.stat()
+    shape=lambda st:(st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns)
+    if before.st_size>MAX_HISTORY_SCAN_BYTES:
+        raise ValueError('STREAM_HISTORY_SCAN_BOUND')
+    began=time.monotonic(); scanned=0; count=0; current=sum(state_sizes.values())
+    with path.open('rb') as stream:
+        if shape(before)!=shape(os.fstat(stream.fileno())):
+            raise ValueError('preengine_snapshot_ledger_changed')
+        while True:
+            if time.monotonic()-began>MAX_LEDGER_SCAN_SECONDS:
+                raise ValueError('STREAM_SCAN_TIME_BOUND')
+            raw=stream.readline(MAX_ROW_BYTES+1)
+            if not raw:break
+            scanned+=len(raw);count+=1
+            if len(raw)>MAX_ROW_BYTES or not raw.endswith(b'\n') or count>MAX_ROWS:
+                raise ValueError('preengine_snapshot_row_bound_or_incomplete')
+            if scanned>MAX_HISTORY_SCAN_BYTES:
+                raise ValueError('STREAM_HISTORY_SCAN_BOUND')
+            if not raw.strip():continue
+            row=json.loads(raw)
+            if type(row) is not dict:raise ValueError('preengine_snapshot_row_object')
+            task_id=row.get('task_id')
+            if not task_id:continue
+            if type(task_id) is not str:raise ValueError('preengine_snapshot_task_id')
+            current+=len(raw)-state_sizes.get(task_id,0)
+            if current>MAX_CURRENT_STATE_BYTES or task_id not in states and len(states)>=MAX_ROWS:
+                raise ValueError('STREAM_CURRENT_STATE_BOUND')
+            states[task_id]=row;state_sizes[task_id]=len(raw)
+        if scanned!=before.st_size or shape(before)!=shape(os.fstat(stream.fileno())) \
+            or shape(before)!=shape(path.stat()):
+            raise ValueError('preengine_snapshot_ledger_changed')
+    ended=time.monotonic()
+    if not began<=ended<=began+MAX_LEDGER_SCAN_SECONDS:
+        raise ValueError('STREAM_SCAN_TIME_BOUND')
+    return dict(rows_scanned=count,bytes_scanned=scanned,current_state_bytes=current,
+        complete_eof=True,history_materialized=False)
+

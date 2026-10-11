@@ -1,0 +1,341 @@
+{
+  "schema": "independent_exact184_caller_capture_qualification_v1",
+  "issued_utc": "2026-10-11T19:17:47Z",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewer_name": "Popper",
+  "independence": "Reviewer did not implement the candidate; all source and candidate closure files were read-only.",
+  "Hermes_signature": false,
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "blocking_findings": [],
+  "engine_authorized": false,
+  "files": {
+    "RELEASE_IDENTITY.json": "149d8b099399f3718700078aa9bf7c4ea5dbcc58ee65122f8a5ddcc503be0a95",
+    "api28_binding.py": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+    "binding-delta-MANIFEST.json": "2f03adc31316b3e433d7a833d11403c9359b7f0e1682af193a74ec88e117f276",
+    "collect_preflight184.py": "44bc1b2fb277886c0c1ba0137fe0c0bf0bc571c9d1df55907637d6ee7210ba89",
+    "consumer_owner_scope.json": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+    "preflight/ACTIVATION.json": "ed52b6e118ee136af07aa4a65e2452e739860884b7fcd60382a6ffa04390fc25",
+    "preflight/CALLER_BINDING.json": "548359acc7592f2856e3465781925f2f169730b6778f5075087915cf293a8fc0",
+    "preflight/INPUT.json": "b18e04c21d18f572fea1b1a89b04a5cd9ce0d5bc6e5a85fdedaecda6df733b09",
+    "preflight/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "preflight184_once.py": "2a4f58067cb49b4d48dbe0aa46d1f8f77940df0962049ad2ed0ca81db54b6b32",
+    "publish_worker184.py": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3",
+    "reuse/collect_maintenance010_r2.py": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+    "reuse/collect_metadata180.py": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+    "reuse/d_once.py": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+    "reuse/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "run_bounded184.py": "387d324e20d9d70d573edebbc4262a311edb78a89444f2e896a7366a4b8e1ff5",
+    "source/DIAGNOSTIC_CONTRACT_FINAL.json": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+    "source/FIXED_CONFIG.json": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b"
+  },
+  "first_adopt_mutation_qualified": false,
+  "freqtrade_switch_authorized": false,
+  "model_execution_authorized": false,
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "publication_review_sha256": "9babd58a203b06fe4015d7195164a5f6ced3617c7aa493c0f319a8e0ec62815f",
+  "research_grant": false,
+  "resource_grant": false,
+  "task_id": "qf-r10r2-claimed-preflight184-v6-20261012-001",
+  "verdict": "QUALIFIED_EXACT_WORKER184_CLAIMED_DIAGNOSTIC_V6_ONCE",
+  "must_fix": [],
+  "scope": "Exact Worker184 finite v6 CLAIMED read-only diagnostic caller, INPUT and capture combination only. No new source, package or publication requalification.",
+  "full_D_qualified": false,
+  "economic_acceptance": false,
+  "production_execution_performed": false,
+  "reviewed_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1",
+  "ticket_install_relative_path": "preflight/REVIEW.json",
+  "review_contract": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight/REVIEW_CONTRACT.json",
+    "bytes": 2787,
+    "sha256": "dc74ec349875c90b16f1806394bca4f3943a13269003375760a6ad2d3fb79cd6"
+  },
+  "exact_closure": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/EXACT_CALLER_MANIFEST.json",
+    "bytes": 8020,
+    "sha256": "64d3187a00ef8f8ac8e81cac07be99a2cc67ac63f475a3a4bb94259b896ac5eb",
+    "members": 33,
+    "payload_bytes": 2497093,
+    "all_size_sha256_git_blob_checked": true,
+    "FILES_pins": 18,
+    "static_members_retained": 26
+  },
+  "exact_identity": {
+    "worker_version": "1.1.23.184",
+    "generation": "a05a6480e8d64275a63e9d6dcb55203f",
+    "input_sha256": "b18e04c21d18f572fea1b1a89b04a5cd9ce0d5bc6e5a85fdedaecda6df733b09",
+    "activation_sha256": "ed52b6e118ee136af07aa4a65e2452e739860884b7fcd60382a6ffa04390fc25",
+    "caller_binding_sha256": "548359acc7592f2856e3465781925f2f169730b6778f5075087915cf293a8fc0",
+    "package_sha256": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+    "manifest_sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+    "source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+    "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+    "actual_publication_receipt_sha256": "91108fed83d68e49914eed6497d1a8acd2f74995c0de37be4ea08fc556eaefcd",
+    "activation_observed_utc": "2026-10-11T19:08:17.544431+00:00",
+    "activation_heartbeat_utc": "2026-10-11T19:07:20.167502+00:00",
+    "activation_is_reservation": false
+  },
+  "results": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/caller-review-r1/RESULTS.json",
+    "bytes": 44180,
+    "sha256": "2eb6d3a33d4f5e80c3c64788c89390630001d6167c8053d7c0c939b4d97a5d95",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "checks": [
+      {
+        "status": "PASS",
+        "test": "__main__.Review.test01_exact_closure_and_input_provenance"
+      },
+      {
+        "status": "PASS",
+        "test": "__main__.Review.test02_actual_activation_and_receipt_binding"
+      },
+      {
+        "status": "PASS",
+        "test": "__main__.Review.test03_whole_AST_and_unchanged_dependencies"
+      },
+      {
+        "status": "PASS",
+        "test": "__main__.Review.test04_capture_finite_codes_and_privacy"
+      },
+      {
+        "status": "PASS",
+        "test": "__main__.Review.test05_fresh_and_once_unknown_synthetic_only"
+      },
+      {
+        "status": "PASS",
+        "test": "__main__.Review.test06_fixed_stage_and_risk"
+      }
+    ],
+    "details": {
+      "activation": {
+        "actual_publication_reference_only_not_retested": true,
+        "fresh_Hub_read_performed": false,
+        "generation": "a05a6480e8d64275a63e9d6dcb55203f",
+        "observed_utc": "2026-10-11T19:08:17.544431+00:00",
+        "sample_not_reservation": true,
+        "snapshot_idle": true
+      },
+      "capture": {
+        "missing_null_empty_false_zero_distinct": true,
+        "native_execution_proven": false,
+        "new17_codes": [
+          "native_object_DIRECTORY_allocation_negative_UNKNOWN",
+          "native_object_DIRECTORY_allocation_type_UNKNOWN",
+          "native_object_DIRECTORY_delete_pending_FORBIDDEN",
+          "native_object_DIRECTORY_reparse_FORBIDDEN",
+          "native_object_NON_DIRECTORY_allocation_negative_UNKNOWN",
+          "native_object_NON_DIRECTORY_allocation_type_UNKNOWN",
+          "native_object_NON_DIRECTORY_delete_pending_FORBIDDEN",
+          "native_object_NON_DIRECTORY_links_MULTIPLE_FORBIDDEN",
+          "native_object_NON_DIRECTORY_links_ZERO_UNQUALIFIED",
+          "native_object_NON_DIRECTORY_links_negative_UNKNOWN",
+          "native_object_NON_DIRECTORY_links_type_UNKNOWN",
+          "native_object_NON_DIRECTORY_reparse_FORBIDDEN",
+          "native_object_delete_pending_type_UNKNOWN",
+          "native_object_directory_type_UNKNOWN",
+          "native_object_info_shape_UNKNOWN",
+          "native_object_reparse_type_UNKNOWN",
+          "native_object_required_field_MISSING"
+        ],
+        "old_source_unknown_private_wrong_types_refused": true,
+        "parent_failure_without_child_preserved": true,
+        "private_real_raw_opened": false
+      },
+      "equivalence": {
+        "full_old_suites_rerun": false,
+        "once_UNKNOWN_SQL_WAL_archive_and_runner_bodies": "EXACT_PREVIOUS_AST_OR_BYTES",
+        "only_new_guards": [
+          "unbound publisher refuses",
+          "explicit old183 generation refuses"
+        ],
+        "unchanged_dependencies": [
+          "api28_binding.py",
+          "consumer_owner_scope.json",
+          "reuse/d_once.py",
+          "reuse/original_profile_once.py",
+          "reuse/collect_metadata180.py",
+          "reuse/collect_maintenance010_r2.py"
+        ],
+        "whole_modules": 3
+      },
+      "identity": {
+        "FILES": 18,
+        "R1_refusal_preserved": true,
+        "R2_changed_only_source_slug": true,
+        "claims_nonce_dispatch_created": false,
+        "files": 33,
+        "new_task_not_7493_replay": true,
+        "retained_static_members": 26,
+        "total_bytes": 2497093
+      },
+      "once": {
+        "actual_DB_connections": 0,
+        "actual_children": 0,
+        "busy_future_stale_generation_refused": true,
+        "confirmed_same_review_dryrun_required": "ORIGINAL_EXACT_BODY_REUSED",
+        "existing_task_no_intent": true,
+        "missing_dryrun_no_ingest": true,
+        "synthetic_timeout_UNKNOWN_no_retry": true
+      },
+      "stage": {
+        "capture_requires_actual_ingest_intent_floor": true,
+        "classification": "OBSERVABILITY_READ_ONLY",
+        "fixed_original_API28_and_unknown_risk_retained": true,
+        "fresh_production_pins_not_verified": true,
+        "no_future_claim_required": true
+      }
+    }
+  },
+  "evidence": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/caller-review-r1/check_caller184.py",
+      "bytes": 23383,
+      "sha256": "b6651a9631276bf64b1061ea01ae61c779af4bf342917eeead86bbcf199a51f5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/caller-review-r1/CHECKS.log",
+      "bytes": 736,
+      "sha256": "da00803519be0bd0812d6cfb1faca23fc0c140b51499e5763d69dd1e2054dd3e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/caller-review-r1/isolation.sb",
+      "bytes": 445,
+      "sha256": "767a8e864c03e821fd9bd42c3452d4fc226f6ea85ebcb2524c73ca69cced8326"
+    }
+  ],
+  "accepted_reuse": [
+    {
+      "scope": "Prior exact183 caller once/UNKNOWN, API28 binding and bounded WAL reader",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight183-v5-r1/exact-caller-review-r1/REVIEW.json",
+      "sha256": "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483",
+      "unchanged_bodies_checked": true
+    },
+    {
+      "scope": "Prior184 source applicability; not rerun",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/SOURCE_APPLICABILITY_REVIEW.json",
+      "sha256": "2c3038faa8182c20faca4a9b5c17394b7db2657120c297e6ec83bb56d8ae3f26"
+    },
+    {
+      "scope": "Prior184 package combination; not rerun",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/package-review-r1/PACKAGE_REVIEW.json",
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b"
+    },
+    {
+      "scope": "Prior184 composite publication/supervisor; only actual receipt reference bound here",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/publication-review-r1/PUBLICATION_REVIEW.json",
+      "sha256": "9babd58a203b06fe4015d7195164a5f6ced3617c7aa493c0f319a8e0ec62815f"
+    }
+  ],
+  "source_locations": [
+    {
+      "path": "preflight184_once.py",
+      "line": 52,
+      "purpose": "Exact whole INPUT, fixed configuration, actual activation and binding."
+    },
+    {
+      "path": "preflight184_once.py",
+      "line": 67,
+      "purpose": "Actual generation/version/source/package/semantic/original Host identity; old183 generation refused."
+    },
+    {
+      "path": "preflight184_once.py",
+      "line": 103,
+      "purpose": "Reread materials before original fresh snapshot; history is not a reservation."
+    },
+    {
+      "path": "preflight184_once.py",
+      "line": 116,
+      "purpose": "Exact non-author ticket, 18 file pins, accepted publication reference and live physical API/package pins."
+    },
+    {
+      "path": "preflight184_once.py",
+      "line": 151,
+      "purpose": "Original nonblocking invocation lock; original once-only phase implementation."
+    },
+    {
+      "path": "reuse/d_once.py",
+      "line": 90,
+      "purpose": "Original less-than-120s heartbeat, exact identity and empty task/claim. No threshold relaxation."
+    },
+    {
+      "path": "reuse/d_once.py",
+      "line": 147,
+      "purpose": "Existing attempt refuses retry."
+    },
+    {
+      "path": "reuse/d_once.py",
+      "line": 215,
+      "purpose": "Same-review confirmed dryrun required; existing-task read before create-only intent; UNKNOWN retained."
+    },
+    {
+      "path": "collect_preflight184.py",
+      "line": 28,
+      "purpose": "Fixed v6 finite diagnostic contract; old source and unrecognized fields are not exported."
+    },
+    {
+      "path": "collect_preflight184.py",
+      "line": 121,
+      "purpose": "Unchanged private raw archive: exact byte identity, bounded files, 0600 private custody."
+    },
+    {
+      "path": "collect_preflight184.py",
+      "line": 213,
+      "purpose": "Missing/null/empty/false/zero remain distinguishable; parent failure and UNKNOWN do not become fabricated success."
+    },
+    {
+      "path": "collect_preflight184.py",
+      "line": 286,
+      "purpose": "Exact reviewed caller/INPUT/generation and original bounded read-only reader."
+    },
+    {
+      "path": "run_bounded184.py",
+      "line": 25,
+      "purpose": "Fixed dryrun/ingest/capture argv; capture requires actual intent and canonical floor."
+    },
+    {
+      "path": "run_bounded184.py",
+      "line": 108,
+      "purpose": "Same frozen review consumed before bounded launch."
+    }
+  ],
+  "R1_R2_provenance": {
+    "R1": "fixed_source_required refusal retained; uppercase/underscore label rejected by existing guard before output construction. No successful binding or dispatch inferred.",
+    "R2": "Only request.source changed to the valid short slug. Same source code, same contract and actual activation/receipt; resulting INPUT and caller binding match exact manifest.",
+    "source_slug": "main-actual184-v6-native-object-clauses-no-model-no-engine",
+    "old_failure_modified": false,
+    "guard_relaxed": false
+  },
+  "execution_conditions": [
+    "Main is sole production operator. Stage the exact candidate and this ticket without editing any frozen source, INPUT, activation or reference.",
+    "Use the existing reviewed API28 bootstrap/owner/scope path. Current physical source pins, canonical package pair and topology/dispatch gates must still pass at execution; local fixed fixtures are not fresh Hub proof.",
+    "At each phase retain the original fresh latest/durable generation and idle checks, intervention and original dispatch gates. The 03:08 sample proves only that historical sample, not an ongoing reservation.",
+    "Use one create-only dryrun attempt. Only RETURNED_CONFIRMED with returncode 0, same ticket, matching original intent/stdout/stderr and no commit qualifies that same input for one ingest.",
+    "Preserve invocation flock, phase O_EXCL intent and same task identity. Any UNKNOWN, timeout, disconnect or pre-existing task/intent requires exact original-state reconciliation, not another unit, retry, changed task or deletion of evidence.",
+    "Use the unchanged bounded phase runner and previously accepted outer no-block supervision. Launcher submission is not business success. Keep original drain, owned wait/reap, output limits and 210s outer service boundary.",
+    "Capture only using actual ingest intent SHA and pre-call canonical floor. Do not invent a future floor/claim or infer completion/failure from absence or registration.",
+    "Keep private raw result bodies in original bounded 0600 local custody; export only validated safe projections and exact byte/hash indices. This review does not permit private result publication."
+  ],
+  "coverage_limits": [
+    "Exact single new read-only diagnostic task only; not replay of failed183 canonical7493 or older182/181 tasks.",
+    "The 17 finite codes are validated as collection schema values with synthetic fixtures; no Windows hit, source guard cause, native PASS or all11 capacity is claimed.",
+    "No model, engine, D admission, first-adopt mutation, research/resource/new budget grant, Hermes or Registry signature is authorized.",
+    "The source/package/publication qualifications were reused; no whole-project or full-source regression rerun.",
+    "Main's publication and activation originals were bound locally. This reviewer did not connect to Hub, Windows, Provider or a database.",
+    "Future runtime claim/result/signature is not a prerequisite to this bounded caller review. Actual Windows outcome must be classified separately after the one original invocation."
+  ],
+  "effect_counts": {
+    "Hub": 0,
+    "Windows": 0,
+    "Provider": 0,
+    "network": 0,
+    "SQLite": 0,
+    "actual_children": 0,
+    "dispatch": 0,
+    "production_writes": 0,
+    "candidate_writes": 0
+  },
+  "same_ticket_gate_receipt": "FROZEN_TICKET_CONSUMPTION.json is a separate post-freeze pure-consumer result, not an author declaration or future runtime receipt."
+}

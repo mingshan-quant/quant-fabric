@@ -1,0 +1,20 @@
+{
+  "schema": "Main_actual_hub_cut_r2_JSON_INVALID_reception_v1",
+  "source_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "actual_observed_BJT": "2026-10-12T03:08:19",
+  "exit_code": 2,
+  "timeout": false,
+  "stage": "CANONICAL_LEDGER",
+  "predicate": "JSON_INVALID",
+  "query_process": null,
+  "first_failure_preserved": true,
+  "full_stdout_received": false,
+  "stdout_size": null,
+  "approximate_reported_bytes": 1310,
+  "actual184_generation": "a05a6480e8d64275a63e9d6dcb55203f",
+  "root_cause": "NOT_YET_PROVEN",
+  "no_retry": true,
+  "bad_row_skip_forbidden": true,
+  "affected_actual_API_reader_forward": "source-only qualification retained; actual ledger condition unresolved, production adoption not qualified",
+  "fullD": false
+}

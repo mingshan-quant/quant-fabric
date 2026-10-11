@@ -1,0 +1,59 @@
+{
+  "schema": "actual_API_streamed_task_reader_forward_cut_v1",
+  "base_profile_sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2",
+  "profile_sha256": "c74412e10480f7a5a2df197ef79f4c9cdc316156cc8d37ae00858c4d10770ae2",
+  "base_source_directory": "11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime",
+  "source_directory": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime",
+  "profiles_count": {
+    "control": 31,
+    "material": 24,
+    "result": 29
+  },
+  "changed_members": [
+    {
+      "name": "deterministic_preengine_snapshot.py",
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_preengine_snapshot.py",
+      "bytes": 14390,
+      "sha256": "9a7e19df2efd2f90b68a9c775c9bcd017489875c9eadcf0375546d34af3aab56",
+      "git_blob_sha1": "023c935ed8212ccdd7cbadbee8c279e298d7b419",
+      "action": "FULL",
+      "from_base_path": "11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/deterministic_preengine_snapshot.py"
+    },
+    {
+      "name": "deterministic_snapshot_query.py",
+      "path": "11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_snapshot_query.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0",
+      "action": "FULL",
+      "from_base_path": "11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/deterministic_snapshot_query.py"
+    }
+  ],
+  "consumer_functions": [
+    "main.deterministic_preengine_check",
+    "main.canonical_d_task_inventory"
+  ],
+  "API_consumer_edit_required": false,
+  "API_import_name": "deterministic_preengine_snapshot",
+  "query_helper_name": "deterministic_snapshot_query.py",
+  "source_pin_rebinds": [
+    "source_pins.deterministic_preengine_snapshot.py",
+    "source_pins.deterministic_snapshot_query.py",
+    "consumer_load_profile"
+  ],
+  "scope_and_entry_rebinds": "New source directory/profile for future scope and affected RUN launchers. Preserve old accepted scope and tickets; fresh exact preimages required for any later production transaction.",
+  "unchanged_issuer_source": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+  "issuer_latest_tasks_changed": false,
+  "unchanged_sandbox": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+  "loader_and_bootstrap_unchanged": true,
+  "graph_unchanged": true,
+  "SQL_and_seccomp_semantics_unchanged": true,
+  "caller_diagnostic_import_overlay_forbidden": true,
+  "profile_whitelist_only_fix": false,
+  "delegated_intake_source_phase": "live=False needs final fixed profile/Worker identity, not future grant or D deployment",
+  "deployment": false,
+  "native_actual_API_execution": false,
+  "fullD": false,
+  "signing": false,
+  "integration": "Main exact method-preserving assembly and original publishers only. Root provides offline source identities, not a production apply command."
+}

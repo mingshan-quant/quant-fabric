@@ -1,0 +1,83 @@
+{
+  "observed_utc": "2026-10-11T19:31:22.692139+00:00",
+  "readonly": true,
+  "SDK_calls": 0,
+  "Provider_calls": 0,
+  "task_calls": 0,
+  "latest": {
+    "source": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "source_sha256": "00d640e5fb3fbd709cccca198b0c038f4cfd5a5efbbac4024920b6e645e910da",
+    "generated_at": "2026-10-11T19:30:36.330965+00:00",
+    "worker": {
+      "worker_version": "1.1.23.184",
+      "package_hash": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+      "runtime_source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+      "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+      "runtime_instance_id": "a05a6480e8d64275a63e9d6dcb55203f",
+      "worker_generation": "a05a6480e8d64275a63e9d6dcb55203f",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": "",
+      "timestamp": "2026-10-11T19:30:36.323428+00:00",
+      "canonical_authoritative": true,
+      "identity_conflict": false,
+      "status": "medium"
+    }
+  },
+  "durable": {
+    "source": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+    "source_sha256": "bc69e0977d678b364ac3bf0c85c7b61def3032b9162a573e7d9f6e94af05981c",
+    "generated_at": "2026-10-11T19:31:02.232517+00:00",
+    "worker": {
+      "worker_version": "1.1.23.184",
+      "package_hash": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+      "runtime_source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+      "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+      "runtime_instance_id": "a05a6480e8d64275a63e9d6dcb55203f",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": "",
+      "canonical_authoritative": true,
+      "blockers": []
+    }
+  },
+  "root_fs": {
+    "total": 105285210112,
+    "available": 55635386368,
+    "free": 60144795648
+  },
+  "manifest_sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+  "manifest_source": {
+    "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+    "bytes": 125563,
+    "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458"
+  },
+  "worker": {
+    "worker_version": "1.1.23.184",
+    "package_hash": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+    "runtime_source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+    "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+    "runtime_instance_id": "a05a6480e8d64275a63e9d6dcb55203f",
+    "worker_generation": "a05a6480e8d64275a63e9d6dcb55203f",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "current_claim_id": "",
+    "timestamp": "2026-10-11T19:30:36.323428+00:00",
+    "canonical_authoritative": true,
+    "identity_conflict": false,
+    "status": "medium"
+  },
+  "durable_worker": {
+    "worker_version": "1.1.23.184",
+    "package_hash": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+    "runtime_source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+    "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+    "runtime_instance_id": "a05a6480e8d64275a63e9d6dcb55203f",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "",
+    "current_claim_id": "",
+    "canonical_authoritative": true,
+    "blockers": []
+  },
+  "schema": "main_actual183_activation_readback_v1"
+}

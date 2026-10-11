@@ -1,0 +1,238 @@
+{
+  "schema": "independent_Hub_streamed_commitment_source_review_r3",
+  "verdict": "LIMITED_READONLY_SOURCE_GO",
+  "must_fix": [],
+  "source_snapshot": {
+    "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/original-fixed/SOURCE_SNAPSHOT.json",
+    "size_bytes": 2217,
+    "sha256": "2e578495b8aee15c00843a5800e831761019e5d47847e9082054d0e83acf580a"
+  },
+  "sources": [
+    {
+      "path": "runtime/collect_D_Hub_commitment_cut_r2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/collect_D_Hub_commitment_cut_r2.py",
+      "bytes": 9774,
+      "sha256": "24ba2747db66cab500d4cbf8b0bcd265446141cf9a7a59e1ff0312264fdb8e52",
+      "git_blob_sha1": "3801ccfff8896f4b65a88ee46b16e437606b4bdb"
+    },
+    {
+      "path": "runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "bytes": 14460,
+      "sha256": "a07cf805a463e1aa0d745618ba95a647104f9d33728bf67a9b3cd0cf6dc92964",
+      "git_blob_sha1": "ed4a351073a1914328e7a8c9c5c9d09d131b890a"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_query_diagnostic_v2.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_sandbox.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5"
+    },
+    {
+      "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/qf_d_hub_commitment_cut_v1.py",
+      "bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932"
+    }
+  ],
+  "source_unchanged_after_review": true,
+  "resolved": [
+    {
+      "id": "CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE",
+      "finding": "Final per-ledger monotonic check follows EOF, final descriptor/path stat and close.3s EOF/terminalstat and rollback refuse; no synchronous interrupt claim."
+    },
+    {
+      "improvement": "Precise original-source diagnostic routing",
+      "finding": "Actual missing projection-lock and DB sources now yield PROJECTION_LOCK_SOURCE/SQLITE_SOURCE+FILE_ABSENT; actual pending SQLite row yields TASK_PROJECTION/preengine_snapshot_task_projection_unknown. No actual Main first exception inferred."
+    }
+  ],
+  "findings": [
+    {
+      "function": "fold_current_stream/task_snapshot",
+      "conclusion": "Complete per-ledger EOF fold128MiB/65536 physical lines/262144 rowbytes/2s; cumulative latest raw-row16MiB and65536 states, including intermediate retained state, legacy then canonical last wins. Currentstate bound is not a history truncation. Descriptors/path dev,ino,size,mtime,ctime must match and bytes_scanned==initial size."
+    },
+    {
+      "function": "rows",
+      "conclusion": "Old16MiB materialized-reader body unchanged. Actual >57MB history rejects there and passes new streamed path with exact final overwrite."
+    },
+    {
+      "function": "query/pending_query",
+      "conclusion": "Original indexed pending SQL/PRAGMAs, 3s child timeout, .5s progress/20000-step upper, readonly immutable/no-active-WAL or SQLite real active-WAL route, same seccomp source, existing project shared lock and DB-sidecar identities retained. Unknown pending is never false."
+    },
+    {
+      "function": "diagnostic failure routes",
+      "conclusion": "Finite child/query stages and enum-only predicates distinguish timeout, source, seccomp installation, SQLite error and stderr presence; raw stderr/exception/path text is excluded. Unknown outcomes remain finite UNKNOWN_NO_WRITE_NO_RETRY."
+    },
+    {
+      "function": "collect/main",
+      "conclusion": "Both original installed RUN source pins and new create-only diagnostic source pins must match; existing claim SH|NB spans initial/terminal full snapshots, nodeprojection and complete payload. Source/hash/serialization precede10s/5s/heartbeat90 gate; <=1MiB including LF. This standalone route does not overlay installed original RUN modules."
+    }
+  ],
+  "independent_results": {
+    "current_unique_cases": 11,
+    "current_passes": 11,
+    "initial_R2": {
+      "tests": 8,
+      "passed": 5,
+      "failures": 1,
+      "errors": 2,
+      "result": {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r2/RESULTS.json",
+        "size_bytes": 477,
+        "sha256": "400b86a258565d7eb144b0a40de2fc4b29334d27245073b553dbfd80898f02f5"
+      }
+    },
+    "affected_fixture_forward": {
+      "tests": 3,
+      "passed": 3,
+      "errors": 0,
+      "failures": 0,
+      "result": {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r2/fixture-forward-r3/RESULTS.json",
+        "size_bytes": 451,
+        "sha256": "e566a80825d57b55248d70311786d68682771967b06ae6083fbc62a6da65fe9a"
+      }
+    },
+    "R3_new_routing_only": {
+      "tests": 3,
+      "passed": 3,
+      "errors": 0,
+      "failures": 0,
+      "result": {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/RESULTS.json",
+        "size_bytes": 451,
+        "sha256": "7ad8230e3b33b900b3367a2de7405ada085b3bf27c93b812bc781419915397fd"
+      }
+    },
+    "reuse_applicability": "All R2 functions/classes except task_snapshot are AST identical; final collector differs only diagnostic reader SHA, query/sandbox/cut bytes identical. Existing R2 bounds/order/large/full-collector/safe-child tests retained and not unnecessarily repeated.",
+    "old_R1_CE_failure": {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r2/RESULTS.json",
+      "size_bytes": 451,
+      "sha256": "faf5b560ffe94be106eb185d09a1b6d4ac35e3bf1e4fbad71a6e377cddf989ed"
+    },
+    "old_RETURN": {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r2/SOURCE_REVIEW_R1_RETURN.json",
+      "size_bytes": 4235,
+      "sha256": "0c91e702242e83af13388e75283eebb169e9d5bcf48fd40e94bc6ecf029d6e93"
+    },
+    "runners": [
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/run.py",
+        "size_bytes": 3587,
+        "sha256": "20e9829dabcee51759ecf2c0843b37806d76b90b3c87174a51a2c9200e0c3e30"
+      },
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r2/run.py",
+        "size_bytes": 12249,
+        "sha256": "fb3cbb7c4109c4279e03dcdd07a20260b10783a134ffa363fb27a51e2302e059"
+      },
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r2/fixture-forward-r3/run.py",
+        "size_bytes": 13636,
+        "sha256": "3660da67a87e6c707b3709dbe2b288a81a935819782e1b264ee574bb4fc72a9b"
+      },
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/run.py",
+        "size_bytes": 15397,
+        "sha256": "4a2a99ec15917e2979f6f9281cc0d14d2e12907385ce19e379a0be3124cee6cd"
+      }
+    ],
+    "logs": [
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/unittest.txt",
+        "size_bytes": 895,
+        "sha256": "a088dbb9f9e12e9b83915dc35a65a0491053dbd74d2549fe685112cfc555dc07"
+      },
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r2/unittest.txt",
+        "size_bytes": 6774,
+        "sha256": "6bc1783bff2ae17e742fc52bc3a3c54639018848fb92d9e0695751c4878a6f00"
+      },
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r2/fixture-forward-r3/unittest.txt",
+        "size_bytes": 562,
+        "sha256": "c996859c2201963a58822d7e481a8409edfdd07c640911f080b2e9bcc6d89ef5"
+      },
+      {
+        "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/unittest.txt",
+        "size_bytes": 507,
+        "sha256": "397e2ef365a635c290c6fc36af535c15b02e671f7eaa07356b8b7dc3e93fa063"
+      }
+    ],
+    "reviewer_fixture_errors": "Initial2 ERROR: audit treated newly created subprocess.stdin pipe as a filesystem write; corrected only within validated fixed query argv/env/input scope with actual FIFO/proc-pipe fd identity. Initial1 FAIL: counting Path.stat included regular.lstat before scan began; corrected by actual EOF marker before terminal pathstat. All raw failures retained; no source excuse or candidate edits.",
+    "actual_local_readonly_query_children": 6,
+    "scratch_sqlite_connections": 8,
+    "passed_run_audit_blocks": 0,
+    "initial_review_audit_blocks": 2,
+    "actual_Hub": false,
+    "real_Windows": false,
+    "fixtures": "Actual full collect + original claim/project flock + current-state fold + private pinned reader/query/seccomp subprocess against real scratch SQLite; other stage/native-error/time controls explicit facts. No business/SDK/Windows or production sources executed."
+  },
+  "large_history_evidence": [
+    {
+      "path": "/tmp/hubcut-r2-readonly-319697/tmp1ddelsfb/14_ledgers/tasks.jsonl",
+      "size_bytes": 57545034,
+      "sha256": "d27279cc23e3b611905fdd63da8ab6949a9ee0cb00952a2e586a4464e7a242c1",
+      "actual_Hub": false
+    },
+    {
+      "path": "/tmp/hubcut-r2-readonly-319575/tmp4iq5qhld/14_ledgers/tasks.jsonl",
+      "size_bytes": 57545034,
+      "sha256": "d27279cc23e3b611905fdd63da8ab6949a9ee0cb00952a2e586a4464e7a242c1",
+      "actual_Hub": false
+    }
+  ],
+  "unchanged_source_applicability": {
+    "R2_to_R3_changed_reader_functions": [
+      "task_snapshot"
+    ],
+    "R2_to_R3_collector": "SHA literal only",
+    "Python311": "All5 final files parse3.11 grammar; actual interpreter3.11 execution not claimed."
+  },
+  "Main_evidence": {
+    "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/original-fixed/MAIN_COUNTEREXAMPLE_RECEPTION.json",
+    "size_bytes": 1065,
+    "sha256": "4161272cc101f3ab7ba6eb024cbc0f456bf5c3e156a19c1973cf56bdfd05cbad"
+  },
+  "Main_definition": {
+    "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/original-fixed/MAIN_READ_DEFINITION_FINAL.json",
+    "size_bytes": 5877,
+    "sha256": "1bdab19502f8ac701877b8fc69c6c4f7fa361b551f57e7ad94f3cfb3fc0b28d1"
+  },
+  "author_results_only": {
+    "path": "metadata/D-Hub-commitment-cut-readonly-r2/r3/original-fixed/AUTHOR_RESULTS_FINAL.json",
+    "size_bytes": 981,
+    "sha256": "2c97a9d6703a485e0975ff88d559834ec61516d77157e3b163065c17f30ac8a3"
+  },
+  "limitations": [
+    "Actual Main r1 exit2 generic383B and canonical57,428,236/legacy16,034,275-byte stat evidence remain; scale rejection is an independently demonstrated possible path, not proof of its first exception.",
+    "Actual Main ledger rows/count/retained-state bytes, existing locks, DB/WAL/index/native platform and fresh generation/source were not executed here. A57MB history only succeeds when all row/state/time/identity limits pass; no promised production acceptance.",
+    "This folds latest full rows, not complete per-input historical index or full externalP/writer/owner-queue reservations. Explicit retained IDs need actual local CP/charge source authority. Terminality never refunds STARTED/UNKNOWN.",
+    "Global/externalP completeness, fullD/all11/RAM/nativeWindows/first adoption/admission/dispatch qualification remain false or unknown. Standalone read has no dependency on future grant.",
+    "Synchronous filesystem calls and stdout delivery can fail or block; time checks are completion refusals, not hard interrupts. Partial/failed/stale output is not successful authority.",
+    "Only scratch Linux readonly query/native seccomp boundary was actually exercised. That is separate from actual Hub/state/OS deployment qualification; no arbitrary trusted interpreter tamper or full-system future proof was added."
+  ],
+  "activity": {
+    "engineering_models": "NOT_ZERO",
+    "usage": "UNKNOWN",
+    "fee": "UNKNOWN",
+    "requested_reviewer": "gpt-6.1-sol/high",
+    "actual_backend_authenticated": false,
+    "validator_network": 0,
+    "Provider": 0,
+    "production": 0,
+    "actual_Hub": 0,
+    "actual_Windows": 0,
+    "readonly_scratch_children": 6,
+    "scratch_DB": "real temporary fixtures only"
+  }
+}

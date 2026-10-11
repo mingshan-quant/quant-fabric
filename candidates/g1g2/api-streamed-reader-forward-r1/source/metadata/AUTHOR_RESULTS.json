@@ -1,0 +1,65 @@
+{
+  "schema": "API_streamed_reader_forward_author_results_v1",
+  "passed": 8,
+  "failed": 0,
+  "local_python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "API_source": {
+    "path": "candidate/api/main.py",
+    "bytes": 231917,
+    "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+    "git_blob_sha1": "fc8c1303d4ba1e2de450c507527596bcbda2748d"
+  },
+  "API_functions": [
+    {
+      "name": "deterministic_preengine_check",
+      "line": 2520,
+      "bytes": 6290,
+      "sha256": "b50b7349adf80eb17d9b47f9a3d0f3aacf3bc874555289a3b0ff014685df5a1c",
+      "AST_sha256": "f9848fd2a9cd5cb6082a82b848501cb91f52f7bd40a09d6cdc88d7784d316be7",
+      "source": "candidate/api/main.py"
+    },
+    {
+      "name": "canonical_d_task_inventory",
+      "line": 2618,
+      "bytes": 8061,
+      "sha256": "df6145e451b24d6947c38e514cf2915ca08212f289540f5910292797581674ae",
+      "AST_sha256": "fcde501d4ea92401b33192d6ba66045422e4bcdd77883ca13aa48c601c334168",
+      "source": "candidate/api/main.py"
+    }
+  ],
+  "results": {
+    "path": "verification/api_streamed_reader_forward_r1.unittest.txt",
+    "bytes": 1064,
+    "sha256": "c3c3bbb26c41ab3f05f77c98028c00271e6ab7a7933736db909c3ba4cab4d141",
+    "git_blob_sha1": "cabb8d1dc9d699a5175ab836b2dc634498487ea1"
+  },
+  "test": {
+    "path": "verification/test_api_streamed_reader_forward_r1.py",
+    "bytes": 9213,
+    "sha256": "4c920a5f5fa1cd0f6a8f366077f10defc915b1e20b4d723398c38fa35e757170",
+    "git_blob_sha1": "4a49387b9f033137b9e7c049153cfde13130804e"
+  },
+  "profile": {
+    "path": "metadata/d-api-streamed-reader-forward-r1/assembly/profile.json",
+    "bytes": 21941,
+    "sha256": "c74412e10480f7a5a2df197ef79f4c9cdc316156cc8d37ae00858c4d10770ae2",
+    "git_blob_sha1": "41e41f803d0a0ca7668bd408680d7fc6f055f5b7"
+  },
+  "reference_qualification": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+  "test_scope": "Original unchanged RUN loader and exact candidate API method bodies. Real local readonly SQLite/seccomp/57MiB scratch read; synthetic runtime/body and inert grant import before claim fence. No running API/Hub, signing, grant, Windows, fullD or production adoption qualification.",
+  "remaining": "Main must bind actual API consumer source during affected assembly; canonical import name is retained, no deployed main bytes changed by this source artifact.",
+  "changed_runtime": [
+    {
+      "path": "candidate/runtime/d_api_streamed_reader_forward_r1/deterministic_preengine_snapshot.py",
+      "bytes": 14390,
+      "sha256": "9a7e19df2efd2f90b68a9c775c9bcd017489875c9eadcf0375546d34af3aab56",
+      "git_blob_sha1": "023c935ed8212ccdd7cbadbee8c279e298d7b419"
+    },
+    {
+      "path": "candidate/runtime/d_api_streamed_reader_forward_r1/deterministic_snapshot_query.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0"
+    }
+  ]
+}

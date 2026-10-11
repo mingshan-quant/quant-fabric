@@ -1,0 +1,49 @@
+{
+  "schema": "independent_main_systemd239_no_block_command_delta_v1",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "verdict": "LIMITED_GO_OUTER_SYSTEMD_RUN_NO_BLOCK_ONLY",
+  "must_fix": [],
+  "scope": "Native command usage only. Insert one --no-block before the existing controlled command; no183 candidate/code/contract or business eligibility change.",
+  "evidence": {
+    "launch_sha256": "67f35bbd5d10bb473d581202b0560da8b38a66266c242f1d731307a5b5d6e397",
+    "readback_sha256": "428ce2a6e9d427865f375e0e88d4a0ac2e21ba64698ed6999f57ee9bfb17b1b0",
+    "checks": "CHECKS.json",
+    "inherited_caller_review_sha256": "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483"
+  },
+  "observed": [
+    "Installed systemd239 native help exposes --no-block. Main reports the isolated sleep3 submission returned; final original readback is Restart=no, Result=success, ExecMainStatus=0, ActiveState=active/SubState=exited.",
+    "Probe reported outer launch elapsed2798ms; service timestamps span3s. active/exited is retained oneshot completion, not a still-running process.",
+    "Original183 SSH return records killed=true/code255 while original unit later exited0. SSH completion status alone was not the unit/business result.",
+    "Program comparison reconstructed the old native command from its original return and launch intent. Prospective change adds only --no-block; all reviewed inner argv and Type=oneshot/RemainAfterExit=yes/Restart=no/TimeoutStartSec=210/UMask=0077 remain identical."
+  ],
+  "evidence_limits": [
+    "Main's two probe files contain native help and final properties, not the complete probe exec argv or an immediate post-return process snapshot. This receipt does not claim an independent live launch trace or prove every isolation property.",
+    "Probe TimeoutStartUSec is15s;210s is the retained business supervision requirement, not a timeout duration exercised by sleep3.",
+    "Existing183 once/UNKNOWN/source/package/publication checks are inherited; not rerun. No future caller INPUT, task, result, signature or deployment is qualified."
+  ],
+  "required_conditions": [
+    "Keep the exact already-reviewed inner argv, identity/review pins and same planned unit per attempt. Add only --no-block to systemd-run options; do not add --wait/--pipe/--pty/--scope/--collect/--send-sighup or alter unit properties.",
+    "Preserve original Main launch intent custody and O_EXCL/once guards, Restart=no and TimeoutStartSec=210. Preserve inner180s drain,2s wait,5s reap and log limits. Do not delete/reset markers, stop/reset the unit, or choose another unit suffix to evade a prior attempt.",
+    "Successful systemd-run return means accepted asynchronous submission only; it does not prove exec/start/finish, successful dryrun, registration, result, or business qualification.",
+    "Read back the SAME unit's properties and original LAUNCH_INTENT/RETURN/stdout plus inner intent/result. Verify actual argv/review identity, exit/owned-child evidence and hashes; systemd Result=success alone is insufficient.",
+    "Only original same-review confirmed dryrun permits once ingest. SSH failure, missing output, ambiguous submission or UNKNOWN requires bounded read-only reconciliation of the same unit and original receipts/canonical floor, never an automatic rerun.",
+    "183 task7493 is already terminal FAILED and remains consumed. This outer option neither authorizes its replay nor qualifies a new task; any later call retains its own original engineering, fresh idle/generation and risk gates."
+  ],
+  "inherited_receipt_modified": false,
+  "code_added": false,
+  "controlled_source_modified": false,
+  "original_probe_files_modified": false,
+  "business_success_qualified": false,
+  "native_passed": false,
+  "fullD_qualified": false,
+  "Hermes_signature": false,
+  "resource_grant": false,
+  "effects": {
+    "Hub": 0,
+    "Windows": 0,
+    "Provider": 0,
+    "network": 0,
+    "dispatch": 0,
+    "production_writes": 0
+  }
+}

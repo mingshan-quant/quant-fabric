@@ -1,0 +1,66 @@
+{
+  "D_project_observer_mode_source_sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9",
+  "adopt": false,
+  "caller_authorized": false,
+  "cleanup": false,
+  "diagnostic_location": "details.D_preflight_failure; failure_reason remains original autonomy default, use bounded diagnostic predicate field; field absence differs from null/empty",
+  "engine": false,
+  "execution_semantics": {
+    "each_round_pages_max": 8,
+    "max_directory_pages": 4096,
+    "max_objects": 131072,
+    "outcome_if_not_completed": "PARTIAL with allocation upper/lower null; native deadline/source/custody failure is failed without new CP/cache commit",
+    "page_round_max": 8,
+    "shared_page_deadline_seconds": 75,
+    "single_task_invocation": true,
+    "total_invocation_max_seconds": 90
+  },
+  "existing_assets": "Exact shared180 helper bytes and original readonly assets from INSTALL_CLOSURE; no shared provider replacement",
+  "existing_temp_required": "original policy D temp must already be a plain directory; no mkdir or C fallback",
+  "final_contract_sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+  "grant": false,
+  "insertion_source_mapping": {
+    "actual_source": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+    "declared_source": "runtime/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+    "resolution": "EXACT_HASH_SOURCE_PATH_MAPPING_ONLY",
+    "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120",
+    "size_bytes": 6389,
+    "source_original_modified": false
+  },
+  "no_new_config_keys": true,
+  "params_template": {
+    "D_project_observer": "original_all11_readonly_observer_v1",
+    "D_project_observer_action": "restart_pages",
+    "D_readonly_bundle_ref": {
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+      "package_hash": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      },
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "scope_extension": {
+        "member": "D-scope-r10/scope-extension.json",
+        "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+      },
+      "source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+      "worker_version": "1.1.23.184"
+    },
+    "D_source_preflight": "original_ft2026_8_claimed_source_preflight_v6_shared180",
+    "D_storage_readonly": "worker_D_local_facts_r2",
+    "deploy_forbidden": true,
+    "live_forbidden": true,
+    "no_model_call": true,
+    "read_only": true
+  },
+  "qualification": "ASSEMBLY_PARAMS_ONLY_NOT_CALLER_OR_NATIVE_AUTHORITY",
+  "required_worker_state": "unadopted _research_d_io is None, original instance lock held, active task CLAIMED/RUNNING, actual active-state exact params/custody",
+  "research_required_set": false,
+  "resolve_fields": "Main original materializer supplies actual final release identities and original actual task_id/claim_id/worker_generation/lease_token/lease_expires_at; no copied old180/new future lease or grant.",
+  "task_type": "system_observability",
+  "template_is_not_a_claim_or_grant": true
+}

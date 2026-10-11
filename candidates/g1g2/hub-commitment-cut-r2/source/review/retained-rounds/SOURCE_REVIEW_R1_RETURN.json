@@ -1,0 +1,93 @@
+{
+  "schema": "independent_Hub_streamed_commitment_source_review_return_r1",
+  "verdict": "RETURN_FOR_REPAIR",
+  "must_fix": [
+    {
+      "id": "CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE",
+      "function": "deterministic_preengine_snapshot_diagnostic_v2.fold_current_stream",
+      "issue": "Per-ledger clock checked before readline only. EOF readline plus final descriptor/path stat can finish after2s and still return complete_eof=true.",
+      "actual_evidence": "Real temporary file/fd and EOF; read wrapper sets monotonic to3s only after EOF returns. Actual fixed fold accepts.1FAIL0ERROR, audit0.",
+      "minimal_fix": "After EOF and final descriptor/path identity I/O finishes, require began<=monotonic<=began+2 before complete return. Does not claim synchronous syscall interrupt.",
+      "why_global_gate_not_equivalent": "A3s scan can fit overall10s and sample5s; declared per-ledger2s is independently required."
+    }
+  ],
+  "source_snapshot": {
+    "path": "metadata/D-Hub-commitment-cut-readonly-r2/original-fixed/SOURCE_SNAPSHOT.json",
+    "size_bytes": 1857,
+    "sha256": "e7c23d8cf75da6e079aa453542194693b0ae3c750e7734ca6eb5add8c81672f2"
+  },
+  "sources": [
+    {
+      "path": "runtime/collect_D_Hub_commitment_cut_r2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/collect_D_Hub_commitment_cut_r2.py",
+      "bytes": 9774,
+      "sha256": "0439c4d2ca3f51e2a68491c4e2d7741a6194d960a0101c810b846348e6d7b777",
+      "git_blob_sha1": "12d786764efb2b0126842f3e7bc4301e11bd01a8"
+    },
+    {
+      "path": "runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "bytes": 14078,
+      "sha256": "d58ac1d3489d78b260e6a71076312d4fe9ed1d9886883ca728c78835651c0524",
+      "git_blob_sha1": "959568edc83992a13a53f6bf13d8ccdfb3abe3b5"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_query_diagnostic_v2.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_sandbox.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5"
+    },
+    {
+      "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/qf_d_hub_commitment_cut_v1.py",
+      "bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r2/run.py",
+      "size_bytes": 3587,
+      "sha256": "20e9829dabcee51759ecf2c0843b37806d76b90b3c87174a51a2c9200e0c3e30"
+    },
+    {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r2/RESULTS.json",
+      "size_bytes": 451,
+      "sha256": "faf5b560ffe94be106eb185d09a1b6d4ac35e3bf1e4fbad71a6e377cddf989ed"
+    },
+    {
+      "path": "metadata/D-Hub-commitment-cut-readonly-r2/unittest.txt",
+      "size_bytes": 895,
+      "sha256": "a088dbb9f9e12e9b83915dc35a65a0491053dbd74d2549fe685112cfc555dc07"
+    }
+  ],
+  "scope": "First decisive CE fixed immediately. Large history/native scratch controls deferred to repaired fixed-source, not silently counted passed.",
+  "classification": "Allowed I/O completion/time edge, not arbitrary trusted interpreter tampering.",
+  "qualification": {
+    "actual_Hub": false,
+    "actual_child": false,
+    "Windows": false,
+    "fullD": false,
+    "externalP": false,
+    "dispatch": false
+  },
+  "activity": {
+    "engineering_models": "NOT_ZERO",
+    "usage": "UNKNOWN",
+    "fee": "UNKNOWN",
+    "requested_reviewer": "gpt-6.1-sol/high",
+    "actual_backend_authenticated": false,
+    "validator_network": 0,
+    "Provider": 0,
+    "production": 0
+  }
+}

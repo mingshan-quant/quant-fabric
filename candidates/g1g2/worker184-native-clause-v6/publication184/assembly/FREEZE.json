@@ -1,0 +1,146 @@
+{
+  "schema": "offline_worker184_composition_freeze_v1",
+  "observed_utc": "2026-10-11T18:45:08.460561+00:00",
+  "qualification": "CANDIDATE_PACKAGE_REVIEW_PENDING_NOT_NATIVE_OR_PRODUCTION_GO",
+  "members": [
+    {
+      "path": "BUILDER_DELTA.patch",
+      "size_bytes": 24803,
+      "sha256": "8c53a3bd888af4eb659451833e7c7c4477701d353f6ae28ee4f6e30ad00b20ac"
+    },
+    {
+      "path": "BUILDER_ORIGIN.json",
+      "size_bytes": 1031,
+      "sha256": "18abb1594674d6465122e712e4fbdb6ed4123b27c464be6fcd998bfd0f9ece3a"
+    },
+    {
+      "path": "BUILD_IDENTITY.json",
+      "size_bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548"
+    },
+    {
+      "path": "BUILD_STAMP.json",
+      "size_bytes": 57,
+      "sha256": "4c68b2a7358d4498e5d7879f0aa2415c522ba3eb822d305b6887e9c278d3365d"
+    },
+    {
+      "path": "CHECKPOINT_01.json",
+      "size_bytes": 1038,
+      "sha256": "352c67aa038c8f7599d44ec2a3805d17a1c0a4f6ef258a6d461d30c4c91b515e"
+    },
+    {
+      "path": "CLOSURE_INPUTS.json",
+      "size_bytes": 3577,
+      "sha256": "6a27d6f8de7647b62e92131a5514b1cca59f6c9ae8ebd3ca3b8fa920290c9142"
+    },
+    {
+      "path": "FIXED_CONFIG_RELEASE_BOUND.json",
+      "size_bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b"
+    },
+    {
+      "path": "FROM_183.patch",
+      "size_bytes": 8388,
+      "sha256": "729f900dcd5494e668c61b6331c186975debaa5ec3c578843b37d3e9c55359ce"
+    },
+    {
+      "path": "INSTALL_MAP.json",
+      "size_bytes": 80961,
+      "sha256": "3116916dd215eb7d6073cd28d5167cbc0eb234a84c782c0a50195cf269875431"
+    },
+    {
+      "path": "PREIMAGE_INDEX.json",
+      "size_bytes": 1775,
+      "sha256": "8de291b8e3a2e412d56d66c82edd0bd59a4ae49dc9635b98b45a7f6638b71164"
+    },
+    {
+      "path": "PRESERVATION.json",
+      "size_bytes": 1314,
+      "sha256": "b76152d6ea470f62f9ab0dc26d87a1fb138ff0e6b5a5649fcf406561837854c6"
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "size_bytes": 7263,
+      "sha256": "48a128a505c5870551bc75218616a6c759792302f9059300430ccd76253b7fc4"
+    },
+    {
+      "path": "SELFTEST.json",
+      "size_bytes": 3525,
+      "sha256": "397fed86f3686ccd34366d9cd35908c2e1e57c90bebbcfc5f4cfd951286f9f40"
+    },
+    {
+      "path": "SELFTEST.log",
+      "size_bytes": 2187,
+      "sha256": "238f5b65adf183e470d2ba3925b67e865bff4fc0211de0203c16ee5ea17f352f"
+    },
+    {
+      "path": "SEMANTIC_MANIFEST.json",
+      "size_bytes": 111277,
+      "sha256": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e"
+    },
+    {
+      "path": "SOURCE_PATH_MAPPING.json",
+      "size_bytes": 359,
+      "sha256": "a1ff52e7da2f2ecfc60778d5ed2f83d8cc5cd0bf6c085aa6919ecd88a72ab240"
+    },
+    {
+      "path": "TEST_DELTA.patch",
+      "size_bytes": 17285,
+      "sha256": "fbf72f4567e7c99aa7d86890a47341c96a5712274a72cc5a8b267b75ef1b2195"
+    },
+    {
+      "path": "build_release184.py",
+      "size_bytes": 20299,
+      "sha256": "87c6ed432693830e36c8fcd110694bd86b52f4c94d0fe94335ef29032a3a478d"
+    },
+    {
+      "path": "delta/local_worker_client.py",
+      "size_bytes": 708023,
+      "sha256": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2"
+    },
+    {
+      "path": "delta/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "size_bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9"
+    },
+    {
+      "path": "delta/qf_d_project_native_pages_diagnostic_v6.py",
+      "size_bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98"
+    },
+    {
+      "path": "delta/qf_d_project_readonly_diagnostic_v6.py",
+      "size_bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.184.zip",
+      "size_bytes": 2011614,
+      "sha256": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.184_manifest.json",
+      "size_bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458"
+    },
+    {
+      "path": "preimage/worker183-manifest.json",
+      "size_bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088"
+    },
+    {
+      "path": "test_release184.py",
+      "size_bytes": 28310,
+      "sha256": "1bf5d3bacab8b88018f3cba26dd0cde3655cf886d84e4c6242c637d8e8b0ba1f"
+    }
+  ],
+  "base183_freeze_sha256": "2e60e5dbe924a2da95b0460a6fc82840cf7fbfae9a8e7703a3a5b4e1fd7edcf4",
+  "base183_frozen_members_verified_unchanged": 24,
+  "reception_inventory_sha_size_gitblob_verified": 176,
+  "excluded": [
+    "build.lock",
+    "FREEZE.json"
+  ],
+  "no_transport_or_review_outputs": true,
+  "no_Hub_SSH_Provider_or_production_action": true
+}

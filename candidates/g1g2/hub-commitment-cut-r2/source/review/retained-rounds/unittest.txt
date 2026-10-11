@@ -1,0 +1,15 @@
+test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE (__main__.Independent.test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE) ... FAIL
+
+======================================================================
+FAIL: test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE (__main__.Independent.test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/run.py", line 49, in test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE
+    with self.assertRaisesRegex(ValueError,'STREAM_SCAN_TIME_BOUND'):reader.fold_current_stream(path,{}, {})
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

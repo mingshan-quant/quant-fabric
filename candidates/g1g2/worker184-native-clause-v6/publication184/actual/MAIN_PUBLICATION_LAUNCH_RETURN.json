@@ -1,0 +1,6 @@
+{
+  "observed_utc": "2026-10-11T19:04:54.633Z",
+  "error": null,
+  "stdout": "",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\nRunning as unit: qf184-publication-20261012-001.service\n"
+}

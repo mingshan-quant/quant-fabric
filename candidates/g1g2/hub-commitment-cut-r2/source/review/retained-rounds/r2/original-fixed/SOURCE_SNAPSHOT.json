@@ -1,0 +1,43 @@
+{
+  "schema": "Hub_cut_source_after_EOF_clock_counterexample_v2",
+  "files": [
+    {
+      "path": "runtime/collect_D_Hub_commitment_cut_r2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/collect_D_Hub_commitment_cut_r2.py",
+      "bytes": 9774,
+      "sha256": "184794653895b196f42382a746f4f76c99aa1f317d6d6289915b1f706845ebbc",
+      "git_blob_sha1": "b775b79a3558ff6c954c85871d70c8538f18d46e"
+    },
+    {
+      "path": "runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "bytes": 14212,
+      "sha256": "2315d98f5f6d6e92584ecb766505600030031408080f7df360e8e235c4c2c484",
+      "git_blob_sha1": "243729fe2b825ac94cdc256258f8cd49c3808e22"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_query_diagnostic_v2.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_query_diagnostic_v2.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "git_blob_sha1": "2acc04cf9055253c1e3b8d3b0d4456fcca5d08a0"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_sandbox.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "git_blob_sha1": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5"
+    },
+    {
+      "path": "runtime/qf_d_hub_commitment_cut_v1.py",
+      "workspace_path": "candidate/runtime/d_hub_commitment_cut_r2/qf_d_hub_commitment_cut_v1.py",
+      "bytes": 6305,
+      "sha256": "25811bbefbaffeb9c9b23ef72139452babab44387df2ceebe20318485a74247a",
+      "git_blob_sha1": "eb19ae09afac5f2e93fe52b294fc9659347fa932"
+    }
+  ],
+  "prior_source": "author-source-r1/SOURCE_SNAPSHOT.json",
+  "fixed_source_CE": "metadata/D-Hub-commitment-cut-readonly-r2/RESULTS.json",
+  "first_failed_source_preserved": true
+}

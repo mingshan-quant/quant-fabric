@@ -1,0 +1,70 @@
+test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE (__main__.Independent.test_CE_HUB_R2_SCAN_EOF_LATE_MUST_REFUSE) ... ok
+test_actual_complete_collector_over57MB_and_original_order (__main__.Independent.test_actual_complete_collector_over57MB_and_original_order) ... ERROR
+test_actual_scratch_pending_query_never_clear_pending_or_DB_error (__main__.Independent.test_actual_scratch_pending_query_never_clear_pending_or_DB_error) ... ERROR
+test_actual_terminal_pathstat_stall_and_clock_rollback_refuse (__main__.Independent.test_actual_terminal_pathstat_stall_and_clock_rollback_refuse) ... FAIL
+test_currentstate_noEOF_malformed_bounds_never_become_complete (__main__.Independent.test_currentstate_noEOF_malformed_bounds_never_become_complete) ... ok
+test_distinct_query_failure_and_timeout_no_secrets (__main__.Independent.test_distinct_query_failure_and_timeout_no_secrets) ... ok
+test_original_rows_SQL_seccomp_source_preserved (__main__.Independent.test_original_rows_SQL_seccomp_source_preserved) ... ok
+test_small_fold_equal_actual_old_materialized_rows_legacy_then_canonical (__main__.Independent.test_small_fold_equal_actual_old_materialized_rows_legacy_then_canonical) ... ok
+
+======================================================================
+ERROR: test_actual_complete_collector_over57MB_and_original_order (__main__.Independent.test_actual_complete_collector_over57MB_and_original_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/run.py", line 78, in test_actual_complete_collector_over57MB_and_original_order
+    with patch.object(collector,'ROOT',root),patch.object(collector,'RUNTIME',self.source_runtime()):payload=collector.collect('gen','a'*64,['a'])
+                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/original-fixed/collect_D_Hub_commitment_cut_r2.py", line 87, in collect
+    states = module.task_snapshot(ROOT, include_legacy=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py", line 239, in task_snapshot
+    value=pending_query(root,include_legacy=include_legacy)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py", line 144, in pending_query
+    result=subprocess.run([sys.executable,'-I','-B','-'],input=source.encode(),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1010, in __init__
+    self.stdin = io.open(p2cwrite, 'wb', bufsize)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/run.py", line 25, in audit
+    if ((isinstance(m,str) and any(v in m for v in 'wax+')) or f&(1|2|64|512|1024)) and not allowed(p):BLOCKED.append(e);raise RuntimeError('outside_review_write')
+                                                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: outside_review_write
+
+======================================================================
+ERROR: test_actual_scratch_pending_query_never_clear_pending_or_DB_error (__main__.Independent.test_actual_scratch_pending_query_never_clear_pending_or_DB_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/run.py", line 95, in test_actual_scratch_pending_query_never_clear_pending_or_DB_error
+    before=db.read_bytes();value=reader.pending_query(root,include_legacy=True);self.assertIs(value['pending'],True);self.assertEqual(db.read_bytes(),before)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/original-fixed/deterministic_preengine_snapshot_diagnostic_v2.py", line 144, in pending_query
+    result=subprocess.run([sys.executable,'-I','-B','-'],input=source.encode(),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1010, in __init__
+    self.stdin = io.open(p2cwrite, 'wb', bufsize)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/run.py", line 25, in audit
+    if ((isinstance(m,str) and any(v in m for v in 'wax+')) or f&(1|2|64|512|1024)) and not allowed(p):BLOCKED.append(e);raise RuntimeError('outside_review_write')
+                                                                                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: outside_review_write
+
+======================================================================
+FAIL: test_actual_terminal_pathstat_stall_and_clock_rollback_refuse (__main__.Independent.test_actual_terminal_pathstat_stall_and_clock_rollback_refuse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/metadata/D-Hub-commitment-cut-readonly-r2/r2/run.py", line 130, in test_actual_terminal_pathstat_stall_and_clock_rollback_refuse
+    with self.assertRaisesRegex(ValueError,'STREAM_SCAN_TIME_BOUND'):reader.fold_current_stream(path,{}, {})
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.217s
+
+FAILED (failures=1, errors=2)

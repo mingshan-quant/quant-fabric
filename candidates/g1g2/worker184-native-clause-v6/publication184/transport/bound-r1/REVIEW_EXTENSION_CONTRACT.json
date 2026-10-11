@@ -1,0 +1,17 @@
+{
+  "orchestration_support": {
+    "Main_only_execution": true,
+    "automatic_retry": false,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "publication_subset_manifest_sha256": "70d5842d8f54855223f93a3e1ef83bbbc23c3f2f698bfb8b7edc70b65c224fb4",
+    "publisher_sha256": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3",
+    "schema": "worker184_original_bounded_publication_supervisor_v1",
+    "script_sha256": "31176ffe72fb806a32030d3ea0d704210c7cce0c8be4c23fa9f063a40c6b978c",
+    "stderr_raw_exported": false,
+    "stream_limit_bytes": 2097152
+  },
+  "rule": "One actual composite Popper publication receipt; no author signature",
+  "status": "REQUIREMENT_ONLY_NOT_REVIEW"
+}

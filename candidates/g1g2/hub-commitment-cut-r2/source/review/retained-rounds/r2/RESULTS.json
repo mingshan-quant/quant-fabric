@@ -1,0 +1,16 @@
+{
+  "tests_run": 8,
+  "passed": 5,
+  "failures": 1,
+  "errors": 2,
+  "blocked": [
+    "open",
+    "open"
+  ],
+  "readonly_query_children": 0,
+  "scratch_DB_connects": 3,
+  "network": 0,
+  "Provider": 0,
+  "production": 0,
+  "fixture": "Actual fixed reader fold; real file/fd EOF and stat; explicit read wrapper advances monotonic at EOF. No actual sleep/Hub/production. Other selected cases, if present, use actual scratch SQLite and original bounded query subprocess only."
+}

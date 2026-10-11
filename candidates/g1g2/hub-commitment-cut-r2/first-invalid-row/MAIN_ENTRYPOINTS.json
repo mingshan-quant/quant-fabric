@@ -1,0 +1,65 @@
+{
+  "status": "FIXED_CANDIDATE_FOR_MAIN_ONE_READ_NOT_EXECUTED",
+  "source": {
+    "path": "diagnose_canonical_json.py",
+    "bytes": 14922,
+    "sha256": "2f88761c492be1e9e5f416c0e8f014c29269b7667b06dc5037567d127dc71522"
+  },
+  "source_received_failure": {
+    "directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-Hub-commitment-cut-r2",
+    "path": "ACTUAL_STDOUT.json",
+    "sha256": "3a9e17048558efcd671453e46ebc223aafa3ed682eb22c5f52c4828f0c1a30d4",
+    "stage": "CANONICAL_LEDGER",
+    "predicate": "JSON_INVALID",
+    "raw_original_unchanged": true
+  },
+  "source_reader": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-Hub-commitment-cut-r2/runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+    "sha256": "a07cf805a463e1aa0d745618ba95a647104f9d33728bf67a9b3cd0cf6dc92964",
+    "reused_semantics": "fold_current_stream: JSON bytes/default parser, blank lines skipped, physical lines counted, LF required; same128MiB/65536/262144/2s bounds. Only syntax is inspected; no task keys or state folding."
+  },
+  "read_set": {
+    "ledger": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+    "lock": "/opt/quant-fabric/14_ledgers/v8_canonical_core.project.lock",
+    "source": "Only executing script itself, <=65536B; hash/identity rechecked.",
+    "excluded": "No DB/WAL/outbox/node/legacy ledger/HOME/secret/app/SDK/imported Cloud code."
+  },
+  "protection": "Original lock opened read-only and LOCK_SH|LOCK_NB, no create. All directory edges held with dirfds+O_NOFOLLOW; regular single-link leaves; O_NOATIME required with no fallback. File/source/lock stability checked while lock held. Audit denies writes/network/process/DB imports; not an OS sandbox.",
+  "bounds": {
+    "file_bytes": 134217728,
+    "physical_lines": 65536,
+    "line_bytes_including_LF": 262144,
+    "completion_seconds": 2,
+    "stdout_bytes": 16384
+  },
+  "time_semantics": "Deadline checks around reads/parser and after source recheck/close/encoding; SIGALRM interrupts scan at2s. Any overrun is TIME_BOUND_HELD, never complete. Cannot guarantee OS scheduling or blocked stdout delivery latency; the qualified completion interval ends before emitting bounded stdout. Interpreter startup is outside the source-access timer.",
+  "outputs": "Only stat integers, fixed status/category enums, source/hash stability, aggregate prefix coverage and first-issue numeric/hash features. No raw row, JSON keys/values, exception message/reason/traceback, argv, environment or paths.",
+  "interpretation": {
+    "COMPLETE_JSON_SYNTAX_EOF": "exit0 only if true EOF, exact original size, all source/lock/file identities stable and completion in bound. JSON syntax only, not ledger custody/schema/task coverage or resource qualification.",
+    "INVALID_JSON": "exit2; first JSONDecodeError line only, after stable cut. pos/lineno/colno are Python parser positions in its decoded document, not raw-byte offsets. physical byte_offset is separately reported.",
+    "INVALID_ENCODING": "exit2; decoder class/start/end only. No decoder reason or bytes exported.",
+    "PARTIAL_LINE_NO_FINAL_LF": "exit2 even when trailing bytes parse as valid JSON. No attempt to repair or count it as a complete row.",
+    "limits": "exit2; no skipping/truncation-as-coverage. Overlarge line has only captured prefix hash, line_sha256/length_bytes=null. Row/byte/time bounds never become complete pass.",
+    "HELD": "Missing/alias/lock-busy/permission/change/unknown failures remain held. scan fields when present are tentative prefix evidence; complete_stable_history=false.",
+    "UTF8_BOM": "UTF8 validity is an independent observation of captured bytes. json.loads(bytes) preserves original encoding autodetection/default constants (including NaN); this is not a new strict-RFC parser gate."
+  },
+  "main_only": {
+    "local_file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/diagnose_canonical_json.py",
+    "stage": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1",
+    "stage_qualification": "Suggested create-only original Main staging location; existence not probed. Stage this single14922B file and verify exact SHA, not tests or a new platform.",
+    "argv": [
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/tools/python-3.14.7+20260901-linux-x64/bin/python3.14",
+      "-I",
+      "-S",
+      "-B",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/diagnose_canonical_json.py"
+    ],
+    "capture": "Original Main stdout+exit capture, one invocation. Preserve exit2 diagnostic as evidence, no automatic retry/repair. No CLI parameters are accepted.",
+    "actual_execution": false
+  },
+  "old184": {
+    "freeze_sha256": "31b4c1b1b214f3f662aecaa10a9e2cc3e9ff28e71421a3f56830a527e3ec64e4",
+    "changed": false
+  },
+  "no_authority": "No grant/task/ledger mutation, release, refund, fullD or diagnosis of the actual row is issued by this candidate."
+}

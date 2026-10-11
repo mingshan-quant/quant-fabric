@@ -1,0 +1,75 @@
+{
+  "checks": [
+    {
+      "name": "reader_exact_five_canonical_filename_substitutions",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "query_prior_qualified_bytes",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "only_two_control_pins_and_same84_graph",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "all84_size_SHA_blob_paths_and82reuse",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "profile_copyplan_headers_bound",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "actual_API_unchanged5c_pin",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "actual_both_API_function_extracts_and_AST_pins",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "original_loader_actual_verify84_bodies_deps_caps",
+      "passed": true,
+      "kind": "actual_pure_loader_function"
+    },
+    {
+      "name": "old_primary_rejected",
+      "passed": true,
+      "kind": "actual_pure_loader_function"
+    },
+    {
+      "name": "wrong_query_source_pin_rejected",
+      "passed": true,
+      "kind": "actual_pure_loader_function"
+    },
+    {
+      "name": "candidate_assembly_equal_deterministic_preengine_snapshot.py",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    },
+    {
+      "name": "candidate_assembly_equal_deterministic_snapshot_query.py",
+      "passed": true,
+      "kind": "static_AST_or_identity"
+    }
+  ],
+  "passed": 12,
+  "failures": 0,
+  "errors": 0,
+  "pure_loader_functions": 3,
+  "application_imports": 0,
+  "actual_children": 0,
+  "actual_DB": 0,
+  "network": 0,
+  "Provider": 0,
+  "production": 0,
+  "author8_not_repeated": true
+}

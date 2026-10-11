@@ -1,0 +1,20 @@
+{
+  "schema": "Hub_cut_r2_author_results_v1",
+  "command": "python -B verification/test_hub_commitment_cut_r2.py -v",
+  "tests": 20,
+  "passed": 20,
+  "results": "verification/hub_commitment_cut_r2.unittest.txt",
+  "platform": "Linux-6.18.44-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "native_local_only": "Linux sandbox readonly subprocess and scratch SQLite",
+  "native_Hub": false,
+  "source_support": "all five runtime files parsed with Python3.11 grammar; actual Python3.11 execution not claimed",
+  "large_history_counterexample": "57,496,998+ bytes complete EOF; old rows() rejects; new fold latest state; no materialized history",
+  "no_Provider": true,
+  "no_dispatch": true,
+  "no_authority": true,
+  "guards_retained": true,
+  "prior_18_results_retained": "author-source-r1",
+  "independent_initial_EOF_clock_CE": "Forward fixed: terminal per-ledger clock after EOF and all final stat I/O; no interrupt guarantee",
+  "source_snapshot": "SOURCE_SNAPSHOT_R3.json"
+}

@@ -1,0 +1,12 @@
+{
+  "observed_utc": "2026-10-11T19:15:40.256Z",
+  "files": 99,
+  "bytes": 2175770,
+  "reused_R5": 82,
+  "new_files": 17,
+  "manifest_sha256": "3e75556f60dfce4929a69c0b4c7197675bc8392c5b04e12ba9dc6393ff7d9703",
+  "all_sha_size_gitblob": true,
+  "source_review_sha256": "603b45ef691f5e364d360adcbeba2b1c426eba02f01b21f783acddc7ea50ecae",
+  "production": false,
+  "remaining": "actual_CANONICAL_LEDGER_JSON_INVALID_not_repaired_by_streamed_fold"
+}

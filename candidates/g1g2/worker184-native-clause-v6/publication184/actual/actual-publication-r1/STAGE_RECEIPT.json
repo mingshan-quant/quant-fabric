@@ -1,0 +1,115 @@
+{
+  "observed_utc": "2026-10-11T19:04:00.912752+00:00",
+  "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release184-v6/main-transport",
+  "members": [
+    {
+      "path": "BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548",
+      "state": "CREATED"
+    },
+    {
+      "path": "PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2577,
+      "sha256": "5c39a8f9873f997ae901cbdb2d320fd926799fb881ce2f12ecc2aa17d4ebada8",
+      "state": "CREATED"
+    },
+    {
+      "path": "RELEASE_IDENTITY.json",
+      "bytes": 1053,
+      "sha256": "149d8b099399f3718700078aa9bf7c4ea5dbcc58ee65122f8a5ddcc503be0a95",
+      "state": "CREATED"
+    },
+    {
+      "path": "binding-delta-MANIFEST.json",
+      "bytes": 3450,
+      "sha256": "2f03adc31316b3e433d7a833d11403c9359b7f0e1682af193a74ec88e117f276",
+      "state": "CREATED"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.184.zip",
+      "bytes": 2011614,
+      "sha256": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+      "state": "CREATED"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.184_manifest.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "state": "CREATED"
+    },
+    {
+      "path": "publish_worker184.py",
+      "bytes": 14984,
+      "sha256": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/package-results.json",
+      "bytes": 17126,
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/source-results.json",
+      "bytes": 10174,
+      "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/BASE183_MANIFEST.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/CLAUSE_MAPPING_R2.json",
+      "bytes": 3149,
+      "sha256": "6b25a147b2efb7e455028edd8b91ef3a1a4591c183141613b66c665c5329a694",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "bytes": 2306,
+      "sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/INSTALL_DELTA.json",
+      "bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+      "state": "CREATED"
+    },
+    {
+      "path": "orchestration/run_publication184.py",
+      "bytes": 7547,
+      "sha256": "31176ffe72fb806a32030d3ea0d704210c7cce0c8be4c23fa9f063a40c6b978c",
+      "state": "CREATED"
+    }
+  ],
+  "published": false
+}

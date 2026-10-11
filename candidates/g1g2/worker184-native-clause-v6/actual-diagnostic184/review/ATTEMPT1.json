@@ -1,0 +1,17 @@
+{
+  "schema": "independent_review_harness_attempt_v1",
+  "attempt": 1,
+  "exit_code": 1,
+  "harness_sha256": "54ce3d42ad73ebe2e456284262d7655cd4b1c6b82ce6ce375209dcbb88c6cbec",
+  "error": "TypeError: dict() got multiple values for keyword argument 'status'",
+  "source_locations": {
+    "call": 164,
+    "formatter": 58
+  },
+  "cause": "Review-only result formatter received a terminal status under its reserved check status key.",
+  "candidate_failure": false,
+  "candidate_changes": false,
+  "production_access": false,
+  "fix": "Rename local passed() metadata status argument to terminal_status; no assertion or candidate change.",
+  "prior_tool_parse_error": "A preceding orchestration JavaScript parse error made no filesystem/tool actions."
+}

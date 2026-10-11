@@ -1,0 +1,12 @@
+{
+  "task_id": "qf-r10r2-claimed-preflight184-v6-20261012-001",
+  "mode": "dryrun",
+  "review_sha256": "9afeb4e9c5700b94def9081e57c94a9432a92ceabffcecbb66653bab3feafefb",
+  "intent_sha256": "a0c25809ebb2cafd1594eee35b324ebc9ac4d7537a22d0be9f7d31afc1170d56",
+  "state": "RETURNED_CONFIRMED",
+  "commit_seq": null,
+  "returncode": 0,
+  "stdout_sha256": "bd662d430243e09cac8a89cc4774b22d6fc3065c1e2e1a0b5f84586ee4539538",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "finished_utc": "2026-10-11T19:23:03.445573+00:00"
+}

@@ -1,0 +1,120 @@
+{
+  "Cloud_metadata_supplement": {
+    "bytes": 2306,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/review/native-v6/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+    "sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d"
+  },
+  "Cloud_source_review": {
+    "bytes": 10174,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+    "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81"
+  },
+  "Hermes_signature": false,
+  "actual183_failure_preserved": 7493,
+  "contract": {
+    "bytes": 18784,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12"
+  },
+  "cost_semantics": "No program Provider calls; subscriptions/review costs are not asserted zero.",
+  "dispatch_authorized": false,
+  "economic_qualified": false,
+  "effects": {
+    "DB": 0,
+    "Hub": 0,
+    "Provider": 0,
+    "Windows": 0,
+    "actual_child": 0,
+    "network": 0,
+    "production_writes": 0,
+    "source_edits": 0
+  },
+  "findings": [
+    "v6 does not fix or bypass the still-unknown allocation_or_alias cause. It decomposes the compound rejection into17 finite tokens; no actual Windows token hit is claimed.",
+    "Native entire module matches v5 after restoring exactly one guard call, removing its new helper, restoring the static enum and versioned diagnostic attribute. EOF handling, file-ID guard, object/held-handle rechecks, close paths and process custody are unchanged.",
+    "Other3 complete source bodies are exact v5 bytes after version-name normalization. Lease/pins/bounds/cache/first-error routing remain; shared180 modules and old selectors are not replaced.",
+    "Synthetic72 native-shaped combinations preserve acceptance;17 finite failure tokens are reachable in AST-only fixtures. Bad dictionary/type shapes are stricter than old truthiness, not falsely claimed equivalent; actual WindowsHandles emits native bool/int fields.",
+    "Original WindowsHandles.info rejects delete_pending/cross-volume before this child guard. Its raw_info retains Compression.Size when attrs&0xa00 else Standard.AllocationSize. The new tokens are not proof that every clause can be reached through the real upstream path.",
+    "New caller selector, observer-mode source SHA, exact insertion SHA and3 runtime pins all agree with Cloud GO and actual bytes. Corrected v5 contract17722 is the comparison base; old frozen v5 contract4cc0 is not the new caller authority.",
+    "Cloud main-original-183 is explicitly semantic delegation, not exact original custody. Its fields match this reviewers actual private-backed7493 terminal receipt. Raw private body was not reread or exported for this source review.",
+    "INSTALL_DELTA insertion.source is a logical runtime/... reference; actual transported fragment is integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py, also explicitly named by ASSEMBLY_AND_REMAINING. Bind that actual indexed path+6389B+eb3fc2 hash; do not blindly open the logical path or overlay a whole Worker."
+  ],
+  "fullD_qualified": false,
+  "insertion": {
+    "bytes": 6389,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+    "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120"
+  },
+  "install_delta": {
+    "bytes": 1722,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/metadata/diagnostic-v6/INSTALL_DELTA.json",
+    "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b"
+  },
+  "must_fix": [],
+  "native_passed": false,
+  "next_stage_checks": [
+    "Ohm fixed184 package only: actual183 preimage; old member/method/selector/shared180 preservation; exact3 new runtime members plus insertion and VERSION; recalculate new Worker/ZIP/raw/semantic identities.",
+    "Nietzsche fixed184 publisher/supervisor only when delivered: original double locks/CAS/preimage recovery, original review source/package mapping and no fake self-signature. Reuse accepted no-block command delta; retain business TimeoutStartSec210 and inner180/2/5 bounds.",
+    "Caller after actual184 activation: exact new source/package/semantic/generation and reviewed INPUT, v6 selector and contract0c3aef10; same once/UNKNOWN/fresh idle gates. No old183 task replay.",
+    "Collector affected binding: retain v4 parent/process/child schemas, add only fixed17 finite tokens and v6 native sourceba984e19. Preserve absence/null/false/0, original parent failure, private exact body custody and no inference from collector wire validation to native/fullD."
+  ],
+  "phase_status": {
+    "Windows17codes": "UNOBSERVED",
+    "actual_caller_INPUT": "NOT_SUPPLIED_NOT_QUALIFIED",
+    "package": "AWAIT_FIXED_CANDIDATE_NOT_REVIEWED",
+    "publisher_supervisor": "AWAIT_FIXED_CANDIDATE_NOT_REVIEWED",
+    "source_applicability": "LIMITED_GO"
+  },
+  "prior_terminal_review": {
+    "bytes": 15978,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight183-v5-r1/actual-terminal-r1/REVIEW.json",
+    "sha256": "9f162b464916ced8af54c09fdab0126424b86ab1e64d170d8c43c4ab2051f4b5"
+  },
+  "private_payload_included": false,
+  "read_index": {
+    "bytes": 81513,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/READ_INDEX.json",
+    "sha256": "0c9ad0bd6d2a541e91bfe2f9ea52fb30a40051c5bf3c29de159798e2a0ec11ca"
+  },
+  "recorded_utc": "2026-10-11T18:41:55.356118+00:00",
+  "remaining_are_next_stage_not_source_GO_preconditions": true,
+  "research_grant": false,
+  "resource_grant": false,
+  "results": {
+    "bytes": 4254,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight184-v6-r1/RESULTS.json",
+    "sha256": "bff365a1284d1c44ea24c6b336e067dc3e096af5b7aa81a1b2dc3ba9ad151a3d"
+  },
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent184_v6_source_applicability_v1",
+  "scope": "183 failed7493 to fixed v6 finite object-clause diagnostics and downstream assembly/collector interface. No actual184 package or caller was supplied to or accepted by this review.",
+  "source_manifest": {
+    "bytes": 56020,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/MANIFEST.json",
+    "sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23"
+  },
+  "source_pins": [
+    {
+      "install_path": "qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "physical_source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9",
+      "size_bytes": 18888,
+      "source": "runtime/qf_d_ft2026_8_unadopted_preflight_v6.py"
+    },
+    {
+      "install_path": "qf_d_project_native_pages_diagnostic_v6.py",
+      "physical_source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+      "size_bytes": 17163,
+      "source": "runtime/qf_d_project_native_pages_diagnostic_v6.py"
+    },
+    {
+      "install_path": "qf_d_project_readonly_diagnostic_v6.py",
+      "physical_source": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a",
+      "size_bytes": 23149,
+      "source": "runtime/qf_d_project_readonly_diagnostic_v6.py"
+    }
+  ],
+  "verdict": "LIMITED_SOURCE_APPLICABILITY_GO_NOT_PACKAGE_OR_CALLER"
+}

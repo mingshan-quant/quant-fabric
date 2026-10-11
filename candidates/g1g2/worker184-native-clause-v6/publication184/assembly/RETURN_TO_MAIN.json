@@ -1,0 +1,116 @@
+{
+  "qualification": "FROZEN_OFFLINE_184_CANDIDATE_PACKAGE_REVIEW_PENDING_NOT_PRODUCTION",
+  "identity": {
+    "activation": "NOT_OBSERVED_FOR_184",
+    "base_identity": {
+      "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+      "manifest_sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "package_sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+      "worker_version": "1.1.23.183"
+    },
+    "dispatch": false,
+    "engine": false,
+    "final_contract_sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+    "first_adopt": false,
+    "future_Hub_version_occupancy_CAS": "MAIN_FRESH_CHECK_REQUIRED",
+    "grant": false,
+    "insertion_source_mapping": {
+      "actual_source": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "declared_source": "runtime/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "resolution": "EXACT_HASH_SOURCE_PATH_MAPPING_ONLY",
+      "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120",
+      "size_bytes": 6389,
+      "source_original_modified": false
+    },
+    "install_delta_sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+    "manifest_bytes": 125563,
+    "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+    "manifest_sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+    "member_count": 132,
+    "native_Windows_executed": false,
+    "package_bytes": 2011614,
+    "package_sha256": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+    "publication": false,
+    "scope": "worker184_actual183_preserving_object_clause_diagnostic_v6_r1",
+    "source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+    "source_manifest_sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+    "source_review_sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+    "state": "OFFLINE_CANDIDATE_FINAL_PACKAGE_REVIEW_PENDING",
+    "worker_version": "1.1.23.184"
+  },
+  "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1",
+  "files": {
+    "package": "local-worker-client_windows_v1.1.23.184.zip",
+    "raw_manifest": "local-worker-client_windows_v1.1.23.184_manifest.json",
+    "semantic_manifest": "SEMANTIC_MANIFEST.json",
+    "worker": "delta/local_worker_client.py",
+    "fixed_caller_parameters": "FIXED_CONFIG_RELEASE_BOUND.json",
+    "caller_parameters_sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b",
+    "rebuild": "build_release184.py",
+    "builder_sha256": "87c6ed432693830e36c8fcd110694bd86b52f4c94d0fe94335ef29032a3a478d",
+    "tests": "test_release184.py",
+    "test_source_sha256": "1bf5d3bacab8b88018f3cba26dd0cde3655cf886d84e4c6242c637d8e8b0ba1f"
+  },
+  "delta": {
+    "base_members": 129,
+    "final_members": 132,
+    "byte_identical_original_members": 128,
+    "changed_original": [
+      "local_worker_client.py: exact6389B v6 insertion after normalized_type/before retainedv5 plus unique VERSION1.1.23.184"
+    ],
+    "added": [
+      "qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "qf_d_project_native_pages_diagnostic_v6.py",
+      "qf_d_project_readonly_diagnostic_v6.py"
+    ],
+    "deleted": [],
+    "other_274_methods_AST_unchanged": true,
+    "old_execute_task_AST_exact_after_removing_insert": true,
+    "entire_worker_exact_reversal": true,
+    "shared180": "health/process/cost/core identical with original consumer pins; no whole Worker overlay",
+    "source_path_correction": "INSTALL declares runtime insertion but received member is integration; same eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120. SOURCE_PATH_MAPPING.json records exact mapping; no original edit or synthetic runtime copy.",
+    "manifest": "Only11 new-release fields changed, including dedicated worker184 metadata. Historical worker181/182/183 metadata remains verbatim; old183 conflict/status is history, not184 authority."
+  },
+  "verification": {
+    "source_inventory": "All176 received entries SHA/size/Gitblob rechecked by composition; total1606220B",
+    "build": "Deterministic double composition and subsequent read-only17-artifact rebuild comparison passed",
+    "tests": 15,
+    "passed": 15,
+    "legacy_routes": 75,
+    "legacy_differential_comparisons": 176,
+    "shared_consumer_checks": "Actual cost.prepare_producer provider guard and core._recheck tree guard: old183/new184 positive, changed provider negative",
+    "actual_method_scope": "Original extracted execute_task/custody/active-state/autonomy methods; synthetic claim/lease/local state, stop before real NativePages. Finite v6 clause propagates via actual wrapper/method; no-secret projection and negative guards preserved.",
+    "audit_denials": [],
+    "source_review": "Original independent7-case source scope reused, not full package/Windows qualification",
+    "first_local_prepare_failure": "CHECKPOINT_01.json preserves old reception-field mismatch; repaired only local builder before package outputs",
+    "actual_Windows": false,
+    "fullD": false,
+    "adoption": false,
+    "engine": false,
+    "grant": false
+  },
+  "recovery": {
+    "reference": "PREIMAGE_INDEX.json",
+    "original183_zip": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release183-preflight-diagnostic-v5-r1/local-worker-client_windows_v1.1.23.183.zip",
+    "preserved_manifest": "preimage/worker183-manifest.json",
+    "action": "Main original dual-lock/CAS pair recovery only against actual184 postimage; no source/config/checkpoint migration; no automatic activation rollback. Hub preimage and184 occupancy require fresh Main check.",
+    "old7493": "Kept FAILED. Referenced original task7490/7492/7493 from received main-original-183/RECEPTION; no private raw copied or retry. Root ordinal10 does not establish object kind/alias/other-root completion."
+  },
+  "next_consumers": [
+    "Main assigns Popper the bounded final package review using this frozen directory + CLOSURE_INPUTS.json; source LIMITED_SOURCE_GO is not package GO.",
+    "Nietzsche may consume exact package/raw/semantic/source identities and FIXED_CONFIG_RELEASE_BOUND.json for original transport/publisher/caller; this writer created no transport files.",
+    "Main alone checks fresh Hub CAS/occupancy, publishes if qualified, captures actual184 generation, then separately binds/reviews any one native caller. No task/nonce/generation supplied by this package."
+  ],
+  "boundary": {
+    "Hub": false,
+    "SSH": false,
+    "Provider": false,
+    "production_write": false,
+    "Git": false,
+    "external_messages": false,
+    "FT_switch": false,
+    "D_budget_changed": false,
+    "cost": "UNKNOWN; no external Provider called"
+  }
+}

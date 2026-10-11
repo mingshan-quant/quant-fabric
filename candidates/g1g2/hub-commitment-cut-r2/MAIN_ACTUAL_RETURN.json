@@ -1,0 +1,13 @@
+{
+  "observed_utc": "2026-10-11T19:08:20.092Z",
+  "error": {
+    "message": "Command failed: /usr/bin/ssh -o BatchMode=yes -o ConnectionAttempts=1 -o ConnectTimeout=10 -p 443 cloud-hub-01 '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python' '-B' '/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/D-Hub-commitment-cut-r2/runtime/collect_D_Hub_commitment_cut_r2.py' '--worker-generation' 'a05a6480e8d64275a63e9d6dcb55203f' '--worker-source-sha256' '51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2'\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n",
+    "code": 2,
+    "killed": false
+  },
+  "stdout_bytes": 1183,
+  "stdout_sha256": "3a9e17048558efcd671453e46ebc223aafa3ed682eb22c5f52c4828f0c1a30d4",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "automatic_retry": false
+}

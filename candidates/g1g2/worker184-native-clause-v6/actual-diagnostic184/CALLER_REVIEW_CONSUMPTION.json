@@ -1,0 +1,14 @@
+{
+  "Hub": 0,
+  "Provider": 0,
+  "Windows": 0,
+  "actual_caller_runner_collector_ticket_accepted": true,
+  "candidate_unchanged": true,
+  "collect_called": false,
+  "database_connections": 0,
+  "fresh_Hub_pins_verified": false,
+  "invoke_called": false,
+  "live_pin_reads_replaced_by_fixed_local_API28_fixtures": true,
+  "review_sha256": "9afeb4e9c5700b94def9081e57c94a9432a92ceabffcecbb66653bab3feafefb",
+  "status": "PASS"
+}

@@ -1,0 +1,1818 @@
+{
+  "schema": "worker184_compact_source_custody_v1",
+  "created_utc": "2026-10-11T19:26:30.338Z",
+  "source_index_sha256": "33538be8dd70fd115f048b380551bef1bbafa8cd13d05aa6c15af0dbd61c2851",
+  "source_index_local": "archive-index-r1/INDEX.json",
+  "repository_base": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b",
+  "rows": [
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/build_release184.py",
+      "bytes": 20299,
+      "sha256": "87c6ed432693830e36c8fcd110694bd86b52f4c94d0fe94335ef29032a3a478d",
+      "git_blob_sha1": "6d660fc2a9428fb1c12033139e125c89146b637c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/build_release184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/test_release184.py",
+      "bytes": 28310,
+      "sha256": "1bf5d3bacab8b88018f3cba26dd0cde3655cf886d84e4c6242c637d8e8b0ba1f",
+      "git_blob_sha1": "ae24c7bedae3126d71ffc2476d2404ff0b131deb",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/test_release184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/BUILDER_ORIGIN.json",
+      "bytes": 1031,
+      "sha256": "18abb1594674d6465122e712e4fbdb6ed4123b27c464be6fcd998bfd0f9ece3a",
+      "git_blob_sha1": "749fbebcddf3ca22d132b2d4f7a2009cf6a89e00",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILDER_ORIGIN.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/BUILD_STAMP.json",
+      "bytes": 57,
+      "sha256": "4c68b2a7358d4498e5d7879f0aa2415c522ba3eb822d305b6887e9c278d3365d",
+      "git_blob_sha1": "bc3a69989a6c38fb9ecd248611f52ee479ffff0e",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_STAMP.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/BUILD_IDENTITY.json",
+      "bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548",
+      "git_blob_sha1": "e2dfdcb6cfba2c0131c226ff654b739686cea9bc",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/CLOSURE_INPUTS.json",
+      "bytes": 3577,
+      "sha256": "6a27d6f8de7647b62e92131a5514b1cca59f6c9ae8ebd3ca3b8fa920290c9142",
+      "git_blob_sha1": "e098f8bc6d020af2211a15094ede723dcae39bb1",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/CLOSURE_INPUTS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/FIXED_CONFIG_RELEASE_BOUND.json",
+      "bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b",
+      "git_blob_sha1": "6e183b0866ebee89e17f04a739963d13d61f5f50",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/FROM_183.patch",
+      "bytes": 8388,
+      "sha256": "729f900dcd5494e668c61b6331c186975debaa5ec3c578843b37d3e9c55359ce",
+      "git_blob_sha1": "fbbcefd50f9a7312a79c7eeba7cf0548a26a6028",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FROM_183.patch",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/PREIMAGE_INDEX.json",
+      "bytes": 1775,
+      "sha256": "8de291b8e3a2e412d56d66c82edd0bd59a4ae49dc9635b98b45a7f6638b71164",
+      "git_blob_sha1": "fcc93bb83994868a2a8086828c722b365beb150c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/PREIMAGE_INDEX.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/PRESERVATION.json",
+      "bytes": 1314,
+      "sha256": "b76152d6ea470f62f9ab0dc26d87a1fb138ff0e6b5a5649fcf406561837854c6",
+      "git_blob_sha1": "4aeacb1aeaf1fc2b1d7385b1e2ab97db6a4eb69a",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/PRESERVATION.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/SOURCE_PATH_MAPPING.json",
+      "bytes": 359,
+      "sha256": "a1ff52e7da2f2ecfc60778d5ed2f83d8cc5cd0bf6c085aa6919ecd88a72ab240",
+      "git_blob_sha1": "19d02f0e077849c739f80a1638f17048f52b41db",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/SOURCE_PATH_MAPPING.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/FREEZE.json",
+      "bytes": 4866,
+      "sha256": "31b4c1b1b214f3f662aecaa10a9e2cc3e9ff28e71421a3f56830a527e3ec64e4",
+      "git_blob_sha1": "654390efc667ce93ad8b7cde8f6de53795f02bec",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FREEZE.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/RETURN_TO_MAIN.json",
+      "bytes": 7263,
+      "sha256": "48a128a505c5870551bc75218616a6c759792302f9059300430ccd76253b7fc4",
+      "git_blob_sha1": "64d6f63361bd6af4e6c08c7e988bdf8ddba9827a",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/RETURN_TO_MAIN.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/SELFTEST.json",
+      "bytes": 3525,
+      "sha256": "397fed86f3686ccd34366d9cd35908c2e1e57c90bebbcfc5f4cfd951286f9f40",
+      "git_blob_sha1": "75e8a05613cd744279de6f26bea3176cdbf8c14f",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/SELFTEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/prepare_components184.py",
+      "bytes": 11046,
+      "sha256": "496b69d6345b1cdb4f5a75aabe9e5a9372ae10afc532a62c8af1d9ad75b06c59",
+      "git_blob_sha1": "a131a91aaf497417d87c984b795ce25836236ff6",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/prepare_components184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/prepare_transport184.py",
+      "bytes": 18600,
+      "sha256": "a120bf92cb8f2ceb06dd9d4229ec3f0576cee78d115a30853e5b8ce7d46a729c",
+      "git_blob_sha1": "ec360f8f0c91eb0ece9d9def734d9ba16d4eab1e",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/prepare_transport184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/outer_launch184.py",
+      "bytes": 2775,
+      "sha256": "a2dcf1363a8726b0dc17c20acaebc06d1bff39102ebeeec0930020e58cd50e28",
+      "git_blob_sha1": "5e15b83ecde18c76e3f290a33807ec30476b436e",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/outer_launch184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/freeze_transport184.py",
+      "bytes": 4697,
+      "sha256": "66ef724df8e452972ddb845c38ef5566797a8d886035d963101fa9b414beb073",
+      "git_blob_sha1": "96f7c363c752ad354823bfd5cfb54a63895dbfa1",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/freeze_transport184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/freeze_bound184.py",
+      "bytes": 6646,
+      "sha256": "824352068550c4b008830ca4026ca4a15542ca7c5660b924e949ef77622e984b",
+      "git_blob_sha1": "7b6cd2cf1a4cd2bbf3e2fa03243fb50c3745963e",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/freeze_bound184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/ASSEMBLY_REQUEST.json",
+      "bytes": 1586,
+      "sha256": "16fb50a0fc89542f82ff099bd67c1c55d4c6b67269fb04fbe911b6735bab8e0d",
+      "git_blob_sha1": "bbbcfdcee9e215f47c361aa66f7b1bb264fed051",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/ASSEMBLY_REQUEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/PUBLICATION_REQUEST.json",
+      "bytes": 2030,
+      "sha256": "b835e5615f319e3cd40604e4a651acfb9eace1505beae7b32711e2a30bff0ad6",
+      "git_blob_sha1": "c8d622eff1a2d842b928b8f8799821e949e759d5",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/PUBLICATION_REQUEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/BOUND_HANDOFF.txt",
+      "bytes": 4039,
+      "sha256": "834332bf95b1fe6218e350e5d9f248e56b002e031800f0668ce217e0ac7cb9a2",
+      "git_blob_sha1": "eb3ca409d2d64077a723f587a5448b3e92aa7938",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/BOUND_HANDOFF.txt",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/HANDOFF_184.txt",
+      "bytes": 6514,
+      "sha256": "1c85b8ebfc52a26a38cd953fa420aad1e1a9c1ae7ee9d175e8b79800c288e3f4",
+      "git_blob_sha1": "bcc1e3d8405adc02488d164030d6428f0baea9ac",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/HANDOFF_184.txt",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/local.sb",
+      "bytes": 585,
+      "sha256": "aa71e89ec2ee65645d574a390c34596845abe0e188bc81cd3f24c4420db2dade",
+      "git_blob_sha1": "8725c011c81bd782b2b3501ae5587ea36c8bd01b",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/local.sb",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/test_transport184.py",
+      "bytes": 14220,
+      "sha256": "9f33b5590c0c24b16a0f9eb13b39372cebb1681e89e87f510c1b919514dba1d1",
+      "git_blob_sha1": "e76b31ce35a47ea98a49f6a20049f2ce08daac82",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/test_transport184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/test_materializer184.py",
+      "bytes": 12590,
+      "sha256": "380b655280fd681dbacda942d387ceb5e7209e72676789bee2272ce1a028d7e6",
+      "git_blob_sha1": "b99a1d5c9ec718687fe988a2e652f12dd9d936dd",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/test_materializer184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/test-attempt-3/RESULTS.json",
+      "bytes": 1099,
+      "sha256": "527f9c8006208db97efdafc5fb872bb0df1dce61406f0b3bc83703305bce66d3",
+      "git_blob_sha1": "f57d6960d8b3b4c46509805e9bd414652f6dafb2",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/test-attempt-3/RESULTS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/materializer-test-attempt-1/RESULTS.json",
+      "bytes": 750,
+      "sha256": "2b92899a4437b115059581d9b41500deda8da3737effa9feb4032ecb44e67da8",
+      "git_blob_sha1": "579d7308a37feeaa2bb9d60f49c3b90baf060eb3",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/materializer-test-attempt-1/RESULTS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/templates/publish_worker184.py",
+      "bytes": 13794,
+      "sha256": "eba2da10931b77429e2e3b8dbcd0c457cb384dac2b799eb8ccb334fa57405cd5",
+      "git_blob_sha1": "889d685f681891628f7ea61bd055bba486c9bf08",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/publish_worker184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/templates/preflight184_once.py",
+      "bytes": 9132,
+      "sha256": "0eb20333f3a3b7e4605cbe97ae6ec8db490d0199f2b807e4fdc437338fe89e76",
+      "git_blob_sha1": "132da5ac5905d9f9cf434fb217c7d4c8e3cfdc77",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/preflight184_once.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/templates/collect_preflight184.py",
+      "bytes": 21573,
+      "sha256": "44bc1b2fb277886c0c1ba0137fe0c0bf0bc571c9d1df55907637d6ee7210ba89",
+      "git_blob_sha1": "a3938f87fc539f30ca2bf4ef4b1f083fe5f1ddc6",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/collect_preflight184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/templates/run_publication184.py",
+      "bytes": 7423,
+      "sha256": "5546932d52f427455d4e98d4427a45ef059ea4828342064cb0b8607abeeb7af2",
+      "git_blob_sha1": "582ae2066e8cb0c5d933260dae9c1854476141a3",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/run_publication184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/templates/run_bounded184.py",
+      "bytes": 7553,
+      "sha256": "387d324e20d9d70d573edebbc4262a311edb78a89444f2e896a7366a4b8e1ff5",
+      "git_blob_sha1": "c20d133dd1bb9bea5d366367e55724078b988eb1",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/run_bounded184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/templates/bind_actual_input184.py",
+      "bytes": 5216,
+      "sha256": "aab1097da24836dda55f002a7f73a7a90f43e039669adee011a42f61853a78f8",
+      "git_blob_sha1": "e579fa9f24e70effecbe2c210a4820a60788495f",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/bind_actual_input184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/handoff-freeze-r1/MANIFEST.json",
+      "bytes": 13480,
+      "sha256": "cc5ba2ed5252b96ce18c6e6ed59d7d153cd094bf05ac133e38e654220187fb53",
+      "git_blob_sha1": "b6dced8adbe84f51140cac472f8f2ac5569cf43a",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/handoff-freeze-r1/MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/handoff-freeze-r1/FREEZE_RECEIPT.json",
+      "bytes": 709,
+      "sha256": "77357a31278c4160616e4f7852ec8ad13b1103cd667901a615f29dffb54a04b8",
+      "git_blob_sha1": "af9b983cd02b331d5523c5abc7c4859b2521204f",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/handoff-freeze-r1/FREEZE_RECEIPT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-handoff-r1/MANIFEST.json",
+      "bytes": 14343,
+      "sha256": "a0af21a98d128397c4057a208eb4a69761d368cf842e6e3cd5333a5eba750706",
+      "git_blob_sha1": "00358215a0b8eed26a5b4be9c4f164201d67a78c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-handoff-r1/MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-handoff-r1/FREEZE_RECEIPT.json",
+      "bytes": 1340,
+      "sha256": "27c1a77635faf6090ab6f1beaf020ba9e759aa48c1da2e85dc74eddb205191f4",
+      "git_blob_sha1": "bad0eb2dab3a9c1d7d5006d420e21e8c9cd9ee0d",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-handoff-r1/FREEZE_RECEIPT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-handoff-r1/FINAL_BINDING_CHECKS.json",
+      "bytes": 856,
+      "sha256": "9397e5dec8402740290462299567dcf8a518b672c0fa6d1665ac1166daaec473",
+      "git_blob_sha1": "b7c3b3342b6240758e9f675d8c18c464bdadd5cd",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-handoff-r1/FINAL_BINDING_CHECKS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-handoff-r1/STAGE_PLAN.json",
+      "bytes": 16366,
+      "sha256": "484cb86c2c9554e275991970eaf4b509f1f88e04b48556a17fda5c2dcbafbd4f",
+      "git_blob_sha1": "bb19bc283b5784ba2ffd610f61a8c68aff3074c5",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-handoff-r1/STAGE_PLAN.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/MANIFEST.json",
+      "bytes": 12096,
+      "sha256": "576b426e44dbfcc6e9455d304a87c6157fedc44c37241e0cd05b94ec947aca71",
+      "git_blob_sha1": "9a302a4c9a5e878ee5ec117472fd00b7d87d2801",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/PUBLICATION_SUBSET_MANIFEST.json",
+      "bytes": 4138,
+      "sha256": "70d5842d8f54855223f93a3e1ef83bbbc23c3f2f698bfb8b7edc70b65c224fb4",
+      "git_blob_sha1": "a618388f8134330e7445db108a4449e350706ca1",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/PUBLICATION_SUBSET_MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/CALLER_STATIC_MANIFEST.json",
+      "bytes": 6281,
+      "sha256": "2e2f6fdc915044ff6816100566b959f1abe8c3a871d744941f8ba966fb0eb832",
+      "git_blob_sha1": "e122211490dc4bf9e915d1e03d1d93c042ba580e",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/CALLER_STATIC_MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/REVIEW_EXTENSION_CONTRACT.json",
+      "bytes": 753,
+      "sha256": "f68d9f7dcb2591b37281df6846e19cf7d9d181fbba058e50823df97acf35afa4",
+      "git_blob_sha1": "f9ffe3c485e5d74de3fdfb9aa8a96b002ab581b0",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/REVIEW_EXTENSION_CONTRACT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/MAIN_FLOW.json",
+      "bytes": 4135,
+      "sha256": "5e9dc4ad8891461724203d868c888e185d6321d85228fd7f2e84d61f8232bd91",
+      "git_blob_sha1": "16f07f9209cecaedeb3b58126581c6f9917c65ed",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/MAIN_FLOW.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548",
+      "git_blob_sha1": "e2dfdcb6cfba2c0131c226ff654b739686cea9bc",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2577,
+      "sha256": "5c39a8f9873f997ae901cbdb2d320fd926799fb881ce2f12ecc2aa17d4ebada8",
+      "git_blob_sha1": "41f2b90a477cd61765de18e017d104cb82671614",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "bytes": 1053,
+      "sha256": "149d8b099399f3718700078aa9bf7c4ea5dbcc58ee65122f8a5ddcc503be0a95",
+      "git_blob_sha1": "9b3ed505deb51020c7a2cc16100c99c487d03ded",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/api28_binding.py",
+      "bytes": 3034,
+      "sha256": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "git_blob_sha1": "884a105e60dce4d35f5f805ba2917ef4ad92f86b",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/api28_binding.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/bind_actual_input184.py",
+      "bytes": 5278,
+      "sha256": "18bd820c9df23cebcb20d3dfc0a9473f5348e45595ed15910ae9a569766035cd",
+      "git_blob_sha1": "f8c7984962549e506153ddce9212c3620e78ce81",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/bind_actual_input184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "bytes": 3450,
+      "sha256": "2f03adc31316b3e433d7a833d11403c9359b7f0e1682af193a74ec88e117f276",
+      "git_blob_sha1": "2a420195843f2dfcbd466666811c121c813f4f9d",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/collect_preflight184.py",
+      "bytes": 21573,
+      "sha256": "44bc1b2fb277886c0c1ba0137fe0c0bf0bc571c9d1df55907637d6ee7210ba89",
+      "git_blob_sha1": "a3938f87fc539f30ca2bf4ef4b1f083fe5f1ddc6",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/collect_preflight184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/consumer_owner_scope.json",
+      "bytes": 2775,
+      "sha256": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "git_blob_sha1": "49160375c67357cab663c38978fa1a4060e4fd85",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "git_blob_sha1": "fd96a1d8f865dd9f0a669ad60e8083b7b5aa038c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/preflight184_once.py",
+      "bytes": 9194,
+      "sha256": "2a4f58067cb49b4d48dbe0aa46d1f8f77940df0962049ad2ed0ca81db54b6b32",
+      "git_blob_sha1": "fbca596794c5fdf11adbb57d4558970063b7b5ff",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/preflight184_once.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/publish_worker184.py",
+      "bytes": 14984,
+      "sha256": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3",
+      "git_blob_sha1": "b60d847305b9e1b820376927ba911f068cbc155b",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/publish_worker184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "git_blob_sha1": "b005d1da01c06452cd38a06af0beff57431a4d0a",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "git_blob_sha1": "d5a214f4507f3ff37be7b6f4b428fc91370f45f9",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "git_blob_sha1": "6ccd1415fde12d083f9f02602b27c3f691468552",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/d_once.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/reuse/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "git_blob_sha1": "d0ca05c1500f9f50f4cf38de810f214ef9536a66",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/review/package-results.json",
+      "bytes": 17126,
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b",
+      "git_blob_sha1": "36d4968052cd13d604f3b81b18c44de050176778",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/review/package-results.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/review/source-results.json",
+      "bytes": 10174,
+      "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+      "git_blob_sha1": "ad7bf7930e12421f690b8d36995e861a6a77c1bf",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/run_bounded184.py",
+      "bytes": 7553,
+      "sha256": "387d324e20d9d70d573edebbc4262a311edb78a89444f2e896a7366a4b8e1ff5",
+      "git_blob_sha1": "c20d133dd1bb9bea5d366367e55724078b988eb1",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/run_bounded184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/source/BASE183_MANIFEST.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "git_blob_sha1": "8e9e1570f64da84aa04fe8571d7cde598d6057ec",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/source/CLAUSE_MAPPING_R2.json",
+      "bytes": 3149,
+      "sha256": "6b25a147b2efb7e455028edd8b91ef3a1a4591c183141613b66c665c5329a694",
+      "git_blob_sha1": "9e00b73d7d021cc4d729d4f42d507ace53f3be6c",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/CLAUSE_MAPPING_R2.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/source/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "bytes": 2306,
+      "sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d",
+      "git_blob_sha1": "df76f75885ae8eea37328292a6f10ae09f2b53ac",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+      "git_blob_sha1": "786324213bfbe59bcd47ea8d79e5326cef1fce33",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b",
+      "git_blob_sha1": "6e183b0866ebee89e17f04a739963d13d61f5f50",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/source/INSTALL_DELTA.json",
+      "bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+      "git_blob_sha1": "11a656cf2a46ff0c91cbcb8048992b34caf7a27f",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/INSTALL_DELTA.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548",
+      "git_blob_sha1": "e2dfdcb6cfba2c0131c226ff654b739686cea9bc",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2577,
+      "sha256": "5c39a8f9873f997ae901cbdb2d320fd926799fb881ce2f12ecc2aa17d4ebada8",
+      "git_blob_sha1": "41f2b90a477cd61765de18e017d104cb82671614",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/RELEASE_IDENTITY.json",
+      "bytes": 1053,
+      "sha256": "149d8b099399f3718700078aa9bf7c4ea5dbcc58ee65122f8a5ddcc503be0a95",
+      "git_blob_sha1": "9b3ed505deb51020c7a2cc16100c99c487d03ded",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/binding-delta-MANIFEST.json",
+      "bytes": 3450,
+      "sha256": "2f03adc31316b3e433d7a833d11403c9359b7f0e1682af193a74ec88e117f276",
+      "git_blob_sha1": "2a420195843f2dfcbd466666811c121c813f4f9d",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "git_blob_sha1": "fd96a1d8f865dd9f0a669ad60e8083b7b5aa038c",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/orchestration/run_publication184.py",
+      "bytes": 7547,
+      "sha256": "31176ffe72fb806a32030d3ea0d704210c7cce0c8be4c23fa9f063a40c6b978c",
+      "git_blob_sha1": "e0dc150dc2d3c7d0a28d85cdb41c8e059cad6712",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/publication/orchestration/run_publication184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/publish_worker184.py",
+      "bytes": 14984,
+      "sha256": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3",
+      "git_blob_sha1": "b60d847305b9e1b820376927ba911f068cbc155b",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/publish_worker184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/review/package-results.json",
+      "bytes": 17126,
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b",
+      "git_blob_sha1": "36d4968052cd13d604f3b81b18c44de050176778",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/review/package-results.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/review/source-results.json",
+      "bytes": 10174,
+      "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+      "git_blob_sha1": "ad7bf7930e12421f690b8d36995e861a6a77c1bf",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/source/BASE183_MANIFEST.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "git_blob_sha1": "8e9e1570f64da84aa04fe8571d7cde598d6057ec",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/source/CLAUSE_MAPPING_R2.json",
+      "bytes": 3149,
+      "sha256": "6b25a147b2efb7e455028edd8b91ef3a1a4591c183141613b66c665c5329a694",
+      "git_blob_sha1": "9e00b73d7d021cc4d729d4f42d507ace53f3be6c",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/CLAUSE_MAPPING_R2.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/source/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "bytes": 2306,
+      "sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d",
+      "git_blob_sha1": "df76f75885ae8eea37328292a6f10ae09f2b53ac",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+      "git_blob_sha1": "786324213bfbe59bcd47ea8d79e5326cef1fce33",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b",
+      "git_blob_sha1": "6e183b0866ebee89e17f04a739963d13d61f5f50",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/publication/source/INSTALL_DELTA.json",
+      "bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+      "git_blob_sha1": "11a656cf2a46ff0c91cbcb8048992b34caf7a27f",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/INSTALL_DELTA.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/SOURCE_APPLICABILITY_REVIEW.json",
+      "bytes": 10270,
+      "sha256": "2c3038faa8182c20faca4a9b5c17394b7db2657120c297e6ec83bb56d8ae3f26",
+      "git_blob_sha1": "365df3c52b2e4a3d155f27d19daf98c4c83088da",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/SOURCE_APPLICABILITY_REVIEW.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/RESULTS.json",
+      "bytes": 4254,
+      "sha256": "bff365a1284d1c44ea24c6b336e067dc3e096af5b7aa81a1b2dc3ba9ad151a3d",
+      "git_blob_sha1": "25ae5a0cae7f8761d2096985c5f4f2bc143f07de",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/RESULTS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/package-review-r1/PACKAGE_REVIEW.json",
+      "bytes": 17126,
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b",
+      "git_blob_sha1": "36d4968052cd13d604f3b81b18c44de050176778",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/review/package-results.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/package-review-r1/RESULTS.json",
+      "bytes": 24073,
+      "sha256": "57f9ccd9469e7ab6c750857075b890b217f51f87844e87cc693af6326df15a26",
+      "git_blob_sha1": "0ed4d3a8c4c1b958b6c5038ae6c6ae76547098e2",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/package-review-r1/RESULTS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/package-review-r1/MANIFEST.json",
+      "bytes": 1164,
+      "sha256": "63d17189aa27d86a6c5b10f9ac86be1e3b20b0bbdc6786a3c0276c7c821f2720",
+      "git_blob_sha1": "a12fdcfe3b8ea2f161f6f06918d57a13b1dfb005",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/package-review-r1/MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/publication-review-r1/PUBLICATION_REVIEW.json",
+      "bytes": 19561,
+      "sha256": "9babd58a203b06fe4015d7195164a5f6ced3617c7aa493c0f319a8e0ec62815f",
+      "git_blob_sha1": "3deadcf913dac3e9c3b86f7c00e17a1b9a3a9b98",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/PUBLICATION_REVIEW.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/publication-review-r1/CHECKS.json",
+      "bytes": 20593,
+      "sha256": "7fab9e01bfa87032a02c180e3404faff8a00f9af69ce7143c33495f63313c8fd",
+      "git_blob_sha1": "567339e9fd580a0e547c4fcdae8392f8645dbad8",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/CHECKS.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/publication-review-r1/ACTUAL_COMPOSITE_GATE.json",
+      "bytes": 311,
+      "sha256": "de6f0f773d70be5e544cebfc8d0d2bb4afd26f901949bb7399b9de4b0d27fa8d",
+      "git_blob_sha1": "6a8a097e218c291fc58f7144b0c95c56c3fbfe06",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/ACTUAL_COMPOSITE_GATE.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight184-v6-r1/publication-review-r1/MANIFEST.json",
+      "bytes": 1290,
+      "sha256": "8f71bb84243fa8f73dc9fc4643d9ad8f95e55d64fd3df202ce9d4de92df4afba",
+      "git_blob_sha1": "2d45bc63e18bc8c369089d28210e1b5db350b449",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/actual-publication-r1/publication.json",
+      "bytes": 1458,
+      "sha256": "91108fed83d68e49914eed6497d1a8acd2f74995c0de37be4ea08fc556eaefcd",
+      "git_blob_sha1": "5ae51722fd1899776fcd4c589b10ed9e8288432c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/publication.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/actual-publication-r1/STAGE_RECEIPT.json",
+      "bytes": 3692,
+      "sha256": "a3a42258ed1ee0fc2aadb94e1b6101107559cda0d0bd827fd7fd08bc586b38a1",
+      "git_blob_sha1": "87f5fc7b642daec96e5b8a64fc96477ce057d89c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/STAGE_RECEIPT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/actual-publication-r1/orchestration/runlogs/publication-1/LAUNCH_INTENT.json",
+      "bytes": 566,
+      "sha256": "f6649edae7b354ff413565be738282d7754b0fbc1123c16f894012c06677e39f",
+      "git_blob_sha1": "4e081f74e4a293bf808516be401b3f8bfe4f4320",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/orchestration/runlogs/publication-1/LAUNCH_INTENT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/actual-publication-r1/orchestration/runlogs/publication-1/RETURN.json",
+      "bytes": 656,
+      "sha256": "7c660e5cb54c5550f9da41a07cd85514244177387afdbbe62fdcf692b5cb3b5e",
+      "git_blob_sha1": "48048240dfa5b02a7d5ac927af3517d7880a55db",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/orchestration/runlogs/publication-1/RETURN.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/MAIN_PUBLICATION_LAUNCH_INTENT.json",
+      "bytes": 951,
+      "sha256": "b7c173e58f33161e7bafa8dfb962359fa7ea4c9a6d9b36cf0f9722ce4bfa8968",
+      "git_blob_sha1": "6fe0baaad9f976f41b88fce8f00727154427521b",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_LAUNCH_INTENT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/MAIN_PUBLICATION_LAUNCH_RETURN.json",
+      "bytes": 385,
+      "sha256": "70f311735072c509eabbcc8f7d1e3a859a62881f004d341c321eb2b174301e92",
+      "git_blob_sha1": "8a989bd09760f7c8df0a138ee02cf15786479c0e",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_LAUNCH_RETURN.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/MAIN_PUBLICATION_FRESH_GATE.json",
+      "bytes": 3234,
+      "sha256": "cbc6bce8f7d4ba1d271ffbe79400616f95a4c1f39ed8bd091a4cab062d9c3f04",
+      "git_blob_sha1": "dc4dbe45e788f033655382412542b82dfff05c5c",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_FRESH_GATE.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/MAIN_PUBLICATION_READBACK.json",
+      "bytes": 10094,
+      "sha256": "e05ef57917af53d528a824a83dcef71f573bbf05cf5cfbc554480914abe6138f",
+      "git_blob_sha1": "0b26e7ee8c5c2987662f45db6fdb188a9f4dcd22",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_READBACK.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/ACTUAL_ACTIVATION.json",
+      "bytes": 3319,
+      "sha256": "ed52b6e118ee136af07aa4a65e2452e739860884b7fcd60382a6ffa04390fc25",
+      "git_blob_sha1": "5b115cee527697497440188c72043b33f9a77146",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_ACTIVATION.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/ACTUAL_CALLER_BIND_REQUEST_R2.json",
+      "bytes": 1830,
+      "sha256": "439980d4341a49c38e3ba9a83842914c69b166b6affa9be6785b10e20c9369bb",
+      "git_blob_sha1": "cbacbef1202adbf916779cad8b66fb876d3a1980",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_CALLER_BIND_REQUEST_R2.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/ACTUAL_CALLER_BIND_RETURN_R2.json",
+      "bytes": 392,
+      "sha256": "a949f9b8d7f7e988c58a2b85277cc5b0525c045ac12e160acc888a232855c06b",
+      "git_blob_sha1": "c5b15c7e0e8faf538be208628e0b923bc7e8bd79",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "OPTIONAL_AUDIT_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_CALLER_BIND_RETURN_R2.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/ACTUAL_CALLER_STAGE_RETURN.json",
+      "bytes": 6210,
+      "sha256": "9bbe858d79b48d120b31d6c3fefe7efcf69b5ba0ddc6d36a3c80be773d9d8bc7",
+      "git_blob_sha1": "d70cc2867d19229691af03284a28720fcc3f27d0",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_CALLER_STAGE_RETURN.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/EXACT_CALLER_MANIFEST.json",
+      "bytes": 8020,
+      "sha256": "64d3187a00ef8f8ac8e81cac07be99a2cc67ac63f475a3a4bb94259b896ac5eb",
+      "git_blob_sha1": "2e1f297884cdedcdbd2cea92e437644d22523e18",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/EXACT_CALLER_MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight/INPUT.json",
+      "bytes": 1506,
+      "sha256": "b18e04c21d18f572fea1b1a89b04a5cd9ce0d5bc6e5a85fdedaecda6df733b09",
+      "git_blob_sha1": "c048c77a1c72e15137b8875a5eae971ba86c6d46",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/preflight/INPUT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight/ACTIVATION.json",
+      "bytes": 3319,
+      "sha256": "ed52b6e118ee136af07aa4a65e2452e739860884b7fcd60382a6ffa04390fc25",
+      "git_blob_sha1": "5b115cee527697497440188c72043b33f9a77146",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_ACTIVATION.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight/CALLER_BINDING.json",
+      "bytes": 554,
+      "sha256": "548359acc7592f2856e3465781925f2f169730b6778f5075087915cf293a8fc0",
+      "git_blob_sha1": "b6ad4baf94b4e1b314624088ee1c8a7bcfff8cc4",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/preflight/CALLER_BINDING.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight/REVIEW_CONTRACT.json",
+      "bytes": 2787,
+      "sha256": "dc74ec349875c90b16f1806394bca4f3943a13269003375760a6ad2d3fb79cd6",
+      "git_blob_sha1": "dd3562f7de355cbd51f621875cbd3c56ef187632",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/preflight/REVIEW_CONTRACT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548",
+      "git_blob_sha1": "e2dfdcb6cfba2c0131c226ff654b739686cea9bc",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2577,
+      "sha256": "5c39a8f9873f997ae901cbdb2d320fd926799fb881ce2f12ecc2aa17d4ebada8",
+      "git_blob_sha1": "41f2b90a477cd61765de18e017d104cb82671614",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/RELEASE_IDENTITY.json",
+      "bytes": 1053,
+      "sha256": "149d8b099399f3718700078aa9bf7c4ea5dbcc58ee65122f8a5ddcc503be0a95",
+      "git_blob_sha1": "9b3ed505deb51020c7a2cc16100c99c487d03ded",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/api28_binding.py",
+      "bytes": 3034,
+      "sha256": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "git_blob_sha1": "884a105e60dce4d35f5f805ba2917ef4ad92f86b",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/api28_binding.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/binding-delta-MANIFEST.json",
+      "bytes": 3450,
+      "sha256": "2f03adc31316b3e433d7a833d11403c9359b7f0e1682af193a74ec88e117f276",
+      "git_blob_sha1": "2a420195843f2dfcbd466666811c121c813f4f9d",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/collect_preflight184.py",
+      "bytes": 21573,
+      "sha256": "44bc1b2fb277886c0c1ba0137fe0c0bf0bc571c9d1df55907637d6ee7210ba89",
+      "git_blob_sha1": "a3938f87fc539f30ca2bf4ef4b1f083fe5f1ddc6",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/collect_preflight184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/consumer_owner_scope.json",
+      "bytes": 2775,
+      "sha256": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "git_blob_sha1": "49160375c67357cab663c38978fa1a4060e4fd85",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "git_blob_sha1": "fd96a1d8f865dd9f0a669ad60e8083b7b5aa038c",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "git_blob_sha1": "d0ca05c1500f9f50f4cf38de810f214ef9536a66",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/preflight184_once.py",
+      "bytes": 9194,
+      "sha256": "2a4f58067cb49b4d48dbe0aa46d1f8f77940df0962049ad2ed0ca81db54b6b32",
+      "git_blob_sha1": "fbca596794c5fdf11adbb57d4558970063b7b5ff",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "DERIVABLE_LOCAL_RETAINED",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/preflight184_once.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/publication.json",
+      "bytes": 1458,
+      "sha256": "91108fed83d68e49914eed6497d1a8acd2f74995c0de37be4ea08fc556eaefcd",
+      "git_blob_sha1": "5ae51722fd1899776fcd4c589b10ed9e8288432c",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/publication.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/publish_worker184.py",
+      "bytes": 14984,
+      "sha256": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3",
+      "git_blob_sha1": "b60d847305b9e1b820376927ba911f068cbc155b",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/publish_worker184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/reuse/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "git_blob_sha1": "b005d1da01c06452cd38a06af0beff57431a4d0a",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/reuse/collect_metadata180.py",
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "git_blob_sha1": "d5a214f4507f3ff37be7b6f4b428fc91370f45f9",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "git_blob_sha1": "6ccd1415fde12d083f9f02602b27c3f691468552",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/d_once.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/reuse/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "git_blob_sha1": "d0ca05c1500f9f50f4cf38de810f214ef9536a66",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/review/package-results.json",
+      "bytes": 17126,
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b",
+      "git_blob_sha1": "36d4968052cd13d604f3b81b18c44de050176778",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/review/package-results.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/review/results.json",
+      "bytes": 19561,
+      "sha256": "9babd58a203b06fe4015d7195164a5f6ced3617c7aa493c0f319a8e0ec62815f",
+      "git_blob_sha1": "3deadcf913dac3e9c3b86f7c00e17a1b9a3a9b98",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/PUBLICATION_REVIEW.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/review/source-results.json",
+      "bytes": 10174,
+      "sha256": "3426a37849aa4316c5d07089c8c540c71d78553ffc145155ff3900ba6a055a81",
+      "git_blob_sha1": "ad7bf7930e12421f690b8d36995e861a6a77c1bf",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/SOURCE_REVIEW_NATIVE_OBJECT_CLAUSE_V6_R1.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/run_bounded184.py",
+      "bytes": 7553,
+      "sha256": "387d324e20d9d70d573edebbc4262a311edb78a89444f2e896a7366a4b8e1ff5",
+      "git_blob_sha1": "c20d133dd1bb9bea5d366367e55724078b988eb1",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/run_bounded184.py",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/source/BASE183_MANIFEST.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "git_blob_sha1": "8e9e1570f64da84aa04fe8571d7cde598d6057ec",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/source/CLAUSE_MAPPING_R2.json",
+      "bytes": 3149,
+      "sha256": "6b25a147b2efb7e455028edd8b91ef3a1a4591c183141613b66c665c5329a694",
+      "git_blob_sha1": "9e00b73d7d021cc4d729d4f42d507ace53f3be6c",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/CLAUSE_MAPPING_R2.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/source/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "bytes": 2306,
+      "sha256": "5d12250370d237e35a771f63a14848b39a83094bcd1cd57caaa9b67c7629b58d",
+      "git_blob_sha1": "df76f75885ae8eea37328292a6f10ae09f2b53ac",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/review/native-v6/CLAUSE_MAPPING_R2_SUPPLEMENT.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 18784,
+      "sha256": "0c3aef1081eef764936505074dcc430d6bdfedf4237ec246ecb3303380c2bc12",
+      "git_blob_sha1": "786324213bfbe59bcd47ea8d79e5326cef1fce33",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b",
+      "git_blob_sha1": "6e183b0866ebee89e17f04a739963d13d61f5f50",
+      "action": "REUSE_PLANNED_EXACT_BYTES",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reference_commit": null
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport184-r1/bound-r1/caller-static/actual-bound-r1/source/INSTALL_DELTA.json",
+      "bytes": 1722,
+      "sha256": "d1106a683de769661315d956d6d0e5b4d89f28cac96310bedc57962e86b3103b",
+      "git_blob_sha1": "11a656cf2a46ff0c91cbcb8048992b34caf7a27f",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/metadata/diagnostic-v6/INSTALL_DELTA.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release183-preflight-diagnostic-v5-r1/build_release183.py",
+      "bytes": 20498,
+      "sha256": "d42362773dff9ef0c0e24d9b902b2e3a648f63302c35796d77fe771b027a01d0",
+      "git_blob_sha1": "6df88d7092e3f5b10d8a7a57d355195ff9b3d6d8",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/build_release183.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/build_release182.py",
+      "bytes": 17829,
+      "sha256": "9ed103911cc9306164d6dd0ef4acf2dab6047fcf613b45d70ffcd44a58579c2e",
+      "git_blob_sha1": "99dc7c5d933af42d96ce880ce9672f14903d9e15",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/composition/build_release182.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/build_release181.py",
+      "bytes": 18709,
+      "sha256": "bfd645a2fa78771b795d53e894e25fdde3460b5bb34fac76109ea782c448a19f",
+      "git_blob_sha1": "b14ca7d7068cba33110cd288a2b4408f27bb1f66",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/build_release181.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/test_release181.py",
+      "bytes": 24228,
+      "sha256": "973ac836e7b1c57d5c26ce27996bf589cfd32c37aba268d361e07fe68d626250",
+      "git_blob_sha1": "40f6d3821bccf7becd78a9dbdaee6d568e3d8cc4",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/test_release181.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "bytes": 18888,
+      "sha256": "a8b905bfb2cb1db9bd4fdf6dfbf1bf6c34fbe7cf7896a0cc37d6d188bae79fd9",
+      "git_blob_sha1": "fc940ad4e88a963ed9608e0ed9ed02c895412011",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_ft2026_8_unadopted_preflight_v6.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "bytes": 17163,
+      "sha256": "ba984e19f1b96b51c2b1affaaff5d9293a1ae985cfe696bac1ce75384bdf9b98",
+      "git_blob_sha1": "806151a974de55decd3e2297b833c179ad9846f7",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_native_pages_diagnostic_v6.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "bytes": 23149,
+      "sha256": "f34b994f0197cf5db3feeeb3432cc5b5bbd90ab91e8d5113c183ab2a83affe3a",
+      "git_blob_sha1": "f3bf575cd4b3e89613a672d212549103ac12b417",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/runtime/qf_d_project_readonly_diagnostic_v6.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "bytes": 6389,
+      "sha256": "eb3fc2b39517f036869ca8551917c79f1e1c2a09b7333f2807504ceedbb05120",
+      "git_blob_sha1": "1c46dadeb56b53e4f2de602f4cc9cd7cffa78d87",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v6.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "deterministic-grant-intake-20261011/cloud-d-native-object-clause-v6-r1/MANIFEST.json",
+      "bytes": 56020,
+      "sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+      "git_blob_sha1": "4f8fd9885677227de9af68aa110190541617b295",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/SOURCE_MANIFEST.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/MANIFEST.json",
+      "bytes": 12624,
+      "sha256": "7de9042e7f136d4abc418094f243f7985899018c7433275d6789b2695d169e48",
+      "git_blob_sha1": "49eae8f7edaa07f90dcadcd022608085958c1fe4",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/MANIFEST.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "bytes": 1151,
+      "sha256": "04806b74b28ffeaa910fc8bb11bfc66367cb7fead9345bcf917cf1efd2d10b7c",
+      "git_blob_sha1": "e1d0ca3e7c3dd42756c51cc7bdb3d077dc5ba33c",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/collect_preflight183.py",
+      "bytes": 21573,
+      "sha256": "54b0ca04a62e061ef4d32792263e807578fd28c54f347119e813a454d1de2281",
+      "git_blob_sha1": "846f1a932035f66ff045344816f486da42fd0a5a",
+      "action": "REUSE_COMMITTED_REPO",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/collect_preflight183.py",
+      "reference_commit": "b5e2f61e567997eb7e9a1138e3324653d31c5e8b"
+    },
+    {
+      "local_relative": "windows-adoption-independent-review/claimed-preflight183-v5-r1/outer-launch-nonblocking-review-r1/REVIEW.json",
+      "bytes": 3990,
+      "sha256": "1f9b5388e8fd40f499f52bb458f7e1447a408e157673761b102fe7feaa049316",
+      "git_blob_sha1": "d635a1841a8e75864d6bc05e6eba12103e51d74b",
+      "action": "SUGGEST_ADD_NONSECRET_TEXT",
+      "tier": "CORE",
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/OUTER_NO_BLOCK_REVIEW_ORIGINAL.json",
+      "reference_commit": null
+    }
+  ],
+  "saved": [
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/build_release184.py",
+      "bytes": 20299,
+      "sha256": "87c6ed432693830e36c8fcd110694bd86b52f4c94d0fe94335ef29032a3a478d"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_STAMP.json",
+      "bytes": 57,
+      "sha256": "4c68b2a7358d4498e5d7879f0aa2415c522ba3eb822d305b6887e9c278d3365d"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/BUILD_IDENTITY.json",
+      "bytes": 2070,
+      "sha256": "0e68217add115756dc52d11655f4aae66581408888cdf4357852049271b73548"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/CLOSURE_INPUTS.json",
+      "bytes": 3577,
+      "sha256": "6a27d6f8de7647b62e92131a5514b1cca59f6c9ae8ebd3ca3b8fa920290c9142"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "bytes": 3493,
+      "sha256": "4476c16a956ddf68b291cd319b4f566ae27de05ae83ac96a36d75997a05a277b"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FROM_183.patch",
+      "bytes": 8388,
+      "sha256": "729f900dcd5494e668c61b6331c186975debaa5ec3c578843b37d3e9c55359ce"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/FREEZE.json",
+      "bytes": 4866,
+      "sha256": "31b4c1b1b214f3f662aecaa10a9e2cc3e9ff28e71421a3f56830a527e3ec64e4"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/RETURN_TO_MAIN.json",
+      "bytes": 7263,
+      "sha256": "48a128a505c5870551bc75218616a6c759792302f9059300430ccd76253b7fc4"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/SELFTEST.json",
+      "bytes": 3525,
+      "sha256": "397fed86f3686ccd34366d9cd35908c2e1e57c90bebbcfc5f4cfd951286f9f40"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/prepare_components184.py",
+      "bytes": 11046,
+      "sha256": "496b69d6345b1cdb4f5a75aabe9e5a9372ae10afc532a62c8af1d9ad75b06c59"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/prepare_transport184.py",
+      "bytes": 18600,
+      "sha256": "a120bf92cb8f2ceb06dd9d4229ec3f0576cee78d115a30853e5b8ce7d46a729c"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/outer_launch184.py",
+      "bytes": 2775,
+      "sha256": "a2dcf1363a8726b0dc17c20acaebc06d1bff39102ebeeec0930020e58cd50e28"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/PUBLICATION_REQUEST.json",
+      "bytes": 2030,
+      "sha256": "b835e5615f319e3cd40604e4a651acfb9eace1505beae7b32711e2a30bff0ad6"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/BOUND_HANDOFF.txt",
+      "bytes": 4039,
+      "sha256": "834332bf95b1fe6218e350e5d9f248e56b002e031800f0668ce217e0ac7cb9a2"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/test-attempt-3/RESULTS.json",
+      "bytes": 1099,
+      "sha256": "527f9c8006208db97efdafc5fb872bb0df1dce61406f0b3bc83703305bce66d3"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/materializer-test-attempt-1/RESULTS.json",
+      "bytes": 750,
+      "sha256": "2b92899a4437b115059581d9b41500deda8da3737effa9feb4032ecb44e67da8"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/publish_worker184.py",
+      "bytes": 13794,
+      "sha256": "eba2da10931b77429e2e3b8dbcd0c457cb384dac2b799eb8ccb334fa57405cd5"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/preflight184_once.py",
+      "bytes": 9132,
+      "sha256": "0eb20333f3a3b7e4605cbe97ae6ec8db490d0199f2b807e4fdc437338fe89e76"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/collect_preflight184.py",
+      "bytes": 21573,
+      "sha256": "44bc1b2fb277886c0c1ba0137fe0c0bf0bc571c9d1df55907637d6ee7210ba89"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/run_publication184.py",
+      "bytes": 7423,
+      "sha256": "5546932d52f427455d4e98d4427a45ef059ea4828342064cb0b8607abeeb7af2"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/run_bounded184.py",
+      "bytes": 7553,
+      "sha256": "387d324e20d9d70d573edebbc4262a311edb78a89444f2e896a7366a4b8e1ff5"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/templates/bind_actual_input184.py",
+      "bytes": 5216,
+      "sha256": "aab1097da24836dda55f002a7f73a7a90f43e039669adee011a42f61853a78f8"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/MANIFEST.json",
+      "bytes": 12096,
+      "sha256": "576b426e44dbfcc6e9455d304a87c6157fedc44c37241e0cd05b94ec947aca71"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/PUBLICATION_SUBSET_MANIFEST.json",
+      "bytes": 4138,
+      "sha256": "70d5842d8f54855223f93a3e1ef83bbbc23c3f2f698bfb8b7edc70b65c224fb4"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/CALLER_STATIC_MANIFEST.json",
+      "bytes": 6281,
+      "sha256": "2e2f6fdc915044ff6816100566b959f1abe8c3a871d744941f8ba966fb0eb832"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/REVIEW_EXTENSION_CONTRACT.json",
+      "bytes": 753,
+      "sha256": "f68d9f7dcb2591b37281df6846e19cf7d9d181fbba058e50823df97acf35afa4"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/MAIN_FLOW.json",
+      "bytes": 4135,
+      "sha256": "5e9dc4ad8891461724203d868c888e185d6321d85228fd7f2e84d61f8232bd91"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/publish_worker184.py",
+      "bytes": 14984,
+      "sha256": "bbffa2cde80dcbd90fdd8b671760cf4cb69d5a905f1d4bbb9f5684d2803985c3"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/review/package-results.json",
+      "bytes": 17126,
+      "sha256": "6fd3e44e2efca1520d4269fa128a4fb7efabaf3c846e9f6d71d1b0a6fdf93d5b"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/publication/orchestration/run_publication184.py",
+      "bytes": 7547,
+      "sha256": "31176ffe72fb806a32030d3ea0d704210c7cce0c8be4c23fa9f063a40c6b978c"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/SOURCE_APPLICABILITY_REVIEW.json",
+      "bytes": 10270,
+      "sha256": "2c3038faa8182c20faca4a9b5c17394b7db2657120c297e6ec83bb56d8ae3f26"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/PUBLICATION_REVIEW.json",
+      "bytes": 19561,
+      "sha256": "9babd58a203b06fe4015d7195164a5f6ced3617c7aa493c0f319a8e0ec62815f"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/CHECKS.json",
+      "bytes": 20593,
+      "sha256": "7fab9e01bfa87032a02c180e3404faff8a00f9af69ce7143c33495f63313c8fd"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/publication-review-r1/ACTUAL_COMPOSITE_GATE.json",
+      "bytes": 311,
+      "sha256": "de6f0f773d70be5e544cebfc8d0d2bb4afd26f901949bb7399b9de4b0d27fa8d"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/publication.json",
+      "bytes": 1458,
+      "sha256": "91108fed83d68e49914eed6497d1a8acd2f74995c0de37be4ea08fc556eaefcd"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/STAGE_RECEIPT.json",
+      "bytes": 3692,
+      "sha256": "a3a42258ed1ee0fc2aadb94e1b6101107559cda0d0bd827fd7fd08bc586b38a1"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/orchestration/runlogs/publication-1/LAUNCH_INTENT.json",
+      "bytes": 566,
+      "sha256": "f6649edae7b354ff413565be738282d7754b0fbc1123c16f894012c06677e39f"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/actual-publication-r1/orchestration/runlogs/publication-1/RETURN.json",
+      "bytes": 656,
+      "sha256": "7c660e5cb54c5550f9da41a07cd85514244177387afdbbe62fdcf692b5cb3b5e"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_LAUNCH_INTENT.json",
+      "bytes": 951,
+      "sha256": "b7c173e58f33161e7bafa8dfb962359fa7ea4c9a6d9b36cf0f9722ce4bfa8968"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_LAUNCH_RETURN.json",
+      "bytes": 385,
+      "sha256": "70f311735072c509eabbcc8f7d1e3a859a62881f004d341c321eb2b174301e92"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_FRESH_GATE.json",
+      "bytes": 3234,
+      "sha256": "cbc6bce8f7d4ba1d271ffbe79400616f95a4c1f39ed8bd091a4cab062d9c3f04"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/MAIN_PUBLICATION_READBACK.json",
+      "bytes": 10094,
+      "sha256": "e05ef57917af53d528a824a83dcef71f573bbf05cf5cfbc554480914abe6138f"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_ACTIVATION.json",
+      "bytes": 3319,
+      "sha256": "ed52b6e118ee136af07aa4a65e2452e739860884b7fcd60382a6ffa04390fc25"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_CALLER_BIND_REQUEST_R2.json",
+      "bytes": 1830,
+      "sha256": "439980d4341a49c38e3ba9a83842914c69b166b6affa9be6785b10e20c9369bb"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual/ACTUAL_CALLER_STAGE_RETURN.json",
+      "bytes": 6210,
+      "sha256": "9bbe858d79b48d120b31d6c3fefe7efcf69b5ba0ddc6d36a3c80be773d9d8bc7"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/EXACT_CALLER_MANIFEST.json",
+      "bytes": 8020,
+      "sha256": "64d3187a00ef8f8ac8e81cac07be99a2cc67ac63f475a3a4bb94259b896ac5eb"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/preflight/INPUT.json",
+      "bytes": 1506,
+      "sha256": "b18e04c21d18f572fea1b1a89b04a5cd9ce0d5bc6e5a85fdedaecda6df733b09"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/preflight/CALLER_BINDING.json",
+      "bytes": 554,
+      "sha256": "548359acc7592f2856e3465781925f2f169730b6778f5075087915cf293a8fc0"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/actual-caller-r2/preflight/REVIEW_CONTRACT.json",
+      "bytes": 2787,
+      "sha256": "dc74ec349875c90b16f1806394bca4f3943a13269003375760a6ad2d3fb79cd6"
+    },
+    {
+      "path": "candidates/g1g2/worker184-native-clause-v6/publication184/independent/OUTER_NO_BLOCK_REVIEW_ORIGINAL.json",
+      "bytes": 3990,
+      "sha256": "1f9b5388e8fd40f499f52bb458f7e1447a408e157673761b102fe7feaa049316"
+    }
+  ],
+  "private_result_exported": false,
+  "zip_exported": false
+}

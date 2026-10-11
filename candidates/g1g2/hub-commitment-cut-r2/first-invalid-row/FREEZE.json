@@ -1,0 +1,33 @@
+{
+  "scope": "ONE_FIXED_READONLY_JSONL_PROBE_AND_SYNTHETIC_TESTS",
+  "members": [
+    {
+      "path": "diagnose_canonical_json.py",
+      "size_bytes": 14922,
+      "sha256": "2f88761c492be1e9e5f416c0e8f014c29269b7667b06dc5037567d127dc71522"
+    },
+    {
+      "path": "test_diagnose_canonical_json.py",
+      "size_bytes": 8502,
+      "sha256": "8da7b938f4d300407de29c3fab399bd3fcc5f986f215b930ce3a33769afb526f"
+    },
+    {
+      "path": "TEST_RESULTS.json",
+      "size_bytes": 1838,
+      "sha256": "ddb70cfcf708012c3954557208703f366d8113cc83c26b1a0915e7a253287ca1"
+    },
+    {
+      "path": "TEST_RESULTS.log",
+      "size_bytes": 1322,
+      "sha256": "02ac731874b9df4ba0ce4e06b7f68346e1acf1d96b8557c710820556b13d9bea"
+    },
+    {
+      "path": "MAIN_ENTRYPOINTS.json",
+      "size_bytes": 5781,
+      "sha256": "b61d9036ae7ee52c513804cc8b0293cf0679dfe7f39ea45bcb2802ee1bfb31dd"
+    }
+  ],
+  "actual_Linux_or_ledger_run": false,
+  "Provider_called": false,
+  "production_write": false
+}

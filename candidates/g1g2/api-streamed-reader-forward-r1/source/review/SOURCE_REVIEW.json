@@ -1,0 +1,197 @@
+{
+  "schema": "independent_API_streamed_reader_forward_source_review_r1",
+  "verdict": "LIMITED_SOURCE_GO_FOR_API_STREAMED_READER_FORWARD",
+  "must_fix": [],
+  "sources": [
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/AUTHOR_RESULTS.json",
+      "size_bytes": 2987,
+      "sha256": "4883f4f97384c5fc187a0b37c3a4761097f1f5b63aaf63eeca7214db9d70f433"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/build.py",
+      "size_bytes": 5191,
+      "sha256": "4579ff1fc46902878b7bf972ef8826ab24eeed6de12dd31cc3201867abc9fb84"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/assembly/ADOPTION_CUT.json",
+      "size_bytes": 3296,
+      "sha256": "f093ee1a00206f2f1ac921d3414d8733b367d619c879222d2bb9457833b65af6"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/assembly/profile.json",
+      "size_bytes": 21941,
+      "sha256": "c74412e10480f7a5a2df197ef79f4c9cdc316156cc8d37ae00858c4d10770ae2"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/assembly/SOURCE_COPY_PLAN.json",
+      "size_bytes": 49928,
+      "sha256": "95d1531b5a16f5f5911e47402f569f7dbc49a1584ecec084d11649251ff27fcf"
+    },
+    {
+      "path": "verification/test_api_streamed_reader_forward_r1.py",
+      "size_bytes": 9213,
+      "sha256": "4c920a5f5fa1cd0f6a8f366077f10defc915b1e20b4d723398c38fa35e757170"
+    },
+    {
+      "path": "verification/api_streamed_reader_forward_r1.unittest.txt",
+      "size_bytes": 1064,
+      "sha256": "c3c3bbb26c41ab3f05f77c98028c00271e6ab7a7933736db909c3ba4cab4d141"
+    },
+    {
+      "path": "candidate/api/main.py",
+      "size_bytes": 231917,
+      "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/assembly/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/research_run_profile.py",
+      "size_bytes": 12140,
+      "sha256": "3b9711c5483493811f3682f60e4b385456188aaf21ba1749461d3bd2eacf0391"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/assembly/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_preengine_snapshot.py",
+      "size_bytes": 14390,
+      "sha256": "9a7e19df2efd2f90b68a9c775c9bcd017489875c9eadcf0375546d34af3aab56"
+    },
+    {
+      "path": "metadata/d-api-streamed-reader-forward-r1/assembly/11_packages/research_supply/run-source-12fc743f944fc2a3fe9404a9d27a371d237897de3f6b0ac0587e5c694248d46a/runtime/deterministic_snapshot_query.py",
+      "size_bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5"
+    }
+  ],
+  "independent_results": {
+    "checks": [
+      {
+        "name": "reader_exact_five_canonical_filename_substitutions",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "query_prior_qualified_bytes",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "only_two_control_pins_and_same84_graph",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "all84_size_SHA_blob_paths_and82reuse",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "profile_copyplan_headers_bound",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "actual_API_unchanged5c_pin",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "actual_both_API_function_extracts_and_AST_pins",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "original_loader_actual_verify84_bodies_deps_caps",
+        "passed": true,
+        "kind": "actual_pure_loader_function"
+      },
+      {
+        "name": "old_primary_rejected",
+        "passed": true,
+        "kind": "actual_pure_loader_function"
+      },
+      {
+        "name": "wrong_query_source_pin_rejected",
+        "passed": true,
+        "kind": "actual_pure_loader_function"
+      },
+      {
+        "name": "candidate_assembly_equal_deterministic_preengine_snapshot.py",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      },
+      {
+        "name": "candidate_assembly_equal_deterministic_snapshot_query.py",
+        "passed": true,
+        "kind": "static_AST_or_identity"
+      }
+    ],
+    "passed": 12,
+    "failures": 0,
+    "errors": 0,
+    "pure_loader_functions": 3,
+    "application_imports": 0,
+    "actual_children": 0,
+    "actual_DB": 0,
+    "network": 0,
+    "Provider": 0,
+    "production": 0,
+    "author8_not_repeated": true
+  },
+  "reused_prior_review": {
+    "path": "metadata/D-Hub-commitment-cut-readonly-r2/SOURCE_REVIEW.json",
+    "sha256": "e40a46975c1bf8b90533a2d771009fb445c130babfac4efd174774e660f359d8",
+    "scope": "Exact reader/query/SQL/seccomp/fold algorithm and terminal clock; only canonical query helper filename changes."
+  },
+  "findings": [
+    {
+      "id": "CONSUMER_INTERFACE",
+      "detail": "Actual unchanged API main deterministic_preengine_check2520 and canonical_d_task_inventory2618 import canonical task_snapshot/node_snapshot. Streamed snapshot returns same latest task_id dict; legacy first then canonical last-wins. RoutedFailure subclasses ValueError and both exact API handlers deny. Actual canonical import is now backed by pinned streamed reader, no diagnostic import overlay or main edit required."
+    },
+    {
+      "id": "LIMITED_GUARDS",
+      "detail": "Prior complete EOF128MiB/65536 rows/262144 rowbytes/16MiB currentstate/2s per-ledger final identity+clock remain exact. Shared original projection lock, bounded original readonly SQL/seccomp child, outbox pendingFalse check and helper first/last pins preserved. Both original API claim shared lock and double-read node/task, generation/credential/freshness and grant fences remain unchanged. Malformed/partial/unprojected/overbounds stay refusal, never empty-zero."
+    },
+    {
+      "id": "ROLE_GRAPH",
+      "detail": "New31/24/29 same84 graph has two control pin changes and82 byte reuse; copy-plan/profile/directory and all member size/SHA/blob agree. Actual original loader verifies every source/dependency/cap, rejects old primary and wrong helper pin. Original loader/bootstrap/issuer and sandbox0ce4 bytes unchanged. New graph supplies no scope signature/ticket/deployment authority."
+    }
+  ],
+  "adoption_required_not_source_blocker": [
+    "Main must bind actual current API source and fresh preimages/launcher/owner/scope/profile identity through original production transaction/recovery; this artifact gives no apply command or native operational review.",
+    "Future scope must bind new consumer_load_profile and both source_pins; issuer/control publication and observer/owner/source-root/launcher refs must all adopt the exact new directory where applicable. Preserve old accepted scopes/tickets, do not combine old signed primary/new profile or claim cache reload.",
+    "FULL2/REUSE82 requires exact Main retained-base bytes verification; actual installed new graph/fresh process remains unobserved."
+  ],
+  "limits": {
+    "source_only": true,
+    "actual_API_execution": false,
+    "Hub": false,
+    "Windows": false,
+    "signing_grant_Registry": false,
+    "fullD": false,
+    "full_external_P": false,
+    "global_index_or_writer_fence": false,
+    "deployment": false,
+    "latest_states_not_all_input_history": true,
+    "actual_Main57MB_read_success_unproven": true,
+    "existing_command_capture_not_memory_hard_bound": true
+  },
+  "author_evidence_only": {
+    "author8PASS": {
+      "path": "verification/api_streamed_reader_forward_r1.unittest.txt",
+      "size_bytes": 1064,
+      "sha256": "c3c3bbb26c41ab3f05f77c98028c00271e6ab7a7933736db909c3ba4cab4d141"
+    },
+    "scope": "Exact API/loader; actual local scratch57MiB/SQL/seccomp; runtime/business/inert-grant are declared fixtures, no actualAPI/Hub/Windows/signature. Not reviewer rerun."
+  },
+  "activity": {
+    "requested_reviewer": "gpt-6.1-sol/high",
+    "actual_backend_verified": false,
+    "model": "NOT_ZERO",
+    "usage_fee": "UNKNOWN",
+    "program_network": 0,
+    "Provider": 0,
+    "children": 0,
+    "DB": 0,
+    "production": 0,
+    "source_writes": 0,
+    "only_actual_pure_loader_and_AST_hash_execution": true
+  },
+  "preserved_first_fixture_failure": "Initial reviewer extraction omitted canonical LF: ast.get_source_segment lacks final LF but author extracts include LF. Size6289/8060 vs6290/8061; actual fullAPI SHA and bothAST matched. Forward correction only appends LF for exact extract hash. This was fixture assertion failure, not source CE."
+}
