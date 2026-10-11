@@ -1,0 +1,1359 @@
+{
+  "schema": "qf_observer_cli_actual_adoption_receipt_v1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "observed_utc": "2026-10-11T08:44:00.613Z",
+  "business_timezone": "Asia/Shanghai",
+  "source": {
+    "commit": "30387aaf6f221f10d8ac99450a3570d63b180829",
+    "path": "evidence/cloud-observer-cron-minimal-r1-20261011/ORIGINAL_TEXT_FILES.json",
+    "carrier_sha256": "e92d24fa910e8fa5cb6c765308394054b98359db5b17fe60ba464bdf64cbdb97",
+    "manifest_sha256": "2c93555133e89c0df808dd6ca14aa005650e1bad0b200effba45959d024ec63a"
+  },
+  "attempt": "main-20261011t0832z",
+  "native_result": {
+    "api_service_actions": [],
+    "cron": {
+      "bytes": 1192,
+      "ctime": 1791707534506825000,
+      "dev": 64771,
+      "gid": 0,
+      "ino": 796967,
+      "mode": 420,
+      "mtime": 1791707534500824800,
+      "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+      "uid": 0
+    },
+    "grant": false,
+    "natural_cycle_qualified": false,
+    "reload_ack": [
+      {
+        "message_sha256": "5277388fb9936f109be276232061bd9be3c36664d05d1b6b562b5ea0d85480b4",
+        "pid": "6969",
+        "timestamp_usec": "1791707581906945"
+      }
+    ],
+    "status": "OBSERVER_CLI_CRON_RELOAD_VERIFIED_NATURAL_CYCLE_PENDING",
+    "utc": "2026-10-11T08:33:03.362950+00:00"
+  },
+  "preflight": {
+    "utc": "2026-10-11T08:32:11.029355+00:00",
+    "files": [
+      {
+        "path": "deployer-support.py",
+        "bytes": 56117,
+        "sha256": "0b1134a4b055086fd50084ff87575f1d45d25bb42028b3eecdfc294b1b039d1d",
+        "mode": "0o600",
+        "uid": 0
+      },
+      {
+        "path": "deploy_RUN_observer_cli_r1.py",
+        "bytes": 7350,
+        "sha256": "948af075c7ccfe0d110f15f0804a208e46fb507eab0c469e3709aea9c49d6bf3",
+        "mode": "0o600",
+        "uid": 0
+      },
+      {
+        "path": "consumer_owner_scope.json",
+        "bytes": 2917,
+        "sha256": "cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378",
+        "mode": "0o600",
+        "uid": 0
+      },
+      {
+        "path": "observer_candidate_bridge.py",
+        "bytes": 261294,
+        "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8",
+        "mode": "0o644",
+        "uid": 0
+      },
+      {
+        "path": "quant-fabric-research-observer",
+        "bytes": 1192,
+        "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+        "mode": "0o600",
+        "uid": 0
+      },
+      {
+        "path": "preimage-observer-cron",
+        "bytes": 999,
+        "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+        "mode": "0o600",
+        "uid": 0
+      }
+    ],
+    "cron": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+    "log": {
+      "path": "/opt/quant-fabric/05_logs/cron/research_observer.log",
+      "size": 16975782,
+      "dev": 64771,
+      "ino": 921130
+    },
+    "writes": 0
+  },
+  "post_units": {
+    "cloud-hub-api.service": {
+      "Id": "cloud-hub-api.service",
+      "ActiveState": "active",
+      "SubState": "running",
+      "MainPID": "606602",
+      "NRestarts": "0",
+      "InvocationID": "8ab8d5b93dbd47c5832408f47d33e05d",
+      "ExecMainStartTimestampMonotonic": "349534574077",
+      "Result": "success",
+      "binding": {
+        "--profile": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json",
+        "--profile-sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2",
+        "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+        "--owner-scope-sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+        "--entry": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+        "--entry-sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"
+      }
+    },
+    "cloud-hub-api-tls.service": {
+      "Id": "cloud-hub-api-tls.service",
+      "ActiveState": "active",
+      "SubState": "running",
+      "MainPID": "606603",
+      "NRestarts": "0",
+      "InvocationID": "069f2790037240239ff880de9a8ac239",
+      "ExecMainStartTimestampMonotonic": "349534577259",
+      "Result": "success",
+      "binding": {
+        "--profile": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json",
+        "--profile-sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2",
+        "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+        "--owner-scope-sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+        "--entry": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn",
+        "--entry-sha256": "27e58982f23346c854871e44fb55603fea8ba60d17db3ca8fc195a96850766b2"
+      }
+    },
+    "quant-fabric-self-operating-daemon.service": {
+      "Id": "quant-fabric-self-operating-daemon.service",
+      "ActiveState": "active",
+      "SubState": "running",
+      "MainPID": "6959",
+      "NRestarts": "0",
+      "InvocationID": "a1ed156b58c4497c8bb32b3baf8783d4",
+      "ExecMainStartTimestampMonotonic": "1326523352",
+      "Result": "success",
+      "binding": {
+        "--scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+        "--scope-sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+        "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+        "--owner-scope-sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+        "--entry": "/opt/quant-fabric/10_scripts/self_operating_daemon.py"
+      }
+    },
+    "crond.service": {
+      "Id": "crond.service",
+      "ActiveState": "active",
+      "SubState": "running",
+      "MainPID": "6969",
+      "NRestarts": "0",
+      "InvocationID": "abf5440fd80a4477a70b2977995aff7e",
+      "ExecMainStartTimestampMonotonic": "1327112524",
+      "Result": "success",
+      "binding": null
+    }
+  },
+  "worker": {
+    "worker_version": "1.1.23.180",
+    "package_hash": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+    "source_hash": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a",
+    "manifest_identity_hash": "97cfb8166d688a8e6f9a9360214262d91866b723f5e099d4e5268f6291265963",
+    "worker_generation": "d411d99af72a4de9a7420baad99bfc56",
+    "manifest_bytes_sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085",
+    "timestamp": "2026-10-11T08:33:47.083255+00:00",
+    "runtime_pid": 13800,
+    "canonical_authoritative": true,
+    "current_task": "",
+    "current_claim_id": ""
+  },
+  "native_custody": {
+    "hub": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/deployment-main-20261011t0832z",
+    "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-observer-cron-minimal-r1/actual-main-20261011t0832z",
+    "members": [
+      {
+        "path": "result.json",
+        "bytes": 660,
+        "sha256": "3dc2fcf52fc3392b708997b9171f3179655f2f17cda197f0e5f1e5815ececbd4"
+      },
+      {
+        "path": "step-001.json",
+        "bytes": 329,
+        "sha256": "70ea9c17086ae325574afc2e934dc16d58429d31423c385950d7ee316ff4dce9"
+      },
+      {
+        "path": "step-002.json",
+        "bytes": 329,
+        "sha256": "76e0ca451ccfabb85dd8aa836930240d8649237ead513247e41eca2d0c563c4c"
+      },
+      {
+        "path": "step-003.json",
+        "bytes": 329,
+        "sha256": "63a9eeb5ab619737fc64d73d98b085d07dce1850bcd431940b9b948e1c9106fe"
+      },
+      {
+        "path": "step-004.json",
+        "bytes": 329,
+        "sha256": "66c941968dbaf1c6e650134e6f99482b7e839a539bbb731d3a6a21e80b6f846f"
+      },
+      {
+        "path": "step-005.json",
+        "bytes": 376,
+        "sha256": "d2db8970fb0d39f89e7327ca8c4fec4a67ef3022d49ee928028c373b138306d8"
+      },
+      {
+        "path": "step-006.json",
+        "bytes": 765,
+        "sha256": "a581ebb6a5e60821a5ae77579da17ee5e480e20c2c02f0206fc04f576a6a3d6e"
+      },
+      {
+        "path": "step-007.json",
+        "bytes": 405,
+        "sha256": "fdc6949c719746be0eb473bf8413468518c32b5c6f7e72f8b38387e4fa028e31"
+      },
+      {
+        "path": "step-008.json",
+        "bytes": 329,
+        "sha256": "566470f7ad2b7b19300d8b40f9d3ad25497e8a2feb3cff5c5e5fe6e9968ccc06"
+      },
+      {
+        "path": "step-009.json",
+        "bytes": 329,
+        "sha256": "3d34713e65474961d39f6b793fc1657807d87bae05cfc3adae04e4ea289789f5"
+      },
+      {
+        "path": "step-010.json",
+        "bytes": 329,
+        "sha256": "8dc83524be7f7a8e6d73447ea34b80bf10fb295996f33dfc0778770e69200dff"
+      },
+      {
+        "path": "step-011.json",
+        "bytes": 329,
+        "sha256": "76f37d4fd1328f7c87cb72618861ad7a8c3b0ad4ca15cd13926b4bb462bf91e5"
+      },
+      {
+        "path": "step-012.json",
+        "bytes": 331,
+        "sha256": "fe1d0a486190b3b6f22272d4f14e9a8f75ad651859bc06d82b62010ffa85de81"
+      },
+      {
+        "path": "step-013.json",
+        "bytes": 329,
+        "sha256": "93402d33bbdecc9cd3975ebff2ec5591c4d20ad630591087d7a390ff6c7d0fb5"
+      },
+      {
+        "path": "step-014.json",
+        "bytes": 329,
+        "sha256": "be0d0a472d23ec0b7e4a607373a8ee49f26fed5b5a0569386c477fc70356f134"
+      },
+      {
+        "path": "step-015.json",
+        "bytes": 329,
+        "sha256": "067a467e854d2b450e8d9bd0421e382cf8e3652b7f394f31dd9cd32c9d05bddb"
+      },
+      {
+        "path": "step-016.json",
+        "bytes": 329,
+        "sha256": "8b9bc6b2c76ae88c47adecc221ee5bdab60862451d26db4c9a1dcba95128ba4e"
+      },
+      {
+        "path": "step-017.json",
+        "bytes": 331,
+        "sha256": "7fe5461863ed17f5a03fdd460ed1797396f2788683aef215c8c7c86c66774d31"
+      },
+      {
+        "path": "step-018.json",
+        "bytes": 329,
+        "sha256": "6b86afa5a02487d2a9e57d0edea69bd75e418c39245b1c350b9d46d04bc5017f"
+      },
+      {
+        "path": "step-019.json",
+        "bytes": 329,
+        "sha256": "578b34061bfd366703290349f6834788e2310fe0bb20494b992ff0badb7bac76"
+      },
+      {
+        "path": "step-020.json",
+        "bytes": 329,
+        "sha256": "7f03a3a796c92970a22ff3f4fabdd122fa381eea81b229e71b77ef5710619126"
+      },
+      {
+        "path": "step-021.json",
+        "bytes": 329,
+        "sha256": "fc1cbddc3e7a76b700f1c77eb0fa5a44ffa6548a0337e356e154f06b4e66faec"
+      },
+      {
+        "path": "step-022.json",
+        "bytes": 331,
+        "sha256": "beab15424ed1d3b8e0313f1a4f857d1ded123016c0cb98f625a545a29e3ab724"
+      },
+      {
+        "path": "step-023.json",
+        "bytes": 329,
+        "sha256": "7baf22003cd6068925a08712f5f203cd848cd881cda3e5ad955b31a973c7c1d7"
+      },
+      {
+        "path": "step-024.json",
+        "bytes": 329,
+        "sha256": "9dc8663b6dfb206cf45cc4f20ea426fa28930bdfc2eb33a3de72217ed14ff253"
+      },
+      {
+        "path": "step-025.json",
+        "bytes": 329,
+        "sha256": "79f189c5514d11ebf9f42d5da008afcef068d2c3f1bf5cadb5fc84125f7e7903"
+      },
+      {
+        "path": "step-026.json",
+        "bytes": 329,
+        "sha256": "8c9a24037a212235c2ea2ac8fc5568f465f71f703b17d777234f739d774f0a87"
+      },
+      {
+        "path": "step-027.json",
+        "bytes": 331,
+        "sha256": "f58e95786811d905b0da4a5da56798e28549c3493f839380d4b2de31db42b308"
+      },
+      {
+        "path": "step-028.json",
+        "bytes": 329,
+        "sha256": "1ef593111709b9b09ab34a52e43822b7c20cd97e9f3410eee97c95ac96e66d70"
+      },
+      {
+        "path": "step-029.json",
+        "bytes": 329,
+        "sha256": "70baa71f403f027427d5b92bc1d358dfafb1ebc1d61d48f7e5441e2852b21dd7"
+      },
+      {
+        "path": "step-030.json",
+        "bytes": 329,
+        "sha256": "06d6d76df5f446e8df47fc38198cb5b5331374bc06f996a2a0c91980a6547ba2"
+      },
+      {
+        "path": "step-031.json",
+        "bytes": 329,
+        "sha256": "ef642f4f38ef3d54e2c98654fec4e0b871bf1cb88ea3b1b8760cabdb76a03bea"
+      },
+      {
+        "path": "step-032.json",
+        "bytes": 331,
+        "sha256": "57e0d6a82676733c9f0608cefaea64de1656f5b6b8c90b5280871689f3d3dab9"
+      },
+      {
+        "path": "step-033.json",
+        "bytes": 329,
+        "sha256": "5f6ed89fc9bbb14d2de093063f045e7c49811b27f609240330f16b4f528b0afb"
+      },
+      {
+        "path": "step-034.json",
+        "bytes": 329,
+        "sha256": "aed9f8f4cb1ac51ba906254ee36b9efb35c01ce77cb45be54b2840e455f017bf"
+      },
+      {
+        "path": "step-035.json",
+        "bytes": 329,
+        "sha256": "5fb1ce4725e905545641ff66c422c0813881916b607aa494b765a90961ede1a7"
+      },
+      {
+        "path": "step-036.json",
+        "bytes": 329,
+        "sha256": "7ea32de196700a01f8eb806bacd5de186478a131e8c8e76585314d556a24928c"
+      },
+      {
+        "path": "step-037.json",
+        "bytes": 331,
+        "sha256": "caf5e16db8e24505a6b4e26e29328555533b0fb326b8d7fa8902d8b9e49da32e"
+      },
+      {
+        "path": "step-038.json",
+        "bytes": 329,
+        "sha256": "d02d58c0e0db6427566a12af4379351a242446bd186d14cdffa9aa8bcc6ee5f8"
+      },
+      {
+        "path": "step-039.json",
+        "bytes": 329,
+        "sha256": "f71654ac4187330b6a8b9b5856b7d1415df9e402182cab2b9dc64e5306cc034d"
+      },
+      {
+        "path": "step-040.json",
+        "bytes": 329,
+        "sha256": "77f537a114154720d0ec50b1b47ff5574549639095745f4d61177493027dc324"
+      },
+      {
+        "path": "step-041.json",
+        "bytes": 329,
+        "sha256": "9d3ee5d0cd149bb399740d76dc66cc8b060d4c54a283cf0da3ccc1a3249e6e21"
+      },
+      {
+        "path": "step-042.json",
+        "bytes": 331,
+        "sha256": "8c50897c4428dad9074488544f69c1edebffba18b8942f717d38bfb7c2b132c0"
+      },
+      {
+        "path": "step-043.json",
+        "bytes": 329,
+        "sha256": "97df653addced57b523682198cd5466dfda42e5de20bcdcec3dd73a9b7f3a541"
+      },
+      {
+        "path": "step-044.json",
+        "bytes": 329,
+        "sha256": "bc77d732b2d0cc7578d7f679b547345dc95c83044b38e0d94ce915fba406207b"
+      },
+      {
+        "path": "step-045.json",
+        "bytes": 329,
+        "sha256": "ef5f32dd6f59c3e59a8e4c775ec0d6254a4548d99a97fdd725cf3d4c048363bb"
+      },
+      {
+        "path": "step-046.json",
+        "bytes": 329,
+        "sha256": "77a661152a69eb9c0eb5a8e11da708acb4785629b0241f00d711d6c04bbf6462"
+      },
+      {
+        "path": "step-047.json",
+        "bytes": 331,
+        "sha256": "df4c77661481db49260f50bc1a147132310904d2f369e9f1b50dccf1b1746153"
+      },
+      {
+        "path": "step-048.json",
+        "bytes": 329,
+        "sha256": "78108e17790f493e1c4b2e2e69c646c656c199b4f1f4b1398bc7cf4b839ffdbf"
+      },
+      {
+        "path": "step-049.json",
+        "bytes": 329,
+        "sha256": "0b474c14f812bb83ae4ec5be803eda5cd604c88bfe04b154516da443b63e2199"
+      },
+      {
+        "path": "step-050.json",
+        "bytes": 329,
+        "sha256": "20001d7c11e87a4c6f13214eadd75799fa2882a6c4a54eae25d8a827b875d582"
+      },
+      {
+        "path": "step-051.json",
+        "bytes": 329,
+        "sha256": "775dc454eac437e90d91260b255c6590f3b530db466c727ca1d647f5bae503ce"
+      },
+      {
+        "path": "step-052.json",
+        "bytes": 331,
+        "sha256": "6b8ab59a0d0229b5168384e2fb4ed87d181baaf7261c0173745636aaee5686b5"
+      },
+      {
+        "path": "step-053.json",
+        "bytes": 329,
+        "sha256": "f5098f309f0a5e2bad9eca48da826e48530da3ac4a4e158e080773115af8a950"
+      },
+      {
+        "path": "step-054.json",
+        "bytes": 329,
+        "sha256": "89d551247398d713c3c8b7fa6e7bbe819e83f2de2aab5adb710adcf9c2028549"
+      },
+      {
+        "path": "step-055.json",
+        "bytes": 329,
+        "sha256": "bf278bca1b691eacc2526151e94bdbb0640244502b34d3d0c34bfef32f692d5a"
+      },
+      {
+        "path": "step-056.json",
+        "bytes": 329,
+        "sha256": "7bb959ecdb68e6af443767af239b7c3352e83dc2a0112af93ccf8bf370004249"
+      },
+      {
+        "path": "step-057.json",
+        "bytes": 331,
+        "sha256": "5886d3836a72cd1fa2d0349e86691e08c5e8508d0aa68a522e3a334976e4541a"
+      },
+      {
+        "path": "step-058.json",
+        "bytes": 329,
+        "sha256": "71bbbb27364deff30d66d5d26187cd5d8457f34b13b58c77a6af25da18f7003e"
+      },
+      {
+        "path": "step-059.json",
+        "bytes": 329,
+        "sha256": "f5424d2fe5f388c0a1ff9e16cec4397cc14b91fb3e8c76fdb323494996fa5f9e"
+      },
+      {
+        "path": "step-060.json",
+        "bytes": 329,
+        "sha256": "d1efbcd5a0184bf04e49c2afbc20feda8b611c60c534c08449b6f95d107fbada"
+      },
+      {
+        "path": "step-061.json",
+        "bytes": 329,
+        "sha256": "9614905e2cdae2682544ebc5519a976a7af71974bf67e323a76f05850895b043"
+      },
+      {
+        "path": "step-062.json",
+        "bytes": 331,
+        "sha256": "16fa7d64a85eb0297e73697f2f43b1404dcf1fd6beb30e784e93fab164c8c894"
+      },
+      {
+        "path": "step-063.json",
+        "bytes": 329,
+        "sha256": "51e1d416b47d65c241dfdddb0be1bce1825f543e2ba8b5ce1dce13f8e6dcacdf"
+      },
+      {
+        "path": "step-064.json",
+        "bytes": 329,
+        "sha256": "e1c55c51996812cadd6e3e937dc616ef7944a898fee7e0218d0d0528e9be03e7"
+      },
+      {
+        "path": "step-065.json",
+        "bytes": 329,
+        "sha256": "17a114334cff15327952f88e58c07398adfcb9ea509e85f373b02a83a7723dc8"
+      },
+      {
+        "path": "step-066.json",
+        "bytes": 329,
+        "sha256": "4892780d296fb760be10395f8f14e3593ff4d3adcea448317ad9b329ce76ee55"
+      },
+      {
+        "path": "step-067.json",
+        "bytes": 331,
+        "sha256": "a9f5e6733351cfab2769ba47145feb871af7b9275524a88c61711f04a3528e54"
+      },
+      {
+        "path": "step-068.json",
+        "bytes": 329,
+        "sha256": "56a704062a3beb9bf2812c04aa70db895ec006ad79ed661374f896634be6c806"
+      },
+      {
+        "path": "step-069.json",
+        "bytes": 329,
+        "sha256": "8d7a3923b8957c2a7691a1c4f3ea2fdd2f4eba4cb131b8c8130486443ec1ba77"
+      },
+      {
+        "path": "step-070.json",
+        "bytes": 329,
+        "sha256": "0907b9a7187e918a7ad604fb8aa759c4aefd4527e9715f7550933596bfce1f63"
+      },
+      {
+        "path": "step-071.json",
+        "bytes": 329,
+        "sha256": "3b7e5af692608aca1d465d8e915aa25bf465c0c183faf88cc550bea5a2a8e3b0"
+      },
+      {
+        "path": "step-072.json",
+        "bytes": 331,
+        "sha256": "2ba771326f18e8ff77c1d35e9751514296425606d24868152e5c6c9c0020fd23"
+      },
+      {
+        "path": "step-073.json",
+        "bytes": 329,
+        "sha256": "856574a7cb6b7ba2f01a8c5090d37209f2616b6d0646f95294ebc7ce1bfea3e4"
+      },
+      {
+        "path": "step-074.json",
+        "bytes": 329,
+        "sha256": "99422bfa3c438c71f055dc07b6aee97d96d20ce2d2f8976c260fe94653bbc7f9"
+      },
+      {
+        "path": "step-075.json",
+        "bytes": 329,
+        "sha256": "5738806a3596bcd1c2dc022d76e43a9978b671f938f38bb60ccb0bf064bab4c7"
+      },
+      {
+        "path": "step-076.json",
+        "bytes": 329,
+        "sha256": "31e32fd7e66a497a7fca2d9a134a4000b36b48c1dc7ddc28e9575b2b638537e1"
+      },
+      {
+        "path": "step-077.json",
+        "bytes": 331,
+        "sha256": "6496d7ba82a637018c0d36184978333d32c0601000488fc49d6f9b13dc841512"
+      },
+      {
+        "path": "step-078.json",
+        "bytes": 329,
+        "sha256": "97af9929343f6b6b17eaf567e2ecd6319b66cef9b1574ab7243156234d90bb78"
+      },
+      {
+        "path": "step-079.json",
+        "bytes": 329,
+        "sha256": "f20997cccd6cc7287b45dca067ecac1f3a5c06b08b0ec02d646ad7e42be76cfc"
+      },
+      {
+        "path": "step-080.json",
+        "bytes": 329,
+        "sha256": "025ac30ba89b87299f05fdf9dc1bbd2959931562d7ff056c902896117585e8c9"
+      },
+      {
+        "path": "step-081.json",
+        "bytes": 329,
+        "sha256": "3038d5f15ddbe4094124098431d26daa7b13668e8782fc1d51ed1c865bad6252"
+      },
+      {
+        "path": "step-082.json",
+        "bytes": 331,
+        "sha256": "b1ac19f3cf0b267da0ed8125037d175b733b8647e6a946df9d05c8bac5c3d55c"
+      },
+      {
+        "path": "step-083.json",
+        "bytes": 329,
+        "sha256": "2772114ad0f59d69dee3e86735245557a617fa5e8ff1e00a8a9ad60d18575b89"
+      },
+      {
+        "path": "step-084.json",
+        "bytes": 329,
+        "sha256": "93f84f2d0051af5ed996786779bad3c483286ade1f4395d397ae8b649c197436"
+      },
+      {
+        "path": "step-085.json",
+        "bytes": 329,
+        "sha256": "89d721132c51d395911649a64d0775500456a9437ae0755bd01064267be60d5f"
+      },
+      {
+        "path": "step-086.json",
+        "bytes": 329,
+        "sha256": "12d7d56dc2136c37aec9dfc3264a7a69d4f12996a984f1286848f36a2e358167"
+      },
+      {
+        "path": "step-087.json",
+        "bytes": 331,
+        "sha256": "88c24a75c858e41ca9c9dc8b123dff13c98fd77fc4b9da11bed5d2087dcb5332"
+      },
+      {
+        "path": "step-088.json",
+        "bytes": 329,
+        "sha256": "82a7507325c06f13a17edff34a7168467961dc4a961eef64349c2b1d112e12e4"
+      },
+      {
+        "path": "step-089.json",
+        "bytes": 329,
+        "sha256": "458718c77d7f40ecd6dc5657fa7592ebde6b02e10612dc4e479c27eca6b38dbe"
+      },
+      {
+        "path": "step-090.json",
+        "bytes": 329,
+        "sha256": "745171cd811d10c19024e69c5c0c8b387f8337dde283275b646d267ce35c504e"
+      },
+      {
+        "path": "step-091.json",
+        "bytes": 329,
+        "sha256": "4539a7efc82c4cc3865b7d8919a885f7c8672f781e5e52d3a76b46e515c9d5ae"
+      },
+      {
+        "path": "step-092.json",
+        "bytes": 331,
+        "sha256": "1be830c5fb9a783be6cd93716205807edc33428fc585c214678be59a49e67ec5"
+      },
+      {
+        "path": "step-093.json",
+        "bytes": 329,
+        "sha256": "8bd370caee2765bb2a6e03affe86b68a587ca8a51801d13e0e4414769153f85d"
+      },
+      {
+        "path": "step-094.json",
+        "bytes": 329,
+        "sha256": "19445e566c759e0dbb1915e0182cbaaba889ff842119836baa7ee63837ca1ae3"
+      },
+      {
+        "path": "step-095.json",
+        "bytes": 329,
+        "sha256": "0a336bb9eb75e883bd3928d0fb920c27e265624b020a7905360e9da10a50f41b"
+      },
+      {
+        "path": "step-096.json",
+        "bytes": 329,
+        "sha256": "1e02f0366b0c3f125e51515dc0f0f02cecdfc4a7442bdcf57215212410cafe04"
+      },
+      {
+        "path": "step-097.json",
+        "bytes": 331,
+        "sha256": "f2d6659709d255838fdfcfd022814e4512bce5cef9b04ed2dd8001cb7acd5e73"
+      },
+      {
+        "path": "step-098.json",
+        "bytes": 329,
+        "sha256": "cef2d78841d059e8d5d5cc3e8d313020a0022050a83841dbd0ac3f6a78bea217"
+      },
+      {
+        "path": "step-099.json",
+        "bytes": 329,
+        "sha256": "307ba839261dc5b9d0f4a33271319319fdc5efcf8148f841b1e027a25faaa41d"
+      },
+      {
+        "path": "step-100.json",
+        "bytes": 329,
+        "sha256": "bc1f26d8d10834749af3d5c349d01b240f81ef8a424b82144b08f36481181497"
+      },
+      {
+        "path": "step-101.json",
+        "bytes": 329,
+        "sha256": "7c01f16992980d23289536e4ae491fb1b64d3f2c4b1eebc0267a20bf7118689c"
+      },
+      {
+        "path": "step-102.json",
+        "bytes": 331,
+        "sha256": "4c417f85997e880e99a0d5b0fd3305df07af11a1c4b84f70a45683ca1137040b"
+      },
+      {
+        "path": "step-103.json",
+        "bytes": 329,
+        "sha256": "7e4f0347c525b38b219d39b6a00b31369f6c3563f4bdc41cc83bccd25ceacbb4"
+      },
+      {
+        "path": "step-104.json",
+        "bytes": 329,
+        "sha256": "696db0116097ea2ff52970c2def6bc0b0ba31007dcb059143755d6987566fa91"
+      },
+      {
+        "path": "step-105.json",
+        "bytes": 329,
+        "sha256": "e4b49ffe96c98e025d6b22123de5baffb050f29826f248f57fe9226c973fb93d"
+      },
+      {
+        "path": "step-106.json",
+        "bytes": 329,
+        "sha256": "a558783be7c4bf64c9b17ed9f2c6feec15f9515a91e04bdd990b178b912e4a17"
+      },
+      {
+        "path": "step-107.json",
+        "bytes": 331,
+        "sha256": "d1ea900abeed0ee8e7f80b6fdb2099421031293f5b69dc1c44f82f332fc84840"
+      },
+      {
+        "path": "step-108.json",
+        "bytes": 329,
+        "sha256": "30baa83ef4ab51e4698f0d7d6dcb02b359516440672ce61fce9c2ffcfdbb7e9b"
+      },
+      {
+        "path": "step-109.json",
+        "bytes": 329,
+        "sha256": "dbd8ef34d054e24e7ee0784e92a10c39aefec9fdb0520e5252d4925cbbab47a6"
+      },
+      {
+        "path": "step-110.json",
+        "bytes": 329,
+        "sha256": "2c33279cc173ecb798ec4cee44e8b11a5f6e4de950bbc90f71ab0f186acb5978"
+      },
+      {
+        "path": "step-111.json",
+        "bytes": 329,
+        "sha256": "842197f84fb61511bb494833bdf97006b5d2f35015ea76761257fe96bc9b30e4"
+      },
+      {
+        "path": "step-112.json",
+        "bytes": 331,
+        "sha256": "9d598158123fdb282a36bec88130cf992c5da28431c22ef919c78bedb10c4db3"
+      },
+      {
+        "path": "step-113.json",
+        "bytes": 329,
+        "sha256": "d1df7ae192e8381448a82992e2e2004533377fcfcdece4c6dce132cc50c1fd7f"
+      },
+      {
+        "path": "step-114.json",
+        "bytes": 329,
+        "sha256": "1d35a50526b0f9c6d7e570dc9bdc7629d48964a3454b434b6b1734799265ccdf"
+      },
+      {
+        "path": "step-115.json",
+        "bytes": 329,
+        "sha256": "713fa3592fd91df0e8538c3b2f04f808868a797d752d5de3bb1f63b6966cd5ad"
+      },
+      {
+        "path": "step-116.json",
+        "bytes": 329,
+        "sha256": "f8f10548eab3f474803ec7c68c60a3de86a9cd859b1010067cf2ed7851cd3a73"
+      },
+      {
+        "path": "step-117.json",
+        "bytes": 331,
+        "sha256": "a19063b277674d898fa4d00e26920c24ed7cd22c596df469b01e683d2d76d139"
+      },
+      {
+        "path": "step-118.json",
+        "bytes": 329,
+        "sha256": "954b18c296f39f4ac337eedc8887e0a7367839f4c1f2579b67e695fc4ea2b683"
+      },
+      {
+        "path": "step-119.json",
+        "bytes": 329,
+        "sha256": "8aacf4092fb7929a85eff8c2af4af1aa14c13bb0eb48e0c4f55df986554c4289"
+      },
+      {
+        "path": "step-120.json",
+        "bytes": 329,
+        "sha256": "d6e28065a2d5450ba8095f01dfc86ddd30be8b1b31f44c752b9d4a744357bc47"
+      },
+      {
+        "path": "step-121.json",
+        "bytes": 329,
+        "sha256": "ae4e891dfd12a06b67e5cbd1438d19f160b26c5f71217b078f35cd4bd280fac5"
+      },
+      {
+        "path": "step-122.json",
+        "bytes": 331,
+        "sha256": "1fcafd5d0401d4dfcbcdfd8af7f03b54c993cf2d06351ee4f8cfc144610887be"
+      },
+      {
+        "path": "step-123.json",
+        "bytes": 329,
+        "sha256": "e939aeeae2f460dc8f0e735319b2d5983bc11bdaef3178d5588516ba94341e0a"
+      },
+      {
+        "path": "step-124.json",
+        "bytes": 329,
+        "sha256": "ffae394f6cb39b319fbebc2ccace16ce6b6c1bb2764ca57d6d7eca2f20c22746"
+      },
+      {
+        "path": "step-125.json",
+        "bytes": 329,
+        "sha256": "692682e8d4e2ef5843adf2a82de2ab1ddc5b10cc592c23126105badf784be1b4"
+      },
+      {
+        "path": "step-126.json",
+        "bytes": 329,
+        "sha256": "579ad8cdd3f6ea470db3b467cd45acf1fd3540f82bd092ee405bcdb6748caee2"
+      },
+      {
+        "path": "step-127.json",
+        "bytes": 331,
+        "sha256": "e4a4239578b06d411c15d2e835c36e97cc8bbadcfadd4a7325bc7b198ffc29e3"
+      },
+      {
+        "path": "step-128.json",
+        "bytes": 329,
+        "sha256": "f1ac9cb44dd67093e889f4899d362b0b402fd2096c38eb48a77f1678a3a89edc"
+      },
+      {
+        "path": "step-129.json",
+        "bytes": 329,
+        "sha256": "26226c24933435df543d32460c6e7c3b07f8ffe253b6d845fc21fb85a6e7bb13"
+      },
+      {
+        "path": "step-130.json",
+        "bytes": 329,
+        "sha256": "5e6d1ef58379e80cb8141049100b10bfe141fdb2c5c7df5a7c162b0cefcbd745"
+      },
+      {
+        "path": "step-131.json",
+        "bytes": 329,
+        "sha256": "34dcce2f6390574b6e32b97e2fed58cd4d600e9a100f4a39efe09c87dc7bee47"
+      }
+    ]
+  },
+  "qualification": {
+    "transaction": {
+      "sha256": "d1fa823657664de44fb8e44bffb558e9922ef247ce9d98e886e6ba44a94af381",
+      "body": {
+        "schema": "qf_observer_cli_cron_native_transaction_qualification_v1",
+        "reviewer": "Laplace / non-author independent reviewer",
+        "reviewed_utc": "2026-10-11T08:36:04.595073+00:00",
+        "qualification": "ACCEPT_EXACT_OBSERVER_CLI_CRON_CAS_AND_CURRENT_CROND_RELOAD_ONLY_NATURAL_CYCLE_PENDING",
+        "P0_P1_P2_blockers_in_this_transaction": [],
+        "attempt": "main-20261011t0832z",
+        "review_sha256": "59db91888c6e447bb0c4db0e09d9d708f99c5eefff63ec6321ca935e25523683",
+        "deployer_sha256": "948af075c7ccfe0d110f15f0804a208e46fb507eab0c469e3709aea9c49d6bf3",
+        "manifest_sha256": "2c93555133e89c0df808dd6ca14aa005650e1bad0b200effba45959d024ec63a",
+        "native_result": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-observer-cron-minimal-r1/actual-main-20261011t0832z/result.json",
+          "bytes": 660,
+          "sha256": "3dc2fcf52fc3392b708997b9171f3179655f2f17cda197f0e5f1e5815ececbd4",
+          "content": {
+            "api_service_actions": [],
+            "cron": {
+              "bytes": 1192,
+              "ctime": "1791707534506825039",
+              "dev": 64771,
+              "gid": 0,
+              "ino": 796967,
+              "mode": 420,
+              "mtime": "1791707534500824813",
+              "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+              "uid": 0
+            },
+            "grant": false,
+            "natural_cycle_qualified": false,
+            "reload_ack": [
+              {
+                "message_sha256": "5277388fb9936f109be276232061bd9be3c36664d05d1b6b562b5ea0d85480b4",
+                "pid": "6969",
+                "timestamp_usec": "1791707581906945"
+              }
+            ],
+            "status": "OBSERVER_CLI_CRON_RELOAD_VERIFIED_NATURAL_CYCLE_PENDING",
+            "utc": "2026-10-11T08:33:03.362950+00:00"
+          }
+        },
+        "native_integrity": {
+          "files": 132,
+          "bytes": 44366,
+          "steps": 131,
+          "all_SHA_size_base64_match": true,
+          "events": {
+            "command": 128,
+            "observer_only_intent": 1,
+            "replace_intent": 1,
+            "replace_done": 1
+          }
+        },
+        "CAS": {
+          "before": {
+            "bytes": 999,
+            "ctime": "1791704867606945538",
+            "dev": 64771,
+            "gid": 0,
+            "ino": 787254,
+            "mode": 420,
+            "mtime": "1791704867599945276",
+            "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+            "uid": 0
+          },
+          "replace_intent": {
+            "step": 6,
+            "before": {
+              "bytes": 999,
+              "ctime": "1791704867606945538",
+              "dev": 64771,
+              "gid": 0,
+              "ino": 787254,
+              "mode": 420,
+              "mtime": "1791704867599945276",
+              "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+              "uid": 0
+            },
+            "event": "replace_intent",
+            "staged": {
+              "bytes": 1192,
+              "ctime": "1791707534502824889",
+              "dev": 64771,
+              "gid": 0,
+              "ino": 796967,
+              "mode": 420,
+              "mtime": "1791707534500824813",
+              "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+              "uid": 0
+            },
+            "target": "/etc/cron.d/quant-fabric-research-observer",
+            "temp": "/etc/cron.d/.quant-fabric-research-observer.guard-RUN-three-main-20261011t0832z",
+            "utc": "2026-10-11T08:32:14.505167+00:00"
+          },
+          "replace_done": {
+            "step": 7,
+            "event": "replace_done",
+            "installed": {
+              "bytes": 1192,
+              "ctime": "1791707534506825039",
+              "dev": 64771,
+              "gid": 0,
+              "ino": 796967,
+              "mode": 420,
+              "mtime": "1791707534500824813",
+              "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+              "uid": 0
+            },
+            "target": "/etc/cron.d/quant-fabric-research-observer",
+            "utc": "2026-10-11T08:32:14.509524+00:00"
+          }
+        },
+        "reload": {
+          "ack": {
+            "message_sha256": "5277388fb9936f109be276232061bd9be3c36664d05d1b6b562b5ea0d85480b4",
+            "pid": "6969",
+            "timestamp_usec": "1791707581906945"
+          },
+          "ack_utc": "2026-10-11T08:33:01.906945+00:00",
+          "after_CAS_seconds": 47.397421,
+          "result_after_CAS_seconds": 48.853426,
+          "old_0748_ACK_excluded": true
+        },
+        "posthealth": {
+          "utc": "2026-10-11T08:33:51.201781+00:00",
+          "units": {
+            "cloud-hub-api.service": {
+              "Id": "cloud-hub-api.service",
+              "ActiveState": "active",
+              "SubState": "running",
+              "MainPID": "606602",
+              "NRestarts": "0",
+              "InvocationID": "8ab8d5b93dbd47c5832408f47d33e05d",
+              "ExecMainStartTimestampMonotonic": "349534574077",
+              "Result": "success",
+              "binding": {
+                "--profile": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json",
+                "--profile-sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2",
+                "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+                "--owner-scope-sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+                "--entry": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+                "--entry-sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"
+              }
+            },
+            "cloud-hub-api-tls.service": {
+              "Id": "cloud-hub-api-tls.service",
+              "ActiveState": "active",
+              "SubState": "running",
+              "MainPID": "606603",
+              "NRestarts": "0",
+              "InvocationID": "069f2790037240239ff880de9a8ac239",
+              "ExecMainStartTimestampMonotonic": "349534577259",
+              "Result": "success",
+              "binding": {
+                "--profile": "/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json",
+                "--profile-sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2",
+                "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+                "--owner-scope-sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+                "--entry": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn",
+                "--entry-sha256": "27e58982f23346c854871e44fb55603fea8ba60d17db3ca8fc195a96850766b2"
+              }
+            },
+            "quant-fabric-self-operating-daemon.service": {
+              "Id": "quant-fabric-self-operating-daemon.service",
+              "ActiveState": "active",
+              "SubState": "running",
+              "MainPID": "6959",
+              "NRestarts": "0",
+              "InvocationID": "a1ed156b58c4497c8bb32b3baf8783d4",
+              "ExecMainStartTimestampMonotonic": "1326523352",
+              "Result": "success",
+              "binding": {
+                "--scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+                "--scope-sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+                "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+                "--owner-scope-sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+                "--entry": "/opt/quant-fabric/10_scripts/self_operating_daemon.py"
+              }
+            },
+            "crond.service": {
+              "Id": "crond.service",
+              "ActiveState": "active",
+              "SubState": "running",
+              "MainPID": "6969",
+              "NRestarts": "0",
+              "InvocationID": "abf5440fd80a4477a70b2977995aff7e",
+              "ExecMainStartTimestampMonotonic": "1327112524",
+              "Result": "success",
+              "binding": null
+            }
+          },
+          "launchers": {
+            "run.sh": {
+              "actual": "f2531861a7dc6e9c934fd4abcd4a49142c01660ee553e1c049649a7996fb87a2",
+              "expected": "f2531861a7dc6e9c934fd4abcd4a49142c01660ee553e1c049649a7996fb87a2",
+              "match": true
+            },
+            "run-tls.sh": {
+              "actual": "616dc6c7780776cf73c293fd50586cacccd2fee02ea573e7ba2b54f9d8b52661",
+              "expected": "616dc6c7780776cf73c293fd50586cacccd2fee02ea573e7ba2b54f9d8b52661",
+              "match": true
+            },
+            "quant-fabric-research-observer": {
+              "actual": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+              "expected": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+              "match": true
+            }
+          },
+          "heartbeat": {
+            "worker_version": "1.1.23.180",
+            "package_hash": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+            "source_hash": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a",
+            "manifest_identity_hash": "97cfb8166d688a8e6f9a9360214262d91866b723f5e099d4e5268f6291265963",
+            "worker_generation": "d411d99af72a4de9a7420baad99bfc56",
+            "manifest_bytes_sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085",
+            "timestamp": "2026-10-11T08:33:47.083255+00:00",
+            "runtime_pid": 13800,
+            "canonical_authoritative": true,
+            "current_task": "",
+            "current_claim_id": ""
+          },
+          "heartbeat_age_seconds": 4.118526
+        },
+        "transport_result_distinction": {
+          "SSH_wait": "Preserved killed/code255 after Type=oneshot wait; Main reports45s timeout. This is not the deployer exit result.",
+          "later_same_unit": "MainPID=0\nResult=success\nNRestarts=0\nExecMainCode=0\nExecMainStatus=0\nActiveState=inactive\nSubState=dead\n",
+          "natural_native_result_time": "2026-10-11T08:33:03.362950+00:00",
+          "no_repeat_in_supplied_attempt": "One launch record/Restart=no, one immutable attempt directory, one intent and one CAS pair, wrapper NRestarts0. No second apply in supplied evidence. Not a global audit of every Host invocation."
+        },
+        "accepted_facts": [
+          "Fresh08:32:11 six-file SHA/size/root/mode readback matches fixed review, including observer source0644 and other five0600.",
+          "Cron-only preimage matches the exact dev/inode/times/bytes restored at07:47; one CAS installs1192B f5f22,root0644.",
+          "RELOAD from original crond6969 at08:33:01.906945Z is later than completed CAS08:32:14.509524Z and appears both in native result and posthealth.",
+          "Native journal128 commands are systemctl show/journalctl only. Four last status-output hashes equal the four initial captures. No service actions or recovery events.",
+          "08:33:51 health shows API606602/606603,daemon6959,crond6969 unchanged full identities/bindings and restart0, current desired cron, and authoritative samegeneration idle Worker heartbeat08:33:47.083255Z.",
+          "Result expressly preserves natural_cycle_qualified=false,grant=false. This report accepts only actual installation/reload."
+        ],
+        "evidence_limits": [
+          "MAIN_POST_APPLY_HEALTH.restoration_result is historical07:47 cron recovery, not this transaction. Excluded as current terminal evidence; native result is separately hash-bound.",
+          "Lock, final bindings and installed.same checks are fixed-source executed guards; journal records command SHA rather than all raw stdout/lock/proc data. Independent current health corroborates the observed service/file identities.",
+          "No next natural observer command/business/CLI epilogue outcome supplied or accepted in this turn. Reload is not a cycle success or research result.",
+          "Prior NameError/partial effects and existing absorber failed/1 are not erased. No manual replay, ledger reset, formal Hermes/signature/grant/research/economic/D/engine/Host/FT acceptance.",
+          "Source and fixture review reused; no source suite or production action executed by reviewer."
+        ],
+        "remaining": "Consume08:34 actual natural output/stderr and original CLI epilogue separately when Main supplies it. Do not repeat apply.",
+        "activity": {
+          "production_writes": 0,
+          "network_calls": 0,
+          "Provider_calls": 0,
+          "subscription_reasoning_used": true,
+          "subscription_usage_cost": "UNKNOWN"
+        },
+        "checks": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/observer-cli-r1/actual-main-20261011t0832z/CHECK_RESULTS.json",
+          "bytes": 46524,
+          "sha256": "3e1b16e0f8d7ec71f5d0d2d488f187e29a631eb41171fcbfd8bf135874c51c31"
+        },
+        "evidence_index": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/observer-cli-r1/actual-main-20261011t0832z/EVIDENCE_INDEX.json",
+          "bytes": 122716,
+          "sha256": "3a5c3738a11ad49df549fefb0eea0939986bafc3687b2e39b52f5ccecc153fd8"
+        }
+      }
+    },
+    "natural": {
+      "sha256": "a564f3a28589253f32e0e944757935ab1eebc779c671892a0baf868e5e9eee74",
+      "body": {
+        "schema": "qf_observer_external_CLI_actual_natural_cycle_qualification_v1",
+        "reviewer": "Laplace / non-author independent reviewer",
+        "reviewed_utc": "2026-10-11T08:38:44.543182+00:00",
+        "qualification": "ACCEPT_EXACT_EXTERNAL_OBSERVER_CLI_NATURAL_OUTPUT_AND_EPILOGUE_ONLY_WITH_EXISTING_ABSORBER_FAILURE",
+        "scope": "One08:34 scheduled external-owner CLI invocation and complete output/epilogue, not full research/business correctness.",
+        "source_review_sha256": "59db91888c6e447bb0c4db0e09d9d708f99c5eefff63ec6321ca935e25523683",
+        "transaction_qualification_sha256_unchanged": "d1fa823657664de44fb8e44bffb558e9922ef247ce9d98e886e6ba44a94af381",
+        "readback3": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-observer-cron-minimal-r1/MAIN_NATURAL_CYCLE_READBACK_3.json",
+          "bytes": 269911,
+          "sha256": "f8e7b9c9ffa5d6801f2003bb21d7901f74afc6b031a5fa1221603afb279bba63",
+          "read_utc": "2026-10-11T08:36:27.143200+00:00"
+        },
+        "append": {
+          "start": 16975782,
+          "end": 17196221,
+          "bytes": 220439,
+          "complete": true,
+          "sha256": "ca37868cdc280d78325e6cb072477102f6dcc55fd41f37bdb038448e85254e59",
+          "one_JSON": true
+        },
+        "natural_command": {
+          "crond_row": {
+            "__REALTIME_TIMESTAMP": "1791707641989700",
+            "_PID": "613780",
+            "MESSAGE": "(root) CMD (flock -n /run/lock/quant-fabric-research-observer.lock nice -n 15 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/research_run_bootstrap.py --root /opt/quant-fabric --profile /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json --profile-sha256 ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/consumer_owner_scope.json --owner-scope-sha256 cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378 --entry /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/observer_candidate_bridge.py --entry-sha256 f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8 >> /opt/quant-fabric/05_logs/cron/research_observer.log 2>&1)"
+          },
+          "launch_utc": "2026-10-11T08:34:01.989700+00:00",
+          "role_of_PID": "613780 is the CROND launch row PID, not claimed as Python observer runtimePID",
+          "exact_cron_command_match": true,
+          "external_entry_SHA": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8",
+          "owner_SHA": "cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378"
+        },
+        "initial_zero_reads": [
+          {
+            "read_utc": "2026-10-11T08:34:56.508957+00:00",
+            "bytes": 0,
+            "meaning": "Output not yet appended at this observation; not failure or completed-cycle evidence."
+          },
+          {
+            "read_utc": "2026-10-11T08:35:42.153660+00:00",
+            "bytes": 0,
+            "meaning": "Output not yet appended at this observation; not failure or completed-cycle evidence."
+          }
+        ],
+        "accepted": [
+          "The same single08:34:01.989700Z CROND command appears in all three reads. It exactly matches the reviewed newcron f5f22 and the externalowner cac82/entryf657 route, after accepted actual RELOAD.",
+          "Later220439B append is one complete JSON envelope. Main returned no_candidates/tasks0 and CLI capacity/lifecycle/local/cloud publication fields all execute; no repeated dry_run NameError appears as top-level exception.",
+          "Unlike07:54 dedup1267, this cycle actually updates latest_handoff1269 locally and in Google with exact d35b8a... identity, one reported document write and verified readback. Publication fields are not copied from the older outcome.",
+          "Source/API/transaction qualifications are reused unchanged. No manual observer or source-suite rerun was performed by reviewer."
+        ],
+        "publication_qualification": {
+          "local": "UPDATED",
+          "cloud": "VERIFIED",
+          "published": true,
+          "readback_verified": true,
+          "revision": 1269,
+          "sha256": "d35b8a6525ea3563ffdfc9ea90fa46f9d9c724cd0f601f50443da4b909756ae5",
+          "document_write_attempts": 1,
+          "canonical": false,
+          "owner_notification": false,
+          "boundary": "Accept receipt for this exact latest_handoff revision only. Content coverage for all newly created Main evidence is not established without reading that document. Not canonical grant or research/economic acceptance; not a real notification claim."
+        },
+        "retained_failure": {
+          "consumer": "evidence_index_strategy_backtest_absorber_v2",
+          "status": "failed",
+          "returncode": 1,
+          "same_as_old_effective_cycle": true,
+          "root_cause": "NOT_REDETERMINED",
+          "boundary": "This limits all-consumer/absorption claims; it does not contradict restored full CLI output. No attribution of this older failure to the cron-only change."
+        },
+        "research_boundary": {
+          "status": "no_candidates",
+          "tasks": 0,
+          "lifecycle": "NO_RESEARCH_CANDIDATE",
+          "terminal_result_present": false,
+          "evidence_absorbed": false,
+          "blocker": {
+            "code": "no_selected_eligible_opportunity",
+            "observed_value": "WAIT_WITH_REASON",
+            "required_value": "OPPORTUNITY_READY with one eligible selected card",
+            "responsible_consumer": "research_opportunity_compiler",
+            "next_check": "next observer cycle",
+            "wake_condition": "responsible consumer commits the required successor state",
+            "source_paths": [
+              "/opt/quant-fabric/14_ledgers/research_opportunity_compiler_state.json",
+              "/opt/quant-fabric/14_ledgers/strategy_research_frontend_state.json",
+              "/opt/quant-fabric/14_ledgers/strategy_family_candidate_state.json",
+              "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+              "/opt/quant-fabric/14_ledgers/latest_node_state.json"
+            ],
+            "observed_at": "2026-10-11T08:35:26.746188+00:00"
+          },
+          "meaning": "No selected eligible opportunity in this observation, not research completion, profit, full-chain pass or a new grant."
+        },
+        "side_effect_boundary": [
+          "capacity.history_mutation=true and local/cloud UPDATED demonstrate this was not zero-write or zero-network production activity. Reviewer itself made no outbound call.",
+          "tasks0 and artifact published_count0 are bounded consumer results, not universal all-writer ledger inactivity.",
+          "Prior07:44 partial effects and all original failed attempts remain; this corrected natural run does not erase or replay them."
+        ],
+        "limits": [
+          "Complete log JSON and exact natural launch are proven; no separate Python process exit-code receipt is supplied, and no numerical shell exit is invented.",
+          "CROND repeated rows across polls are deduplicated, not multiple launches. Supplied record establishes this scheduled invocation, not an exhaustive host-wide execution audit.",
+          "No continued every-cycle health, global absorption, full RUN/D/engine/Windows/Host/FT/Hermes/signature/grant/economic qualification."
+        ],
+        "new_P0_P1_P2_blockers_in_this_entry_epilogue_scope": [],
+        "activity": {
+          "network_calls": 0,
+          "Provider_calls": 0,
+          "production_writes": 0,
+          "observer_invocations": 0,
+          "subscription_reasoning_used": true,
+          "subscription_usage_cost": "UNKNOWN"
+        },
+        "evidence_index": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/observer-cli-r1/natural-0834/EVIDENCE_INDEX.json",
+          "bytes": 3649,
+          "sha256": "7767fde98ae2251851fb81fc1aac9ece8589ae60299abdf5b019bf12ff4fc1f8"
+        },
+        "checks": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/observer-cli-r1/natural-0834/CHECK_RESULTS.json",
+          "bytes": 2517,
+          "sha256": "dfe24714ac68f1e53719e31586304886e5b30004b2018c7838e1b780f4fbb16d"
+        },
+        "facts": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/observer-cli-r1/natural-0834/NATURAL_OUTPUT_FACTS.json",
+          "bytes": 4990,
+          "sha256": "94c04155f2470cb2b7a6ee9de311df9dc646f7b3bcfb84c569d060a49d53ab8e"
+        }
+      }
+    }
+  },
+  "natural": {
+    "source": "/opt/quant-fabric/05_logs/cron/research_observer.log",
+    "byte_start": 16975782,
+    "byte_end": 17196221,
+    "bytes": 220439,
+    "sha256": "ca37868cdc280d78325e6cb072477102f6dcc55fd41f37bdb038448e85254e59",
+    "complete": true,
+    "crond": [
+      {
+        "__REALTIME_TIMESTAMP": "1791707581906945",
+        "_PID": "6969",
+        "MESSAGE": "(*system*) RELOAD (/etc/cron.d/quant-fabric-research-observer)"
+      },
+      {
+        "__REALTIME_TIMESTAMP": "1791707641989700",
+        "_PID": "613780",
+        "MESSAGE": "(root) CMD (flock -n /run/lock/quant-fabric-research-observer.lock nice -n 15 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/research_run_bootstrap.py --root /opt/quant-fabric --profile /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json --profile-sha256 ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/consumer_owner_scope.json --owner-scope-sha256 cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378 --entry /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/observer_candidate_bridge.py --entry-sha256 f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8 >> /opt/quant-fabric/05_logs/cron/research_observer.log 2>&1)"
+      }
+    ],
+    "status": "no_candidates",
+    "tasks": 0,
+    "frontend": {
+      "status": "ok",
+      "returncode": 0
+    },
+    "lifecycle_time": "2026-10-11T08:35:26.746188+00:00",
+    "blocker": {
+      "code": "no_selected_eligible_opportunity",
+      "observed_value": "WAIT_WITH_REASON",
+      "required_value": "OPPORTUNITY_READY with one eligible selected card",
+      "responsible_consumer": "research_opportunity_compiler",
+      "next_check": "next observer cycle",
+      "wake_condition": "responsible consumer commits the required successor state",
+      "source_paths": [
+        "/opt/quant-fabric/14_ledgers/research_opportunity_compiler_state.json",
+        "/opt/quant-fabric/14_ledgers/strategy_research_frontend_state.json",
+        "/opt/quant-fabric/14_ledgers/strategy_family_candidate_state.json",
+        "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+        "/opt/quant-fabric/14_ledgers/latest_node_state.json"
+      ],
+      "observed_at": "2026-10-11T08:35:26.746188+00:00"
+    },
+    "local_publication": {
+      "status": "UPDATED",
+      "revision": 1269,
+      "sha256": "d35b8a6525ea3563ffdfc9ea90fa46f9d9c724cd0f601f50443da4b909756ae5",
+      "readback_verified": true,
+      "canonical": false
+    },
+    "cloud_publication": {
+      "status": "VERIFIED",
+      "published": true,
+      "readback_verified": true,
+      "documents": [
+        {
+          "file_id": "1XtFlLIr4elEgUe5KXTqlqqZ64qwYvBNg",
+          "key": "latest_handoff",
+          "outcome": "UPDATED",
+          "readback_verified": true,
+          "revision": 1269,
+          "sha256": "d35b8a6525ea3563ffdfc9ea90fa46f9d9c724cd0f601f50443da4b909756ae5",
+          "write_attempts": 1
+        }
+      ],
+      "owner_notification": false
+    }
+  },
+  "boundaries": {
+    "grant_issued": false,
+    "new_economic_results": 0,
+    "old_absorber_failure_retained": true,
+    "old_HELD_and_consumption_preserved": true,
+    "Main_new_external_provider_calls": 0,
+    "subscription_model_cost": "UNKNOWN_NOT_ZERO",
+    "native_adapter": "RECEIVED_NOT_ACTIVATED",
+    "D_factory": "ORIGINAL_CLOUD_REPAIR_IN_PROGRESS",
+    "old02": "STOP_NO_PROXY"
+  },
+  "native_adapter_reception": {
+    "utc": "2026-10-11T08:40:00.127Z",
+    "commit": "6c5adcb986f6efb3bfa50d87087498050d2b1b74",
+    "path": "evidence/cloud-native-epoch-once-minimal-r3-20261011/ORIGINAL_TEXT_FILES.json",
+    "carrier_bytes": 53751,
+    "carrier_sha256": "7a0a4b9a44c4424969075dc7d405b8cc5b995d6414ae9048a23d7392453a2ebe",
+    "manifest_sha256": "d1f1d43909bbc1df71a37a9b86baee1af8d875e261d81d4f7953036b509c982f",
+    "new_files": 26,
+    "new_bytes": 84674,
+    "reuse": [
+      {
+        "path": "candidate/hermes_entry/zero_model_intake_ready.py",
+        "bytes": 14352,
+        "sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597",
+        "git_blob": "d02756465213ea5c4fefa1153b374a60caa31680",
+        "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-r9/closure/candidate/hermes_entry/zero_model_intake_ready.py"
+      },
+      {
+        "path": "candidate/runtime/research_deterministic_grant.py",
+        "bytes": 75221,
+        "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+        "git_blob": "e3b10dd1b074f3e064d2e9ef31c0e6b8fc6f4f3b",
+        "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/candidate/runtime/research_deterministic_grant.py"
+      },
+      {
+        "path": "candidate/runtime/research_run_bootstrap.py",
+        "bytes": 4605,
+        "sha256": "ddcc171f35c53513182e6dd0693204af29cafefbb32ec0b5ff6d2bd73c0fad17",
+        "git_blob": "42f42260209fec8da8eb5c08d03072254887ca74",
+        "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/candidate/runtime/research_run_bootstrap.py"
+      },
+      {
+        "path": "metadata/hermes0216-current-entry/RECEIVED.json",
+        "bytes": 3806,
+        "sha256": "f17c0b60493fe1d91c5a8cab994ea87ce05115b48d135783fdbb01a66294d83b",
+        "git_blob": "ca91eb247b2fbae9d6777b020344b206f7acffed",
+        "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-startup-terminal-r5/closure/metadata/hermes0216-current-entry/RECEIVED.json"
+      }
+    ],
+    "qualification": "RECEIVED_ONLY_NOT_NATIVE_ACTIVATED",
+    "automatic_grant": false
+  }
+}
