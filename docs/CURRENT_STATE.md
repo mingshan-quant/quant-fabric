@@ -1,5 +1,12 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 17:13增量：材料绑定限定修复；原生接续代码已存、未启用
+
+- Main材料准备器只修改外部observer路径的绑定兼容，保留原v1、完整RUN源码校验、有限预算和Worker身份校验。非作者Ohm完成31项检查和历史39件路径传播，限定接受源码 `d5e0bc4a...` 与实际输入 `5a5be703...`；不签当前窗口、D资格或grant。[源码及固定索引](../candidates/g1g2/finite-source-preparation-20261011/README.md)保留实际恢复依赖，不能当成独立可运行的新调度器。
+- 16:51:50，原生epoch适配器16977B/`e810c455...`在原Hub精确目标create-only暂存；16:54同内容、root所有者和0600模式读回，非作者只接受代码保存这一范围。未配置job、activation或新grant，不将source到达冒作治理执行。
+- 原Cloud仍独占D接续源码与受影响独核，Main补给实际工蜂binding/checkpoint及生产者原件；最终Worker包尚未固定，不拿180历史样本先签后换。新经济结果0，Windows正式FT2026.8，2026.9候选与旧HELD保留。
+- 16:45新Main01原件327185B/`2b5a6fe6...`已Google与Hub全文读回，Dots已核四份原件并实际消费observer限定状态；16:53 Obsidian更新摘要和必要索引。该Google包不包含之后的本次绑定修复，新增覆盖另留读回；受拒02保持停止，无需Owner搬材料或重复填卡。
+
 ## 2026-10-11 16:44增量：observer完整CLI已自然采用；治理适配器实收
 
 - 原Cloud固定交付 `30387aaf6f221f10d8ac99450a3570d63b180829` 已经Main逐字节接收和非作者限定独核。16:32只改observer cron，16:33原crond确认重载；API606602/606603、daemon6959、crond6969未重启。外层SSH等待超时后先对账原事务，没有重复启动。

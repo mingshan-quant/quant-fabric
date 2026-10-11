@@ -1,0 +1,298 @@
+{
+  "schema_version": "main_source_repair_archive_v1",
+  "observed_utc": "2026-10-11T09:13:35.533Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "scope": "SOURCE_PREPARATION_COMPATIBILITY_ONLY_NOT_NATIVE_AUTHORITY",
+  "original_source_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2",
+  "files": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/assemble.py",
+      "role": "author_source",
+      "bytes": 23051,
+      "sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/test_external_owner.py",
+      "role": "author_test_source",
+      "bytes": 6141,
+      "sha256": "f51adbac444ff69952a18e920c5674d954d005389a0b0051a6334b93b3095775"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/AUTHOR_TEST_RESULTS.json",
+      "role": "author_result",
+      "bytes": 2441,
+      "sha256": "32928a6c5102bd015fd2cb20be596155e6353d244edfc17f1cca366e00755c04"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/SCOPE_SOURCES_RUN_AD4A_EXTERNAL.json",
+      "role": "exact_source_mapping",
+      "bytes": 3484,
+      "sha256": "5a5be70368205d63e4ca5b2a1ac53490f723075f775628263cfc01ea4a2f7ffa"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/SOURCE_PROJECTION.json",
+      "role": "84_source_projection_index",
+      "bytes": 30691,
+      "sha256": "4df99e0c37a82bac4fec56cd3db62ece1cedefe5457452c10205236baf969e9d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/DRY_ACTUAL180_RESULT.json",
+      "role": "actual180_dry_identity_only",
+      "bytes": 3196,
+      "sha256": "d21214b727412bfafb344992ca7d999e6b9f1ed8da6abb24001f269d37fca3f5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-role-live-preparation/external-owner-r2/REVIEW.json",
+      "role": "independent_scoped_decision",
+      "bytes": 7562,
+      "sha256": "6d92fc94ba8b7898dfd5e5b0e1dba93364bed064fc064c5ed3205d112bb2166f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-role-live-preparation/external-owner-r2/CHECK_RESULTS.json",
+      "role": "independent_31_results",
+      "bytes": 8366,
+      "sha256": "bb8136eb39d9c268502575fccb19d551dedcd8c4d09f527faba4907aeb9b0eeb"
+    }
+  ],
+  "dependencies": [
+    {
+      "relative_to_PREP": "assembly-request-r2/assemble_local.py",
+      "sha256": "e0ccc6a5e821c23c687b086088a25e1bc2fefd752a9e5f17a3f9a576a9df460a"
+    },
+    {
+      "relative_to_BASE": "cloud-finite-supply-request-r2/closure/candidate/supply/research_finite_supply.py",
+      "sha256": "3014c8a893caba1ab94d272a8f725f24b9850cfba24832ed89fe235200cc8817"
+    },
+    {
+      "relative_to_BASE": "cloud-finite-supply-request-r2/closure/candidate/supply/create_parentless_materialization_requests.py",
+      "sha256": "0632891b5094ea6d8bb17c965d69c4949ccb3035c9d0991be880dc795d25588e"
+    },
+    {
+      "relative_to_BASE": "cloud-RUN-role-profile-r1/closure/candidate/runtime/research_run_profile.py",
+      "sha256": "a270809025720dedf0830520d525faf317325ee9647a6c4dd1e8289951f525bb"
+    }
+  ],
+  "embedded_receipts": {
+    "independent_review": {
+      "verdict": "GO_EXACT_EXTERNAL_OWNER_R2_SOURCE_PREPARATION_AND_PATH_PROPAGATION_ONLY",
+      "reviewed_at_utc": "2026-10-11T09:08:15Z",
+      "reviewer_role": "NON_AUTHOR_AFFECTED_ENGINEERING_REVIEW_REQUESTED_BY_MAIN",
+      "scope": "r1->r2 scope_binding external owner delta; exact 5a5be7 mapping; one inherited expired synthetic39 path propagation",
+      "findings": [],
+      "P1": 0,
+      "P2": 0,
+      "subject": {
+        "assembler": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/assemble.py",
+          "bytes": 23051,
+          "sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533"
+        },
+        "input": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/SCOPE_SOURCES_RUN_AD4A_EXTERNAL.json",
+          "bytes": 3484,
+          "sha256": "5a5be70368205d63e4ca5b2a1ac53490f723075f775628263cfc01ea4a2f7ffa"
+        },
+        "profile_sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2",
+        "external_owner_scope_sha256": "cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378",
+        "observer_source_sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8"
+      },
+      "accepted": [
+        "AST对比确认仅scope_binding变更；原Worker/成本/窗口/输出路径/create-only及原builder逻辑未改。",
+        "实际ad4a全84/control31通过原verify(loaded=False)，外部observer原字节仍等于profile f657 pin；external source exact ref及entrypoints精确匹配，不替换旧v1内部路径合同。",
+        "实际5a5be7映射的external scope本地路径/SHA/size等于原cac82，Hub target等于原publication，并与Main原08:35:42Z crond记录中的profile/owner-scope/entry五绑定核同。",
+        "固定scope input或其下层原件篡改不可保留旧pin通过；无效target、traversal、叶子/祖先symlink、未列entrypoint、repinned不同代码等拒绝。",
+        "一次原历史fixture39闭包保留scope.reference=5a5be7及真实external consumer path；三个task都引用同一正确engine；原3run/5400s/402653184B/1slot、FT2026.8与D/RAM/temp限额不变。"
+      ],
+      "trust_boundary": {
+        "lines": "assemble.py:113-126,139-176",
+        "exact_go": "本GO只绑定上述固定source/input，不能套用到任意重新pin的scope。",
+        "self_authored_scope_probe": "反例探针确认：调用者同时重做owner envelope、映射及所有hash，可以通过源准备解析；返回的是不同scope.reference及NOT_INFERRED_FROM_SOURCE_REFS。它不是认证器，不消费signing key/Registry/native process，也不产生授权。这不构成绕过当前5a5be7固定输入；不得把该新subject宣称是实际cac82。",
+        "target_semantics": "external_entrypoint_scope.target仅校验root-relative语法，是拟出版位置说明；函数不会远端查此target是否已部署。故它不能单独作为生产资格。此次精确target已另用真实原件核同，任意修改都会改变scope input hash。",
+        "propagation": "external envelope ref虽未作为额外顶层字段返回，仍完整保存在被hash绑定的原scope输入中；输出scope.reference及engine.scope_sources.reference保留此链。后续Main运输必须保留该源输入及cac82原件，不能只摘consumer_owners当独立授权。"
+      },
+      "tests": {
+        "author_tests": "原12项记录只读复用，未调用作者测试脚本。",
+        "independent_checks": 31,
+        "passed": 31,
+        "failed": 0,
+        "original_suite_rerun": false,
+        "synthetic39": "原r1 fixture已过期2026-10-11T01:00:00Z..04:00:00Z，时钟仅在review process注入；m.HERE仅在本进程改为review目录以约束输出。不是当前Main窗口，不许暂存/发布/登记这些fixture。",
+        "actual_D_or_Windows_execution": false,
+        "actual_route": {
+          "path": "cloud-RUN-observer-cron-minimal-r1/MAIN_NATURAL_CYCLE_READBACK_2.json",
+          "bytes": 1980,
+          "sha256": "63e4d814deccf08150c44f29051ec2ee7f809e842ae89c802859eea6aef8abcd",
+          "observed_utc": "2026-10-11T08:35:42.153660+00:00",
+          "exact_five_cli_bindings_match": true,
+          "qualification": "retained_original_crond_command_binding_only_not_new_live_observation"
+        },
+        "evidence": {
+          "main-finite-supply-preparation/assembly-external-owner-r2/assemble.py": {
+            "bytes": 23051,
+            "sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533"
+          },
+          "main-finite-supply-preparation/assembly-external-owner-r2/SCOPE_SOURCES_RUN_AD4A_EXTERNAL.json": {
+            "bytes": 3484,
+            "sha256": "5a5be70368205d63e4ca5b2a1ac53490f723075f775628263cfc01ea4a2f7ffa"
+          },
+          "read-only/run-role-live-preparation/external-owner-r2/review_checks.py": {
+            "bytes": 13808,
+            "sha256": "9fc7d61e2c0234e31e54a799c727ef3c8e0353c034f9307882b112d26f05f6f1"
+          },
+          "read-only/run-role-live-preparation/external-owner-r2/CHECK_RESULTS.json": {
+            "bytes": 8366,
+            "sha256": "bb8136eb39d9c268502575fccb19d551dedcd8c4d09f527faba4907aeb9b0eeb"
+          },
+          "read-only/run-role-live-preparation/external-owner-r2/SYNTHETIC39_NOT_AUTHORITY/RESULT.json": {
+            "bytes": 3303,
+            "sha256": "d8b5147811f7ca04d790b49e6ccca554c929880d48d9b9488d30fb08c7a834b7"
+          },
+          "read-only/run-role-live-preparation/external-owner-r2/SYNTHETIC39_NOT_AUTHORITY/FIXTURE_ONLY.json": {
+            "bytes": 416,
+            "sha256": "ba13c08bed067323c5b91aaf33b47ea638667390e76687463d51ce5f0005356d"
+          }
+        }
+      },
+      "execution": {
+        "command": "/usr/bin/env -i PATH=/opt/homebrew/bin:/usr/bin:/bin /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath \"/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-role-live-preparation/external-owner-r2\") (literal \"/dev/null\"))' /opt/homebrew/bin/python3 -I -B '/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-role-live-preparation/external-owner-r2/review_checks.py'",
+        "exit_code": 0,
+        "os_boundary": "macOS sandbox-exec：deny network*；deny file-write*，只允本review目录及/dev/null。Python-I/-B/清空继承环境；原Python audit拒socket/subprocess/ctypes/exec/spawn。",
+        "audit_denials": [],
+        "candidate_or_Cloud_source_changed": false,
+        "real_scope_window_signature_job_grant_created": false,
+        "ssh_or_production_write": false
+      },
+      "main_next": "可使用上述精确R2+5a5be7做后续真实最终包的source准备。此次180仅实际包身份输入样本，不是最终D资格。最终包/真实窗口/criteria/review/attestation/native intake及实时D admission仍沿原阶段合同，不由本GO代替。",
+      "preserved": "原r1、SOURCE_PROJECTION_FAILURE_01、Main dry180及作者结果均未覆盖；本目录仅新增独核脚本/反例/历史fixture/原结果与本裁决。没有P0/P1/P2治理签署或native Hermes决定。"
+    },
+    "native_epoch_stage_review": {
+      "schema": "independent_native_epoch_inert_stage_receipt_review/v1",
+      "verdict": "ACCEPTED_INERT_STAGE_RECEIPT_ONLY",
+      "qualification_state": "EXACT_ADAPTER_STAGED_NOT_EXECUTED",
+      "findings": [],
+      "scope": "Consume Main's fixed actual inert-stage receipt only. Preserve prior review without modification. No source-suite rerun, no onsite operation or implementation change.",
+      "evidence": {
+        "receipt": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-native-epoch-once-minimal-r3/MAIN_INERT_STAGE.json",
+          "bytes": 820,
+          "sha256": "953aa2503ec2beecf83bcda0e2bfe85e6aedb925aebf85021492e647b4667fdd",
+          "stable_regular_nonsymlink": true
+        },
+        "prior_review": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/native-epoch-once-onsite-r3/REVIEW.json",
+          "bytes": 19450,
+          "sha256": "8411da159033c7b8de3dc7863ef920d8ecb6c406942757ea31b8697f095b7f7a",
+          "stable_regular_nonsymlink": true
+        },
+        "source": {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-native-epoch-once-minimal-r3/closure/candidate/hermes_entry/finite_epoch_native_once.py",
+          "bytes": 16977,
+          "sha256": "e810c455300acf97b261bcb35c1584d51f79abd6243805a1dd3cea01252247a5",
+          "stable_regular_nonsymlink": true
+        },
+        "receipt_scope": "INERT_SOURCE_ONLY_NO_JOB_NO_CONFIG_NO_GRANT",
+        "outer_observed_utc": "2026-10-11T08:51:50.439Z",
+        "onsite_stdout": {
+          "observed_utc": "2026-10-11T08:51:50.303680+00:00",
+          "root": "/opt/quant-fabric/09_configs/hermes/scripts",
+          "members": [
+            {
+              "path": "finite_epoch_native_once.py",
+              "bytes": 16977,
+              "sha256": "e810c455300acf97b261bcb35c1584d51f79abd6243805a1dd3cea01252247a5",
+              "state": "CREATED"
+            }
+          ],
+          "published": false
+        },
+        "checks": [
+          {
+            "id": "receipt_consumes_exact_prior_review",
+            "pass": true
+          },
+          {
+            "id": "prior_review_is_limited_inert_GO",
+            "pass": true
+          },
+          {
+            "id": "receipt_scope_remains_inert",
+            "pass": true
+          },
+          {
+            "id": "returned_without_tool_error",
+            "pass": true
+          },
+          {
+            "id": "exact_target_root",
+            "pass": true
+          },
+          {
+            "id": "one_exact_created_member",
+            "pass": true
+          },
+          {
+            "id": "member_matches_frozen_source",
+            "pass": true
+          },
+          {
+            "id": "receipt_published_flag_is_false",
+            "pass": true
+          },
+          {
+            "id": "exact_reported_creation_time",
+            "pass": true
+          }
+        ],
+        "passed": 9,
+        "failed": 0,
+        "machine": {
+          "platform": "macOS-27.0.1-arm64-64bit",
+          "python": "3.13.3"
+        }
+      },
+      "accepted_facts": [
+        "The fixed receipt references the exact prior independent REVIEW SHA8411da... and reports exactly one CREATED member at the already reviewed HOME/scripts target.",
+        "The reported member is 16977B/SHAe810c455... and matches the received frozen adapter source byte identity.",
+        "The inner onsite observation is 2026-10-11T08:51:50.303680+00:00; the outer receipt time is 08:51:50.439Z. These are historical evidence times, not a new live-state read.",
+        "The structured receipt has result.error=null, scope INERT_SOURCE_ONLY_NO_JOB_NO_CONFIG_NO_GRANT and published=false. Generic SSH post-quantum negotiation warnings in stderr do not contradict the returned CREATED result."
+      ],
+      "provenance_limits": {
+        "main_direct_statement": [
+          "Main checked every directory ancestor as root-owned, not group/world writable and not symlink.",
+          "Main rechecked original READY07bb unchanged, verified the target ABSENT, and used create-only staging.",
+          "Main created no job/config/activation/grant."
+        ],
+        "not_serialized_in_receipt": "The 820B receipt does not enumerate ancestor stats, the pre-create ABSENT observation, READY readback, target mode/nlink, or a six-config/post-action inventory. Those details are explicitly supplied by Main's direct message, not independently replayed onsite by this reviewer. No missing future receipt is imposed as a blocker to this narrow consumption.",
+        "interpretation": "ACCEPTED means the reported inert staging is consistent with the exact reviewed source and allowed step. It is not an independent live filesystem audit, execution attestation, activation, signature, registration, or runtime qualification."
+      },
+      "retained_boundaries": {
+        "prior_review_unchanged": true,
+        "original_13_17_19_suites_not_rerun": true,
+        "new_source_runtime_tests": 0,
+        "native_Hermes_execution_qualified": false,
+        "actual_job_or_parent_identity_qualified": false,
+        "actual_intake_delegation_predicted": false,
+        "activation_or_grant_qualified": false,
+        "provider_or_economic_result_qualified": false,
+        "retries_or_rearming_authorized": false,
+        "next": "Wait for actual authenticated intake delegation and concrete materials. Then review the exact config/job/window and actual original Hermes cron/READY parent identity under the original mechanism. Do not use the Gateway PID as an assumed job parent; do not invent future grant/receipt hashes.",
+        "no_new_broad_prerequisites": "This receipt consumption adds no SDK run, network qualification, future native success, or repeated source-suite requirement."
+      },
+      "reviewer_effects": {
+        "local_read_only_verification": "sandbox-exec denied network and file writes; -I -S -B Python performed bounded local byte/JSON checks only.",
+        "review_files_written_only": true,
+        "project_source_imports": 0,
+        "ssh": 0,
+        "network": 0,
+        "models": 0,
+        "provider": 0,
+        "production_writes": 0,
+        "jobs": 0,
+        "activations": 0,
+        "grants": 0
+      }
+    }
+  },
+  "production_new_grant": false,
+  "new_economic_results": 0
+}
