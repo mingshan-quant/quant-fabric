@@ -1,0 +1,10 @@
+{
+  "phase": "OFFLINE_COMPOSITION_BEFORE_OUTPUTS",
+  "exit_code": 1,
+  "exception": "ValueError: insertion_AST",
+  "cause": "Exact Cloud insertion includes a multiline explanatory string; indentation inside execute_task changes that string's AST constant, not its If statement.",
+  "repair_scope": "Builder only: compare executable If AST exactly and explanation via cleandoc; retain full byte reversal and all original method AST checks. Use process-held flock on retained build.lock for a failed-build retry, while all output writes stay create-only.",
+  "cloud_source_modified": false,
+  "package_outputs_created": false,
+  "remote_or_production_effect": false
+}

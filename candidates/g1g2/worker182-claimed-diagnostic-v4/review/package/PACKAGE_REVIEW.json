@@ -1,0 +1,230 @@
+{
+  "schema": "worker182_independent_package_review_v1",
+  "recorded_utc": "2026-10-11 15:43:54 UTC",
+  "verdict": "LIMITED_PACKAGE_GO",
+  "qualification": "PACKAGE_COMPOSITION_ONLY_NOT_PUBLICATION_CALLER_NATIVE_GRANT_OR_HERMES",
+  "must_fix": [],
+  "reviewer": {
+    "role": "NONAUTHOR_OF_REVIEWED_V4_SOURCE_AND_182_PACKAGE",
+    "thread_id": "01a12469-ab95-7950-b017-861ed7189976"
+  },
+  "scope": {
+    "candidate_directory": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1",
+    "stage": "PACKAGE",
+    "source_tests_rerun": 0,
+    "author_tests_rerun": 0,
+    "independent_groups": 9,
+    "passed": 9,
+    "failed": 0,
+    "errors": 0
+  },
+  "package_identity": {
+    "worker_version": "1.1.23.182",
+    "package": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/local-worker-client_windows_v1.1.23.182.zip",
+      "bytes": 1974875,
+      "sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4"
+    },
+    "worker_source": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/delta/local_worker_client.py",
+      "bytes": 693349,
+      "sha256": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed"
+    },
+    "raw_manifest": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/local-worker-client_windows_v1.1.23.182_manifest.json",
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    "semantic_manifest": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/SEMANTIC_MANIFEST.json",
+      "bytes": 105840,
+      "sha256": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df"
+    },
+    "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+    "frozen_inventory": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/FREEZE.json",
+      "bytes": 4071,
+      "sha256": "f1b12421f715f1a1a2150c676326c48934313b5b7bf749707d72648a37fb8d54"
+    },
+    "return_to_main": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/RETURN_TO_MAIN.json",
+      "bytes": 11909,
+      "sha256": "c94ee08a50e2f7a9286565b6c55663c1f4e1f7f1b1509d5e89775bc3ee76fe1c"
+    },
+    "actual_generation": null,
+    "actual_activation": "NOT_OBSERVED_FOR_182_NOT_ASSERTED"
+  },
+  "source_qualification": {
+    "source_manifest": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/MANIFEST.json",
+      "bytes": 26112,
+      "sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295"
+    },
+    "existing_source_review": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.json",
+      "bytes": 10738,
+      "sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6"
+    },
+    "reused_verdict": "LIMITED_SOURCE_GO",
+    "final_contract": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 14559,
+      "sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2"
+    },
+    "insertion": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "bytes": 6389,
+      "sha256": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6"
+    },
+    "source_members": [
+      {
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+        "bytes": 18888,
+        "sha256": "0536e55dd83cd104fff848a3351258d70e5033d010547f085fc87b7f6c6479dd"
+      },
+      {
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/runtime/qf_d_project_native_pages_diagnostic_v4.py",
+        "bytes": 12449,
+        "sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed"
+      },
+      {
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/runtime/qf_d_project_readonly_diagnostic_v4.py",
+        "bytes": 23149,
+        "sha256": "eac1e34a2f33869e27e76dc3648627550ce4ec9200fc0db5039421b5f6af0448"
+      }
+    ],
+    "handling": "Existing fixed source GO reused with exact source/package pins; no source reimplementation or full source test rerun."
+  },
+  "verified": {
+    "dispatch_cases": {
+      "execution": "EXTRACTED_METHOD_WITH_INERT_IMPORTS_AND_HANDLERS",
+      "legacy_equal": 20,
+      "v4_route": 3
+    },
+    "failure_tests": [
+      "original error identity",
+      "safe unavailable",
+      "typed rc/timeout/root negatives",
+      "null unknown preserved",
+      "ordinal zero preserved",
+      "extra private field refused",
+      "projection failure does not replace original failure"
+    ],
+    "freeze_members": 24,
+    "manifest_changed_keys": [
+      "current_worker_version",
+      "download_url",
+      "files",
+      "generated_at",
+      "manifest_id",
+      "package_hash",
+      "package_size_bytes",
+      "source_hash",
+      "worker182_claimed_preflight_diagnostic",
+      "worker_version",
+      "zip_sha256"
+    ],
+    "preservation": {
+      "added": [
+        "qf_d_ft2026_8_unadopted_preflight_v4.py",
+        "qf_d_project_native_pages_diagnostic_v4.py",
+        "qf_d_project_readonly_diagnostic_v4.py"
+      ],
+      "after": 126,
+      "before": 123,
+      "changed": [
+        "local_worker_client.py"
+      ],
+      "unchanged": 122
+    },
+    "restoration_assets": "EXACT_181_ZIP_AND_RAW_MANIFEST_AVAILABLE_NOT_ROLLBACK_EXECUTION",
+    "shared_guard_assignments": [
+      {
+        "assignment": "TREE_PINS",
+        "consumer": "qf_freqtrade_cost_consumer.py",
+        "negative": "synthetic changed bytes mismatch original pins",
+        "pins": {
+          "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+          "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+        }
+      },
+      {
+        "assignment": "TREE_PROVIDER_PINS",
+        "consumer": "qf_freqtrade_core_maintenance.py",
+        "negative": "synthetic changed bytes mismatch original pins",
+        "pins": {
+          "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+          "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+        }
+      }
+    ],
+    "worker_AST": {
+      "execute_task_after_exact_removal": "IDENTICAL",
+      "method_count": 275,
+      "unchanged_methods": 274,
+      "whole_source_reverse": "EXACT_BYTES"
+    }
+  },
+  "findings": [],
+  "retained_limitations": [
+    "No package-stage blocking defect found in the affected composition. This is not a Windows execution or all11 stock finding.",
+    "20 legacy dispatch comparisons used the actual AST-extracted method but inert imported functions/handlers. Three v4 routing cases are not real claim, custody or native execution.",
+    "Failure tests exercise the actual inserted boundary with synthetic projection/error fixtures. Existing source GO supplies runtime receipt-authentication coverage; this does not independently authenticate a production error or locate7427 cause.",
+    "Shared old consumer code and helper bodies are exact181 bytes. Their original literal pins match the archive and synthetic changed bytes mismatch; original consumer/source suites were not repeated.",
+    "All275 Worker method ASTs match after removal of exactly the accepted insertion;274 untouched methods and whole-file reversible equality independently verified.",
+    "Source/ZIP/manifests, original failed build and old private7427 reference remain unchanged. No old task or nonce was reissued.",
+    "Recovery ZIP/raw manifest are available by exact hash. Original double-lock/CAS rollback/publication execution is outside this package verdict."
+  ],
+  "current_phase": {
+    "source": "EXISTING_LIMITED_SOURCE_GO_REUSED",
+    "package": "LIMITED_PACKAGE_GO",
+    "publisher": "SEPARATE_FIXED_SUBSET_REVIEW_PENDING",
+    "caller_and_exact_INPUT": "SEPARATE_REVIEW_PENDING_ACTUAL_BINDINGS",
+    "collector_v4": "SEPARATE_FIXED_CANDIDATE_REVIEW_PENDING",
+    "native_Windows": "NOT_EXECUTED"
+  },
+  "next_stage_conditions": [
+    "Bind this real package verdict, exact package/source/raw/semantic identities and original181 preimage in the final publisher subset; Main remains sole production writer.",
+    "Review publisher's affected original169 double-lock/CAS/recovery and independent review binding separately; no future activation/native result is required for that publication-source review.",
+    "After actual activation, bind new caller/INPUT to real final generation/source/package under original fresh gates; do not use historical181 idle as a reservation.",
+    "Do not infer new research/fullD/engine/paid authority or a Hermes signature from this result."
+  ],
+  "verification": {
+    "probe": {
+      "path": "probe_package.py",
+      "sha256": "5367b1649dded9a0e66b93c412583836546df7a100186f4d10f8059105fe532b"
+    },
+    "log": {
+      "path": "TEST_ATTEMPT1.log",
+      "sha256": "4e439ec59b124085e36e5d06742760663354e71e85e48ffca0cc182e11250799"
+    },
+    "results": {
+      "path": "RESULTS.json",
+      "bytes": 18407,
+      "sha256": "2fb4152bd9436fcba03d164a7d965302087a8006dd7adc262d9bb815e5ef7d38"
+    },
+    "original_command": "/usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (deny file-write*) (allow file-write* (subpath \"/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/package-review-r1\"))' /opt/homebrew/bin/python3 -I -S -B '/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/package-review-r1/probe_package.py' > '/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/package-review-r1/TEST_ATTEMPT1.log' 2>&1",
+    "replay": "Original RESULTS is create-only. Reproduce only in a fresh sibling package-review directory at the same depth; substitute that new directory in the sandbox profile and command. Preserve this run.",
+    "post_test_input_identity": {
+      "files": 34,
+      "changed": [],
+      "pass": true
+    },
+    "isolation": "macOS sandbox-exec deny network and deny writes except independent package-review directory; Python -I -S -B; audit denies sockets/processes/SQLite/ctypes and writes outside review. No actual runtime/application modules imported.",
+    "audit_denials": []
+  },
+  "effects": {
+    "Hub_calls": 0,
+    "Windows_calls": 0,
+    "Provider_calls": 0,
+    "dispatches": 0,
+    "production_writes": 0,
+    "author_file_edits": 0,
+    "private_result_exports": 0
+  },
+  "preserved_author_failure": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/BUILD_FAILURE_01.json",
+    "bytes": 666,
+    "sha256": "c62779382a93241899ebcb780bfd5dda9a869699027b4fabf618111675aec8ec"
+  }
+}

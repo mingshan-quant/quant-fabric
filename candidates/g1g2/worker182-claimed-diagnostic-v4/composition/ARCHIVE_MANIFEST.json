@@ -1,0 +1,84 @@
+{
+  "schema": "bounded_composition_source_archive_v1",
+  "observed_utc": "2026-10-11T15:37:37.487Z",
+  "rows": [
+    {
+      "path": "BUILDER_ORIGIN.json",
+      "bytes": 963,
+      "sha256": "6732a67938458d83f5760c6d63035a024765ec538373b29b45e193b0bfc68c64"
+    },
+    {
+      "path": "BUILD_FAILURE_01.json",
+      "bytes": 666,
+      "sha256": "c62779382a93241899ebcb780bfd5dda9a869699027b4fabf618111675aec8ec"
+    },
+    {
+      "path": "BUILD_IDENTITY.json",
+      "bytes": 1660,
+      "sha256": "fa3f44967de09cab522a496cbc0720815587510e10c7aa933b4d208f8a9765ea"
+    },
+    {
+      "path": "BUILD_STAMP.json",
+      "bytes": 57,
+      "sha256": "960df9567d28f3aad50d9cedc0ff9ea9e345083c9ff95e0d34766cd4e876e39c"
+    },
+    {
+      "path": "FIXED_CONFIG_RELEASE_BOUND.json",
+      "bytes": 3057,
+      "sha256": "5155790b9d1bba64b450e8168ca9a2ab6013eff15a20a3c203a83a0017d7ab0a"
+    },
+    {
+      "path": "FROM_181.patch",
+      "bytes": 8338,
+      "sha256": "b62e5786ebd3cc8d21e6d4f59d8c654a673ef8ab51ee169de03fe97271bc309e"
+    },
+    {
+      "path": "INSTALL_MAP.json",
+      "bytes": 76962,
+      "sha256": "2c52eab1fcf668b207fe6aa15aadbef93a05258e589581ab3caa0757d3e9bfcd"
+    },
+    {
+      "path": "PREIMAGE_INDEX.json",
+      "bytes": 1177,
+      "sha256": "2075e0b07164babd4dc6145ef90cd1a4837336859ff922ebfd4839ca9fd10050"
+    },
+    {
+      "path": "PRESERVATION.json",
+      "bytes": 1308,
+      "sha256": "b4b1ead9f1716d09ddc23f4926570d2fb480f298e94d0f491b1a7d9fd9639640"
+    },
+    {
+      "path": "SEMANTIC_MANIFEST.json",
+      "bytes": 105840,
+      "sha256": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df"
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "bytes": 11909,
+      "sha256": "c94ee08a50e2f7a9286565b6c55663c1f4e1f7f1b1509d5e89775bc3ee76fe1c"
+    },
+    {
+      "path": "SELFTEST.json",
+      "bytes": 3016,
+      "sha256": "9d004bd20a22558cf0be12a1a5f53bb097468c05a04ab42a4bb0f77c6665025a"
+    },
+    {
+      "path": "SELFTEST.log",
+      "bytes": 1745,
+      "sha256": "2f16d81668280f739cde4d8f4e537096617ca88a37b16036e1ef5f1d662d8289"
+    },
+    {
+      "path": "build_release182.py",
+      "bytes": 17829,
+      "sha256": "9ed103911cc9306164d6dd0ef4acf2dab6047fcf613b45d70ffcd44a58579c2e"
+    },
+    {
+      "path": "test_release182.py",
+      "bytes": 21175,
+      "sha256": "bef79ede3e7a31fd3124160f06c4f9c965e2ba514452a43736eae818b53afd73"
+    }
+  ],
+  "package_kept_on_Main_and_later_Hub_not_copied_in_Git": true,
+  "actual_qualification": "OFFLINE_CANDIDATE_NOT_DEPLOYED",
+  "complete_original_closure": "candidates/g1g2/worker182-claimed-diagnostic-v4/SOURCE_RECONSTRUCTION.json"
+}

@@ -1,0 +1,127 @@
+{
+  "schema": "worker182_offline_composition_return_r1",
+  "qualification": "FROZEN_OFFLINE_CANDIDATE_PENDING_NONAUTHOR_FINAL_PACKAGE_AND_TRANSPORT_REVIEW",
+  "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1",
+  "identity": {
+    "worker_version": "1.1.23.182",
+    "package": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/local-worker-client_windows_v1.1.23.182.zip",
+      "size_bytes": 1974875,
+      "sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4"
+    },
+    "worker_source": {
+      "member": "local_worker_client.py",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/delta/local_worker_client.py",
+      "size_bytes": 693349,
+      "sha256": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed"
+    },
+    "raw_manifest": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/local-worker-client_windows_v1.1.23.182_manifest.json",
+      "size_bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+    "build_identity_sha256": "fa3f44967de09cab522a496cbc0720815587510e10c7aa933b4d208f8a9765ea",
+    "generation": null,
+    "native_activation": "NOT_OBSERVED_NOT_FABRICATED"
+  },
+  "delta": {
+    "before": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/BUILD_IDENTITY.json",
+    "members_before": 123,
+    "members_after": 126,
+    "identical_original_members": 122,
+    "only_original_member_changed": "local_worker_client.py",
+    "worker_change": "Exact pinned v4 fragment, indented after normalized_type and before existing v3 If; VERSION181->182. Exact reverse recovers entire actual181 source.",
+    "methods_total": 275,
+    "other_methods_AST_equal": 274,
+    "legacy_execute_task_AST_recovered": true,
+    "additions": [
+      "qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "qf_d_project_native_pages_diagnostic_v4.py",
+      "qf_d_project_readonly_diagnostic_v4.py"
+    ],
+    "install_map": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/INSTALL_MAP.json",
+    "worker_diff": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/FROM_181.patch",
+    "shared180_cost_core_and_old_v3": "EXACT_181_BYTES_PRESERVED",
+    "source_overlay": false,
+    "Cloud_originals_changed": false
+  },
+  "tests": {
+    "selftest": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/SELFTEST.json",
+    "sha256": "9d004bd20a22558cf0be12a1a5f53bb097468c05a04ab42a4bb0f77c6665025a",
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "audit_denials": [],
+    "scope": "Final ZIP + actual extracted Worker execute_task/active-state/claim-context/autonomy methods; exact package-source guards reach stop-before-native fixture. Distinct contract/custody/package/source failures, sticky first error, native wrapper sealed projection via actual method, 22 old-dispatch comparisons, actual selected cost.prepare_producer and core._recheck guards with both shared-helper negatives.",
+    "boundaries": "Synthetic lease/generation/lock, fixed clock, only original D temp is_dir fixture, inert logger/runtime identity writer, native child mocked. No native Windows claim, no Provider/app entry.",
+    "verification": {
+      "argv": [
+        "python3",
+        "-B",
+        "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/build_release182.py",
+        "--verify-only"
+      ],
+      "result": "exit0; 16 generated outputs reproduced byte-identically; no writes"
+    },
+    "initial_builder_failure_retained": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/BUILD_FAILURE_01.json",
+    "test_reuse": {
+      "helper_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/test_release181.py",
+      "sha256": "973ac836e7b1c57d5c26ce27996bf589cfd32c37aba268d361e07fe68d626250",
+      "usage": "Imported inert WorkerDouble/extracted/stub helpers only. Original test suite not invoked."
+    }
+  },
+  "source_review": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.json",
+    "sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+    "verdict": "LIMITED_SOURCE_GO",
+    "manifest": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/MANIFEST.json",
+    "manifest_sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295",
+    "members": 83,
+    "bytes": 808507,
+    "final_contract": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-claimed-preflight-diagnostic-v4-r1/metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "final_contract_sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+    "source_mapping_note": "Review original metadata/d-claimed-preflight-diagnostic-v4-r1/DIAGNOSTIC_CONTRACT_FINAL.json is delivered metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json, same pinned bytes. Historical verification/run.py is R3 source-workspace runner; review/verification/run.py expects original snapshot layout. Neither was directly rerun in relocated reception directory. Reuse exact review evidence, not missing-fixture results.",
+    "Main_archive_reported": "PR9 head560a2228f8368fcd01994228c883564e92c43344; SOURCE_RECONSTRUCTION.json reuse46/new37; not rearchived or independently fetched in this offline composition"
+  },
+  "caller": {
+    "action": "Existing system_observability maintenance; exact v4 selector only",
+    "selector": "original_ft2026_8_claimed_source_preflight_v4_shared180",
+    "params": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/FIXED_CONFIG_RELEASE_BOUND.json",
+    "params_sha256": "5155790b9d1bba64b450e8168ca9a2ab6013eff15a20a3c203a83a0017d7ab0a",
+    "template_note": "Upstream reused FIXED_CONFIG is v3. Derived v4 params from reviewed FINAL contract without modifying source. Final package/source/canonical manifest already bound.",
+    "diagnostic_read": "details.D_preflight_failure; preserve field absence vs null. failure_reason/source_predicates alone cannot establish v4 result. Use FINAL bounded schema.",
+    "native_later_bindings": [
+      "Main real182 activation generation plus exact package/source/canonical manifest",
+      "New unique task/nonce/claim/lease from original Hub chain; never reuse7427",
+      "Actual nonauthor caller review and original fresh idle/no-intent guard"
+    ],
+    "no_fake_activation_or_task": true
+  },
+  "Main_next": {
+    "offline_ready_now": true,
+    "depends_on_fullD": false,
+    "remaining": [
+      "Popper final package composition review; reuse source review within its scope",
+      "Nietzsche existing transport/publisher/caller binding, no second publishing mechanism",
+      "Main fresh Hub182 occupancy + actual181 preimage under original dual locks/CAS",
+      "Only Main production publication; then natural activation readback and actual generation binding",
+      "At most an independently accepted new diagnostic maintenance caller, no reissue of181 task"
+    ],
+    "existing_publisher_reference": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/publication-final/publish_worker181.py",
+    "existing_publisher_sha256": "94b4c5ec6487d16bba5579975277f2100016e6c8d41c33618a0158547f94498d",
+    "publisher_note": "Reference for original169 engine/170 adapter/double-lock-CAS reuse, NOT executable against182 as-is; transport must bind new exact identities/181 preimage/final reviews. No publisher created or run here.",
+    "recovery": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/PREIMAGE_INDEX.json",
+    "recovery_limits": "Existing exact181 ZIP plus preserved raw manifest are recovery assets. Main reviewed original dual-lock/CAS must compare actual182 postimage before restoring desired181 pair; native activation is separately observed. No rollback executed; no new config/head/adoption exists to undo."
+  },
+  "retained": {
+    "private7427_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/actual-capture1/PRIVATE_RESULT.json",
+    "private7427_sha256": "108593e5ad653b41b31a68f6cf3106c3d873d659fae790ad2efea17284505c0d",
+    "private_raw_exported": false,
+    "old_task_replayed": false,
+    "actual7427_root_cause": "UNKNOWN; this package adds bounded evidence only",
+    "R1_NO_GO": "UNCHANGED",
+    "scope": "No fullD/adopt/grant/research/FT2026.9 switch/Host change or new permission; no production writes/SSH/Provider.",
+    "reviewer_distribution": "Main owns choreography and production; no separate new review task created."
+  }
+}

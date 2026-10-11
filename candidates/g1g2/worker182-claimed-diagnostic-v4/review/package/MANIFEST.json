@@ -1,0 +1,35 @@
+{
+  "schema": "independent_package182_review_manifest_v1",
+  "verdict": "LIMITED_PACKAGE_GO",
+  "files": [
+    {
+      "path": "probe_package.py",
+      "bytes": 23786,
+      "sha256": "5367b1649dded9a0e66b93c412583836546df7a100186f4d10f8059105fe532b"
+    },
+    {
+      "path": "TEST_ATTEMPT1.log",
+      "bytes": 1305,
+      "sha256": "4e439ec59b124085e36e5d06742760663354e71e85e48ffca0cc182e11250799"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 18407,
+      "sha256": "2fb4152bd9436fcba03d164a7d965302087a8006dd7adc262d9bb815e5ef7d38"
+    },
+    {
+      "path": "PACKAGE_REVIEW.json",
+      "bytes": 14797,
+      "sha256": "4b2c0780af668141d02dea31605289b35a078b23f7f2c7b498f4fb4f11e63feb"
+    },
+    {
+      "path": "FINDINGS.md",
+      "bytes": 1745,
+      "sha256": "eb31a2636588b6462360e9febf16a2e380df50e25c3dd6da2b6dfe125fbb33e5"
+    }
+  ],
+  "payload_bytes": 60040,
+  "package_sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+  "source_review_sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+  "must_fix": []
+}

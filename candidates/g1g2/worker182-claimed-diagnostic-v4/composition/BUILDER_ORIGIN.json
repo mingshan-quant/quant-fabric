@@ -1,0 +1,28 @@
+{
+  "directly_reused_functions": [
+    "need",
+    "sha",
+    "encode",
+    "semantic",
+    "relative",
+    "ancestors",
+    "read",
+    "methods"
+  ],
+  "necessary_delta": [
+    "actual181 preimage",
+    "three INSTALL_DELTA sources only",
+    "two-node docstring+v4 selector insertion",
+    "FINAL v4 params",
+    "182 metadata"
+  ],
+  "not_invoked": "original181 main/compose; no old source overlay or old builder output writes",
+  "retained_algorithms": [
+    "create-only/no-follow ancestry guards",
+    "exact ZIP info preservation",
+    "canonical manifest",
+    "deterministic double composition"
+  ],
+  "sha256": "bfd645a2fa78771b795d53e894e25fdde3460b5bb34fac76109ea782c448a19f",
+  "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/build_release181.py"
+}
