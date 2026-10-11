@@ -1,5 +1,12 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 14:44增量：R3真实启动后心跳验证失败，旧基线已恢复
+
+- R3限域独核 `7c70d490...` 后，原事务 `main-20261011t0638z` 在14:37:54替换三入口。双API进程启动但ASGI startup尚未完成；14:38:33等待工蜂新心跳时返回 `worker_heartbeat_stale`。14:38:35事务恢复三旧字节并启动原API28，不将进程active等同可服务、不原样重试。原终态 `FAILED_RECOVERY_REQUIRED_NO_FORCE` 保留。
+- 14:39:14、14:42:47、14:44:17只读采样确认三旧hash匹配，API PID599336/599341稳定且restart0；原daemon6959/crond6969未动，14:39原cron ACK及同代Worker180新idle心跳可见。后置限定恢复裁决仍交Laplace，不由Main自签。
+- 正常心跳间隔约64至70秒，本次缺口128.73秒；API实际startup从14:37:58等到14:38:35。真实原因尚待原Cloud核加载器及v8启动路径，不能直接归因Worker离线或只调大90秒。[最小原件与派生时序](../evidence/run-r3-native-startup-20261011/COUNTEREXAMPLE.json)已保全；原119件现场日志留Main/Hub。
+- 原Cloud继续RUN及D两写面；Windows限定身份拒绝保持，经济新增0、未有新研究grant。此次恢复不冒充R3采用或策略工厂完成，当前无需Owner搬件或重复批准。
+
 ## 2026-10-11 14:32增量：R3仅暂存；Windows身份推断纠正
 
 - 原Cloud R3的797件已完整核同；14:25:40在Hub按实际index/profile及逐行目标暂存94件，未替换生产入口。固定manifest `eb00057ed091d15b550c888e6011421c89dd06c4075379ce0536157904822209`；最终deployer `f6e3b88aea9c87daf44874c8d93fff2bed8ba1f1fd76d9578d6ce78775b90af4` 正由Laplace做受影响独核。copy-plan头部旧目录及unsigned scope定义旧R2 subject为非运行元数据陈旧项，不能据此覆盖旧源或签发新资源；原Cloud接最小纠正。
