@@ -1,0 +1,190 @@
+{
+  "verdict": "ACCEPT_EXACT_API28_FIVE_TARGET_NATIVE_ADOPTION_ONLY",
+  "blocking_findings": [],
+  "operational_review": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/REVIEW.json",
+    "bytes": 11081,
+    "sha256": "f03c5883fb468b6d2832e4adc683a44c39287d3b19461fe44c097b88b3d20ca2"
+  },
+  "result_sha256": "33c42e670abbc0da7483974de11a7b98cfe52c408c7a9737460c3d814a80e486",
+  "native_terminal": {
+    "apis_may_be_paused": false,
+    "daemon_loaded_owner_expected": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "daemon_preflight_loaded_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "daemon_stopped": false,
+    "error": null,
+    "formal_hermes_acceptance": false,
+    "original_history_modified": false,
+    "recovery_state": "NOT_ATTEMPTED",
+    "status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+    "utc": "2026-10-11T03:20:05.870037+00:00"
+  },
+  "journal": {
+    "entries": 72,
+    "raw_utf8_entries_verified": 66,
+    "metadata_only_entries": [
+      "preimage-12f303664043f5e63b697a8a8876c68aaace0919bceae753bc7c817713c2650c.bin",
+      "preimage-61e16446ced765bd6f171f66e59c55ed9c4692f1c0758b1f046a4f9d20b5973d.bin",
+      "preimage-910cca30803c4b60e0245edeb86c5e9ea72fe0df30272e691821260049a37346.bin",
+      "preimage-cb8e21b514e664f1bd948bdd63c034815bb301d20a8d3b024825f6cd97559fbd.bin",
+      "preimage-de2617b568a1d7032879a1b519e1ebd8169a917085562dccafabdbf1af28f1a2.bin",
+      "preserved-research_consumer_bootstrap.py"
+    ],
+    "steps": 62,
+    "intents": 1,
+    "target_replace_counts": {
+      "/opt/quant-fabric/06_services/cloud-hub-api/run.sh": 1,
+      "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh": 1,
+      "/etc/cron.d/quant-fabric-research-observer": 1,
+      "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf": 1,
+      "/opt/quant-fabric/06_services/cloud-hub-api/main.py": 1
+    },
+    "errors": 0,
+    "rollback_attempted": false,
+    "scope_note": "Single supplied attempt only; no whole-host retry census or DB/history scan."
+  },
+  "five_target_images_match_journal_and_post_readback": true,
+  "preserved_scope_owner_bootstrap_pins": {
+    "preserved-consumer_migration_scope.json": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "preserved-consumer_owner_scope.json": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+    "preserved-daemon-loaded-owner.json": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "preserved-research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+  },
+  "service_commands": {
+    "sequence": [
+      [
+        "systemctl",
+        "stop",
+        "cloud-hub-api.service"
+      ],
+      [
+        "systemctl",
+        "daemon-reload"
+      ],
+      [
+        "systemctl",
+        "start",
+        "cloud-hub-api.service"
+      ]
+    ],
+    "recording_limit": "Original Host records args[:3], so commands are prefixes, not complete argv. Exact reviewed Host supplies both API units."
+  },
+  "stable_samples": {
+    "count": 4,
+    "duration_seconds": 15.351985,
+    "cron_ACK_progression": [
+      false,
+      false,
+      false,
+      true
+    ],
+    "last_heartbeat": {
+      "canonical_authoritative": true,
+      "current_claim_id": "",
+      "current_task": "",
+      "manifest_bytes_sha256": "0360c007f7a10ba9044850aa856ea5195ffe46687e59c42cb5b3a330d93197d9",
+      "manifest_identity_hash": "72821f292af0f99a080e673c8ebb7ba95fe965c87b123a5c3576eb3992b65f9b",
+      "package_hash": "5bd796826739ffa022bb184b701ba7f00a288cd17a7d4f4ba0ccbb0437ef162f",
+      "runtime_pid": 2788,
+      "source_hash": "a609c3857646fed9b9560c04ed824007f363d0725c7d09cace9684687730e229",
+      "timestamp": "2026-10-11T03:19:58.987027+00:00",
+      "worker_generation": "852d66f606c84d8b87f165096517c646",
+      "worker_version": "1.1.23.179"
+    },
+    "cron_evidence_limit": "ACK is the source-bound original reader's boolean; journalctl stdout has only a hash in supplied journal, not raw ACK text. Not independently reparsed."
+  },
+  "post_observed_utc": "2026-10-11T03:21:50.159701+00:00",
+  "API_PIDs": {
+    "cloud-hub-api.service": "573854",
+    "cloud-hub-api-tls.service": "573855"
+  },
+  "daemon_process_identity_unchanged": true,
+  "crond_process_identity_unchanged": true,
+  "daemon_loaded_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+  "daemon_next_owner": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+  "Worker_post_observation": {
+    "current_claim_id": "",
+    "current_task": "",
+    "manifest_identity_hash": "72821f292af0f99a080e673c8ebb7ba95fe965c87b123a5c3576eb3992b65f9b",
+    "package_hash": "5bd796826739ffa022bb184b701ba7f00a288cd17a7d4f4ba0ccbb0437ef162f",
+    "runtime_pid": 2788,
+    "runtime_source_hash": "a609c3857646fed9b9560c04ed824007f363d0725c7d09cace9684687730e229",
+    "timestamp": "2026-10-11T03:21:03.078785+00:00",
+    "worker_generation": "852d66f606c84d8b87f165096517c646",
+    "worker_version": "1.1.23.179"
+  },
+  "four_modules_createonly_hashes_verified": {
+    "observed_utc": "2026-10-11T03:19:14.827176+00:00",
+    "root": "/opt/quant-fabric/10_scripts",
+    "members": [
+      {
+        "path": "research_deterministic_grant.py",
+        "bytes": 71435,
+        "sha256": "d65971cb8cd166fb26f168a67f4f50ac2ad4c9b8b13340e6c1f2402720765d5a",
+        "state": "CREATED"
+      },
+      {
+        "path": "deterministic_preengine_snapshot.py",
+        "bytes": 7626,
+        "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+        "state": "CREATED"
+      },
+      {
+        "path": "deterministic_snapshot_query.py",
+        "bytes": 3809,
+        "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+        "state": "CREATED"
+      },
+      {
+        "path": "deterministic_snapshot_sandbox.py",
+        "bytes": 2453,
+        "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+        "state": "CREATED"
+      }
+    ],
+    "published": false
+  },
+  "acceptance_boundary": {
+    "daemon_natural_restart_with_new_owner": "NOT_OBSERVED",
+    "observer_next_original_cycle": "NOT_OBSERVED_IN_SUPPLIED_EVIDENCE",
+    "inventory_endpoint_actual_SQL_query": "NOT_OBSERVED",
+    "RUN33_D_engine_FT_research_Hermes_or_economic_acceptance": false,
+    "no_claim_equals_D_eligible": false,
+    "DB_zero_write_claimed": false,
+    "reason": "Original API startup recovery may write; no independent whole DB/history no-write claim from result template.",
+    "receipt_not_new_permission_to_rerun_apply": true
+  },
+  "sources": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_APPLY_FIRST_READBACK.json",
+      "bytes": 3993,
+      "sha256": "6eb508101aa2d34b8662f641bc76de60ef604d91686a2fcf0a71405610243c94"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_POST_DEPLOYMENT_FACTS.json",
+      "bytes": 6514,
+      "sha256": "5c220ce7b5494a667ea996e578888136f3c415c60be3d75e9c28b6f6fdb5133b"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_RAW_DEPLOYMENT_JOURNAL.json",
+      "bytes": 57605,
+      "sha256": "f535d1d80955f10d1272674bce009dab8747af645a4923bcb71727bdf92d80a7"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_NEW_MODULES_CREATEONLY.json",
+      "bytes": 1116,
+      "sha256": "087226c6b3eaa67264f02f7d23d33ea1a72117092a11cbcdb7b1dae397633416"
+    }
+  ],
+  "verification_activity": {
+    "local_receipts_only": true,
+    "source_suites_rerun": 0,
+    "candidate_or_consumer_execution": 0,
+    "SSH": 0,
+    "network": 0,
+    "DB": 0,
+    "Provider": 0,
+    "production_write": 0,
+    "engineering_model": "subscription reasoning USED; exact counts/cost UNKNOWN"
+  }
+}

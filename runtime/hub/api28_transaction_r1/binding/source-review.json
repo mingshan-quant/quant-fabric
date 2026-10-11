@@ -1,0 +1,276 @@
+{
+  "schema": "independent_hub_API28_load_only_source_profile_review_r1",
+  "verdict": "NO_MUST_FIX_IN_SCOPED_LOAD_ONLY_PROFILE",
+  "must_fix": [],
+  "scope": "Original actual five startup sources, unchanged original loader and old24; four new pinned modules + exact previously reviewed API digestR2; new load-only scope/owner plus launcher four-binding replacements. No new grant/issuer authority or deterministic RUN adoption.",
+  "sources": [
+    {
+      "path": "metadata/hub-consumer-deployment-r1/API28_SOURCE_INDEX.json",
+      "size_bytes": 11220,
+      "sha256": "3e19ce672512cb70f0ae1a2b135187a496ebbcffc29655762c8a93076261bbfc"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/consumer_migration_scope.json",
+      "size_bytes": 3804,
+      "sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/consumer_owner_scope.json",
+      "size_bytes": 2648,
+      "sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/run.sh",
+      "size_bytes": 1274,
+      "sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/run-tls.sh",
+      "size_bytes": 1419,
+      "sha256": "6c0a9ab83d12ef9381115c446485410489b12671a93865c73028b419331c6478"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/active_root_contract.py",
+      "size_bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/canonical_delivery_registry.py",
+      "size_bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/deterministic_hypothesis_dsl.py",
+      "size_bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/fresh_behavior_identity.py",
+      "size_bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_consumer_bootstrap.py",
+      "size_bytes": 5362,
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_finite_allocation.py",
+      "size_bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_governance.py",
+      "size_bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_material_reopen.py",
+      "size_bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_materializer.py",
+      "size_bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_operational_allocation.py",
+      "size_bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_publication.py",
+      "size_bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_successor07.py",
+      "size_bytes": 13131,
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_supply.py",
+      "size_bytes": 68335,
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_material_contract.py",
+      "size_bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_material_projection.py",
+      "size_bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_program_controller.py",
+      "size_bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_proposal_abstention.py",
+      "size_bytes": 19898,
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_proposal_interface.py",
+      "size_bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_proposal_layout_derivation.py",
+      "size_bytes": 3073,
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_proposal_layout_resume.py",
+      "size_bytes": 7808,
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_proposal_rejection.py",
+      "size_bytes": 13411,
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_supply_migration.py",
+      "size_bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_supply_versions.py",
+      "size_bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/research_deterministic_grant.py",
+      "size_bytes": 71435,
+      "sha256": "d65971cb8cd166fb26f168a67f4f50ac2ad4c9b8b13340e6c1f2402720765d5a"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/deterministic_preengine_snapshot.py",
+      "size_bytes": 7626,
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/deterministic_snapshot_query.py",
+      "size_bytes": 3809,
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/10_scripts/deterministic_snapshot_sandbox.py",
+      "size_bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/api28-closure/06_services/cloud-hub-api/main.py",
+      "size_bytes": 231917,
+      "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6"
+    }
+  ],
+  "source_integrity": {
+    "indexed_closure_sources": 29,
+    "closure_mismatches_before": [],
+    "closure_mismatches_after": [],
+    "old_pins_count": 24,
+    "profile_pins_count": 28,
+    "all_old_pins_unchanged": true,
+    "bootstrap_original_5362_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "scope_sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616",
+    "owner_sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+    "new_modules": [
+      "research_deterministic_grant.py",
+      "deterministic_preengine_snapshot.py",
+      "deterministic_snapshot_query.py",
+      "deterministic_snapshot_sandbox.py"
+    ],
+    "main_API_sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+    "Main_actual_five_source_reception": {
+      "path": "metadata/hub-current-startup-20261011/ACTUAL_RECEPTION.json",
+      "size_bytes": 2929,
+      "sha256": "abf7fe0379601deefe51c5c4fe93767647fed7f45c2bcc2812853258f9714c4b"
+    },
+    "all_original_five_size_SHA_match": true,
+    "carrier_check": {
+      "gzip_bytes": 11550,
+      "gzip_sha256": "033d337c9ace3944459e9a69b776cd299837c76f098c3c40a2e652a08231e4f1",
+      "raw_bytes": 28824,
+      "raw_sha256": "7771030208a49d128afbb82601c8d08cd53b4e481689c0c6d8d46e493f6f1649",
+      "carrier_json_equal": true,
+      "all_member_count": 5,
+      "all_members_verify": true,
+      "initial_independent_decode": "First validate=True call on carrier.correct.b64 including final newline rejected Only base64 data is allowed before gzip/member parsing; normalize ASCII whitespace then strict decode. Candidate/receipt unchanged."
+    }
+  },
+  "source_findings": [
+    "Original loader has unchanged <=32 cap, validates every 28 module path/size/SHA before finder insertion and rejects already imported modules. No cache-clearing bypass. Actual module loader compiles the exact bytes returned by checked(), gives exact physical __file__ and _QF_VERIFIED_SOURCE_SHA marker.",
+    "Actual original install/loader loaded four new actual-source modules in reviewer scratch. research_deterministic_grant imports the pinned original research_development_supply_contract through the same finder. No grant or signature needed to inspect import/source identity.",
+    "Main API import ownership has exact path and reviewed R2 source SHA; uvicorn import path/pin and all other entrypoint pins match actual original owner. The direct main execute_entry path executes pinned bytes in original __main__ namespace; TLS uvicorn imports main through original VerifiedFinder/Loader. Actual API and uvicorn entry execution was not performed.",
+    "Both launchers equal received actual source after exactly four path/SHA replacements for scope and owner. Original interpreter, bootstrap, env sources, host/ports, TLS arguments and entries preserved. No credentials/key/certificate/.env bytes read.",
+    "New scope is load identity only: source_authority:null, delegation_receipt:null; it retains original scope reference/hash but does not transplant original signature or manufacture issuer authority. Original old24 scope bytes/pins remain unchanged.",
+    "Unchanged original reader/helper fixed source pins physically match closure. Its isolated bounded readonly query subprocess is not called in this review; actual DB query/OS seccomp/live source installation remain independently qualified requirements.",
+    "The scope source-index explicitly labels NOT deterministic RUN. Real installed_sources gate rejects this profile for five absent critical modules. Full old24 + critical union is33, exceeds original32; independent test rejects 33 pins before source loading. No future grant can turn this load-only profile into RUN source authority."
+  ],
+  "RUN_boundary": {
+    "deterministic_RUN_ready": false,
+    "critical_missing_from_API28": [
+      "hypothesis_execution_gate.py",
+      "qf_claim_reply_cache.py",
+      "safe_task_ingestion.py",
+      "v8_canonical_kernel.py",
+      "worker_dispatch_gate.py"
+    ],
+    "full_original24_plus_critical_count": 33,
+    "unchanged_bootstrap_cap": 32,
+    "actual_installed_sources_negative": "critical_consumer_source_pins"
+  },
+  "independent_tests": {
+    "tests_run": 4,
+    "failures": 0,
+    "errors": 0,
+    "audit_blocked_effects": [],
+    "actual_bootstrap_install": true,
+    "actual_four_module_import": true,
+    "API_server_import": false,
+    "real_DB": false,
+    "child": false,
+    "network": false,
+    "production": false,
+    "signing": false,
+    "OS_qualification": false,
+    "native_qualification": false,
+    "fixture": "Scratch clone exact 28 module source bytes; real original install/loader and actual RUN installed_sources AST. Actual main/uvicorn not executed. No production cache clear; process is standalone reviewer audit.",
+    "path": "verification/hub-api28-loader-readonly-r1/limited-r1"
+  },
+  "author_tests": {
+    "read_not_full_rerun": true,
+    "receipt": "verification/hub-api28-loader-r1/RESULTS.json",
+    "fresh_case_count": 6,
+    "pass": 6,
+    "original_failure_preserved": "initial.stderr same-process fixture cache contamination: two failures and one error; no production cache clearing/source repair; fresh separate-process author cases reported"
+  },
+  "record_version_note": "PLAN.json / CHECKPOINT.before.json retain earlier plan/source snapshots (including API R1 old hash and not-yet-received flags); current reviewed bytes and source facts are bound to API28_SOURCE_INDEX, exact scope/owner and current actual-source reception, not those earlier planning fields.",
+  "limitations": [
+    "Source-only readiness and bounded inventory profile review; no actual installation/CAS/restart, service process, HTTP auth token, database/query child, Windows, engine, SDK, network, production, signature, Registry mutation or grant issue.",
+    "Python audit is not OS qualification. Actual live interpreter/protected scope/source paths/module identity and original native adoption must be read back by Main; privileged source mutation during install cannot be solved by scope metadata alone.",
+    "Profile pins cover selected original24 plus four helpers and main owner, not every transitive installed API package/import. Existing kernel/worker dispatch/producer and uvicorn submodules remain original installation dependencies; this review does not claim a complete sandbox or all-import signature.",
+    "Old ordinary route source pins remain intact, but actual ordinary claim/cache/renew behavior after service adoption was not exercised here. No new deterministic RUN/profile authorization is supplied.",
+    "No full11 D/RAM/runtime/pending/global writer/process census or local UNKNOWN release/eligibility proof; API inventory remains expressly noneligible with unknown external coverage."
+  ],
+  "reviewer": {
+    "task": "/root/deterministic_contract_review",
+    "model_backend_identity": "requested historical 6.1-sol High, actual backend not independently attestable",
+    "engineering_model_usage": "subscription inference; exact usage/fee UNKNOWN",
+    "source_only": true,
+    "OS_qualification": false,
+    "native_qualification": false,
+    "production_changes": false
+  }
+}

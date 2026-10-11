@@ -1,0 +1,11 @@
+{
+  "tests": 39,
+  "failures": 0,
+  "errors": 0,
+  "qualification": "actual unchanged transaction/CAS/Host reader bodies with scratch filesystem, synthetic service/process/clock/lock bindings; not native deployment",
+  "network": 0,
+  "Provider": 0,
+  "production": 0,
+  "model_activity": "NOT_ZERO",
+  "exact_model_usage": "UNKNOWN"
+}

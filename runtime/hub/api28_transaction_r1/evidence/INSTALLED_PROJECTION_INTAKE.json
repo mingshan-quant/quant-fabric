@@ -1,0 +1,12 @@
+{
+  "at_utc": "2026-10-11T03:41:27.244683+00:00",
+  "base64_verified": true,
+  "bytes": 55893,
+  "decoded_file_equal": true,
+  "path": "/opt/quant-fabric/10_scripts/research_material_projection.py",
+  "production_write": false,
+  "qualification": "Main authorized actual installed bytes, not approximate repository version",
+  "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+  "source_record": "MAIN_INSTALLED_PROJECTION_SOURCE.json",
+  "source_record_sha256": "c358ad38ac0dfc4c8c2a0a54de9ecf14edb40be87a1db92a571875e9b6de7b03"
+}

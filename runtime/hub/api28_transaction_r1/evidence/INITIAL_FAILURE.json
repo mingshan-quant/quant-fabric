@@ -1,0 +1,6 @@
+{
+  "phase": "builder AST preservation proof",
+  "error": "AssertionError",
+  "cause": "unnecessary CAS temporary filename rename changed cas_replace AST",
+  "production": false
+}

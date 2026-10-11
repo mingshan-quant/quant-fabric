@@ -1,0 +1,192 @@
+{
+  "schema": "hub_nonapi_owner_binding_source_review_r1",
+  "reviewed_at_utc": "2026-10-11T02:49:53.192210+00:00",
+  "verdict": "NO_MUST_FIX_IN_EXACT_TWO_BINDING_SOURCE_DELTA",
+  "must_fix": [],
+  "scope": "Actual received cron and daemon startup definitions: only owner path/SHA migration to already frozen API28 prospective owner. No API28 closure re-audit.",
+  "reviewer": {
+    "agent": "/root/deterministic_contract_review",
+    "model_backend_certified": false,
+    "requested_model_historical": "6.1-sol/high",
+    "actual_backend": "not exposed/verified",
+    "review_subscription_model_activity": true,
+    "usage_and_external_fee": "UNKNOWN"
+  },
+  "sources": [
+    {
+      "path": "candidate/runtime/hub_owner_binding_rebind.py",
+      "size_bytes": 3757,
+      "sha256": "5958d4ef9c07a885140c01c23aa6133518a0e2c809e7598731235f1ab7cac479"
+    },
+    {
+      "path": "metadata/hub-nonapi-startup-preimage-r1/ACTUAL_RECEPTION.json",
+      "size_bytes": 872,
+      "sha256": "f49366b11e397d6ee07a10e39762336a803fea29e822ef9af663509ac285c6b0"
+    },
+    {
+      "path": "metadata/hub-nonapi-startup-preimage-r1/quant-fabric-research-observer",
+      "size_bytes": 980,
+      "sha256": "4e414e10f881e1cd8d7cf51c20ec13d17ad448adf7be3cdf38a01d35f52b35bd"
+    },
+    {
+      "path": "metadata/hub-nonapi-startup-preimage-r1/consumer-migration.conf",
+      "size_bytes": 859,
+      "sha256": "a749fc59ff52694385dcc93966f4e5a43f068c7fc4c8c074b1b4f57c8442500f"
+    },
+    {
+      "path": "metadata/hub-nonapi-owner-migration-r1/quant-fabric-research-observer",
+      "size_bytes": 999,
+      "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e"
+    },
+    {
+      "path": "metadata/hub-nonapi-owner-migration-r1/consumer-migration.conf",
+      "size_bytes": 878,
+      "sha256": "5d1e766a574f4ee80bdd6417a2ace8696967b3b71ed6a6e0475f25e1a613d7c9"
+    },
+    {
+      "path": "metadata/hub-nonapi-owner-migration-r1/MIGRATION.json",
+      "size_bytes": 3811,
+      "sha256": "74a6c2566e0e012d77ee09740143abb226d47d1127390f0614a3eae5e93df811"
+    },
+    {
+      "path": "metadata/hub-nonapi-owner-migration-r1/ADOPTION.md",
+      "size_bytes": 3864,
+      "sha256": "c2a33315d198b0ba761f1a757f7a3eb02f1d2b5276a1a0687684e1edc6425b7d"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/consumer_owner_scope.json",
+      "size_bytes": 2648,
+      "sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c"
+    },
+    {
+      "path": "metadata/hub-consumer-deployment-r1/run.sh",
+      "size_bytes": 1274,
+      "sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b"
+    },
+    {
+      "path": "metadata/hub-current-startup-20261011/git-preimage/consumer_owner_scope.json",
+      "size_bytes": 2648,
+      "sha256": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a"
+    },
+    {
+      "path": "metadata/hub-current-startup-20261011/git-preimage/research_consumer_bootstrap.py",
+      "size_bytes": 5362,
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    },
+    {
+      "path": "metadata/hub-current-startup-20261011/git-preimage/consumer_migration_scope.json",
+      "size_bytes": 9727,
+      "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+    },
+    {
+      "path": "verification/hub-consumer-owner-rebind-r1/probe.py",
+      "size_bytes": 4963,
+      "sha256": "c528d7853c740fb8c0f0defacace23e876568e6b0c014f65bb14c5ab730015c5"
+    },
+    {
+      "path": "verification/hub-consumer-owner-rebind-r1/probe.initial.py",
+      "size_bytes": 4831,
+      "sha256": "f1d6915da6ff26eebb1bad5f8eaa0c830ddd538453934942f81bf285c4c83ff6"
+    },
+    {
+      "path": "verification/hub-consumer-owner-rebind-r1/build_current.py",
+      "size_bytes": 3006,
+      "sha256": "dc3a501b342d3d8209fceb082e9eed7fc16dc543cdbf09233c8cbb558127ec77"
+    },
+    {
+      "path": "verification/hub-consumer-owner-rebind-r1/RESULTS.json",
+      "size_bytes": 682,
+      "sha256": "c2ca8367dbb079e27b248ae44bddbd3bfdb1cff40e8a4747d285926e568228f8"
+    },
+    {
+      "path": "verification/hub-consumer-owner-rebind-r1/INITIAL_FAILURE.json",
+      "size_bytes": 282,
+      "sha256": "1dfac595066d3901b64948df59f67de5ac0d5dc9d8c99bd3c1233c1f243f2aa5"
+    },
+    {
+      "path": "verification/hub-consumer-owner-rebind-r1/CURRENT_PATCH_CHECKS.json",
+      "size_bytes": 3811,
+      "sha256": "74a6c2566e0e012d77ee09740143abb226d47d1127390f0614a3eae5e93df811"
+    }
+  ],
+  "source_hashes": {
+    "candidate/runtime/hub_owner_binding_rebind.py": "5958d4ef9c07a885140c01c23aa6133518a0e2c809e7598731235f1ab7cac479",
+    "metadata/hub-nonapi-startup-preimage-r1/ACTUAL_RECEPTION.json": "f49366b11e397d6ee07a10e39762336a803fea29e822ef9af663509ac285c6b0",
+    "metadata/hub-nonapi-startup-preimage-r1/quant-fabric-research-observer": "4e414e10f881e1cd8d7cf51c20ec13d17ad448adf7be3cdf38a01d35f52b35bd",
+    "metadata/hub-nonapi-startup-preimage-r1/consumer-migration.conf": "a749fc59ff52694385dcc93966f4e5a43f068c7fc4c8c074b1b4f57c8442500f",
+    "metadata/hub-nonapi-owner-migration-r1/quant-fabric-research-observer": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+    "metadata/hub-nonapi-owner-migration-r1/consumer-migration.conf": "5d1e766a574f4ee80bdd6417a2ace8696967b3b71ed6a6e0475f25e1a613d7c9",
+    "metadata/hub-nonapi-owner-migration-r1/MIGRATION.json": "74a6c2566e0e012d77ee09740143abb226d47d1127390f0614a3eae5e93df811",
+    "metadata/hub-nonapi-owner-migration-r1/ADOPTION.md": "c2a33315d198b0ba761f1a757f7a3eb02f1d2b5276a1a0687684e1edc6425b7d",
+    "metadata/hub-consumer-deployment-r1/consumer_owner_scope.json": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+    "metadata/hub-consumer-deployment-r1/run.sh": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b",
+    "metadata/hub-current-startup-20261011/git-preimage/consumer_owner_scope.json": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+    "metadata/hub-current-startup-20261011/git-preimage/research_consumer_bootstrap.py": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+    "metadata/hub-current-startup-20261011/git-preimage/consumer_migration_scope.json": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "verification/hub-consumer-owner-rebind-r1/probe.py": "c528d7853c740fb8c0f0defacace23e876568e6b0c014f65bb14c5ab730015c5",
+    "verification/hub-consumer-owner-rebind-r1/probe.initial.py": "f1d6915da6ff26eebb1bad5f8eaa0c830ddd538453934942f81bf285c4c83ff6",
+    "verification/hub-consumer-owner-rebind-r1/build_current.py": "dc3a501b342d3d8209fceb082e9eed7fc16dc543cdbf09233c8cbb558127ec77",
+    "verification/hub-consumer-owner-rebind-r1/RESULTS.json": "c2ca8367dbb079e27b248ae44bddbd3bfdb1cff40e8a4747d285926e568228f8",
+    "verification/hub-consumer-owner-rebind-r1/INITIAL_FAILURE.json": "1dfac595066d3901b64948df59f67de5ac0d5dc9d8c99bd3c1233c1f243f2aa5",
+    "verification/hub-consumer-owner-rebind-r1/CURRENT_PATCH_CHECKS.json": "74a6c2566e0e012d77ee09740143abb226d47d1127390f0614a3eae5e93df811"
+  },
+  "findings": [
+    {
+      "id": "BINDING_EXACTNESS",
+      "conclusion": "Each candidate equals its received original after exactly one old owner path and one old owner SHA replacement; token length unchanged and only those two tokens differ. Cron cadence/flock/nice/redirection, daemon ExecStart reset, interpreter, argv, root, scope path/SHA and entry remain exact."
+    },
+    {
+      "id": "OWNER_REUSE",
+      "conclusion": "The frozen prospective owner 0d55e582... has exactly one changed entrypoint main.py and one changed main import pin; uvicorn and all non-API owner records remain exact. This does not change signed scope or mint source authority."
+    },
+    {
+      "id": "ORIGINAL_BOOTSTRAP",
+      "conclusion": "Original 5362-byte bootstrap main checks ALL owner entrypoint pins before install/selected execute_entry, explaining the old-owner refusal after main.py replacement even for observer/daemon. Original bootstrap and signed24 scope bytes/SHA unchanged."
+    },
+    {
+      "id": "FAIL_CLOSED_PATCH",
+      "conclusion": "Exact helper refuses preimage SHA mismatch, duplicate/missing references and owner changes beyond the paired API main entry/import pin. It only returns bytes; no deploy authority or shell/daemon action."
+    },
+    {
+      "id": "ADOPTION_LIMIT",
+      "conclusion": "ADOPTION.md requires actual caller inventory, protected staging/preimage recheck, original deployment coordination, recoverable bounded transition/rollback and systemd reload/readback without forced healthy-daemon restart. This packet is not a multi-file atomicity or current-process migration proof."
+    }
+  ],
+  "independent_checks": {
+    "result_path": "verification/hub-nonapi-owner-rebind-readonly-r1/limited-r1/RESULTS.json",
+    "result_sha256": "fd3dc1cb36ffd7c3431afc45e0a0ac4dddedcbb81d2b4cf4180d175d2c734bf5",
+    "runner_path": "verification/hub-nonapi-owner-rebind-readonly-r1/limited-r1/run.py",
+    "runner_sha256": "9cd3fd75a3978599a03da878ddbd7b8d54ba84e1adbfad90fd7e62b94d926113",
+    "tests_run": 6,
+    "passed": 6,
+    "failures": 0,
+    "errors": 0,
+    "audit_blocked": [],
+    "cases": [
+      "actual cron exact two bindings",
+      "actual daemon exact two bindings",
+      "wrong preimage hash refusal",
+      "duplicate reference refusal",
+      "missing reference refusal",
+      "non-API owner mutation refusal"
+    ],
+    "execution": "Actual pure helper and actual received definitions/owners; no process/entry/Registry/server/DB/SDK/network execution. Python audit policy is not an OS sandbox qualification."
+  },
+  "author_evidence": {
+    "read_only_result": "verification/hub-consumer-owner-rebind-r1/RESULTS.json",
+    "seven_checks_not_rerun": true,
+    "classification": "Original bootstrap main/checked were used by author against synthetic files/owner/scope; install and selected entry were explicit doubles. Historical RESULTS current_cron_daemon_definitions_received:false predates build_current actual-preimage checks and is not native adoption evidence.",
+    "preserved_initial_failure": "INITIAL_FAILURE.json/probe.initial.py: argparse sys.argv fixture exit2; no source defect or current binding failure inferred."
+  },
+  "remaining_blockers_or_limits": [
+    "Main must verify complete active caller inventory and exact protected live preimages; these two received definitions do not establish no other old-owner caller exists.",
+    "Main must coordinate actual source/owner/launcher transition, reload resolved daemon next ExecStart and read back metadata/bytes. Existing running daemon health and process generation are not established here.",
+    "No daemon restart, observer cycle, real loader installation, production read, signature/Registry, native authority or economic result was exercised.",
+    "API28 remains a load-identity/ordinary inventory profile; deterministic full RUN/33-member closure, grant, full D, physical RAM, full11 and pending qualification are not established.",
+    "Helper is an offline exact-reference byte transformer for fixed known inputs; its returned deployed:false/inventory:false fields are not authorization."
+  ],
+  "production_deployed": false,
+  "native_OS_qualified": false,
+  "fullRUN_qualified": false,
+  "source_snapshot_stable": true
+}

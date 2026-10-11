@@ -1,0 +1,51 @@
+"""Original-source validation against exact retained bytes, virtual deployment paths only."""
+from pathlib import Path
+import importlib.util,sys,json,unittest,copy
+from unittest.mock import patch
+B=Path(__file__).resolve().parents[2];HERE=Path(__file__).resolve().parent
+spec=importlib.util.spec_from_file_location('bundle_candidate',B/'candidate/runtime/deploy_hub_api28_owner_r1.py');m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
+D=B/'metadata/hub-api28-transaction-r1';P=B/'metadata/hub-current-startup-20261011/git-preimage'
+main=B/'metadata/hub-consumer-deployment-r1/api28-closure/06_services/cloud-hub-api/main.py'
+class Bundle(unittest.TestCase):
+ def setUp(self):
+  self.files={m.NEW_OWNER:(D/'consumer_owner_scope.json').read_bytes(),m.API_SCOPE:(D/'consumer_migration_scope.json').read_bytes(),m.SCOPE:(P/'consumer_migration_scope.json').read_bytes(),m.BASE/'deployment-supplement/main.py':main.read_bytes()}
+  for p in D.rglob('*'):
+   if p.is_file():self.files[m.BASE/'deployment-supplement'/p.relative_to(D)]=p.read_bytes()
+  for p in (B/'metadata/hub-consumer-deployment-r1/api28-closure/10_scripts').glob('*.py'):self.files[m.ROOT/'10_scripts'/p.name]=p.read_bytes()
+  self.reads=[]
+ def checked(self,p,pin):
+  self.reads.append(str(p));raw=self.files[p];m.require(m.sha(raw)==pin,'fixture_pin_mismatch');return raw
+ def call(self):
+  with patch.object(m,'checked',side_effect=self.checked):return m.validate_bundle(m.BASE,m.BASE/'deployment-supplement/main.py')
+ def test_exact_five_targets_and_role_bindings(self):
+  old,new,payloads=self.call();self.assertEqual(set(payloads),{m.MAIN,*[r[0] for r in m.LAUNCHERS]})
+  for i,(path,_,_,_) in enumerate(m.LAUNCHERS):
+   raw=payloads[path];wanted=m.API_SCOPE if i<2 else m.SCOPE
+   self.assertIn(('--scope '+str(wanted)+' --scope-sha256 '+(m.API_SCOPE_SHA if i<2 else m.SCOPE_SHA)).encode(),raw)
+  self.assertEqual({n for n in self.reads if n.startswith(str(m.ROOT/'10_scripts')+'/')},{str(m.ROOT/'10_scripts'/n) for n in json.loads(self.files[m.API_SCOPE])['replacement_source_pins']})
+ def test_bad_main_hash_refused(self):
+  self.files[m.BASE/'deployment-supplement/main.py']+=b'\n'
+  with self.assertRaisesRegex(m.Refuse,'fixture_pin_mismatch'):self.call()
+ def test_one_of28_missing_refused(self):
+  del self.files[m.ROOT/'10_scripts/deterministic_snapshot_query.py']
+  with self.assertRaises(KeyError):self.call()
+ def test_changed_legacy_source_refused(self):
+  self.files[m.ROOT/'10_scripts/canonical_delivery_registry.py']+=b'\n'
+  with self.assertRaisesRegex(m.Refuse,'fixture_pin_mismatch'):self.call()
+ def test_nonAPI_cannot_take_API_profile_even_truthfully_pinned(self):
+  rows=list(m.LAUNCHERS);path,name,oldpin,newpin=rows[2];key=m.BASE/'deployment-supplement'/name
+  raw=self.files[key].replace(('--scope '+str(m.SCOPE)+' --scope-sha256 '+m.SCOPE_SHA).encode(),('--scope '+str(m.API_SCOPE)+' --scope-sha256 '+m.API_SCOPE_SHA).encode());self.files[key]=raw
+  rows[2]=(path,name,oldpin,m.sha(raw));mk=m.BASE/'deployment-supplement/manifest.json';doc=json.loads(self.files[mk]);doc['launchers'][2]['candidate_sha256']=m.sha(raw);self.files[mk]=(json.dumps(doc)+'\n').encode()
+  with patch.object(m,'LAUNCHERS',tuple(rows)),patch.object(m,'MANIFEST_SHA',m.sha(self.files[mk])):
+   with self.assertRaisesRegex(m.Refuse,'launcher_role_delta_not_exact'):self.call()
+ def test_duplicate_owner_binding_even_truthfully_pinned_refused(self):
+  rows=list(m.LAUNCHERS);path,name,oldpin,newpin=rows[3];key=m.BASE/'deployment-supplement'/name
+  self.files[key]+=('--owner-scope '+str(m.NEW_OWNER)+' --owner-scope-sha256 '+m.NEW_OWNER_SHA+'\n').encode();rows[3]=(path,name,oldpin,m.sha(self.files[key]));mk=m.BASE/'deployment-supplement/manifest.json';doc=json.loads(self.files[mk]);doc['launchers'][3]['candidate_sha256']=m.sha(self.files[key]);self.files[mk]=(json.dumps(doc)+'\n').encode()
+  with patch.object(m,'LAUNCHERS',tuple(rows)),patch.object(m,'MANIFEST_SHA',m.sha(self.files[mk])):
+   with self.assertRaisesRegex(m.Refuse,'launcher_role_delta_not_exact'):self.call()
+ def test_review_pin_mismatch_refused(self):
+  self.files[m.BASE/'deployment-supplement/source-review.json']+=b'\n'
+  with self.assertRaisesRegex(m.Refuse,'fixture_pin_mismatch'):self.call()
+if __name__=='__main__':
+ r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Bundle))
+ (HERE/'BUNDLE_RESULTS.json').write_text(json.dumps({'tests':r.testsRun,'failures':len(r.failures),'errors':len(r.errors),'qualification':'exact validate_bundle and pinned original bytes with virtual paths; no filesystem deploy, loaded modules or native authority','network':0,'Provider':0,'production':0},indent=2)+'\n');raise SystemExit(not r.wasSuccessful())

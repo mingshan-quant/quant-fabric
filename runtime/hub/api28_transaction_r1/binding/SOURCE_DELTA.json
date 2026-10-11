@@ -1,0 +1,30 @@
+{
+  "original_source_sha256": "2e4b02f03e1912b79979a4be2d066444dfd745ff233bf7e589b17346f847f7dd",
+  "candidate_source_sha256": "bf993b6da5014dbf122341180b599823b2ffe31fec4f07f854f5315f86c4b594",
+  "unchanged_AST": [
+    "Image",
+    "Journal",
+    "Host",
+    "existing_lock",
+    "cas_replace",
+    "check_daemon_next",
+    "unit_identity",
+    "Transaction.__init__",
+    "Transaction.preflight",
+    "Transaction.target_closure",
+    "Transaction.stopped",
+    "Transaction.observe",
+    "Transaction.rollback",
+    "Transaction.resume_coherent_after_recovery_abort",
+    "Transaction.run"
+  ],
+  "changed": [
+    "constants",
+    "validate_bundle",
+    "api_binding",
+    "Transaction.closure forward28 checks",
+    "main review schema/material paths"
+  ],
+  "loaded_daemon_original_contract": "inherited original loaded scope owner5fb6; actual loaded binding must still be proven at preflight, not inferred",
+  "production": false
+}

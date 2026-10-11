@@ -1,0 +1,17 @@
+{
+  "bounded_secret_pattern_findings": [],
+  "excluded": [
+    ".env",
+    "private keys/tokens/certificates",
+    "SQLite",
+    "live ledgers/registries/heartbeats",
+    "raw native journal",
+    "venv/site-packages",
+    "other 400+ closure members",
+    "whole repository/history"
+  ],
+  "qualification": "whitelist plus bounded pattern check, not a universal secret detector; no production or external reads",
+  "secret_material_or_live_data_paths_selected": [],
+  "selection": "explicit exact source/config + bounded synthetic test evidence whitelist",
+  "source_secret_names": "references to env/key paths are code, not copied values; source tests contain synthetic fakes"
+}

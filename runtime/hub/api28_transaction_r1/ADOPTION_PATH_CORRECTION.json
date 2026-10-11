@@ -1,0 +1,11 @@
+{
+  "bytes": 231917,
+  "correct_received_member": "candidate/api/main.py",
+  "correct_sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+  "exists_in_received_closure": false,
+  "fixed_original_production_stage_member": "BASE/deployment-supplement/main.py",
+  "meaning": "source location correction only; no change to production BASE, pins, original ADOPTION, locks, CAS, reviews or authority",
+  "new_git_path": "runtime/hub/api28_transaction_r1/source/api/main.py",
+  "original_ADOPTION_preserved_sha256": "3dbef2537e74f7b102e9ee6946758797ba7431734e8e5f598c07a9aa81e77ff0",
+  "wrong_or_untransported_previous_member": "metadata/hub-consumer-deployment-r1/api28-closure/06_services/cloud-hub-api/main.py"
+}

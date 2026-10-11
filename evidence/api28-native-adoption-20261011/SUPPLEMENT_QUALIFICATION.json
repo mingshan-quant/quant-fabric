@@ -1,0 +1,359 @@
+{
+  "schema": "independent_api28_observer_natural_increment_v1",
+  "verdict": "ACCEPT_EXACT_NATURAL_CRON_LAUNCH_AND_BOUNDED_CHILD_OUTPUT_ONLY",
+  "prior_native_adoption_verdict_preserved": "ACCEPT_EXACT_API28_FIVE_TARGET_NATIVE_ADOPTION_ONLY",
+  "new_deployment_regression_P1_P2_proven": [],
+  "observed_anchor_utc": "2026-10-11T03:30:04.808872+00:00",
+  "filename_time_not_used": true,
+  "receipt_integrity": {
+    "log_path": "/opt/quant-fabric/05_logs/cron/research_observer.log",
+    "captured_log_size": 10581995,
+    "mtime_ns_decimal": "1791689131294726801",
+    "tail_offset": 10516459,
+    "tail_bytes": 65536,
+    "tail_sha256": "e1019569c6c702439c46e5b83eb9408df0f6b552f9a715aa7dbecbb79ebe4737",
+    "prefix_missing": true,
+    "full_cycle_JSON_parsed": false,
+    "no_original_inode_in_receipt": true
+  },
+  "launch": {
+    "utc": "2026-10-11T03:24:01+00:00",
+    "CROND_pid": 574266,
+    "exact_frozen_cron_command_match": true,
+    "owner_sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+    "signed24_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+    "flock_n_preserved": true,
+    "evidence_kind": "CROND command launch; not proof of lock acquisition or child exit",
+    "raw_line": "2026-10-11T11:24:01+0800 cloud-hub-01 CROND[574266]: (root) CMD (flock -n /run/lock/quant-fabric-research-observer.lock nice -n 15 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/10_scripts/research_consumer_bootstrap.py --root /opt/quant-fabric --scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json --scope-sha256 f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json --owner-scope-sha256 0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c --entry /opt/quant-fabric/10_scripts/observer_candidate_bridge.py >> /opt/quant-fabric/05_logs/cron/research_observer.log 2>&1)"
+  },
+  "visible_child_evidence": {
+    "strategy_backtest_absorption": {
+      "log_value_byte_offset": 10574325,
+      "bytes": 119,
+      "sha256": "2b780db7cfac178dff6ebb9c7ebbbd4a439f84b4202cfac563106303f4708c23",
+      "value": {
+        "status": "failed",
+        "returncode": 1,
+        "source": "evidence_index_strategy_backtest_absorber_v2"
+      }
+    },
+    "capacity": {
+      "log_value_byte_offset": 10574464,
+      "bytes": 525,
+      "sha256": "c365ebb08cac6f8517394a218643c0ce604741f4d9a2216988accfea773cf5d2",
+      "value": {
+        "pressure": "OK",
+        "usage_percent": 44.709629744458375,
+        "inode_usage_percent": 7.947327138375024,
+        "available_bytes": 55719313408,
+        "free_inodes": 6013455,
+        "recovery_floor_bytes": 4294967296,
+        "headroom_to_85_bytes": 40602943283,
+        "headroom_to_90_bytes": 45641733324,
+        "maintenance_required": false,
+        "growth": {
+          "status": "CALIBRATED_HOURLY_MEDIAN",
+          "forecast_72h_bytes": 1324743237,
+          "sustained_bytes_per_second": 5110.892114313519
+        },
+        "history_mutation": true
+      }
+    },
+    "research_lifecycle_truth": {
+      "log_value_byte_offset": 10575021,
+      "bytes": 3037,
+      "sha256": "ef54619ae5a6f0a52c5c4d947022dfdbda02cbfad3875ce61c3226a2ee777cbe",
+      "value": {
+        "event": "research_lifecycle_truth_projection",
+        "schema_version": "research_lifecycle_truth_v1",
+        "generated_at": "2026-10-11T03:25:20.355147+00:00",
+        "projection_only_not_authority": true,
+        "lifecycle_state": "NO_RESEARCH_CANDIDATE",
+        "candidate_id": null,
+        "opportunity_id": null,
+        "task_id": null,
+        "claim_id": null,
+        "lease": {
+          "active": false,
+          "expires_at": null,
+          "fence_sha256": null
+        },
+        "executor": {
+          "node_id": "local-01",
+          "runtime_instance_id": "852d66f606c84d8b87f165096517c646",
+          "claimed_worker_generation": null,
+          "generation_match": false,
+          "runtime_observed_at": "2026-10-11T03:24:15.950761+00:00",
+          "runtime_age_seconds": 64.404398,
+          "runtime_fresh": true,
+          "current_task": null,
+          "checkpoint": null,
+          "persistent_supervisor": true
+        },
+        "terminal_result": {
+          "present": false,
+          "result_id": null,
+          "status": null
+        },
+        "evidence_absorption": {
+          "consumer_path_present": true,
+          "absorbed": false,
+          "evidence_id": null
+        },
+        "blocker": {
+          "code": "no_selected_eligible_opportunity",
+          "observed_value": "WAIT_WITH_REASON",
+          "required_value": "OPPORTUNITY_READY with one eligible selected card",
+          "responsible_consumer": "research_opportunity_compiler",
+          "next_check": "next observer cycle",
+          "wake_condition": "responsible consumer commits the required successor state",
+          "source_paths": [
+            "/opt/quant-fabric/14_ledgers/research_opportunity_compiler_state.json",
+            "/opt/quant-fabric/14_ledgers/strategy_research_frontend_state.json",
+            "/opt/quant-fabric/14_ledgers/strategy_family_candidate_state.json",
+            "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+            "/opt/quant-fabric/14_ledgers/latest_node_state.json"
+          ],
+          "observed_at": "2026-10-11T03:25:20.355147+00:00"
+        },
+        "state_order": [
+          "NOTIFIED",
+          "ELIGIBLE",
+          "DISPATCH_READY_AWAITING_CONSUMPTION",
+          "TASK_CREATED",
+          "CLAIMED",
+          "RESEARCH_RUNNING_DURABLY",
+          "TERMINAL",
+          "EVIDENCE_ABSORBED"
+        ],
+        "invariants": {
+          "dispatch_ready_is_not_running": true,
+          "claim_is_not_running_without_active_lease_runtime_checkpoint_and_supervisor": true,
+          "terminal_is_not_evidence_absorbed_without_index_entry": true,
+          "historical_reports_are_immutable": true,
+          "economic_gates_unchanged": true
+        },
+        "source_paths": [
+          "/opt/quant-fabric/14_ledgers/research_opportunity_compiler_state.json",
+          "/opt/quant-fabric/14_ledgers/strategy_research_frontend_state.json",
+          "/opt/quant-fabric/14_ledgers/strategy_family_candidate_state.json",
+          "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+          "/opt/quant-fabric/14_ledgers/results.jsonl",
+          "/opt/quant-fabric/14_ledgers/evidence_index.jsonl",
+          "/opt/quant-fabric/14_ledgers/latest_node_state.json"
+        ],
+        "state_fingerprint": "b67aa45da070c3f80b8e5f48484a4976135c79e5d42d2b15b50755818cb647ae"
+      }
+    },
+    "knowledge_publication": {
+      "log_value_byte_offset": 10578087,
+      "bytes": 191,
+      "sha256": "c430f40f24633fc45c3f317991d586bba66428ad4cfe07bd045ea8f51cd999fb",
+      "value": {
+        "status": "DEDUP_NOOP",
+        "revision": 1262,
+        "sha256": "9f591386031f42e72c2ece8023bc35af9dd961e9b7a3c3b76839f3e2b2e617de",
+        "readback_verified": true,
+        "canonical": false
+      }
+    },
+    "knowledge_cloud_publication": {
+      "log_value_byte_offset": 10578313,
+      "bytes": 3679,
+      "sha256": "8c5664ba498df2ba92104b52dbbe66676034a1212a1de25c016b70fd39fb6b44",
+      "value": {
+        "attempts": 3316,
+        "auth_events": [
+          {
+            "at": 1791441922.6620271,
+            "auth_state": "UNKNOWN",
+            "generation": [
+              707330,
+              1791439526142946950,
+              792
+            ]
+          },
+          {
+            "at": 1791443129.6799934,
+            "auth_state": "AUTHENTICATED",
+            "generation": [
+              707330,
+              1791439526142946950,
+              792
+            ]
+          },
+          {
+            "at": 1791495318.0219371,
+            "auth_state": "CREDENTIAL_INVALID",
+            "generation": [
+              707330,
+              1791493525815991323,
+              792
+            ]
+          },
+          {
+            "at": 1791495926.9096434,
+            "auth_state": "AUTHENTICATED",
+            "generation": [
+              707330,
+              1791495615344742871,
+              784
+            ]
+          }
+        ],
+        "auth_state": "AUTHENTICATED",
+        "canonical": false,
+        "credential_generation": [
+          707330,
+          1791686730166043095,
+          792
+        ],
+        "documents": [
+          {
+            "file_id": "1XtFlLIr4elEgUe5KXTqlqqZ64qwYvBNg",
+            "key": "latest_handoff",
+            "outcome": "DEDUP_NOOP",
+            "readback_verified": true,
+            "revision": 1262,
+            "sha256": "9f591386031f42e72c2ece8023bc35af9dd961e9b7a3c3b76839f3e2b2e617de",
+            "write_attempts": 0
+          }
+        ],
+        "failures": 0,
+        "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+        "next_check_at": 1791689722.9901617,
+        "notices": {
+          "attempts": {
+            "auth_suspended": {
+              "attempted_at": 1791495318.0219371,
+              "event_id": "cc547d736d66ff68b9221e603320ed430da5e029db7384e9f85b9c64f0660eda",
+              "state": "CONFIRMED"
+            },
+            "recovered": {
+              "attempted_at": 1791495926.9096434,
+              "event_id": "cc547d736d66ff68b9221e603320ed430da5e029db7384e9f85b9c64f0660eda",
+              "state": "CONFIRMED"
+            },
+            "renewal_reminder": {
+              "attempted_at": 1791408917.23397,
+              "event_id": "2026-10-01T21:29:35.791516+00:00",
+              "state": "CONFIRMED"
+            }
+          },
+          "auth_episode": {
+            "closed": true,
+            "id": "cc547d736d66ff68b9221e603320ed430da5e029db7384e9f85b9c64f0660eda",
+            "observed_at": 1791495318.0219371,
+            "recovered_at": 1791495926.9096434,
+            "sequence": 1
+          },
+          "auth_episode_confirmed_for": "cc547d736d66ff68b9221e603320ed430da5e029db7384e9f85b9c64f0660eda",
+          "auth_notice_confirmed_for": "[707330, 1790886329627881916, 792]",
+          "auth_sequence": 1,
+          "recovery_confirmed_for": "[707330, 1790901328047216659, 791]",
+          "recovery_episode_confirmed_for": "cc547d736d66ff68b9221e603320ed430da5e029db7384e9f85b9c64f0660eda",
+          "renewal_reminder_for": "2026-10-01T21:29:35.791516+00:00",
+          "schema": "knowledge-notices/v2",
+          "suspended_gen": "[707330, 1791493525815991323, 792]"
+        },
+        "observed_at": 1791689122.9901617,
+        "owner_notification": false,
+        "published": false,
+        "readback_verified": true,
+        "revision": 1262,
+        "runtime": {
+          "fingerprint": "464712131589045aa509c1001c431f24d3b29afdf170c3b4ba48acd7f527483c",
+          "native_sha256": "c4e01550ab333fd1e5caf4f48bb60f9fd821397a854b6ddb9f41ddb197cfef2c",
+          "packages": {
+            "google-api-python-client": "2.194.0",
+            "google-auth": "2.55.1",
+            "google-auth-httplib2": "0.3.1",
+            "httplib2": "0.32.0",
+            "requests": "2.34.2"
+          },
+          "python": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+          "python_version": "3.11.15 (main, Jul 23 2026, 14:43:45) [Clang 22.1.3 ]",
+          "schema": "publication-runtime/v1",
+          "unavailable": []
+        },
+        "schema": "knowledge-consumer/v1",
+        "status": "VERIFIED"
+      }
+    }
+  },
+  "cloud_observed_utc": "2026-10-11T03:25:22.990162+00:00",
+  "association_limit": "Same log and subsequent timestamps support natural-cycle continuation, but no cycle_id/PID-bound complete envelope or process exit is supplied.",
+  "failure": {
+    "component": "strategy_backtest_absorption",
+    "status": "failed",
+    "returncode": 1,
+    "root_cause": "UNKNOWN",
+    "preexisting_vs_regression": "UNKNOWN",
+    "missing_in_fragment": [
+      "error",
+      "errors",
+      "report_read_error",
+      "absorbed_count",
+      "duplicate_skips"
+    ],
+    "not_a_proven_API28_regression": true,
+    "not_full_cycle_health": true
+  },
+  "remaining": {
+    "observer_full_envelope_and_terminal_exit": "NOT_PROVEN",
+    "daemon_natural_restart_under_new_owner": "NOT_OBSERVED_IN_THIS_RECEIPT",
+    "inventory_endpoint_actual_SQL": "NOT_OBSERVED_IN_THIS_RECEIPT",
+    "RUN_D_engine_FT_Hermes_economic_qualification": false
+  },
+  "write_boundary": {
+    "collector_reports_production_write": false,
+    "visible_Google_document_write_attempts": 0,
+    "observer_whole_cycle_zero_write_proven": false,
+    "counterevidence": "capacity.history_mutation=true; Google no-write cannot be generalized to local ledgers."
+  },
+  "locator_only_source": {
+    "candidate_sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8",
+    "actual_owner_pinned_observer_sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+    "candidate_is_not_live_source": true,
+    "use": "Only locates possible absorber latest report; not used to assert live behavior, cause, or fix.",
+    "suggested_report": "/opt/quant-fabric/14_ledgers/bnb_min_backtest_absorber_latest.json"
+  },
+  "sources": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_OBSERVER_NATURAL_1132.json",
+      "bytes": 79326,
+      "sha256": "2f3391a135d01c04b598a3417cb7e63ad8dc2c2e0214fd47b30dfcd79bfff94e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/native-adoption/RESULT_QUALIFICATION.json",
+      "bytes": 8883,
+      "sha256": "e3084f405795ea454883186b5a9f4807fb5ff97ba1b37409a0f69437fad00283"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/closure/metadata/hub-api28-transaction-r1/quant-fabric-research-observer",
+      "bytes": 999,
+      "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/closure/metadata/hub-api28-transaction-r1/consumer_owner_scope.json",
+      "bytes": 2648,
+      "sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/closure/candidate/runtime/observer_candidate_bridge.py",
+      "bytes": 261294,
+      "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8"
+    }
+  ],
+  "activity": {
+    "local_receipt_checks_only": true,
+    "source_suite_reruns": 0,
+    "observer_or_deployer_execution": 0,
+    "SSH": 0,
+    "network": 0,
+    "Provider": 0,
+    "production_write": 0,
+    "review_model_use": "Subscription reasoning used; exact counts/cost unknown, not zero."
+  },
+  "checker_sha256": "bfd751d0c1fb09dd505adab9c9e91acc4d26b88b26116ba6e34a3b7bfab43abc"
+}

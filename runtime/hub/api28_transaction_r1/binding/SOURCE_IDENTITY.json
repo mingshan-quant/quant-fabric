@@ -1,0 +1,28 @@
+{
+  "candidate": {
+    "path": "candidate/runtime/deploy_hub_api28_owner_r1.py",
+    "size_bytes": 41149,
+    "sha256": "bf993b6da5014dbf122341180b599823b2ffe31fec4f07f854f5315f86c4b594"
+  },
+  "source_scope": "original CAS transaction forward API28 profile and four launcher owner rebinding only",
+  "AST_classes": [
+    {
+      "name": "Host",
+      "bounded_source_ast_sha256": "5e0cde8d8a292e50a29f903f32d33603030bf57d7b700049d902a488d1fb3ff3"
+    },
+    {
+      "name": "Transaction",
+      "bounded_source_ast_sha256": "decc6abaa724deb27ccfd3ee90813b2a061d254299e9c1f6013b4ff3da78f8ac"
+    }
+  ],
+  "production_targets": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+    "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+    "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+    "/etc/cron.d/quant-fabric-research-observer",
+    "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+  ],
+  "actual_deployed": false,
+  "signature_Registry_grant": false,
+  "D_engine_scope": "unchanged separate writer and qualifications"
+}

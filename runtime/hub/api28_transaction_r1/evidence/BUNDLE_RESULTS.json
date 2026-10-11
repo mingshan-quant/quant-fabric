@@ -1,0 +1,9 @@
+{
+  "tests": 7,
+  "failures": 0,
+  "errors": 0,
+  "qualification": "exact validate_bundle and pinned original bytes with virtual paths; no filesystem deploy, loaded modules or native authority",
+  "network": 0,
+  "Provider": 0,
+  "production": 0
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "Hub_API28_four_launcher_binding_candidate_v1",
+  "source_review_sha256": "d7f175dd487033d1623d22df31146058dbde833c55f34af98ffe4752b3460d01",
+  "binding_review_sha256": "5d847537597e9f36948b7f7dd42d7a6886ebf9256bbcbf4adb8bfd64a0193e0a",
+  "launchers": [
+    {
+      "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+      "candidate": "run.sh",
+      "preimage": "deployment-supplement/preimages/run.sh",
+      "preimage_sha256": "f3023e79dc30be015c8e0245da64642ae2c53819e01f23005b0fc04db1008580",
+      "candidate_sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b"
+    },
+    {
+      "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+      "candidate": "run-tls.sh",
+      "preimage": "deployment-supplement/preimages/run-tls.sh",
+      "preimage_sha256": "17ff5618dcf996e0841442b5d4ca2a64b526b20fbf815932eda8c4ce9eafd247",
+      "candidate_sha256": "6c0a9ab83d12ef9381115c446485410489b12671a93865c73028b419331c6478"
+    },
+    {
+      "target": "/etc/cron.d/quant-fabric-research-observer",
+      "candidate": "quant-fabric-research-observer",
+      "preimage": "deployment-supplement/preimages/quant-fabric-research-observer",
+      "preimage_sha256": "4e414e10f881e1cd8d7cf51c20ec13d17ad448adf7be3cdf38a01d35f52b35bd",
+      "candidate_sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e"
+    },
+    {
+      "target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf",
+      "candidate": "consumer-migration.conf",
+      "preimage": "deployment-supplement/preimages/consumer-migration.conf",
+      "preimage_sha256": "a749fc59ff52694385dcc93966f4e5a43f068c7fc4c8c074b1b4f57c8442500f",
+      "candidate_sha256": "5d1e766a574f4ee80bdd6417a2ace8696967b3b71ed6a6e0475f25e1a613d7c9"
+    }
+  ],
+  "API_scope_sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616",
+  "old_signed_scope_sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+  "old_loaded_daemon_not_inferred_from_disk_owner": true,
+  "actual_deployed": false
+}

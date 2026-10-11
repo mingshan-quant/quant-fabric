@@ -1,0 +1,110 @@
+{
+  "schema": "independent_api28_observer_bounded_adjacent_v1",
+  "verdict": "BOUNDED_EVIDENCE_ACCEPTED_FULL_ENVELOPE_AND_ABSORBER_CAUSE_UNAVAILABLE",
+  "anchor_utc": "2026-10-11T03:36:34.814487+00:00",
+  "prior_limited_acceptance_preserved": "ACCEPT_EXACT_NATURAL_CRON_LAUNCH_AND_BOUNDED_CHILD_OUTPUT_ONLY",
+  "new_proven_deployment_regression_findings": [],
+  "integrity": {
+    "offset": 10450923,
+    "length": 131072,
+    "range_end_exclusive": 10581995,
+    "range_sha256": "7f2911a404ccfe33ceb76f57d223a2f6b0b74f0dee1385e79ee24df28379db78",
+    "old_tail_byte_exact": true,
+    "old_tail_sha256": "e1019569c6c702439c46e5b83eb9408df0f6b552f9a715aa7dbecbb79ebe4737",
+    "receipt_dev": 64771,
+    "receipt_inode": 921130,
+    "size_before": 10802446,
+    "size_after": 10802446,
+    "mtime_ns_before_decimal": "1791689729410087837",
+    "mtime_ns_after_decimal": "1791689729410087837",
+    "within_current_read_size_and_mtime_stable": true,
+    "cross_receipt_same_inode_proven": false,
+    "inode_limit": "Original receipt has no inode/dev; overlap equality is proven, not cross-receipt inode identity.",
+    "file_growth_since_original_observation": 220451,
+    "later_bytes_not_read_or_interpreted": true
+  },
+  "envelope": {
+    "status": "NOT_AVAILABLE_IN_BOUND",
+    "prefix_starts_inside_string": true,
+    "complete_JSON_parse": false,
+    "parse_failure": {
+      "message": "Extra data",
+      "line": 1,
+      "column": 3,
+      "character_offset": 2
+    },
+    "column_zero_object_start_count": 0,
+    "top_level_status_and_cycle_id": "UNAVAILABLE",
+    "process_terminal_exit": "UNAVAILABLE",
+    "no_synthetic_prefix_reconstruction": true
+  },
+  "absorber_failure": {
+    "value": {
+      "status": "failed",
+      "returncode": 1,
+      "source": "evidence_index_strategy_backtest_absorber_v2"
+    },
+    "log_value_byte_offset": 10574325,
+    "fragment_sha256": "2b780db7cfac178dff6ebb9c7ebbbd4a439f84b4202cfac563106303f4708c23",
+    "same_previously_reviewed_occurrence": true,
+    "not_an_additional_failure_or_cycle": true,
+    "latest_at_current_observation": {
+      "path": "/opt/quant-fabric/14_ledgers/bnb_min_backtest_absorber_latest.json",
+      "exists": false
+    },
+    "latest_absence_at_earlier_cycle_proven": false,
+    "root_cause": "UNKNOWN",
+    "predeployment_same_component_baseline": "NOT_AVAILABLE_IN_BOUND",
+    "preexisting_or_API28_regression": "UNKNOWN",
+    "absence_not_root_cause_proof": true
+  },
+  "bounded_stop": {
+    "further_log_or_ledger_scan": false,
+    "manual_observer_or_absorber_run": false,
+    "need_two_live_script_hashes_to_finish_this_evidence_acceptance": false,
+    "optional_separate_cause_followup": {
+      "fixed_paths_only": [
+        "/opt/quant-fabric/10_scripts/observer_candidate_bridge.py",
+        "/opt/quant-fabric/10_scripts/evidence_index_bnb_min_backtest_absorber.py"
+      ],
+      "known_observer_owner_pin": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77",
+      "absorber_expected_hash": null,
+      "limit": "No collection requested by this verdict; hashes alone cannot identify returncode 1 cause. Candidate locator is not live-source proof."
+    }
+  },
+  "scope": {
+    "prior_five_target_deployment_acceptance_preserved": true,
+    "observer_complete_cycle_success": false,
+    "daemon_natural_restart_observed": false,
+    "RUN_D_engine_FT_Hermes_economic_qualification": false,
+    "new_approval_gate_for_D_engine_mainline": false,
+    "observer_total_zero_write_claimed": false
+  },
+  "sources": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_OBSERVER_BOUNDED_ADJACENT.json",
+      "bytes": 175398,
+      "sha256": "d063a5530d542bab187f6356917caedf6ccd2fd477bb94e976c6db4aef0ae4c4"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-hub-api28-transaction-r1/MAIN_OBSERVER_NATURAL_1132.json",
+      "bytes": 79326,
+      "sha256": "2f3391a135d01c04b598a3417cb7e63ad8dc2c2e0214fd47b30dfcd79bfff94e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/observer-natural-increment/SUPPLEMENT_QUALIFICATION.json",
+      "bytes": 16235,
+      "sha256": "51c8d73eeca87e01718ca261902dad6e3db86a0e46bed611965c973ca2f5f2a6"
+    }
+  ],
+  "activity": {
+    "local_originals_only": true,
+    "application_import_or_execution": 0,
+    "source_suites": 0,
+    "network_or_SSH": 0,
+    "Provider": 0,
+    "production_write": 0,
+    "review_model": "Subscription reasoning used; exact count/cost unknown, not zero."
+  },
+  "checker_sha256": "bde652adfdeaa9403c96c791d7dba6fa220f0260aa57f9dc817bdcd5304e0363"
+}

@@ -1,0 +1,59 @@
+--- original R3 fixture
++++ R4/API28 fixture adaptation
+@@ -11,7 +11,7 @@
+ from unittest.mock import patch
+ 
+ HERE = Path(__file__).resolve().parent
+-SPEC = importlib.util.spec_from_file_location('guard_r3_candidate', HERE / 'deploy_api_guard_binding_r3.py')
++SPEC = importlib.util.spec_from_file_location('guard_r3_candidate', '/workspace/deterministic-grant-intake-r1-20261011/candidate/runtime/deploy_hub_api28_owner_r1.py')
+ m = importlib.util.module_from_spec(SPEC)
+ sys.modules[SPEC.name] = m
+ SPEC.loader.exec_module(m)
+@@ -54,7 +54,7 @@
+             pid = 0
+         owner = str(m.NEW_OWNER) if self.f.daemon.read_bytes() == self.f.payloads[self.f.daemon] else str(m.OLD_OWNER)
+         owner_sha = m.NEW_OWNER_SHA if owner == str(m.NEW_OWNER) else m.OLD_OWNER_SHA
+-        start = str(m.LAUNCHERS[m.APIS.index(name)][0]) if api else '--owner-scope ' + owner + ' --owner-scope-sha256 ' + owner_sha
++        start = str(m.LAUNCHERS[m.APIS.index(name)][0]) if api else str(m.BOOT) + ' --scope ' + str(m.SCOPE) + ' --scope-sha256 ' + m.SCOPE_SHA + ' --owner-scope ' + owner + ' --owner-scope-sha256 ' + owner_sha + ' --entry ' + str(m.ROOT / '10_scripts/self_operating_daemon.py')
+         if api and self.running and self.active_new and self.bad_new_pid:
+             self.sample_calls += 1
+             pid += self.sample_calls
+@@ -84,9 +84,11 @@
+         api = unit['Id'] in m.APIS
+         new = api and self.active_new and not self.old_api_binding
+         entry = (m.MAIN if unit['Id'] == m.APIS[0] else m.ROOT / '06_services/cloud-hub-api/venv/bin/uvicorn') if api else m.ROOT / '10_scripts/self_operating_daemon.py'
++        if api:
++            return m.api_binding(m.APIS.index(unit['Id']), new)
+         return {'--scope': str(m.SCOPE), '--scope-sha256': m.SCOPE_SHA,
+-                '--owner-scope': str(m.NEW_OWNER if new else m.OLD_OWNER),
+-                '--owner-scope-sha256': m.NEW_OWNER_SHA if new else m.OLD_OWNER_SHA, '--entry': str(entry)}
++                '--owner-scope': str(m.DAEMON_LOADED_OWNER),
++                '--owner-scope-sha256': m.DAEMON_LOADED_OWNER_SHA, '--entry': str(entry)}
+ 
+     def workers(self, *, require_fresh=True):
+         m.require(not self.busy, 'worker_current_task_or_claim')
+@@ -126,11 +128,15 @@
+         self.owner = self.root / 'old-owner.json'
+         self.scope = self.root / 'scope.json'
+         self.boot = self.root / 'bootstrap.py'
++        self.loaded_owner = self.root / 'loaded-owner.json'
++        self.loaded_owner.write_bytes(b'unchanged')
+         self.new_owner = self.root / 'new-owner.json'
+         for p in (self.owner, self.scope, self.boot, self.new_owner):
+             p.write_bytes(b'unchanged')
+         self.stack.enter_context(patch.multiple(m, ROOT=self.root, MAIN=self.main, OLD_OWNER=self.owner,
+             SCOPE=self.scope, BOOT=self.boot, NEW_OWNER=self.new_owner, CRON=self.cron,
++            DAEMON_LOADED_OWNER=self.loaded_owner, DAEMON_LOADED_OWNER_SHA=m.sha(b'unchanged'),
++            API_SCOPE=self.root / 'api28.json', API_SCOPE_SHA='a' * 64,
+             OLD_MAIN_SHA=m.sha(self.originals[self.main]), NEW_MAIN_SHA=m.sha(self.payloads[self.main]),
+             NEW_OWNER_SHA=m.sha(b'unchanged'), OLD_OWNER_SHA=m.sha(b'unchanged'),
+             LAUNCHERS=tuple((p, p.name, m.sha(self.originals[p]), m.sha(self.payloads[p])) for p in launch_paths)))
+@@ -548,7 +554,7 @@
+                 m.main()
+ 
+     def test_source_contains_no_daemon_restart_or_shell_execution(self):
+-        source = (HERE / 'deploy_api_guard_binding_r3.py').read_text()
++        source = ('/workspace/deterministic-grant-intake-r1-20261011/candidate/runtime/deploy_hub_api28_owner_r1.py').read_text()
+         self.assertNotIn("shell=True", source)
+         self.assertNotIn("['systemctl', 'restart'", source)
+         self.assertNotIn('from main import', source)

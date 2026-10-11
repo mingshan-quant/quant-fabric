@@ -1,0 +1,234 @@
+{
+  "schema": "bounded_API_inventory_stage_exact_source_index_v1",
+  "actual_original_five_sources_verified": true,
+  "module_pins_count": 28,
+  "old24_scope_not_rewritten": true,
+  "old24_source_bytes_unchanged": true,
+  "bootstrap_original_unchanged": true,
+  "root_10_script_replacements": [],
+  "new_root_modules": 4,
+  "original_signature_not_reused_as_new_authority": true,
+  "prospective_scope_remote_dir": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858",
+  "source_files": [
+    {
+      "path": "10_scripts/active_root_contract.py",
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/active_root_contract.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/canonical_delivery_registry.py",
+      "bytes": 53334,
+      "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/canonical_delivery_registry.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/deterministic_hypothesis_dsl.py",
+      "bytes": 25486,
+      "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/deterministic_hypothesis_dsl.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/fresh_behavior_identity.py",
+      "bytes": 9304,
+      "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/fresh_behavior_identity.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_consumer_bootstrap.py",
+      "bytes": 5362,
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_consumer_bootstrap.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_finite_allocation.py",
+      "bytes": 27204,
+      "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_finite_allocation.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_governance.py",
+      "bytes": 35827,
+      "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_governance.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_material_reopen.py",
+      "bytes": 41962,
+      "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_material_reopen.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_materializer.py",
+      "bytes": 33930,
+      "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_materializer.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_operational_allocation.py",
+      "bytes": 30663,
+      "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_operational_allocation.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_publication.py",
+      "bytes": 21362,
+      "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_publication.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_successor07.py",
+      "bytes": 13131,
+      "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_successor07.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_supply.py",
+      "bytes": 68335,
+      "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "actual_source": "/workspace/source-namespace-compat-r2-20261008/actual-sources/research_development_supply.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_development_supply_contract.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_material_contract.py",
+      "bytes": 14367,
+      "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_material_contract.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_material_projection.py",
+      "bytes": 55893,
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "actual_source": "/workspace/source24-historical-parent-r2-20261009/delivery/tests/deps/research_material_projection.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_program_controller.py",
+      "bytes": 49239,
+      "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_program_controller.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_proposal_abstention.py",
+      "bytes": 19898,
+      "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_proposal_abstention.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_proposal_interface.py",
+      "bytes": 19941,
+      "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_proposal_interface.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_proposal_layout_derivation.py",
+      "bytes": 3073,
+      "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_proposal_layout_derivation.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_proposal_layout_resume.py",
+      "bytes": 7808,
+      "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_proposal_layout_resume.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_proposal_rejection.py",
+      "bytes": 13411,
+      "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_proposal_rejection.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_supply_migration.py",
+      "bytes": 39376,
+      "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "actual_source": "/workspace/g1-full-material-consumer-r2-20261007/originals/research_supply_migration.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_supply_versions.py",
+      "bytes": 9976,
+      "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "actual_source": "/workspace/quant-fabric/runtime/hub/research_supply_versions.py",
+      "role": "original RUN24 exact unchanged reuse"
+    },
+    {
+      "path": "10_scripts/research_deterministic_grant.py",
+      "bytes": 71435,
+      "sha256": "d65971cb8cd166fb26f168a67f4f50ac2ad4c9b8b13340e6c1f2402720765d5a",
+      "actual_source": "candidate/runtime/research_deterministic_grant.py",
+      "role": "forward API inventory/typed branch dependency; not delegated RUN qualification"
+    },
+    {
+      "path": "10_scripts/deterministic_preengine_snapshot.py",
+      "bytes": 7626,
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+      "actual_source": "candidate/runtime/deterministic_preengine_snapshot.py",
+      "role": "forward API inventory/typed branch dependency; not delegated RUN qualification"
+    },
+    {
+      "path": "10_scripts/deterministic_snapshot_query.py",
+      "bytes": 3809,
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+      "actual_source": "candidate/runtime/deterministic_snapshot_query.py",
+      "role": "forward API inventory/typed branch dependency; not delegated RUN qualification"
+    },
+    {
+      "path": "10_scripts/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "actual_source": "candidate/runtime/deterministic_snapshot_sandbox.py",
+      "role": "forward API inventory/typed branch dependency; not delegated RUN qualification"
+    },
+    {
+      "path": "06_services/cloud-hub-api/main.py",
+      "bytes": 231917,
+      "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+      "actual_source": "candidate/api/main.py",
+      "role": "full composed API; digest R2 repaired"
+    }
+  ],
+  "new_scope_sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616",
+  "new_owner_sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+  "API_digest_R2_independent_review": "0200dfe0a48c03aa8aa649189fb99438edc4fb484ac3f5ce2b2a3a381f0dec40",
+  "deterministic_RUN_ready": false,
+  "full_forward_RUN_union_old24_plus_critical": 33,
+  "why_not_claim_full_RUN": "RUN installed_sources requires nine modules absent from old24, not merely the four API imports; 24+9=33 exceeds unchanged32 bound. This stage preserves old24 and enables bounded inventory without creating or using authority. Separate source-specific qualified RUN profile migration remains required.",
+  "whole_stage_review": {
+    "status": "LIMITED_SOURCE_GO_NOT_RUN",
+    "report": "metadata/hub-api28-loader-readonly-r1/SOURCE_REVIEW_API28_LOAD_PROFILE_R1.json",
+    "sha256": "d7f175dd487033d1623d22df31146058dbde833c55f34af98ffe4752b3460d01",
+    "independent_cases": 4
+  },
+  "production_changed": false,
+  "Main_only_CAS_and_restart": true,
+  "no_future_grant_required_for_source_review_or_inventory_stage": true,
+  "old_ordinary_RUN_source_preserved": true,
+  "Google": "STOP_NO_PROXY"
+}

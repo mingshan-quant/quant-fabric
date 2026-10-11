@@ -1,0 +1,88 @@
+{
+  "schema": "independent_api28_portable_archive_review_v1",
+  "verdict": "GO_EXACT_ARCHIVAL_BYTES_AND_VERIFY_ONLY_HOLD_REBUILD_OUT_P2",
+  "full_portable_tool_write_qualification": false,
+  "archive": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-api28-git-archive-preparation-r1/final-git-candidate/runtime/hub/api28_transaction_r1",
+    "sha256": "d1cc9395f365f63ddd26159c039c5baa15d8c47d83fdc4b0ef8504a6c167cf19",
+    "files": 44,
+    "bytes": 639458,
+    "mapping_sha256": "58f6aec85a6db665e3cd59879e1df90748d512b21e757007697eaedff460aaf8",
+    "materialize_final_sha256": "9b771d56d3394f315b8b264fb38dad874a7fba9df17d163a115d33491a935c14"
+  },
+  "qualification": {
+    "go": [
+      "Exact 44-file archival namespace and byte provenance only",
+      "Read-only materialize_final --verify-only and rebuild_scope28 --verify-only succeeded",
+      "23 immutable Git objects + 4 original Cloud sources + 1 Main installed-source readback recover 28 pins, 710916B",
+      "Original 24 pins unchanged; original deployer/API/four launchers identical",
+      "Fixture 27 + WorkerIdentity 12 test methods AST-identical; prior 39/7 and author relocated39 results reused, not rerun"
+    ],
+    "hold": [
+      "rebuild_scope28.py --out independent-nonproduction-output boundary until P2-PORTABLE-OUT-01 fixed",
+      "No full tool-safety or arbitrary hostile-code sandbox qualification"
+    ],
+    "not_granted": [
+      "Git integration by reviewer",
+      "production apply/restart",
+      "native Windows qualification",
+      "RUN/D/engine/FT/grant/research/Hermes/economic qualification"
+    ],
+    "prior_api_and_observer_limited_acceptances_unchanged": true,
+    "no_new_prerequisite_on_D_engine_mainline": true
+  },
+  "findings": [
+    {
+      "id": "P2-PORTABLE-OUT-01",
+      "priority": 2,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-api28-git-archive-preparation-r1/final-git-candidate/runtime/hub/api28_transaction_r1/rebuild_scope28.py",
+      "line": 55,
+      "title": "Unnormalized dotdot path bypasses independent output boundary",
+      "facts": "Path.absolute() preserves '..'. Direct fake-repo/direct is rejected, while outside/../fake-repo/bypass creates only_fixture.py under the same protected fake repo. Exact main AST executed; only collect replaced by inert bytes. All writes remain inside independent-review fixture.",
+      "impact": "Optional --out can create new files inside repository/archive or production-designated paths despite its explicit rejection policy. No existing production files overwritten; no production execution occurred.",
+      "minimum_fix": "Reject '..' components before any output operation (as materialize_final already does), retain ancestor-symlink and fresh-target checks, and perform directory containment comparisons on the canonical path. Add only the direct-repo refusal and dotdot equivalent refusal cases.",
+      "does_not_block": [
+        "Verification-only",
+        "Exact source-byte mapping",
+        "Historical API deployment acceptance"
+      ],
+      "repro": {
+        "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/portable-archive/probe_output_boundary.py",
+        "result": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/portable-archive/BOUNDARY_RESULTS.json",
+        "result_sha256": "02b685bb9211cc6b5091a7e9c5c76d12bccefd7de6dddf6aa2abdd3b8e82b506"
+      }
+    }
+  ],
+  "nonblocking_notes": [
+    {
+      "priority": 3,
+      "id": "DOC-MAPPING-README-STALE",
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-api28-git-archive-preparation-r1/final-git-candidate/runtime/hub/api28_transaction_r1/SOURCE_MAPPING.json",
+      "facts": "README.md files entry still records R2 sha846f28b3..., while final ARCHIVE/DELTA and actual README agree on 00dc9ff3.... Source28 mapping and source bytes are unaffected.",
+      "minimum_fix": "Refresh that documentation member's size/SHA/blob metadata when cutting the helper repair identity."
+    },
+    {
+      "facts": "Original Cloud builder failure is included unchanged in the 44-file archive. Initial portable cleanup/audit failure and relocated39 results remain in the preparation directory, not in the 44-file namespace; preserved and hashed in SOURCE_RESULTS. Do not call archive evidence/INITIAL_FAILURE.json the portable cleanup failure."
+    },
+    {
+      "facts": "The runner is explicitly a fixed-source test guard, not a hostile-code sandbox; original Linux/root/BASE/apply-review/lock/CAS guards are unmodified. Permission statements here do not authorize their invocation."
+    }
+  ],
+  "evidence": {
+    "source_results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/portable-archive/SOURCE_RESULTS.json",
+    "source_results_sha256": "5a1ff338178f410d2825941158b5c7a6b50059a93d93c25e8dec5b6aafeb7568",
+    "boundary_results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/portable-archive/BOUNDARY_RESULTS.json",
+    "boundary_results_sha256": "02b685bb9211cc6b5091a7e9c5c76d12bccefd7de6dddf6aa2abdd3b8e82b506"
+  },
+  "activity": {
+    "old39_or7_rerun": 0,
+    "API_or_deployer_execution": 0,
+    "local_Git_readonly": true,
+    "real_repo_writes": 0,
+    "production_writes": 0,
+    "SSH": 0,
+    "network": 0,
+    "Provider": 0,
+    "model_use": "Subscription review reasoning used; exact model counts and cost unknown, not zero."
+  }
+}

@@ -1,0 +1,1538 @@
+{
+  "direct_nonstdlib_imports": [
+    {
+      "line": 29,
+      "module": "fastapi",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 30,
+      "module": "fastapi.middleware.cors",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 31,
+      "module": "fastapi.responses",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 32,
+      "module": "pydantic",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 38,
+      "module": "worker_dispatch_gate",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 18013,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "12970352fdc8e1d87e5d9e9f2895c7fdab4d1cf7",
+          "path": "runtime/hub/worker_dispatch_gate.py",
+          "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 39,
+      "module": "producer_attestation",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 10246,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "dc56d4046c0f8689fc1fe5fd92ccf12345b2654d",
+          "path": "runtime/hub/producer_attestation.py",
+          "sha256": "c963999025039424b9528c732d062f8d15eb39f6629be5d07fdfd9694ce47567"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 40,
+      "module": "v8_canonical_kernel",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 16604,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "76d902722541e461536539b0cc31f0c37502196d",
+          "path": "runtime/hub/v8_canonical_kernel.py",
+          "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2471,
+      "module": "qf_claim_reply_cache",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 4072,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "d9e64078d67024d125db82d32cf0e40eb18022f1",
+          "path": "runtime/api/qf_claim_reply_cache.py",
+          "sha256": "507ca3007ac18bed1a71a6cc7c2c2e7e2c71332bbcfa6cdd90f445571f7549df"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2522,
+      "module": "research_deterministic_grant",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 4931,
+      "module": "private_paired_artifact",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 4893,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "78f4ac05c27338d1dccb8a0bea6e590cb19dab43",
+          "path": "runtime/hub/private_paired_artifact.py",
+          "sha256": "596996812679528b7ff477b7e841f9541994547eb355c9d664b8f529adeafd70"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 4988,
+      "module": "private_paired_artifact",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 4893,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "78f4ac05c27338d1dccb8a0bea6e590cb19dab43",
+          "path": "runtime/hub/private_paired_artifact.py",
+          "sha256": "596996812679528b7ff477b7e841f9541994547eb355c9d664b8f529adeafd70"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 5101,
+      "module": "uvicorn",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2524,
+      "module": "deterministic_preengine_snapshot",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2649,
+      "module": "deterministic_preengine_snapshot",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2379,
+      "module": "research_program_controller",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 50100,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+          "path": "runtime/hub/research_program_controller.py",
+          "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2390,
+      "module": "research_deterministic_grant",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2501,
+      "module": "research_deterministic_grant",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 3097,
+      "module": "research_deterministic_grant",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2427,
+      "module": "qf_claim_reply_cache",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 4072,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "d9e64078d67024d125db82d32cf0e40eb18022f1",
+          "path": "runtime/api/qf_claim_reply_cache.py",
+          "sha256": "507ca3007ac18bed1a71a6cc7c2c2e7e2c71332bbcfa6cdd90f445571f7549df"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2582,
+      "module": "research_deterministic_grant",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 2382,
+      "module": "paired_research_contract",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 24967,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "c2813ade44895a5b775ee5282c6d90bab04ea9f5",
+          "path": "runtime/hub/paired_research_contract.py",
+          "sha256": "c167d6e6e02c970a4084a917afd66cb3f54ec1602f938d6aef830db1958dac90"
+        }
+      ],
+      "source": "source/api/main.py"
+    },
+    {
+      "line": 20,
+      "module": "research_development_supply_contract",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 24413,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+          "path": "runtime/hub/research_development_supply_contract.py",
+          "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 148,
+      "module": "active_root_contract",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 2298,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "466c8274501679fcb200e0def8a18dea59cd6ab5",
+          "path": "runtime/hub/active_root_contract.py",
+          "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 154,
+      "module": "canonical_delivery_registry",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 53334,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+          "path": "runtime/hub/canonical_delivery_registry.py",
+          "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 386,
+      "module": "research_program_controller",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 50100,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+          "path": "runtime/hub/research_program_controller.py",
+          "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 434,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 643,
+      "module": "research_program_controller",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 50100,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+          "path": "runtime/hub/research_program_controller.py",
+          "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 736,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 830,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 930,
+      "module": "research_program_controller",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 50100,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+          "path": "runtime/hub/research_program_controller.py",
+          "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 980,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1003,
+      "module": "research_program_controller",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 50100,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+          "path": "runtime/hub/research_program_controller.py",
+          "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1004,
+      "module": "hypothesis_execution_gate",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 31193,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "290e9d173d8a1fce658d0d89fc94b69e60337f86",
+          "path": "runtime/hub/hypothesis_execution_gate.py",
+          "sha256": "76c54972f189588b8c36a427bef054ac485f26bd90e0c84499edf4f98b61eb05"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1005,
+      "module": "safe_task_ingestion",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 67443,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "d2a5f97dcf5fe0b48ca1dcf746e746f9cdfb7465",
+          "path": "runtime/hub/safe_task_ingestion.py",
+          "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1028,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1029,
+      "module": "research_program_controller",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 50100,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+          "path": "runtime/hub/research_program_controller.py",
+          "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1085,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1135,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 1189,
+      "module": "research_development_supply",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [
+        {
+          "bytes": 66995,
+          "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+          "exists": true,
+          "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+          "path": "runtime/hub/research_development_supply.py",
+          "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+        }
+      ],
+      "source": "source/inventory/research_deterministic_grant.py"
+    },
+    {
+      "line": 13,
+      "module": "deterministic_snapshot_sandbox",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/inventory/deterministic_snapshot_query.py"
+    },
+    {
+      "line": 14,
+      "module": "deterministic_snapshot_sandbox",
+      "qualification": "static direct import only; no import, installation or transitive runtime qualification",
+      "repository_candidates": [],
+      "source": "source/inventory/deterministic_snapshot_query.py"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 41149,
+      "git_blob_id": "53773934c087c2f6a7696418ca4c270bbae6847b",
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/deploy_hub_api28_owner_r1.py",
+      "origin": "candidate/runtime/deploy_hub_api28_owner_r1.py",
+      "role": "unchanged bounded CAS deployer; apply guards retained",
+      "sha256": "bf993b6da5014dbf122341180b599823b2ffe31fec4f07f854f5315f86c4b594",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 231917,
+      "git_blob_id": "fc8c1303d4ba1e2de450c507527596bcbda2748d",
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/api/main.py",
+      "origin": "candidate/api/main.py",
+      "role": "exact adopted API member; no import in tests",
+      "sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 71435,
+      "git_blob_id": "4f691271b12849b80b2f2f8577e7a92899effde0",
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/inventory/research_deterministic_grant.py",
+      "origin": "candidate/runtime/research_deterministic_grant.py",
+      "role": "four additional API load-only modules; not RUN authority",
+      "sha256": "d65971cb8cd166fb26f168a67f4f50ac2ad4c9b8b13340e6c1f2402720765d5a",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 7626,
+      "git_blob_id": "d854e48d31a2b2827cd067d0feb34d126cdb4dc9",
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/inventory/deterministic_preengine_snapshot.py",
+      "origin": "candidate/runtime/deterministic_preengine_snapshot.py",
+      "role": "four additional API load-only modules; not RUN authority",
+      "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 3809,
+      "git_blob_id": "2a072c43d5da28cc7057a02d2b319cb2be32937c",
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/inventory/deterministic_snapshot_query.py",
+      "origin": "candidate/runtime/deterministic_snapshot_query.py",
+      "role": "four additional API load-only modules; not RUN authority",
+      "sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 2453,
+      "git_blob_id": "5a0699029ee77851a7bf2eed5757b224e2ae7ea5",
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/inventory/deterministic_snapshot_sandbox.py",
+      "origin": "candidate/runtime/deterministic_snapshot_sandbox.py",
+      "role": "four additional API load-only modules; not RUN authority",
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 4374,
+      "git_blob_id": "7234ec96afa6e5fdb56b3541bdb135e132664e87",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/ADOPTION.md",
+      "origin": "metadata/hub-api28-transaction-r1/ADOPTION.md",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "3dbef2537e74f7b102e9ee6946758797ba7431734e8e5f598c07a9aa81e77ff0",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 938,
+      "git_blob_id": "10556d4ff9d74d0e4d79e44e75f8e5f1dbe88d35",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/SOURCE_DELTA.json",
+      "origin": "metadata/hub-api28-transaction-r1/SOURCE_DELTA.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "7b8820ecf49d27c09e9a181ce3ff310a373b6632f5e1fbeb1e69fbdb85f1a97a",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 1092,
+      "git_blob_id": "349a641448e2b6c287cc1c5e2d3e95b8857ecb1d",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/SOURCE_IDENTITY.json",
+      "origin": "metadata/hub-api28-transaction-r1/SOURCE_IDENTITY.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "5ee476a3b27b2313108aee955d978c89ca641ba201400e1ba6fff45dc93e1e26",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 2102,
+      "git_blob_id": "f1a79859a86f4a96fa393faa00ffd0d0aafd01f6",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/manifest.json",
+      "origin": "metadata/hub-api28-transaction-r1/manifest.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "687b8fa72ae5e57e5afe97b6f8a7748a6b66bad031b04958abef3618fdafd343",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 15433,
+      "git_blob_id": "15b6ee9c494f8f60fbf25afbd285aeb632d3f95b",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/source-review.json",
+      "origin": "metadata/hub-api28-transaction-r1/source-review.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "d7f175dd487033d1623d22df31146058dbde833c55f34af98ffe4752b3460d01",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 11374,
+      "git_blob_id": "cccdf3bfcd1cc1160dd9a1b4a8615c4f4b9bcf12",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/binding-review.json",
+      "origin": "metadata/hub-api28-transaction-r1/binding-review.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "5d847537597e9f36948b7f7dd42d7a6886ebf9256bbcbf4adb8bfd64a0193e0a",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 2648,
+      "git_blob_id": "6a068d29c83a11f01afb185d34af76ad67266a02",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/consumer_owner_scope.json",
+      "origin": "metadata/hub-api28-transaction-r1/consumer_owner_scope.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 3804,
+      "git_blob_id": "13ec610b2b6b102f908f880464e4ced6800252e2",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/consumer_migration_scope.json",
+      "origin": "metadata/hub-api28-transaction-r1/consumer_migration_scope.json",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 1274,
+      "git_blob_id": "9be10d049966a3b9fb07731d774ca7817f10733c",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/run.sh",
+      "origin": "metadata/hub-api28-transaction-r1/run.sh",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 1419,
+      "git_blob_id": "4b7d35fd8cc81e7af7a30c4712fce0633e9a1104",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/run-tls.sh",
+      "origin": "metadata/hub-api28-transaction-r1/run-tls.sh",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "6c0a9ab83d12ef9381115c446485410489b12671a93865c73028b419331c6478",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 999,
+      "git_blob_id": "00f713a627a290e3074d47d0fbe622dd4cbb4f85",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/quant-fabric-research-observer",
+      "origin": "metadata/hub-api28-transaction-r1/quant-fabric-research-observer",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 878,
+      "git_blob_id": "db8697fe1eeb4912cd9937a67062dea778eaf1fc",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/consumer-migration.conf",
+      "origin": "metadata/hub-api28-transaction-r1/consumer-migration.conf",
+      "role": "immutable original binding/config/source evidence",
+      "sha256": "5d1e766a574f4ee80bdd6417a2ace8696967b3b71ed6a6e0475f25e1a613d7c9",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 1324,
+      "git_blob_id": "fc0f081494a1b9f2d26e0afb1299922566b3b39c",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/preimages/run.sh",
+      "origin": "metadata/hub-api28-transaction-r1/preimages/run.sh",
+      "role": "bounded original restore reference",
+      "sha256": "f3023e79dc30be015c8e0245da64642ae2c53819e01f23005b0fc04db1008580",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 1469,
+      "git_blob_id": "818dedf64bbd56c7edc65bd979be5716c319fd62",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/preimages/run-tls.sh",
+      "origin": "metadata/hub-api28-transaction-r1/preimages/run-tls.sh",
+      "role": "bounded original restore reference",
+      "sha256": "17ff5618dcf996e0841442b5d4ca2a64b526b20fbf815932eda8c4ce9eafd247",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 980,
+      "git_blob_id": "55f72cf204a1c0f710dffe8e15fe398e7393dace",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/preimages/quant-fabric-research-observer",
+      "origin": "metadata/hub-api28-transaction-r1/preimages/quant-fabric-research-observer",
+      "role": "bounded original restore reference",
+      "sha256": "4e414e10f881e1cd8d7cf51c20ec13d17ad448adf7be3cdf38a01d35f52b35bd",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 859,
+      "git_blob_id": "be4b0eff12a216b107070aac77102584ddba75ae",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/preimages/consumer-migration.conf",
+      "origin": "metadata/hub-api28-transaction-r1/preimages/consumer-migration.conf",
+      "role": "bounded original restore reference",
+      "sha256": "a749fc59ff52694385dcc93966f4e5a43f068c7fc4c8c074b1b4f57c8442500f",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 2648,
+      "git_blob_id": "501402f2dfaf84b08f9bf44c9775fb5e18744be3",
+      "new_git_path": "runtime/hub/api28_transaction_r1/binding/preimages/consumer_owner_scope.json",
+      "origin": "metadata/hub-api28-transaction-r1/preimages/consumer_owner_scope.json",
+      "role": "bounded original restore reference",
+      "sha256": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 336,
+      "git_blob_id": "acb6dfdf40825992ba8ba9c690e887b244184417",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/RECOVERY_RESULTS.json",
+      "origin": "verification/hub-api28-transaction-r1/RECOVERY_RESULTS.json",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "f812fefaada51ea40ef63af18c7c34d82090e8845b84a762dbf7a7e509a184a0",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 4648,
+      "git_blob_id": "4e96b7029d094b3110c550211edf4751b2732b83",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/RECOVERY.log",
+      "origin": "verification/hub-api28-transaction-r1/RECOVERY.log",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "ddb7a0690402c591ec2c93037a93eae8a754aa08e06c3400c13eae19fd756de1",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 248,
+      "git_blob_id": "30f7b9926e05c4f9722120967a58a1a52721af95",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/BUNDLE_RESULTS.json",
+      "origin": "verification/hub-api28-transaction-r1/BUNDLE_RESULTS.json",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "830cf9b2ed363fb2dcb199d182bee0ec7040295b6914844af6a9940e4addaca7",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 845,
+      "git_blob_id": "acb02fce8456f01fc38b6f6094a82cc306290c01",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/BUNDLE-final.log",
+      "origin": "verification/hub-api28-transaction-r1/BUNDLE-final.log",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "dc1a5fd7fe83bcce70e425e4da82f623b0e744938160fa9fdcb9f07db8753987",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 180,
+      "git_blob_id": "981a96c2b2719066c33aee5d5fa3ae495be955bd",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/INITIAL_FAILURE.json",
+      "origin": "verification/hub-api28-transaction-r1/INITIAL_FAILURE.json",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "22fc19ed23a964009938d67199ea89e514b1c6718b848b3bf99dbbc003f8bf33",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 3845,
+      "git_blob_id": "961e533d11f4e56bf43e52aa60e83e645410e13a",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/ADAPTED_TEST_DIFF.patch",
+      "origin": "verification/hub-api28-transaction-r1/ADAPTED_TEST_DIFF.patch",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "36902e442e7d3f6bebb2d36c241fe6bcc35cc485061f2a063309bb81ab2e718c",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 26792,
+      "git_blob_id": "fdf32ebe93556ceb9d0def6429afd2788a471548",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/test_recovery_adapted.py.txt",
+      "origin": "verification/hub-api28-transaction-r1/test_recovery_adapted.py",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "365d0a26da49fcc994223fc445765658cc784d69bc080daf4e77bbe13f1ca7b7",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 4770,
+      "git_blob_id": "b41ef7206d073dd5a4644faecfc985c82a54c08e",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/bundle_probe.py.txt",
+      "origin": "verification/hub-api28-transaction-r1/bundle_probe.py",
+      "role": "original synthetic evidence, historical failure or inert test source; no rerun claim",
+      "sha256": "95f9077893a9549f6c2c435002d71b5c4f17397d6e138fe3ad55484883d5ede2",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 11464,
+      "git_blob_id": "309ba76f792d6bee6e9e7cadf19262fe4867f99a",
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/API28_SOURCE_INDEX.json",
+      "origin": "metadata/hub-consumer-deployment-r1/API28_SOURCE_INDEX.json",
+      "role": "original source/pin index, not proof all bytes present",
+      "sha256": "4202dc5aa741b2fab9b807c1fc41816a35a3d12afc5208cca34ad19655b531ba",
+      "transform": "NONE"
+    },
+    {
+      "bytes": 26669,
+      "new_git_path": "runtime/hub/api28_transaction_r1/tests/recovery_cases.py",
+      "origin": "local narrow portability adaptation",
+      "sha256": "1a60bf8e02ce5908f61addf4fcfb31729f1ff5606050dfb4993e573b49ce3c0d",
+      "transform": "TEST_OR_DOCUMENTATION_ONLY"
+    },
+    {
+      "bytes": 5241,
+      "new_git_path": "runtime/hub/api28_transaction_r1/run_recovery.py",
+      "origin": "local narrow portability adaptation",
+      "sha256": "87b561825e8a154102781143b4ef37043b2c7a4608acaf9d73c99833cd11e55d",
+      "transform": "TEST_OR_DOCUMENTATION_ONLY"
+    },
+    {
+      "bytes": 4383,
+      "new_git_path": "runtime/hub/api28_transaction_r1/README.md",
+      "origin": "local narrow portability adaptation",
+      "sha256": "16fce17e8aa2a0c988b82da850dd9f7f6dc10ddd97cf11138a582c51a6d398b6",
+      "transform": "TEST_OR_DOCUMENTATION_ONLY"
+    },
+    {
+      "bytes": 1021,
+      "new_git_path": "runtime/hub/api28_transaction_r1/evidence/PORTABLE_TEST_ONLY.patch",
+      "origin": "local narrow portability adaptation",
+      "sha256": "c4939ac690d0f8980a4c0429da45ccecffe0e4e2e1857c74c2be203bfe6e7cc8",
+      "transform": "TEST_OR_DOCUMENTATION_ONLY"
+    },
+    {
+      "bytes": 55893,
+      "new_git_path": "runtime/hub/api28_transaction_r1/source/legacy-pins/research_material_projection.py",
+      "origin": "Main installed-source intake outside frozen Cloud manifest",
+      "sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "source_record_sha256": "c358ad38ac0dfc4c8c2a0a54de9ecf14edb40be87a1db92a571875e9b6de7b03",
+      "transform": "NONE"
+    }
+  ],
+  "namespace": "runtime/hub/api28_transaction_r1",
+  "old24_scope_reference": {
+    "bytes": 9727,
+    "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+    "exists": true,
+    "git_blob_id": "724e0d2b5df18d714b0834741b0c0dba6bad62ee",
+    "path": "evidence/hub-api-launcher-preimage-20261011/consumer_migration_scope.json",
+    "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+  },
+  "original_bundle_7": "reuse original retained results; not rerun; not promised runnable from historical hardcoded probe",
+  "repo_preimage_commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+  "repo_same_name_differences": [
+    {
+      "action": "DO_NOT_OVERWRITE; namespaced archival only",
+      "adopted_sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+      "archived_new_path": "runtime/hub/api28_transaction_r1/source/api/main.py",
+      "bytes": 211885,
+      "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+      "exists": true,
+      "git_blob_id": "6ced92412607a42d26abc248e76e9bb095d1a302",
+      "path": "runtime/api/main.py",
+      "same_as_adopted": false,
+      "sha256": "3d7b30de943a0dcc6971aec8752bcc764712c15ecda153ba1e1488be8dd4e407"
+    },
+    {
+      "action": "DO_NOT_OVERWRITE; namespaced archival only",
+      "adopted_sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b",
+      "archived_new_path": "runtime/hub/api28_transaction_r1/binding/run.sh",
+      "bytes": 1358,
+      "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+      "exists": true,
+      "git_blob_id": "efa13935d6df226e53c4210467c4f3c190fb208b",
+      "path": "runtime/api/run.sh",
+      "same_as_adopted": false,
+      "sha256": "e5f6096c87b6e18f8d2e9e8ffdd43b6fc49826d9cdb1a8eff17cc9eb5367b7e5"
+    },
+    {
+      "action": "DO_NOT_OVERWRITE; namespaced archival only",
+      "adopted_sha256": "6c0a9ab83d12ef9381115c446485410489b12671a93865c73028b419331c6478",
+      "archived_new_path": "runtime/hub/api28_transaction_r1/binding/run-tls.sh",
+      "bytes": 1503,
+      "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+      "exists": true,
+      "git_blob_id": "521dbff3bba2ae20e44ff6ce0c2bb98a28556748",
+      "path": "runtime/api/run-tls.sh",
+      "same_as_adopted": false,
+      "sha256": "28024eb9ee13d549643a3bac176a3d9a917a88825bbc4a5b0e39d64378b81d71"
+    },
+    {
+      "action": "DO_NOT_OVERWRITE; namespaced archival only",
+      "adopted_sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+      "archived_new_path": "runtime/hub/api28_transaction_r1/binding/quant-fabric-research-observer",
+      "bytes": 1014,
+      "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+      "exists": true,
+      "git_blob_id": "0493a269f6d0439ea85b32b8c4c4ff1279dbc907",
+      "path": "handoffs/source24-transport-deployment-inputs-20261003/quant-fabric-research-observer",
+      "same_as_adopted": false,
+      "sha256": "38f07b65952a49cfbb0089aef9cfa119138e6fe6f702cfea8a81e7b6a5cbc2c1"
+    },
+    {
+      "action": "DO_NOT_OVERWRITE; namespaced archival only",
+      "adopted_sha256": "5d1e766a574f4ee80bdd6417a2ace8696967b3b71ed6a6e0475f25e1a613d7c9",
+      "archived_new_path": "runtime/hub/api28_transaction_r1/binding/consumer-migration.conf",
+      "bytes": 893,
+      "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+      "exists": true,
+      "git_blob_id": "eeb73c7dea68bb4bfe880f0b576ea77f8041ac48",
+      "path": "handoffs/source24-transport-deployment-inputs-20261003/consumer-migration.conf",
+      "same_as_adopted": false,
+      "sha256": "aa35eca3ff19612298ed8211275397aedb805de7002a7a4b3de207801eee218c"
+    }
+  ],
+  "scope28_dependencies": [
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 2298,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "466c8274501679fcb200e0def8a18dea59cd6ab5",
+        "path": "runtime/hub/active_root_contract.py",
+        "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+      },
+      "expected_sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "logical_repo": {
+        "bytes": 2298,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "466c8274501679fcb200e0def8a18dea59cd6ab5",
+        "path": "runtime/hub/active_root_contract.py",
+        "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+      },
+      "name": "active_root_contract.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 53334,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+        "path": "runtime/hub/canonical_delivery_registry.py",
+        "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+      },
+      "expected_sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff",
+      "logical_repo": {
+        "bytes": 53334,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "553547dd4d8f2c01f16c79581a7349d5a80dca5f",
+        "path": "runtime/hub/canonical_delivery_registry.py",
+        "sha256": "e2942c81be766ce56f1547e758338530669e7c74ffbf798df85e58c78cfa5aff"
+      },
+      "name": "canonical_delivery_registry.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 25486,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "1416202d2f0a2b1ccbd967f957817a969561a027",
+        "path": "runtime/hub/deterministic_hypothesis_dsl.py",
+        "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+      },
+      "expected_sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300",
+      "logical_repo": {
+        "bytes": 25486,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "1416202d2f0a2b1ccbd967f957817a969561a027",
+        "path": "runtime/hub/deterministic_hypothesis_dsl.py",
+        "sha256": "7f92c67204eafea1e780ebba6ce4f60c02fb2b25f3b1ca8ae8f264259d135300"
+      },
+      "name": "deterministic_hypothesis_dsl.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 9304,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "e48e77c57d9c9e19afc3399833668d57fc7ca4ca",
+        "path": "runtime/hub/fresh_behavior_identity.py",
+        "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+      },
+      "expected_sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae",
+      "logical_repo": {
+        "bytes": 9304,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "e48e77c57d9c9e19afc3399833668d57fc7ca4ca",
+        "path": "runtime/hub/fresh_behavior_identity.py",
+        "sha256": "ad30adcd4f6dd61d7da1765df5d202a33b791377b467f5129c357bb87e1463ae"
+      },
+      "name": "fresh_behavior_identity.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 5362,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "06ce81488e3161ae59cd39dbf5085062348e5875",
+        "path": "evidence/hub-api-launcher-preimage-20261011/research_consumer_bootstrap.py",
+        "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+      },
+      "expected_sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b",
+      "logical_repo": {
+        "bytes": 5662,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "0d1c814bfb02c35f8767d863c79a55678dea82a7",
+        "path": "runtime/hub/research_consumer_bootstrap.py",
+        "sha256": "83e98da61bfce4d7e84e4134831c128c97f41354bd8d823ead81deedc5be87bc"
+      },
+      "name": "research_consumer_bootstrap.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 27204,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "6499b18bcd406c2800ebc03ab6647525ba6d5ba3",
+        "path": "runtime/hub/research_development_finite_allocation.py",
+        "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+      },
+      "expected_sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c",
+      "logical_repo": {
+        "bytes": 27204,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "6499b18bcd406c2800ebc03ab6647525ba6d5ba3",
+        "path": "runtime/hub/research_development_finite_allocation.py",
+        "sha256": "faea522e5393ae78e0b8eb7d8b0fd577bce411063dcef6cd588c48259a78238c"
+      },
+      "name": "research_development_finite_allocation.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 35827,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "cd8cc4b469579121c711f8607b22c3a198f25d4b",
+        "path": "runtime/hub/research_development_governance.py",
+        "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+      },
+      "expected_sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c",
+      "logical_repo": {
+        "bytes": 35827,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "cd8cc4b469579121c711f8607b22c3a198f25d4b",
+        "path": "runtime/hub/research_development_governance.py",
+        "sha256": "064539c525ac9a6202b993e09844dac439d86190641ba84a0590e1247370ea7c"
+      },
+      "name": "research_development_governance.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 41962,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+        "path": "runtime/hub/research_development_material_reopen.py",
+        "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+      },
+      "expected_sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2",
+      "logical_repo": {
+        "bytes": 41962,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "1318c2a0372c7b7712b52583b20cb1402aca654a",
+        "path": "runtime/hub/research_development_material_reopen.py",
+        "sha256": "eebf006288be1cef340723396951bb993d6477381c90bd6b345db6d05ca5ddb2"
+      },
+      "name": "research_development_material_reopen.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 33930,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+        "path": "runtime/hub/research_development_materializer.py",
+        "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+      },
+      "expected_sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f",
+      "logical_repo": {
+        "bytes": 33930,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "4a4532a90b2abce107d4a51ffd8b3818ce637799",
+        "path": "runtime/hub/research_development_materializer.py",
+        "sha256": "037686db3f351f63272e09f0ef0701d3a64745041a94463f32e5379c25e1d14f"
+      },
+      "name": "research_development_materializer.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 30663,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "7a1c193455bd85a07461cb4793f889b3cbf5698d",
+        "path": "runtime/hub/research_development_operational_allocation.py",
+        "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+      },
+      "expected_sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333",
+      "logical_repo": {
+        "bytes": 30663,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "7a1c193455bd85a07461cb4793f889b3cbf5698d",
+        "path": "runtime/hub/research_development_operational_allocation.py",
+        "sha256": "b79e2a39421030e3ead39d8332258c58e99448e01c293bce3ee55fa010104333"
+      },
+      "name": "research_development_operational_allocation.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 21362,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "141b0a0b6218f5d0ca51860ee6ad12f86b88f903",
+        "path": "runtime/hub/research_development_publication.py",
+        "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+      },
+      "expected_sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf",
+      "logical_repo": {
+        "bytes": 21362,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "141b0a0b6218f5d0ca51860ee6ad12f86b88f903",
+        "path": "runtime/hub/research_development_publication.py",
+        "sha256": "eaa6369a7e4eb303d0b7b8acfce76f94f77520382c1f8d7b819c0362ff37fbcf"
+      },
+      "name": "research_development_publication.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 13131,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "f7fc4363de89346e06259f5163900dd371cbaa15",
+        "path": "runtime/hub/research_development_successor07.py",
+        "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+      },
+      "expected_sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8",
+      "logical_repo": {
+        "bytes": 13131,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "f7fc4363de89346e06259f5163900dd371cbaa15",
+        "path": "runtime/hub/research_development_successor07.py",
+        "sha256": "b02e204568bf3e85a9b55ebd3440955e24b0afc31b86141a122f9e8d3739f5d8"
+      },
+      "name": "research_development_successor07.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 68335,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "35691c0ead3633e125ea03487d967b0075e764da",
+        "path": "evidence/deterministic-grant-intake-20261011/deployed-sources/research_development_supply.py",
+        "sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe"
+      },
+      "expected_sha256": "35cb0f5302953a29e460760649c70c3ffc0445a7a9b8f523ff7b59f6bb98dbbe",
+      "logical_repo": {
+        "bytes": 66995,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "ecd294d009688814011e7d2e6a713f101b50ae99",
+        "path": "runtime/hub/research_development_supply.py",
+        "sha256": "382eb1fd906d0faba5c98d838fafb65cedd7b567e1e88a229d0f2fa92248f884"
+      },
+      "name": "research_development_supply.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 24413,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+        "path": "runtime/hub/research_development_supply_contract.py",
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+      },
+      "expected_sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "logical_repo": {
+        "bytes": 24413,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+        "path": "runtime/hub/research_development_supply_contract.py",
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+      },
+      "name": "research_development_supply_contract.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 14367,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f",
+        "path": "runtime/hub/research_material_contract.py",
+        "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+      },
+      "expected_sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f",
+      "logical_repo": {
+        "bytes": 14367,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "d0cee41389ff77bc311d04b1141a0ad0ada3b69f",
+        "path": "runtime/hub/research_material_contract.py",
+        "sha256": "054ef1d662c90db90ca9c5be82a6db63787754f0dbe0ad3a58cfc07fad11160f"
+      },
+      "name": "research_material_contract.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "actual_source_record_sha256": "c358ad38ac0dfc4c8c2a0a54de9ecf14edb40be87a1db92a571875e9b6de7b03",
+      "archived_new_path": "runtime/hub/api28_transaction_r1/source/legacy-pins/research_material_projection.py",
+      "exact_repo_reuse": null,
+      "expected_sha256": "44e8ca16ea71e6e59e8b570dfabffb05c800d9ff74679cf8fa2ba423f55d3e59",
+      "logical_repo": {
+        "bytes": 50324,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "55ef44c18c192486776b1fb404420a57bb012cc1",
+        "path": "runtime/hub/research_material_projection.py",
+        "sha256": "dd29b6cedc7094ada7533e32d40c73810dc9736feeb607d8e04d5c9b8b0dfdc5"
+      },
+      "name": "research_material_projection.py",
+      "overwrite_old_scope": false,
+      "resolution": "ARCHIVED_EXACT_MAIN_INSTALLED_READBACK"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 49239,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "97dce7e928a4c29acbb322196ecd8f29c9992e52",
+        "path": "evidence/deterministic-grant-intake-20261011/deployed-sources/research_program_controller.py",
+        "sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd"
+      },
+      "expected_sha256": "962cb5231e36e5e5d8033b6e69458e401ea3796b63e83946cd3e3992d0dfcedd",
+      "logical_repo": {
+        "bytes": 50100,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "8d8a52899638b5ad2edf1cd78105f8689893b98d",
+        "path": "runtime/hub/research_program_controller.py",
+        "sha256": "900f70895a6c5b3c48041fc158bec39b3e9dc9501430a97db8d837f23907823d"
+      },
+      "name": "research_program_controller.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 19898,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "ab0da41c609fbcdcfb1c8319d6c6b12cbadb82c9",
+        "path": "runtime/hub/research_proposal_abstention.py",
+        "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+      },
+      "expected_sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9",
+      "logical_repo": {
+        "bytes": 19898,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "ab0da41c609fbcdcfb1c8319d6c6b12cbadb82c9",
+        "path": "runtime/hub/research_proposal_abstention.py",
+        "sha256": "f663dd0de0f249de855b41a6550259677b01f78fdd3bbadd94f478ee8680cae9"
+      },
+      "name": "research_proposal_abstention.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 19941,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+        "path": "runtime/hub/research_proposal_interface.py",
+        "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+      },
+      "expected_sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1",
+      "logical_repo": {
+        "bytes": 19941,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "8a437550f716cbdac8a0616b9422fc0973ca3079",
+        "path": "runtime/hub/research_proposal_interface.py",
+        "sha256": "19a7e86f78f3732096aab35fd0de55139b50d59417a7dc9e3d4cd2a8ac8773e1"
+      },
+      "name": "research_proposal_interface.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 3073,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "1d8a701a32de17b601c82038e67c1017ee19291b",
+        "path": "runtime/hub/research_proposal_layout_derivation.py",
+        "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+      },
+      "expected_sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2",
+      "logical_repo": {
+        "bytes": 3073,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "1d8a701a32de17b601c82038e67c1017ee19291b",
+        "path": "runtime/hub/research_proposal_layout_derivation.py",
+        "sha256": "5bd875b41b2c4ab1a90a45ff5bae0d5e1b1d73914f2a8905b04a5dfe0f7f3bc2"
+      },
+      "name": "research_proposal_layout_derivation.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 7808,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "83c80fd4ce943bb1d118f5c1d775b1590e03f36d",
+        "path": "runtime/hub/research_proposal_layout_resume.py",
+        "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+      },
+      "expected_sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223",
+      "logical_repo": {
+        "bytes": 7808,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "83c80fd4ce943bb1d118f5c1d775b1590e03f36d",
+        "path": "runtime/hub/research_proposal_layout_resume.py",
+        "sha256": "7e71f1e59dc61d921037131a07808f50620a9f27e3371efbc730400f430d5223"
+      },
+      "name": "research_proposal_layout_resume.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 13411,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "0ff2c09ecb7d525fb5712eeedbc0a10c10de7a79",
+        "path": "runtime/hub/research_proposal_rejection.py",
+        "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+      },
+      "expected_sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77",
+      "logical_repo": {
+        "bytes": 13411,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "0ff2c09ecb7d525fb5712eeedbc0a10c10de7a79",
+        "path": "runtime/hub/research_proposal_rejection.py",
+        "sha256": "cd4c64f977b93e950bc111e9108b16652c51fc792f679be080c545d35d256f77"
+      },
+      "name": "research_proposal_rejection.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 39376,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "6755ff8dfe1415ffc697e39e39385f2ae3821c95",
+        "path": "evidence/freqtrade-worker153-maintenance-20261008/live-source-inputs/research_supply_migration.py",
+        "sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb"
+      },
+      "expected_sha256": "4732b76090c0abd08818ce9397d81905ba4cc1b004957e95d92ea1048cdd40eb",
+      "logical_repo": {
+        "bytes": 23752,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "6d0320a5f7a11cdf2983cb707b848a1a20d25b5e",
+        "path": "runtime/hub/research_supply_migration.py",
+        "sha256": "ca435e8f21e7207249652d35412ad8f1a4bd3a1fbaf46fce3b2fba6241f5ef8c"
+      },
+      "name": "research_supply_migration.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": null,
+      "exact_repo_reuse": {
+        "bytes": 9976,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce",
+        "path": "runtime/hub/research_supply_versions.py",
+        "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+      },
+      "expected_sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02",
+      "logical_repo": {
+        "bytes": 9976,
+        "commit": "4a5bc31c214732fbde600a1cbece59ac6cd08830",
+        "exists": true,
+        "git_blob_id": "b677878e0e458aa5a7002fd2b22af3b1e0dd03ce",
+        "path": "runtime/hub/research_supply_versions.py",
+        "sha256": "2918dc49875cbbf71e2c7c9860a7bf90927a0ad14ef031e73904a8991f7a1c02"
+      },
+      "name": "research_supply_versions.py",
+      "overwrite_old_scope": false,
+      "resolution": "REUSE_EXACT_GIT_OBJECT"
+    },
+    {
+      "archived_new_path": "runtime/hub/api28_transaction_r1/source/inventory/research_deterministic_grant.py",
+      "exact_repo_reuse": null,
+      "expected_sha256": "d65971cb8cd166fb26f168a67f4f50ac2ad4c9b8b13340e6c1f2402720765d5a",
+      "logical_repo": {
+        "exists": false,
+        "path": "runtime/hub/research_deterministic_grant.py"
+      },
+      "name": "research_deterministic_grant.py",
+      "overwrite_old_scope": false,
+      "resolution": "ARCHIVED_EXACT"
+    },
+    {
+      "archived_new_path": "runtime/hub/api28_transaction_r1/source/inventory/deterministic_preengine_snapshot.py",
+      "exact_repo_reuse": null,
+      "expected_sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc",
+      "logical_repo": {
+        "exists": false,
+        "path": "runtime/hub/deterministic_preengine_snapshot.py"
+      },
+      "name": "deterministic_preengine_snapshot.py",
+      "overwrite_old_scope": false,
+      "resolution": "ARCHIVED_EXACT"
+    },
+    {
+      "archived_new_path": "runtime/hub/api28_transaction_r1/source/inventory/deterministic_snapshot_query.py",
+      "exact_repo_reuse": null,
+      "expected_sha256": "50fd542ea3ae7d10256cce936407d7358962e769a85080545aa385c0ac5f171b",
+      "logical_repo": {
+        "exists": false,
+        "path": "runtime/hub/deterministic_snapshot_query.py"
+      },
+      "name": "deterministic_snapshot_query.py",
+      "overwrite_old_scope": false,
+      "resolution": "ARCHIVED_EXACT"
+    },
+    {
+      "archived_new_path": "runtime/hub/api28_transaction_r1/source/inventory/deterministic_snapshot_sandbox.py",
+      "exact_repo_reuse": null,
+      "expected_sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "logical_repo": {
+        "exists": false,
+        "path": "runtime/hub/deterministic_snapshot_sandbox.py"
+      },
+      "name": "deterministic_snapshot_sandbox.py",
+      "overwrite_old_scope": false,
+      "resolution": "ARCHIVED_EXACT"
+    }
+  ],
+  "source28_completion": {
+    "archived_installed_legacy_source": 1,
+    "archived_new_inventory": 4,
+    "exact_repository_object_reuse": 23,
+    "missing_pinned_sources": 0,
+    "unchanged_original_source_manifest": true
+  },
+  "source_manifest_sha256": "9310d1f89939e7091ff6a5053bc63021364bc235451deaea65e44683777c8575",
+  "test_dependency": "Python >=3.11 POSIX stdlib + exact deployer only; no API or inventory module import"
+}

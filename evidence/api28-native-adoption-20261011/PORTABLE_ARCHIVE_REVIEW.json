@@ -1,0 +1,28 @@
+{
+  "schema": "independent_api28_output_boundary_r2_review_v1",
+  "verdict": "GO_EXACT_FOUR_FILE_OVERLAY_P2_PORTABLE_OUT_01_CLOSED",
+  "findings": [],
+  "closed_findings": [
+    "P2-PORTABLE-OUT-01",
+    "DOC-MAPPING-README-STALE"
+  ],
+  "archive_sha256": "6b715d5ce0f797f7e8ade98f4fd56ef732b717bbee59a6d2e67720e98fda704e",
+  "rebuild_sha256": "b67b1e7c866ebc6cac176e565642c0755e27e5124c3be112bdd2fb9602e8af3f",
+  "patch_sha256": "816d44bc6c44df83e6c49060d36dd04bfe117dcfec99a24ecfcc388cc86d9fed",
+  "final_files": 44,
+  "final_bytes": 639772,
+  "scope": "Four-file overlay on exact prior 44-file archive only; normal independent output, dotdot rejection and unchanged verify-only path.",
+  "prior_review_sha256": "b25667274f010e0f16d96099f584f4f91b267e39ce27593bd5ca8d4a4da1bd1b",
+  "prior_source_results_sha256": "5a1ff338178f410d2825941158b5c7a6b50059a93d93c25e8dec5b6aafeb7568",
+  "checks_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/governance-r9-activation-preparation/hub-api-ramr3-dependencies/api28-transaction-r1/portable-archive/output-boundary-r2/CHECK_RESULTS.json",
+  "checks_sha256": "d8e6d36d921ecfc003511bfc1a72720e248d05cb7545b158c1afbc3d904517ff",
+  "four_directed_cases_passed": true,
+  "original_failed_CE_not_overwritten": true,
+  "remaining_nonblocking_provenance_note": "Portable initial cleanup failure remains in original preparation directory, distinct from the Cloud builder failure carried in archive. Prior note unchanged.",
+  "Main_only_integration": true,
+  "no_API_deployment_recheck": true,
+  "no_39_or7_rerun": true,
+  "RUN_Windows_D_engine_FT_grant_Hermes_economic_qualification": false,
+  "no_new_production_authority_or_generic_hostile_code_sandbox_claim": true,
+  "review_activity_model_usage": "Subscription reasoning used; exact model count/cost unknown, not zero."
+}

@@ -1,5 +1,20 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 11:37：API28已采用；179失败已消费，研究仍需真实D/引擎/grant
+
+- G2.2：11:20:05北京时间实际完成API main及四启动入口的同事务采用，只有一次intent、五目标各一次替换，无错误或回退。API PID573854/573855加载新28项库存profile；daemon PID6959未重启，只更新下次启动配置，crond PID6969返回实际重载。非作者限定接受`e3084f405795ea454883186b5a9f4807fb5ff97ba1b37409a0f69437fad00283`，不签RUN、研究grant或Hermes裁决。见[本次实际采用](../evidence/api28-native-adoption-20261011/README.md)。
+- 原11:24 cron已经自然用新owner启动；11:25后的projection与Google VERIFIED/DEDUP_NOOP子结果可见。截断日志另有`strategy_backtest_absorption failed/1`，完整周期及是否新回归未证，原责任者继续定点取证，不手工重跑observer。daemon下一自然重启、库存接口实际SQL调用仍待真实消费者验证。
+- G2.3：Worker179已自然激活，唯一任务`qf-host-nq-821a42f4b523df6e6fabcd81297608c0-execute`经7339登记、7341领取、7343回传`original_Worker_parent_required/DRIVER_ENTRY`，身份/租约匹配，无原生副作用、未停健康Worker。原nonce已耗且到期，不重派；具体中间进程未证，旧文件归因字段不当根因。[原生01](https://drive.google.com/file/d/1Jxbh90G11v7xk3VHX1JPIM7C-iK50J8T/view)27913B/SHA256`c7b013a660a29d84c0a6c3503b9105c792c941e23edd79f9b372a2b2dd44c06a`，Dots11:09已全文消费。Popper父链/E候选只剩一个归因P2，已内部返修，Nietzsche限定独核，Main后续唯一发布。
+- G1/O1.2：正式Windows Freqtrade仍2026.8，新经济结果0。纠正09:32对依赖的过宽概括：2026.9切换和E报告不是旧版研究前置，但新R9实际要求有效D准入，而原D首次采用确有Host物理绑定依赖。原39件三机制材料还需由原builder绑定最终Worker，不能删掉D保护或复用178身份；尚无新Hermes签署、Registry委托或研究grant。
+- Cloud D有限消费者R4已完整接收453件7339740B，manifest`ea480b3d7b101996280e6dbc7db5a009f3785c5fa7dc9d0690aaa8a5e7774efa`。只覆盖两处确定性反例，不等完整11根/D日界资格。原Cloud继续D及RUN版本合同，Main保留179现役方法，不用旧Worker整文件覆盖。API28库存能力已成，不代完整RUN身份、资源或实际调用。
+- O1.3/知识：[Main部署01](https://drive.google.com/file/d/1GeqDhhZsinf3wop14uUaCsPceTd4MIsu/view)98809B/SHA256`9df5dde3b416c13b5803fedba30c38db12873f46b4358bc4ef77d9794732fe66`，Main/Hub/Google全文核同；Obsidian本增量摘要和索引已读回，不是全量备份。Dots11:33已发送、该增量消费待证。原两任务service error、受拒02及Cloud受拒载荷维持原处置，03未晋升。Main本增量外部Provider0，订阅模型费用UNKNOWN_NOT_ZERO，旧HELD不重置，无必要Owner动作。未部署研究不称Mac离线自转。
+
+11:39后置读回：Dots原界面已确认本98809B全文SHA及六份内嵌原件逐件相符，并实际把API28改为限域已采用；仍保留D/RUN/grant/Windows资格未成。只证明该状态消费，不代新研究执行。观察器定点追加128KiB仍无完整起点，已停止扩扫；同一吸收失败只计一次，03:36:34Z缺少latest文件不倒推历史根因。
+
+11:47后置接收：父链/E返修的原归因P2已由Nietzsche限定复验闭合，裁决`52ee4f7b0072cea67215dc92b7fc2c6c8b8f215d49cbd520ff5e91422881c842`，原CE、6项独立边界和12项受影响回放通过，旧20项复用。仅为源码GO，Worker180窄组合仍由Popper准备、Main接适用独核后发布；未签Windows原生E、D准入、研究grant或版本切换，179旧失败与过期nonce保持原状态。
+
+更晚状态只覆盖其实际范围，以下原记录不回写；本段不是整批完成或盈利声明。
+
 ## 2026-10-11 09:32：178已实际领取并失败；返修与研究绑定继续
 
 - Worker178包 `30cae8fd17a6d140c9de6cd3c048ccb8e04436909990a324f6473b687a601b55` 已经原发布、自然接管。唯一任务 `qf-host-nq-80630992d35ea41611ea07140c8b294a-execute` 经7305登记、7307领取、7308于09:16:19返回 `failed/hardlink_refused`；attestation VERIFIED、fence匹配。09:22同一generation健康空闲。独核保留caller/运输/发布限定接受，Windows原生资格为NO_GO，不重派过期nonce、不推定具体被拒对象。
