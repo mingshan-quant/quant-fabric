@@ -1,0 +1,58 @@
+{
+  "schema_version": "daily_r3_exact_target_fd_cas_independent_review_v1",
+  "reviewer": "Laplace non-author",
+  "generated_at": "2026-10-11T00:43:17.268381+00:00",
+  "disposition": "GO_EXACT_R3_CROSS_PARENT_SHELL_PREPARE_PAIR_RECOVERY_ONLY",
+  "identity": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/work/daily-natural-20261011/closure-candidate-r3/IDENTITY.json",
+    "bytes": 3777,
+    "sha256": "1909ef99bd667f3ca2a9c3ba7b60c2f1d0511f9c05b4b02a75f394ce8fb03645"
+  },
+  "spec_id": "0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca",
+  "finding_closed": "P2-DAILY-SHELL-LAYOUT-01",
+  "P0": 0,
+  "P1": 0,
+  "P2": 0,
+  "tests_run": 15,
+  "test_results": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/work/daily-natural-20261011/interpreter-candidate-r2-independent-laplace/final-closure-r3/TEST_RESULTS.json",
+    "bytes": 729,
+    "sha256": "01ea9e99167945e7e7d89c5881a8a8be7206fc0a5a5cb38d09a578e866055b4b"
+  },
+  "qualifications": [
+    "Actual Main target/hash/mode evidence bound; four changed glue files plus eleven R2 reused runtime files verified.",
+    "Frozen R3 explicit targets matches physical distinct-parent fixture; old R2 wrong-path refusal reproduced; no guessed file created.",
+    "Real original report shared/writer locks retained; no-symlink ancestor walk and held shell parent FD revalidated; single-link regular bounded target required.",
+    "Byte/object/lock/parent/mode drift refuses; rename uses same held foreign parent FDs with fsync/readback. Root:root is a site check, not asserted by local uid fixture.",
+    "Old/new exact pairing, idempotent apply and full original report+shell restore verified; post-rename exception retains new bytes until explicit recovery; unknown recovery bytes preserved.",
+    "R2 five report members, paired shell payloads and original publisher unchanged; accepted source and actual native PM qualifications reused without rerun."
+  ],
+  "supersedes": {
+    "only": "R2 site-layout publication NO_GO after P2 closure; old report and failed prepare remain unchanged",
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/work/daily-natural-20261011/interpreter-candidate-r2-independent-laplace/native-pm-final-closure/site-layout-addendum/REVIEW_ADDENDUM.json"
+  },
+  "Main_only_site_sequence": [
+    "Stage exactly four R3 files create-only and verify eleven sibling R2 runtime dependencies.",
+    "Fresh R3 prepare binds real shell ancestor/parent/file and report-lock/current CAS into PREPARED_SPEC and PREPARE_RECEIPT; preserve both.",
+    "Under existing daily-job no-conflict window, original R2 invoke_upgrade publishes five-member closure using R3 PREPARED_SPEC; R3 shell_pair applies exact real shell; original capture-current and pair output readback.",
+    "Hold window until both report and real shell match; interruption preserves artifacts. For existing transaction use original recovery then R3 restore; never replay original failed R2 prepare or pair.",
+    "Current live UID/group/mode/parents, protection, job activity and CAS remain Main's fresh checks. No new Owner approval, PM/factory run or future delivery receipt required."
+  ],
+  "limitations": [
+    "Common report lock is not global shell-writer or full job-lifetime fence.",
+    "Out-of-protocol writers remain unsupported under original bounded-window contract.",
+    "Local injection simulates boundary exceptions, not power-loss/disk-failure Linux proof.",
+    "Not sender/preflight/report generation/delivery/PM ownership qualification; no production action by reviewer."
+  ],
+  "engineering_review": {
+    "model_reasoning_used": true,
+    "exact_model_count": null
+  },
+  "local_tests": {
+    "scope": "local deterministic process only",
+    "model_dispatches": 0,
+    "provider_dispatches": 0,
+    "network_requests": 0
+  },
+  "R9_separate": true
+}

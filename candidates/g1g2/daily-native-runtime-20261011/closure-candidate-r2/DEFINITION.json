@@ -1,0 +1,74 @@
+{
+  "schema": "QF_DAILY_RUNTIME_CLOSURE_CANDIDATE_R2",
+  "bridge_spec": {
+    "schema": "quant-fabric/report-closure-first-migration/1",
+    "task_id": "daily-native-runtime-r2-20261011",
+    "scope": "BOUNDED_DAILY_ENGINEERING_CANDIDATE",
+    "old": {
+      "operating_report.py": {
+        "sha256": "f3f803834988d36ffe530380d8436cd8a68cee22bb1b2ef38e27d02d82c46ed7",
+        "size_bytes": 105470
+      },
+      "reporting_dimensions.py": {
+        "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+        "size_bytes": 42065
+      },
+      "reporting_evidence.py": {
+        "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+        "size_bytes": 33709
+      },
+      "reporting_front.py": {
+        "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+        "size_bytes": 14283
+      },
+      "reporting_snapshot.py": {
+        "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+        "size_bytes": 71248
+      }
+    },
+    "new": {
+      "operating_report.py": {
+        "sha256": "a8db6f3be8ad848df3e433e8e4179a5bbefda82c29a063960eef6239786dd6cd",
+        "size_bytes": 107022
+      },
+      "reporting_dimensions.py": {
+        "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+        "size_bytes": 42065
+      },
+      "reporting_evidence.py": {
+        "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+        "size_bytes": 33709
+      },
+      "reporting_front.py": {
+        "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+        "size_bytes": 14283
+      },
+      "reporting_snapshot.py": {
+        "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3",
+        "size_bytes": 71248
+      }
+    }
+  },
+  "spec_id": "0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca",
+  "bridge_pin": {
+    "sha256": "e4a3dc2943dfd6acf35ecbda6946a16c2444c28af3aaddac24930988b67fc67b",
+    "size_bytes": 7920
+  },
+  "previous_spec_id": "74e50e6b84f03792e530b36852ae4a519afdba44e8719f17217cfc142a8da595",
+  "previous_wrapper_pin": {
+    "sha256": "aa5455d629099977ebdfceebfb6468c3b32a2f2baddbca35ecff4eb28921e3a1",
+    "size_bytes": 7920
+  },
+  "source_review_sha256": "085ffdbc6000226ad62fd617ea3f436738f7a52e3723d5811875927e11c1d3cb",
+  "shell_old_pin": {
+    "sha256": "c77e6ec2743a016aa3dd0daebf8f3f40594474243199821be62a4d11687cbd0e",
+    "size_bytes": 964
+  },
+  "shell_new_pin": {
+    "sha256": "841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af",
+    "size_bytes": 950
+  },
+  "status": "OFFLINE_COMPLETE_FIVE_MEMBER_CANDIDATE_NOT_DEPLOYED",
+  "current_host_descriptor_lock_and_top_level": "REQUIRES_ORIGINAL_CAPTURE_CURRENT_CAS_AT_MAIN_ADOPTION",
+  "seal_revision_delivery_inputs": "UNCHANGED_NO_REPLAY"
+}

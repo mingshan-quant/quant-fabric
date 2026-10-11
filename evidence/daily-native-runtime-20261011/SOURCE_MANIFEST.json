@@ -1,0 +1,116 @@
+{
+  "files": [
+    {
+      "path": "closure-candidate-r2/candidate/operating_report.py",
+      "bytes": 107022,
+      "sha256": "a8db6f3be8ad848df3e433e8e4179a5bbefda82c29a063960eef6239786dd6cd"
+    },
+    {
+      "path": "closure-candidate-r2/candidate/reporting_dimensions.py",
+      "bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    {
+      "path": "closure-candidate-r2/candidate/reporting_evidence.py",
+      "bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71"
+    },
+    {
+      "path": "closure-candidate-r2/candidate/reporting_front.py",
+      "bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    {
+      "path": "closure-candidate-r2/candidate/reporting_snapshot.py",
+      "bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "closure-candidate-r2/upgrade/closure_upgrade.py",
+      "bytes": 18293,
+      "sha256": "42b748af1fcfee1b7cf2b4b88db533ad78197dfa9089e776f475e8a3d96ed5fe"
+    },
+    {
+      "path": "closure-candidate-r2/upgrade/closure_publish.py",
+      "bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32"
+    },
+    {
+      "path": "closure-candidate-r2/upgrade/bridge_template.py",
+      "bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f"
+    },
+    {
+      "path": "closure-candidate-r2/old.daily_report_deliver_existing.sh",
+      "bytes": 964,
+      "sha256": "c77e6ec2743a016aa3dd0daebf8f3f40594474243199821be62a4d11687cbd0e"
+    },
+    {
+      "path": "closure-candidate-r2/new.daily_report_deliver_existing.sh",
+      "bytes": 950,
+      "sha256": "841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af"
+    },
+    {
+      "path": "closure-candidate-r2/DEFINITION.json",
+      "bytes": 2861,
+      "sha256": "5774914e57a1ff1819681d285eb7d3b1c085ed13bf68373573b9460a4e2c95fb"
+    },
+    {
+      "path": "closure-candidate-r2/prepare_publication.py",
+      "bytes": 2276,
+      "sha256": "c3b3aae5b3fab6d5450fdf195cad9f1ac8c0fe5ff7e4a0da1c02d74c766c00d5"
+    },
+    {
+      "path": "closure-candidate-r2/shell_pair.py",
+      "bytes": 2409,
+      "sha256": "d3e5a1761456b3db96d24a6b52f80e6a7dac0aabc118407a896830ca013b99df"
+    },
+    {
+      "path": "closure-candidate-r2/invoke_upgrade.py",
+      "bytes": 256,
+      "sha256": "dfcc4f94adce03f1593ff3dc363e1369d4e673d24777ded0ad929edf93474e82"
+    },
+    {
+      "path": "closure-candidate-r2/IDENTITY.json",
+      "bytes": 4645,
+      "sha256": "62e76c56b7cd37ed8fb50bcac6de63abffe55690b9423c2486c8e3902bab9104"
+    },
+    {
+      "path": "closure-candidate-r3/DEFINITION.json",
+      "bytes": 3254,
+      "sha256": "902b544a627730b05e4c4573b12d90685c7ffc35a81f47424070647eb974a7a7"
+    },
+    {
+      "path": "closure-candidate-r3/targets.py",
+      "bytes": 6694,
+      "sha256": "bc75e86b7fd66a3c886f0bd13e51b67768db54b3f01a8d39367689f0d4d5cf5e"
+    },
+    {
+      "path": "closure-candidate-r3/prepare_publication.py",
+      "bytes": 2407,
+      "sha256": "66249f3eb3554c231fd84589e67a374b46432a404cd6b0c031276b3d8bd6707d"
+    },
+    {
+      "path": "closure-candidate-r3/shell_pair.py",
+      "bytes": 3513,
+      "sha256": "3b82670cb3003fbad270875cbcbba4060f02b767f5c81d75b362cf5e64c58e6e"
+    },
+    {
+      "path": "closure-candidate-r3/IDENTITY.json",
+      "bytes": 3777,
+      "sha256": "1909ef99bd667f3ca2a9c3ba7b60c2f1d0511f9c05b4b02a75f394ce8fb03645"
+    },
+    {
+      "path": "closure-candidate-r3/test_targets.py",
+      "bytes": 8351,
+      "sha256": "013bd72143740074915f78bb44250fb3e743dc3616e68e31b262bd4bcd42de44"
+    },
+    {
+      "path": "closure-candidate-r3/RETURN_TO_MAIN.md",
+      "bytes": 5784,
+      "sha256": "111ead1ad019fea68bbe31189422c244cddc9aa8f5109c0930d1cf580262e1e9"
+    }
+  ],
+  "total_bytes": 354917,
+  "scope": "fixed source snapshots, not production state backup"
+}

@@ -1,0 +1,131 @@
+{
+  "status": "FROZEN_FINAL_COMPOSITION_PENDING_MAIN_ROUTED_LAPLACE_REVIEW_NOT_DEPLOYED",
+  "files": {
+    "candidate/operating_report.py": {
+      "bytes": 107022,
+      "sha256": "a8db6f3be8ad848df3e433e8e4179a5bbefda82c29a063960eef6239786dd6cd"
+    },
+    "candidate/reporting_dimensions.py": {
+      "bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    "candidate/reporting_evidence.py": {
+      "bytes": 33709,
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71"
+    },
+    "candidate/reporting_front.py": {
+      "bytes": 14283,
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+    },
+    "candidate/reporting_snapshot.py": {
+      "bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    "upgrade/closure_upgrade.py": {
+      "bytes": 18293,
+      "sha256": "42b748af1fcfee1b7cf2b4b88db533ad78197dfa9089e776f475e8a3d96ed5fe"
+    },
+    "upgrade/closure_publish.py": {
+      "bytes": 13751,
+      "sha256": "d4b07a028d50e1e273668c94f3f0d88b58b834c4f9686673bef62e4a642bfb32"
+    },
+    "upgrade/bridge_template.py": {
+      "bytes": 6405,
+      "sha256": "2869a8597350a6b980890bc56c8b53690f9adff8254909a9dee1012c19ad4a0f"
+    },
+    "old.daily_report_deliver_existing.sh": {
+      "bytes": 964,
+      "sha256": "c77e6ec2743a016aa3dd0daebf8f3f40594474243199821be62a4d11687cbd0e"
+    },
+    "new.daily_report_deliver_existing.sh": {
+      "bytes": 950,
+      "sha256": "841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af"
+    },
+    "DEFINITION.json": {
+      "bytes": 2861,
+      "sha256": "5774914e57a1ff1819681d285eb7d3b1c085ed13bf68373573b9460a4e2c95fb"
+    },
+    "prepare_publication.py": {
+      "bytes": 2276,
+      "sha256": "c3b3aae5b3fab6d5450fdf195cad9f1ac8c0fe5ff7e4a0da1c02d74c766c00d5"
+    },
+    "shell_pair.py": {
+      "bytes": 2409,
+      "sha256": "d3e5a1761456b3db96d24a6b52f80e6a7dac0aabc118407a896830ca013b99df"
+    },
+    "invoke_upgrade.py": {
+      "bytes": 256,
+      "sha256": "dfcc4f94adce03f1593ff3dc363e1369d4e673d24777ded0ad929edf93474e82"
+    },
+    "ADOPTION.md": {
+      "bytes": 6174,
+      "sha256": "c8a1db3a22ffa078d4eeb30e1b88bfc951a480a96e1efb390f5030c4649f16ab"
+    },
+    "operating_report.bridge.preview.py": {
+      "bytes": 7920,
+      "sha256": "e4a3dc2943dfd6acf35ecbda6946a16c2444c28af3aaddac24930988b67fc67b"
+    },
+    "test_closure.py": {
+      "bytes": 5152,
+      "sha256": "80d1ca3dd45d9e7d3885839ddaa094ef32ec901394f867dfa0ca248eec74f6bf"
+    },
+    "TESTS.log": {
+      "bytes": 807,
+      "sha256": "03302732f20e7fdd46ddbd1ee9445992ba4dc5e8ce7b3a9a9c84b1581b93ab5f"
+    },
+    "SHELL_SYNTAX.json": {
+      "bytes": 485,
+      "sha256": "c7b7be7864f98e3f51b46a8d50d2111e6621af0b90b25ee82e6d82e4a22b9a3a"
+    },
+    "NATIVE_PM_BINDING.json": {
+      "bytes": 2585,
+      "sha256": "f64452db457b4ac690e9d56fce100c6a7646182ee95ae108d9b7cd2d01032fdb"
+    },
+    "freeze_closure.py": {
+      "bytes": 8695,
+      "sha256": "5661f5b28634ec5fdb422e26fee12183043452664caed43f228f6b03eb5238a6"
+    }
+  },
+  "transport_runtime_files": [
+    "candidate/operating_report.py",
+    "candidate/reporting_dimensions.py",
+    "candidate/reporting_evidence.py",
+    "candidate/reporting_front.py",
+    "candidate/reporting_snapshot.py",
+    "upgrade/closure_upgrade.py",
+    "upgrade/closure_publish.py",
+    "upgrade/bridge_template.py",
+    "old.daily_report_deliver_existing.sh",
+    "new.daily_report_deliver_existing.sh",
+    "DEFINITION.json",
+    "prepare_publication.py",
+    "shell_pair.py",
+    "invoke_upgrade.py"
+  ],
+  "runtime_member_count": 14,
+  "complete_report_member_count": 5,
+  "changed_report_members": [
+    "operating_report.py"
+  ],
+  "original_publisher_unchanged": true,
+  "spec_id": "0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca",
+  "source_review_sha256": "085ffdbc6000226ad62fd617ea3f436738f7a52e3723d5811875927e11c1d3cb",
+  "actual_native_pm": {
+    "bytes": 2585,
+    "sha256": "f64452db457b4ac690e9d56fce100c6a7646182ee95ae108d9b7cd2d01032fdb"
+  },
+  "tests": {
+    "count": 5,
+    "exit": 0,
+    "mode": "LOCAL_ORIGINAL_PUBLISH_RECOVER_FIXTURES_NO_REPORT_EXECUTION"
+  },
+  "production_deployment": false,
+  "manual_send": false,
+  "new_native_observation": false,
+  "remaining": [
+    "Main-routed Laplace final composition/actual receipt review",
+    "Main actual current CAS capture and affected daily-job window",
+    "Main-only original publication plus paired shell and readback",
+    "Future natural delivery under existing deadline/UNKNOWN gates"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "observed_utc": "2026-10-11T00:45:01.982799+00:00",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/daily-natural-20261011/closure-candidate-r3/PREPARED_SPEC.json",
+      "bytes": 2887,
+      "sha256": "f790a6bfc222550e0a01dd56cc41c83dfb42a8ca57dcac39cb45e04b9907a1cd"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/daily-natural-20261011/closure-candidate-r3/PREPARE_RECEIPT.json",
+      "bytes": 4648,
+      "sha256": "a9f3a69bd73e11ccd5928f8add37fabf442b82deb3920cf99820d9e89e90ce93"
+    },
+    {
+      "path": "/opt/quant-fabric/09_configs/hermes/scripts/daily_report_deliver_existing.sh",
+      "bytes": 950,
+      "sha256": "841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af"
+    }
+  ]
+}

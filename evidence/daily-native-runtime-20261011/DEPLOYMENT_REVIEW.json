@@ -1,0 +1,67 @@
+{
+  "schema_version": "daily_r3_deployment_consumption_independent_review_v1",
+  "reviewer": "Laplace",
+  "generated_at": "2026-10-11T00:46:59.226739+00:00",
+  "qualification": "ACCEPT_EXACT_R3_DEPLOYMENT_AND_PAIRED_SHELL_READBACK_ONLY",
+  "finding_count": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0
+  },
+  "prior_GO_sha256": "3fbecd046a83a99d0984cd525e349b9c1a2a51c1659d33deb4f91abfb542b755",
+  "candidate_identity_sha256": "1909ef99bd667f3ca2a9c3ba7b60c2f1d0511f9c05b4b02a75f394ce8fb03645",
+  "spec_id": "0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca",
+  "binding": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/work/daily-natural-20261011/interpreter-candidate-r2-independent-laplace/final-closure-r3-native-deployment/DEPLOYMENT_BINDING.json",
+    "bytes": 24541,
+    "sha256": "0138d5c6fb9fa515df3985bee06bb6ef1f74818467c48e6225a73288cdf6efc2"
+  },
+  "accepted": [
+    "All 15 actual runtime SHA/size refs match four R3 and eleven R2 qualified runtime files.",
+    "Actual prepared Root-owned 755 shell and distinct-parent/ancestor bindings match real path; original report lock identity stable through current readback.",
+    "Prepare result equals actual durable PREPARE_RECEIPT; nested spec equals actual PREPARED_SPEC, both exact returned bytes checked.",
+    "Original ACTIVE_NEW and paired REAL_SHELL_PAIRED_NOT_DELIVERY identities match five active/new member pins, derived wrapper/descriptor/pointer and raw 950B shell.",
+    "Existing original full-closure recover and R3 real-path restore materials remain applicable, subject to their native current checks; not executed or represented as proved future rollback."
+  ],
+  "observed_state": {
+    "generation": "new",
+    "entry": {
+      "sha256": "e4a3dc2943dfd6acf35ecbda6946a16c2444c28af3aaddac24930988b67fc67b",
+      "size_bytes": 7920
+    },
+    "descriptor": {
+      "sha256": "320b2956f614fd18c0d771930ec9bf62dd04bd5d3175a7151b4bfc1e6f5bc8f6",
+      "size_bytes": 5294
+    },
+    "pointer": {
+      "sha256": "f64f63be6b633d13ac385fe2e89160af66176093435fbf7964119d701203dabb",
+      "size_bytes": 160
+    },
+    "shell": {
+      "sha256": "841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af",
+      "size_bytes": 950
+    },
+    "target": "/opt/quant-fabric/09_configs/hermes/scripts/daily_report_deliver_existing.sh",
+    "snapshot_utc": "2026-10-11T00:43:55.925137+00:00",
+    "final_identity_readback_utc": "2026-10-11T00:45:01.982799+00:00"
+  },
+  "not_qualified": [
+    "natural delivery",
+    "report generation or correctness on next business day",
+    "native sender/preflight success",
+    "production PM recovery",
+    "economic/grant authority",
+    "permanent job/global writer fence"
+  ],
+  "next": "Main retains prepared files and old slot/shell material; original natural job only under its existing deadline/durable intent/UNKNOWN/no-retry rules. No manual report/PM/sender probe needed for this deployment receipt.",
+  "no_deployment_or_rollback_by_reviewer": true,
+  "no_test_suite_rerun": true,
+  "engineering_model_reasoning_used": true,
+  "engineering_exact_model_count": null,
+  "deterministic_verifier_outbound": {
+    "scope": "this local verifier only",
+    "model_dispatches": 0,
+    "Provider_dispatches": 0,
+    "network_requests": 0
+  }
+}

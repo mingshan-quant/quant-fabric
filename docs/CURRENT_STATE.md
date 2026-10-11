@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 08:45：日报闭包已原位采用；治理与研究材料仍分域接续
+
+- G2.2/O1.3：日报R3经非作者Laplace限定独核后，Main按原发布协议完成真实prepare、五件闭包发布、实际 `09_configs/hermes/scripts/daily_report_deliver_existing.sh` 配对及全文读回。新spec `0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca`，shell950B/SHA256 `841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af`。部署消费独核 `2b162ec4f3a9b370176e56a521659310e3ffe4e512b8cb9ba75d615be6811a19` 只接受实际部署，不签自然投递。R2错误目录失败及原恢复集保留，不创建错误位置同名脚本。
+- [Main现场01原件](https://drive.google.com/file/d/1FJQ73eQvyXb_i3SXKEbrZ9YabR8atoW1/view)12344B/SHA256 `02402400099aaca1a404509191ca2358dabdde23306cbc0efd35f888f97b67d4` 已Google全文读回。原 `fa3182fe5911` 仍按06:05运行，下次2026-10-12；未手工发报告、不回填今晨封口或历史失败。代码与恢复定义见本分支 `candidates/g1g2/daily-native-runtime-20261011`，不能把暂存或本段代替下一自然周期。
+- O1.2：治理R9全462件6308107B已接收，manifest `64a079b4f4ad79679132ba0c748a22cd57be7bd1e403a33630b76e50ce71df06`。派生发布身份与真实加载器的错配已由限定独核闭合；尚无原生Hermes签署、Registry新委托或新研究grant，旧费用与失败保留。
+- G1.1：有限供给501件6562425B已接收，三个保留机制的源码catalog不等可派发的真实市场catalog。Main已从Hub内部取回指定市场ZIP、原合同、metadata bundle并校验精确身份，原注册表仅取目标条目并保留原表哈希。Cloud负责真实parentless请求与有限计划，Main/Ohm负责原件装配验证；不问Owner搬件、不复活旧任务、不以fixture代实际材料。
+- Windows正式Freqtrade仍2026.8；Worker177健康范围复用，178仅为原生资格验证载体，部署与Windows实测另证。新经济结果0、Main本增量Provider调用0，订阅工程推理不算零模型费用。Dots已发送该部署增量，实际消费待核；原两任务正文写入service error、受拒02与CloudGoogle载荷保持停止，未部署研究不称Mac离线自转。
+
 ## 2026-10-11 08:10：原生复验已定位剩余断点，研究尚未登记
 
 - G1/O1.2：原Cloud的R7 signer阶段回调已获限定源码独核，未产生Hermes签署、Registry委托或新研究grant。审阅中的模型使用不能填零；R8已冻结为 `63b0f4086d1804ca52a68ed1ffbc76d763b619094f5ddab3e03e441b79896cc4`，完整载荷接收及受影响独核仍在途。真实三机制catalog/有限epoch材料尚未生成，已由原Cloud同一写槽接收，不用fixture代生产输入；未来RUN/D/engine资格不是源码审阅的循环前置。
