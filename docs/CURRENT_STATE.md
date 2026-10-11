@@ -1,5 +1,15 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 08:10：原生复验已定位剩余断点，研究尚未登记
+
+- G1/O1.2：原Cloud的R7 signer阶段回调已获限定源码独核，未产生Hermes签署、Registry委托或新研究grant。审阅中的模型使用不能填零；R8已冻结为 `63b0f4086d1804ca52a68ed1ffbc76d763b619094f5ddab3e03e441b79896cc4`，完整载荷接收及受影响独核仍在途。真实三机制catalog/有限epoch材料尚未生成，已由原Cloud同一写槽接收，不用fixture代生产输入；未来RUN/D/engine资格不是源码审阅的循环前置。
+- G2.3：177三方法engine组合已受限定技术复核；真实cost/core消费者仍绑定旧helper，原Cloud已冻结两处pin窄修R2 `e0567c573840f328fe99be91ad05c9e9c230361665871758afc82b02709cf444`，尚待完整接收和受影响复核。Host R2修复了R1三项，但独核发现终态注销后active删除失败会堵住再次处理的新P2；已交原Popper修复，普通Worker健康资格不受否定。没有Windows新切换，正式Freqtrade仍2026.8。
+- D4/D7：Main已在Hub零网、生产只读隔离中实际比较日报工厂。物理311缺ruamel；物理314工厂返回，但两次HOME目录写、一次.env读取及工厂返回后的metadata越界读取均被防护阻断。最后一项不是工厂失败，也无Provider联网证据；06:05原始异常未保全，不能据此认定唯一历史根因。解释器/PM接线R2已获12项限定独核通过，现场PM锁/恢复/lease及一致五件闭包验证仍由Ohm/Main接续。旧06:00封口不变，未补发报告、未发送测试通知。
+- O1.1/O1.3：Dots已全文读回[Main日报隔离观察01](https://drive.google.com/file/d/14aQkdO8HyFGqM9oxfSloex0UUA9fZLfp/view)，5431B/SHA256 `90b8d4506e712a427ace41fcc8d9136afa56d6719fcd1840f215c53839b47a00`。这是两解释器观察，不覆盖后来的细分拒绝和本段全部增量；原两接续任务正文仍NOT_WRITTEN/service error，原身份保留，不另造调度。Obsidian新日报增量待同步；受拒02及Cloud被拒Google载荷维持STOP，不代理改道。
+- Hub根盘实测45%，可用55,796,256,768B，容量未阻塞本轮。Main本增量Provider调用0、新经济结果0；模型辅助审阅不计作零模型活动，旧HELD/UNKNOWN费用保留。暂无必要Owner动作；唯一现场写者仍Main，原Cloud源码、原独核者与Hermes职责不变。未部署的研究后继不宣称Mac离线自转。
+
+本段仅投影上述事实和实际接收者，不签整批完成，也不覆盖下方历史。原件留在既有 `r10-r2-business-continuation-20261010` 与 `work/daily-natural-20261011`，各原始结果、manifest和受影响裁决分别保全。
+
 ## 2026-10-11 06:46：177单链已接受；治理范围返修已被原Cloud实际读取
 
 - Worker177已自然激活。唯一元数据任务 `qf-r10r2-D-first-metadata177-20261011-001` 经7263登记、7265领取、7266于06:26:22返回完成，独核只接受这一工程结果链。[Google01原裁决](https://drive.google.com/file/d/1dzMGsz0D0qM-fzPDmOvKgbVNui7TXkfH/view)5300B/SHA256 `d3bf0afd885e82e74e39e06b4043c47bd5f54d58e0bdcc9643d60f9b99ef63ab` 已Main全文读回；Dots06:36后也确认全文、字节和哈希相符。旧176及更早失败保留，不重派。
