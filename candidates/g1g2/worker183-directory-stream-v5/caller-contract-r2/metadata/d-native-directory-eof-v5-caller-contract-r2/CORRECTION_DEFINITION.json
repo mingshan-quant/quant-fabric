@@ -1,0 +1,31 @@
+{
+  "schema": "diagnostic_v5_caller_contract_metadata_correction_v1",
+  "supersedes_only": "metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+  "base_manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "old_contract": {
+    "bytes": 16549,
+    "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a"
+  },
+  "new_contract": {
+    "bytes": 16549,
+    "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6"
+  },
+  "exact_replacements": [
+    {
+      "old": "original_ft2026_8_claimed_source_preflight_v4_shared180",
+      "new": "original_ft2026_8_claimed_source_preflight_v5_shared180"
+    },
+    {
+      "old": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+      "new": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194"
+    },
+    {
+      "old": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6",
+      "new": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6"
+    }
+  ],
+  "runtime_changed": false,
+  "original_116_member_freeze_unchanged": true,
+  "adoption": "Use this versioned contract with the already frozen v5 INSTALL_DELTA and exact three runtime members plus insert. Do not route the new caller through retained v4. Main derives package/manifest identities after composition. No task/nonce/grant/admission is created.",
+  "qualification": "Six local mechanical consistency checks only; original v5 source review retained. No Windows or production result asserted."
+}

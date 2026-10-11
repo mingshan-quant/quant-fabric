@@ -1,0 +1,99 @@
+{
+  "schema": "bounded_metadata_only_review_v1",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "manifest_sha256": "437510e1b08aac4d37912e9c48bfc5566d7a9293b4bd71eddb3a69e40093c95f",
+  "sources": [
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 16549,
+      "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+      "git_blob_sha1": "cabf3c3ffb2d762d8d454fc00e0b8b09cb9f1645"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/CORRECTION_DEFINITION.json",
+      "bytes": 1533,
+      "sha256": "ea3bec380721c4612a71e27b999010734eee12f19e3969579ca3a58f9133db90",
+      "git_blob_sha1": "b1a8221b137b8d6fc4e0c28305ac71aa3038fc0c"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/RESULTS.json",
+      "bytes": 502,
+      "sha256": "cfba1387c602fd43e73736ee550df5c80bfff832ea5369542260b87ccc837df0",
+      "git_blob_sha1": "4c20414dd4f3c8fadd5423f851e2ca0e5e747998"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/build.py",
+      "bytes": 4517,
+      "sha256": "94e8ea706485895dee9df415cb3851ac446a33c867fab33db19f16f77df36814",
+      "git_blob_sha1": "e9eb9ef3fc640f2eca54f0392946772c694520b7"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 16549,
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+      "git_blob_sha1": "ea9cce6f9396e6e2e62a1668100cb84d8ddeb8f3"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-r1/INSTALL_DELTA.json",
+      "bytes": 3027,
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af",
+      "git_blob_sha1": "0194e68b812bb0f2685384acef7c34f30352d37a"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "bytes": 18888,
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194",
+      "git_blob_sha1": "ed23cb55d0b6d187ebe6a4a04775f80f499743b3"
+    },
+    {
+      "path": "candidate/runtime/d_claimed_shared_preserving_r5/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "bytes": 6389,
+      "sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6",
+      "git_blob_sha1": "4bd7dd330094e3346e0c1e2cc589470997aa0452"
+    },
+    {
+      "path": "metadata/D-native-directory-eof-v5-readonly-r1/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+      "bytes": 12085,
+      "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+      "git_blob_sha1": "cc018bcd6cfbf75833337f0230063e7b10234fe0"
+    }
+  ],
+  "checks": [
+    "exact_three_equal_length_replacements_full_bytes",
+    "position_exact_reverse_recovers_entire_original",
+    "only_three_semantic_leaves_changed",
+    "caller_selector_matches_install_and_actual_insert_AST",
+    "mode_pin_matches_actual_preflight_and_install",
+    "insertion_pin_matches_actual_insert_and_install"
+  ],
+  "passed": 6,
+  "failed": 0,
+  "old_contract_sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+  "new_contract_sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+  "runtime_tests_rerun": 0,
+  "runtime_review_reused": "metadata/D-native-directory-eof-v5-readonly-r1/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json (4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4)",
+  "applicability": "Only corrected caller selector/mode-source/insertion metadata agrees with already reviewed v5. Old frozen contract and runtime unchanged. Main must derive actual Worker method-preserving package/source/manifest identity; no dispatch created.",
+  "qualification": {
+    "Windows": false,
+    "native": false,
+    "runtime_execution": false,
+    "admission": false,
+    "fullD": false,
+    "actual_Win32_cause": "UNOBSERVED"
+  },
+  "reviewer": {
+    "identity": "/root/deterministic_contract_review",
+    "requested_model": "gpt-6.1-sol high",
+    "backend_authenticated": false,
+    "engineering_models": "NOT_ZERO",
+    "usage_fee": "UNKNOWN"
+  },
+  "validator_effects": {
+    "network": 0,
+    "Provider": 0,
+    "DB": 0,
+    "child": 0,
+    "production": 0
+  }
+}

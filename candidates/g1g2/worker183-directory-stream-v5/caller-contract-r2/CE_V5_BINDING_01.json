@@ -1,0 +1,75 @@
+{
+  "schema": "author_integration_counterexample_v5_binding_01",
+  "classification": "P2_INTEGRATION_METADATA_CONFLICT_NOT_NATIVE_RUNTIME_REVIEW",
+  "status": "CALLER_INPUT_NOT_GENERATED",
+  "manifest": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/MANIFEST.json",
+    "sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+    "files": 116,
+    "bytes": 1047365
+  },
+  "contract": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a"
+  },
+  "install": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/metadata/diagnostic-v5/INSTALL_DELTA.json",
+    "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af"
+  },
+  "conflicts": [
+    {
+      "line": 423,
+      "field": "caller_contract.params.D_source_preflight",
+      "actual": "original_ft2026_8_claimed_source_preflight_v4_shared180",
+      "v5_install_and_actual_insertion": "original_ft2026_8_claimed_source_preflight_v5_shared180",
+      "effect": "A caller generated from this final caller_contract routes the old v4 branch retained in183, not new v5. Copying v5 selector instead fails the original strict contract check."
+    },
+    {
+      "line": 444,
+      "field": "caller_contract.D_project_observer_mode_source_sha256",
+      "actual": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+      "actual_v5_runtime": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194"
+    },
+    {
+      "line": 447,
+      "field": "worker_insertion_sha256",
+      "actual": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6",
+      "actual_v5_insertion": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6"
+    }
+  ],
+  "reproduction": {
+    "entry": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-preparation-r1/reproduce_v5_binding.py",
+    "expected_fixed_refusal": "v5_dispatch_metadata_inconsistent_no_INPUT",
+    "source_changed": false,
+    "task_created": false
+  },
+  "scope": {
+    "collector": "18 affected author checks pass; diagnostic source pins and enums in final v5 contract are usable independently of stale caller metadata",
+    "source_qualification": "Original SOURCE_QUALIFICATION_FINAL and nonauthor review are preserved. Historical INSTALL PENDING is separately resolved by the real final qualification, not treated as absent source GO.",
+    "assembly": "Ohm package construction/retention inspection can proceed. Do not derive final caller/publisher source binding by silently rewriting this contract.",
+    "not_required": [
+      "future Windows PASS",
+      "full D qualification",
+      "new owner authorization",
+      "old182 rerun",
+      "source entire suite rerun"
+    ],
+    "not_claimed": [
+      "182 failure was EOF38",
+      "183 Windows/native acceptance",
+      "source reviewer identity authenticated beyond original record"
+    ]
+  },
+  "minimal_original_author_action": "Cloud supplies pin-bound correction or authoritative versioned supplement for these three dispatch/source references, with applicable source qualification linkage. Preserve frozen original and old failures; transport consumes actual new identity, never edits Cloud files.",
+  "preserved_failures": {
+    "old182_commit": 7463,
+    "old181_commit": 7427,
+    "author_test_attempt1": "15/18; three mistaken test expectations corrected in attempt2 without runtime/protection change"
+  },
+  "effects": {
+    "Hub": 0,
+    "Windows": 0,
+    "Provider": 0,
+    "dispatch": 0
+  }
+}

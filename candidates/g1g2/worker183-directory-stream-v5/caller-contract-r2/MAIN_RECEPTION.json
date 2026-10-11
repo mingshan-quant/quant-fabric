@@ -1,0 +1,46 @@
+{
+  "observed_at_utc": "2026-10-11T17:34:49.382Z",
+  "thread_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "turn_id": "01a12bf7-709b-7011-8301-d89a6883edfb",
+  "files": [
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 16549,
+      "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+      "git_blob_sha1": "cabf3c3ffb2d762d8d454fc00e0b8b09cb9f1645",
+      "native_tool_id": "exec-456225d9-acec-44d8-8f9d-bd4edf314f38",
+      "local_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/caller-contract-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "readback_sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/CORRECTION_DEFINITION.json",
+      "bytes": 1533,
+      "sha256": "ea3bec380721c4612a71e27b999010734eee12f19e3969579ca3a58f9133db90",
+      "git_blob_sha1": "b1a8221b137b8d6fc4e0c28305ac71aa3038fc0c",
+      "native_tool_id": "exec-6c77c296-6d10-4cd2-b522-710f8d4e7746",
+      "local_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/caller-contract-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/CORRECTION_DEFINITION.json",
+      "readback_sha256": "ea3bec380721c4612a71e27b999010734eee12f19e3969579ca3a58f9133db90"
+    },
+    {
+      "path": "metadata/d-native-directory-eof-v5-caller-contract-r2/RESULTS.json",
+      "bytes": 502,
+      "sha256": "cfba1387c602fd43e73736ee550df5c80bfff832ea5369542260b87ccc837df0",
+      "git_blob_sha1": "4c20414dd4f3c8fadd5423f851e2ca0e5e747998",
+      "native_tool_id": "exec-9b754335-a3e7-4689-ab25-ff0dcf4a83d4",
+      "local_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/caller-contract-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/RESULTS.json",
+      "readback_sha256": "cfba1387c602fd43e73736ee550df5c80bfff832ea5369542260b87ccc837df0"
+    },
+    {
+      "path": "metadata/D-native-v5-caller-contract-readonly-r2/SOURCE_REVIEW_V5_CALLER_CONTRACT_R2.json",
+      "bytes": 4281,
+      "sha256": "5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2",
+      "git_blob_sha1": "394943105a9fde1c93e866e8c2703ec029a9b64e",
+      "native_tool_id": "exec-a7911fd6-024e-42e0-8834-e1cc6402a756",
+      "local_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-native-directory-eof-v5-r1/caller-contract-r2/metadata/D-native-v5-caller-contract-readonly-r2/SOURCE_REVIEW_V5_CALLER_CONTRACT_R2.json",
+      "readback_sha256": "5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2"
+    }
+  ],
+  "base116_unchanged": true,
+  "received": true,
+  "production_used": false
+}

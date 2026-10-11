@@ -1,0 +1,16 @@
+{
+  "schema": "diagnostic_v5_metadata_correction_checks_v1",
+  "checks": [
+    "old_frozen_bytes_and_sha_match",
+    "exact_three_replacements_reverse_to_original_bytes",
+    "selector_matches_INSTALL_DELTA_and_actual_insert",
+    "mode_pin_matches_actual_preflight_bytes",
+    "insertion_pin_matches_actual_insert_bytes",
+    "all_other_semantic_fields_and_runtime_bytes_unchanged"
+  ],
+  "passed": 6,
+  "failed": 0,
+  "runtime_tests_rerun": 0,
+  "production_writes": 0,
+  "Windows_executed": false
+}
