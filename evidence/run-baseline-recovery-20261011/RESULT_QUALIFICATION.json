@@ -1,0 +1,208 @@
+{
+  "schema": "independent_post_rollback_baseline_qualification_v1",
+  "reviewer": "Laplace / non-author",
+  "reviewed_utc": "2026-10-11T05:19:09.825123+00:00",
+  "attempt": "main-20261011t051029z",
+  "qualification": "ACCEPT_RESTORED_API28_BASELINE_ONLY_NOT_RUN_ADOPTION",
+  "failed_RUN_candidate_disposition": "NO_GO_PENDING_CLOUD_SCOPED_NATIVE_STARTUP_REPAIR",
+  "earlier_operational_review": {
+    "sha256": "3211f68b516ced3d0baf6fbd5ff976d247b441f9b262902da7e5d2136bfb9b30",
+    "status": "Consumed by the failed attempt; not reusable as a retry or production-adoption receipt."
+  },
+  "observation_utc": "2026-10-11T05:16:26.731656+00:00",
+  "cron_capture_utc": "2026-10-11T05:17:33.516896+00:00",
+  "closed_baseline_scope": {
+    "three_restored_images": [
+      {
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+        "dev": 64771,
+        "ino": 706035,
+        "mode": 493,
+        "uid": 0,
+        "gid": 0,
+        "mtime": 1791695438952465900,
+        "ctime": 1791695438960466198,
+        "sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b",
+        "bytes": 1274,
+        "expected_sha256": "94207e0bf9f390dcb42d1357d7d49413b07571f6240f811c987fecdd5ad9687b"
+      },
+      {
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+        "dev": 64771,
+        "ino": 708183,
+        "mode": 493,
+        "uid": 0,
+        "gid": 0,
+        "mtime": 1791695438938465377,
+        "ctime": 1791695438945465638,
+        "sha256": "6c0a9ab83d12ef9381115c446485410489b12671a93865c73028b419331c6478",
+        "bytes": 1419,
+        "expected_sha256": "6c0a9ab83d12ef9381115c446485410489b12671a93865c73028b419331c6478"
+      },
+      {
+        "target": "/etc/cron.d/quant-fabric-research-observer",
+        "dev": 64771,
+        "ino": 787420,
+        "mode": 420,
+        "uid": 0,
+        "gid": 0,
+        "mtime": 1791695438921464742,
+        "ctime": 1791695438933465190,
+        "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+        "bytes": 999,
+        "expected_sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e"
+      }
+    ],
+    "loaded_process_bindings": {
+      "cloud-hub-api.service": {
+        "--scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_migration_scope.json",
+        "--scope-sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616",
+        "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+        "--owner-scope-sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+        "--entry": "/opt/quant-fabric/06_services/cloud-hub-api/main.py"
+      },
+      "cloud-hub-api-tls.service": {
+        "--scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_migration_scope.json",
+        "--scope-sha256": "1a58e02bf783d9c25f6c0b3eb381c3a9ca4b528d198f5428b68904a762dcc616",
+        "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json",
+        "--owner-scope-sha256": "0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c",
+        "--entry": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/uvicorn"
+      },
+      "quant-fabric-self-operating-daemon.service": {
+        "--scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+        "--scope-sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3",
+        "--owner-scope": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_owner_scope.json",
+        "--owner-scope-sha256": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+        "--entry": "/opt/quant-fabric/10_scripts/self_operating_daemon.py"
+      }
+    },
+    "unit_identities": {
+      "cloud-hub-api.service": [
+        "587913",
+        "0",
+        "340732424273",
+        "9e36a2d309f14d5db76f2ab954273e5b"
+      ],
+      "cloud-hub-api-tls.service": [
+        "587918",
+        "0",
+        "340732432087",
+        "ada142b75f514f919f69ee15862589ee"
+      ],
+      "quant-fabric-self-operating-daemon.service": [
+        "6959",
+        "0",
+        "1326523352",
+        "a1ed156b58c4497c8bb32b3baf8783d4"
+      ],
+      "crond.service": [
+        "6969",
+        "0",
+        "1327112524",
+        "abf5440fd80a4477a70b2977995aff7e"
+      ]
+    },
+    "prior_native_stability_reused": {
+      "samples": 6,
+      "duration_seconds": 25.71742
+    },
+    "current_process_continuity_seconds_after_first_native_stable_sample": 347.25914,
+    "new_full_authoritative_heartbeat": {
+      "worker_version": "1.1.23.180",
+      "package_hash": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+      "source_hash": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a",
+      "manifest_identity_hash": "97cfb8166d688a8e6f9a9360214262d91866b723f5e099d4e5268f6291265963",
+      "worker_generation": "d411d99af72a4de9a7420baad99bfc56",
+      "manifest_bytes_sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085",
+      "timestamp": "2026-10-11T05:16:08.266317+00:00",
+      "runtime_pid": 13800,
+      "canonical_authoritative": true,
+      "current_task": "",
+      "current_claim_id": ""
+    },
+    "heartbeat_age_at_sampling_seconds": 18.465339,
+    "original_locks": {
+      "observed_acquirable": [
+        "/run/lock/quant-fabric-research-observer.lock",
+        "/opt/quant-fabric/14_ledgers/task_claim.lock"
+      ],
+      "released_after_snapshot": true,
+      "ongoing_lock_ownership_claimed": false
+    },
+    "post_restore_cron_ACK": {
+      "timestamp_usec": "1791695461236430",
+      "pid": "6969",
+      "message_sha256": "5277388fb9936f109be276232061bd9be3c36664d05d1b6b562b5ea0d85480b4",
+      "timestamp_utc": "2026-10-11T05:11:01.236430+00:00",
+      "original_step089_query_output_matched": true,
+      "step090_ACK_reused": true
+    }
+  },
+  "minimal_remaining_for_this_baseline_acceptance": [],
+  "evidence_boundary": {
+    "cron": "Source-bound original Host.cron_reload projection provides PID/time/message SHA and matching raw-query output SHA. Raw MESSAGE text itself is not copied; no independent claim to have read that absent text.",
+    "process_stability": "Six native stable samples plus this later matching PID/start/InvocationID/NRestarts snapshot; not continuous process tracing.",
+    "file_restoration": "Matches actual rollback images including owner/mode/metadata. Does not claim restoration of original pre-attempt inode/mtime.",
+    "live_data": "No full DB/WAL/ledger content audit. API recovery writes are not undone or independently certified zero.",
+    "source84": "New-source byte verification in Main's snapshot is not native startup acceptance and is not used as an old-baseline prerequisite."
+  },
+  "history_retained": {
+    "native_result_sha256": "0e15a7ce4b41826b4c6bd6c7571fde514ce39bf10de649daf922c802e52b74d0",
+    "native_status": "FAILED_RECOVERY_REQUIRED_NO_FORCE",
+    "native_recovery_state": "BASELINE_RESTARTED_VALIDATION_PENDING",
+    "native_result_modified": false,
+    "relationship": "Later separate baseline recovery acceptance only; original failure and earlier pending observation remain true at their times."
+  },
+  "native_failure": {
+    "startup_rejection": "bootstrap.py:72 -> profile.py:217/125: cached_project_origin:__main__",
+    "deployer_journal_exception": "FileNotFoundError",
+    "limits": "Actual startup blocker confirmed by saved log; the exact missing path/causal link for the deployer's class-only exception is not established here.",
+    "owner_of_fix": "Original Cloud implementation; no source change or retry by reviewer."
+  },
+  "not_qualified": [
+    "RUN84 native adoption",
+    "automatic apply retry",
+    "natural full observer cycle",
+    "Windows Host/PS_SECURE_RESPONSE repair",
+    "D/engine/FT/research outcome",
+    "resource or paid grant",
+    "Hermes signature or formal acceptance"
+  ],
+  "evidence": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/failed-attempt-recovery-r1/RECOVERY_REVIEW.json",
+      "bytes": 8399,
+      "sha256": "5c2f02b7b6625720d5c5926446ce06beb78a6784d855470245faff3375dd3f44"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_APPLY_FULL_FAILURE.json",
+      "bytes": 68888,
+      "sha256": "7772b59257d59cd9a4108809ac4cab4120f916fb4d4225b3275c204152a949b3"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_LIVE_PREFLIGHT_1311.json",
+      "bytes": 9202,
+      "sha256": "f4dcf35cf4dd8df20f25de40553708338048af27d700e6a17a61e39a5a70c062"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_POST_ROLLBACK_READONLY.json",
+      "bytes": 9201,
+      "sha256": "39d53754adc7092ddde70aa0bbce9bec68edebc452febe2c677225cb3db26edc"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_POST_ROLLBACK_CRON_ACK.json",
+      "bytes": 801,
+      "sha256": "f22ac7645c587dfeab4a8325a56909ad2981118e688fa4f6dbfa1977dbebf130"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_API_START_FAILURE_LOG.json",
+      "bytes": 3307,
+      "sha256": "e752f49c428948cda3dff2a9f235e24f1ea7d117aa0f2c199624e3f249f4a9e3"
+    }
+  ],
+  "checks": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/baseline-recovery-acceptance-r1/CHECK_RESULTS.json",
+    "bytes": 3255,
+    "sha256": "2b81584f0ce82992c31ea4ac5d87e1c5b6cfc87e77baa390658dfd2146ff9abf"
+  }
+}

@@ -1,5 +1,24 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 13:35：RUN首次采用失败已回退；API28恢复获限定接受
+
+- G2.3：`main-20261011t051029z` 三入口事务真实失败，首个启动错误为 `research_run_profile:cached_project_origin:__main__`；部署器随后读已退出进程产生的 FileNotFoundError 不能替代首因。三份旧入口已恢复，两API恢复运行，原daemon/crond未重启。非作者裁决 `129f5ea86d3f4876ae3beb72b70e8ccc60ce44fa09dc5bf64c73eb20d58aa586` 仅接受恢复后的API28基线，不接受失败RUN、不授权原样重试。原Cloud继续同范围启动返修，Main唯一现场发布。
+- Worker180唯一资格任务 `qf-host-nq-86c13b42416828656d6c6cbc400030ea-execute` 已真实领取及失败回传，阶段 `PS_SECURE_RESPONSE`，原nonce已耗且到期，禁止重跑。原Harness于13:30完成同一失败的只读补证，未提权、未改ACL/Worker/FT；原始输出仍待完整接收与解释，不能据缺少状态文件签清理完成。
+- G1/O1.2：Host原生资格和2026.9升级不是全部旧版研究的前置。三个有源机制可沿2026.8评价，但实际180仍缺受验的D资源生产者、typed engine及对应有效grant。原Cloud处理D/engine源码，原治理负责资源，Main处理集成；本增量经济结果0，正式Windows仍2026.8。
+- O1.3：[13:28冻结01源回证](https://drive.google.com/file/d/19UvCqdkcmNkpcr15eoJsMeSrjwpfokP0/view)24191B/SHA256 `228fed24c126da53d42e5cba0985690d011052ed00adb30d8da17e37935db891` 已本机、Hub及Google全文核同；覆盖六份精确来源及九项代码身份，不包含更晚13:30原始补证。Dots本增量消费另核；受拒02及Cloud受拒载荷保持原处置。实际模型/Harness费用UNKNOWN，不当0，旧HELD不重置。无新Owner动作；未部署研究不称Mac离线自转。
+
+以下为有时点历史，仅被更晚事实覆盖其实际范围。
+
+## 2026-10-11 12:45：180已激活；调用器绑定返修，正式研究尚未放行
+
+- G2.3：Worker180已由原链自然激活，generation `d411d99af72a4de9a7420baad99bfc56`，12:12:59北京时间取得同代持久恢复证明。12:26:31首次资格dryrun在旧bootstrap检查API main源码身份时拒绝，尚未ingest；12:27:37原canonical只读对账确认任务不存在、水位7374不变。它不是Windows执行失败。旧nonce `0ef6f211b3427f7bb42ba31856413a39`、intent及UNKNOWN保持，禁止复用。
+- 前向调用器候选manifest `f924cea903ef003b3dcd592157de885d6452ec057a90210e4a75c30338a62e54` 仅对接已经接受的API28源闭包，保留原维护CLI、风险门及600秒窗口。Popper固定、Nietzsche限定独核，Main唯一现场发布；本段不签该候选通过或原生资格。
+- 原Cloud已完整读入正式2026.8五源121438B，载体33214B/SHA256 `20c17060070cb67e79d5b8d83412aafa52f7de6e5407686b077900a0ec96798a`；另四个vendor helper由Harness在12:42回报现场长度/hash与Cloud参考相同，Main保存回报而未冒称独立读取其5905B原件。Cloud继续D writer和RUN三启动入口事务，不与Mac caller写面竞争。
+- O1.2/G1：RUN控制13件仅固定暂存并获限域准备资格，没有新Hermes签署、Registry委托或研究grant；原39件有限研究材料由原builder绑定最终Worker和实际窗口。正式Freqtrade仍2026.8，新经济结果0；2026.9候选、D准入、资源与实际成本后研究分别待证。
+- O1.3/知识：[Main新01](https://drive.google.com/file/d/1NmQOXMpex3H74swddOKcyouVbhNkg__l/view)15231B/SHA256 `568a8656524819ef0ea3010e528c1d553955f23e62239d3860afe6533669e406` 已Main、Hub、Google全文核同，Dots原界面已全文读回并采用其限定状态；Obsidian为本增量摘要/索引，不是全库备份。本链接覆盖12:30冻结，后来的四helper与caller独核另留原件。Harness及订阅实际费用仍UNKNOWN，不用token或工具零外部API冒称总费用0。原两任务serviceerror和受拒02/Cloud载荷状态不改，无新Owner动作，未部署研究不称Mac离线自转。
+
+以下历史保留；当前状态仅按更晚事实覆盖相应范围。
+
 ## 2026-10-11 11:37：API28已采用；179失败已消费，研究仍需真实D/引擎/grant
 
 - G2.2：11:20:05北京时间实际完成API main及四启动入口的同事务采用，只有一次intent、五目标各一次替换，无错误或回退。API PID573854/573855加载新28项库存profile；daemon PID6959未重启，只更新下次启动配置，crond PID6969返回实际重载。非作者限定接受`e3084f405795ea454883186b5a9f4807fb5ff97ba1b37409a0f69437fad00283`，不签RUN、研究grant或Hermes裁决。见[本次实际采用](../evidence/api28-native-adoption-20261011/README.md)。

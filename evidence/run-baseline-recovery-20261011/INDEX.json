@@ -1,0 +1,71 @@
+{
+  "schema": "main_actual_recovery_index_v1",
+  "observed_utc": "2026-10-11T05:43:38.464Z",
+  "source_uri": "https://drive.google.com/file/d/19UvCqdkcmNkpcr15eoJsMeSrjwpfokP0/view",
+  "source_bytes": 24191,
+  "source_sha256": "228fed24c126da53d42e5cba0985690d011052ed00adb30d8da17e37935db891",
+  "hub_source": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/knowledge/20261011-main-1328/CURRENT_RECEIPT.json",
+  "source_readback": {
+    "observed_utc": "2026-10-11T05:34:42.613Z",
+    "file_id": "19UvCqdkcmNkpcr15eoJsMeSrjwpfokP0",
+    "parent": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "bytes": 24191,
+    "sha256": "228fed24c126da53d42e5cba0985690d011052ed00adb30d8da17e37935db891",
+    "same_content": true,
+    "scope": "Main new01 source not denied02 or Cloud payload proxy"
+  },
+  "review": {
+    "path": "RESULT_QUALIFICATION.json",
+    "bytes": 11899,
+    "sha256": "129f5ea86d3f4876ae3beb72b70e8ccc60ce44fa09dc5bf64c73eb20d58aa586"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "work_relative_path": "deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_API_START_FAILURE_LOG.json",
+      "bytes": 3307,
+      "sha256": "e752f49c428948cda3dff2a9f235e24f1ea7d117aa0f2c199624e3f249f4a9e3"
+    },
+    {
+      "id": "s2",
+      "work_relative_path": "deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_POST_ROLLBACK_READONLY.json",
+      "bytes": 9201,
+      "sha256": "39d53754adc7092ddde70aa0bbce9bec68edebc452febe2c677225cb3db26edc"
+    },
+    {
+      "id": "s3",
+      "work_relative_path": "deterministic-grant-intake-20261011/cloud-RUN-three-transaction-r1/MAIN_POST_ROLLBACK_CRON_ACK.json",
+      "bytes": 801,
+      "sha256": "f22ac7645c587dfeab4a8325a56909ad2981118e688fa4f6dbfa1977dbebf130"
+    },
+    {
+      "id": "s4",
+      "work_relative_path": "deterministic-grant-intake-20261011/read-only/run-three-launcher-review/baseline-recovery-acceptance-r1/RESULT_QUALIFICATION.json",
+      "bytes": 11899,
+      "sha256": "129f5ea86d3f4876ae3beb72b70e8ccc60ce44fa09dc5bf64c73eb20d58aa586"
+    },
+    {
+      "id": "s5",
+      "work_relative_path": "windows-adoption/host177-handoff/release180-preparation/caller-forward-api28-r1/MAIN_NATIVE_EVIDENCE.json",
+      "bytes": 2895,
+      "sha256": "9630c33aaba8130e9a9224eed853e7bf3b93edac75a055726fd1d184776c9084"
+    },
+    {
+      "id": "s6",
+      "work_relative_path": "deterministic-grant-intake-20261011/read-only/run-role-live-preparation/EXECUTION_DEPENDENCY_CUTSET_R1.md",
+      "bytes": 7843,
+      "sha256": "4ac56344ef84c1a644cfffe8310aa928dd3193e46c6a6f98ac423082e00472dc"
+    }
+  ],
+  "scope": "Restored API28 baseline only; RUN failed old record unchanged; new R2 staged not adopted; native180 failed consumed; no economic result",
+  "new_economic_results": 0,
+  "fees": "UNKNOWN_NOT_ZERO",
+  "obsidian_coverage": "summary/index only",
+  "cloud_reception": {
+    "manifest": "9b9a835d9d0200606a5362a2019729f0a180e4ca9b95c308b85bf2daa5b4604f",
+    "files": 733,
+    "bytes": 10376661,
+    "adopted": false
+  },
+  "denied_targets": "02 and original Cloud payload STOP unchanged"
+}
