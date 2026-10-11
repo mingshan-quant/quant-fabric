@@ -1,0 +1,91 @@
+{
+  "schema": "worker180_full11_sampler_contract_counterexample_v1",
+  "conclusion": "DO_NOT_DISPATCH_UNCHANGED_180_FOR_FULL11_STOCK",
+  "provenance": "Existing local read-only evidence only; this save performs no new source verification.",
+  "release_identity": {
+    "worker_version": "1.1.23.180",
+    "zip": {
+      "path": "../local-worker-client_windows_v1.1.23.180.zip",
+      "bytes": 1911936,
+      "sha256": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2"
+    },
+    "raw_manifest": {
+      "path": "../local-worker-client_windows_v1.1.23.180_manifest.json",
+      "bytes": 113197,
+      "sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085"
+    },
+    "worker_source": {
+      "member": "local_worker_client.py",
+      "sha256": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a"
+    },
+    "bootstrap": {
+      "member": "qf_d_readonly_bootstrap.py",
+      "bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658"
+    },
+    "descriptor": {
+      "member": "D_readonly_binding.local-01.json",
+      "bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+    },
+    "scope_extension": {
+      "member": "D-scope-r10/scope-extension.json",
+      "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+    },
+    "sampler": {
+      "member": "qf_d_storage/sampler.py",
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    }
+  },
+  "static_counterexample": {
+    "method": "Parse fixed ZIP source with ast; literal_eval RUNTIME_ALLOWLIST; compare descriptor paths using PureWindowsPath/casefold. No candidate import.",
+    "offending_literal": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade\\__init__.py",
+    "accepted_literal": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable\\freqtrade\\__init__.py",
+    "allowlist_assignment_count": 1,
+    "ast_source_lines": {
+      "allowlist_start": 18,
+      "path_check_start": 206,
+      "reject": 215,
+      "descriptor_path_call": 378,
+      "native_sample_call": 383
+    },
+    "stage": "RUNTIME_PATHS",
+    "rejection": "arbitrary_C_runtime_path_forbidden",
+    "condition": "If preceding custody/package/temp guards pass, this fixed descriptor necessarily fails before D_SAMPLE; earlier failure remains possible.",
+    "native_sample_attempted": false,
+    "task_parameters_cannot_override_fixed_descriptor": true
+  },
+  "existing_observations": {
+    "historical_6950": {
+      "path": "../../../LIVE_20261010T054014Z.json",
+      "sha256": "15929cd4edb728d031b73e030fa7cfdc0bc02035eaa1f900920e45059003aca4",
+      "task_id": "qf-worker168-D-readonly-20261010-001",
+      "result_timestamp": "2026-10-09T22:26:50.675309+00:00",
+      "roots": 8,
+      "status": "PARTIAL",
+      "allocated_bytes": null,
+      "missing_status_roots": 7,
+      "opened_roots": 1,
+      "scope": "Historical eight-root observation, not current180 or all11; missing status is not zero."
+    },
+    "metadata180": {
+      "path": "../metadata180-result-readback-r1/MAIN_CAPTURE_1.stdout.json",
+      "sha256": "fc704e7ffb277b95f1b45e4114eb27d212cc0d974aea827ee3998a51194152e4",
+      "task_id": "qf-r10r2-D-binding-metadata180-20261011-001",
+      "canonical_chain": [
+        7390,
+        7392,
+        7393
+      ],
+      "scope": "Actual config/binding/checkpoint-presence metadata; no all11 allocated-stock sample."
+    },
+    "absence_scope": "No current180 COMPLETE all11 stock found in the bounded originals inspected; not a global history census."
+  },
+  "interpretation": "Current all11 stock<=2000000000 remains UNKNOWN. Even after contract repair, COMPLETE all11 is required; PARTIAL subset/free space cannot substitute. Writer fence, external pending and task growth remain separate. No evidence here requires a new recovery window.",
+  "not_native_execution": true,
+  "no_replay": true,
+  "no_Hub_or_Windows_call": true,
+  "no_dispatch": true,
+  "no_source_change": true,
+  "old_failure_and_consumption_preserved": true
+}
