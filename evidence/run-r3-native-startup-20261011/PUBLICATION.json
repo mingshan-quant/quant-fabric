@@ -1,0 +1,68 @@
+{
+  "schema": "main_r3_recovery_publication_index_v1",
+  "observed_utc": "2026-10-11T07:07:44.148Z",
+  "receipt": {
+    "observed_utc": "2026-10-11T07:05:45.839Z",
+    "google_id": "1ugFVxVnqqT7ja3qXeaGxxQovYPxGtHid",
+    "url": "https://drive.google.com/file/d/1ugFVxVnqqT7ja3qXeaGxxQovYPxGtHid/view",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "bytes": 65335,
+    "sha256": "9a4ccd94cc9ab1bf7270baa22c61fbba303476a24654cf305a9dbf4fc03fbf8f",
+    "matches_local": true,
+    "Hub_same_content_root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/knowledge/20261011-main-r3-recovery",
+    "full_review_Hub_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/knowledge/20261011-main-r3-recovery/RESULT_QUALIFICATION.json",
+    "full_review_sha256": "4c7b1ba57547cb99b26a39e1fb401660a466d5fcf88f3a4c7fb88f8fbee67fe2"
+  },
+  "Hub_readback": {
+    "observed_utc": "2026-10-11T07:04:44.125633+00:00",
+    "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/knowledge/20261011-main-r3-recovery",
+    "members": [
+      {
+        "path": "CURRENT_RECEIPT.json",
+        "bytes": 65335,
+        "sha256": "9a4ccd94cc9ab1bf7270baa22c61fbba303476a24654cf305a9dbf4fc03fbf8f",
+        "state": "CREATED"
+      },
+      {
+        "path": "INDEX.json",
+        "bytes": 1973,
+        "sha256": "d2d456c8adcac59df163eefabae302267154137d13a4b01d983fa351622d454c",
+        "state": "CREATED"
+      },
+      {
+        "path": "RESULT_QUALIFICATION.json",
+        "bytes": 82850,
+        "sha256": "4c7b1ba57547cb99b26a39e1fb401660a466d5fcf88f3a4c7fb88f8fbee67fe2",
+        "state": "CREATED"
+      }
+    ],
+    "published": false
+  },
+  "Cloud_CE_receiving": {
+    "observed_utc": "2026-10-11T06:56:09.270Z",
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "turn": "01a12932-7ded-77bc-a7ed-3f9adf8cf3aa",
+    "received_commit": "83639235cf77d7dc46606dd64291b6c9b1c91a29",
+    "path": "evidence/run-r3-native-startup-20261011/COUNTEREXAMPLE.json",
+    "bytes": 28921,
+    "sha256": "b5510f22d92edc422175e77fdfbe97b58a39278ef65a530126a98542b908c67b",
+    "message_id": "msg_03be2a61011d224a016acb323e7a7487d0885d4d7d575375b3",
+    "native_read_thread": "functions.store cloud1454parsed",
+    "scope": "RECEIVED_FOR_SAME_SOURCE_REPAIR_NOT_DEPLOYED",
+    "native_agent_message": {
+      "type": "agentMessage",
+      "id": "msg_03be2a61011d224a016acb323e7a7487d0885d4d7d575375b3",
+      "text": "已实际读取 commit `83639235…`：COUNTEREXAMPLE 为 28,921B，SHA `b5510f22…`，其中三份原件也逐项核同。证据确认 R3 在 ASGI startup 完成前就产生了“稳定采样”，随后因心跳陈旧恢复；约 36.7 秒延迟的具体来源仍未证明。我正在区分这个已证的就绪判定缺口与尚待定位的启动成本。\n",
+      "phase": "commentary"
+    }
+  },
+  "Obsidian": {
+    "path": "/Users/dengmingshan/Desktop/明山的知识库日志obsidian/明山的知识库日志/CODEX-QUANT-ROOT-ASCENT-20260909.md",
+    "sha256": "57d94d6750f814f6d028158ad0e374d454bb82b2dd1e1c0fb31f1b9954a4e344",
+    "coverage": "SUMMARY_INDEX_ONLY"
+  },
+  "Dots": "SENT_ORIGINAL_THREAD_FULL_CONSUMPTION_PENDING",
+  "economics_new": 0,
+  "research_grant": "NOT_REGISTERED",
+  "review_scope": "RESTORED_API28_BASELINE_ONLY_NOT_RUN_R3"
+}

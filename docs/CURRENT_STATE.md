@@ -1,11 +1,12 @@
 # 当前状态与精确接棒
 
-## 2026-10-11 14:44增量：R3真实启动后心跳验证失败，旧基线已恢复
+## 2026-10-11 15:06增量：R3失败保留，基线恢复已独核接受
 
 - R3限域独核 `7c70d490...` 后，原事务 `main-20261011t0638z` 在14:37:54替换三入口。双API进程启动但ASGI startup尚未完成；14:38:33等待工蜂新心跳时返回 `worker_heartbeat_stale`。14:38:35事务恢复三旧字节并启动原API28，不将进程active等同可服务、不原样重试。原终态 `FAILED_RECOVERY_REQUIRED_NO_FORCE` 保留。
-- 14:39:14、14:42:47、14:44:17只读采样确认三旧hash匹配，API PID599336/599341稳定且restart0；原daemon6959/crond6969未动，14:39原cron ACK及同代Worker180新idle心跳可见。后置限定恢复裁决仍交Laplace，不由Main自签。
+- 14:39:14、14:42:47、14:44:17三次采样及119件原件已获非作者限定裁决 `4c7b1ba57547cb99b26a39e1fb401660a466d5fcf88f3a4c7fb88f8fbee67fe2`：只接受恢复API28，不接受R3。14:52只读续验三旧hash、API PID599336/599341/restart0、原daemon6959/crond6969及新同代Worker180心跳仍健康；该续验不是重新签署。
 - 正常心跳间隔约64至70秒，本次缺口128.73秒；API实际startup从14:37:58等到14:38:35。真实原因尚待原Cloud核加载器及v8启动路径，不能直接归因Worker离线或只调大90秒。[最小原件与派生时序](../evidence/run-r3-native-startup-20261011/COUNTEREXAMPLE.json)已保全；原119件现场日志留Main/Hub。
-- 原Cloud继续RUN及D两写面；Windows限定身份拒绝保持，经济新增0、未有新研究grant。此次恢复不冒充R3采用或策略工厂完成，当前无需Owner搬件或重复批准。
+- 原Cloud已实际读取Git `83639235` 的28921B反例及三份原件，继续部署工具阶段判定及D两写面，84运行源/31control身份不变。Windows限定身份拒绝保持；原四治理配置06:52均未登记，材料/scope/criteria准备独核20项通过，但最终Worker及窗口仍须实绑。经济新增0、未有新研究grant，不称策略工厂已运行，无需Owner搬件或重复批准。
+- [本次Main01原件](https://drive.google.com/file/d/1ugFVxVnqqT7ja3qXeaGxxQovYPxGtHid/view)65335B/SHA256 `9a4ccd94cc9ab1bf7270baa22c61fbba303476a24654cf305a9dbf4fc03fbf8f` 已Main/Hub/Google全文核同；14原件及119日志索引，完整独核另存Hub同知识目录。Obsidian本次摘要/索引已读回，Dots原线已发送、全文消费另证；受拒02停止，03未晋升。
 
 ## 2026-10-11 14:32增量：R3仅暂存；Windows身份推断纠正
 
