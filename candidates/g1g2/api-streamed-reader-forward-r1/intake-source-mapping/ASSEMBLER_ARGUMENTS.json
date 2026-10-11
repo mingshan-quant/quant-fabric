@@ -1,0 +1,56 @@
+{
+  "actual_window": null,
+  "actual_worker_binding": null,
+  "assemble_only_additional_argv": [
+    "--assemble",
+    "--not-before",
+    "<REAL_FUTURE_EPOCH_E>",
+    "--expires-at",
+    "<REAL_EXPIRY>"
+  ],
+  "command_executed": false,
+  "dry_binding_argv_template": [
+    "<LOCAL_PHYSICAL_PYTHON>",
+    "-I",
+    "-B",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/assemble.py",
+    "--worker-manifest",
+    "<FUTURE_EXACT_RAW_MANIFEST>",
+    "--manifest-sha256",
+    "<FUTURE_RAW_MANIFEST_SHA256>",
+    "--worker-package",
+    "<FUTURE_EXACT_PACKAGE_ZIP>",
+    "--package-sha256",
+    "<FUTURE_PACKAGE_SHA256>",
+    "--scope-refs",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/intake-before-D-delta-r1/source-mapping-r1/SCOPE_SOURCES_RUN_C744_EXTERNAL.json",
+    "--scope-refs-sha256",
+    "4e11c4e12dd90d8639d340f2c37aac2203fdc5a256ff84489e7c588d1077a65c",
+    "--output",
+    "<NEW_ABSOLUTE_DIRECT_CHILD_OF_ASSEMBLER_DIRECTORY>"
+  ],
+  "forbidden_in_this_artifact": [
+    "signing",
+    "grant",
+    "production_config",
+    "worker_dispatch",
+    "native_qualification",
+    "future_generation"
+  ],
+  "mandatory_output_parent": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2",
+  "next_action": "Use the new immutable research Worker package/raw manifest after it exists; do not bind diagnostic184 or consume a window in this source-only step.",
+  "note": "Templates are not executable requests. Original parser names only; no new flags.",
+  "original_assembler": {
+    "bytes": 23051,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/assemble.py",
+    "sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533"
+  },
+  "schema": "c744_original_assembler_parameter_template_v1",
+  "source_mapping": {
+    "bytes": 3313,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/intake-before-D-delta-r1/source-mapping-r1/SCOPE_SOURCES_RUN_C744_EXTERNAL.json",
+    "sha256": "4e11c4e12dd90d8639d340f2c37aac2203fdc5a256ff84489e7c588d1077a65c"
+  },
+  "status": "SOURCE_MAPPING_VERIFIED_WORKER_AND_WINDOW_NOT_BOUND",
+  "temporal_note": "Main later selects actual effective scope start S, future epoch E and end. --not-before binds the assembler epoch and scope_bounds; complete scope S is a distinct later governance input. Do not silently reuse a past E or old39."
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "independent_c744_mapping_compatibility_review_v1",
+  "reviewed_utc": "2026-10-11T19:48:36Z",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "verdict": "LIMITED_ASSEMBLER_SOURCE_MAPPING_COMPATIBLE",
+  "scope": "Read-only source mapping and original pure scope_binding compatibility only.",
+  "source_mapping": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/intake-before-D-delta-r1/source-mapping-r1/SCOPE_SOURCES_RUN_C744_EXTERNAL.json",
+    "bytes": 3313,
+    "sha256": "4e11c4e12dd90d8639d340f2c37aac2203fdc5a256ff84489e7c588d1077a65c"
+  },
+  "frozen_author_manifest": {
+    "bytes": 2229,
+    "sha256": "d4bc421a8060e9e533edb0271f8df135c2ebd27b91875197f9ab289e19ebe455",
+    "verified_files": 13,
+    "verified_bytes": 97926
+  },
+  "independent_checks": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/intake-before-D-delta-r1/source-mapping-r1/independent-review/CHECKS.json",
+    "bytes": 4808,
+    "sha256": "a426be504e0c6292b309f8451f11f6d3a0955d2d731f5b60b249922c59361940",
+    "passed": 17,
+    "failed": 0,
+    "negative_refusals_recomputed": 6,
+    "assembler_run_calls": 0
+  },
+  "identity_findings": {
+    "profile_sha256": "c74412e10480f7a5a2df197ef79f4c9cdc316156cc8d37ae00858c4d10770ae2",
+    "profile_bytes": 21941,
+    "roles": {
+      "control": 31,
+      "material": 24,
+      "result": 29
+    },
+    "runtime_members": 84,
+    "unchanged_bytes_members": 82,
+    "changed_runtime": [
+      "deterministic_preengine_snapshot.py",
+      "deterministic_snapshot_query.py"
+    ],
+    "unchanged_dependency_graph": true,
+    "mapping_changed_leaves": [
+      "assembly_root",
+      "profile.path",
+      "profile.sha256",
+      "profile_target",
+      "issuer_entry.path"
+    ],
+    "original_four_core_pins_unchanged": true,
+    "consumer_owners_unchanged": true,
+    "external_entrypoint_scope_unchanged": true,
+    "issuer_python_reference_unchanged": true,
+    "issuer_python_native_rehash_performed": false,
+    "main_owner_sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+    "observer_owner_sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8",
+    "external_scope_sha256": "cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378",
+    "original_owner_sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+    "catalog_sha256": "e2b6fb6ca8d924eafa2811d7199d3cd5c4c6568998531571b035212e5c13f66f",
+    "catalog_mechanisms": 3,
+    "catalog_members_size_hash_verified": 9,
+    "catalog_runtime_source_refs_match": true,
+    "original_assembler_sha256": "d5e0bc4aa52b76b83510cffbf3a0f2efc714210f3e5ae07f01b48c6983d73533",
+    "original_pure_scope_binding": "Both old and new mapping accepted; returned new binding exactly equals frozen ASSEMBLER_SCOPE_BINDING.json. No assembly/issuer/runtime execution.",
+    "six_negative_cases": "Wrong mapping hash, old profile pin, old profile target, old issuer path, wrong owner hash and wrong external scope hash all refused by original function."
+  },
+  "reused_source_qualification": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-API-streamed-reader-forward-r1/review/SOURCE_REVIEW.json",
+    "sha256": "603b45ef691f5e364d360adcbeba2b1c426eba02f01b21f783acddc7ea50ecae",
+    "source_manifest_sha256": "3e75556f60dfce4929a69c0b4c7197675bc8392c5b04e12ba9dc6393ff7d9703",
+    "independent_source_tests_not_rerun": true,
+    "main_reception_sha256": "3f214c524a1b722a25d62a8f06fc1cb1a44fcc6b1e2dbb867d7d20ee8629f644",
+    "observed_reception_utc": "2026-10-11T19:15:40.256Z"
+  },
+  "actual_missing_mapping_sources": [],
+  "assembler_input_usable": true,
+  "not_bound_or_authorized": {
+    "actual_worker_package_and_manifest": "Intentionally unbound; original future concrete package inputs remain required for assembly, not for this source mapping review.",
+    "window_and_scope": "Intentionally unbound. No epoch/window generated or old ticket extended.",
+    "four_production_configurations": "User reports absent at03:42:15BJT; no SSH or independent fresh production read here.",
+    "Root": "Historical local source evidence confirms target30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619, not pointer hash. Main reports fresh unchanged; not recast as this review's fresh observation.",
+    "existing_runtime_failure": "MAIN_RECEPTION/FREEZE_RECEIPT retain actual CANONICAL_LEDGER_JSON_INVALID unresolved. This mapping is neither its repair nor proof that a live request will pass.",
+    "source_review_path_alias": "Cloud review refers to its original metadata/d-api-streamed-reader-forward-r1/assembly/profile.json layout. Local received MANIFEST has the same21941B/c744/SHA/Gitblob body at metadata/profile.json. Original-layout path absence is not a missing profile body."
+  },
+  "evidence_preservation": {
+    "original_author_files_unchanged": true,
+    "own_initial_path_assumption_error": "ATTEMPT1.json preserves FileNotFoundError for original Cloud layout. Review harness corrected to verify the received MANIFEST body; no candidate guard or source was changed.",
+    "no_future_P0_P1_P2_receipt": true
+  },
+  "deployment_qualified": false,
+  "signature_issued": false,
+  "grant_issued": false,
+  "fullD_qualified": false,
+  "research_dispatch_authorized": false,
+  "effects": {
+    "SSH": 0,
+    "network": 0,
+    "Provider": 0,
+    "DB": 0,
+    "production_writes": 0,
+    "assembler_run_calls": 0,
+    "worker_binding_calls": 0,
+    "issuer_calls": 0
+  },
+  "conclusion": "Usable as the exact new --scope-refs mapping for the original assembler. No missing local source reference in this scope; source mapping compatibility is not production adoption, a signature, grant, or live operational success."
+}

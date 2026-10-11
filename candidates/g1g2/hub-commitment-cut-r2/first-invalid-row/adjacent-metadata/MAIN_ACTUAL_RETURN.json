@@ -1,0 +1,9 @@
+{
+  "at_utc": "2026-10-11T19:40:18.668Z",
+  "exit": 0,
+  "stdout_bytes": 1473,
+  "stdout_sha256": "43f951394f785ee631d36d4e8f0da70745bc0931b557703aeaf5fb434f72d17f",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "replayed": false
+}

@@ -1,0 +1,136 @@
+{
+  "DB": 0,
+  "Provider": 0,
+  "SSH": 0,
+  "all_read_identity_index_sha256": "8acd62846ba80680773150bd430ab7c2991d297ef56c2ee08a3e13e8b35baed0",
+  "assembler_run_calls": 0,
+  "author_manifest_verified": {
+    "bytes": 97926,
+    "files": 13,
+    "sha256": "d4bc421a8060e9e533edb0271f8df135c2ebd27b91875197f9ab289e19ebe455"
+  },
+  "checks": [
+    {
+      "name": "profile_inventory_and_roles",
+      "passed": true
+    },
+    {
+      "name": "only_two_changed_pins_and_same_graph",
+      "passed": true
+    },
+    {
+      "name": "all84_sha_size_gitblob_and82_unchanged",
+      "passed": true
+    },
+    {
+      "name": "four_intake_rule_pins_preserved",
+      "passed": true,
+      "pins": {
+        "canonical_delivery_registry.py": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a",
+        "deterministic_delegation_review.py": "b0eeff2a461020f3eb56550d3f3c5c8c6983ebea3a9e840eb82c623875b02b4e",
+        "hub_canonical_accept.py": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170",
+        "research_deterministic_grant.py": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+      }
+    },
+    {
+      "name": "only_five_mapping_leaf_changes",
+      "passed": true
+    },
+    {
+      "issuer_python_reference_only_not_native_rehash": true,
+      "name": "owners_python_and_external_scope_preserved",
+      "passed": true
+    },
+    {
+      "name": "original_assembler_accepts_old_and_new_mapping",
+      "passed": true
+    },
+    {
+      "name": "wrong_mapping_pin",
+      "passed": true,
+      "rejection": "source_pin"
+    },
+    {
+      "name": "new_profile_with_old_pin",
+      "passed": true,
+      "rejection": "source_pin"
+    },
+    {
+      "name": "old_profile_target",
+      "passed": true,
+      "rejection": "profile_target"
+    },
+    {
+      "name": "old_issuer_entry",
+      "passed": true,
+      "rejection": "issuer_source_binding"
+    },
+    {
+      "name": "wrong_owner_pin",
+      "passed": true,
+      "rejection": "source_pin"
+    },
+    {
+      "name": "wrong_external_scope_pin",
+      "passed": true,
+      "rejection": "source_pin"
+    },
+    {
+      "catalog_members_checked": 9,
+      "name": "original_owner_and_three_mechanism_catalog",
+      "owner_text_exported": false,
+      "passed": true
+    },
+    {
+      "fresh_current_read": false,
+      "name": "retained_Root_target_not_pointer",
+      "passed": true
+    },
+    {
+      "name": "old_mapping_and_assembler_unchanged",
+      "passed": true
+    },
+    {
+      "name": "no_network_or_subprocess_attempts",
+      "passed": true
+    }
+  ],
+  "current_root_configs_not_read": true,
+  "exact_indexed_runtime_members": 84,
+  "failed": 0,
+  "grants": 0,
+  "mapping": {
+    "bytes": 3313,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/intake-before-D-delta-r1/source-mapping-r1/SCOPE_SOURCES_RUN_C744_EXTERNAL.json",
+    "sha256": "4e11c4e12dd90d8639d340f2c37aac2203fdc5a256ff84489e7c588d1077a65c"
+  },
+  "mechanical_diff_sha256": "ffa4210ab6b998a7881d801ef9743f6e4437081d383fb0cafadcdd61350efd43",
+  "network": 0,
+  "original_source_review_reused": {
+    "bytes": 8787,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-API-streamed-reader-forward-r1/review/SOURCE_REVIEW.json",
+    "sha256": "603b45ef691f5e364d360adcbeba2b1c426eba02f01b21f783acddc7ea50ecae"
+  },
+  "passed": 17,
+  "production_writes": 0,
+  "profile": {
+    "bytes": 21941,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-API-streamed-reader-forward-r1/metadata/profile.json",
+    "sha256": "c74412e10480f7a5a2df197ef79f4c9cdc316156cc8d37ae00858c4d10770ae2"
+  },
+  "read_files": 205,
+  "runtime_changed": [
+    "deterministic_preengine_snapshot.py",
+    "deterministic_snapshot_query.py"
+  ],
+  "runtime_unchanged": 82,
+  "schema": "independent_c744_source_mapping_checks_v1",
+  "signatures": 0,
+  "source_inventory_reference": {
+    "bytes": 40195,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-API-streamed-reader-forward-r1/MANIFEST.json",
+    "sha256": "3e75556f60dfce4929a69c0b4c7197675bc8392c5b04e12ba9dc6393ff7d9703"
+  },
+  "source_review_not_repeated": true,
+  "worker_binding_calls": 0
+}

@@ -1,12 +1,14 @@
 # 当前状态与精确接棒
 
-## 2026-10-12 03:30增量：184真实失败已精确归因，Hub坏行另案保全
+## 2026-10-12 03:30增量：184首拒绝已细分，Hub坏行另案保全
 
 - [184实际发布](../candidates/g1g2/worker184-native-clause-v6/publication184/README.md)03:04:55完成，03:08:17原Host自然激活及两投影同代；没有重装Freqtrade或新增研究grant。精确caller获非作者限定票`9afeb4e9...`后，只执行一次原dryrun/ingest及采集。
 - [实际诊断链](../candidates/g1g2/worker184-native-clause-v6/actual-diagnostic184/README.md)：7520登记、7522领取、7523回传FAILED，8.290982秒；首次细分为root10目录页中非目录对象的`native_object_NON_DIRECTORY_links_MULTIPLE_FORBIDDEN`。非超时、原生子进程树已退出；保护不直接放宽。原Cloud已获安全原件，原写面接修；03:30:43非作者5项定向复核仅接受真实FAILED身份/栅栏/采集链，不签native/fullD或研究。原4352B私密结果仅留受控Hub，不入Git或Google。
 - [Hub cut r2](../candidates/g1g2/hub-commitment-cut-r2/README.md)61件328246B已实收，原Python3.11.15单次返回`CANONICAL_LEDGER/JSON_INVALID`。随后[限定只读元数据探针](../candidates/g1g2/hub-commitment-cut-r2/first-invalid-row/ACTUAL_STDOUT.json)0.0607秒定位稳定投影第1266行、offset2522585、1966B/`aad54458...`，UTF8有效但JSON pos11错误。未导出原行、未改账、未跳行或重试旧collector。Ohm核原canonical/投影恢复关系，Main为唯一现场执行者。
 - [API读取器前向源码](../candidates/g1g2/api-streamed-reader-forward-r1/README.md)99件2175770B已全核同；仅源码接收，真实坏行未解，不替换健康生产。Cloud保留fullD/typed源码责任；Main保留现场集成，不竞争写同一实现。
 - 新经济结果0，Windows正式Freqtrade2026.8/2026.9候选，原HELD及费用不重置。Google最近已读回包仍只覆盖v6源件与Hub r1失败，不覆盖上述新执行；本次Google/Obsidian补传与Dots实际消费分别留证。无需Owner补材料或重复填问答卡。
+- 03:43接续：上述Google待补状态已更新为[01原件全文核同](https://drive.google.com/file/d/1owrrBu88sDpzWcegJdNa0nycq9adafZZ/view)，65455B/`e56f1487...`，10嵌入原件核同；Hub同内容与Mac Obsidian摘要均已读回。[原协作回证](https://github.com/aba415319ming/quant-fabric/pull/4#issuecomment-6112953785)已发布并读回，Dots实际消费未证。Hub限定邻接读取再证原坏行身份不变、两侧无完整V8绑定，来源仍UNKNOWN，不更改账本。03:42:15原有限采样核Root未变，四项新治理配置不存在、对应一次脚本任务0；这不是全Hub空闲或已获资源。
+- 新版c744 [源映射限定独核](../candidates/g1g2/api-streamed-reader-forward-r1/intake-source-mapping/REVIEW.json)17/17通过，可交原assembler；84成员中82原字节复用、2读取器变化，四核pins及原catalog/owner refs保留。未绑定未来Worker或窗口、未构造签署或grant。该映射原件含本机实际路径，异机须按前述内容身份还原依赖，不能把路径字符串当现成部署。[邻接实际原件](../candidates/g1g2/hub-commitment-cut-r2/first-invalid-row/adjacent-metadata/ACTUAL_STDOUT.json)只证两侧无完整V8绑定，不授予坏行修复资格。
 
 以下均为对应历史时点，不覆盖上述实际终态。
 

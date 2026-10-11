@@ -1,0 +1,36 @@
+{
+  "schema": "targeted_fixture_results_r1",
+  "at_utc": "2026-10-11T19:33:44.387376+00:00",
+  "command": [
+    "python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "test_probe_neighbors.py"
+  ],
+  "exit": 0,
+  "tests": 7,
+  "seconds": 0.016,
+  "source": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/attribution-r1/probe_neighbors.py",
+    "bytes": 9702,
+    "sha256": "36399ccf3310cb338e0de4fa953029a59bfa07ccfcae0dc59cc662dfda8253f7"
+  },
+  "test_source": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/attribution-r1/test_probe_neighbors.py",
+    "bytes": 5613,
+    "sha256": "5d9fee85abef0af864a750d866c26ee38620e13ec8290602c2825dd42fba387e"
+  },
+  "cases": [
+    "exact binding + previous/following locator + nonsecret output",
+    "known bad SHA and original object mismatch held",
+    "legacy/malformed neighbor unknown, no inferred bad commit",
+    "partial/invalid UTF8/duplicate key/lone surrogate",
+    "neighbor bounds retained, no skip/full coverage qualification",
+    "symlink and busy original shared lock refusal",
+    "midread mutation and deadline held"
+  ],
+  "scope": "Local temporary files only; no app import, DB, network, actual ledger or Windows. Previous helper11 tests reused, not rerun; no native success claim."
+}
+

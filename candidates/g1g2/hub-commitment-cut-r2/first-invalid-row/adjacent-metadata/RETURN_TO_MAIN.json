@@ -1,0 +1,136 @@
+{
+  "schema": "canonical_json_failure_attribution_readonly_r1",
+  "prepared_at_utc": "2026-10-11T19:33:44.387376+00:00",
+  "qualification": "SOURCE_RELATION_CONFIRMED_BAD_RECORD_ORIGIN_UNKNOWN_NOT_RECOVERY_AUTHORIZATION",
+  "scope": "仅本机定点读回、已接收源与临时合成测试；未SSH/读取实际ledger或DB/修改Cloud源/生产；184冻结不动。",
+  "actual": {
+    "stdout": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/ACTUAL_STDOUT.json",
+      "bytes": 1887,
+      "sha256": "46e61452bf09182c276705f50cb8d833e1eaa0148de8891772e263263ab8ae49"
+    },
+    "return": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/MAIN_ACTUAL_RETURN.json",
+      "sha256": "0f86e20ba36c2600e82afa6d90d58ef21d3697935b2e5cf1bccabc07d2989f81",
+      "at_utc": "2026-10-11T19:23:21.963Z",
+      "exit": 2
+    },
+    "observation": {
+      "file_bytes": 57475617,
+      "dev": 64771,
+      "ino": 658205,
+      "stable": true,
+      "projection_shared_lock": true,
+      "source_stable": true,
+      "physical_line": 1266,
+      "offset": 2522585,
+      "bytes": 1966,
+      "sha256": "aad54458896166278547b0a24ad6e6d73dcb6ba7cef39fe61626a47a20b9b389",
+      "utf8_valid": true,
+      "newline": "LF",
+      "nul_count": 0,
+      "json_error": {
+        "class": "JSONDecodeError",
+        "pos": 11,
+        "lineno": 1,
+        "colno": 12
+      },
+      "prior_valid_json_rows": 1265,
+      "elapsed_seconds": 0.06069463200401515
+    },
+    "limitation": "稳定完整LF物理行的JSON语法失败；不是此次partial/UTF8/行长/时间上限失败。phase COMPLETE只表示诊断完成；complete_eof=false，不证明后续历史或前1265行业务资格。stderr222B仅有hash，未读取、不归因。pos11不证明某个键、writer或损坏机制。"
+  },
+  "sources": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/fixed-run-source/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/v8_canonical_kernel.py",
+      "bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "source_kind": "received_fixed_source_not_fresh_native_hash",
+      "anchors": [
+        "canonical_json:39-40",
+        "outbox schema:92-104",
+        "submit_command:229-255",
+        "_tail_contains_projection:296-322",
+        "_append_projection:325-334",
+        "project_pending:337-413",
+        "CLI recover:448-460"
+      ]
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/main-finite-supply-preparation/assembly-external-owner-r2/fixed-run-source/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/safe_task_ingestion.py",
+      "bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "source_kind": "received_fixed_source_not_fresh_native_hash",
+      "anchors": [
+        "append_jsonl:218-232",
+        "ingestion projection:1345-1354"
+      ]
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-Hub-commitment-cut-r2/runtime/deterministic_preengine_snapshot_diagnostic_v2.py",
+      "bytes": 14460,
+      "sha256": "a07cf805a463e1aa0d745618ba95a647104f9d33728bf67a9b3cd0cf6dc92964",
+      "source_kind": "received_fixed_source_not_fresh_native_hash",
+      "anchors": [
+        "fold_current_stream:177-223",
+        "task_snapshot:225-256"
+      ]
+    }
+  ],
+  "findings": [
+    "V8:SQLite commands/commits/outbox承接新命令；outbox.payload_json含_v8元数据，canonical通过原projection排他锁与ledger锁追加payload_json+LF。邻近物理行可能提供commit_seq/ordinal定位，但物理行号不等于commit_seq。",
+    "outbox.payload_sha256是加入_v8字段前的record hash，不等于1966B物理行hash；真实逐字节比对应使用SHA256((payload_json+'\\n').encode('utf-8'))。",
+    "safe_task_ingestion对14_ledgers core写入路由V8；02_tasks被标为cold_audit_read_only。cut r2在include_legacy时先fold legacy再canonical，按task_id最后出现覆盖。这是读合并，不是复制、迁移或坏行恢复。",
+    "cut r2先核pending，再在原projection共享锁内完整fold；本次CANONICAL_LEDGER/JSON_INVALID不能由legacy存在推翻。仅DB/outbox也不能在未证明旧历史覆盖时替代整个canonical/legacy现态。",
+    "正常已读serializer/append路径生成JSON+LF，不会凭空输出此种JSON语法错误；但缺坏行归属及历史writer事实，不能排除历史非V8写入、外部修改等，也不能认定其中任一。",
+    "project_pending只选projected_at IS NULL，且只追加/标投影；不替换已落盘历史行。_tail_contains_projection中跳过坏JSON仅用于尾部重复检测，不能当资源读者跳行许可。",
+    "CLI recover会initialize/写DB与投影，不是只读诊断。未取得唯一原始记录，不建议现在调用recover、清projected_at、截断、重编码、legacy覆盖或宽松忽略该行。"
+  ],
+  "minimal_next": {
+    "action": "Main可先执行本冻结邻接探针一次；保留原bad行及第一次失败，不重新全扫。",
+    "increment": "验证原dev/ino+固定offset/长度/hash；只解析坏行前后紧邻各一条，输出数值commit_seq/ordinal、固定hash字段及command/epoch的SHA，不输出任何原文、task/command字符串、路径或任意业务字段。坏行仍不解析不导出。",
+    "bounds": {
+      "history_file_max_bytes": 134217728,
+      "adjacent_record_max_bytes": 262144,
+      "byte_windows_max_total_including_bad": 526256,
+      "completion_seconds": 2,
+      "output_max_bytes": 16384,
+      "DB_queries": 0,
+      "rows_parsed_max": 2
+    },
+    "completeness": "前缀不重数；原physical1266仅引用第一次结果。邻行无V8/超界/partial保持UNKNOWN，status成功只表示有界观察完成，whole_ledger_qualified始终false。",
+    "following_step": "若有邻接V8定位，下一步只对已知(commit_seq,ordinal)用原outbox UNIQUE索引/commits主键核真实性、ledger类别和serialized-line hash；邻居顺序本身不认证坏行，不插值commit，不假定全局连续或顺序，不扫描payload表。若缺定位，应交Cloud核已知历史写者/原精确归档，不扩大盲扫。",
+    "recovery_condition": "Cloud仅在唯一真实来源及受影响历史语义得到证明后提出原维护/CAS恢复定义；旧字节、费用、重复抑制与legacy历史均保全。恢复后仍需原严格消费者全EOF/stable/pending检查；本次不生成修复脚本、不认定允许恢复内容、不发grant。"
+  },
+  "execution": {
+    "authority": "仅Main决定原create-only暂存与执行；本地未调用。",
+    "closure": [
+      {
+        "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/attribution-r1/probe_neighbors.py",
+        "bytes": 9702,
+        "sha256": "36399ccf3310cb338e0de4fa953029a59bfa07ccfcae0dc59cc662dfda8253f7",
+        "hub_target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/attribution-r1/probe_neighbors.py"
+      },
+      {
+        "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/diagnose_canonical_json.py",
+        "bytes": 14922,
+        "sha256": "2f88761c492be1e9e5f416c0e8f014c29269b7667b06dc5037567d127dc71522",
+        "hub_target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/diagnose_canonical_json.py",
+        "reuse": "原固定helper逐SHA复用，不重写"
+      }
+    ],
+    "argv": [
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/tools/python-3.14.7+20260901-linux-x64/bin/python3.14",
+      "-I",
+      "-S",
+      "-B",
+      "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-canonical-json-diagnostic-r1/attribution-r1/probe_neighbors.py"
+    ],
+    "args_override": false,
+    "runtime": "Linux固定physical314；O_NOATIME/原共享锁/无跟随链接；无写入/网络/DB/子进程的原audit。合成测试只在临时文件关闭noatime，生产无此开关。",
+    "exit0": "BOUNDED_NEIGHBOR_METADATA_ONLY，不是归因/恢复PASS",
+    "exit2": "HELD，不自动重试",
+    "timer_limit": "2s用于fixed helper加载后采样阶段并以SIGALRM截止；不是SSH传输、Python启动或阻塞stdout写出的硬实时保证。"
+  }
+}
+

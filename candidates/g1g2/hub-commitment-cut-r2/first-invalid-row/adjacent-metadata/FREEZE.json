@@ -1,0 +1,35 @@
+{
+  "schema": "offline_adjacent_metadata_freeze_r1",
+  "qualification": "LOCAL_FIXTURES_PASS_NATIVE_NOT_EXECUTED_NOT_RECOVERY_AUTHORIZATION",
+  "members": [
+    {
+      "path": "probe_neighbors.py",
+      "bytes": 9702,
+      "sha256": "36399ccf3310cb338e0de4fa953029a59bfa07ccfcae0dc59cc662dfda8253f7"
+    },
+    {
+      "path": "test_probe_neighbors.py",
+      "bytes": 5613,
+      "sha256": "5d9fee85abef0af864a750d866c26ee38620e13ec8290602c2825dd42fba387e"
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "bytes": 10158,
+      "sha256": "a682295354663213cbd535be8b317040b7304c383633ff4bb6c72675866f7aa8"
+    },
+    {
+      "path": "TEST_RESULTS.json",
+      "bytes": 1684,
+      "sha256": "635394f038425d822bb0a6afb13429fcbe9b29b2177c7dbec56538268ffc3967"
+    }
+  ],
+  "unchanged_dependency": {
+    "path": "../diagnose_canonical_json.py",
+    "bytes": 14922,
+    "sha256": "2f88761c492be1e9e5f416c0e8f014c29269b7667b06dc5037567d127dc71522"
+  },
+  "production_read": false,
+  "production_write": false,
+  "worker184_changed": false
+}
+

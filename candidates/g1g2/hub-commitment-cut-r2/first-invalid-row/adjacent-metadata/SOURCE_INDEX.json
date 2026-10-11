@@ -1,0 +1,45 @@
+{
+  "at_utc": "2026-10-11T19:49:24.330Z",
+  "files": [
+    {
+      "path": "probe_neighbors.py",
+      "bytes": 9702,
+      "sha256": "36399ccf3310cb338e0de4fa953029a59bfa07ccfcae0dc59cc662dfda8253f7"
+    },
+    {
+      "path": "test_probe_neighbors.py",
+      "bytes": 5613,
+      "sha256": "5d9fee85abef0af864a750d866c26ee38620e13ec8290602c2825dd42fba387e"
+    },
+    {
+      "path": "FREEZE.json",
+      "bytes": 1047,
+      "sha256": "904d84a2102e4208c48d5ef79f70f32c2e9c3e3b49912dd47e0b6a2e97d852fa"
+    },
+    {
+      "path": "TEST_RESULTS.json",
+      "bytes": 1684,
+      "sha256": "635394f038425d822bb0a6afb13429fcbe9b29b2177c7dbec56538268ffc3967"
+    },
+    {
+      "path": "ACTUAL_STDOUT.json",
+      "bytes": 1473,
+      "sha256": "43f951394f785ee631d36d4e8f0da70745bc0931b557703aeaf5fb434f72d17f"
+    },
+    {
+      "path": "MAIN_ACTUAL_RETURN.json",
+      "bytes": 298,
+      "sha256": "5356b7d2b849d9f7687154bd80b4ffeb3e05e23c31d3ac8c7d0c885aa3d5f368"
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "bytes": 10158,
+      "sha256": "a682295354663213cbd535be8b317040b7304c383633ff4bb6c72675866f7aa8"
+    }
+  ],
+  "helper": {
+    "path": "../diagnose_canonical_json.py",
+    "sha256": "2f88761c492be1e9e5f416c0e8f014c29269b7667b06dc5037567d127dc71522"
+  },
+  "actual": "metadata only; no complete V8 neighbor binding; no original ledger body exported or repaired"
+}
